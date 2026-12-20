@@ -14,12 +14,13 @@ export const DECIMALS = 2;
 export const MIN_COAST_POINTS = 3;
 export const MIN_OFFMAP_SEEDS = 1;
 /** Caps that keep a bad save from producing a huge file. */
-export const LIMITS = Object.freeze({ landPolygons: 50, coastPoints: 2000, seedsPerOwner: 50, offMapGroups: 50, notes: 2000 });
+export const LIMITS = Object.freeze({ landPolygons: 200, coastPoints: 20000, seedsPerOwner: 50, offMapGroups: 50, notes: 2000, coastSource: 1000 });
 /** Land polygon and off-map group names. */
 export const NAME_RE = /^[a-z0-9_]{1,40}$/;
 
 const SECTION = { seed: "extraSeeds", offmap: "offMap", coast: "land" };
-const TOP_KEYS = ["schemaVersion", "notes", "frame", "land", "extraSeeds", "offMap"];
+// coastSource: where the land polygons came from (written by tools/import_coast.py; the editor keeps it as is).
+const TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "land", "extraSeeds", "offMap"];
 
 /** Round to DECIMALS, without -0. @param {number} v */
 export const round = (v) => Math.round(v * 10 ** DECIMALS) / 10 ** DECIMALS + 0;
@@ -160,6 +161,9 @@ export function checkSrc(src, { provinceIds, frame }) {
   for (const k of Object.keys(src)) if (!TOP_KEYS.includes(k)) err(`unknown key ${k}`);
   if (src.schemaVersion !== 1) err("schemaVersion must be 1");
   if (src.notes !== undefined && (typeof src.notes !== "string" || src.notes.length > LIMITS.notes)) err("notes must be a short text");
+  const cs = src.coastSource;
+  if (cs !== undefined && (!isObj(cs) || JSON.stringify(cs).length > LIMITS.coastSource
+    || Object.values(cs).some((v) => typeof v !== "string" && !isNum(v)))) err("coastSource must be a short object of texts and numbers");
   const f = src.frame;
   if (!isObj(f) || ["lonMin", "lonMax", "latMin", "latMax", "pixelDeg"].some((k) => f[k] !== frame[k])) err("frame must not change");
   const ids = new Set(provinceIds);

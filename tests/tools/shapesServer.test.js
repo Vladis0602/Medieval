@@ -47,10 +47,12 @@ test("--check finds the same problems as the editor's checkSrc", async () => {
   bad.offMap.italy = [];
   bad.land.rugen[1] = ["x", 54];
   bad.extra = true;
+  bad.coastSource = { data: "x", nested: { no: 1 } };
   const r = await pyCheck(bad);
   assert.equal(r.code, 1);
   assert.deepEqual(r.problems, checkSrc(bad, ctx));
-  assert.ok(r.problems.length >= 7);
+  assert.ok(r.problems.length >= 8);
+  assert.ok(r.problems.some((m) => m.startsWith("coastSource")));
 });
 
 /** Start the helper on a free port; resolves with its port and a stop function. */

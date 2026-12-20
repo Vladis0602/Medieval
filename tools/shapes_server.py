@@ -23,9 +23,9 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MAP_DIR = os.path.join(ROOT, "map")
 NAME_RE = re.compile(r"^[a-z0-9_]{1,40}$")  # map ids, land polygon names, off-map group names
-TOP_KEYS = ["schemaVersion", "notes", "frame", "land", "extraSeeds", "offMap"]
+TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "land", "extraSeeds", "offMap"]
 FRAME_KEYS = ["lonMin", "lonMax", "latMin", "latMax", "pixelDeg"]
-LIMITS = {"landPolygons": 50, "coastPoints": 2000, "seedsPerOwner": 50, "offMapGroups": 50, "notes": 2000}
+LIMITS = {"landPolygons": 200, "coastPoints": 20000, "seedsPerOwner": 50, "offMapGroups": 50, "notes": 2000, "coastSource": 1000}
 MIN_COAST_POINTS, MIN_OFFMAP_SEEDS = 3, 1
 MAX_BODY = 4 * 1024 * 1024
 LOG_TAIL = 8000
@@ -69,6 +69,10 @@ def check_src(src, province_ids, frame):
     if src.get("schemaVersion") != 1 or isinstance(src.get("schemaVersion"), bool): err("schemaVersion must be 1")
     if "notes" in src and (not isinstance(src["notes"], str) or len(src["notes"]) > LIMITS["notes"]):
         err("notes must be a short text")
+    cs = src.get("coastSource")
+    if "coastSource" in src and (not isinstance(cs, dict) or len(json.dumps(cs, ensure_ascii=False, separators=(",", ":"))) > LIMITS["coastSource"]
+                                 or any(not isinstance(v, str) and not is_num(v) for v in cs.values())):
+        err("coastSource must be a short object of texts and numbers")
     f = src.get("frame")
     if not isinstance(f, dict) or any(f.get(k) != frame[k] or not is_num(f.get(k)) for k in FRAME_KEYS):
         err("frame must not change")

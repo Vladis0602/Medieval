@@ -70,7 +70,7 @@ test("shapes (Europe): neighbours share exact borders; every land/pass link is o
   const shared = sharedPairs(europe);
   for (const k of links(europe, ["land", "pass"])) assert.ok(shared.has(k), `${k} has no shared border`);
   // Borders without a land/pass link are straits, or touches shorter than build_shapes.py's
-  // MIN_TOUCH (3 px), which do not count as adjacency.
+  // MIN_TOUCH (3 px at pixelDeg 0.025, the same ground length on a finer grid), which do not count as adjacency.
   const straits = links(europe, ["strait"]);
   const { pixelDeg } = europe.background.frame;
   const kx = createProjection(frameOf(europe)).kx;
@@ -78,8 +78,8 @@ test("shapes (Europe): neighbours share exact borders; every land/pass link is o
     if (!b.b || b.b.startsWith("offmap:")) continue;
     const k = pairKey(b.a, b.b);
     if (links(europe, ["land", "pass"]).has(k) || straits.has(k)) continue;
-    const px = b.lines.flatMap((l) => l.slice(1).map((q, i) => Math.hypot((q[0] - l[i][0]) * kx, q[1] - l[i][1]))).reduce((s, v) => s + v, 0) / pixelDeg;
-    assert.ok(px < 3, `${k} shares ${px.toFixed(1)} px of border but is not linked`);
+    const deg = b.lines.flatMap((l) => l.slice(1).map((q, i) => Math.hypot((q[0] - l[i][0]) * kx, q[1] - l[i][1]))).reduce((s, v) => s + v, 0);
+    assert.ok(deg < 3 * 0.025, `${k} shares ${(deg / pixelDeg).toFixed(1)} px of border but is not linked`);
   }
 });
 

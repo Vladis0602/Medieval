@@ -1,7 +1,8 @@
 """Build draft province polygons for a map from map/<id>/shapes_src.json, and check them against the neighbour list.
 
 Method (no GIS libraries needed: numpy + scipy + matplotlib):
-  1. Rasterise the hand-authored land polygons on an equal-scale grid.
+  1. Rasterise the land polygons (the real coastline from tools/import_coast.py) on an equal-scale grid;
+     a seat on the water's edge gets a little land around it.
   2. Each land pixel goes to the nearest seed: province seats + extraSeeds, plus offMap seeds for land outside the map.
   3. Trace the borders between regions once, split them at junctions, smooth and simplify each piece once,
      and build every province's rings from those shared pieces (neighbours share exact vertices).
@@ -18,7 +19,6 @@ from scipy.spatial import cKDTree
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.path import Path
 
 mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe"
 WRITE = "--write" in sys.argv
@@ -37,11 +37,45 @@ lats = np.arange(fr["latMax"] - dy / 2, fr["latMin"], -dy)
 LON, LAT = np.meshgrid(lons, lats)
 pts = np.column_stack([LON.ravel(), LAT.ravel()])
 
+# Pixel counts below were tuned at pixelDeg 0.025; they scale with the grid so a finer grid keeps the
+# same ground lengths and areas.
+PX_SCALE = 0.025 / dy
+
+
+def rasterize(poly):
+    """Pixels whose centre lies inside the polygon (even-odd scanline fill; fast for long coastlines)."""
+    v = np.array(poly, float); w = np.roll(v, -1, axis=0)
+    rows_c = (fr["latMax"] - v[:, 1]) / dy - 0.5; rows_n = (fr["latMax"] - w[:, 1]) / dy - 0.5  # row index space
+    lo = np.ceil(np.minimum(rows_c, rows_n)).astype(int); hi = np.ceil(np.maximum(rows_c, rows_n)).astype(int)  # rows [lo, hi)
+    lo = np.clip(lo, 0, len(lats)); hi = np.clip(hi, 0, len(lats))
+    n = hi - lo
+    keep = n > 0
+    e = np.repeat(np.nonzero(keep)[0], n[keep])
+    r = np.concatenate([np.arange(a, b) for a, b in zip(lo[keep], hi[keep])]) if keep.any() else np.zeros(0, int)
+    t = (r - rows_c[e]) / (rows_n[e] - rows_c[e])
+    x = v[e, 0] + t * (w[e, 0] - v[e, 0])
+    col = np.clip(np.ceil((x - fr["lonMin"]) / dx - 0.5).astype(int), 0, len(lons))
+    toggle = np.zeros((len(lats), len(lons) + 1), np.int32)
+    np.add.at(toggle, (r, col), 1)
+    return (np.cumsum(toggle, axis=1)[:, :-1] % 2) == 1
+
+
 # 1. land mask
-land = np.zeros(len(pts), bool)
+land = np.zeros(LON.shape, bool)
 for name, poly in SRC["land"].items():
-    land |= Path(np.array(poly)).contains_points(pts)
-land = land.reshape(LON.shape)
+    land |= rasterize(poly)
+
+# 1b. a seat on the water's edge (Venice in its lagoon, a harbour town where the simplified coast runs
+# just inland) gets a little land around it, so every province keeps its city.
+SEAT_RADIUS_PX = max(1, round(1 * PX_SCALE))
+seats_on_water = []
+rr, cc = np.ogrid[:land.shape[0], :land.shape[1]]
+for p in P:
+    r = int((fr["latMax"] - p["lat"]) / dy); c = int((p["lon"] - fr["lonMin"]) / dx)
+    disc = (rr - r) ** 2 + (cc - c) ** 2 <= SEAT_RADIUS_PX ** 2  # a seat closer than this to the sea would end up on the coastline
+    if not land[disc].all():
+        land |= disc
+        seats_on_water.append(p["id"])
 
 # 2. nearest seed
 seeds, owner = [], []
@@ -63,7 +97,7 @@ label[~land] = -1
 # 2b. stray fragments: a small detached piece of a region that touches other land (nearest-seed
 # artefacts, e.g. a few pixels of Zara on the Italian coast) joins the land it touches most.
 # Pieces surrounded only by sea are real islands and stay.
-MIN_FRAGMENT_PX = 12
+MIN_FRAGMENT_PX = 12 * PX_SCALE ** 2
 for region in [int(v) for v in np.unique(label) if v != -1]:
     comps, n = ndimage.label(label == region)
     if n <= 1: continue
@@ -84,7 +118,7 @@ for i, p in enumerate(P):
     if not land[r, c]:
         problems.append(f"seat of {p['id']} ({p['seat']}) falls in the sea on this coastline")
     n = int((label == i).sum())
-    if n < 40:
+    if n < 40 * PX_SCALE ** 2:
         problems.append(f"{p['id']} is tiny ({n} px)")
 
 # 3. adjacency from shapes
@@ -93,7 +127,7 @@ for a, b in ((label[:, :-1], label[:, 1:]), (label[:-1, :], label[1:, :])):
     mask = (a != b) & (a >= 0) & (b >= 0)
     for x, y in zip(a[mask], b[mask]):
         k = (min(x, y), max(x, y)); touch[k] = touch.get(k, 0) + 1
-MIN_TOUCH = 3
+MIN_TOUCH = 3 * PX_SCALE
 shape_adj = {k for k, v in touch.items() if v >= MIN_TOUCH}
 data_adj, straits = set(), set()
 for i, p in enumerate(P):
@@ -104,6 +138,7 @@ name = lambda i: P[i]["name"]
 missing = sorted(data_adj - shape_adj)
 extra = sorted(shape_adj - data_adj - straits)
 print(f"grid {label.shape[1]}×{label.shape[0]} px, {int(land.sum())} land px, {len(seeds)} seeds")
+if seats_on_water: print("seats on the water's edge (land added around the seat):", ", ".join(seats_on_water))
 for pr in problems: print("PROBLEM:", pr)
 print(f"\nNeighbour links (land/pass) not touching on the shapes: {len(missing)}")
 for a, b in missing: print(f"  {name(a)} — {name(b)}  (touch {touch.get((a, b), 0)} px)")
@@ -312,7 +347,7 @@ if WRITE:
     m["background"] = {"notes": "Generated by tools/build_shapes.py: off-map land shown for context; everything else is sea.",
                        "frame": fr, "offMap": offmap_polys}
     m["shapesGenerated"] = {"tool": "tools/build_shapes.py", "source": f"map/{mid}/shapes_src.json",
-                            "notes": "Draft shapes (nearest-seed on a simplified coastline). Refine with extraSeeds or the M3 editor."}
+                            "notes": "Nearest-seed shapes on the real coastline (Natural Earth, tools/import_coast.py). Refine with extraSeeds in the shapes editor."}
     json.dump(m, open(MAP, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"wrote polygons into {MAP}")
 

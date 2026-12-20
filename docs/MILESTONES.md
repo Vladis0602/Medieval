@@ -68,6 +68,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] SVG renderer: parchment style, realm colors, province borders, terrain hints (D-070; first pass, to be judged on a real screen)
 - [x] PC: drag/WASD pan, wheel zoom, click to select, hover tooltip with province info (D-071; click opens the province side panel, D-073; hover tooltip, D-074)
 - [x] Mobile: pinch-zoom, tap to select, bottom-sheet province panel (D-072, D-073; dragging the sheet to resize is not built)
+- [x] Real coastline: Natural Earth 1:10m land imported into `shapes_src.json` by `tools/import_coast.py`, shapes rebuilt on a finer grid (D-077)
 - [ ] Layout switch by viewport width and input type
 
 **Done when:** you can explore the full map and inspect any province in both layouts, and the map validator passes.
