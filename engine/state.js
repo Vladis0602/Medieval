@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * @typedef {object} Player
@@ -43,10 +43,11 @@ export const SCHEMA_VERSION = 1;
  * @property {number} nextTickAt            game ms of the next economy tick
  * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
  * @property {Record<string, Player>} players
- * @property {Record<string, object>} realms
- * @property {Record<string, object>} provinces   dynamic province state (owner, buildings…), M3+
- * @property {Record<string, object>} armies      M5+
- * @property {Record<string, object>} characters  M8+
+ * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources} (createGame)
+ * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, buildings, morale} (createGame)
+ * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role} (createGame)
+ * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId}
+ * @property {Record<string, {status: "war", since: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2)
  * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)
  * @property {Record<string, true>} appliedOrders  "<playerId>/<orderId>" of every accepted order
  * @property {GameEvent[]} events           append-only log
@@ -70,8 +71,8 @@ function keyById(list, what) {
 }
 
 /**
- * Build the initial state of a match. Map and scenario loading (provinces, rulers…) comes in M3's
- * createGame; this sets up the skeleton every system plugs into.
+ * Build the empty skeleton of a match state. Real matches start from createGame (engine/game.js),
+ * which calls this and then loads the map and scenario; tests and tools may use it directly.
  * @param {import("./rules.js").Rules} rules
  * @param {object} opts
  * @param {number|string} opts.gameSeed
@@ -112,6 +113,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     provinces: {},
     armies: {},
     characters: {},
+    relations: {},
     scheduled: [],
     appliedOrders: {},
     // The seed is deliberately not in the log: players must never learn it.

@@ -3,14 +3,24 @@
 Usage (from the repo root):
   python3 tools/validate_map.py              validate all maps and scenarios
   python3 tools/validate_map.py europe       validate one map and its scenarios
+  python3 tools/validate_map.py --root tests/fixtures/maps
+                                             validate maps in another folder (test fixtures; no previews)
 Exit code 1 on any error. Previews go to docs/maps/<mapId>/preview-<scenarioId>.svg
 """
 import os, sys
 from collections import defaultdict
 from maplib import list_maps, validate_map, validate_scenario, merged_provinces, preview_svg, production, T, TERRAIN, validate_asymmetry, validate_buildings
 
-only = sys.argv[1] if len(sys.argv) > 1 else None
-maps = [x for x in list_maps() if only in (None, x[1]["id"])]
+args = sys.argv[1:]
+root = "map"
+if "--root" in args:
+    i = args.index("--root")
+    if i + 1 >= len(args):
+        print("--root needs a folder"); sys.exit(1)
+    root = args[i + 1]; del args[i:i + 2]
+previews = root == "map"  # previews are generated docs for the real maps only
+only = args[0] if args else None
+maps = [x for x in list_maps(root) if only in (None, x[1]["id"])]
 if not maps:
     print("No maps found" + (f" with id '{only}'" if only else "") + " (expected map/<id>/map.json)"); sys.exit(1)
 
@@ -46,6 +56,8 @@ for mdir, m, scenarios in maps:
         for r in s["realms"]:
             st = stats[r["id"]]
             print(f"    {r['id']:12} {st['provinces']:4.0f} {st['gold']:5.0f} {st['grain']:5.0f} {st['timber']:6.0f} {st['iron']:4.0f} {st['horses']:6.1f} {st['forts']:5.0f}")
+        if not previews:
+            print("    OK"); continue
         outdir = os.path.join("docs", "maps", m["id"])
         os.makedirs(outdir, exist_ok=True)
         out = os.path.join(outdir, f"preview-{s['id']}.svg")

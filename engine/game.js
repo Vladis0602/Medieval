@@ -1,0 +1,164 @@
+// createGame: the initial state of a match from its world (map + scenario). Everything the
+// scenario defines for the start goes into state: owners, forts, capitals' buildings, morale,
+// realm treasuries, rulers and commanders, starting armies, minors' garrisons and starting wars.
+// Static facts (names, colours, terrain, strongholds, victory rules) stay in the world.
+//
+// No randomness is used yet; generated commanders get their name, age and traits in M8.
+
+import { createState } from "./state.js";
+import { appendEvent, nextId } from "./log.js";
+import { fortHp } from "./combat.js";
+import { pairKey } from "./diplomacy.js";
+import { MINOR_PREFIX } from "./world.js";
+
+/**
+ * @typedef {object} PlayerSetup
+ * @property {string} id
+ * @property {string} realmId   a major realm of the scenario
+ * @property {"human"|"bot"} [kind]  default "human"
+ */
+
+/** Sum a list of {unit, count} into {unitId: count}, keeping first-seen order. */
+function unitCounts(...lists) {
+  const out = {};
+  for (const list of lists) for (const { unit, count } of list ?? []) out[unit] = (out[unit] ?? 0) + count;
+  return out;
+}
+
+function capitalOf(world, realmId) {
+  return world.provinceIds.find((pid) => {
+    const st = world.scenario.provinces[pid];
+    return st.owner === realmId && st.capital === true;
+  });
+}
+
+function setupPlayers(world, players) {
+  if (!Array.isArray(players)) throw new Error("createGame: players must be a list");
+  const taken = new Set();
+  for (const p of players) {
+    const realm = world.realms[p?.realmId];
+    if (!realm || realm.minor) throw new Error(`createGame: player "${p?.id}" needs a major realm, got "${p?.realmId}"`);
+    if (taken.has(p.realmId)) throw new Error(`createGame: realm "${p.realmId}" has more than one player`);
+    taken.add(p.realmId);
+  }
+  const bots = world.scenario.realms
+    .filter((r) => !taken.has(r.id))
+    .map((r) => ({ id: `bot_${r.id}`, realmId: r.id, kind: /** @type {const} */ ("bot") }));
+  return [...players, ...bots];
+}
+
+function realmStates(world) {
+  const s = world.scenario;
+  return world.realmIds.map((id) => {
+    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {} };
+    const r = s.realms.find((x) => x.id === id);
+    return {
+      id,
+      status: "active",
+      capital: capitalOf(world, id),
+      rulerId: null, // set once the characters exist
+      resources: { ...s.defaults.startResources, ...r.startResources },
+    };
+  });
+}
+
+function startMorale(world, pid, owner) {
+  const s = world.scenario;
+  if (owner.startsWith(MINOR_PREFIX)) return s.defaults.startMorale;
+  const r = s.realms.find((x) => x.id === owner);
+  return r.moraleOverrides?.[pid] ?? r.startMorale ?? s.defaults.startMorale;
+}
+
+function addProvinces(state, rules, world) {
+  const capitalBuildings = { ...world.scenario.defaults.startBuildings?.capital };
+  delete capitalBuildings.notes;
+  for (const pid of world.provinceIds) {
+    const st = world.scenario.provinces[pid];
+    const fortLevel = st.fortLevel ?? 0;
+    state.provinces[pid] = {
+      id: pid,
+      owner: st.owner,
+      fortLevel,
+      fortHp: fortHp(rules, fortLevel, world.provinces[pid].terrain),
+      buildings: st.capital ? { ...capitalBuildings } : {},
+      morale: startMorale(world, pid, st.owner),
+    };
+  }
+}
+
+function addCharacter(state, realm, role, c) {
+  const id = nextId(state, "char");
+  state.characters[id] = {
+    id,
+    realmId: realm.id,
+    role,
+    name: c.generated ? null : c.name,
+    age: c.age ?? null,
+    martial: c.martial,
+    traits: [...(c.traits ?? [])],
+    status: "free",
+    location: realm.capital,
+    armyId: null,
+    ...(c.generated ? { generated: true } : {}),
+  };
+  return id;
+}
+
+function addCharacters(state, world) {
+  for (const r of world.scenario.realms) {
+    const realm = state.realms[r.id];
+    realm.rulerId = addCharacter(state, realm, "ruler", r.ruler);
+    for (const c of r.commanders) addCharacter(state, realm, "commander", c);
+  }
+}
+
+function addArmy(state, owner, location, units, role) {
+  const id = nextId(state, "army");
+  state.armies[id] = { id, owner, location, units, commanderId: null, role };
+}
+
+function addArmies(state, world) {
+  const s = world.scenario;
+  for (const r of s.realms) {
+    addArmy(state, r.id, state.realms[r.id].capital, unitCounts(s.defaults.startArmy, r.startArmyExtra), "field");
+  }
+  const garrisons = s.minors?.garrisons ?? {};
+  for (const pid of world.provinceIds) {
+    const owner = s.provinces[pid].owner;
+    if (!owner.startsWith(MINOR_PREFIX)) continue;
+    const units = unitCounts(garrisons[pid] ?? garrisons.default);
+    if (Object.keys(units).length) addArmy(state, owner, pid, units, "garrison");
+  }
+}
+
+function addWars(state, world) {
+  for (const w of world.scenario.startingWars ?? []) {
+    state.relations[pairKey(w.a, w.b)] = { status: "war", since: state.time };
+    appendEvent(state, "WarDeclared", { a: w.a, b: w.b, cause: "scenario" });
+  }
+}
+
+/**
+ * Build the initial state of a match from a world. Deterministic: the same world, seed and
+ * players always give the same state.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world  from buildWorld
+ * @param {object} opts
+ * @param {number|string} opts.gameSeed
+ * @param {PlayerSetup[]} [opts.players]  major realms with no player listed get a bot ("bot_<realmId>")
+ * @returns {import("./state.js").GameState}
+ */
+export function createGame(rules, world, { gameSeed, players = [] }) {
+  const state = createState(rules, {
+    gameSeed,
+    mapId: world.mapId,
+    scenarioId: world.scenarioId,
+    realms: realmStates(world),
+    players: setupPlayers(world, players),
+  });
+  addProvinces(state, rules, world);
+  addCharacters(state, world);
+  addArmies(state, world);
+  addWars(state, world);
+  return state;
+}

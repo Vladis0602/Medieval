@@ -8,6 +8,7 @@ import { createState as createStateRaw, SCHEMA_VERSION } from "./state.js";
 import { appendEvent, scheduleEvent, cancelScheduled, nextId } from "./log.js";
 import { checkOrderShape, checkPayload, reject } from "./orders/validate.js";
 import { CORE_ORDERS, CORE_SCHEDULED, CORE_TICK_SYSTEMS } from "./orders/index.js";
+import { createGame as createGameRaw } from "./game.js";
 
 /** Safety net: this many steps without game time moving means a handler is looping. */
 const MAX_STEPS_AT_ONE_TIME = 100_000;
@@ -37,9 +38,12 @@ function cloneState(state) {
   return draft;
 }
 
-function assertState(state) {
+function assertState(state, world) {
   if (!state || state.schemaVersion !== SCHEMA_VERSION) {
     throw new Error(`engine: state schemaVersion ${state?.schemaVersion} is not ${SCHEMA_VERSION}; migrate it first`);
+  }
+  if (world && (state.mapId !== world.mapId || state.scenarioId !== world.scenarioId)) {
+    throw new Error(`engine: state is for ${state.mapId}/${state.scenarioId}, this engine runs ${world.mapId}/${world.scenarioId}`);
   }
 }
 
@@ -49,14 +53,17 @@ function assertTime(state, time) {
 }
 
 /**
- * Create an engine bound to a set of static rules.
+ * Create an engine bound to a set of static rules and, for a real match, one world (map +
+ * scenario). An engine without a world only runs bare states from createState (M1 tests, tools).
  * @param {import("./rules.js").Rules} rules  from buildRules()
- * @param {object} [extensions]  extra handlers on top of the core ones (test fixtures, tools)
- * @param {Record<string, object>} [extensions.orders]
+ * @param {object} [extensions]
+ * @param {import("./world.js").World} [extensions.world]  from buildWorld(); states must match its mapId/scenarioId
+ * @param {Record<string, object>} [extensions.orders]     extra handlers on top of the core ones (test fixtures, tools)
  * @param {Record<string, Function>} [extensions.scheduled]
  * @param {Function[]} [extensions.tickSystems]
  */
 export function createEngine(rules, extensions = {}) {
+  const world = extensions.world ?? null;
   const orders = { ...CORE_ORDERS, ...extensions.orders };
   const scheduledHandlers = { ...CORE_SCHEDULED, ...extensions.scheduled };
   const tickSystems = [...CORE_TICK_SYSTEMS, ...(extensions.tickSystems ?? [])];
@@ -66,6 +73,7 @@ export function createEngine(rules, extensions = {}) {
   function makeCtx(draft, sourceId, extra = {}) {
     return {
       rules,
+      world,
       time: draft.time,
       rng: (label = "") => seed(draft.gameSeed, label ? `${sourceId}/${label}` : sourceId),
       emit: (type, payload = {}) => deepFreeze(appendEvent(draft, type, payload)),
@@ -120,7 +128,7 @@ export function createEngine(rules, extensions = {}) {
    * @returns {import("./state.js").GameState}
    */
   function advanceTo(state, time) {
-    assertState(state);
+    assertState(state, world);
     assertTime(state, time);
     if (nothingDue(state, time)) return time === state.time ? state : { ...state, time };
     const draft = cloneState(state);
@@ -142,7 +150,7 @@ export function createEngine(rules, extensions = {}) {
     }
     const payloadProblem = checkPayload(order.payload, handler.schema ?? {});
     if (payloadProblem) return payloadProblem;
-    return handler.validate ? handler.validate(state, order, { rules, time, player }) ?? null : null;
+    return handler.validate ? handler.validate(state, order, { rules, world, time, player }) ?? null : null;
   }
 
   /**
@@ -168,8 +176,17 @@ export function createEngine(rules, extensions = {}) {
 
   return {
     rules,
+    world,
     /** @param {Parameters<typeof createStateRaw>[1]} opts */
     createState: (opts) => createStateRaw(rules, opts),
+    /**
+     * Initial state of a match on this engine's world.
+     * @param {{gameSeed: number|string, players?: import("./game.js").PlayerSetup[]}} opts
+     */
+    createGame(opts) {
+      if (!world) throw new Error("engine: createGame needs an engine created with a world");
+      return createGameRaw(rules, world, opts);
+    },
     advanceTo,
     applyOrder,
     /** Order types this engine accepts. */

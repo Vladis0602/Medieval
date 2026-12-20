@@ -23,6 +23,8 @@ jobs:
         run: node tools/headless.js
       - name: Map validator
         run: python3 tools/validate_map.py
+      - name: Map validator on the test maps
+        run: python3 tools/validate_map.py --root tests/fixtures/maps
       - name: Generated docs and the combat reference are up to date
         run: |
           python3 tools/build_docs.py

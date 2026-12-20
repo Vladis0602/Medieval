@@ -8,7 +8,7 @@
 //   apply:    (draft, order, ctx) => void — changes the private draft; may append events and
 //             schedule future events through ctx.
 //
-// ctx = { rules, time, player, rng(label), emit(type, payload), schedule(at, type, payload),
+// ctx = { rules, world, time, player, rng(label), emit(type, payload), schedule(at, type, payload),
 //         cancel(id), nextId(prefix) }   (emit/schedule/cancel/nextId/rng only in apply)
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */

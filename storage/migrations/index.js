@@ -1,0 +1,29 @@
+// Save migrations (CLAUDE.md rule 11). Every change to the state shape bumps SCHEMA_VERSION in
+// engine/state.js and adds one step here: MIGRATIONS[n] turns a version-n state into version n+1.
+// Loading a save runs migrate() before the engine sees the state.
+
+import { SCHEMA_VERSION } from "../../engine/index.js";
+import { v1ToV2 } from "./v1_to_v2.js";
+
+/** @type {Record<number, (state: any) => any>} */
+export const MIGRATIONS = {
+  1: v1ToV2,
+};
+
+/**
+ * Bring a saved state up to the current SCHEMA_VERSION. The input is not changed.
+ * @param {any} state
+ * @returns {import("../../engine/state.js").GameState}
+ */
+export function migrate(state) {
+  const from = state?.schemaVersion;
+  if (!Number.isInteger(from) || from < 1) throw new Error(`migrate: state has no valid schemaVersion (${from})`);
+  if (from > SCHEMA_VERSION) throw new Error(`migrate: save version ${from} is newer than this game (${SCHEMA_VERSION})`);
+  let s = structuredClone(state);
+  while (s.schemaVersion < SCHEMA_VERSION) {
+    const step = MIGRATIONS[s.schemaVersion];
+    if (!step) throw new Error(`migrate: no migration from version ${s.schemaVersion}`);
+    s = step(s);
+  }
+  return s;
+}

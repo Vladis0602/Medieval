@@ -24,6 +24,7 @@ const FORBIDDEN = [
   [/\bfrom\s+["'](node:|fs|path)/, "imports a Node module"],
   [/\bfrom\s+["'][./]*\/(ui|host|storage|bots)\//, "imports from /ui, /host, /storage or /bots"],
   [/["']prov_[a-z]/, "names a province id"],
+  [/["'](europe|1200)["'\/]/, "names a map or scenario id"],
 ];
 
 test("engine code is pure and portable", () => {
