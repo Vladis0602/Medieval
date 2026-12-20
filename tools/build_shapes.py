@@ -7,8 +7,9 @@ Method (no GIS libraries needed: numpy + scipy + matplotlib):
      and build every province's rings from those shared pieces (neighbours share exact vertices).
   4. Report: provinces that touch on the shapes vs the neighbour list (land/pass links must touch; straits needn't).
 
-Usage (repo root):  python3 tools/build_shapes.py europe [--write]
+Usage (repo root):  python3 tools/build_shapes.py europe [--write] [--report-json PATH]
 Outputs: docs/maps/<id>/shapes-preview.png (raster preview) and, with --write, polygons in map.json.
+--report-json also writes the report as JSON (used by the shapes editor, tools/shapes_server.py).
 """
 import json, math, os, sys
 import numpy as np
@@ -21,6 +22,7 @@ from matplotlib.path import Path
 
 mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe"
 WRITE = "--write" in sys.argv
+REPORT_JSON = sys.argv[sys.argv.index("--report-json") + 1] if "--report-json" in sys.argv else None
 MAP = f"map/{mid}/map.json"
 SRC = json.load(open(f"map/{mid}/shapes_src.json", encoding="utf-8"))
 m = json.load(open(MAP, encoding="utf-8"))
@@ -289,6 +291,20 @@ pix_pairs = {k for k in touch}
 print(f"\nShared borders: {len(vec_pairs)} province pairs share edges; pixel-touching pairs without a shared edge: "
       f"{len(pix_pairs - vec_pairs)}; shared edges without touching pixels: {len(vec_pairs - pix_pairs)}; edges used 3+ times: {over}")
 print(f"vertices {sum(len(r) for rs in polys.values() for r in rs)} in {sum(len(rs) for rs in polys.values())} rings")
+
+if REPORT_JSON:
+    pid = lambda i: P[i]["id"]
+    report = {
+        "mapId": mid, "wrote": WRITE,
+        "grid": [int(label.shape[1]), int(label.shape[0])], "landPx": int(land.sum()), "seeds": len(seeds),
+        "problems": problems,
+        "missing": [{"a": pid(a), "b": pid(b), "touchPx": touch.get((a, b), 0)} for a, b in missing],
+        "extra": [{"a": pid(a), "b": pid(b), "touchPx": touch[(a, b)]} for a, b in extra],
+        "sharedPairs": len(vec_pairs), "pixelOnly": len(pix_pairs - vec_pairs), "vectorOnly": len(vec_pairs - pix_pairs),
+        "edgesOver": over,
+        "vertices": sum(len(r) for rs in polys.values() for r in rs), "rings": sum(len(rs) for rs in polys.values()),
+    }
+    json.dump(report, open(REPORT_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 if WRITE:
     for i, p in enumerate(P):

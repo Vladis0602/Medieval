@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shapes editor — dev tool</title>
+  <style>
+    :root { --parchment: #efe3c8; --light: #f6f1e6; --ink: #3b2f1e; --soft: #5a4a32; --border: #b8a88a;
+      --sea: #b8c9c2; --ok: #2f6b2a; --bad: #a11a1a; --warn: #a35a00; --accent: #c9a227; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--parchment);
+      color: var(--ink); font-family: Arial, sans-serif; font-size: 0.95rem; }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 12px; background: var(--ink); color: var(--light); }
+    .bar h1 { margin: 0; font: bold 1.1rem Georgia, serif; white-space: nowrap; }
+    .bar .group { display: flex; gap: 4px; flex-wrap: wrap; }
+    button, select { min-height: 36px; padding: 0 10px; font: inherit; color: var(--ink); background: var(--light);
+      border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .bar button[aria-pressed="true"] { background: var(--accent); border-color: #8a6d3b; font-weight: bold; }
+    button.primary { background: #3d8a4f; color: #fff; border-color: #2f6b2a; font-weight: bold; }
+    .dirty { padding: 2px 8px; border-radius: 10px; background: var(--warn); color: #fff; font-size: 0.8rem; }
+    .dirty[hidden] { display: none; }
+    .work { flex: 1; min-height: 0; display: flex; }
+    .stage { flex: 1; min-width: 0; position: relative; background: var(--sea); }
+    .stage svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+    .stage svg.panning { cursor: grabbing; }
+    .stage svg [data-ref] { cursor: move; }
+    body[data-mode="delete"] .stage svg [data-ref] { cursor: not-allowed; }
+    body[data-mode="seed"] .stage svg, body[data-mode="coast"] .stage svg { cursor: crosshair; }
+    .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .zoom button { width: 40px; height: 40px; padding: 0; font-size: 1.2rem; }
+    aside { flex: none; width: 340px; overflow-y: auto; padding: 12px 16px; background: var(--light); border-left: 1px solid var(--border); }
+    aside h2 { margin: 0; font: bold 1.25rem Georgia, serif; }
+    aside h3 { margin: 16px 0 6px; font-size: 0.95rem; }
+    aside section + section { border-top: 1px solid #e3d8c0; margin-top: 12px; }
+    aside p, aside ul { margin: 4px 0; }
+    aside ul { padding-left: 1.2em; }
+    label.field { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 0.85rem; color: var(--soft); }
+    .note { padding: 8px 10px; border-radius: 6px; background: #fbe9c8; border: 1px solid #e0c08a; }
+    .note[hidden] { display: none; }
+    .ok { color: var(--ok); font-weight: bold; }
+    .bad { color: var(--bad); font-weight: bold; }
+    .muted { color: #7a6a50; }
+    pre { max-height: 220px; overflow: auto; padding: 6px; background: #fff; border: 1px solid #e3d8c0; font-size: 0.75rem; white-space: pre-wrap; }
+    kbd { padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; background: #fff; font-size: 0.8rem; }
+    footer { padding: 6px 12px; min-height: 32px; background: var(--light); border-top: 1px solid var(--border); font-size: 0.85rem; }
+    /* Narrow screens: the side panel goes under the map; 44 px tap targets. */
+    @media (max-width: 899px) {
+      .work { flex-direction: column; }
+      aside { width: auto; max-height: 45%; border-left: 0; border-top: 1px solid var(--border); }
+      button, select { min-height: 44px; }
+      .zoom button { width: 44px; height: 44px; }
+    }
+  </style>
+</head>
+<body data-mode="move">
+  <header class="bar">
+    <h1>Shapes editor</h1>
+    <select id="map-select" aria-label="Map"></select>
+    <div class="group" role="group" aria-label="Tool">
+      <button type="button" data-mode="move" aria-pressed="true" title="Drag points; click a province to select it (M)">Move</button>
+      <button type="button" data-mode="seed" aria-pressed="false" title="Click to add a seed to the target below (S)">Add seed</button>
+      <button type="button" data-mode="coast" aria-pressed="false" title="Click near the coastline to add a point (C)">Add coast point</button>
+      <button type="button" data-mode="delete" aria-pressed="false" title="Click a point to delete it (D)">Delete</button>
+    </div>
+    <div class="group">
+      <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button type="button" id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    </div>
+    <span class="dirty" id="dirty" hidden>Unsaved changes</span>
+    <div class="group">
+      <button type="button" class="primary" id="rebuild" title="Save shapes_src.json, run build_shapes.py --write and validate_map.py">Save &amp; rebuild</button>
+      <button type="button" id="docs" title="Run build_docs.py (before committing)">Regenerate docs</button>
+      <button type="button" id="copy" title="Copy shapes_src.json to the clipboard">Copy JSON</button>
+    </div>
+  </header>
+  <div class="work">
+    <main class="stage" id="stage">
+      <svg id="map" aria-label="Map with editable seeds and coastline"></svg>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" data-zoom="fit" aria-label="Whole map">⤢</button>
+      </div>
+    </main>
+    <aside>
+      <section>
+        <p class="note" id="helper-note" hidden>
+          The local helper isn't running, so <b>Save &amp; rebuild</b> is off. Start it from the repo with
+          <code>python3 tools/shapes_server.py</code> (Windows: <code>py tools/shapes_server.py</code>) and open
+          <code>http://127.0.0.1:8001/tools/shapes/editor.html</code>. Without it you can still edit and use <b>Copy JSON</b>.
+        </p>
+        <h2 id="sel-name">No province selected</h2>
+        <p id="sel-info" class="muted">Click a province in Move mode.</p>
+        <label class="field">Add seeds to
+          <select id="seed-target"></select>
+        </label>
+      </section>
+      <section>
+        <h3>Last build</h3>
+        <div id="report"><p class="muted">The shapes on the map are the ones in map.json. Edit seeds or the coastline, then Save &amp; rebuild to see the new shapes and the adjacency report.</p></div>
+      </section>
+      <section>
+        <h3>How to</h3>
+        <ul>
+          <li><b>Move</b> <kbd>M</kbd>: drag any point. Click a province to select it and see its seeds.</li>
+          <li><b>Add seed</b> <kbd>S</kbd>: click to add a seed to the target above. More seeds pull more land to a province.</li>
+          <li><b>Add coast point</b> <kbd>C</kbd>: click near the coastline (dashed blue) to add a point, then drag it in Move mode.</li>
+          <li><b>Delete</b> <kbd>D</kbd>: click a point. Seats (black dots) come from map.json and can't be moved here.</li>
+          <li>Drag the empty map to pan, wheel or pinch to zoom, <kbd>Home</kbd> for the whole map, <kbd>Ctrl+Z</kbd> to undo.</li>
+          <li>Before committing: Save &amp; rebuild until the report shows 0 mismatches, then Regenerate docs. Review the changes with git.</li>
+        </ul>
+        <p class="muted">Legend: black dot = seat, coloured dot = extra seed (line to its seat), grey diamond = off-map seed, blue square = coast point.</p>
+      </section>
+    </aside>
+  </div>
+  <footer id="status" aria-live="polite">Loading…</footer>
+  <script type="module" src="editor.js"></script>
+</body>
+</html>
