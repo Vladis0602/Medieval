@@ -3,6 +3,7 @@
 // in the browser, Node and Cloudflare Workers. Loading the JSON is the host's job.
 
 import { minutes } from "./time.js";
+import { resolveUnits } from "./units.js";
 
 /**
  * @typedef {object} TimeRules
@@ -14,12 +15,20 @@ import { minutes } from "./time.js";
 /**
  * @typedef {object} Rules
  * @property {TimeRules} time
+ * @property {Record<string, import("./units.js").UnitDef>} units  core + unique units, resolved
+ * @property {any} combat    units.json → combat
+ * @property {any} terrain   terrain.json
+ * @property {any[]} fortLevels  buildings.json → fortifications.levels
  * @property {Record<string, any>} data  the raw data files, by name (e.g. data.time)
  */
 
 /** Data files the engine needs, by name → path relative to /engine/data. */
 export const RULE_FILES = Object.freeze({
   time: "time.json",
+  units: "units.json",
+  terrain: "terrain.json",
+  economy: "economy.json",
+  buildings: "buildings.json",
 });
 
 function positive(value, what) {
@@ -37,6 +46,29 @@ function deepFreeze(obj) {
   return obj;
 }
 
+function buildTime(t) {
+  const speeds = t.gameSpeeds ?? {};
+  return {
+    economyTickMs: minutes(positive(t.economyTickMinutes, "time.economyTickMinutes")),
+    combatRoundMs: minutes(positive(t.combatRoundMinutes, "time.combatRoundMinutes")),
+    gameSpeeds: {
+      multiplayer: positive(speeds.multiplayer, "time.gameSpeeds.multiplayer"),
+      singleplayerDefault: positive(speeds.singleplayerDefault, "time.gameSpeeds.singleplayerDefault"),
+      singleplayerFast: positive(speeds.singleplayerFast, "time.gameSpeeds.singleplayerFast"),
+      debugMax: positive(speeds.debugMax, "time.gameSpeeds.debugMax"),
+    },
+  };
+}
+
+function checkCombat(c) {
+  for (const k of ["combatScale", "retreatAtHpShare", "spearChargeNegationShare", "noCommanderPenalty",
+    "martialPctPerPointFromFive", "fortWallMultiplier2", "minHit"]) {
+    if (typeof c?.[k] !== "number") throw new Error(`rules: units.json combat.${k} is missing`);
+  }
+  if (!Array.isArray(c.randomRange) || c.randomRange.length !== 2) throw new Error("rules: combat.randomRange must be [min, max]");
+  if (!Array.isArray(c.fort?.nonSiegeDamageByLevel)) throw new Error("rules: combat.fort.nonSiegeDamageByLevel is missing");
+}
+
 /**
  * Check the raw data files and derive the values the engine uses. Throws on missing or bad data.
  * @param {Record<string, any>} data  parsed JSON files keyed like RULE_FILES
@@ -48,17 +80,14 @@ export function buildRules(data) {
       throw new Error(`rules: data file "${name}" is missing`);
     }
   }
-  const t = data.time;
-  const speeds = t.gameSpeeds ?? {};
-  const time = {
-    economyTickMs: minutes(positive(t.economyTickMinutes, "time.economyTickMinutes")),
-    combatRoundMs: minutes(positive(t.combatRoundMinutes, "time.combatRoundMinutes")),
-    gameSpeeds: {
-      multiplayer: positive(speeds.multiplayer, "time.gameSpeeds.multiplayer"),
-      singleplayerDefault: positive(speeds.singleplayerDefault, "time.gameSpeeds.singleplayerDefault"),
-      singleplayerFast: positive(speeds.singleplayerFast, "time.gameSpeeds.singleplayerFast"),
-      debugMax: positive(speeds.debugMax, "time.gameSpeeds.debugMax"),
-    },
-  };
-  return deepFreeze({ time, data: structuredClone(data) });
+  const raw = structuredClone(data);
+  checkCombat(raw.units.combat);
+  return deepFreeze({
+    time: buildTime(raw.time),
+    units: resolveUnits(raw.units, raw.terrain, raw.economy),
+    combat: raw.units.combat,
+    terrain: raw.terrain,
+    fortLevels: raw.buildings.fortifications.levels,
+    data: raw,
+  });
 }

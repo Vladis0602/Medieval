@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Balance simulator — dev tool</title>
+  <style>
+    :root { --parchment: #efe3c8; --light: #f6f1e6; --ink: #3b2f1e; --soft: #5a4a32; --border: #b8a88a;
+      --pass: #2f6b2a; --high: #a35a00; --low: #a11a1a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--parchment); color: var(--ink); font-family: Arial, sans-serif; }
+    h1 { font-family: Georgia, serif; margin: 0 0 4px; }
+    h2 { font-family: Georgia, serif; margin: 24px 0 8px; }
+    p { margin: 4px 0 12px; color: var(--soft); max-width: 70ch; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; }
+    label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 4px; }
+    select, input, button { min-height: 44px; font-size: 1rem; padding: 0 10px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--light); color: var(--ink); }
+    button { cursor: pointer; background: var(--ink); color: var(--light); }
+    .summary { font-size: 1.1rem; font-weight: bold; margin: 8px 0; }
+    .scroll { overflow-x: auto; background: var(--light); border: 1px solid var(--border); border-radius: 8px; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid #e2d6bb; text-align: left; vertical-align: top; }
+    th { background: #e9dcc0; position: sticky; top: 0; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; color: #fff; font-size: 0.8rem; white-space: nowrap; }
+    .pass { background: var(--pass); } .too-high { background: var(--high); } .too-low, .fail { background: var(--low); }
+    details summary { cursor: pointer; color: var(--soft); min-height: 24px; }
+    .detail { font-size: 0.8rem; color: var(--soft); }
+    .matrix td.num { min-width: 64px; }
+    .matrix .diag { color: #999; }
+    a { color: var(--ink); display: inline-block; min-height: 44px; line-height: 44px; }
+    @media (max-width: 700px) {
+      body { padding: 10px; }
+      #targets td:last-child { min-width: 15em; }
+      th, td { padding: 6px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Balance simulator</h1>
+  <p>Runs every target in <code>engine/data/balance_targets.json</code> with the <strong>real JS combat engine</strong>
+    (equal-cost armies, median over seeds). With the Python-compatible random numbers, every value matches
+    <code>python3 tools/combat_sim.py</code> exactly; the game RNG uses different seeds as a robustness check.</p>
+
+  <div class="controls">
+    <label>Seeds <input id="seeds" type="number" min="0" max="500" value="100" inputmode="numeric"></label>
+    <label>Random numbers
+      <select id="rng">
+        <option value="python">Python-compatible (matches combat_sim.py)</option>
+        <option value="engine">Game RNG (engine/rng.js)</option>
+      </select>
+    </label>
+    <button id="run" type="button">Run targets</button>
+  </div>
+  <div class="summary" id="summary">Loading…</div>
+  <div class="scroll">
+    <table id="targets">
+      <thead><tr><th>Target</th><th>Result</th><th>Value</th><th>Range</th><th>What it checks</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>Cost-efficiency matrix</h2>
+  <p>Row attacks column with equal-cost armies; value = column's value destroyed ÷ row's value lost (median).
+    Above 1 the attacker wins the trade. The defender gets the terrain's defender bonus.</p>
+  <div class="controls">
+    <label>Terrain <select id="terrain"></select></label>
+    <button id="run-matrix" type="button">Run matrix</button>
+  </div>
+  <div class="scroll"><table class="matrix" id="matrix"></table></div>
+
+  <p><a href="../index.html">← back to the game</a></p>
+
+  <script type="module">
+    import { loadRules, readJson } from "../host/loadRules.js";
+    import { runAllTargets, efficiencyMatrix } from "./balance.js";
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, d = 2) => (v === null || v === undefined ? "—" : v === Infinity ? "∞" : Number(v).toFixed(d));
+    const label = { pass: "pass", "too high": "too high", "too low": "too low", fail: "fail" };
+    const el = (tag, attrs = {}, text) => {
+      const e = document.createElement(tag);
+      Object.assign(e, attrs);
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+
+    const [rules, targets] = await Promise.all([loadRules(), readJson(new URL("../engine/data/balance_targets.json", import.meta.url))]);
+    $("seeds").value = targets.seeds;
+    for (const t of rules.terrain.terrains) $("terrain").append(el("option", { value: t }, t));
+    const nameOf = (id) => rules.units[id]?.name ?? id;
+
+    function rangeText(r) {
+      const lo = r.min ?? r.minHours;
+      const hi = r.max ?? r.maxHours;
+      if (r.type === "unique_vs_core") return `±${r.tolerance * 100}% of base`;
+      if (lo === undefined && hi === undefined) return "";
+      return `${lo ?? "…"} – ${hi === undefined || hi >= 999 ? "…" : hi}${r.minHours !== undefined ? " h" : ""}`;
+    }
+
+    function describe(r) {
+      const parts = [];
+      if (r.a && r.b) {
+        const side = (s) => (typeof s === "string" ? s : Object.entries(s).map(([k, v]) => `${v === 1 ? "" : `${v}× `}${nameOf(k)}`).join(" + "));
+        parts.push(`${side(r.a)} → ${side(r.b)}${r.terrain ? ` (${r.terrain})` : ""}${r.fortLevel ? `, fort ${r.fortLevel}` : ""}`);
+      }
+      if (r.why) parts.push(r.why);
+      return parts.join(" · ");
+    }
+
+    function detailList(r) {
+      if (!r.detail) return null;
+      const d = el("details");
+      d.append(el("summary", {}, "details"));
+      const lines = Object.entries(r.detail).map(([k, v]) =>
+        typeof v === "object" ? `${nameOf(k)}: median ${fmt(v.median)} (min ${fmt(v.min)}, max ${fmt(v.max)})` : `${nameOf(k)}: ${fmt(v)}`);
+      d.append(el("div", { className: "detail" }, lines.join(" · ")));
+      return d;
+    }
+
+    function runTargets() {
+      $("summary").textContent = "Running…";
+      setTimeout(() => {
+        const t0 = performance.now();
+        const res = runAllTargets(rules, targets, { seeds: Number($("seeds").value), rng: $("rng").value });
+        const ms = Math.round(performance.now() - t0);
+        const tbody = $("targets").tBodies[0];
+        tbody.replaceChildren();
+        for (const r of res) {
+          const tr = el("tr");
+          tr.append(el("td", {}, r.id));
+          const st = el("td");
+          st.append(el("span", { className: `badge ${r.status.replace(" ", "-")}` }, label[r.status]));
+          tr.append(st);
+          tr.append(el("td", { className: "num" }, fmt(r.value)));
+          tr.append(el("td", { className: "num" }, rangeText(r)));
+          const what = el("td", {}, describe(r));
+          const det = detailList(r);
+          if (det) what.append(det);
+          tr.append(what);
+          tbody.append(tr);
+        }
+        const ok = res.filter((r) => r.ok).length;
+        $("summary").textContent = `${ok}/${res.length} targets pass · ${ms} ms`;
+      }, 30);
+    }
+
+    function runMatrix() {
+      const table = $("matrix");
+      table.replaceChildren(el("caption", {}, "Running…"));
+      setTimeout(() => {
+        const ids = targets.coreField;
+        const m = efficiencyMatrix(rules, targets, ids, { terrain: $("terrain").value, seeds: Number($("seeds").value), rng: $("rng").value });
+        table.replaceChildren();
+        const head = el("tr");
+        head.append(el("th", {}, "attacker ↓ / defender →"));
+        for (const id of ids) head.append(el("th", {}, nameOf(id)));
+        table.append(head);
+        for (const a of ids) {
+          const tr = el("tr");
+          tr.append(el("th", {}, nameOf(a)));
+          for (const b of ids) {
+            const v = m[`${a}|${b}`];
+            const td = el("td", { className: `num${a === b ? " diag" : ""}` }, fmt(v));
+            if (a !== b) td.style.background = v >= 1.3 ? "#cfe5c6" : v <= 0.77 ? "#efc9c2" : "";
+            tr.append(td);
+          }
+          table.append(tr);
+        }
+      }, 30);
+    }
+
+    $("run").addEventListener("click", runTargets);
+    $("run-matrix").addEventListener("click", runMatrix);
+    $("terrain").addEventListener("change", runMatrix);
+    runTargets();
+    runMatrix();
+  </script>
+</body>
+</html>

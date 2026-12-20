@@ -39,7 +39,7 @@ Project context and rules for Claude Code. Read this before every task.
 /bots          Bot decision logic. Produces orders like a player would.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load).
 /storage       Save/load + schema migrations.
-/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py; later simulator.html (same targets, real JS engine).
+/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); headless.js/.html.
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones.
 ```

@@ -10,6 +10,15 @@
   "crossbowmen": 0.15,
   "knights": 0.25
  },
+ "coreField": [
+  "levy_spearmen",
+  "levy_bowmen",
+  "men_at_arms",
+  "crossbowmen",
+  "light_cavalry",
+  "knights"
+ ],
+ "coreFieldNotes": "The six core field units. M15 pits the mixed army against each of them; the matrix in the simulator uses them.",
  "matchups": [
   {
    "id": "M01",
