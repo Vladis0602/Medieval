@@ -86,3 +86,20 @@ test("panel HTML escapes names and ignores colours that aren't #rrggbb", () => {
   assert.equal(esc(`'"`), "&#39;&quot;");
   assert.equal(label("middle_eastern"), "Middle eastern");
 });
+
+test("tooltip: name, owner, land, morale and fort, troop count; escaped", async () => {
+  const { provinceTooltipHtml } = await import("../../ui/panels/provinceInfo.js");
+  const p = provinceInfo("prov_westmarch", ctx);
+  const html = provinceTooltipHtml(p);
+  const companies = p.armies.reduce((n, a) => n + a.units.reduce((m, u) => m + u.count, 0), 0);
+  assert.match(html, /<strong>Westmarch<\/strong> <span class="muted">Capital · Stronghold<\/span>/);
+  assert.match(html, /Kingdom of the West/);
+  assert.match(html, /Plains · Grain · River/);
+  assert.match(html, new RegExp(`Morale ${p.morale}% · Fort: ${p.fort.name}`));
+  assert.match(html, new RegExp(`Troops: ${companies} companies`));
+  assert.match(html, /Click for details/);
+  assert.match(provinceTooltipHtml(provinceInfo("prov_highcrag", ctx)), /Fort: none/);
+  const empty = { ...p, armies: [], name: "<b>x</b>" };
+  assert.match(provinceTooltipHtml(empty), /No troops seen/);
+  assert.match(provinceTooltipHtml(empty), /&lt;b&gt;x&lt;\/b&gt;/);
+});

@@ -324,3 +324,22 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - The sheet's handle is only a visual cue: dragging it to resize or dismiss is not built yet.
   - Panel width (360 px) and sheet height (half the screen) are first guesses.
   - The PC hover tooltip (the rest of that M3 item) is still to do.
+
+### D-074 · 🟡 · PC hover tooltip on the map (M3, 2026-12-20)
+- **Content:**
+  - the name with Capital and Stronghold marks, then the owner;
+  - terrain, main resource and features;
+  - morale and fort;
+  - the number of companies in the province, or "No troops seen";
+  - "Click for details".
+
+  It's built from the same `provinceInfo()` as the panel (`provinceTooltipHtml()`). Everything in it is also in the panel, so touch screens, which have no hover, lose nothing (GDD §21: nothing only on hover). The wireframe's production, levy pool and supply limit lines come with M4/M5, like in the panel.
+- **Behaviour** (`ui/pc/tooltip.js`):
+  - it appears after 200 ms of hovering a province and then switches at once when the mouse moves to another one;
+  - it follows the cursor 16 px below-right, flips left or up near the edges, and never leaves the map area (`placeTooltip`, tested in Node);
+  - it hides over the sea, while dragging, when the mouse leaves the map, and over the selected province (the panel already shows it);
+  - it refreshes while the game runs, touching the DOM only when its content changed;
+  - it never takes pointer events, so clicks go to the map.
+- **Mouse only:** it follows the map's hover, which only mouse pointers produce. A narrow window with a mouse still gets it.
+- **Fix in passing:** a wheel zoom now updates the hovered province. Near the map's edges the view is clamped, so the map can shift under a still cursor.
+- **Open (🟡):** the 200 ms delay and the content are first guesses. Tooltips for armies, units, traits and modifier breakdowns (GDD §21) come with those features.

@@ -126,6 +126,27 @@ body {
 #province-info { font-weight: bold; }
 .status-detail { color: var(--ink-soft); font-size: 0.85rem; }
 
+/* PC hover tooltip over the map (ui/pc/tooltip.js places it with a transform). */
+.map-tooltip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  max-width: 280px;
+  padding: 8px 10px;
+  pointer-events: none;
+  font-family: Arial, sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--parchment-light);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(59, 47, 30, 0.25);
+}
+.map-tooltip[hidden] { display: none; }
+.map-tooltip strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; }
+
 /* Province panel (wireframe pc-main: right side panel). */
 .side-panel {
   flex: none;
