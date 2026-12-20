@@ -244,3 +244,7 @@ print("wrote docs/buildings-tables.md")
 # ---------- docs/units-tables.md ----------
 import subprocess as _sp
 _sp.run([sys.executable, "tools/build_units_doc.py"], check=True)
+
+
+# ---------- tests/fixtures/combat_reference.json (JS parity test) ----------
+_sp.run([sys.executable, "tools/build_combat_reference.py"], check=True)

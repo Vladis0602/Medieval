@@ -1,0 +1,341 @@
+// Battle resolution (GDD §10). Pure functions over plain-JSON battle objects. Every number comes
+// from the rules (units.json combat, terrain.json, buildings.json forts). This code reproduces
+// tools/combat_sim.py exactly: same formulas, same order of operations, same random draws
+// (two per phase: attacker first, then defender), so a parity test can compare them battle by
+// battle. Side "a" is the attacker, side "b" the defender (the side that was in the province first).
+
+const PHASES = ["ranged", "melee", "siege"];
+
+/**
+ * @typedef {object} SideSetup
+ * @property {Record<string, number>} units  company counts by unit id (continuous; 0.4 = a company at 40%)
+ * @property {number|null} [martial]  commander's martial; null or missing = no commander
+ * @property {number} [morale]        0–1 damage multiplier (default 1)
+ * @property {number} [retreatAt]     HP share below which this side retreats (default from data)
+ */
+
+/**
+ * @typedef {object} BattleSetup
+ * @property {SideSetup} attacker
+ * @property {SideSetup} defender
+ * @property {string} terrain        terrain id of the province
+ * @property {boolean} [river]       the province has a river (defender bonus)
+ * @property {number} [fortLevel]    0–4; the defender holds the fort
+ * @property {boolean} [breached]    the fort walls are breached (no wall penalty for attackers)
+ */
+
+/** Rng-like source of floats in [0, 1); null = randomness off (multiplier 1, used by the forecast). */
+/** @typedef {{next: () => number} | null} RandomSource */
+
+function hasAny(unit, tags) {
+  return tags.some((t) => unit.tags.includes(t));
+}
+
+function getUnit(rules, id) {
+  const u = Object.hasOwn(rules.units, id) ? rules.units[id] : null;
+  if (!u) throw new Error(`combat: unknown unit "${id}"`);
+  return u;
+}
+
+function makeSide(rules, setup) {
+  const units = {};
+  for (const [id, n] of Object.entries(setup.units ?? {})) {
+    getUnit(rules, id);
+    if (!Number.isFinite(n) || n < 0) throw new Error(`combat: bad count ${n} for "${id}"`);
+    units[id] = n;
+  }
+  return {
+    units,
+    start: { ...units },
+    hp0: sideHp(rules, units),
+    martial: setup.martial ?? null,
+    morale: setup.morale ?? 1,
+    retreatAt: setup.retreatAt ?? rules.combat.retreatAtHpShare,
+  };
+}
+
+/** Total HP of a side. */
+function sideHp(rules, units) {
+  let hp = 0;
+  for (const [id, n] of Object.entries(units)) hp += n * getUnit(rules, id).hp;
+  return hp;
+}
+
+/** Share (by count) of a side's units having a tag. */
+function shareWithTag(rules, units, tag) {
+  let tot = 0;
+  for (const n of Object.values(units)) tot += n;
+  let s = 0;
+  for (const [id, n] of Object.entries(units)) if (getUnit(rules, id).tags.includes(tag)) s += n;
+  return tot ? s / tot : 0;
+}
+
+/**
+ * Damage multiplier from the commander: ±martialPctPerPointFromFive per point from 5;
+ * no commander = −noCommanderPenalty.
+ * @param {any} combat  rules.combat
+ * @param {number|null} martial
+ */
+export function commanderMultiplier(combat, martial) {
+  if (martial === null || martial === undefined) return 1 - combat.noCommanderPenalty;
+  return 1 + combat.martialPctPerPointFromFive * (martial - 5);
+}
+
+/** Attack value and armour type a unit uses in a phase, or null if it doesn't fight in it. */
+function attackFor(u, phase, round, chargeOk, terrain, rules) {
+  const ranged = u.tags.includes("Ranged");
+  const siege = u.tags.includes("Siege");
+  if (phase === "ranged") {
+    if (!ranged && !(round === 1 && u.javelinRound1Pierce)) return null;
+    if (siege) return null;
+    const atk = ranged ? u.pierce : u.javelinRound1Pierce;
+    return atk > 0 ? { atk, armor: "pierceArmor" } : null;
+  }
+  if (phase === "melee") {
+    if (siege || !(u.melee > 0)) return null;
+    return { atk: u.melee + (chargeOk ? u.charge * rules.terrain.charge[terrain] : 0), armor: "meleeArmor" };
+  }
+  if (!siege) return null;
+  const atk = ranged ? u.pierce : u.melee;
+  return atk > 0 ? { atk, armor: ranged ? "pierceArmor" : "meleeArmor" } : null;
+}
+
+/**
+ * Damage dealt by one side to each unit type of the other in one phase (before the defender divisor).
+ * Damage is split by count; screening lowers the weight of ranged units and engines in melee.
+ */
+function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
+  const out = {};
+  let totDef = 0;
+  for (const n of Object.values(def)) totDef += n;
+  if (totDef <= 0) return out;
+  const screen = rules.combat.screen;
+  let meleeCount = 0;
+  for (const [id, n] of Object.entries(def)) if (!hasAny(getUnit(rules, id), ["Ranged", "Siege"])) meleeCount += n;
+  const screened = phase === "melee" && meleeCount / totDef >= screen.minMeleeShare;
+  const weight = (id) => (screened && hasAny(getUnit(rules, id), ["Ranged", "Siege"]) ? def[id] * screen.weight : def[id]);
+  let totW = 0;
+  for (const id of Object.keys(def)) totW += weight(id);
+  const chargeOk = round === 1 && shareWithTag(rules, def, "Spear") < rules.combat.spearChargeNegationShare;
+  for (const id of Object.keys(def)) out[id] = 0;
+  for (const [aid, n] of Object.entries(att)) {
+    if (n <= 0) continue;
+    const u = getUnit(rules, aid);
+    const a = attackFor(u, phase, round, chargeOk, terrain, rules);
+    if (!a) continue;
+    const tmult = rules.terrain.combat[u.terrainClass][terrain] * (u.terrainDamage?.[terrain] ?? 1.0);
+    for (const [did, dn] of Object.entries(def)) {
+      if (dn <= 0) continue;
+      const t = getUnit(rules, did);
+      const armor = t[a.armor] + defArmorAdd;
+      let bonus = 0;
+      for (const [tag, v] of Object.entries(u.bonus)) if (t.tags.includes(tag)) bonus += v;
+      const hit = Math.max(rules.combat.minHit, a.atk - armor) + bonus;
+      out[did] += n * hit * (weight(did) / totW) * tmult * mult;
+    }
+  }
+  return out;
+}
+
+/** Apply damage to a side's units: continuous strength, never below zero. Returns damage taken. */
+function applyDamage(rules, units, dmg, divisor) {
+  let taken = 0;
+  for (const [id, v] of Object.entries(dmg)) {
+    const hp = getUnit(rules, id).hp;
+    const before = units[id] * hp;
+    const hpTotal = Math.max(0.0, before - v / divisor);
+    units[id] = hpTotal / hp;
+    taken += before - hpTotal;
+  }
+  return taken;
+}
+
+function fortLevelDef(rules, level) {
+  const lv = rules.fortLevels.find((l) => l.level === level);
+  if (!lv) throw new Error(`combat: unknown fort level ${level}`);
+  return lv;
+}
+
+/**
+ * Start a battle. Returns a plain-JSON battle object; fightRound advances it one round.
+ * @param {import("./rules.js").Rules} rules
+ * @param {BattleSetup} setup
+ */
+export function createBattle(rules, setup) {
+  const { terrain, river = false, fortLevel = 0, breached = false } = setup;
+  if (!rules.terrain.terrains.includes(terrain)) {
+    throw new Error(`combat: unknown terrain "${terrain}"`);
+  }
+  if (!Number.isInteger(fortLevel) || fortLevel < 0) throw new Error(`combat: bad fort level ${fortLevel}`);
+  if (fortLevel > 0) fortLevelDef(rules, fortLevel);
+  return {
+    terrain, river, fortLevel, breached,
+    round: 0,
+    sides: { a: makeSide(rules, setup.attacker), b: makeSide(rules, setup.defender) },
+    rounds: [],
+    over: false,
+    winner: null,
+  };
+}
+
+/** Multipliers that depend only on the battlefield: defender divisor, garrison armour, walls. */
+function battlefield(rules, battle) {
+  const c = rules.combat;
+  let fortDef = 1.0;
+  let fortArmor = 0;
+  if (battle.fortLevel) {
+    fortDef = 1 + fortLevelDef(rules, battle.fortLevel).defenderBonus;
+    fortArmor = c.fort.defenderArmorPerLevel * battle.fortLevel;
+  }
+  const wall = battle.fortLevel && !battle.breached ? c.fortWallMultiplier2 ** (battle.fortLevel / 2) : 1.0;
+  let terrainBonus = rules.terrain.defenderBonus[battle.terrain];
+  if (battle.river) terrainBonus += rules.terrain.features.river.defenderBonusAdd;
+  return { defDiv: terrainBonus * fortDef, fortArmor, wall };
+}
+
+/**
+ * Fight one round (one game hour): ranged, melee and siege phases, both sides at once.
+ * @param {import("./rules.js").Rules} rules
+ * @param {object} battle   from createBattle (not changed)
+ * @param {RandomSource} random
+ * @returns {object} the battle after this round
+ */
+export function fightRound(rules, battle, random) {
+  if (battle.over) return battle;
+  const b = structuredClone(battle);
+  const c = rules.combat;
+  const [lo, hi] = c.randomRange;
+  const r = () => (random ? lo + (hi - lo) * random.next() : 1.0);
+  const { defDiv, fortArmor, wall } = battlefield(rules, b);
+  const A = b.sides.a;
+  const B = b.sides.b;
+  const round = b.round + 1;
+  const cmA = commanderMultiplier(c, A.martial);
+  const cmB = commanderMultiplier(c, B.martial);
+  const dealt = { a: 0, b: 0 };
+  const chargeA = round === 1 && shareWithTag(rules, B.units, "Spear") < c.spearChargeNegationShare;
+  const chargeB = round === 1 && shareWithTag(rules, A.units, "Spear") < c.spearChargeNegationShare;
+  for (const phase of PHASES) {
+    const mA = c.combatScale * cmA * r() * wall * A.morale;
+    const mB = c.combatScale * cmB * r() * B.morale;
+    const dA = phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor);
+    const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0);
+    dealt.a += applyDamage(rules, B.units, dA, defDiv);
+    dealt.b += applyDamage(rules, A.units, dB, 1.0);
+  }
+  b.round = round;
+  const hpA = sideHp(rules, A.units);
+  const hpB = sideHp(rules, B.units);
+  const outA = hpA < A.retreatAt * A.hp0;
+  const outB = hpB < B.retreatAt * B.hp0;
+  b.rounds.push({
+    round,
+    charge: { a: chargeA, b: chargeB },
+    dealt,
+    hpShare: { a: A.hp0 ? hpA / A.hp0 : 0, b: B.hp0 ? hpB / B.hp0 : 0 },
+    units: { a: { ...A.units }, b: { ...B.units } },
+  });
+  if (outA || outB) {
+    b.over = true;
+    b.winner = outA && outB ? null : outA ? "b" : "a";
+  }
+  return b;
+}
+
+/** Value of the companies a side has lost so far. */
+export function lostValue(rules, side) {
+  let v = 0;
+  for (const [id, start] of Object.entries(side.start)) v += (start - side.units[id]) * getUnit(rules, id).value;
+  return v;
+}
+
+/**
+ * Summary of a battle: winner, rounds, value lost per side and the attacker's cost efficiency
+ * (defender value destroyed ÷ attacker value lost).
+ * @param {import("./rules.js").Rules} rules
+ * @param {object} battle
+ */
+export function battleSummary(rules, battle) {
+  const lostA = lostValue(rules, battle.sides.a);
+  const lostB = lostValue(rules, battle.sides.b);
+  return {
+    winner: battle.winner,
+    over: battle.over,
+    rounds: battle.round,
+    lostValue: { a: lostA, b: lostB },
+    efficiency: lostA > 0 ? lostB / lostA : Infinity,
+  };
+}
+
+/**
+ * Fight a whole battle until one side retreats or maxRounds pass.
+ * @param {import("./rules.js").Rules} rules
+ * @param {BattleSetup} setup
+ * @param {{randomForRound?: (round: number) => RandomSource, maxRounds?: number}} [opts]
+ *   randomForRound: random source for each round (default: randomness off)
+ */
+export function simulateBattle(rules, setup, { randomForRound = () => null, maxRounds = 60 } = {}) {
+  let battle = createBattle(rules, setup);
+  while (!battle.over && battle.round < maxRounds) battle = fightRound(rules, battle, randomForRound(battle.round + 1));
+  return battle;
+}
+
+/**
+ * Payload of the BattleResolved event (GDD §10, §19), with per-round data for reports.
+ * @param {import("./rules.js").Rules} rules
+ * @param {object} battle   a finished battle
+ * @param {object} [context]  ids the caller adds (battleId, provinceId, army ids…)
+ */
+export function battleResolvedPayload(rules, battle, context = {}) {
+  const s = battleSummary(rules, battle);
+  return {
+    ...context,
+    terrain: battle.terrain,
+    river: battle.river,
+    fortLevel: battle.fortLevel,
+    breached: battle.breached,
+    winner: s.winner,
+    rounds: battle.rounds,
+    start: { a: { ...battle.sides.a.start }, b: { ...battle.sides.b.start } },
+    end: { a: { ...battle.sides.a.units }, b: { ...battle.sides.b.units } },
+    lostValue: s.lostValue,
+  };
+}
+
+/**
+ * Fort HP at a level on a terrain (hilltop and mountain castles are tougher).
+ * @param {import("./rules.js").Rules} rules
+ */
+export function fortHp(rules, level, terrain) {
+  return rules.combat.fort.hpPerLevel * level * rules.terrain.forts.hpMultiplier[terrain];
+}
+
+/**
+ * Damage one company deals to a fort's walls per game hour. Siege engines use their Fort bonus
+ * (rams × the terrain ram multiplier); other units hit far weaker at high fort levels.
+ * COMBAT_SCALE does not apply to fort damage.
+ * @param {import("./rules.js").Rules} rules
+ * @param {string} unitId
+ * @param {number} level
+ * @param {string} terrain
+ */
+export function fortDamagePerHour(rules, unitId, level, terrain) {
+  const fc = rules.combat.fort;
+  const u = getUnit(rules, unitId);
+  const armor = fc.armorPerLevel * level;
+  if (u.tags.includes("Siege")) {
+    const ranged = u.tags.includes("Ranged");
+    let per = Math.max(rules.combat.minHit, (ranged ? u.pierce : u.melee) - armor) + (u.bonus.Fort ?? 0);
+    if (!ranged) per *= rules.terrain.forts.ramDamageMultiplier[terrain];
+    return per;
+  }
+  return (Math.max(rules.combat.minHit, u.melee - armor) + (u.bonus.Fort ?? 0)) * fc.nonSiegeDamageByLevel[level - 1];
+}
+
+/**
+ * Game hours for `count` companies of a unit to breach a fort (bring its HP to 0).
+ * @param {import("./rules.js").Rules} rules
+ */
+export function hoursToBreach(rules, unitId, count, level, terrain) {
+  return fortHp(rules, level, terrain) / (fortDamagePerHour(rules, unitId, level, terrain) * count);
+}

@@ -33,7 +33,13 @@
    "hpPerLevel": 4000,
    "armorPerLevel": 20,
    "defenderArmorPerLevel": 10,
-   "notes": "Stat scale 10: fort HP = 4000 × level, fort armour = 20 × level; garrison units gain +10 × level to both armours."
+   "nonSiegeDamageByLevel": [
+    1.0,
+    1.0,
+    0.5,
+    0.25
+   ],
+   "notes": "Stat scale 10: fort HP = 4000 × level, fort armour = 20 × level; garrison units gain +10 × level to both armours. nonSiegeDamageByLevel: damage non-siege units deal to the walls at fort level 1–4 (×0.5 at a Stone Keep, ×0.25 at a Concentric Castle)."
   },
   "notes": "All values tuned with tools/tune_units.py against engine/data/balance_targets.json; verify with tools/combat_sim.py. fortWallMultiplier2: non-siege attackers' damage before a breach = value^(fortLevel/2)."
  },

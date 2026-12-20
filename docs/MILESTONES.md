@@ -41,17 +41,17 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ---
 
-### M2 — Combat engine + simulator ⬜
+### M2 — Combat engine + simulator ✅
 **Goal:** settle unit balance before building anything on top of it. §9, §10, §22
-- [ ] Load units from `engine/data/units.json` (core + unique units resolved from `delta`/`set`); unit → terrain class mapping from `terrain.json`
-- [ ] Hit formula at stat scale ×10: armour, bonus damage, minimum hit 10
-- [ ] Combat round: charge check → ranged → melee → siege; proportional damage split with **screening**; continuous company strength; `COMBAT_SCALE`; fort walls before a breach; commander modifier
-- [ ] Terrain: per-class combat multipliers, charge multiplier, defender bonus (+river), fort HP and ram multipliers, all from `terrain.json`
-- [ ] Retreat at 30% HP; `BattleResolved` event with per-round data
-- [ ] `tools/simulator.html`: runs `engine/data/balance_targets.json` with the real JS engine (100 seeds, median), with a terrain selector and the cost-efficiency matrix; shows pass / too high / too low
-- [ ] **Parity test:** the JS engine matches `tools/combat_sim.py` on every target (efficiency within 2%, same battle length)
-- [ ] Confirm all 29 targets pass in JS. The pre-tuned stats already pass in Python, so no retuning should be needed
-- [ ] Record the final `COMBAT_SCALE` and cost-value weights in `DECISIONS.md`
+- [x] Load units from `engine/data/units.json` (core + unique units resolved from `delta`/`set`); unit → terrain class mapping from `terrain.json` (`engine/units.js`)
+- [x] Hit formula at stat scale ×10: armour, bonus damage, minimum hit 10
+- [x] Combat round: charge check → ranged → melee → siege; proportional damage split with **screening**; continuous company strength; `COMBAT_SCALE`; fort walls before a breach; commander modifier (`engine/combat.js`)
+- [x] Terrain: per-class combat multipliers, charge multiplier, defender bonus (+river), fort HP and ram multipliers, all from `terrain.json`
+- [x] Retreat at 30% HP; `BattleResolved` event with per-round data (`battleResolvedPayload`; M5 appends it when armies meet)
+- [x] `tools/simulator.html`: runs `engine/data/balance_targets.json` with the real JS engine (100 seeds, median), with a terrain selector and the cost-efficiency matrix; shows pass / too high / too low
+- [x] **Parity test:** the JS engine matches `tools/combat_sim.py` on every target (exact to 1e-9 with a Python-compatible RNG, D-067; stricter than the 2% asked)
+- [x] Confirm all 29 targets pass in JS. The pre-tuned stats already pass in Python, so no retuning should be needed
+- [x] Record the final `COMBAT_SCALE` and cost-value weights in `DECISIONS.md` (D-067)
 
 **Done when:** every matchup and siege target in §22 passes in the simulator, and combat unit tests pass with fixed seeds.
 

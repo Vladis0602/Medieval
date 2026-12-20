@@ -20,7 +20,7 @@ TG = load(D("engine", "data", "balance_targets.json"))
 ECON = load(D("engine", "data", "economy.json"))
 VAL = {k: v for k, v in ECON["resourceValue"].items() if k != "notes"}
 C = U["combat"]
-CORE_FIELD = ["levy_spearmen", "levy_bowmen", "men_at_arms", "crossbowmen", "light_cavalry", "knights"]
+CORE_FIELD = TG["coreField"]
 
 
 def unit(uid, units=None):
@@ -181,9 +181,9 @@ def siege_hours(engine, count, fort_level, terrain="plains", units=None):
     if "Siege" in u["tags"]:
         atk = u.get("pierce", 0) if "Ranged" in u["tags"] else u.get("melee", 0)
         per = (max(units["combat"]["minHit"], atk - armor) + u["bonus"].get("Fort", 0))
-        if engine == "battering_ram": per *= T["forts"]["ramDamageMultiplier"][terrain]
+        if "Ranged" not in u["tags"]: per *= T["forts"]["ramDamageMultiplier"][terrain]  # rams (melee siege), not trebuchets
     else:
-        per = (max(units["combat"]["minHit"], u["melee"] - armor) + u["bonus"].get("Fort", 0)) * ({3: 0.5, 4: 0.25}.get(fort_level, 1.0))
+        per = (max(units["combat"]["minHit"], u["melee"] - armor) + u["bonus"].get("Fort", 0)) * fc["nonSiegeDamageByLevel"][fort_level - 1]
     return hp / (per * count)
 
 
