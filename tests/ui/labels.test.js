@@ -22,9 +22,9 @@ test("font size on screen stays within the readable range", () => {
 test("zooming in shows more names, and every name at full zoom", () => {
   const fitPpu = 0.65;
   const counts = [1, 2, 4].map((z) => visible(fitPpu * z));
-  assert.ok(counts[0] > 10 && counts[0] < 69, `${counts[0]} names at fit`);
+  assert.ok(counts[0] > 10 && counts[0] < 73, `${counts[0]} names at fit`);
   assert.ok(counts[0] < counts[1] && counts[1] <= counts[2], counts.join(" < "));
-  assert.equal(visible(fitPpu * MAX_ZOOM), 69);
+  assert.equal(visible(fitPpu * MAX_ZOOM), 73);
 });
 
 test("a long name in a small province waits; a short one in a big province shows", () => {

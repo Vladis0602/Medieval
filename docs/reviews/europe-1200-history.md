@@ -3,7 +3,11 @@
 Review of `map/europe/map.json` and `scenario-1200.json` against the situation around 1200, done before
 the provinces get real regional borders. It checks names, seats, owners, culture, terrain and what land each
 province's shape covers (key cities tested against the shapes after the real coastline, D-077).
-**Nothing here is applied yet.** Balance (VP, realm sizes, asymmetry) is a follow-up once the changes are chosen.
+**Status (2026-12-20, D-078):** groups A and B are applied, with three changes to the proposals: Upper Hungary's seat is
+Abaújvár (near Kassa, so distances barely move) instead of Eger; Syrmia is renamed "Bács-Syrmia" and keeps Bács; Istria keeps
+Pazin, since it is no longer Venetian. From C, Thuringia → Welf and Istria → minor are applied; from D, Magdeburg, Holland,
+Friuli and Mecklenburg are added. Meissen's resource and the balance pass (VP, realm sizes, asymmetry) are the follow-up.
+The tables below are the review as written, before these choices.
 
 Groups:
 - **A. Names and seats:** fixes with no effect on balance.

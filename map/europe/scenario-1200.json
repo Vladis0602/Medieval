@@ -315,7 +315,7 @@
     "timber": 800
    },
    "botPersonality": "merchant_turtle",
-   "designNotes": "Two provinces, huge treasury and a fortified lagoon. Covets Zara. A 93-year-old doge means a succession crisis is likely."
+   "designNotes": "One province: the lagoon and its coast (the dogado). Huge treasury and a fortified lagoon. Covets Zara. A 93-year-old doge means a succession crisis is likely. Numbers to be rebalanced (D-078)."
   },
   {
    "id": "bulgaria",
@@ -574,7 +574,7 @@
    "fortLevel": 1
   },
   "prov_thuringia": {
-   "owner": "hre",
+   "owner": "welf",
    "fortLevel": 1
   },
   "prov_meissen": {
@@ -591,6 +591,10 @@
    "capital": true,
    "stronghold": true
   },
+  "prov_magdeburg": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
   "prov_westphalia": {
    "owner": "welf",
    "fortLevel": 1
@@ -601,6 +605,10 @@
   },
   "prov_brabant": {
    "owner": "welf",
+   "fortLevel": 1
+  },
+  "prov_holland": {
+   "owner": "minor_holland",
    "fortLevel": 1
   },
   "prov_zealand": {
@@ -699,8 +707,12 @@
    "capital": true,
    "stronghold": true
   },
+  "prov_friuli": {
+   "owner": "minor_friuli",
+   "fortLevel": 1
+  },
   "prov_istria": {
-   "owner": "venice",
+   "owner": "minor_istria",
    "fortLevel": 1
   },
   "prov_tarnovo": {
@@ -778,6 +790,10 @@
    "owner": "minor_holstein",
    "fortLevel": 1
   },
+  "prov_mecklenburg": {
+   "owner": "minor_mecklenburg",
+   "fortLevel": 1
+  },
   "prov_pomerania": {
    "owner": "minor_pomerania",
    "fortLevel": 1
@@ -818,7 +834,8 @@
  "simplifications": [
   "Borders are simplified. Normandy is an Angevin holding until 1204 and is treated as an independent minor. Rügen and Pomerania were Danish vassals.",
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
-  "Small regions are folded into neighbors: Picardy (into Flanders), Hesse (Westphalia/Thuringia), Mecklenburg (Holstein–Brandenburg link), Friuli (Carinthia–Venice pass), Carniola (Carinthia), Lusatia (Meissen), Volhynia (Galicia), Zeta & Niš (Serbia).",
+  "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria (the Andechs counts) and Friuli (the Patriarchate of Aquileia) are independent minors, so Venice holds only its lagoon.",
+  "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Volhynia (Galicia), Zeta & Niš (Serbia), the Trevisan March (Verona).",
   "Straits (Øresund, Great Belt, Rügen, Bosporus) are land links at −50% speed, since there are no ships in v1.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster."

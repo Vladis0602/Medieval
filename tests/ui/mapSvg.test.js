@@ -66,11 +66,11 @@ test("names and colours from data files are escaped or checked", () => {
   assert.equal(provinceFill(w, "west"), mixColor(PALETTE.neutral, PALETTE.parchment, PALETTE.tintShare), "a bad colour falls back to neutral");
 });
 
-test("the Europe map builds: 69 provinces, coasts and off-map land", async () => {
+test("the Europe map builds: 73 provinces, coasts and off-map land", async () => {
   const eu = await loadMapFiles("europe", "1200");
   const w = buildWorld(rules, eu.map, eu.scenario);
   const svg = buildMapSvg(createMapModel(eu.map), w, createGame(rules, w, { gameSeed: 1 }));
-  assert.equal(count(svg, /class="province"/g), 69);
+  assert.equal(count(svg, /class="province"/g), 73);
   assert.match(svg, /class="coast" d="M/);
   assert.ok(svg.length < 400_000, `SVG is ${svg.length} bytes`);
 });
