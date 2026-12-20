@@ -1,0 +1,785 @@
+# Game Design Document — <PROJECT_NAME>
+
+Version: 1.1 · Last updated: 2026-12-19
+Status legend: ✅ decided · 🟡 draft · ❓ open question
+
+All numbers in this document are **starting placeholders**. Tune them with the combat simulator and the balance spreadsheet before relying on them.
+
+---
+
+## 1. Vision
+
+**Pitch:** 🟡
+A slow-paced, real-time grand strategy game set in medieval Europe and the Near East. Players rule historical realms. They grow the economy, raise levies, build castles, appoint commanders and wage war on a shared map where armies take real time to march. The map and pacing follow Supremacy. Commanders, succession and events come from Crusader Kings; sieges, supply and battles from Total War; and unit counters and Ages from Age of Empires.
+
+**Player fantasy:** A medieval ruler deciding whether to call the levies and starve the harvest, whether to blockade a castle through winter or storm the walls, and which commander to trust with the knights.
+
+**Design pillars:**
+1. **Decisions over clicks.** Few, meaningful orders that play out over time.
+2. **Medieval dilemmas.** Levies vs harvest, blockade vs assault, campaign vs winter. Every choice has a cost.
+3. **History you can feel.** Every culture fights differently, and the differences are grounded in real armies.
+4. **PC first, playable anywhere.** Designed for mouse and keyboard and fully playable on mobile.
+5. **Multiplayer-ready from day one.** Single-player is the first mode, not a separate game.
+6. **Asymmetric by design: no realm stands alone.** Location gives every realm built-in strengths and weaknesses through terrain, resources and climate. Nobody has everything, so alliances and trade are the natural way to win, and winning alone is possible but slow and costly. This holds on **every map** and is checked by the tools (§18a).
+
+**Signature features** (what sets it apart from Supremacy-style games):
+- Commanders with traits, capture, ransom and succession (§11)
+- Levies vs professional troops (§12)
+- Seasons and supply (§13)
+- Sieges as a process: blockade, assault, sally (§14)
+- Terrain, climate & weather that favour different armies (§5a)
+- Alliances of up to 3 realms with trade between allies only, and shared victory (§18a)
+- v1.5: battle stances and battle reports (§15), Ages (§16), event cards (§17)
+
+## 2. Scope & platforms
+
+| Item | v1 | v1.5 | Later |
+|---|---|---|---|
+| Mode | Single-player vs up to 8 bots + 12 independent minors | + stances, battle reports, Ages, events | Multiplayer, 9 human slots per map (bots fill empty ones) |
+| Match length (real time) | ~4 h at default single-player speed | same | ~4 weeks at multiplayer speed |
+| Platform | **PC browser first**, mobile browser supported | same | Optional app wrappers |
+| Map | "Europe c. 1200": Normandy → Constantinople, 69 provinces (`docs/maps/europe/1200.md`) | 2 maps | Full Europe + Near East |
+| Playable cultures | 4 cultures = 7 playable realms (see §8) | 6 | All 9 culture groups |
+| Save | Local | Local | Server |
+
+**Not in v1:** naval units, diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
+
+**Monetization stance:** ✅ If the game is ever monetized, it will be **no pay-to-win** (details in §23.6).
+
+## 3. Setting & era
+
+- **Start date:** ✅ **c. 1200** (D-001): after the Third Crusade, before the Mongol invasions, with the Byzantine Empire still intact.
+- **Ages within a match:** see §16 (v1.5).
+- **Historical accuracy policy:** ✅ Units, buildings and events are *inspired by* history and simplified for gameplay. Flavor text should be accurate; stats are game abstractions.
+
+## 4. Time model
+
+- **Game time vs real time:** ✅ All durations in this document are in **game time**. `GAME_SPEED` converts game time to real time.
+
+| Mode | `GAME_SPEED` | 1 game hour = | Match (~4 game weeks) = |
+|---|---|---|---|
+| Multiplayer (later) | x1 | 1 real hour | ~4 real weeks |
+| Single-player default | x168 | ~21 real seconds | ~4 real hours |
+| Single-player fast | x336 | ~11 real seconds | ~2 real hours |
+| Debug | up to x5000 | — | minutes |
+
+- **Calendar:** a match covers **one compressed year** of 4 seasons × 7 game days (§13).
+- **Movement:** continuous timestamps (departure and arrival times).
+- **Economy tick:** every 10 game minutes.
+- **Combat round:** every 1 game hour while hostile armies share a province.
+- **Single-player only:** pause and speed changes. Multiplayer has neither.
+- **Offline progress (single-player):** ✅ The game is paused while closed (D-009). Multiplayer keeps running.
+
+## 5. Map
+
+- **Type:** ✅ Hand-made, stylized real-geography map stored as JSON polygons. A generated "random world" mode can come later.
+- **v1 map:** ✅ "Europe c. 1200" (D-002): 69 provinces, 9 realms, 12 independent minors. Data lives in `map/europe/map.json` (geography) and `map/europe/scenario-1200.json` (owners, realms, characters). The human-readable overview and preview are in `docs/maps/europe/`. Run `tools/validate_map.py` after every map edit.
+- **Province shapes** ✅ (D-061): draft polygons are generated by `tools/build_shapes.py` from `map/<id>/shapes_src.json`: a hand-authored simplified coastline, each province's seat plus extra points across its historical territory, and off-map land (Iberia, Italy, Britain, Scandinavia, Rus, Anatolia, Provence/Savoy) for context. Every land/pass link must be a shared border on the shapes and vice versa; the tool reports any mismatch. Preview: `docs/maps/europe/map-shapes.svg`.
+- **Links between provinces:** `land`, `pass` (mountain pass, −25% speed) and `strait` (−50% speed; lets armies cross without ships in v1) (D-011).
+- **Distances:** real km between province seats × `MAP_DISTANCE_SCALE` (D-010).
+- **Independent minors:** neutral provinces with a garrison and fort. They never attack or expand, refill their garrison slowly, and can be captured by anyone (D-004).
+- **Multiple maps & scenarios** ✅ (D-019): every map is a folder with static geography (`map.json`) and any number of scenarios (`scenario-<id>.json`). Planned: v1 = Europe 1200; next = a 1066 scenario on the same map; v2 = new regions and a random-map mode.
+- **Visual identity:** a parchment-style map, realm colors, and coat-of-arms markers for armies and commanders. All of it is SVG, cheap to make and distinctive.
+- **Terrain, climate & weather:** see §5a. It is the main source of strategic depth on the map.
+
+- **Province data:** id, name, polygon, neighbors[], terrain, resource, features[] (river / coastal / rich), climate (derived from latitude), culture, owner, buildings{}, fortLevel, fortHP, garrisonFood, morale, levyPool, levyRaised, supplyLimit
+- **Start positions:** historical realm borders for the scenario. Each realm starts with a capital (Stone Keep, Market Town), a ruler and 2 commanders.
+
+## 5a. Terrain, climate & weather ✅
+
+**Goal:** terrain is a real obstacle or advantage, different for each type of unit, and consistent with the real land (mountains mine iron and gold but grow little food; plains feed armies and breed horses).
+
+**Single source of truth:** `engine/data/terrain.json`, read by both the engine and the map tools. Reference tables and worked examples computed from the real map are in `docs/terrain-tables.md` (generated, never edited by hand). Every number is a starting placeholder.
+
+### Three layers
+1. **Terrain** (one per province): plains, forest, hills, mountains, marsh, steppe.
+2. **Features** (zero or more): `river` (fertile valley, trade, defensive line), `coastal` (trade, fishing, naval later), `rich` (major market city).
+3. **Climate zone**, derived from latitude: **northern** (≥ 54°N), **continental**, **mediterranean** (≤ 42°N). It sets **weather intensity**: how hard each season hits that province.
+
+Effects multiply: `unit × terrain × season × climate × link × road`.
+
+### Units: each class has its own terrain profile
+Each unit maps to one class from its tags: light infantry, heavy infantry, ranged, light cavalry, heavy cavalry, horse archer, siege. Unique units may override (e.g. Almogavars in hills, Druzhina in forest and marsh).
+
+| | Moves well in | Struggles in | Fights well in | Fights badly in |
+|---|---|---|---|---|
+| **Light infantry** (levies) | everywhere | — | forest, mountains, marsh (ambush, cover) | steppe |
+| **Heavy infantry** | plains, steppe | marsh, mountains | anywhere solid | marsh (×0.8) |
+| **Ranged** | like light infantry | — | hills (×1.2, high ground) | forest (×0.7, no line of sight) |
+| **Light cavalry** | steppe (×1.2) | mountains, marsh (×0.4) | steppe | forest, mountains, marsh |
+| **Heavy cavalry** | plains, steppe | marsh (×0.3), mountains | plains, steppe (full charge) | forest, mountains, marsh (×0.5–0.65, **no charge**) |
+| **Horse archers** | steppe (×1.25) | mountains, marsh | steppe (×1.25) | forest, mountains (×0.5–0.6) |
+| **Siege engines** | plains, steppe | mountains (×0.25), marsh | — | marsh |
+
+- **Charge works only on open ground:** full on plains and steppe, half in hills, none in forest, mountains and marsh. Knights attacking spearmen in a forest do about a third of their plains damage (worked example in `terrain-tables.md`).
+- **Defender bonus by terrain:** incoming damage is divided by 1.0 (plains), 1.2 (forest, marsh), 1.3 (hills), 1.5 (mountains), 0.9 (steppe, nowhere to hide). River provinces add +0.1.
+- **Army speed = slowest unit, per terrain.** The same knights cross the Hungarian plain fast but crawl through Prussian forest and marsh, so route choice depends on what an army is made of. Each link is travelled half in each province.
+
+### Economy follows the land
+- Every province produces some of everything, scaled by terrain: plains ×1.5 grain, forests ×2 timber, mountains ×2 iron but ×0.3 grain, steppe ×3 horses, and so on.
+- Its **main resource** adds a large bonus, and must fit the terrain: e.g. no grain-specialist mountains. **The validator enforces this.**
+- Features add on top: rivers +25% grain and +1 gold; coasts +2 gold and +1 grain; rich cities +4 gold.
+- **Result:** Île-de-France grows ~14× the grain of Tyrol; Tyrol mines ~14× the iron of Île-de-France.
+- Terrain also sets the **levy pool** (plains 6, mountains 3), **manpower**, and **building cost and time** (mountains ×1.4, marsh ×1.3).
+
+### Weather = season × terrain × climate
+- **Movement by season and terrain:**
+  - Spring mud slows plains (×0.85) and floods marsh (×0.6).
+  - Winter snow nearly closes mountains (×0.3), while **frozen marsh becomes easier** to cross (×1.1).
+  - Mountain passes and straits get their own seasonal penalty; an Alpine pass in winter is close to impassable.
+- **Attrition** (outside own territory) comes from terrain and season. Over a 7-day winter: plains ~15%, hills ~30%, steppe ~40%, mountains ~55%. Marsh brings **spring disease**.
+- **Climate scales the penalties:**
+  - Northern provinces get 1.5× winter severity.
+  - Mediterranean provinces get half, but **summer heat** wears down heavy units (+0.1% HP per hour).
+- **Production:** autumn harvest grain ×1.5, winter grain ×0.5; winter mines and logging ×0.8.
+
+### Supply, forts and vision
+- **Supply limit by terrain:** plains 8, steppe 6, forest 5, hills 4, marsh 3, mountains 2; rivers +2.
+- **Horses graze:** cavalry uses 0.5 supply slots on plains and steppe from spring to autumn, and 1.5 slots in winter (fodder).
+- **Over the limit:** 0.05% HP per hour for each unit over.
+- **Fort strength by terrain:** fort HP ×1.5 in mountains and ×1.25 in hills and marsh (Venice's lagoon); ×0.8 on the steppe. Rams deal ×0.5 on mountain slopes and in marsh; trebuchets are unaffected.
+- **Siege engines can be built on site** (§14). Cheap where there is forest, expensive on the open steppe.
+- **Vision:**
+  - Owned hill and mountain provinces with a fort see one province further.
+  - Armies in forest or marsh are hidden unless the enemy is in the same province or has scouting cavalry next to it.
+
+### Roads
+Each Road level removes 40% of the terrain and season movement penalty inside the province (level 2 = 80%). Roads are how a realm tames its own mountains and marshes, and why invaders are slower than defenders.
+
+### Design rules
+- No terrain effect is hard-coded in JS. Everything comes from `terrain.json`.
+- New terrain types or features need: tables in `terrain.json`, validator support, regenerated docs, and simulator matchups.
+
+## 6. Economy
+
+| Resource | Source | Used for |
+|---|---|---|
+| **Gold** | All provinces; Market Town | Everything; professional upkeep; ransoms |
+| **Grain** | Plains, Marsh; Farmland | Army food; garrison food stocks |
+| **Timber** | Forest; Lumber Camp | Buildings, bows, siege engines |
+| **Iron** | Hills, Mountains; Mine | Men-at-arms, knights, crossbows |
+| **Horses** | Plains, Steppe; Horse Pastures | All cavalry |
+| **Manpower** | All provinces (by morale & culture) | Professional recruitment; refills levy pools |
+
+- **Base production:** derived from terrain, main resource and features (§5a, D-007, D-021). Nothing is stored per province.
+- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`
+- **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
+- **Out of grain:** armies lose morale and then HP.
+- **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
+- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 30% risks revolt.
+  - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler.
+  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies.
+
+## 7. Buildings ✅
+
+**Single source of truth:** `engine/data/buildings.json` (with `terrain.json` and `economy.json`). Reference tables, unit requirements and payback numbers computed from the real map are in `docs/buildings-tables.md` (generated). All values are placeholders.
+
+### Design goals
+1. **Every building is a choice.** Limited slots, rising costs and upkeep mean a province can't have everything, and a realm can't build everything everywhere.
+2. **Buildings amplify geography; they don't erase it.** Economy bonuses are percentages of what the land already produces, and extraction buildings may only go where the land suits them. A Mine on the plains is not allowed; a Farmland in the mountains is allowed only if grain is the main resource. Buildings deepen each realm's strengths and leave its shortages for trade and alliances (§18a).
+3. **Buildings make war meaningful.** Captured provinces can be occupied, pillaged or razed; occupying armies can raid; castles cost upkeep.
+
+### Slots
+- Base slots by terrain: **plains 5, steppe/forest/hills 4, marsh/mountains 3**; +1 each for river, coast, rich city and capital.
+- Europe 1200 provinces have 3–8 slots.
+- Each building type uses one slot at any level. **Fortifications and Roads use no slot.**
+- Demolishing frees a slot (1 h, no refund).
+
+### Catalogue
+| Category | Buildings | Role |
+|---|---|---|
+| Economy | Farmland, Lumber Camp, Mine, Horse Pastures, Market Town | +20–25% of one resource per level. Farmland also adds +2 supply and +1 levy; Market Town adds +5 morale and +1 supply |
+| Trade | **Trading Post** (new), **Port** (new, coast only) | Lower carriage loss on trade routes (−15% per level, up to −60%); sea trade must start and end at a Port |
+| Stability | Church / Monastery | +8 morale per level, slower morale loss |
+| Logistics | Granary, Road (no slot) | Castle food +50% per level and a smaller winter grain penalty; Roads remove 40% of the movement penalty per level |
+| Military | Training Grounds, Archery Range, Stables, Siege Workshop | Required to recruit professional units in that province (see `buildings-tables.md` §4); Training Grounds 3 adds a commander slot; Siege Workshop level = realm know-how for building siege engines on site |
+| Fortifications | Palisade → Motte-and-Bailey → Stone Keep → Concentric Castle (no slot) | Defense, free garrison, food stock; HP scaled by terrain |
+| Landmarks (v1.5) | One per culture group, capital only | Strong flavour effects, e.g. Theodosian Walls, Gothic Cathedral, Arsenal |
+
+### Costs, time and upkeep
+- Level n costs **level-1 cost × 1.6^(n−1)** and takes **build time × 1.4^(n−1)**.
+- Terrain construction multipliers apply (mountains ×1.4, marsh ×1.3, hills ×1.15, steppe ×1.1).
+- **Winter build time** × (1 + 0.5 × winter severity): ×1.5 continental, ×1.75 northern, ×1.25 mediterranean.
+- **Calibration:** in a province that suits it, a level-1 economy building pays back in **~36 game hours**, level 2 in ~58 h, level 3 in ~92 h. In unsuited provinces it takes 150–250+ h: still allowed, but a poor investment.
+- **Upkeep (gold per hour):**
+  - Military and trade buildings: 0.3–0.5 per level.
+  - Forts: 0.2 / 0.5 / 1.2 / 3.0.
+  - Starting upkeep is 7–23% of gold income. Gold-poor, castle-heavy realms like Poland and Bulgaria feel it most, which is intended.
+  - **Unpaid upkeep:** forts decay 1% HP per hour and military buildings stop recruiting.
+
+### Construction rules
+- One active construction per province, up to 3 queued. Construction runs in parallel with recruitment.
+- Cancel = 75% refund.
+- **No construction** while the province is besieged, has an enemy army in it, or was pillaged in the last 24 h.
+- Recruitment happens **in the province that has the required building**, one recruitment queue per province. Each level above the requirement cuts build time by 10%.
+
+### Fortifications
+| Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Free garrison | Food |
+|---|---|---|---|---|---|---|---|
+| 1 | Palisade | 40 g, 60 timber | 6 h | 0.2 | +25% | 1 levy | 1 day |
+| 2 | Motte-and-Bailey | 100 g, 100 timber | 12 h | 0.5 | +50% | 2 levies | 2 days |
+| 3 | Stone Keep | 250 g, 60 timber, 40 iron | 24 h | 1.2 | +100% | 3 levies | 4 days |
+| 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
+
+- The free garrison is separate from the levy pool and stays in the province.
+- Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
+- Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
+- **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).
+
+### Capture, pillage and raze
+When you capture a province, you choose:
+
+| Option | Loot (share of building cost) | Building levels lost | Morale | Production penalty |
+|---|---|---|---|---|
+| **Occupy** | 0 | 0 | 0 | — |
+| **Pillage** | 25% | 1 each | −20 | −30% for 48 h |
+| **Raze** | 40% | all, and fort −1 | −40 | −50% for 72 h, trust −5 |
+
+Occupying keeps a valuable province intact. Pillaging pays for the war. Razing denies the province to an enemy you expect to retake it.
+
+### Raiding
+- An army in an enemy province that it is **not besieging** can **Pillage the countryside**:
+  - it takes 50% of the province's production per hour as loot;
+  - the province produces −50% (lasting 24 h after the raid) and loses morale;
+  - one economy building level is destroyed every 12 h;
+  - the raiders move 20% slower.
+- Raiding hurts an enemy without fighting for its castles. It's the core of the raider personality (e.g. Denmark), and a reason to keep field armies at home.
+- Not allowed in own or allied provinces.
+
+## 8. Cultures & realms
+
+Each culture group shares the **core roster** (§9) and adds **1–2 unique units**. Realms in the same group play the same in v1.
+
+| Culture group | Example realms (c. 1200) | Unique units | Playstyle |
+|---|---|---|---|
+| **Western (Frankish)** | France, Burgundy, Flanders | *Chevaliers* | Heavy cavalry shock |
+| **British Isles** | England, Scotland, Wales | *Longbowmen*, *Schiltron Spearmen* (Scotland) | Strong defensive ranged |
+| **Italian** | Venice, Genoa, Papal States | *Genoese Crossbowmen* | Rich economy, crossbows |
+| **Iberian** | Castile, Aragon, Portugal | *Jinetes*, *Almogavars* | Mobile light troops |
+| **Central European** | Holy Roman Empire, Hungary, Poland, Bohemia | *Teutonic Knights*, *Cuman Horse Archers* (Hungary) | Balanced; strong castles |
+| **Nordic** | Norway, Denmark, Sweden | *Huscarls* | Elite infantry, raids |
+| **Byzantine** | Byzantine Empire | *Cataphracts*, *Varangian Guard* | Expensive elite army, strong walls |
+| **Rus** | Novgorod, Vladimir-Suzdal, Kiev | *Druzhina* | Tough cavalry, winter-hardened |
+| **Middle Eastern** | Ayyubid Sultanate, Sultanate of Rum | *Mamluk Cavalry*, *Naffatun* | Horse archery, siege defense |
+
+**v1 playable set (4):** ✅ **Western, Central European, Byzantine, Nordic** (D-003). Playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium. Venice (Italian) and Bulgaria (Balkan) are bot-only.
+
+**Minor and bot-only cultures** (D-005): **Balkan** (Bulgaria, Serbia, Bosnia, Croatia), **Baltic** (Prussia), **Steppe** (Cumania) and **Rus** (Galicia) use the core roster only in v1.
+
+*(Historical note: Huscarls and the Varangian Guard peaked before or around 1200. Treat them as "veteran tradition" units in flavor text.)*
+
+## 9. Units ✅
+
+**Single source of truth:** `engine/data/units.json`. Balance goals are in `engine/data/balance_targets.json`, checked by the reference simulator `tools/combat_sim.py` and tuned with `tools/tune_units.py`. The generated report `docs/units-tables.md` holds every stat, price, upkeep, matchup result, the cost-efficiency matrix, terrain effects, robustness checks and the military economy per realm. **Don't copy numbers out of it into code or this document; read the data.**
+
+One unit on the map is a **company** (about 100 soldiers, or one siege engine and its crew).
+
+### How the roster was balanced
+1. **Structure from proven games:**
+   - Age of Empires II's damage model (armour subtracts from attack; bonus damage by tag).
+   - Crusader Kings III's counter cycle and terrain logic.
+   - Cost and upkeep ratios informed by CK3 and Medieval II: Total War.
+   - Details and figures are in `units-tables.md` §1.
+2. **Every goal is a number**, 29 targets in all:
+   - counter strengths and terrain effects;
+   - battle length, forts, commanders and siege times;
+   - unique-unit fairness;
+   - **no dominant and no trap unit:** every core unit's overall cost efficiency is 0.85–1.2.
+3. **Simulated and tuned:** 100 randomised equal-cost battles per target. Stats and prices are searched within **identity bounds** (spears stay cheap and fragile, knights stay heavy hitters), and results are pushed away from the edges of their ranges.
+4. **Robust:** results are identical at any army size; a ±1-point change to a single stat rarely breaks a target (3 of 62). The **balance-critical stats** are listed in `units-tables.md` §8.
+
+### Damage model ✅ (AoE-style armour and bonus damage, stat scale ×10)
+- Each unit has:
+  - **tags** (`Inf`, `Spear`, `Archer`, `Cav`, `Heavy`, `Siege`, `Ranged`, `Levy`);
+  - **Melee** and/or **Pierce** attack;
+  - **Melee armour** and **Pierce armour**;
+  - **bonus damage** against tags;
+  - optionally a **Charge** bonus (round 1).
+- **Hit** = `max(minHit, attack − matching armour) + Σ bonus vs the target's tags`; minHit = 10. Bonus damage is not reduced by armour.
+- **All values use stat scale ×10** (e.g. Men-at-Arms HP ≈ 900, attack ≈ 130). One point is a 1–3% change, which allows fine tuning without breaking balance.
+- Each unit maps to a **terrain class** from its tags (`terrain.json`), which sets its movement and combat on every terrain (§5a).
+
+### Core roster
+| Unit | Role | Counters | Countered by |
+|---|---|---|---|
+| **Levy Spearmen** (levy) | Cheap anti-cavalry line | All cavalry (×2.4–2.7) | Archers, Men-at-Arms |
+| **Levy Bowmen** (levy) | Cheap ranged support | Spearmen, crossbows | All cavalry |
+| **Men-at-Arms** | Armoured infantry, the backbone | Levies, light cavalry | Crossbows; knights on open ground |
+| **Crossbowmen** | Armour-piercing ranged | Men-at-Arms (×1.8), even with knights | Light cavalry, bowmen |
+| **Light Cavalry** | Fast raider, scout, archer-hunter | Bowmen, crossbows, siege engines | Spearmen, Men-at-Arms, knights |
+| **Knights** | Shock heavy cavalry | Archers (×2.7), light cavalry; Men-at-Arms on open ground | Spearmen, rough terrain, crossbows |
+| **Battering Ram / Trebuchet** | Siege | Forts | Light cavalry; anything in the field |
+
+- **Prices** are in the data; the average professional unit costs ~1,770 resource value, and Knights cost about 2× Men-at-Arms (CK3: 2.2×).
+- **Upkeep:**
+  - Professionals cost **0.3% of their value per game hour**, which is half the price per 7-day season, paid 70% gold and 30% grain. A standing army is the main money sink, so disbanding in peace matters.
+  - Levies cost 1 grain per hour plus the levy production penalty (§12).
+- **Manpower:** professional companies cost 50–100 manpower. Provinces regenerate about 2 per hour (×terrain), roughly one company per province every 2 days. Manpower becomes the limit once trade or loot adds gold.
+- **Military economy** (generated per realm in `units-tables.md` §9):
+  - A war army of **2 professional units per province** costs **~35–50% of income** in upkeep.
+  - Rebuilding it takes **5–7 game days**, under one season.
+
+### Unique units
+- Unique units are defined as **changes from their base unit** (`delta` / `set`), so they follow any rebalancing of the core roster.
+- **Professional uniques** are **priced** so their median cost efficiency against the six core units equals the base unit's. All are within ~10%, and each keeps a clear specialty: Longbowmen vs armour, Almogavars in mountains, Huscarls storming walls, Cuman horse archers on the steppe.
+- **Levy uniques** (Longbowmen, Schiltron Spearmen) use the same levy slot, so they are capped at **+20% strength per company**.
+- Current prices relative to the base unit: Chevaliers ×1.05, Cataphracts ×1.25, Varangian Guard ×1.4, Almogavars ×0.7, Naffatun ×0.75 (all in `units-tables.md` §4).
+- *Building requirements for every unit are in `engine/data/buildings.json` (`unitRequirements`) and `docs/buildings-tables.md` §4.*
+
+### Armies 🟡
+- Armies are mixed stacks. Speed = the slowest unit.
+- Each army can have **one commander** (§11). An army without a commander fights at −10% damage.
+- Soft stack limit: 20 units; above it, −2% combat efficiency per extra unit. The real limit on army size is supply (§13).
+- Armies can be redirected mid-move: they turn around from their current position.
+
+## 10. Combat ✅
+
+All constants are in `engine/data/units.json` → `combat` (current values in `units-tables.md` §2).
+
+- **Trigger:** hostile armies in the same province, or an army arriving at an enemy province.
+- **Round (every 1 game hour):**
+  1. **Charge (round 1 only):** charge units add their Charge to Melee, × the terrain charge multiplier (§5a). If ≥ 25% of the enemy units (by count) have the `Spear` tag, the charge is cancelled.
+  2. **Ranged phase:** every `Ranged` unit hits with Pierce (javelin units only in round 1).
+  3. **Melee phase:** every non-siege unit hits with Melee (ranged units weakly).
+  4. **Siege phase:** siege units hit the fort if there is one; otherwise rams use Melee and trebuchets use Pierce against units.
+- **Damage resolution:**
+  - Each attacker's damage is split across the enemy's unit types in proportion to their count. **Screening:** in melee, while ≥ 30% of a side's units are melee units, its ranged units and engines are hit with weight 0.3, because they stand behind the line. This is what makes combined arms pay off.
+  - Total damage × `COMBAT_SCALE` × the terrain combat multiplier of the unit's class × commander (±5.2% per martial point from 5; no commander −10%) × morale × random(0.9–1.1).
+  - The defender's terrain bonus (+river) divides incoming damage.
+  - Units are tracked as continuous strength: a company at 40% HP deals 40% damage. Results therefore don't depend on army size.
+  - `COMBAT_SCALE` is set so the typical battle lasts **4–6 game hours** (ranged-heavy fights 3, spear lines up to 8).
+- **Forts:**
+  - Fort HP = 4,000 × level, fort armour = 20 × level (stat scale ×10); the garrison gains +10 × level to both armours.
+  - **Before a breach, non-siege attackers deal ×0.57 / 0.33 / 0.19 / 0.11** at fort level 1–4. Storming walls without engines is a massacre: a garrison in a Motte-and-Bailey trades ~4.5× better than equal-cost attackers.
+  - Non-siege units deal ×0.5 to a level 3 fort and ×0.25 to level 4; `COMBAT_SCALE` doesn't apply to fort damage.
+  - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h, an equal-cost Men-at-Arms force in ~44 h.
+- **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%.
+- **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured (§11).
+- **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
+- **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
+
+## 11. Commanders & rulers ✅ (v1, Crusader Kings lite)
+
+**Characters:** each realm has **1 ruler + up to 4 commanders**. The ruler can also lead an army, at a risk.
+
+- **Character data:** id, name, realm, role (ruler / commander), age, martial (1–10), traits[] (max 2), status (free / captured / dead), location.
+- **Getting commanders:** new commanders are appointed for gold with random traits. Start with 2. Each Training Grounds level 3 in the realm allows one more, up to 4.
+- **Experience:** martial +1 per 3 battles won, max 10.
+- **Martial effect:** +2% army damage per point above 5 and −2% per point below.
+
+**Traits (v1 list):**
+
+| Trait | Effect |
+|---|---|
+| Brave | +10% melee damage; +50% chance to be killed or captured |
+| Cautious | Retreats at 45% HP; −30% chance to be captured |
+| Cavalry Master | +15% damage for Cav units |
+| Siege Engineer | +30% fort damage; −25% Ram and Trebuchet build time in his province |
+| Logistician | +30% supply limit for his army; −50% attrition |
+| Inspiring | +15 army morale; levies fight at +10% |
+| Cruel | Blockades work 30% faster; −10 morale in occupied provinces |
+| Defender | +20% damage when defending own territory |
+| Winter Campaigner | Ignores half the winter movement penalty and attrition |
+| Reckless | +15% damage dealt, +15% damage taken |
+| Just *(ruler only)* | +5 morale in all provinces |
+| Ambitious | +1 martial per 2 wins; small chance to demand land (v1.5 events) |
+
+**Capture & ransom:**
+- When a commander's army is destroyed: 50% captured, 20% killed, 30% escapes to the capital (modified by traits).
+- A captor can **ransom** a captive (default price = 400 gold × martial, about one Knight company for a martial-7 commander; negotiable with bots), **release** him (gives morale) or **execute** him (morale penalty in their own realm; the victim's realm gains a war bonus).
+
+**Ruler death & succession:**
+- The ruler can die in battle, or from age-based chance each season.
+- An heir is generated (or the best commander takes over), followed by a **succession crisis** for 3 game days: −15 morale everywhere and a revolt risk in provinces below 40% morale.
+
+## 12. Levies vs professionals ✅ (v1)
+
+- **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Pools regenerate slowly from Manpower.
+- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province.
+- **The cost of raising levies:** while a province's levies are raised:
+  - that province's Grain and Gold production drop by **−40%**, and its morale by −10;
+  - each levy company costs Grain upkeep only.
+- **Disband:** surviving levies return to the pool. Losses come out of the pool and regenerate slowly.
+- **Professionals:** cost resources and Gold + Grain upkeep, but don't affect production and are available year-round.
+- **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.
+
+## 13. Seasons & supply ✅ (v1)
+
+**Seasons:** each lasts 7 game days; the match starts in Spring. How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
+
+| Season | Movement (plains) | Production | Other |
+|---|---|---|---|
+| Spring | 0.85 (mud); marsh floods (0.6) | Grain ×0.8 | Levy pools regenerate faster; marsh disease |
+| Summer | 1.0 | Normal | Campaigning season; supply ×1.2; mediterranean heat |
+| Autumn | 0.95 | Grain ×1.5 (harvest) | Levies raised in Autumn cost double production |
+| Winter | 0.75; mountains 0.3; frozen marsh 1.1 | Grain ×0.5, iron & timber ×0.8 | Terrain attrition outside own territory; supply ×0.6; cavalry needs fodder |
+
+**Supply:**
+- Each province has a **supply limit** = terrain base (+2 river) + building bonuses (Farmland +2 per level, Market Town +1 per level, Granary +1 per level), × season modifier (§5a).
+- **Own territory:** full limit. **Hostile territory:** half the limit. **Under blockade:** 0 for the besieged side.
+- Cavalry counts 0.5 when grazing (plains and steppe, spring–autumn) and 1.5 in winter.
+- An army above the limit loses **0.05% HP per game hour for each unit over**. For example, 6 over = 0.3% per hour, about 40% per week.
+- **Weather attrition** (outside own territory) comes from terrain × season × climate. Over a 7-day winter: plains ~15%, hills ~30%, steppe ~40%, mountains ~55% (§5a).
+- **On the PC map:** supply limit and attrition are shown on hover; **on mobile:** in the province panel. The route preview warns before an army enters a province where it would be over supply or suffer attrition.
+- **Effect:** huge armies become impractical, armies must split, and timing a campaign around terrain and season matters.
+
+## 14. Sieges as a process ✅ (v1)
+
+An army arriving at a province with a fort and no defending field army starts a **siege**. The besieger chooses a **siege stance**:
+
+| Stance | How it works | Trade-off |
+|---|---|---|
+| **Blockade** (default) | The garrison eats its food stock (§7). When food runs out, the garrison loses 5% HP per game hour and surrenders when it reaches 0. | Slow, but cheap in lives. Needs the besieger to stay in supply. |
+| **Bombard** | Siege units reduce fort HP each round. At 0 HP the walls are **breached**. | Requires siege units. Can be combined with Blockade. |
+| **Assault** | Full combat against the garrison with the fort's armor and defender bonus. After a breach, the fort bonuses no longer apply. | Fast and bloody. Before a breach it's usually a massacre. |
+
+**Defender options:**
+- **Sally out:** the garrison attacks the besiegers for one combat round, then returns to the walls. Good against siege units that are left unguarded.
+- **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
+
+**Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
+
+**Building siege engines on site:**
+- Instead of hauling slow trebuchets across the map, a besieging army can build Rams and Trebuchets at the siege. Historically this was common.
+- It needs a commander, or 2+ Men-at-Arms in the army, **and the realm must own a Siege Workshop** of the engine's level somewhere (know-how).
+- Timber cost and build time depend on terrain: cheap in forest (timber ×0.7), expensive on the steppe (×1.6, time ×2). A *Siege Engineer* commander builds 40% faster.
+- This keeps siege engines in the game without crippling sieges far from home.
+
+**Notes:**
+- Winter blockades are hard on the besieger (attrition) but deadly for the garrison (no resupply). The *Cruel* and *Siege Engineer* traits matter here.
+- The Granary building and the fort level set how long a castle can hold out.
+
+## 15. Battle stances & battle reports (v1.5)
+
+**Stances:** each army has a stance, set before or during a march.
+
+| Stance | Effect | Strong vs | Weak vs |
+|---|---|---|---|
+| Hold | +20% defense, no charge | Charge | Skirmish |
+| Charge | Charge bonus ×1.5, −10% defense in round 1 | Skirmish | Hold |
+| Skirmish | Ranged units fire twice in round 1; melee −15% | Hold | Charge |
+| Feigned Retreat *(Cav-heavy armies only)* | Round 1: take −50% damage, deal no melee; round 2: +40% damage | Charge | Hold |
+
+**Battle report:** a short animated SVG replay drawn from the `BattleResolved` event. Two lines of unit blocks go through ranged → charge → melee, with losses per round, commander fate and the result. No real-time tactical battles.
+
+## 16. Ages (v1.5, AoE / Civ)
+
+Realms advance through three Ages. Advancing takes resources, time and a requirement.
+
+| Age | Advance cost | Requirement | Unlocks |
+|---|---|---|---|
+| **Feudal** (start) | — | — | Levies, Men-at-Arms, Light Cavalry, Palisade, Motte-and-Bailey, Ram |
+| **Castle** | 500 g, 200 timber, 100 iron; 2 days | 8 provinces or 2 Market Towns | Crossbowmen, Knights, Trebuchet, Stone Keep, **unique units** |
+| **High Medieval** | 1200 g, 300 iron, 20 horses; 3 days | Castle Age + 1 Stone Keep + 15 provinces | Concentric Castle, armor upgrades (+1/+1), elite unique units |
+
+*In v1, without Ages, everything is unlocked from the start and gated only by buildings.*
+
+## 17. Event cards (v1.5, Crusader Kings)
+
+- Data-driven JSON events. A random event can fire each game day per realm, with weighted triggers.
+- Each event has 2–3 choices with clear effects. Bots pick choices by personality.
+- Event content is cheap to write and keeps matches varied. Target: 60–100 events by v1.5.
+
+```json
+{
+  "id": "rebellious_baron",
+  "title": "A Baron Defies You",
+  "text": "Lord {provinceOwnerName} of {province} refuses to send his levies...",
+  "trigger": { "provinceMoraleBelow": 40, "atWar": true },
+  "weight": 10,
+  "choices": [
+    { "label": "Grant him gold", "effects": [{ "gold": -100 }, { "provinceMorale": 15 }] },
+    { "label": "Send soldiers", "effects": [{ "spawnRebels": 3 }, { "realmMorale": 5 }] },
+    { "label": "Ignore him", "effects": [{ "levyPool": -50 }] }
+  ]
+}
+```
+
+Example themes: plague, bountiful harvest, papal demand, rebellious baron, wandering mercenaries, royal marriage proposal, comet omen, a tournament, a famous knight seeking service (a free commander).
+
+## 18. Bots
+
+- **Must be able to:** grow the economy, raise and disband levies around harvest and winter, build forts on the border, choose a siege stance, appoint commanders, ransom captives, recruit counters based on what they've seen, attack the weakest neighbor, defend the capital, and make peace when losing.
+- **Personalities by culture:** e.g. Western = aggressive cavalry, Byzantine = defensive walls and ransom diplomacy, Nordic = raiding.
+- **No cheating:** bots use the same order API and the same fog-of-war view as players.
+- **Diplomacy (v1):** every realm starts at peace except the scenario's starting wars. Wars begin with a `DeclareWar` order; peace is offered and accepted through orders too. Minors can be attacked without declaring war (D-012). Alliances and trade: §18a.
+- **Personalities per realm:** set in each scenario file (`botPersonality`); parameters (aggression, honor, trade eagerness, alliance seeking, balance of power, castle focus, winter caution…) in `engine/data/bot_personalities.json`.
+
+### How bots think about geography, alliances and trade
+Bots use the same realm profile the tools generate (§18a), so their behaviour follows the map's deliberate asymmetry:
+
+1. **Know thyself (at game start, and again when borders change):**
+   - Deficits and surpluses; which unit classes the home terrain favours (terrain combat multipliers averaged over own provinces); climate (when it's safe to campaign); chokepoints (passes, straits) on its borders.
+   - Army composition follows the land where the bot expects to fight. Example: Hungary fields cavalry for the plains, but brings infantry and ranged units into Transylvania or Bosnia.
+2. **Choose allies** (scored every game day; the best candidate gets a proposal):
+   - `score = complementarity (their surplus covers my deficit and vice versa) + common enemy + a trade route is possible + historical affinity + their trust − competition over the same border and minors − helping a runaway leader`
+   - Each term is weighted by personality. Alliances respect the size limit and cooldowns.
+3. **Trade to cover deficits:**
+   - The bot keeps target stock levels from its build plans. It offers surpluses for its deficits at the engine's fair rate, ± its trade eagerness.
+   - It re-routes or cancels when a route is cut.
+4. **Balance of power:**
+   - When any realm or alliance passes the **leader threshold** (35% of all VP), every other bot raises its willingness to ally with the others and to declare war on the leader. They also answer calls to arms against the leader far more readily.
+   - This is the main reason a solo run is hard, and it works the same against humans and bots.
+5. **Keep or break promises:**
+   - Defensive calls to arms are answered based on honor, trust and how stretched the bot is.
+   - Opportunist personalities (low honor) may leave an alliance at a bad moment and accept the trust penalty.
+6. **Campaign planning uses terrain and season:**
+   - Prefers summer campaigns and attacks after the harvest. Avoids mountain passes in winter.
+   - Matches the army to the target's terrain: no knights into forest, horse archers on the steppe.
+   - Builds siege engines on site in forest provinces.
+7. **Explainability:** the debug "thought log" records the top reasons behind each diplomatic and military decision.
+- **Multiplayer:** bots take over for inactive players.
+
+## 18a. Diplomacy, alliances & trade ✅ (v1)
+
+### Asymmetric by design (applies to every map)
+Every realm's location gives it built-in advantages and disadvantages from **terrain, resources and climate**. This is deliberate, and map tooling enforces it:
+
+1. **No realm is self-sufficient.** Measured against the map's per-province average, each realm has **at least one deficit** (< 0.75) and **at least one surplus** (> 1.3), and at most 3 surpluses. `validate_map.py` fails otherwise.
+2. **Every shortage has at least 2 possible suppliers**, so no single realm holds another hostage (warning).
+3. **Home terrain shapes the army.** A realm's own land favours some unit classes and hinders others; nobody's land favours all of them.
+4. **Climate gives each realm good and bad seasons.** Northern realms suffer in winter; mediterranean ones campaign in winter but feel the summer heat.
+5. **Asymmetry is not imbalance.** Overall power is balanced through starting treasury, morale and difficulty ratings, and checked with bot-vs-bot tests (§22).
+
+The generated scenario docs (`docs/maps/<map>/<scenario>.md`) show every realm's profile: needs, offers, favoured troops, climate and natural trade partners. Bots use the same data.
+
+Europe 1200 examples:
+- France is rich in gold but short of timber and iron. Its natural partner is the Hohenstaufen Empire (iron and timber, short of gold), which matches their historical alliance of 1198.
+- Denmark is the grain and horse basket of the north but has no iron.
+- Venice is the richest in gold and timber but needs grain, iron and horses from others.
+
+### Alliances
+- **Size limit:** `maxAllianceSize` per scenario (default max(2, ⌊major realms ÷ 3⌋); **3 on Europe 1200**). A realm can be in only one alliance.
+- **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one.
+- **Benefits:**
+  - **Shared vision.**
+  - **Military access:** allied territory counts as friendly. Armies get the full supply limit there and half the weather attrition.
+  - **Joint battles:** allied armies in the same province fight together, and can relieve each other's sieges.
+  - **Trade** (only between allies).
+  - **Shared victory** (§20).
+- **Obligations:**
+  - When war is declared on a member, the others receive a **defensive call to arms**. Joining puts them at war with the attacker. Declining costs **−15 trust**.
+  - **Offensive** calls may be declined freely; accepting one gives +5 trust.
+- **Peace:** any member may propose peace for the whole alliance. A **separate peace** costs −10 trust.
+- **Leaving:** `LeaveAlliance` takes effect after **24 game hours**. Leaving while an ally is in a defensive war started less than 24 h ago is **oath-breaking**: −30 trust and −10 morale in all your provinces for 2 game days.
+- **Expelling:** members can expel a member by majority (2 of 3).
+- **Truce:** after an alliance ends or peace is signed, the parties cannot declare war on each other for **72 game hours**.
+
+### Trust
+- Every realm has a public **trust** score from 0 to 100, starting at 50 and adjusted by scenario affinities.
+- **Raised by** honoured calls to arms, long trade contracts that were kept, and released captives. **Lowered by** declined defensive calls, separate peace, oath-breaking, and attacking a former ally right after the truce.
+- Bots weigh trust heavily; humans see it in the diplomacy panel.
+
+### Trade (allies only)
+- **Only allied realms can trade.** There is no global market and no trade with neutrals, enemies or minors. Trade is a reason to ally, and losing an alliance hurts.
+- **Agreements:**
+  - one-off shipments ("200 iron for 300 gold"), or
+  - **standing contracts** ("2 iron per game hour for 3 gold per hour, for 4 days").
+  - Gold gifts within the alliance are allowed.
+- **Routes:**
+  - A **land route** runs through own and allied provinces (straits allowed).
+  - A **sea route** is possible between two **Ports** (straight distance × 1.3; no naval combat in v1).
+  - The engine picks the shortest valid route.
+- **Delivery:**
+  - Travel time = route km ÷ 8 km/h (caravans and ships).
+  - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
+- **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists. Raiding trade routes becomes a war aim.
+- **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages). Humans may agree any rate; bots trade near it.
+- **Ending:** when an alliance ends, its trade contracts end after the 24 h notice.
+
+### Solo play is possible, but hard by design
+A realm without allies has to **conquer** what it lacks instead of trading for it. That takes time (marches, sieges, seasons) and resources (upkeep, attrition). The balance-of-power behaviour of bots (§18) means that growing alone soon draws a coalition against you. A solo victory should feel like an achievement, not the default.
+
+## 19. Multiplayer readiness ✅
+
+The single-player game is built as a client that happens to run the server engine locally.
+
+- **Authoritative engine:** game state changes only through validated orders `{orderId, playerId, issuedAt, type, payload}`. The engine checks ownership, cost and legality for every order.
+- **Server time:** the engine never reads the clock. Time is passed in (local clock × `GAME_SPEED` in single-player, server clock in multiplayer).
+- **Catch-up simulation:** `advanceTo(state, time)` advances the game through all ticks and events up to a time. A server can sleep and catch up in one call.
+- **Deterministic randomness:** `seed(gameSeed, eventId)` for every random roll.
+- **Event log:** an append-only list of resolved events (`BattleResolved`, `ProvinceCaptured`, `CommanderCaptured`, `SeasonChanged`, …). It drives notifications, battle reports, replays and, later, client sync.
+- **Per-player views:** `visibleState(state, playerId)` applies fog of war. In multiplayer the server sends only this view.
+- **Single-player-only features behind flags:** pause, speed change and reloading saves. They are never available in multiplayer.
+- **Versioned state:** every save carries a `schemaVersion`, with migration functions from day one.
+- **Portable engine:** it runs unchanged in the browser and in Node / Cloudflare Workers (no DOM, no browser APIs).
+- **Target backend (later):** ⏸ (D-016) Cloudflare Durable Objects (one per match, alarms for ticks) or Supabase. To decide before multiplayer.
+
+## 20. Victory & defeat
+
+- **Victory Points** ✅ (D-008, D-036): capital +5, **stronghold** +2 (a fixed list in the scenario: the 13 castles that start at level 3+), every province +1. That's 140 VP on the 1200 map, and the total never changes. Building new forts adds no VP.
+- **Solo early win:** one realm holds **50%** of all VP.
+- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers).
+- **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms.
+- The higher alliance threshold and the 4-day rule stop last-minute "everyone joins the leader" wins. The size limit (3) keeps at least three power blocs possible on a 9-realm map.
+- **Lose:** lose your capital and fall below 3 provinces.
+
+## 21. UI / UX — PC first, mobile second
+
+**PC (primary):**
+- Large map with pan (drag or WASD) and zoom (mouse wheel).
+- Left-click selects; **right-click moves or attacks** (shows route, ETA and supply warning).
+- **Hover tooltips** on everything: province, army, unit, trait, modifier breakdowns.
+- Side panels: realm overview, province, army and commander, event log. A resource bar on top.
+- Hotkeys: Space = pause (single-player), 1–4 = speed, L = raise levies, B = build, Esc = close.
+
+**Mobile (supported):**
+- Same screens; side panels become **bottom sheets**.
+- Every hover has a **tap or long-press equivalent**, and nothing is shown only on hover.
+- Order flow: select → tap target → confirm.
+- Tap targets ≥ 44 px; pinch-zoom on the map.
+
+**Screens / panels:**
+- [ ] Map (realm colors, coat-of-arms armies, siege and supply indicators, season shown on the map)
+- [ ] Province panel (morale, resources, buildings with free/used slots, fort and food, levy pool, supply limit)
+- [ ] Build menu: only buildings allowed here; for each one the cost of the next level, time (incl. winter and terrain), upkeep, and **expected payback** (so a Farmland in the mountains is clearly a bad deal)
+- [ ] Capture choice prompt (occupy / pillage / raze) with the loot and penalties shown
+- [ ] Army panel (units, commander, stance, supply status, siege stance)
+- [ ] Realm panel (ruler, commanders, captives, Age in v1.5)
+- [ ] Diplomacy panel: realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
+- [ ] Trade screen: allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
+- [ ] Event log and battle reports (v1.5)
+- [ ] Menu: new game (pick a realm), save/load, speed, settings
+
+## 22. Balance targets
+
+### Combat targets (machine-readable)
+The combat, terrain, fort, commander, siege and unique-unit targets live in **`engine/data/balance_targets.json`** (29 targets, each with its rationale and its reference-game source). Results are in `docs/units-tables.md` §5. Rules:
+- **Efficiency** = enemy value destroyed ÷ own value lost; equal-cost armies; median of 100 seeds; plains, no fort, full morale, no commander unless stated.
+- **Cost value** = `resourceValue` in `engine/data/economy.json`. Levies use a *balance value* (≈ 0.6 × heavy infantry, from reference ratios), only for these tests.
+- **Core counters:** spears beat cavalry ×2–3, cavalry beats archers ×1.5–3, archers beat spears ×1.5–2, crossbows beat Men-at-Arms ×1.5–2, Men-at-Arms beat levies ×1.5–2.1, knights ≈ Men-at-Arms ≈ crossbows, and a **mixed army beats single-type armies (median 1.1–1.4)**.
+- **No dominant / trap unit:** every core unit's overall efficiency is 0.85–1.2.
+- **Unique units:** median within ±20% of their base unit; better at their specialty, not overall.
+- **Battle length:** median 4–6 game hours (each mirror 3–8).
+- **Forts:** a Motte-and-Bailey garrison trades ≥ 2× better than equal-cost attackers without siege engines.
+- **Commanders:** martial 8 vs 5 gives 1.15–1.3 efficiency.
+- **Three targets were corrected using the reference data** (recorded in the targets file):
+  - knights vs crossbows is now roughly even (CK3: crossbows counter heavy cavalry);
+  - Men-at-Arms vs light cavalry may reach 1.7 (AoE2: Man-at-Arms strong vs scout cavalry);
+  - Men-at-Arms vs spears may reach 2.1 and knights vs Men-at-Arms 1.25 (both pulled against the no-trap-unit rule).
+
+### Siege targets
+- 4 Battering Rams vs a Stone Keep: breach in **8–12 game h**.
+- 2 Trebuchets vs a Stone Keep: breach in **6–10 game h**.
+- Blockade of a Stone Keep with no Granary: surrender in **5–6 game days** (4 days of food + starvation).
+- An equal-cost non-siege army assaulting an unbreached Stone Keep loses at **efficiency ≤ 0.5**.
+
+### Economy, levy & season targets
+- First professional unit affordable at the start (starting treasury ≈ 1–1.5 professional units: gold 2,000–3,500 depending on the realm).
+- First border conflict around **game day 2–3**.
+- Raising all levies for a full season costs about **25–35%** of that season's realm income.
+- A 20-unit army spending one winter week (7 days) in enemy territory, within supply, loses about **15% (plains), 30% (hills), 40% (steppe), 55% (mountains)** (computed in `docs/terrain-tables.md`).
+
+### Terrain targets
+- Equal-cost Knights attacking Levy Spearmen **in forest**: efficiency ≤ 0.5. **On plains** without enough spears to stop the charge: ≥ 1.5.
+- Horse archers vs Men-at-Arms **on steppe** ≥ 1.5; **in forest** ≤ 0.7.
+- Levy Bowmen defending **hills** vs equal-cost Men-at-Arms: ≥ 1.2 (high ground).
+- Any army attacking a defended **mountain** province without siege or numbers loses (efficiency ≤ 0.7).
+- A knight army crossing an Alpine pass in **winter** takes ≥ 2× as long as in summer (the current data gives about 4×).
+- A plains grain province produces ≥ 3× the grain of a mountain province; a mountain iron province ≥ 3× the iron of a plains province. The validator and generated docs check this.
+- A match ends around the end of the year (~4 game weeks).
+
+### Asymmetry & diplomacy targets
+- Every scenario passes the asymmetry rules above (`validate_map.py`).
+- **Bot-vs-bot (M11), 100 games on a scenario:** no realm wins (solo or in an alliance) more than 2× its fair share, and every playable realm wins at least sometimes.
+- **Solo victories are rare:** fewer than 15% of bot-vs-bot games end in a solo win.
+- A realm that trades for its deficits reaches its first Knights / Men-at-Arms army about **30–50% sooner** than the same realm without trade.
+- An alliance of 3 complementary realms beats an equally strong solo realm in VP at year end in more than 70% of simulated games.
+
+### Building targets
+- Economy buildings pay back in **30–45 h at level 1** in provinces that suit them (generated in `buildings-tables.md` §3).
+- No economy building pays back in under 12 h anywhere (`validate_map.py` warning).
+- Starting upkeep is ≤ 25% of every realm's gold income (warning).
+- **Bot-vs-bot (M11):** a typical realm uses 60–90% of its slots by year end, with clearly different build-outs per province type (logged).
+
+### Tooling
+- **Now:** `tools/combat_sim.py` is the reference simulator. `tools/tune_units.py` searches stats within identity bounds, and `tools/build_units_doc.py` (run by `build_docs.py`) writes `units-tables.md`.
+- **M2:** `tools/simulator.html` runs the same `balance_targets.json` with the **real JS engine**. A comparison test requires it to match `combat_sim.py` (efficiency within 2%).
+- **Balance changes:** edit `units.json` → run the simulator → all targets pass → regenerate the docs. Change balance-critical stats (`units-tables.md` §8) in steps of 3% or less.
+
+## 23. Roadmap & differentiators ✅
+
+### 23.1 Where the genre leaves room
+Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy in general keep returning to the same problems:
+1. **Pay-to-win** monetisation.
+2. **Slow pacing:** long waits for movement and construction.
+3. **Player dropout** in long matches, leaving dead nations that are free land for their neighbours.
+4. **AI that can't keep up**, and runaway leaders (the "snowball").
+5. **Opaque outcomes:** players lose battles without understanding why.
+
+### 23.2 What we already do differently (by design)
+| Problem | Our answer | Where |
+|---|---|---|
+| Pay-to-win | No gameplay purchases, ever | §2, 23.6 |
+| Snowballing leader | Asymmetric realms, alliances of max 3, bots that form coalitions above 35% VP, distance and culture morale | §18, §18a |
+| Shallow choices | Terrain × season × unit class, building slots and placement, levies vs harvest, sieges as a process | §5a, §7, §12–14 |
+| Weak or cheating AI | Bots use the same orders and fog as players, with personalities and an explainable thought log | §18 |
+| Long waits | Single-player compresses a year into an evening; the multiplayer formats below | 23.3 |
+
+### 23.3 Experience features (cheap because of our architecture)
+| # | Feature | What it is | Why it's cheap for us | When |
+|---|---|---|---|---|
+| X1 | **Battle forecast** | Before attacking, show the expected outcome: who wins, losses, rounds, and the terrain, charge and screening effects that matter | Deterministic engine: run the real combat code once with randomness off. No separate formula | **v1** (M5) |
+| X2 | **Standing orders** | Conditional orders: retreat to X if attacked by a larger army; blockade or assault on arrival; re-raise levies after the harvest; disband levies in winter; pause recruitment if upkeep would exceed N% | Orders are data; conditions are checked in `advanceTo` | **v1** (M5–M7, M12) |
+| X3 | **Match formats** | **Evening** (single-player, x168–x336); **Blitz** (multiplayer, x10: one game year in ~3 real days); **Classic** (multiplayer, x1: ~4 real weeks) | `GAME_SPEED` already exists; same content at every speed | Evening **v1**; Blitz/Classic with multiplayer (M16) |
+| X4 | **Vacation mode & drop-in seats** | A player away can hand their realm to a bot with a chosen personality and take it back later. A quitting player's realm goes to a bot, and a new player can **join that seat mid-match** | Bots already use the player order API | M11 (bot side), M16 (seats) |
+| X5 | **Advisor that explains itself** | Optional hints built from the bot's reasoning: "Your Knights fight at 0.43× in forest", "Hungary has spare horses and needs iron: propose a trade" | The bot thought log and realm profiles already exist | v1.5 (M13) |
+| X6 | **Replays & shareable battle reports** | Replay a battle or a whole match; share a link to a battle report | Deterministic engine + append-only event log | v1.5 (M13) |
+| X7 | **Notifications** | Battle, siege, call to arms, trade route cut, season change, upkeep warning | Event log → notification rules | v1 basic (M5), multiplayer push (M16) |
+
+### 23.4 Content expansions (after v1)
+| Pack | Content | Reuses |
+|---|---|---|
+| **Scenarios on the Europe map** | 1066 Conquests; **1240 Mongol Invasion** (a coalition against a steppe superpower); 1340 Hundred Years' War | Map, units, tools: mostly a scenario file + events |
+| **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
+| **Naval layer** | Ships, naval trade raiding, landings, sea zones | Ports and coastal features already exist |
+| **Mercenary companies** | Hire veteran companies for gold: a gold-to-power valve that bypasses manpower, with loyalty risk | Unit and economy data |
+| **Dynasties & marriages** | Diplomacy beyond alliances: marriages, claims, inheritance | Characters (§11) |
+| **Religion & crusades** | Crusades as alliance-forming events; religious morale effects | Events, alliances |
+| **Rebellions** | Low-morale provinces can rise up: a brake on overexpansion | Morale, minors' behaviour |
+| **Random maps** | Generated worlds that follow the asymmetry rules (§18a) | Validators already check those rules |
+
+### 23.5 Community & longevity
+- **Modding:** maps, scenarios, units, buildings and events are already data + validators + generated docs. Publishing the tools makes mods cheap, and keeps them correct (same checks, same simulator).
+- **Map/scenario editor:** grows out of the M3 polygon editor.
+- **Ranked seasons:** alliance and individual leaderboards; seasonal rotating scenarios.
+- **Challenges:** "Hold Constantinople to year end", "Win as Venice without conquering", "Survive 1240 as Hungary".
+- **Spectating and replays** of top matches (from X6).
+
+### 23.6 Monetisation (if any) ✅
+- **Never sold:** resources, speed-ups, units, buildings, stats, extra slots, or anything that affects a match.
+- **Allowed:**
+  - a one-time purchase or free base game;
+  - **scenario / region packs**;
+  - **cosmetics:** coat-of-arms designs, map styles, army marker styles;
+  - an optional supporter pass (cosmetic + early access to scenarios).
+- Packs never change balance for players who don't own them: buyers choose new scenarios, not better units.
+
+### 23.7 Priorities
+1. **v1:** X1 battle forecast, X2 standing orders (core set), X3 Evening format, X7 basic notifications.
+2. **v1.5:** X5 advisor, X6 replays and reports (with M13), plus Ages and events.
+3. **Multiplayer:** X3 Blitz/Classic, X4 vacation mode and drop-in seats, push notifications.
+4. **v2:** the 1240 Mongol Invasion scenario first (the most distinctive coalition story), then the naval layer and mercenaries, then random maps and modding tools.
+
+## 24. Open questions ❓
+
+All proposals in `docs/DECISIONS.md` were confirmed on 2026-12-19. Still open:
+- Project name (D-018).
+- Multiplayer backend (D-016, deferred to M16).
+- Is the realm balance in `docs/maps/europe/1200.md` right? To check in the M11 bot-vs-bot tests.
+
+## 25. Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-19 | v0.1 template |
+| 2026-12-19 | v0.2 medieval setting, cultures, roster, buildings, combat model |
+| 2026-12-19 | v0.3 AoE-style armor/bonus damage model, matchup targets, simulator plan |
+| 2026-12-19 | v0.4 PC-first; game-time model; commanders, levies vs professionals, seasons & supply, siege process; v1.5 stances, battle reports, Ages, events; multiplayer readiness |
+| 2026-12-19 | v0.5 Europe 1200 map & scenario, independent minors, links & distances, baseline production, VP victory, diplomacy basics; open questions moved to DECISIONS.md |
+| 2026-12-19 | v0.6 Multiple maps & scenarios structure (D-019, D-020) |
+| 2026-12-19 | v0.7 Terrain, climate & weather system (§5a, terrain.json): per-class movement and combat, charge rules, terrain-driven production, features, climate zones, seasonal weather by terrain, siege engines on site; rescaled attrition and over-supply |
+| 2026-12-19 | v0.8 Diplomacy: asymmetric-by-design pillar and map rules, alliances (max 3), trust, trade between allies only, alliance victory, bot geography/diplomacy logic (§18, §18a) |
+| 2026-12-19 | v0.9 Buildings rework (§7, buildings.json): slots, terrain placement, cost/time growth, calibrated payback, upkeep, Port and Trading Post, recruitment and construction rules, capture options, raiding, strongholds for VP, landmarks (v1.5) |
+| 2026-12-19 | v1.0 Units & combat rebalanced with a simulator (§9, §10, §22): units.json, balance_targets.json, stat scale ×10, screening, fort walls, upkeep and manpower, unique units as deltas, prices ×15 to match the economy, 29/29 targets |
+| 2026-12-19 | v1.1 Roadmap & differentiators (§23): genre gaps, experience features X1–X7, content expansions, community, monetisation rules, priorities |

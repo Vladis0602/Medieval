@@ -1,0 +1,201 @@
+# Decisions log
+
+Format: **ID · Status · Decision**, then the reason and what it affects.
+Status: ✅ decided · 🟡 proposed (confirm or change, then mark ✅) · ⏸ deferred
+
+**2026-12-19:** all proposals confirmed by Vlad except D-018 (project name, still open). D-016 stays deferred to M16.
+
+Claude Code: record every architectural or design choice here. Never contradict a ✅ entry without asking.
+
+---
+
+### D-001 · ✅ · Start date: c. 1200
+After the Third Crusade, before the Fourth Crusade (1204) and the Mongol invasions. Every v1 culture fits. It also gives natural starting conflicts: the HRE throne dispute (1198–1208) and the Bulgarian–Byzantine wars.
+
+### D-002 · ✅ · v1 map: "Europe c. 1200", Normandy → Constantinople, 69 provinces
+Changed from the earlier "Central Europe & Balkans" idea, because the 4 playable cultures need France (Western) and Denmark (Nordic) on the map. Data: `map/europe/map.json`, `map/europe/scenario-1200.json`; overview: `docs/maps/europe/1200.md`.
+
+### D-003 · ✅ · Playable: Western, Central European, Nordic, Byzantine
+That gives 7 playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium. Venice (Italian) and Bulgaria (Balkan) are bot-only in v1.
+
+### D-004 · ✅ · Independent minors
+12 neutral provinces (e.g. Normandy, Serbia, Lombardy) with a garrison and fort. They never attack or expand. They give every realm early expansion targets, a role Supremacy fills with AI nations.
+
+### D-005 · ✅ · Bot-only and minor cultures use the core roster
+Balkan, Baltic, Steppe and Rus have no unique units in v1. This avoids balancing units nobody plays as.
+
+### D-006 · ✅ · Horses stay a separate resource
+This makes cavalry strategic and gives plains and steppe provinces value. Every plains/steppe province makes a little; Jutland, the Great Plain, Thessaly, Dobruja and Cumania make a lot. Venice makes none on purpose (a merchant republic). Revisit after M4 playtests.
+
+### D-007 · ✅ · Baseline production everywhere, scaled by terrain
+Every province makes some of every resource, scaled by its terrain, plus its main resource. Without this, France, Byzantium and others would have had zero iron. Superseded in detail by D-021: amounts are derived from `engine/data/terrain.json`, not stored per province.
+
+### D-008 · ✅ · Victory by Victory Points
+VP: capital +5, fort level 3+ +2, every province +1 (140 VP on the map). Early win at 50% (70 VP); otherwise the most VP at year end wins. With real distances, conquering 60% of the map in one game year isn't realistic.
+
+### D-009 · ✅ · Single-player pauses while the game is closed
+Simpler, and players don't come back to a lost game. Multiplayer always runs (§19).
+
+### D-010 · ✅ · Real distances between province seats
+`neighbors[].km` holds the real distance. Travel time = km × `MAP_DISTANCE_SCALE` ÷ unit speed ÷ terrain/link modifiers. Start with `MAP_DISTANCE_SCALE = 1.0` (Paris → Troyes ≈ 1.6 game days for infantry) and tune in M5.
+
+### D-011 · ✅ · Straits and passes instead of ships
+Straits (Øresund, Great Belt, Rügen, Bosporus) are land links at −50% speed; mountain passes −25%. Naval warfare is v2+.
+
+### D-012 · ✅ · Diplomacy: peace by default, wars are declared
+Every realm starts at peace except HRE ↔ Welf and Byzantium ↔ Bulgaria. A `DeclareWar` order exists in v1. Minors can be attacked by anyone at any time.
+
+### D-013 · ✅ · Map rendering: SVG
+Easy hit-testing and tapping, crisp at any zoom, and styleable for the parchment look. Revisit only if performance fails at max zoom-out (M12).
+
+### D-014 · ✅ · Test runner: `node:test` (built into Node)
+No dependencies to install, which keeps the phone workflow simple. Command: `node --test tests/`.
+
+### D-015 · ✅ · Dev hosting: GitHub Pages
+No extra account needed. Move to Cloudflare later if the multiplayer backend goes there.
+
+### D-016 · ⏸ · Multiplayer backend
+Deferred to M16. Leaning towards Cloudflare Durable Objects (one object per match, alarms for ticks).
+
+### D-017 · ✅ · Map tooling: Python scripts in `/tools`
+`validate_map.py` (checks every map and scenario, writes preview SVGs) and `build_docs.py` (generates `docs/maps/<mapId>/<scenarioId>.md`), sharing `maplib.py`. Dev-only; the game never runs them. Run both after any change to the map data. They can be ported to JS later if Python becomes inconvenient.
+
+### D-018 · 🟡 · Project name: (choose one)
+Candidates: **Crowns in Contest**, **Banners of 1200**, **Iron Crowns**, **Dominium**, **Fief & Fealty**. Check that the name and domain are free before deciding.
+
+### D-019 · ✅ · Multiple maps and scenarios are supported from the start
+Each map is a folder `map/<mapId>/` containing `map.json` (static geography) and any number of `scenario-<id>.json` files (owners, forts, realms, characters). State and saves record `mapId` + `scenarioId`. The engine and bots never reference specific province, realm or culture ids (rules in `CLAUDE.md`). This costs almost nothing now and makes new content mostly data work:
+- new scenario on an existing map (e.g. 1066): a few evenings;
+- new region with existing cultures: 1–2 weeks;
+- new region with new cultures: 2–4 weeks;
+- random-map generator: a bigger one-off feature (v2).
+
+### D-020 · ✅ · Content roadmap for maps
+v1 ships with Europe 1200 only. Next: a 1066 scenario on the same map (cheapest). Later: a new region and a random-map mode (v2), which would add the most replay value.
+
+### D-021 · ✅ · Terrain, climate & weather system
+One data file, `engine/data/terrain.json`, defines everything terrain does: movement and combat per unit class, charge limits, defender bonus, production multipliers and allowed main resources, features (river / coastal / rich), climate zones from latitude, seasonal weather by terrain, supply, fort and ram modifiers, construction cost, vision, levy pools. The engine and `tools/maplib.py` both read it; `docs/terrain-tables.md` is generated from it with worked examples from the real map. Production is derived, never stored in `map.json`. Design: GDD §5a.
+
+### D-022 · ✅ · Attrition scale
+Rates are per game hour, so they must be small. Weather attrition targets for one winter week outside own territory: plains ~15%, hills ~30%, steppe ~40%, mountains ~55%. Over-supply: 0.05% per hour per unit over the limit. The earlier values (1–2% per hour) would have destroyed armies within a day.
+
+### D-023 · ✅ · Siege engines can be built on site
+A besieging army with a commander or 2+ Men-at-Arms can build Rams and Trebuchets at the siege, if the realm owns a Siege Workshop of the matching level somewhere (know-how, D-039). Timber cost and time depend on terrain. Reason: at their speed, hauled trebuchets would need 15–20 game days to cross a large region, which would make distant sieges impossible.
+
+### D-024 · ✅ · Map consistency fixes
+Brandenburg: marsh/grain → forest/timber. Prussia: forest → marsh. These were the only provinces whose main resource didn't fit the new terrain rules (validator check).
+Asymmetry fixes (D-025 check): Upper Hungary (Kassa) iron → gold (the medieval mining towns of Upper Hungary), Transdanubia grain → horses, Lesser Poland gold → grain (the loess lands around Kraków and Sandomierz). Before this, Hungary was self-sufficient and Poland had nothing to offer.
+
+### D-025 · ✅ · Asymmetric by design: no realm stands alone (all maps)
+Location gives every realm built-in strengths and weaknesses through terrain, resources and climate. This is deliberate and a core pillar. Rules, enforced by `tools/validate_map.py` for every scenario: each realm has ≥ 1 deficit (< 0.75 × map average per province) and ≥ 1 surplus (> 1.3), at most 3 surpluses, and each deficit should have ≥ 2 possible suppliers. Generated scenario docs show every realm's profile; bots use the same profile. Overall power is balanced through treasury, morale and difficulty, and verified with bot-vs-bot tests. Asymmetry is not imbalance.
+
+### D-026 · ✅ · Alliances: max size per scenario, one alliance per realm
+`diplomacy.maxAllianceSize` in each scenario; default max(2, ⌊major realms ÷ 3⌋) = 3 on Europe 1200. Benefits: shared vision, military access with friendly supply, joint battles, trade, shared victory. Obligations: defensive calls to arms. Leaving takes 24 h notice; oath-breaking is penalised. Truce of 72 h after an alliance ends or peace is signed.
+
+### D-027 · ✅ · Trade only between allies
+No global market and no trade with neutrals or enemies. Trade uses a land route through own and allied land, or a sea route between coastal provinces. It has delivery time and carriage loss (5% per 500 km, max 25%), and is suspended when the route is cut. The engine suggests a fair rate from map scarcity.
+
+### D-028 · ✅ · Trust score
+A public score from 0 to 100 (start 50, adjusted by affinity). Raised by keeping obligations, lowered by declining defensive calls, separate peace and oath-breaking. It drives bot decisions and is visible to humans.
+
+### D-029 · ✅ · Victory: alliances win more naturally than solo realms
+Solo early win at 50% of VP. Alliance early win at 60% combined, only if the alliance is ≥ 4 game days old and every member holds ≥ 10%. Year end: the alliance or solo realm with the most VP wins. Solo play is possible but hard by design (time, resources, and coalitions forming against the leader).
+
+### D-030 · ✅ · Bot diplomacy and balance of power
+Bots score potential allies on complementarity, common enemies, trade-route feasibility, affinity, trust, border competition and leader avoidance, weighted by personality (`engine/data/bot_personalities.json`). Above 35% of VP held by one realm or alliance, the other bots lean toward a coalition against it. Bots choose army composition and campaign timing from terrain and climate.
+
+### D-031 · ✅ · Historical affinities per scenario
+Small biases from −3 to +3 between realms (e.g. France–Hohenstaufen +2, Hohenstaufen–Welf −3), set in the scenario file with a stated reason. They nudge bots and starting trust; they never force alliances.
+
+### D-032 · ✅ · Milestones renumbered
+New M10 "Diplomacy, alliances & trade" inserted before Bots. Bots are now M11, release M12, v1.5 M13–M15, multiplayer prototype M16.
+
+### D-033 · ✅ · Buildings data in `engine/data/buildings.json`
+One file defines slots, building costs, growth, effects, placement, upkeep, unit requirements, fort ladder, capture options, raiding and landmarks. `docs/buildings-tables.md` is generated from it with payback numbers from the real map. Design: GDD §7.
+
+### D-034 · ✅ · Building slots by terrain
+Plains 5, steppe/forest/hills 4, marsh/mountains 3; +1 each for river, coast, rich city and capital (3–8 on Europe 1200). One slot per building type; forts and roads use none. Reason: before this, every realm could fully build every province within 5–8 game days, so building was no longer a decision.
+
+### D-035 · ✅ · Placement follows terrain; costs calibrated by payback
+Extraction buildings only where the terrain is at least average for that resource, or it is the main resource. This fixed Upper Lorraine (forest iron) and the mountain timber provinces, which the old "forest only / hills only" rules blocked. Costs grow ×1.6 per level, time ×1.4. Level-1 payback is ~36 game hours in suited provinces (L2 ~58, L3 ~92); the validator warns below 12 h.
+
+### D-036 · ✅ · Fort victory points only for scenario strongholds
+Each scenario lists its strongholds (Europe 1200: the 13 provinces starting with fort level 3+). Building new forts never adds VP, so the VP total is fixed and the victory thresholds can't be inflated by building Stone Keeps everywhere.
+
+### D-037 · ✅ · Upkeep for military/trade buildings and forts
+0.3–0.5 gold per hour per level; forts 0.2 / 0.5 / 1.2 / 3.0. Starting upkeep is 7–23% of gold income (validator warns above 25%). Unpaid upkeep: forts decay and recruitment stops.
+
+### D-038 · ✅ · Port and Trading Post
+Sea trade must start and end at a Port (coast only). Trading Posts on a route cut its carriage loss by 15% per level, up to −60%. These give trade its own buildings and make coastal provinces matter.
+
+### D-039 · ✅ · Recruitment and construction rules
+Units are recruited in the province that has the required building, one queue per province. One construction per province (3 queued); 75% refund on cancel; no construction under siege, with an enemy army present, or within 24 h of being pillaged. Winter build time is longer, scaled by climate.
+
+### D-040 · ✅ · Capture options and raiding
+On capture: occupy, pillage (25% loot, −1 building level) or raze (40% loot, all buildings and 1 fort level lost, trust −5). Armies not besieging can raid an enemy province's countryside for loot, at the cost of the province's production and buildings.
+
+### D-041 · ✅ · Horse resource value lowered from 20 to 10
+At 20, Horse Pastures on the Great Plain paid back in 4 h. Every plains and steppe province now produces some horses, so they are less scarce than the GDD v0.3 formula assumed. The values live in `engine/data/economy.json`.
+
+### D-042 · ✅ · Culture landmarks in v1.5
+One unique capital building per culture group (e.g. Theodosian Walls, Gothic Cathedral, Arsenal, Kremlin). The specification is in `buildings.json` and is not used in v1.
+
+### D-043 · ✅ · Units and balance targets are data; a reference simulator is the judge
+`engine/data/units.json` (stats, prices, upkeep, combat constants, unique units) and `engine/data/balance_targets.json` (29 targets with rationale and reference sources). `tools/combat_sim.py` implements GDD §10 exactly and runs every target over 100 seeds; `tools/tune_units.py` searches stats within identity bounds; `docs/units-tables.md` is generated. The M2 JS simulator must match the Python one (within 2%).
+
+### D-044 · ✅ · Combat stat scale ×10
+All HP/attack/armour/bonus values are ×10 (minimum hit 10, fort HP 4,000 × level). The subtractive armour formula gives identical results at any scale, but one point is now a 1–3% change instead of 10–30%. With the old small integers, 27 of 62 single ±1 changes broke a target; now 3 of 62.
+
+### D-045 · ✅ · Unit prices ×15 and professional upkeep 0.3% of value per hour
+Before this, the Hohenstaufen Empire could buy 32 Knights per day and upkeep was undefined. Now an average professional company is worth ~1,770; a war army of 2 per province costs 35–50% of income in upkeep and takes 5–7 game days to rebuild. Upkeep is half the price per season (between CK3 and Medieval II), paid 70% gold / 30% grain. Levies cost 1 grain per hour plus the production penalty.
+
+### D-046 · ✅ · Screening rule rewards combined arms
+In melee, while ≥ 30% of a side is melee units, its ranged units and engines are hit with weight 0.3. Without it, mixed armies were no better than single-type ones (1.03–1.06); now median 1.2.
+
+### D-047 · ✅ · Manpower base lowered from 10 to 2 per province per hour
+At 10, manpower never constrained anything (25 Men-at-Arms per day for the HRE). At 2 it is about one company per province every ~2 days, close to the gold-limited rate. That makes manpower the next limit once trade or loot adds gold.
+
+### D-048 · ✅ · Fort walls before a breach
+Non-siege attackers deal ×0.57 / 0.33 / 0.19 / 0.11 at fort levels 1–4 until the walls are breached. Earlier, a garrison in a Motte-and-Bailey lost to an equal-cost assault (0.33); now it trades ~4.5× better.
+
+### D-049 · ✅ · Unique units as changes from their base unit, priced by simulation
+Defined with `delta`/`set` so they follow rebalancing. Their absolute stats had made Chevaliers weaker than ordinary Knights after tuning. Professional uniques are priced so their median efficiency equals the base unit's (all within ~10%). Levy uniques share the levy slot and are capped at +20% strength per company; Longbowmen were cut from +36% to +12%.
+
+### D-050 · ✅ · Five targets corrected with reference data
+Knights vs crossbows from 1.2–1.5 to 0.9–1.3 (CK3: crossbows counter heavy cavalry); Men-at-Arms vs light cavalry up to 1.7 (AoE2: Man-at-Arms strong vs scout cavalry); Men-at-Arms vs spears up to 2.1 and knights vs Men-at-Arms up to 1.25 (both pulled against the no-trap-unit rule); battle length "median 4–6, each 3–8" (ranged fights are short). New target O1: every core unit's overall efficiency is 0.85–1.2 (it caught crossbows as a trap unit at 0.66 and levy spears as the best buy at 1.34).
+
+### D-051 · ✅ · Commanders and ransom
+±5.2% damage per martial point from 5 (tuned so martial 8 vs 5 gives 1.15–1.3). Ransom defaults to 400 gold × martial, about one Knight company for a martial-7 commander.
+
+### D-052 · ✅ · Starting treasury scaled to the new prices
+Default gold 2,000, grain 600, timber 500, iron 250, horses 50 (France 2,600, Welf 2,400, Byzantium 2,800, Venice 3,500 + 800 timber). That's enough for about one professional company plus first buildings.
+
+### D-053 · ✅ · How to change balance
+Edit `units.json` → `python3 tools/combat_sim.py` → all targets pass → `python3 tools/build_docs.py`. Change balance-critical stats (`units-tables.md` §8) in steps of 3% or less. Changing a target needs a DECISIONS entry with the reason.
+
+### D-054 · ✅ · Roadmap priorities (GDD §23)
+v1: battle forecast, core standing orders, Evening format, basic notifications. v1.5: advisor, replays and reports. Multiplayer: Blitz/Classic formats, vacation mode and drop-in seats, push notifications. v2: the 1240 Mongol Invasion scenario first, then naval, mercenaries, random maps and modding. Reason: tackle the genre's most common complaints (pay-to-win, waiting, dropouts, snowballing, opaque outcomes) with features our deterministic, data-driven engine makes cheap.
+
+### D-055 · ✅ · Battle forecast uses the real engine
+The forecast runs the actual combat code with randomness off; there is never a separate "estimate" formula that could disagree with real battles. It shows only what the attacker can see (fog of war applies to unknown enemy armies).
+
+### D-056 · ✅ · Standing orders
+Conditional orders stored as data and evaluated during `advanceTo`. Core set in v1: retreat if attacked by a stronger army, siege stance on arrival, levies around harvest and winter, recruitment pause above an upkeep share. They exist so check-in play (especially on a phone or in multiplayer) isn't punished by bad timing.
+
+### D-057 · ✅ · Match formats
+Evening (single-player x168/x336), Blitz (multiplayer x10, ~3 real days), Classic (multiplayer x1, ~4 weeks). Same content and balance at every speed; only `GAME_SPEED` differs.
+
+### D-058 · ✅ · Vacation mode and drop-in seats
+Any realm can be run by a bot with a chosen personality. In multiplayer, a leaving player's realm goes to a bot, and a new player can claim a bot-held seat mid-match. This prevents dead nations, a common complaint in long multiplayer strategy matches.
+
+### D-059 · ✅ · Monetisation rules
+Never sell anything that affects a match (resources, speed-ups, units, stats, slots). Allowed: a one-time purchase or free base game, scenario/region packs, cosmetics, an optional supporter pass. Packs add new scenarios, not stronger options.
+
+### D-060 · ✅ · Modding as a long-term goal
+Because maps, scenarios, units, buildings and events are data with validators and a simulator, the same tools can be published for modders. Keep data formats documented and versioned (`schemaVersion`) with that in mind.
+
+### D-061 · ✅ · Draft province shapes generated from seeds on a simplified coastline
+`tools/build_shapes.py` turns `map/<id>/shapes_src.json` into polygons in `map.json`: land pixels go to the nearest seed (province seats plus extra seeds spread over each province's historical territory; off-map seeds for Iberia, Italy, Britain, Scandinavia, Baltic lands, Rus, the Pontic steppe, Anatolia and Provence/Savoy). Uses only numpy/scipy/matplotlib. Europe 1200: 69 provinces, ~2,000 vertices, 34 KB. Every land/pass link is a shared border and vice versa (0 mismatches). Refinement happens in the M3 editor.
+
+### D-062 · ✅ · Geography decides province links
+Drawing real shapes showed where the hand-made neighbour list was wrong. **Removed:** Moravia–Lesser Poland, Thuringia–Brandenburg, Zara–Bosnia, Great Plain–Vidin. **Added (land):** Franconia–Westphalia, Bavaria–Styria, Meissen–Saxony, Meissen–Greater Poland, Meissen–Franconia, Westphalia–Brabant, Rügen–Holstein, Greater Poland–Masovia, Esztergom–Upper Hungary, Great Plain–Serbia, Great Plain–Cumania, Ohrid–Thessaly, Epirus–Hellas & Morea, Carinthia–Croatia, Holstein–Pomerania. **Added (pass):** Bavaria–Carinthia, Tyrol–Venice, Tyrol–Lombardy, Lesser Poland–Upper Hungary (Nyitra), Silesia–Nyitra. **Added (strait):** Zealand–Schleswig (Little Belt; Funen belongs to Zealand). Lesser Poland–Greater Poland is kept. Asymmetry, buildings and balance checks still pass.

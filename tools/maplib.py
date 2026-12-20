@@ -1,0 +1,427 @@
+"""Shared loading and validation for map + scenario data. Used by validate_map.py and build_docs.py."""
+import glob, json, math, os
+from collections import defaultdict
+from collections import deque
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+TERRAIN_FILE = os.path.join(_HERE, "..", "engine", "data", "terrain.json")
+
+LINKS = {"land", "pass", "strait"}
+TERRAIN = {"plains", "forest", "hills", "mountains", "marsh", "steppe"}  # must match terrain.json
+RESOURCES = {"gold", "grain", "timber", "iron", "horses"}
+CULTURES = {"western", "central", "nordic", "byzantine", "italian", "iberian", "british", "rus", "middle_eastern",
+            "balkan", "baltic", "steppe"}
+TRAITS = {"brave", "cautious", "cavalry_master", "siege_engineer", "logistician", "inspiring", "cruel", "defender",
+          "winter_campaigner", "reckless", "just", "ambitious"}
+UNITS = {"levy_spearmen", "levy_bowmen", "men_at_arms", "crossbowmen", "light_cavalry", "knights",
+         "battering_ram", "trebuchet"}
+
+
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+T = load_json(TERRAIN_FILE)
+FEATURES = {k for k in T["features"] if k != "notes"}
+
+
+def climate(p):
+    """Climate zone id from the province's explicit 'climate' or its latitude."""
+    if p.get("climate"):
+        return p["climate"]
+    for z in T["climate"]["zones"]:
+        if "minLat" in z and p["lat"] < z["minLat"]: continue
+        if "maxLat" in z and p["lat"] > z["maxLat"]: continue
+        return z["id"]
+
+
+def production(p):
+    """Per-game-hour base production of a province (before buildings, morale, season). Mirrors the engine formula."""
+    pr = T["production"]
+    mult = pr["multiplier"][p["terrain"]]
+    out = {r: pr["base"][r] * mult[r] for r in pr["base"]}
+    out[p["resource"]] += pr["mainBonus"][p["resource"]]
+    f = T["features"]
+    if "river" in p.get("features", []):
+        out["grain"] *= f["river"]["grainMultiplier"]; out["gold"] += f["river"]["goldAdd"]
+    if "coastal" in p.get("features", []):
+        out["gold"] += f["coastal"]["goldAdd"]; out["grain"] += f["coastal"]["grainAdd"]
+    if "rich" in p.get("features", []):
+        out["gold"] += f["rich"]["goldAdd"]
+    return {k: round(v, 2) for k, v in out.items()}
+
+
+def list_maps(root="map"):
+    """Returns [(map_dir, map_data, [(scenario_path, scenario_data), ...]), ...]."""
+    out = []
+    for mdir in sorted(d for d in glob.glob(os.path.join(root, "*")) if os.path.isdir(d)):
+        mpath = os.path.join(mdir, "map.json")
+        if not os.path.exists(mpath):
+            continue
+        scen = [(p, load_json(p)) for p in sorted(glob.glob(os.path.join(mdir, "scenario-*.json")))]
+        out.append((mdir, load_json(mpath), scen))
+    return out
+
+
+def km(a, b):
+    la1, lo1, la2, lo2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371 * math.asin(math.sqrt(h))
+
+
+def validate_map(m):
+    """Checks static geography. Returns (errors, warnings)."""
+    errors, warnings = [], []
+    prov = m["provinces"]
+    P = {p["id"]: p for p in prov}
+    if len(P) != len(prov):
+        errors.append("duplicate province ids")
+    for p in prov:
+        if not p["id"].startswith("prov_"): errors.append(f"{p['id']}: ids must start with prov_")
+        if p["terrain"] not in TERRAIN: errors.append(f"{p['id']}: bad terrain {p['terrain']}")
+        if p["resource"] not in RESOURCES: errors.append(f"{p['id']}: bad resource {p['resource']}")
+        elif p["terrain"] in TERRAIN and p["resource"] not in T["production"]["allowedMainResource"][p["terrain"]]:
+            errors.append(f"{p['id']}: main resource '{p['resource']}' doesn't fit terrain '{p['terrain']}' "
+                          f"(allowed: {', '.join(T['production']['allowedMainResource'][p['terrain']])})")
+        for ft in p.get("features", []):
+            if ft not in FEATURES: errors.append(f"{p['id']}: unknown feature {ft}")
+        if "baseProduction" in p: errors.append(f"{p['id']}: baseProduction is derived from terrain.json, don't store it")
+        if p.get("climate") and p["climate"] not in T["climate"]["effects"]: errors.append(f"{p['id']}: unknown climate")
+        if "polygon" in p and not p["polygon"]: errors.append(f"{p['id']}: empty polygon")
+        if p["culture"] not in CULTURES: errors.append(f"{p['id']}: bad culture {p['culture']}")
+        if not p["neighbors"]: errors.append(f"{p['id']}: no neighbors")
+        ids = [n["id"] for n in p["neighbors"]]
+        if len(ids) != len(set(ids)): errors.append(f"{p['id']}: duplicate neighbor")
+        for n in p["neighbors"]:
+            q = P.get(n["id"])
+            if not q:
+                errors.append(f"{p['id']}: unknown neighbor {n['id']}"); continue
+            if n["link"] not in LINKS: errors.append(f"{p['id']}: bad link {n['link']}")
+            back = [x for x in q["neighbors"] if x["id"] == p["id"]]
+            if not back: errors.append(f"{p['id']} -> {q['id']} not mirrored")
+            elif back[0]["link"] != n["link"]: errors.append(f"{p['id']} <-> {q['id']} link kind differs")
+            if p["id"] < q["id"] and km(p, q) > 450:
+                warnings.append(f"long link {p['id']} - {q['id']} ({km(p, q):.0f} km)")
+    with_poly = sum(1 for p in prov if "polygon" in p)
+    if 0 < with_poly < len(prov): errors.append(f"only {with_poly}/{len(prov)} provinces have polygons; run tools/build_shapes.py --write")
+    if prov:
+        seen, dq = {prov[0]["id"]}, deque([prov[0]["id"]])
+        while dq:
+            for n in P[dq.popleft()]["neighbors"]:
+                if n["id"] in P and n["id"] not in seen:
+                    seen.add(n["id"]); dq.append(n["id"])
+        if len(seen) != len(P): errors.append(f"map not connected: {sorted(set(P) - seen)}")
+    return errors, warnings
+
+
+def validate_scenario(m, s):
+    """Checks a scenario against its map. Returns (errors, warnings)."""
+    errors, warnings = [], []
+    P = {p["id"]: p for p in m["provinces"]}
+    realms = {r["id"]: r for r in s["realms"]}
+    tag = f"scenario {s.get('id')}"
+    if s.get("mapId") != m["id"]: errors.append(f"{tag}: mapId {s.get('mapId')} != {m['id']}")
+    sp = s.get("provinces", {})
+    for pid in P:
+        if pid not in sp: errors.append(f"{tag}: no owner for {pid}")
+    for pid, st in sp.items():
+        if pid not in P: errors.append(f"{tag}: unknown province {pid}"); continue
+        o = st["owner"]
+        if o not in realms and not o.startswith("minor_"): errors.append(f"{tag}: {pid} unknown owner {o}")
+        if not 0 <= st.get("fortLevel", 0) <= 4: errors.append(f"{tag}: {pid} fortLevel out of range")
+    for rid, r in realms.items():
+        caps = [pid for pid, st in sp.items() if st["owner"] == rid and st.get("capital")]
+        if len(caps) != 1: errors.append(f"{tag}: {rid} needs exactly 1 capital, has {len(caps)}")
+        if not 1 <= len(r.get("commanders", [])) <= 4: errors.append(f"{tag}: {rid} commander count")
+        for c in [r["ruler"]] + r.get("commanders", []):
+            if len(c.get("traits", [])) > 2: errors.append(f"{tag}: {rid} character with >2 traits")
+            for t in c.get("traits", []):
+                if t not in TRAITS: errors.append(f"{tag}: {rid} unknown trait {t}")
+        for c in r.get("commanders", []):
+            if "just" in c.get("traits", []): errors.append(f"{tag}: {rid} 'just' is ruler-only")
+        for pid in r.get("moraleOverrides", {}):
+            if sp.get(pid, {}).get("owner") != rid: errors.append(f"{tag}: {rid} morale override on {pid} it doesn't own")
+        for u in r.get("startArmyExtra", []):
+            if u["unit"] not in UNITS: errors.append(f"{tag}: unknown unit {u['unit']}")
+    for pid, g in s.get("minors", {}).get("garrisons", {}).items():
+        if pid != "default" and not sp.get(pid, {}).get("owner", "").startswith("minor_"):
+            errors.append(f"{tag}: garrison on non-minor {pid}")
+        for u in g:
+            if u["unit"] not in UNITS: errors.append(f"{tag}: unknown unit {u['unit']}")
+    for w in s.get("startingWars", []):
+        for x in (w["a"], w["b"]):
+            if x not in realms: errors.append(f"{tag}: war with unknown realm {x}")
+    dip = s.get("diplomacy", {})
+    mx = dip.get("maxAllianceSize")
+    if mx is None: errors.append(f"{tag}: diplomacy.maxAllianceSize missing")
+    elif not 2 <= mx <= max(2, len(realms) // 2): errors.append(f"{tag}: maxAllianceSize {mx} out of range 2..{max(2, len(realms)//2)}")
+    for a in dip.get("affinities", []):
+        for x in (a["a"], a["b"]):
+            if x not in realms: errors.append(f"{tag}: affinity with unknown realm {x}")
+        if not -3 <= a["value"] <= 3: errors.append(f"{tag}: affinity value must be -3..3")
+    for al in dip.get("startingAlliances", []):
+        if len(al["members"]) > (mx or 0): errors.append(f"{tag}: starting alliance larger than maxAllianceSize")
+        for x in al["members"]:
+            if x not in realms: errors.append(f"{tag}: alliance with unknown realm {x}")
+    pers = load_json(os.path.join(_HERE, "..", "engine", "data", "bot_personalities.json"))["personalities"]
+    for r in s["realms"]:
+        if r.get("botPersonality") not in pers: errors.append(f"{tag}: {r['id']} unknown botPersonality {r.get('botPersonality')}")
+    v = s.get("victory", {})
+    if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
+    return errors, warnings
+
+
+def merged_provinces(m, s):
+    """Static province data with the scenario's owner, fortLevel and capital merged in."""
+    sp = s["provinces"]
+    return [{**p, "realm": sp[p["id"]]["owner"], "fortLevel": sp[p["id"]].get("fortLevel", 0),
+             "capital": sp[p["id"]].get("capital", False), "stronghold": sp[p["id"]].get("stronghold", False)}
+            for p in m["provinces"]]
+
+
+def preview_svg(m, s):
+    prov = merged_provinces(m, s)
+    P = {p["id"]: p for p in prov}
+    realms = {r["id"]: r for r in s["realms"]}
+    W, H, M = 1400, 1050, 60
+    lons = [p["lon"] for p in prov]; lats = [p["lat"] for p in prov]
+    minlon, maxlon, minlat, maxlat = min(lons) - 1, max(lons) + 1, min(lats) - 1, max(lats) + 1
+    kx = math.cos(math.radians((minlat + maxlat) / 2))
+    sc = min((W - 2 * M) / ((maxlon - minlon) * kx), (H - 2 * M) / (maxlat - minlat))
+    xy = lambda p: (M + (p["lon"] - minlon) * kx * sc, M + (maxlat - p["lat"]) * sc)
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;")
+    off = m.get("previewLabelOffsets", {})
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Georgia, serif">',
+           f'<rect width="{W}" height="{H}" fill="#f3e9d2"/>',
+           f'<text x="30" y="40" font-size="26" fill="#3b2f1e">{esc(s["name"])} — province graph</text>']
+    done = set()
+    for p in prov:
+        x1, y1 = xy(p)
+        for n in p["neighbors"]:
+            k = tuple(sorted((p["id"], n["id"])))
+            if k in done: continue
+            done.add(k); x2, y2 = xy(P[n["id"]])
+            dash = {"strait": ' stroke-dasharray="8 6"', "pass": ' stroke-dasharray="2 4"'}.get(n["link"], "")
+            out.append(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="#8b7a5e" stroke-width="1.6"{dash}/>')
+    for p in prov:
+        x, y = xy(p); cap = p["capital"]
+        fill = realms.get(p["realm"], {}).get("color", "#9a9a9a")
+        out.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{11 if cap else 8}" fill="{fill}" stroke="#2b2116" stroke-width="{2.5 if cap else 1}"/>')
+        dx, dy, anc = off.get(p["id"], (12, 4, "start"))
+        label = esc(p["name"]) + (" " + "▪" * p["fortLevel"] if p["fortLevel"] else "")
+        out.append(f'<text x="{x + dx:.0f}" y="{y + dy:.0f}" text-anchor="{anc}" font-size="13" fill="#2b2116">{label}</text>')
+    ly = H - 30 - 22 * len(realms)
+    out.append(f'<rect x="20" y="{ly - 30}" width="330" height="{22 * len(realms) + 80}" fill="#fffaf0" stroke="#8b7a5e"/>')
+    for i, (rid, r) in enumerate(realms.items()):
+        yy = ly + i * 22
+        out.append(f'<circle cx="38" cy="{yy - 4}" r="7" fill="{r.get("color", "#777")}"/><text x="52" y="{yy}" font-size="14">{esc(r["name"])}{"" if r.get("playable") else " (bot only)"}</text>')
+    yy = ly + len(realms) * 22
+    out.append(f'<circle cx="38" cy="{yy - 4}" r="7" fill="#9a9a9a"/><text x="52" y="{yy}" font-size="14">Independent minor</text>')
+    out.append(f'<text x="30" y="{yy + 22}" font-size="12">Dashed = strait · dotted = mountain pass · ▪ = fort level · large dot = capital</text></svg>')
+    return "\n".join(out)
+
+
+# ---------- movement & weather (mirrors the engine formulas; used for docs and sanity checks) ----------
+
+def severity(p, season):
+    eff = T["climate"]["effects"][climate(p)]
+    return {"winter": eff["winterSeverity"], "spring": eff["springSeverity"]}.get(season, 1.0)
+
+
+def scaled(mult, sev):
+    """Scale a penalty (mult < 1) by severity; bonuses (mult >= 1) are unchanged."""
+    if mult >= 1: return mult
+    return max(0.1, 1 - (1 - mult) * sev)
+
+
+def speed_in(p, unit_class, base_speed, season, road_level=0):
+    m_unit = T["movement"][unit_class][p["terrain"]]
+    m_season = scaled(T["seasons"]["movement"][p["terrain"]][season], severity(p, season))
+    m = m_unit * m_season
+    if road_level and m < 1:
+        m = 1 - (1 - m) * (1 - T["construction"]["road"]["penaltyReductionPerLevel"] * road_level)
+    return base_speed * m
+
+
+def link_hours(a, b, link, km_, unit_class, base_speed, season):
+    lm = T["seasons"]["linkMovement"][link][season]
+    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season) * lm)
+
+
+def attrition(p, season, unit_class, own_territory=False):
+    """% HP per game hour from terrain/weather (not counting over-supply)."""
+    if own_territory: return 0.0
+    a = T["seasons"]["attrition"][p["terrain"]][season] * severity(p, season)
+    if season == "summer" and unit_class in ("heavy_infantry", "heavy_cavalry"):
+        a += T["climate"]["effects"][climate(p)]["summerHeat"]
+    return round(a, 2)
+
+
+# ---------- realm profiles: deliberate asymmetry (GDD §18a) ----------
+TRADE_RESOURCES = ["gold", "grain", "timber", "iron", "horses"]
+
+
+def _rules(s):
+    d = {"deficitBelow": 0.75, "surplusAbove": 1.3, "maxSurpluses": 3, "minPartnersPerDeficit": 2}
+    d.update(s.get("diplomacy", {}).get("asymmetry", {}))
+    return d
+
+
+def realm_profiles(m, s):
+    """Endowment of each realm relative to the map's per-province average, plus deficits, surpluses,
+    terrain/climate mix, neighbours and complementary trade partners. Scale-free, so it works on any map."""
+    prov = merged_provinces(m, s)
+    P = {p["id"]: p for p in prov}
+    avg = {r: sum(production(p)[r] for p in prov) / len(prov) for r in TRADE_RESOURCES}
+    rules = _rules(s)
+    out = {}
+    for r in s["realms"]:
+        ps = [p for p in prov if p["realm"] == r["id"]]
+        n = len(ps)
+        rel = {res: (sum(production(p)[res] for p in ps) / n / avg[res]) if avg[res] else 1.0 for res in TRADE_RESOURCES}
+        terr, clim = defaultdict(int), defaultdict(int)
+        for p in ps:
+            terr[p["terrain"]] += 1; clim[climate(p)] += 1
+        neigh = sorted({P[nb["id"]]["realm"] for p in ps for nb in p["neighbors"]} - {r["id"]})
+        out[r["id"]] = {
+            "provinces": n, "relative": {k: round(v, 2) for k, v in rel.items()},
+            "deficits": [k for k, v in rel.items() if v < rules["deficitBelow"]],
+            "surpluses": [k for k, v in rel.items() if v > rules["surplusAbove"]],
+            "terrain": dict(terr), "climate": dict(clim),
+            "neighbours": [x for x in neigh if not x.startswith("minor_")],
+            "minorNeighbours": [x for x in neigh if x.startswith("minor_")],
+        }
+    for a, pa in out.items():
+        scores = {}
+        for b, pb in out.items():
+            if a == b: continue
+            sc = 0.0
+            for res in TRADE_RESOURCES:
+                sc += min(max(0, pb["relative"][res] - 1), max(0, 1 - pa["relative"][res]))
+                sc += min(max(0, pa["relative"][res] - 1), max(0, 1 - pb["relative"][res]))
+            scores[b] = round(sc, 2)
+        pa["complementarity"] = dict(sorted(scores.items(), key=lambda kv: -kv[1]))
+        pa["partnersForDeficit"] = {res: [b for b, pb in out.items() if b != a and res in pb["surpluses"]] for res in pa["deficits"]}
+    return out
+
+
+def validate_asymmetry(m, s):
+    """Design rule: no realm is self-sufficient; every shortage can be met by more than one partner."""
+    errors, warnings = [], []
+    rules = _rules(s)
+    for rid, p in realm_profiles(m, s).items():
+        tag = f"scenario {s['id']}: {rid}"
+        if not p["deficits"]: errors.append(f"{tag} has no resource deficit (self-sufficient) {p['relative']}")
+        if not p["surpluses"]: errors.append(f"{tag} has no surplus to trade {p['relative']}")
+        if len(p["surpluses"]) > rules["maxSurpluses"]: errors.append(f"{tag} has too many surpluses {p['surpluses']}")
+        for res, partners in p["partnersForDeficit"].items():
+            if len(partners) < rules["minPartnersPerDeficit"]:
+                warnings.append(f"{tag}: only {len(partners)} realm(s) can supply its {res} deficit {partners}")
+    return errors, warnings
+
+
+def home_terrain_fit(m, s, realm_id):
+    """Average combat multiplier of each unit class over the realm's own provinces (which armies its land favours)."""
+    ps = [p for p in merged_provinces(m, s) if p["realm"] == realm_id]
+    return {cls: round(sum(T["combat"][cls][p["terrain"]] for p in ps) / len(ps), 2)
+            for cls in T["combat"] if cls != "notes"}
+
+
+# ---------- buildings (GDD §7) ----------
+B = load_json(os.path.join(_HERE, "..", "engine", "data", "buildings.json"))
+ECON = load_json(os.path.join(_HERE, "..", "engine", "data", "economy.json"))
+VALUE = {k: v for k, v in ECON["resourceValue"].items() if k != "notes"}
+
+
+def value_of(cost):
+    return sum(VALUE.get(k, 0) * v for k, v in cost.items())
+
+
+def slots(p, is_capital=False):
+    sl = B["slots"]
+    n = sl["base"][p["terrain"]] + sum(sl["bonus"].get(f, 0) for f in p.get("features", []))
+    return n + (sl["bonus"]["capital"] if is_capital else 0)
+
+
+def placement_ok(bid, p):
+    """Extraction buildings: allowed where the terrain is at least average for that resource, or it is the main resource."""
+    pl = B["buildings"][bid]["placement"]
+    r = pl.get("extraction")
+    if r and not (T["production"]["multiplier"][p["terrain"]][r] >= 1.0 or p["resource"] == r):
+        return False
+    f = pl.get("requiresFeature")
+    if f and f not in p.get("features", []):
+        return False
+    return True
+
+
+def level_cost(bid, level, p=None):
+    b = B["buildings"][bid]; g = B["growth"]["costGrowth"] ** (level - 1)
+    tm = T["construction"][p["terrain"]] if p else 1.0
+    return {k: round(v * g * tm) for k, v in b["cost"].items()}
+
+
+def level_hours(bid, level, p=None, winter=False):
+    b = B["buildings"][bid]
+    h = b["buildHours"] * B["growth"]["timeGrowth"] ** (level - 1) * (T["construction"][p["terrain"]] if p else 1.0)
+    if winter and p:
+        h *= 1 + 0.5 * T["climate"]["effects"][climate(p)]["winterSeverity"]
+    return round(h, 1)
+
+
+def payback_hours(bid, level, p):
+    """Hours for one level of an economy building to repay its cost in resource value (None if no direct return)."""
+    eff = B["buildings"][bid]["effects"].get("productionPct", {})
+    if not eff: return None
+    pr = production(p)
+    gain = sum(pr[r] * pct * VALUE[r] for r, pct in eff.items())
+    return value_of(level_cost(bid, level, p)) / gain if gain > 0 else float("inf")
+
+
+def realm_upkeep(m, s, realm_id):
+    """Gold upkeep per hour at scenario start (forts + starting buildings) vs gold income."""
+    prov = [p for p in merged_provinces(m, s) if p["realm"] == realm_id]
+    forts = {f["level"]: f for f in B["fortifications"]["levels"]}
+    up = sum(forts[p["fortLevel"]]["upkeep"]["gold"] for p in prov if p["fortLevel"])
+    cap = s["defaults"].get("startBuildings", {}).get("capital", {})
+    for bid, lvl in cap.items():
+        if bid == "notes": continue
+        up += B["buildings"][bid].get("upkeep", {}).get("gold", 0) * lvl
+    gold = sum(production(p)["gold"] for p in prov)
+    return round(up, 2), round(gold, 1)
+
+
+def validate_buildings(m, s):
+    errors, warnings = [], []
+    known = set(B["buildings"])
+    for uid, req in B["unitRequirements"].items():
+        if uid == "notes": continue
+        for k in req:
+            if k != "capitalOnly" and k not in known: errors.append(f"buildings.json: unit {uid} needs unknown building {k}")
+            elif k != "capitalOnly" and req[k] > B["buildings"][k]["maxLevel"]: errors.append(f"buildings.json: unit {uid} needs {k} {req[k]} > max level")
+    for bid, b in B["buildings"].items():
+        r = b["placement"].get("extraction")
+        if r and r not in RESOURCES: errors.append(f"buildings.json: {bid} extracts unknown resource {r}")
+    prov = merged_provinces(m, s)
+    cap = {k: v for k, v in s["defaults"].get("startBuildings", {}).get("capital", {}).items() if k != "notes"}
+    for p in prov:
+        if not p["capital"]: continue
+        used = sum(1 for bid in cap if bid not in B["slots"]["exempt"])
+        if used > slots(p, True): errors.append(f"scenario {s['id']}: capital {p['id']} start buildings need {used} slots, has {slots(p, True)}")
+        for bid, lvl in cap.items():
+            if bid not in known: errors.append(f"scenario {s['id']}: unknown start building {bid}")
+            elif not placement_ok(bid, p): errors.append(f"scenario {s['id']}: {bid} not allowed in {p['id']}")
+            elif lvl > B["buildings"][bid]["maxLevel"]: errors.append(f"scenario {s['id']}: {bid} level {lvl} > max")
+    for p in prov:
+        for bid, b in B["buildings"].items():
+            if b["category"] != "economy" or not placement_ok(bid, p): continue
+            pb = payback_hours(bid, 1, p)
+            if pb is not None and pb < 12:
+                warnings.append(f"{p['id']}: {bid} level 1 pays back in {pb:.0f} h (< 12 h, too cheap?)")
+    share = ECON["upkeepWarningShareOfGold"]
+    for r in s["realms"]:
+        up, gold = realm_upkeep(m, s, r["id"])
+        if gold and up / gold > share:
+            warnings.append(f"scenario {s['id']}: {r['id']} starting upkeep {up}/h is {up/gold:.0%} of gold income ({gold}/h)")
+    return errors, warnings

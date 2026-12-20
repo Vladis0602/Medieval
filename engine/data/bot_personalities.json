@@ -1,0 +1,81 @@
+{
+ "schemaVersion": 1,
+ "notes": "Bot personality parameters (0..1). Personalities only change weights; every bot uses the same order API and the same fog-of-war view as a human. Unit preferences are NOT listed here: they are derived from the realm's home terrain and the target's terrain via engine/data/terrain.json (GDD §18). Scenario realms pick a personality with botPersonality.",
+ "defaults": {
+  "aggression": 0.5,
+  "honor": 0.6,
+  "tradeEagerness": 0.5,
+  "allianceSeeking": 0.5,
+  "riskTolerance": 0.5,
+  "expansionFocus": 0.5,
+  "balanceOfPower": 0.7,
+  "castleFocus": 0.4,
+  "winterCaution": 0.7
+ },
+ "descriptions": {
+  "aggression": "Willingness to declare war and attack.",
+  "honor": "Chance to answer calls to arms and to keep alliances; low = opportunist who may break oaths.",
+  "tradeEagerness": "How actively it seeks and accepts trade contracts, and how close to the fair rate it settles.",
+  "allianceSeeking": "Base desire to be in an alliance.",
+  "riskTolerance": "Accepts worse odds in battles and sieges.",
+  "expansionFocus": "Priority on absorbing independent minors early.",
+  "balanceOfPower": "How strongly it turns on a runaway leader (any realm or alliance above the leader threshold).",
+  "castleFocus": "Priority on fortifications over field armies.",
+  "winterCaution": "Avoidance of campaigns in harsh seasons and terrain."
+ },
+ "personalities": {
+  "aggressive_cavalry": {
+   "aggression": 0.8,
+   "riskTolerance": 0.7,
+   "expansionFocus": 0.7,
+   "winterCaution": 0.6
+  },
+  "aggressive_infantry": {
+   "aggression": 0.75,
+   "riskTolerance": 0.6,
+   "castleFocus": 0.3
+  },
+  "balanced_castles": {
+   "aggression": 0.5,
+   "castleFocus": 0.7,
+   "honor": 0.7
+  },
+  "raider": {
+   "aggression": 0.7,
+   "riskTolerance": 0.6,
+   "expansionFocus": 0.8,
+   "honor": 0.5,
+   "winterCaution": 0.5
+  },
+  "defensive": {
+   "aggression": 0.3,
+   "castleFocus": 0.7,
+   "allianceSeeking": 0.8,
+   "honor": 0.8
+  },
+  "horse_archer_raider": {
+   "aggression": 0.7,
+   "riskTolerance": 0.6,
+   "expansionFocus": 0.6
+  },
+  "merchant_turtle": {
+   "aggression": 0.2,
+   "tradeEagerness": 0.95,
+   "allianceSeeking": 0.8,
+   "castleFocus": 0.8,
+   "honor": 0.5,
+   "balanceOfPower": 0.9
+  },
+  "defensive_walls": {
+   "aggression": 0.35,
+   "castleFocus": 0.8,
+   "allianceSeeking": 0.6,
+   "honor": 0.6,
+   "winterCaution": 0.5
+  }
+ },
+ "global": {
+  "leaderThresholdShare": 0.35,
+  "notes": "When any realm or alliance holds more than this share of all VP, every other bot raises alliance willingness with the others and hostility to the leader, scaled by its balanceOfPower."
+ }
+}

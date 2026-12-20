@@ -1,0 +1,183 @@
+"""Build draft province polygons for a map from map/<id>/shapes_src.json, and check them against the neighbour list.
+
+Method (no GIS libraries needed: numpy + scipy + matplotlib):
+  1. Rasterise the hand-authored land polygons on an equal-scale grid.
+  2. Each land pixel goes to the nearest seed: province seats + extraSeeds, plus offMap seeds for land outside the map.
+  3. Trace each province's pixels into polygons (contours), simplify them, write them into map.json.
+  4. Report: provinces that touch on the shapes vs the neighbour list (land/pass links must touch; straits needn't).
+
+Usage (repo root):  python3 tools/build_shapes.py europe [--write]
+Outputs: docs/maps/<id>/shapes-preview.png (raster preview) and, with --write, polygons in map.json.
+"""
+import json, math, os, sys
+import numpy as np
+from scipy.spatial import cKDTree
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.path import Path
+
+mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe"
+WRITE = "--write" in sys.argv
+MAP = f"map/{mid}/map.json"
+SRC = json.load(open(f"map/{mid}/shapes_src.json", encoding="utf-8"))
+m = json.load(open(MAP, encoding="utf-8"))
+scen_path = sorted(p for p in os.listdir(f"map/{mid}") if p.startswith("scenario-"))[0]
+scen = json.load(open(f"map/{mid}/{scen_path}", encoding="utf-8"))
+P = m["provinces"]
+fr = SRC["frame"]
+kx = math.cos(math.radians((fr["latMin"] + fr["latMax"]) / 2))
+dy = fr["pixelDeg"]; dx = dy / kx
+lons = np.arange(fr["lonMin"] + dx / 2, fr["lonMax"], dx)
+lats = np.arange(fr["latMax"] - dy / 2, fr["latMin"], -dy)
+LON, LAT = np.meshgrid(lons, lats)
+pts = np.column_stack([LON.ravel(), LAT.ravel()])
+
+# 1. land mask
+land = np.zeros(len(pts), bool)
+for name, poly in SRC["land"].items():
+    land |= Path(np.array(poly)).contains_points(pts)
+land = land.reshape(LON.shape)
+
+# 2. nearest seed
+seeds, owner = [], []
+pid_index = {p["id"]: i for i, p in enumerate(P)}
+for i, p in enumerate(P):
+    seeds.append([p["lon"], p["lat"]]); owner.append(i)
+    for s in SRC["extraSeeds"].get(p["id"], []):
+        seeds.append(s); owner.append(i)
+void_names = list(SRC["offMap"])
+for k, name in enumerate(void_names):
+    for s in SRC["offMap"][name]:
+        seeds.append(s); owner.append(-(k + 2))  # -1 = sea
+seeds = np.array(seeds, float); owner = np.array(owner)
+tree = cKDTree(np.column_stack([seeds[:, 0] * kx, seeds[:, 1]]))
+_, idx = tree.query(np.column_stack([pts[:, 0] * kx, pts[:, 1]]))
+label = owner[idx].reshape(LON.shape)
+label[~land] = -1
+
+# seats on land and owning their own pixel?
+problems = []
+for i, p in enumerate(P):
+    r = int((fr["latMax"] - p["lat"]) / dy); c = int((p["lon"] - fr["lonMin"]) / dx)
+    r = min(max(r, 0), label.shape[0] - 1); c = min(max(c, 0), label.shape[1] - 1)
+    if not land[r, c]:
+        problems.append(f"seat of {p['id']} ({p['seat']}) falls in the sea on this coastline")
+    n = int((label == i).sum())
+    if n < 40:
+        problems.append(f"{p['id']} is tiny ({n} px)")
+
+# 3. adjacency from shapes
+touch = {}
+for a, b in ((label[:, :-1], label[:, 1:]), (label[:-1, :], label[1:, :])):
+    mask = (a != b) & (a >= 0) & (b >= 0)
+    for x, y in zip(a[mask], b[mask]):
+        k = (min(x, y), max(x, y)); touch[k] = touch.get(k, 0) + 1
+MIN_TOUCH = 3
+shape_adj = {k for k, v in touch.items() if v >= MIN_TOUCH}
+data_adj, straits = set(), set()
+for i, p in enumerate(P):
+    for n in p["neighbors"]:
+        j = pid_index[n["id"]]; k = (min(i, j), max(i, j))
+        (straits if n["link"] == "strait" else data_adj).add(k)
+name = lambda i: P[i]["name"]
+missing = sorted(data_adj - shape_adj)
+extra = sorted(shape_adj - data_adj - straits)
+print(f"grid {label.shape[1]}×{label.shape[0]} px, {int(land.sum())} land px, {len(seeds)} seeds")
+for pr in problems: print("PROBLEM:", pr)
+print(f"\nNeighbour links (land/pass) not touching on the shapes: {len(missing)}")
+for a, b in missing: print(f"  {name(a)} — {name(b)}  (touch {touch.get((a, b), 0)} px)")
+print(f"\nProvinces touching on the shapes but not linked in data: {len(extra)}")
+for a, b in extra: print(f"  {name(a)} — {name(b)}  ({touch[(a, b)]} px)")
+
+# preview (raster)
+colors = {r["id"]: r["color"] for r in scen["realms"]}
+owners = {pid: st["owner"] for pid, st in scen["provinces"].items()}
+def hex2rgb(h): return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+img = np.zeros(label.shape + (3,))
+img[label == -1] = hex2rgb("#a9c6d6")
+for k in range(len(void_names)): img[label == -(k + 2)] = hex2rgb("#d9d2c0")
+for i, p in enumerate(P):
+    c = colors.get(owners[p["id"]], "#9a9a9a")
+    rgb = np.array(hex2rgb(c)) * 0.55 + np.array(hex2rgb("#f3e9d2")) * 0.45
+    img[label == i] = rgb
+border = np.zeros(label.shape, bool)
+border[:, :-1] |= label[:, :-1] != label[:, 1:]; border[:-1, :] |= label[:-1, :] != label[1:, :]
+img[border & (label >= 0)] = hex2rgb("#3b2f1e")
+fig = plt.figure(figsize=(label.shape[1] / 60, label.shape[0] / 60), dpi=100)
+ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(img, interpolation="nearest"); ax.axis("off")
+for i, p in enumerate(P):
+    r = (fr["latMax"] - p["lat"]) / dy; c = (p["lon"] - fr["lonMin"]) / dx
+    ax.plot(c, r, "o", ms=3, color="#2b2116")
+    ax.text(c + 4, r + 3, p["name"], fontsize=7, color="#2b2116")
+os.makedirs(f"docs/maps/{mid}", exist_ok=True)
+fig.savefig(f"docs/maps/{mid}/shapes-preview.png"); plt.close(fig)
+print(f"\nwrote docs/maps/{mid}/shapes-preview.png")
+
+# 4. polygons
+def dp(points, tol):
+    """Douglas-Peucker simplification."""
+    if len(points) < 3: return points
+    a, b = np.array(points[0]), np.array(points[-1])
+    ab = b - a; L = np.hypot(*ab)
+    d = [abs(ab[0] * (q[1] - a[1]) - ab[1] * (q[0] - a[0])) / L if L else math.hypot(q[0] - a[0], q[1] - a[1]) for q in points[1:-1]]
+    k = int(np.argmax(d)) + 1 if d else 0
+    if d and d[k - 1] > tol:
+        return dp(points[:k + 1], tol)[:-1] + dp(points[k:], tol)
+    return [points[0], points[-1]]
+
+def simplify_ring(ring, tol):
+    """Simplify a closed ring: split at the vertex farthest from the start so DP has two open halves."""
+    if ring[0] == ring[-1]: ring = ring[:-1]
+    if len(ring) < 4: return ring
+    a = ring[0]
+    k = max(range(len(ring)), key=lambda i: (ring[i][0] - a[0]) ** 2 + (ring[i][1] - a[1]) ** 2)
+    h1 = dp(ring[:k + 1], tol); h2 = dp(ring[k:] + [ring[0]], tol)
+    return h1[:-1] + h2[:-1]
+
+
+def rings_for(mask):
+    pad = np.pad(mask.astype(float), 1)
+    cs = plt.contour(pad, levels=[0.5]); plt.close()
+    out = []
+    for seg in cs.allsegs[0]:
+        if len(seg) < 4: continue
+        ll = [[round(fr["lonMin"] + (x - 1 + 0.5) * dx, 3), round(fr["latMax"] - (y - 1 + 0.5) * dy, 3)] for x, y in seg]
+        s = simplify_ring(ll, 0.02)
+        if len(s) >= 4: out.append(s)
+    return out
+
+if WRITE:
+    for i, p in enumerate(P):
+        p["polygon"] = rings_for(label == i)
+    m["background"] = {"notes": "Generated by tools/build_shapes.py: off-map land shown for context; everything else is sea.",
+                       "frame": fr, "offMap": {n: rings_for(label == -(k + 2)) for k, n in enumerate(void_names)}}
+    m["shapesGenerated"] = {"tool": "tools/build_shapes.py", "source": f"map/{mid}/shapes_src.json",
+                            "notes": "Draft shapes (nearest-seed on a simplified coastline). Refine with extraSeeds or the M3 editor."}
+    json.dump(m, open(MAP, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"wrote polygons into {MAP}")
+
+# 5. SVG from the polygons (what the game's renderer will draw)
+mm = json.load(open(MAP, encoding="utf-8"))
+if "background" in mm:
+    W = 1400; H = int(W * (fr["latMax"] - fr["latMin"]) / ((fr["lonMax"] - fr["lonMin"]) * kx))
+    sx = W / ((fr["lonMax"] - fr["lonMin"]) * kx)
+    pt = lambda q: f"{(q[0] - fr['lonMin']) * kx * sx:.1f},{(fr['latMax'] - q[1]) * sx:.1f}"
+    path = lambda rings: " ".join("M" + " L".join(pt(q) for q in r) + " Z" for r in rings)
+    esc = lambda t: t.replace("&", "&amp;")
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Georgia, serif">',
+           f'<rect width="{W}" height="{H}" fill="#a9c6d6"/>']
+    for n, rings in mm["background"]["offMap"].items():
+        out.append(f'<path d="{path(rings)}" fill="#d9d2c0" stroke="#c4bba5" stroke-width="0.8" fill-rule="evenodd"/>')
+    for p in mm["provinces"]:
+        c = colors.get(owners[p["id"]], "#9a9a9a")
+        out.append(f'<path d="{path(p["polygon"])}" fill="{c}" fill-opacity="0.55" stroke="#3b2f1e" stroke-width="1.1" stroke-linejoin="round" fill-rule="evenodd"><title>{esc(p["name"])}</title></path>')
+    for p in mm["provinces"]:
+        x, y = pt([p["lon"], p["lat"]]).split(",")
+        cap = scen["provinces"][p["id"]].get("capital")
+        out.append(f'<circle cx="{x}" cy="{y}" r="{4 if cap else 2.5}" fill="#2b2116"/>')
+        out.append(f'<text x="{float(x)+5:.1f}" y="{float(y)+4:.1f}" font-size="11" fill="#2b2116">{esc(p["name"])}</text>')
+    out.append("</svg>")
+    open(f"docs/maps/{mid}/map-shapes.svg", "w", encoding="utf-8").write("\n".join(out))
+    sizes = sorted((len(json.dumps(p["polygon"])), p["id"]) for p in mm["provinces"])
+    print(f"wrote docs/maps/{mid}/map-shapes.svg · polygon data {sum(s for s, _ in sizes)/1024:.0f} KB · vertices {sum(len(r) for p in mm['provinces'] for r in p['polygon'])}")

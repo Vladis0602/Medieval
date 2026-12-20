@@ -1,0 +1,881 @@
+{
+ "schemaVersion": 1,
+ "id": "1200",
+ "mapId": "europe",
+ "name": "Crowns in Contest — Europe, 1200",
+ "startSeason": "spring",
+ "notes": "Rulers are historical. Ages are approximate for the year 1200. Traits and martial values are game design, not historical claims. Commander entries with generated=true are created by the engine with a culture-appropriate name.",
+ "defaults": {
+  "startResources": {
+   "gold": 2000,
+   "grain": 600,
+   "timber": 500,
+   "iron": 250,
+   "horses": 50
+  },
+  "startMorale": 70,
+  "startBuildings": {
+   "capital": {
+    "market_town": 1,
+    "training_grounds": 1,
+    "archery_range": 1
+   },
+   "notes": "Applied to every realm's capital. Forts come from provinces[].fortLevel."
+  },
+  "startArmy": [
+   {
+    "unit": "levy_spearmen",
+    "count": 2
+   },
+   {
+    "unit": "levy_bowmen",
+    "count": 1
+   },
+   {
+    "unit": "men_at_arms",
+    "count": 1
+   }
+  ]
+ },
+ "realms": [
+  {
+   "id": "france",
+   "name": "Kingdom of France",
+   "culture": "western",
+   "color": "#2f4f9e",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Philip II Augustus",
+    "age": 35,
+    "martial": 7,
+    "traits": [
+     "just",
+     "cautious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "William des Barres",
+     "age": 40,
+     "martial": 8,
+     "traits": [
+      "brave",
+      "cavalry_master"
+     ]
+    },
+    {
+     "name": "Brother Guérin",
+     "age": 43,
+     "martial": 6,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "startResources": {
+    "gold": 2600
+   },
+   "startArmyExtra": [
+    {
+     "unit": "knights",
+     "count": 1
+    }
+   ],
+   "botPersonality": "aggressive_cavalry",
+   "designNotes": "Small but rich. Normandy (Angevin, Château Gaillard) is the obvious first target. Squeezed between the Welfs and Lorraine."
+  },
+  {
+   "id": "hre",
+   "name": "Holy Roman Empire (Hohenstaufen)",
+   "culture": "central",
+   "color": "#c9a227",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Philip of Swabia",
+    "age": 23,
+    "martial": 5,
+    "traits": [
+     "ambitious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Ottokar I of Bohemia",
+     "age": 45,
+     "martial": 7,
+     "traits": [
+      "ambitious",
+      "defender"
+     ]
+    },
+    {
+     "name": "Leopold VI of Austria",
+     "age": 24,
+     "martial": 6,
+     "traits": [
+      "inspiring"
+     ]
+    }
+   ],
+   "startMorale": 60,
+   "moraleOverrides": {
+    "prov_franconia": 75,
+    "prov_swabia": 80
+   },
+   "botPersonality": "balanced_castles",
+   "designNotes": "Largest realm but spread thin, with low starting morale (the throne dispute). Fights the Welfs for the crown while its eastern flank faces Poland and Hungary."
+  },
+  {
+   "id": "welf",
+   "name": "Welf Germany (Otto IV)",
+   "culture": "central",
+   "color": "#8a5a2b",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Otto IV of Brunswick",
+    "age": 25,
+    "martial": 6,
+    "traits": [
+     "brave",
+     "reckless"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Henry of Brunswick",
+     "age": 27,
+     "martial": 6,
+     "traits": [
+      "defender"
+     ]
+    },
+    {
+     "name": "Adolf of Altena",
+     "age": 43,
+     "martial": 5,
+     "traits": [
+      "siege_engineer"
+     ]
+    }
+   ],
+   "startResources": {
+    "gold": 2400
+   },
+   "botPersonality": "aggressive_infantry",
+   "designNotes": "Rich Rhineland trade, few provinces. Historical rival claimant to the imperial crown, at war with the HRE from the start."
+  },
+  {
+   "id": "denmark",
+   "name": "Kingdom of Denmark",
+   "culture": "nordic",
+   "color": "#b22a2a",
+   "playable": true,
+   "difficulty": "easy",
+   "ruler": {
+    "name": "Canute VI",
+    "age": 37,
+    "martial": 6,
+    "traits": [
+     "just"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Archbishop Absalon",
+     "age": 72,
+     "martial": 8,
+     "traits": [
+      "inspiring",
+      "brave"
+     ]
+    },
+    {
+     "name": "Valdemar of Schleswig",
+     "age": 30,
+     "martial": 7,
+     "traits": [
+      "ambitious",
+      "winter_campaigner"
+     ]
+    }
+   ],
+   "botPersonality": "raider",
+   "designNotes": "Safe island core behind straits. Expands into Holstein and Pomerania. Absalon is old: strong now, likely to die early."
+  },
+  {
+   "id": "poland",
+   "name": "Kingdom of Poland",
+   "culture": "central",
+   "color": "#d6556b",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Leszek the White",
+    "age": 16,
+    "martial": 4,
+    "traits": [
+     "cautious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Henry of Silesia",
+     "age": 35,
+     "martial": 7,
+     "traits": [
+      "logistician",
+      "defender"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "central",
+     "martial": 5
+    }
+   ],
+   "startMorale": 65,
+   "botPersonality": "defensive",
+   "designNotes": "A young ruler and a fragmented realm. Many independent neighbors (Pomerelia, Prussia, Galicia) to absorb before facing the big powers."
+  },
+  {
+   "id": "hungary",
+   "name": "Kingdom of Hungary",
+   "culture": "central",
+   "color": "#3d8b4f",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Emeric",
+    "age": 26,
+    "martial": 5,
+    "traits": [
+     "just"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Duke Andrew",
+     "age": 23,
+     "martial": 7,
+     "traits": [
+      "ambitious",
+      "reckless"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "central",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_croatia": 55,
+    "prov_zara": 50,
+    "prov_slavonia": 60
+   },
+   "botPersonality": "horse_archer_raider",
+   "designNotes": "Large and wealthy, with the best horse land. Croatia and Dalmatia (Zara) are restless. Duke Andrew is a strong but ambitious commander, which v1.5 events can make into a rebellion."
+  },
+  {
+   "id": "venice",
+   "name": "Republic of Venice",
+   "culture": "italian",
+   "color": "#0f8a8a",
+   "playable": false,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Enrico Dandolo",
+    "age": 93,
+    "martial": 6,
+    "traits": [
+     "just",
+     "siege_engineer"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Ranieri Dandolo",
+     "age": 50,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "italian",
+     "martial": 5
+    }
+   ],
+   "startResources": {
+    "gold": 3500,
+    "timber": 800
+   },
+   "botPersonality": "merchant_turtle",
+   "designNotes": "Two provinces, huge treasury and a fortified lagoon. Covets Zara. A 93-year-old doge means a succession crisis is likely."
+  },
+  {
+   "id": "bulgaria",
+   "name": "Tsardom of Bulgaria",
+   "culture": "balkan",
+   "color": "#6b8e23",
+   "playable": false,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Kaloyan",
+    "age": 30,
+    "martial": 8,
+    "traits": [
+     "cruel",
+     "brave"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Boril",
+     "age": 25,
+     "martial": 5,
+     "traits": [
+      "ambitious"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "balkan",
+     "martial": 6
+    }
+   ],
+   "startArmyExtra": [
+    {
+     "unit": "light_cavalry",
+     "count": 2
+    }
+   ],
+   "botPersonality": "aggressive_cavalry",
+   "designNotes": "A rising power on the Byzantine frontier, with Cuman steppe allies nearby. Uses the core roster only in v1 (Balkan culture)."
+  },
+  {
+   "id": "byzantium",
+   "name": "Byzantine Empire",
+   "culture": "byzantine",
+   "color": "#6a2c8a",
+   "playable": true,
+   "difficulty": "easy",
+   "ruler": {
+    "name": "Alexios III Angelos",
+    "age": 47,
+    "martial": 3,
+    "traits": [
+     "cautious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Theodore Laskaris",
+     "age": 26,
+     "martial": 7,
+     "traits": [
+      "defender",
+      "brave"
+     ]
+    },
+    {
+     "name": "Alexios Doukas",
+     "age": 40,
+     "martial": 6,
+     "traits": [
+      "cruel"
+     ]
+    }
+   ],
+   "startMorale": 55,
+   "moraleOverrides": {
+    "prov_constantinople": 70,
+    "prov_nicaea": 70
+   },
+   "startResources": {
+    "gold": 2800
+   },
+   "botPersonality": "defensive_walls",
+   "designNotes": "Rich, with the strongest walls, but a weak emperor and low morale (the Angeloi decline). Only two land borders. Low morale offsets the wealth."
+  }
+ ],
+ "minors": {
+  "behavior": "Neutral. Never attack, never expand. Defend with a garrison and fort. Garrison refills slowly. Captured like any province.",
+  "garrisons": {
+   "prov_normandy": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "levy_bowmen",
+     "count": 2
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 2
+    }
+   ],
+   "prov_lorraine": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 1
+    }
+   ],
+   "prov_lombardy": [
+    {
+     "unit": "levy_spearmen",
+     "count": 4
+    },
+    {
+     "unit": "crossbowmen",
+     "count": 2
+    }
+   ],
+   "prov_verona": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "crossbowmen",
+     "count": 1
+    }
+   ],
+   "prov_serbia": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "light_cavalry",
+     "count": 1
+    }
+   ],
+   "prov_galicia": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "light_cavalry",
+     "count": 2
+    }
+   ],
+   "prov_cumania": [
+    {
+     "unit": "light_cavalry",
+     "count": 4
+    }
+   ],
+   "default": [
+    {
+     "unit": "levy_spearmen",
+     "count": 2
+    },
+    {
+     "unit": "levy_bowmen",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "startingWars": [
+  {
+   "a": "hre",
+   "b": "welf",
+   "reason": "Throne dispute (1198–1208)"
+  },
+  {
+   "a": "byzantium",
+   "b": "bulgaria",
+   "reason": "Bulgarian–Byzantine wars"
+  }
+ ],
+ "victory": {
+  "type": "victory_points",
+  "earlyWinShare": 0.5,
+  "alliance": {
+   "earlyWinShare": 0.6,
+   "minAgeDays": 4,
+   "memberMinShare": 0.1
+  },
+  "points": {
+   "capital": 5,
+   "stronghold": 2,
+   "province": 1,
+   "notes": "Strongholds are listed per province in this file (stronghold: true). Building new forts never adds VP, so the total is fixed."
+  }
+ },
+ "provinces": {
+  "prov_paris": {
+   "owner": "france",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_flanders": {
+   "owner": "france",
+   "fortLevel": 1
+  },
+  "prov_champagne": {
+   "owner": "france",
+   "fortLevel": 1
+  },
+  "prov_burgundy": {
+   "owner": "france",
+   "fortLevel": 2
+  },
+  "prov_franconia": {
+   "owner": "hre",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_swabia": {
+   "owner": "hre",
+   "fortLevel": 2
+  },
+  "prov_bavaria": {
+   "owner": "hre",
+   "fortLevel": 2
+  },
+  "prov_tyrol": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
+  "prov_austria": {
+   "owner": "hre",
+   "fortLevel": 2
+  },
+  "prov_styria": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
+  "prov_carinthia": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
+  "prov_bohemia": {
+   "owner": "hre",
+   "fortLevel": 3,
+   "stronghold": true
+  },
+  "prov_moravia": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
+  "prov_thuringia": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
+  "prov_meissen": {
+   "owner": "hre",
+   "fortLevel": 2
+  },
+  "prov_brandenburg": {
+   "owner": "hre",
+   "fortLevel": 1
+  },
+  "prov_saxony": {
+   "owner": "welf",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_westphalia": {
+   "owner": "welf",
+   "fortLevel": 1
+  },
+  "prov_rhineland": {
+   "owner": "welf",
+   "fortLevel": 2
+  },
+  "prov_brabant": {
+   "owner": "welf",
+   "fortLevel": 1
+  },
+  "prov_zealand": {
+   "owner": "denmark",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_scania": {
+   "owner": "denmark",
+   "fortLevel": 2
+  },
+  "prov_jutland": {
+   "owner": "denmark",
+   "fortLevel": 1
+  },
+  "prov_schleswig": {
+   "owner": "denmark",
+   "fortLevel": 2
+  },
+  "prov_rugen": {
+   "owner": "denmark",
+   "fortLevel": 1
+  },
+  "prov_lesser_poland": {
+   "owner": "poland",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_greater_poland": {
+   "owner": "poland",
+   "fortLevel": 2
+  },
+  "prov_silesia": {
+   "owner": "poland",
+   "fortLevel": 2
+  },
+  "prov_masovia": {
+   "owner": "poland",
+   "fortLevel": 1
+  },
+  "prov_kuyavia": {
+   "owner": "poland",
+   "fortLevel": 1
+  },
+  "prov_esztergom": {
+   "owner": "hungary",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_fehervar": {
+   "owner": "hungary",
+   "fortLevel": 2
+  },
+  "prov_pozsony": {
+   "owner": "hungary",
+   "fortLevel": 2
+  },
+  "prov_nyitra": {
+   "owner": "hungary",
+   "fortLevel": 1
+  },
+  "prov_kassa": {
+   "owner": "hungary",
+   "fortLevel": 1
+  },
+  "prov_great_plain": {
+   "owner": "hungary",
+   "fortLevel": 1
+  },
+  "prov_transylvania": {
+   "owner": "hungary",
+   "fortLevel": 2
+  },
+  "prov_syrmia": {
+   "owner": "hungary",
+   "fortLevel": 1
+  },
+  "prov_slavonia": {
+   "owner": "hungary",
+   "fortLevel": 1
+  },
+  "prov_croatia": {
+   "owner": "hungary",
+   "fortLevel": 2
+  },
+  "prov_zara": {
+   "owner": "hungary",
+   "fortLevel": 2
+  },
+  "prov_venice": {
+   "owner": "venice",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_istria": {
+   "owner": "venice",
+   "fortLevel": 1
+  },
+  "prov_tarnovo": {
+   "owner": "bulgaria",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_vidin": {
+   "owner": "bulgaria",
+   "fortLevel": 2
+  },
+  "prov_sredets": {
+   "owner": "bulgaria",
+   "fortLevel": 1
+  },
+  "prov_dristra": {
+   "owner": "bulgaria",
+   "fortLevel": 1
+  },
+  "prov_constantinople": {
+   "owner": "byzantium",
+   "fortLevel": 4,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_adrianople": {
+   "owner": "byzantium",
+   "fortLevel": 2
+  },
+  "prov_philippopolis": {
+   "owner": "byzantium",
+   "fortLevel": 2
+  },
+  "prov_thessalonica": {
+   "owner": "byzantium",
+   "fortLevel": 3,
+   "stronghold": true
+  },
+  "prov_ohrid": {
+   "owner": "byzantium",
+   "fortLevel": 1
+  },
+  "prov_dyrrhachium": {
+   "owner": "byzantium",
+   "fortLevel": 2
+  },
+  "prov_epirus": {
+   "owner": "byzantium",
+   "fortLevel": 1
+  },
+  "prov_thessaly": {
+   "owner": "byzantium",
+   "fortLevel": 1
+  },
+  "prov_morea": {
+   "owner": "byzantium",
+   "fortLevel": 2
+  },
+  "prov_nicaea": {
+   "owner": "byzantium",
+   "fortLevel": 3,
+   "stronghold": true
+  },
+  "prov_normandy": {
+   "owner": "minor_normandy",
+   "fortLevel": 3,
+   "stronghold": true
+  },
+  "prov_lorraine": {
+   "owner": "minor_lorraine",
+   "fortLevel": 2
+  },
+  "prov_holstein": {
+   "owner": "minor_holstein",
+   "fortLevel": 1
+  },
+  "prov_pomerania": {
+   "owner": "minor_pomerania",
+   "fortLevel": 1
+  },
+  "prov_pomerelia": {
+   "owner": "minor_pomerelia",
+   "fortLevel": 1
+  },
+  "prov_prussia": {
+   "owner": "minor_prussia",
+   "fortLevel": 0
+  },
+  "prov_galicia": {
+   "owner": "minor_galicia",
+   "fortLevel": 2
+  },
+  "prov_cumania": {
+   "owner": "minor_cumania",
+   "fortLevel": 0
+  },
+  "prov_serbia": {
+   "owner": "minor_serbia",
+   "fortLevel": 2
+  },
+  "prov_bosnia": {
+   "owner": "minor_bosnia",
+   "fortLevel": 1
+  },
+  "prov_verona": {
+   "owner": "minor_verona",
+   "fortLevel": 2
+  },
+  "prov_lombardy": {
+   "owner": "minor_lombardy",
+   "fortLevel": 2
+  }
+ },
+ "simplifications": [
+  "Borders are simplified. Normandy is an Angevin holding until 1204 and is treated as an independent minor. Rügen and Pomerania were Danish vassals.",
+  "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
+  "Small regions are folded into neighbors: Picardy (into Flanders), Hesse (Westphalia/Thuringia), Mecklenburg (Holstein–Brandenburg link), Friuli (Carinthia–Venice pass), Carniola (Carinthia), Lusatia (Meissen), Volhynia (Galicia), Zeta & Niš (Serbia).",
+  "Straits (Øresund, Great Belt, Rügen, Bosporus) are land links at −50% speed, since there are no ships in v1.",
+  "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
+  "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster."
+ ],
+ "diplomacy": {
+  "maxAllianceSize": 3,
+  "notes": "Alliance and trade rules: GDD §18a. Default maxAllianceSize = max(2, floor(major realms / 3)).",
+  "startingAlliances": [],
+  "affinities": [
+   {
+    "a": "france",
+    "b": "hre",
+    "value": 2,
+    "reason": "Philip II backed Philip of Swabia in the throne dispute (1198)."
+   },
+   {
+    "a": "hungary",
+    "b": "poland",
+    "value": 1,
+    "reason": "Dynastic ties; later joint interests in Galicia."
+   },
+   {
+    "a": "hre",
+    "b": "welf",
+    "value": -3,
+    "reason": "Rival claimants to the imperial crown."
+   },
+   {
+    "a": "venice",
+    "b": "hungary",
+    "value": -2,
+    "reason": "Contest over Zara and Dalmatia."
+   },
+   {
+    "a": "venice",
+    "b": "byzantium",
+    "value": -1,
+    "reason": "Disputes over Venetian trade privileges; the 1182 massacre of the Latins."
+   },
+   {
+    "a": "byzantium",
+    "b": "bulgaria",
+    "value": -2,
+    "reason": "Bulgaria's revolt and wars since 1185."
+   },
+   {
+    "a": "hungary",
+    "b": "bulgaria",
+    "value": -1,
+    "reason": "Rival claims around Belgrade and Braničevo."
+   }
+  ],
+  "asymmetry": {
+   "deficitBelow": 0.75,
+   "surplusAbove": 1.3,
+   "maxSurpluses": 3,
+   "minPartnersPerDeficit": 2
+  }
+ }
+}
