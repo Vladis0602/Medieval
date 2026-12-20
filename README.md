@@ -2,7 +2,7 @@
 
 Medieval Browser Strategy Game — a medieval real-time grand strategy game in the browser: a Supremacy-style map with commanders, sieges and seasons. PC first, mobile supported, built to go multiplayer later.
 
-**Status:** M0 (project setup) done; next is M1 (engine core). Dev build: https://vladis0602.github.io/Medieval/ · run the tests with `npm test`; CI runs them on every push.
+**Status:** M1 (engine core) done; next is M2 (combat engine + simulator). Dev build: https://vladis0602.github.io/Medieval/ · run the tests with `npm test`; CI runs them on every push.
 
 | Start here | |
 |---|---|
@@ -17,6 +17,6 @@ Medieval Browser Strategy Game — a medieval real-time grand strategy game in t
 | `docs/wireframes/` | PC and mobile screen wireframes |
 | `engine/data/` | Game rules data: units, balance targets, terrain, buildings, economy, bot personalities |
 | `map/<mapId>/` | Map geography (`map.json`) and scenarios (`scenario-*.json`), the source of truth |
-| `tools/` | Map validator and doc generator (Python 3) |
+| `tools/` | Map validator and doc generator (Python 3); `headless.js` / `headless.html` run an empty game for 4 game weeks |
 
 First Claude Code prompt: *"Read CLAUDE.md and everything in docs/, then do M0."*

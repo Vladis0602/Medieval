@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headless empty game — dev tool</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1rem; background: #f4ecd8; color: #2b2112; }
+    pre { background: #fffaf0; border: 1px solid #c9b48a; padding: 0.75rem; white-space: pre-wrap; word-break: break-all; }
+    button { min-height: 44px; min-width: 44px; padding: 0 1rem; font-size: 1rem; }
+    .ok { color: #1f6b2a; font-weight: bold; } .bad { color: #a11; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Headless empty game</h1>
+  <p>Runs the real engine through the local host for 4 game weeks (28 days) at x5000 with a simulated
+    clock, then repeats it in one jump. The fingerprint must match <code>node tools/headless.js</code>.
+    URL options: <code>?days=28&amp;seed=1</code>.</p>
+  <button id="run">Run again</button>
+  <pre id="out">Running…</pre>
+  <p><a href="../index.html">← back to the game</a></p>
+  <script type="module">
+    import { loadRules } from "../host/loadRules.js";
+    import { runEmptyGame } from "../host/headless.js";
+
+    const params = new URLSearchParams(location.search);
+    const days = Number(params.get("days") ?? 28);
+    const seedArg = params.get("seed") ?? "1";
+    const gameSeed = /^\d+$/.test(seedArg) ? Number(seedArg) : seedArg;
+    const out = document.getElementById("out");
+
+    async function run() {
+      out.textContent = "Running…";
+      try {
+        const r = runEmptyGame(await loadRules(), { days, gameSeed });
+        out.innerHTML = "";
+        const lines = [
+          `Empty game: ${r.days} game days, seed ${r.gameSeed}, speed x${r.speed}`,
+          `frames ${r.frames}, economy ticks ${r.ticks} (expected ${r.expectedTicks}), events ${r.events}`,
+          `fingerprint frame-by-frame ${r.fingerprintStepped}`,
+          `fingerprint one jump       ${r.fingerprintJumped}`,
+        ];
+        out.append(lines.join("\n") + "\n");
+        const verdict = document.createElement("span");
+        verdict.className = r.match ? "ok" : "bad";
+        verdict.textContent = `${r.match ? "OK" : "MISMATCH"} in ${r.elapsedMs} ms`;
+        out.append(verdict);
+      } catch (err) {
+        out.textContent = `Error: ${err.message}`;
+      }
+    }
+    document.getElementById("run").addEventListener("click", run);
+    run();
+  </script>
+</body>
+</html>

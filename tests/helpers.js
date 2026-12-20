@@ -1,0 +1,20 @@
+// Shared test setup: real rules from /engine/data and an engine with the M1 fixture handlers.
+import { loadRules } from "../host/loadRules.js";
+import { createEngine } from "../engine/index.js";
+import { testOrders, testScheduled, testTickSystems, testSetup } from "./fixtures/testOrders.js";
+
+export const rules = await loadRules();
+
+/** Engine with the fixture orders, scheduled events and tick system. */
+export function testEngine() {
+  return createEngine(rules, { orders: testOrders, scheduled: testScheduled, tickSystems: testTickSystems });
+}
+
+export { testSetup };
+
+let n = 0;
+/** Order envelope with a unique id. */
+export function order(playerId, type, payload = {}, issuedAt = 0) {
+  n += 1;
+  return { orderId: `t_${n}`, playerId, issuedAt, type, payload };
+}

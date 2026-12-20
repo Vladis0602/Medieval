@@ -39,3 +39,9 @@ test("layout is chosen by viewport width; input type is reported separately", ()
   assert.deepEqual(pickLayout({ width: 980, finePointer: false }), { layout: "pc", input: "touch" }); // phone in desktop mode
   assert.deepEqual(pickLayout({ width: 412, finePointer: false }), { layout: "mobile", input: "touch" });
 });
+
+test("game time is shown as day and clock time", async () => {
+  const { formatGameTime } = await import("../ui/format.js");
+  assert.equal(formatGameTime(0), "Day 1 · 00:00");
+  assert.equal(formatGameTime(((2 * 24 + 14) * 60 + 5) * 60_000 + 59_999), "Day 3 · 14:05");
+});

@@ -42,3 +42,29 @@ html, body {
 }
 
 body[data-layout="mobile"] .hello h1 { font-size: 2.2rem; }
+
+.clock {
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  min-width: min(100%, 360px);
+  background: var(--parchment-light);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.clock-time { margin: 0; font-size: 2rem; font-variant-numeric: tabular-nums; }
+.clock-detail { margin: 4px 0 12px; color: var(--ink-soft); font-family: Arial, sans-serif; font-size: 0.9rem; }
+.clock-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.clock-controls button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--parchment);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.clock-controls button[aria-pressed="true"] { background: var(--ink); color: var(--parchment-light); }
+.dev-links { margin: 16px 0 0; font-family: Arial, sans-serif; }
+.dev-links a { display: inline-block; min-height: 44px; line-height: 44px; color: var(--ink); }

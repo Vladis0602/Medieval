@@ -1,0 +1,28 @@
+// Registry of the order types the engine accepts. Each milestone adds its orders here
+// (M4 Build, M5 Recruit/Move/…, M6 RaiseLevies/Disband, …).
+//
+// An order handler:
+//   schema:   Record<string, FieldSpec> — payload fields, checked by checkPayload (strict)
+//   validate: (state, order, ctx) => Rejection | null — game rules: ownership, cost, legality.
+//             Must not change state.
+//   apply:    (draft, order, ctx) => void — changes the private draft; may append events and
+//             schedule future events through ctx.
+//
+// ctx = { rules, time, player, rng(label), emit(type, payload), schedule(at, type, payload),
+//         cancel(id), nextId(prefix) }   (emit/schedule/cancel/nextId/rng only in apply)
+
+/** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
+export const CORE_ORDERS = {};
+
+/**
+ * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
+ * @type {Record<string, Function>}
+ */
+export const CORE_SCHEDULED = {};
+
+/**
+ * Systems run on every economy tick, in this order: (draft, ctx) => void.
+ * M4 adds production and upkeep, M6 levies and supply.
+ * @type {Function[]}
+ */
+export const CORE_TICK_SYSTEMS = [];

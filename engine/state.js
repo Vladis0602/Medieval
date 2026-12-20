@@ -1,0 +1,120 @@
+// Game state shape v1. State is plain JSON: no classes, functions, Dates or Maps, and every entity
+// is keyed by a stable string id. Only what changes during a match lives here; static data (map
+// geography, units, terrain) stays in the rules and is found through mapId / scenarioId.
+
+import { isGameTime } from "./time.js";
+
+/** Bump on any change to the state shape, together with a migration in /storage/migrations. */
+export const SCHEMA_VERSION = 1;
+
+/**
+ * @typedef {object} Player
+ * @property {string} id
+ * @property {string} realmId   realm this player commands
+ * @property {"human"|"bot"} kind
+ * @property {"active"|"eliminated"} status
+ */
+
+/**
+ * @typedef {object} GameEvent  one entry of the append-only event log
+ * @property {string} id        "evt_<n>"
+ * @property {string} type      PascalCase, e.g. "GameStarted", "BattleResolved"
+ * @property {number} time      game ms when it happened
+ * @property {object} payload
+ */
+
+/**
+ * @typedef {object} ScheduledEvent  something the engine will resolve at a future time
+ * @property {string} id        "sch_<n>"
+ * @property {number} seq       creation order; breaks ties between equal times
+ * @property {number} at        game ms when it fires
+ * @property {string} type
+ * @property {object} payload
+ */
+
+/**
+ * @typedef {object} GameState
+ * @property {number} schemaVersion
+ * @property {string} mapId
+ * @property {string} scenarioId
+ * @property {number|string} gameSeed       secret in multiplayer; never shown to players
+ * @property {number} time                  game ms since the match start
+ * @property {number} tick                  economy ticks processed so far
+ * @property {number} nextTickAt            game ms of the next economy tick
+ * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
+ * @property {Record<string, Player>} players
+ * @property {Record<string, object>} realms
+ * @property {Record<string, object>} provinces   dynamic province state (owner, buildings…), M3+
+ * @property {Record<string, object>} armies      M5+
+ * @property {Record<string, object>} characters  M8+
+ * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)
+ * @property {Record<string, true>} appliedOrders  "<playerId>/<orderId>" of every accepted order
+ * @property {GameEvent[]} events           append-only log
+ */
+
+const ID_RE = /^[A-Za-z0-9_\-]+$/;
+
+/** @param {unknown} id */
+export function isId(id) {
+  return typeof id === "string" && id.length > 0 && id.length <= 64 && ID_RE.test(id);
+}
+
+function keyById(list, what) {
+  const out = {};
+  for (const item of list ?? []) {
+    if (!item || !isId(item.id)) throw new Error(`createState: ${what} needs a valid string id`);
+    if (out[item.id]) throw new Error(`createState: duplicate ${what} id "${item.id}"`);
+    out[item.id] = structuredClone(item);
+  }
+  return out;
+}
+
+/**
+ * Build the initial state of a match. Map and scenario loading (provinces, rulers…) comes in M3's
+ * createGame; this sets up the skeleton every system plugs into.
+ * @param {import("./rules.js").Rules} rules
+ * @param {object} opts
+ * @param {number|string} opts.gameSeed
+ * @param {string} opts.mapId
+ * @param {string} opts.scenarioId
+ * @param {{id: string, name?: string}[]} [opts.realms]
+ * @param {{id: string, realmId: string, kind?: "human"|"bot"}[]} [opts.players]
+ * @returns {GameState}
+ */
+export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], players = [] }) {
+  const seedOk = (typeof gameSeed === "number" && Number.isSafeInteger(gameSeed)) ||
+    (typeof gameSeed === "string" && gameSeed.length > 0);
+  if (!seedOk) throw new Error("createState: gameSeed must be a safe integer or a non-empty string");
+  if (!isId(mapId) || !isId(scenarioId)) throw new Error("createState: mapId and scenarioId are required");
+
+  const realmMap = keyById(realms, "realm");
+  const playerMap = {};
+  for (const p of players) {
+    if (!p || !isId(p.id)) throw new Error("createState: player needs a valid string id");
+    if (playerMap[p.id]) throw new Error(`createState: duplicate player id "${p.id}"`);
+    if (!realmMap[p.realmId]) throw new Error(`createState: player "${p.id}" has unknown realm "${p.realmId}"`);
+    playerMap[p.id] = { id: p.id, realmId: p.realmId, kind: p.kind ?? "human", status: "active" };
+  }
+
+  const start = 0;
+  if (!isGameTime(rules.time.economyTickMs)) throw new Error("createState: bad economy tick length");
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    mapId,
+    scenarioId,
+    gameSeed,
+    time: start,
+    tick: 0,
+    nextTickAt: start + rules.time.economyTickMs,
+    nextIds: { evt: 2, sch: 1, ord: 1 },
+    players: playerMap,
+    realms: realmMap,
+    provinces: {},
+    armies: {},
+    characters: {},
+    scheduled: [],
+    appliedOrders: {},
+    // The seed is deliberately not in the log: players must never learn it.
+    events: [{ id: "evt_1", type: "GameStarted", time: start, payload: { mapId, scenarioId } }],
+  };
+}

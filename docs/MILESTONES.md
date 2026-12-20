@@ -25,15 +25,17 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 ---
 
-### M1 — Engine core ⬜
+### M1 — Engine core ✅
 **Goal:** the skeleton every later system plugs into. §4, §19
-- [ ] `engine/rng.js`: seeded RNG with `seed(gameSeed, eventId)`
-- [ ] State shape v1 with `schemaVersion`, string ids, static vs dynamic split
-- [ ] `applyOrder(state, order, time)` with an order validation framework (unknown/invalid → rejected with a reason)
-- [ ] `advanceTo(state, time)`: processes economy ticks (10 game min) and scheduled events in order
-- [ ] Append-only `state.events` log
-- [ ] `/host/localHost.js`: real clock × `GAME_SPEED`, pause, speed change (single-player only)
-- [ ] Tests: determinism (same seed + orders = same state), catch-up (one jump = many small steps)
+- [x] `engine/rng.js`: seeded RNG with `seed(gameSeed, eventId)`
+- [x] State shape v1 with `schemaVersion`, string ids, static vs dynamic split (`engine/state.js`)
+- [x] `applyOrder(state, order, time)` with an order validation framework (unknown/invalid → rejected with a reason) (`engine/engine.js`, `engine/orders/`)
+- [x] `advanceTo(state, time)`: processes economy ticks (10 game min) and scheduled events in order
+- [x] Append-only `state.events` log
+- [x] `/host/localHost.js`: real clock × `GAME_SPEED`, pause, speed change (single-player only)
+- [x] Tests: determinism (same seed + orders = same state), catch-up (one jump = many small steps)
+
+Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/headless.html` (browser) print the same fingerprint.
 
 **Done when:** a headless script runs an empty game for 4 game weeks in Node and in the browser, and both determinism tests pass.
 

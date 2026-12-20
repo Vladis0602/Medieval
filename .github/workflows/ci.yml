@@ -19,6 +19,8 @@ jobs:
           python-version: "3.13"
       - name: Unit tests
         run: npm test
+      - name: Headless empty game (4 game weeks)
+        run: node tools/headless.js
       - name: Map validator
         run: python3 tools/validate_map.py
       - name: Generated docs are up to date
