@@ -256,3 +256,32 @@ Development now happens on a PC instead of an Android phone. Consequences:
   2. Start armies have no commander (`commanderId: null`, so they fight at −10% until assigned). Alternative: the first commander leads the start army.
   3. `startArmyExtra` uses the unit ids as written (e.g. France gets `knights`, not its unique Chevaliers). Alternative: swap in the culture's unique unit where one `replaces` the base unit.
   4. `diplomacy.startingAlliances` must be empty until M10 (the engine refuses a scenario that has one rather than ignoring it).
+
+### D-070 · 🟡 · Shared-border province shapes and the SVG map renderer (M3, 2026-12-20)
+- **Neighbouring provinces share exact vertices.** `tools/build_shapes.py` used to simplify each province outline on its own, so the two sides of a border came out slightly different (only 74 of 154 bordering pairs shared an exact edge): thin gaps and overlaps that show when zoomed in, points that belong to no province or to two, and no way to tell a realm border from a coast. The tool now traces every border once along pixel edges, splits it at junctions (3+ regions, or a diagonal touch), smooths and simplifies each piece once (Douglas–Peucker, 0.8 px in equal-scale pixel units, the old 0.02°), and builds both neighbours from the same pieces. It also reports the result: Europe 1200 has 159 province pairs with a shared border, 0 mismatches with the pixel adjacency, and no edge used by 3+ regions. Shapes look the same; vertices went from 1,980 to 1,201 (34 KB → 20 KB). Supersedes the size figures in D-061.
+- **Stray fragments are cleaned up before tracing.** A detached piece of a region smaller than 12 px that touches other land (a nearest-seed artefact, e.g. a few pixels of Zara on the Italian coast) joins the land it touches most. Pieces surrounded by sea are islands and stay (Zealand, Rügen, Constantinople keep theirs).
+- **Known tiny touch:** Great Plain and Vidin share about one pixel of border without a link (D-062 removed that link). Below `MIN_TOUCH` (3 px) it doesn't count as adjacency; the test allows it.
+- **Renderer structure** (`ui/map/`): `projection.js` (the same equal-scale projection as `build_shapes.py`, frame from `background.frame` or the provinces' extent), `geometry.js` (paths, even-odd point-in-polygon hit-testing, borders from shared edges, label points), `mapSvg.js` (SVG markup as a string: pure and tested in Node) and `mapView.js` (puts it on the page; pointer input → province id). Province shapes are defined once in `<defs>` and drawn with `<use>` for the fill, the terrain hint and the hover/selection outline.
+- **Hit-testing comes from the polygons, not from the element under the pointer:** screen point → SVG coordinates (`getScreenCTM`) → lon/lat → point-in-polygon. Same code for mouse and touch, and it keeps working once pan and zoom transform the map. A press that moves more than 8 px is a drag, not a click or tap.
+- **Look:** sea and off-map land in muted parchment tones; provinces in their realm's colour mixed 50/50 with parchment (minors neutral); terrain hints as faint ink marks (trees, hill arcs, peaks, reeds, grass; plains none; unknown terrains none); realm borders solid ink, borders inside a realm dashed, coast with a shaded edge; seat dots, ringed capitals, names sized by province area; a faint paper grain. Only realm colours come from data; a colour that isn't `#rrggbb` falls back to neutral, and all text is escaped.
+- **The map draws a view, not the state:** `mountMap(..., { view })` and `update(view)` read only owners and capitals. Today the view is the full state; from M9 it is `visibleState(state, playerId)`.
+- **Dev page:** `index.html` now opens the Europe 1200 map full-window under a top bar with the clock (`?map=` and `?scenario=` pick another; `?debug=1` shows province ids). All realms are bots until the new-game screen (M12). The status bar names the province under the mouse or the one selected.
+- **Open (🟡):** the colours and terrain marks are a first pass, to be judged on a real screen. Labels at full zoom-out are small (7.5–13 units) and overlap in dense areas; hiding labels by zoom level belongs with pan and zoom, the next M3 item.
+
+### D-071 · 🟡 · Map pan and zoom on PC (M3, 2026-12-20)
+- **The camera is the SVG viewBox.** `ui/map/camera.js` (pure, tested in Node) holds the centre and a zoom from 1 (whole map fits) to 12 (the smallest provinces fill much of a PC screen). It keeps the view on the map: along each axis the view stays inside the map, or is centred when the whole map fits that way. Changing the viewBox lets the browser do the scaling, and hit-testing keeps working unchanged (screen → `getScreenCTM` → map → polygon).
+- **Controls (PC):**
+  - drag with the left mouse button to pan; a press that moves less than 8 px is still a click that selects;
+  - the mouse wheel zooms around the pointer, which stays over the same spot (trackpad pinch arrives as ctrl + wheel and works too);
+  - hold WASD or the arrow keys to pan at 700 px/s, with diagonals normalised;
+  - `+` / `−` zoom ×1.5 around the centre, and `Home` shows the whole map. Keys are ignored in text fields and with Ctrl/Cmd/Alt, so browser zoom still works;
+  - +, − and whole-map buttons sit at the bottom right (44 px in the mobile layout).
+
+  One-finger drag also pans on touch screens; pinch-zoom is the mobile M3 item.
+- **Constant sizes on screen.**
+  - Borders, coast and outlines use non-scaling strokes. The shared shape paths carry it, because `vector-effect` doesn't pass through `<use>`.
+  - City markers, terrain marks (via `patternTransform`) and the label halo are resized whenever the zoom changes, not on every pan.
+  - The paper grain moved from an SVG filter to a fixed CSS overlay. The filter would be redrawn on every pan frame.
+- **Labels by zoom** (`ui/map/labels.js`): names stay 10–15 px on screen, and a name shows only once it fits inside its province on screen. That's 52 of 69 names at full view on a 1440×900 window and all 69 when zoomed in, with no pile-ups (replaces the fixed sizes of D-070).
+- **Measured:** wheel zoom runs at about 22 ms per frame in headless Chromium (software rendering, 1440×900); a GPU browser should do better. To be checked on a mid-range phone in M12.
+- **Open (🟡):** pan speed, zoom step and maximum zoom are first guesses, to be tuned by feel. The hover tooltip (the rest of this M3 item) is not done yet.

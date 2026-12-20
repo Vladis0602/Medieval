@@ -30,15 +30,17 @@ export async function loadMapFiles(mapId, scenarioId, root = MAP_ROOT) {
  * @param {string} mapId
  * @param {string} scenarioId
  * @param {{root?: URL, rules?: import("../engine/rules.js").Rules}} [opts]
- * @returns {Promise<{rules: import("../engine/rules.js").Rules, world: import("../engine/world.js").World}>}
+ * @returns {Promise<{rules: import("../engine/rules.js").Rules, world: import("../engine/world.js").World, mapData: any}>}
+ *   mapData is the map file as loaded, polygons included: the map renderer draws from it.
  */
 export async function loadWorld(mapId, scenarioId, { root = MAP_ROOT, rules } = {}) {
   const [r, files] = await Promise.all([rules ?? loadRules(), loadMapFiles(mapId, scenarioId, root)]);
-  return { rules: r, world: buildWorld(r, files.map, files.scenario) };
+  return { rules: r, world: buildWorld(r, files.map, files.scenario), mapData: files.map };
 }
 
 /**
- * Start a new match: an engine bound to the map + scenario, and its initial state.
+ * Start a new match: an engine bound to the map + scenario, its initial state, and the map file
+ * (for the renderer).
  * @param {string} mapId
  * @param {string} scenarioId
  * @param {number|string} seed  the game seed
@@ -47,5 +49,5 @@ export async function loadWorld(mapId, scenarioId, { root = MAP_ROOT, rules } = 
 export async function createGame(mapId, scenarioId, seed, { players, root, rules } = {}) {
   const loaded = await loadWorld(mapId, scenarioId, { root, rules });
   const engine = createEngine(loaded.rules, { world: loaded.world });
-  return { engine, world: loaded.world, state: engine.createGame({ gameSeed: seed, players }) };
+  return { engine, world: loaded.world, mapData: loaded.mapData, state: engine.createGame({ gameSeed: seed, players }) };
 }

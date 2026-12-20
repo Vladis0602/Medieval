@@ -1,8 +1,10 @@
 import { pickLayout } from "./layout.js";
 import { formatGameTime } from "./format.js";
-import { createEngine } from "../engine/index.js";
-import { loadRules } from "../host/loadRules.js";
+import { createGame } from "../host/loadGame.js";
 import { createLocalHost } from "../host/localHost.js";
+import { mountMap } from "./map/mapView.js";
+
+const params = new URLSearchParams(location.search);
 
 /** Read the browser environment and tag <body> with the chosen layout. */
 function applyLayout() {
@@ -13,39 +15,69 @@ function applyLayout() {
   const { layout, input } = pickLayout(env);
   document.body.dataset.layout = layout;
   document.body.dataset.input = input;
-  const info = document.getElementById("layout-info");
-  info.textContent = `Layout: ${layout === "pc" ? "PC" : "Mobile"} · input: ${input} · width ${env.width}px`;
+  document.getElementById("layout-info").textContent = `${layout === "pc" ? "PC" : "Mobile"} · ${input} · ${env.width}px`;
 }
 
 /** ?seed=123 for reproducible games (number or text); default 1. */
 function seedFromUrl() {
-  const raw = new URLSearchParams(location.search).get("seed");
+  const raw = params.get("seed");
   if (!raw) return 1;
   return /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
 }
 
-/** Start an empty single-player game on the local host and show its clock. */
-async function startClock() {
-  const engine = createEngine(await loadRules());
+/**
+ * Which map and scenario to open: ?map=<id>&scenario=<id>. The new-game screen (M12) will list
+ * every map in /map; until then the dev build opens this one by default.
+ */
+const DEV_DEFAULT = { map: "europe", scenario: "1200" };
+
+/** Start a single-player game with every realm run by bots (realm choice comes with M12). */
+async function start() {
   const gameSeed = seedFromUrl();
-  const state = engine.createState({
-    gameSeed,
-    mapId: "empty",
-    scenarioId: "empty",
-    realms: [{ id: "realm_a", name: "Realm A" }],
-    players: [{ id: "player_1", realmId: "realm_a" }],
-  });
+  const debug = params.get("debug") === "1";
+  const { engine, world, mapData, state } = await createGame(
+    params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario, gameSeed);
   const host = createLocalHost({ engine, state });
+
+  const mapEl = document.getElementById("map");
+  const infoEl = document.getElementById("province-info");
+  const describe = (id) => {
+    if (!id) return "";
+    const p = world.provinces[id];
+    const owner = world.realms[host.getState().provinces[id]?.owner];
+    return `${p.name} · ${owner?.name ?? "?"}${debug ? ` · ${id}` : ""}`;
+  };
+  let selected = null;
+  const hint = () => (document.body.dataset.input === "touch"
+    ? "Tap a province · drag to move · + / − to zoom"
+    : "Click a province · drag or WASD to move · wheel or + / − to zoom");
+  const showInfo = (hovered) => {
+    infoEl.textContent = describe(hovered ?? selected) || hint();
+  };
+  const map = mountMap(mapEl, {
+    mapData, world, view: host.getState(), debug,
+    onHover: (id) => showInfo(id),
+    onSelect: (id) => { selected = id; showInfo(null); },
+  });
+  mapEl.removeAttribute("aria-busy");
+  showInfo(null);
+  startClock(host, engine, gameSeed, map);
+}
+
+/** Show the game clock and keep the map in step with the state. */
+function startClock(host, engine, gameSeed, map) {
   const speeds = engine.rules.time.gameSpeeds;
   const timeEl = document.getElementById("clock-time");
   const detailEl = document.getElementById("clock-detail");
   const pauseBtn = document.getElementById("btn-pause");
   const speedBtns = [...document.querySelectorAll("[data-speed]")];
 
+  let last = null;
   function render() {
     const s = host.update();
+    if (s !== last) { map.update(s); last = s; }
     timeEl.textContent = formatGameTime(s.time);
-    detailEl.textContent = `tick ${s.tick} · speed x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`;
+    detailEl.textContent = `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`;
     pauseBtn.textContent = host.isPaused() ? "Resume" : "Pause";
     for (const b of speedBtns) b.setAttribute("aria-pressed", String(speeds[b.dataset.speed] === host.getSpeed()));
     requestAnimationFrame(render);
@@ -69,6 +101,7 @@ async function startClock() {
 
 applyLayout();
 window.addEventListener("resize", applyLayout);
-startClock().catch((err) => {
-  document.getElementById("clock-time").textContent = `Engine failed to start: ${err.message}`;
+start().catch((err) => {
+  document.getElementById("map").textContent = `The game failed to start: ${err.message}`;
+  console.error(err);
 });
