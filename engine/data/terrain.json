@@ -1,0 +1,599 @@
+{
+ "schemaVersion": 1,
+ "notes": "Single source of truth for terrain, features, climate and weather. Read by the JS engine and by tools/maplib.py. All values are placeholders for tuning in M2/M4/M6. See docs/GAME_DESIGN.md §5 and the generated docs/terrain-tables.md.",
+ "terrains": [
+  "plains",
+  "forest",
+  "hills",
+  "mountains",
+  "marsh",
+  "steppe"
+ ],
+ "unitClasses": {
+  "notes": "Every unit maps to exactly one class from its tags, checked in this order. A unit may override with its own 'terrainClass' or per-terrain modifiers.",
+  "order": [
+   {
+    "class": "siege",
+    "if": [
+     "Siege"
+    ]
+   },
+   {
+    "class": "horse_archer",
+    "if": [
+     "Cav",
+     "Ranged"
+    ]
+   },
+   {
+    "class": "heavy_cavalry",
+    "if": [
+     "Cav",
+     "Heavy"
+    ]
+   },
+   {
+    "class": "light_cavalry",
+    "if": [
+     "Cav"
+    ]
+   },
+   {
+    "class": "ranged",
+    "if": [
+     "Ranged"
+    ]
+   },
+   {
+    "class": "heavy_infantry",
+    "if": [
+     "Inf",
+     "Heavy"
+    ]
+   },
+   {
+    "class": "light_infantry",
+    "if": [
+     "Inf"
+    ]
+   }
+  ]
+ },
+ "movement": {
+  "notes": "Multiplier on unit speed while inside a province of that terrain. A link is travelled half in each province: time = (km/2)/speedA + (km/2)/speedB. Army speed = slowest unit.",
+  "light_infantry": {
+   "plains": 1.0,
+   "forest": 0.8,
+   "hills": 0.8,
+   "mountains": 0.6,
+   "marsh": 0.6,
+   "steppe": 1.0
+  },
+  "heavy_infantry": {
+   "plains": 1.0,
+   "forest": 0.7,
+   "hills": 0.7,
+   "mountains": 0.5,
+   "marsh": 0.5,
+   "steppe": 1.0
+  },
+  "ranged": {
+   "plains": 1.0,
+   "forest": 0.8,
+   "hills": 0.8,
+   "mountains": 0.6,
+   "marsh": 0.6,
+   "steppe": 1.0
+  },
+  "light_cavalry": {
+   "plains": 1.0,
+   "forest": 0.6,
+   "hills": 0.7,
+   "mountains": 0.4,
+   "marsh": 0.4,
+   "steppe": 1.2
+  },
+  "heavy_cavalry": {
+   "plains": 1.0,
+   "forest": 0.5,
+   "hills": 0.6,
+   "mountains": 0.35,
+   "marsh": 0.3,
+   "steppe": 1.1
+  },
+  "horse_archer": {
+   "plains": 1.0,
+   "forest": 0.6,
+   "hills": 0.7,
+   "mountains": 0.4,
+   "marsh": 0.4,
+   "steppe": 1.25
+  },
+  "siege": {
+   "plains": 1.0,
+   "forest": 0.5,
+   "hills": 0.5,
+   "mountains": 0.25,
+   "marsh": 0.3,
+   "steppe": 1.0
+  }
+ },
+ "combat": {
+  "notes": "Multiplier on damage DEALT by a unit of that class when the battle is in a province of that terrain. Applies to both sides.",
+  "light_infantry": {
+   "plains": 1.0,
+   "forest": 1.15,
+   "hills": 1.05,
+   "mountains": 1.15,
+   "marsh": 1.1,
+   "steppe": 0.9
+  },
+  "heavy_infantry": {
+   "plains": 1.0,
+   "forest": 1.0,
+   "hills": 1.0,
+   "mountains": 0.95,
+   "marsh": 0.8,
+   "steppe": 1.0
+  },
+  "ranged": {
+   "plains": 1.0,
+   "forest": 0.7,
+   "hills": 1.2,
+   "mountains": 1.1,
+   "marsh": 1.0,
+   "steppe": 1.0
+  },
+  "light_cavalry": {
+   "plains": 1.0,
+   "forest": 0.7,
+   "hills": 0.85,
+   "mountains": 0.6,
+   "marsh": 0.6,
+   "steppe": 1.15
+  },
+  "heavy_cavalry": {
+   "plains": 1.0,
+   "forest": 0.65,
+   "hills": 0.85,
+   "mountains": 0.5,
+   "marsh": 0.5,
+   "steppe": 1.1
+  },
+  "horse_archer": {
+   "plains": 1.0,
+   "forest": 0.6,
+   "hills": 0.8,
+   "mountains": 0.5,
+   "marsh": 0.6,
+   "steppe": 1.25
+  },
+  "siege": {
+   "plains": 1.0,
+   "forest": 0.8,
+   "hills": 1.0,
+   "mountains": 0.8,
+   "marsh": 0.7,
+   "steppe": 1.0
+  }
+ },
+ "charge": {
+  "notes": "Multiplier on the Charge bonus (round 1). 0 = no charge possible.",
+  "plains": 1.0,
+  "forest": 0.0,
+  "hills": 0.5,
+  "mountains": 0.0,
+  "marsh": 0.0,
+  "steppe": 1.0
+ },
+ "defenderBonus": {
+  "notes": "The defending side's incoming damage is divided by this. Applies on top of forts. The defender is the side that was in the province first.",
+  "plains": 1.0,
+  "forest": 1.2,
+  "hills": 1.3,
+  "mountains": 1.5,
+  "marsh": 1.2,
+  "steppe": 0.9
+ },
+ "production": {
+  "notes": "Per game hour. amount(r) = base[r] × multiplier[terrain][r]; the main resource adds mainBonus[r]; then features apply. Manpower = base × multiplier. Manpower base 2 (was 10): ≈ one professional company (100 MP) per province every ~2 days, close to the gold-limited build rate, so manpower becomes the next constraint once trade or loot adds gold (D-047).",
+  "base": {
+   "gold": 2,
+   "grain": 3,
+   "timber": 2,
+   "iron": 1,
+   "horses": 0.5,
+   "manpower": 2
+  },
+  "mainBonus": {
+   "gold": 6,
+   "grain": 6,
+   "timber": 6,
+   "iron": 5,
+   "horses": 2.5
+  },
+  "multiplier": {
+   "plains": {
+    "gold": 1.0,
+    "grain": 1.5,
+    "timber": 0.5,
+    "iron": 0.5,
+    "horses": 1.0,
+    "manpower": 1.2
+   },
+   "forest": {
+    "gold": 0.7,
+    "grain": 0.6,
+    "timber": 2.0,
+    "iron": 0.7,
+    "horses": 0.2,
+    "manpower": 0.8
+   },
+   "hills": {
+    "gold": 1.2,
+    "grain": 0.8,
+    "timber": 1.0,
+    "iron": 1.5,
+    "horses": 0.5,
+    "manpower": 1.0
+   },
+   "mountains": {
+    "gold": 1.2,
+    "grain": 0.3,
+    "timber": 1.0,
+    "iron": 2.0,
+    "horses": 0.1,
+    "manpower": 0.6
+   },
+   "marsh": {
+    "gold": 0.8,
+    "grain": 0.6,
+    "timber": 1.0,
+    "iron": 0.2,
+    "horses": 0.1,
+    "manpower": 0.7
+   },
+   "steppe": {
+    "gold": 0.6,
+    "grain": 0.8,
+    "timber": 0.2,
+    "iron": 0.3,
+    "horses": 3.0,
+    "manpower": 0.8
+   }
+  },
+  "allowedMainResource": {
+   "notes": "Validator rule: a province's main resource must fit its terrain.",
+   "plains": [
+    "grain",
+    "gold",
+    "horses"
+   ],
+   "forest": [
+    "timber",
+    "iron"
+   ],
+   "hills": [
+    "iron",
+    "gold",
+    "grain",
+    "timber"
+   ],
+   "mountains": [
+    "iron",
+    "gold",
+    "timber"
+   ],
+   "marsh": [
+    "gold",
+    "timber"
+   ],
+   "steppe": [
+    "horses",
+    "grain"
+   ]
+  }
+ },
+ "features": {
+  "notes": "Optional province features from map.json 'features'. Effects stack.",
+  "river": {
+   "grainMultiplier": 1.25,
+   "goldAdd": 1,
+   "defenderBonusAdd": 0.1,
+   "description": "Major river: fertile valley, river trade, a defensive line."
+  },
+  "coastal": {
+   "goldAdd": 2,
+   "grainAdd": 1,
+   "description": "Coast: trade and fishing. Naval access later (v2)."
+  },
+  "rich": {
+   "goldAdd": 4,
+   "description": "Major trade city or market."
+  }
+ },
+ "supply": {
+  "notes": "Supply limit in units before over-limit attrition. Seasonal and climate multipliers apply. Hostile territory halves it.",
+  "base": {
+   "plains": 8,
+   "forest": 5,
+   "hills": 4,
+   "mountains": 2,
+   "marsh": 3,
+   "steppe": 6
+  },
+  "riverAdd": 2,
+  "cavalryWeight": {
+   "notes": "How many supply slots one cavalry unit uses. Horses graze on open land in the warm seasons and need fodder in winter.",
+   "grazing": {
+    "terrains": [
+     "plains",
+     "steppe"
+    ],
+    "seasons": [
+     "spring",
+     "summer",
+     "autumn"
+    ],
+    "weight": 0.5
+   },
+   "winter": {
+    "weight": 1.5
+   },
+   "default": {
+    "weight": 1.0
+   }
+  },
+  "overLimitAttrition": {
+   "perUnitOverPerHour": 0.05,
+   "notes": "% HP per game hour for each unit above the supply limit (6 over = 0.3%/h ≈ 40% per week)."
+  }
+ },
+ "seasons": {
+  "order": [
+   "spring",
+   "summer",
+   "autumn",
+   "winter"
+  ],
+  "lengthDays": 7,
+  "movement": {
+   "notes": "Multiplier on movement by terrain and season (mud, snowmelt, floods, snow, frozen marsh).",
+   "plains": {
+    "spring": 0.85,
+    "summer": 1.0,
+    "autumn": 0.95,
+    "winter": 0.75
+   },
+   "forest": {
+    "spring": 0.9,
+    "summer": 1.0,
+    "autumn": 1.0,
+    "winter": 0.8
+   },
+   "hills": {
+    "spring": 0.9,
+    "summer": 1.0,
+    "autumn": 1.0,
+    "winter": 0.7
+   },
+   "mountains": {
+    "spring": 0.7,
+    "summer": 1.0,
+    "autumn": 0.9,
+    "winter": 0.3
+   },
+   "marsh": {
+    "spring": 0.6,
+    "summer": 0.9,
+    "autumn": 0.8,
+    "winter": 1.1
+   },
+   "steppe": {
+    "spring": 0.9,
+    "summer": 1.0,
+    "autumn": 1.0,
+    "winter": 0.7
+   }
+  },
+  "attrition": {
+   "notes": "% HP lost per game hour by armies OUTSIDE their own territory, on top of over-supply attrition. Targets for one 7-day winter: plains ~15%, hills ~30%, steppe ~40%, mountains ~55%.",
+   "plains": {
+    "spring": 0,
+    "summer": 0,
+    "autumn": 0,
+    "winter": 0.1
+   },
+   "forest": {
+    "spring": 0,
+    "summer": 0,
+    "autumn": 0,
+    "winter": 0.08
+   },
+   "hills": {
+    "spring": 0,
+    "summer": 0,
+    "autumn": 0,
+    "winter": 0.2
+   },
+   "mountains": {
+    "spring": 0.1,
+    "summer": 0,
+    "autumn": 0.1,
+    "winter": 0.5
+   },
+   "marsh": {
+    "spring": 0.2,
+    "summer": 0.1,
+    "autumn": 0.1,
+    "winter": 0.1
+   },
+   "steppe": {
+    "spring": 0,
+    "summer": 0.06,
+    "autumn": 0,
+    "winter": 0.3
+   }
+  },
+  "supply": {
+   "spring": 0.9,
+   "summer": 1.2,
+   "autumn": 1.1,
+   "winter": 0.6
+  },
+  "production": {
+   "notes": "Multipliers per resource. Autumn is the harvest.",
+   "spring": {
+    "grain": 0.8
+   },
+   "summer": {
+    "grain": 1.0
+   },
+   "autumn": {
+    "grain": 1.5
+   },
+   "winter": {
+    "grain": 0.5,
+    "iron": 0.8,
+    "timber": 0.8
+   }
+  },
+  "linkMovement": {
+   "notes": "Extra multiplier for crossing a link of this kind, by season.",
+   "pass": {
+    "spring": 0.6,
+    "summer": 0.75,
+    "autumn": 0.7,
+    "winter": 0.25
+   },
+   "strait": {
+    "spring": 0.5,
+    "summer": 0.5,
+    "autumn": 0.45,
+    "winter": 0.35
+   },
+   "land": {
+    "spring": 1.0,
+    "summer": 1.0,
+    "autumn": 1.0,
+    "winter": 1.0
+   }
+  }
+ },
+ "climate": {
+  "notes": "Derived from the province seat latitude unless the province sets 'climate'. Scales how hard each season hits (weather intensity).",
+  "zones": [
+   {
+    "id": "northern",
+    "minLat": 54.0
+   },
+   {
+    "id": "mediterranean",
+    "maxLat": 42.0
+   },
+   {
+    "id": "continental"
+   }
+  ],
+  "effects": {
+   "northern": {
+    "winterSeverity": 1.5,
+    "springSeverity": 1.2,
+    "summerHeat": 0,
+    "growingSeason": 0.85
+   },
+   "continental": {
+    "winterSeverity": 1.0,
+    "springSeverity": 1.0,
+    "summerHeat": 0,
+    "growingSeason": 1.0
+   },
+   "mediterranean": {
+    "winterSeverity": 0.5,
+    "springSeverity": 0.7,
+    "summerHeat": 0.1,
+    "growingSeason": 1.1
+   }
+  },
+  "severityRule": "A seasonal penalty p (1 − movement multiplier, or the attrition %, or 1 − the grain multiplier) is scaled by severity: penalty × severity. A bonus (multiplier > 1) is not scaled. summerHeat = extra % HP per game hour in summer for heavy_infantry and heavy_cavalry outside own territory. growingSeason multiplies yearly grain."
+ },
+ "forts": {
+  "hpMultiplier": {
+   "plains": 1.0,
+   "forest": 1.0,
+   "hills": 1.25,
+   "mountains": 1.5,
+   "marsh": 1.25,
+   "steppe": 0.8
+  },
+  "ramDamageMultiplier": {
+   "plains": 1.0,
+   "forest": 0.8,
+   "hills": 0.75,
+   "mountains": 0.5,
+   "marsh": 0.5,
+   "steppe": 1.0
+  },
+  "notes": "Hilltop and mountain castles are tougher; rams struggle on slopes and in marsh. Trebuchets are unaffected."
+ },
+ "construction": {
+  "notes": "Multiplier on building cost and build time.",
+  "plains": 1.0,
+  "forest": 1.0,
+  "hills": 1.15,
+  "mountains": 1.4,
+  "marsh": 1.3,
+  "steppe": 1.1,
+  "road": {
+   "penaltyReductionPerLevel": 0.4,
+   "notes": "Each Road level removes 40% of the terrain + season movement penalty inside the province (level 2 = 80%)."
+  }
+ },
+ "vision": {
+  "highGround": {
+   "terrains": [
+    "hills",
+    "mountains"
+   ],
+   "requiresFortLevel": 1,
+   "extraRange": 1,
+   "notes": "Owned hill/mountain provinces with a fort see 1 province further."
+  },
+  "concealment": {
+   "terrains": [
+    "forest",
+    "marsh"
+   ],
+   "notes": "Armies inside are only visible to enemies who have an army in the same province or Light Cavalry / horse archers in a neighbouring province."
+  }
+ },
+ "levyPool": {
+  "notes": "Levy companies per province at 100% morale.",
+  "plains": 6,
+  "forest": 4,
+  "hills": 4,
+  "mountains": 3,
+  "marsh": 3,
+  "steppe": 5
+ },
+ "siegeOnSite": {
+  "notes": "An army besieging a fort can build Battering Rams and Trebuchets on site instead of hauling them. Cost and time scale with how much timber the local terrain offers. Requires a commander, or 2+ Men-at-Arms in the army.",
+  "timberCostMultiplier": {
+   "plains": 1.2,
+   "forest": 0.7,
+   "hills": 1.0,
+   "mountains": 1.3,
+   "marsh": 1.4,
+   "steppe": 1.6
+  },
+  "buildTimeMultiplier": {
+   "plains": 1.5,
+   "forest": 1.2,
+   "hills": 1.4,
+   "mountains": 1.8,
+   "marsh": 1.8,
+   "steppe": 2.0
+  },
+  "siegeEngineerTraitTimeMultiplier": 0.6
+ }
+}

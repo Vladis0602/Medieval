@@ -1,0 +1,22 @@
+{
+ "schemaVersion": 1,
+ "notes": "Shared economic constants. resourceValue is used for cost comparisons (balance simulator, payback reports, loot, the fair trade rate baseline). Trade rules: GDD §18a.",
+ "resourceValue": {
+  "gold": 1,
+  "grain": 1,
+  "timber": 1,
+  "iron": 2,
+  "horses": 10,
+  "manpower": 0.1,
+  "notes": "Horses were 20 in GDD v0.3; lowered because every plains/steppe province now produces some horses and Horse Pastures paid back in 4 h at 20."
+ },
+ "trade": {
+  "caravanSpeedKmh": 8,
+  "carriageLossPer500Km": 0.05,
+  "carriageLossCap": 0.25,
+  "seaRouteDistanceFactor": 1.3,
+  "seaRequiresPortAtBothEnds": true,
+  "tradingPostMaxReduction": 0.6
+ },
+ "upkeepWarningShareOfGold": 0.25
+}

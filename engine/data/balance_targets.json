@@ -1,0 +1,375 @@
+{
+ "schemaVersion": 1,
+ "notes": "Machine-readable balance targets (GDD §22). tools/combat_sim.py runs every entry; the M2 JS simulator must run the same file. Armies are given as value shares and scaled to equal cost (budget). 'attacker' is side A; the defender (B) gets the terrain defender bonus. Efficiency = value of B destroyed ÷ value of A lost (median over seeds).",
+ "budget": 30000,
+ "seeds": 100,
+ "mixedArmy": {
+  "levy_spearmen": 0.2,
+  "levy_bowmen": 0.15,
+  "men_at_arms": 0.25,
+  "crossbowmen": 0.15,
+  "knights": 0.25
+ },
+ "matchups": [
+  {
+   "id": "M01",
+   "a": {
+    "levy_spearmen": 1
+   },
+   "b": {
+    "knights": 1
+   },
+   "min": 2.0,
+   "max": 3.0,
+   "why": "Core anti-cavalry counter",
+   "ref": "AoE2 spearman>knight; CK3 pikemen counter heavy cav"
+  },
+  {
+   "id": "M02",
+   "a": {
+    "levy_spearmen": 1
+   },
+   "b": {
+    "light_cavalry": 1
+   },
+   "min": 1.5,
+   "max": 2.5,
+   "why": "Spears beat all cavalry"
+  },
+  {
+   "id": "M03",
+   "a": {
+    "knights": 1
+   },
+   "b": {
+    "levy_bowmen": 1
+   },
+   "min": 2.0,
+   "max": 3.0,
+   "why": "Cavalry runs down archers",
+   "ref": "CK3 heavy cav counters bowmen"
+  },
+  {
+   "id": "M04",
+   "a": {
+    "light_cavalry": 1
+   },
+   "b": {
+    "levy_bowmen": 1
+   },
+   "min": 1.5,
+   "max": 2.5,
+   "why": "Cheap archer answer",
+   "ref": "CK3 light cav counters bowmen"
+  },
+  {
+   "id": "M05",
+   "a": {
+    "light_cavalry": 1
+   },
+   "b": {
+    "trebuchet": 1
+   },
+   "min": 3.0,
+   "max": 9999,
+   "why": "Siege must be escorted"
+  },
+  {
+   "id": "M05b",
+   "a": {
+    "light_cavalry": 1
+   },
+   "b": {
+    "battering_ram": 1
+   },
+   "min": 3.0,
+   "max": 9999,
+   "why": "Siege must be escorted"
+  },
+  {
+   "id": "M06",
+   "a": {
+    "levy_bowmen": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "min": 1.5,
+   "max": 2.0,
+   "why": "Archers punish slow levies",
+   "ref": "AoE2 archer>spearman"
+  },
+  {
+   "id": "M07",
+   "a": {
+    "crossbowmen": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "min": 1.5,
+   "max": 2.0,
+   "why": "Armour-piercing counter to heavy infantry",
+   "ref": "CK3 crossbows counter heavy infantry"
+  },
+  {
+   "id": "M08",
+   "a": {
+    "levy_bowmen": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "min": 0.9,
+   "max": 1.2,
+   "why": "Plain bows don't hard-counter armour"
+  },
+  {
+   "id": "M09",
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "min": 1.5,
+   "max": 2.1,
+   "why": "Professionals beat levies",
+   "ref": "CK3: heavy infantry counters pikemen (−45%…−90% damage); widened from 2.0 after tuning showed the 2.0 edge conflicts with O1"
+  },
+  {
+   "id": "M10",
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "light_cavalry": 1
+   },
+   "min": 1.2,
+   "max": 1.7,
+   "why": "Armour holds against light horse",
+   "ref": "AoE2: Man-at-Arms 'strong vs Scout Cavalry-line' (widened from 1.5)"
+  },
+  {
+   "id": "M11",
+   "a": {
+    "knights": 1
+   },
+   "b": {
+    "crossbowmen": 1
+   },
+   "min": 0.9,
+   "max": 1.3,
+   "why": "Roughly even: crossbows are the knights' main threat besides spears, but knights close the distance",
+   "ref": "CK3: crossbowmen counter heavy cavalry (corrected from 1.2–1.5 in GDD v0.3)"
+  },
+  {
+   "id": "M12",
+   "a": {
+    "knights": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "min": 0.9,
+   "max": 1.25,
+   "why": "Premium vs premium",
+   "ref": "AoE2 knight line is all-purpose; CK3 heavy cav has no counter vs heavy infantry. Widened from 1.2 (same O1 conflict)"
+  },
+  {
+   "id": "M13",
+   "a": {
+    "knights": 1
+   },
+   "b": {
+    "light_cavalry": 1
+   },
+   "min": 1.3,
+   "max": 1.7,
+   "why": "Heavy beats light"
+  },
+  {
+   "id": "M15",
+   "a": "mixed",
+   "b": "each_core_field_unit",
+   "aggregate": "median",
+   "min": 1.1,
+   "max": 1.4,
+   "floor": 0.8,
+   "why": "Combined arms is rewarded; never badly countered"
+  }
+ ],
+ "terrainTargets": [
+  {
+   "id": "T1",
+   "terrain": "forest",
+   "a": {
+    "knights": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "max": 0.5,
+   "why": "No charge, no room: knights must not attack spears in forest"
+  },
+  {
+   "id": "T2",
+   "terrain": "plains",
+   "a": {
+    "knights": 1
+   },
+   "b": {
+    "levy_bowmen": 0.85,
+    "levy_spearmen": 0.15
+   },
+   "min": 1.5,
+   "why": "On open ground, a charge into a thin spear screen wins"
+  },
+  {
+   "id": "T3",
+   "terrain": "steppe",
+   "a": {
+    "cuman_horse_archers": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "min": 1.5,
+   "why": "Horse archers rule the steppe",
+   "ref": "CK3 horse archers: plains/steppe favourable"
+  },
+  {
+   "id": "T3b",
+   "terrain": "forest",
+   "a": {
+    "cuman_horse_archers": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "max": 0.7,
+   "why": "…but not the forest"
+  },
+  {
+   "id": "T4",
+   "terrain": "hills",
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_bowmen": 1
+   },
+   "max": 0.83,
+   "why": "Bowmen holding hills beat MaA (bowmen efficiency ≥ 1.2)",
+   "ref": "CK3 bowmen: hills favourable"
+  },
+  {
+   "id": "T5",
+   "terrain": "mountains",
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "max": 0.7,
+   "why": "Attacking into defended mountains is a losing trade"
+  }
+ ],
+ "otherTargets": [
+  {
+   "id": "O1",
+   "type": "overall_strength",
+   "units": [
+    "levy_spearmen",
+    "levy_bowmen",
+    "men_at_arms",
+    "crossbowmen",
+    "light_cavalry",
+    "knights"
+   ],
+   "min": 0.85,
+   "max": 1.2,
+   "why": "No dominant unit and no trap unit: each core unit's geometric-mean cost efficiency against all core units (attacking and defending) stays in 0.85–1.2",
+   "ref": "Rock-paper-scissors balance as in CK3 counters / AoE2 trash vs gold units"
+  },
+  {
+   "id": "R1",
+   "type": "mirror_rounds",
+   "units": [
+    "levy_spearmen",
+    "levy_bowmen",
+    "men_at_arms",
+    "crossbowmen",
+    "light_cavalry",
+    "knights"
+   ],
+   "min": 4,
+   "max": 6,
+   "why": "Sets COMBAT_SCALE: the typical (median) mirror battle lasts 4–6 game hours; any single mirror 3–8 (ranged fights are short, spear lines grind)",
+   "eachMin": 3,
+   "eachMax": 8
+  },
+  {
+   "id": "F1",
+   "type": "fort_assault",
+   "fortLevel": 2,
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "min": 2.0,
+   "invert": true,
+   "why": "Defender in a Motte-and-Bailey ≥ 2× efficient vs an equal-cost assault without siege"
+  },
+  {
+   "id": "C1",
+   "type": "commander",
+   "martialA": 8,
+   "martialB": 5,
+   "units": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "min": 1.15,
+   "max": 1.3,
+   "why": "Commanders matter but don't dominate"
+  },
+  {
+   "id": "S1",
+   "type": "siege_time",
+   "fortLevel": 3,
+   "engine": "battering_ram",
+   "count": 4,
+   "minHours": 8,
+   "maxHours": 12
+  },
+  {
+   "id": "S2",
+   "type": "siege_time",
+   "fortLevel": 3,
+   "engine": "trebuchet",
+   "count": 2,
+   "minHours": 6,
+   "maxHours": 10
+  },
+  {
+   "id": "S3",
+   "type": "siege_time_equal_cost",
+   "fortLevel": 3,
+   "engine": "battering_ram",
+   "count": 4,
+   "alt": "men_at_arms",
+   "minHours": 24,
+   "why": "Non-siege army vs Stone Keep is impractical"
+  },
+  {
+   "id": "U1",
+   "type": "unique_vs_core",
+   "tolerance": 0.2,
+   "why": "Unique units within ±20% cost efficiency of the core unit they replace (median over the core matchups); better at their specialty, not overall"
+  }
+ ]
+}

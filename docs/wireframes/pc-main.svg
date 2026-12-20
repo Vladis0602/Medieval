@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" font-family="Arial, sans-serif" font-size="13">
+  <rect width="1440" height="900" fill="#f6f1e6"/>
+  <!-- Top bar -->
+  <rect x="0" y="0" width="1440" height="48" fill="#3b2f1e"/>
+  <text x="16" y="30" fill="#f3e9d2" font-size="16" font-weight="bold">⚜ Kingdom of Hungary</text>
+  <g fill="#f3e9d2">
+    <text x="250" y="30">Gold 412 (+38/h)</text><text x="390" y="30">Grain 260 (+21/h)</text>
+    <text x="535" y="30">Timber 140</text><text x="630" y="30">Iron 75</text><text x="705" y="30">Horses 12</text>
+    <text x="790" y="30">Manpower 820</text>
+  </g>
+  <rect x="930" y="10" width="200" height="28" rx="14" fill="#5a4a32"/>
+  <text x="945" y="29" fill="#f3e9d2">❄ Winter · Day 23 of 28</text>
+  <g fill="#f3e9d2"><rect x="1150" y="10" width="34" height="28" rx="4" fill="#5a4a32"/><text x="1160" y="29">❚❚</text>
+  <rect x="1190" y="10" width="34" height="28" rx="4" fill="#8a6d3b"/><text x="1199" y="29">x1</text>
+  <rect x="1230" y="10" width="34" height="28" rx="4" fill="#5a4a32"/><text x="1239" y="29">x2</text>
+  <rect x="1270" y="10" width="34" height="28" rx="4" fill="#5a4a32"/><text x="1279" y="29">x4</text></g>
+  <text x="1320" y="29" fill="#f3e9d2">VP 18 / 70 ☰</text>
+
+  <!-- Left nav -->
+  <rect x="0" y="48" width="64" height="852" fill="#e6dcc6" stroke="#b8a88a"/>
+  <g text-anchor="middle" font-size="11" fill="#3b2f1e">
+    <rect x="10" y="64" width="44" height="44" rx="8" fill="#fffaf0" stroke="#b8a88a"/><text x="32" y="91">Realm</text>
+    <rect x="10" y="118" width="44" height="44" rx="8" fill="#fffaf0" stroke="#b8a88a"/><text x="32" y="145">Armies</text>
+    <rect x="10" y="172" width="44" height="44" rx="8" fill="#fffaf0" stroke="#b8a88a"/><text x="32" y="199">Lords</text>
+    <rect x="10" y="226" width="44" height="44" rx="8" fill="#fffaf0" stroke="#b8a88a"/><text x="32" y="253">Build</text>
+    <rect x="10" y="280" width="44" height="44" rx="8" fill="#fffaf0" stroke="#b8a88a"/><text x="32" y="307">Log</text>
+  </g>
+
+  <!-- Map -->
+  <rect x="64" y="48" width="976" height="852" fill="#efe3c8"/>
+  <text x="84" y="76" fill="#8b7a5e" font-size="12">MAP (SVG, parchment style) — drag / WASD to pan, wheel to zoom</text>
+  <g stroke="#8b7a5e" stroke-width="2" fill-opacity="0.55">
+    <path d="M200 200 L380 170 L430 300 L300 360 L190 320 Z" fill="#c9a227"/>
+    <path d="M380 170 L560 190 L590 320 L430 300 Z" fill="#c9a227"/>
+    <path d="M430 300 L590 320 L620 470 L470 500 L300 360 Z" fill="#3d8b4f"/>
+    <path d="M590 320 L780 300 L820 440 L620 470 Z" fill="#3d8b4f"/>
+    <path d="M300 360 L470 500 L420 640 L260 600 L190 320 Z" fill="#3d8b4f"/>
+    <path d="M470 500 L620 470 L700 620 L560 700 L420 640 Z" fill="#9a9a9a"/>
+    <path d="M620 470 L820 440 L900 600 L700 620 Z" fill="#6b8e23"/>
+    <path d="M560 700 L700 620 L900 600 L940 780 L620 820 Z" fill="#6a2c8a"/>
+  </g>
+  <g font-size="12" fill="#2b2116">
+    <text x="250" y="270">Austria</text><text x="460" y="250">Moravia</text><text x="400" y="420">Esztergom ★</text>
+    <text x="650" y="390">Upper Hungary</text><text x="280" y="500">Transdanubia</text><text x="520" y="600">Serbia</text>
+    <text x="720" y="540">Vidin</text><text x="720" y="740">Thessalonica</text>
+  </g>
+  <!-- Selected army + route -->
+  <circle cx="420" cy="455" r="16" fill="#3d8b4f" stroke="#ffd34d" stroke-width="4"/><text x="413" y="460" fill="#fff" font-weight="bold">⚔</text>
+  <path d="M432 465 Q520 540 560 610 Q620 650 680 600" fill="none" stroke="#b22a2a" stroke-width="3" stroke-dasharray="10 6"/>
+  <circle cx="680" cy="600" r="7" fill="#b22a2a"/>
+  <rect x="690" y="560" width="225" height="52" rx="6" fill="#fffaf0" stroke="#b22a2a"/>
+  <text x="700" y="580" fill="#3b2f1e">Right-click: Attack Vidin</text>
+  <text x="700" y="600" fill="#b22a2a">ETA 2d 4h · ⚠ over supply in winter</text>
+  <!-- Enemy army + siege marker -->
+  <circle cx="760" cy="520" r="13" fill="#6b8e23" stroke="#2b2116"/><text x="754" y="525" fill="#fff">⚔</text>
+  <text x="780" y="515" font-size="11">Large army (last seen 3h)</text>
+  <rect x="600" y="330" width="22" height="22" fill="#fffaf0" stroke="#2b2116"/><text x="604" y="346">🏰</text>
+  <!-- Hover tooltip -->
+  <rect x="120" y="560" width="250" height="118" rx="6" fill="#fffaf0" stroke="#3b2f1e"/>
+  <text x="132" y="580" font-weight="bold">Transdanubia (hover)</text>
+  <text x="132" y="600">Morale 72% · Fort: Motte-and-Bailey</text>
+  <text x="132" y="618">Grain +6/h · Levy pool 6 (raised 0)</text>
+  <text x="132" y="636">Supply limit 8 (winter: 5)</text>
+  <text x="132" y="654" fill="#8b7a5e">Click for details</text>
+  <!-- Notifications -->
+  <rect x="80" y="820" width="380" height="60" rx="6" fill="#fffaf0" stroke="#b8a88a"/>
+  <text x="92" y="842" font-weight="bold">⚔ Battle won at Syrmia</text>
+  <text x="92" y="862">Bulgarian losses 6 units · Duke Andrew gains experience</text>
+
+  <!-- Right panel: Army -->
+  <rect x="1040" y="48" width="400" height="852" fill="#fffaf0" stroke="#b8a88a"/>
+  <text x="1060" y="82" font-size="18" font-weight="bold">Army of the Danube</text>
+  <text x="1060" y="104" fill="#8b7a5e">Esztergom · Marching to Vidin</text>
+  <rect x="1060" y="118" width="360" height="74" rx="6" fill="#f3e9d2"/>
+  <circle cx="1094" cy="155" r="24" fill="#3d8b4f"/><text x="1084" y="161" fill="#fff" font-size="16">DA</text>
+  <text x="1128" y="146" font-weight="bold">Duke Andrew · Martial 7</text>
+  <text x="1128" y="166">Ambitious · Reckless</text>
+  <text x="1128" y="184" fill="#8b7a5e">hover trait for effects</text>
+  <text x="1060" y="220" font-weight="bold">Units (14 / supply 8 ⚠)</text>
+  <g font-size="13">
+    <text x="1060" y="244">Levy Spearmen ×5</text><rect x="1250" y="234" width="170" height="10" fill="#ddd"/><rect x="1250" y="234" width="150" height="10" fill="#3d8b4f"/>
+    <text x="1060" y="266">Levy Bowmen ×3</text><rect x="1250" y="256" width="170" height="10" fill="#ddd"/><rect x="1250" y="256" width="170" height="10" fill="#3d8b4f"/>
+    <text x="1060" y="288">Men-at-Arms ×2</text><rect x="1250" y="278" width="170" height="10" fill="#ddd"/><rect x="1250" y="278" width="120" height="10" fill="#d9a400"/>
+    <text x="1060" y="310">Knights ×2</text><rect x="1250" y="300" width="170" height="10" fill="#ddd"/><rect x="1250" y="300" width="170" height="10" fill="#3d8b4f"/>
+    <text x="1060" y="332">Cuman Horse Archers ×2</text><rect x="1250" y="322" width="170" height="10" fill="#ddd"/><rect x="1250" y="322" width="160" height="10" fill="#3d8b4f"/>
+  </g>
+  <text x="1060" y="372" font-weight="bold">Supply</text>
+  <rect x="1060" y="382" width="360" height="14" rx="7" fill="#ddd"/><rect x="1060" y="382" width="360" height="14" rx="7" fill="#b22a2a"/>
+  <text x="1060" y="414" fill="#b22a2a">Over limit by 6 → −0.3% HP / game hour</text>
+  <text x="1060" y="446" font-weight="bold">Stance (v1.5)</text>
+  <g font-size="12">
+    <rect x="1060" y="456" width="84" height="30" rx="4" fill="#e6dcc6"/><text x="1080" y="476">Hold</text>
+    <rect x="1150" y="456" width="84" height="30" rx="4" fill="#8a6d3b"/><text x="1166" y="476" fill="#fff">Charge</text>
+    <rect x="1240" y="456" width="84" height="30" rx="4" fill="#e6dcc6"/><text x="1255" y="476">Skirmish</text>
+    <rect x="1330" y="456" width="90" height="30" rx="4" fill="#e6dcc6"/><text x="1342" y="476">Feigned R.</text>
+  </g>
+  <text x="1060" y="520" font-weight="bold">Orders</text>
+  <g font-size="13">
+    <rect x="1060" y="530" width="175" height="36" rx="5" fill="#3d8b4f"/><text x="1100" y="553" fill="#fff">Move / Attack</text>
+    <rect x="1245" y="530" width="175" height="36" rx="5" fill="#e6dcc6"/><text x="1310" y="553">Split</text>
+    <rect x="1060" y="574" width="175" height="36" rx="5" fill="#e6dcc6"/><text x="1112" y="597">Disband levies</text>
+    <rect x="1245" y="574" width="175" height="36" rx="5" fill="#e6dcc6"/><text x="1290" y="597">Siege stance</text>
+  </g>
+  <text x="1060" y="650" font-weight="bold">Hotkeys</text>
+  <text x="1060" y="672" fill="#8b7a5e">Space pause · 1–4 speed · L raise levies · B build · Esc close</text>
+  <text x="1060" y="880" fill="#8b7a5e" font-size="11">PC layout · 1440×900 · wireframe v0.1</text>
+</svg>

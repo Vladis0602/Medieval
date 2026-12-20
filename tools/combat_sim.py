@@ -1,0 +1,273 @@
+"""Reference combat simulator (Python) for balance work before the JS engine exists.
+
+Implements GDD §9-§10 exactly: AoE-style armour/bonus hits, charge (negated by >= 25% spears), ranged phase,
+melee phase, siege phase, terrain class multipliers, defender bonus, forts, commanders, retreat at 30% HP.
+Unit counts are continuous (a company at 40% HP deals 40% damage), which is what the engine should do too.
+
+Usage (repo root):
+  python3 tools/combat_sim.py            run every target in engine/data/balance_targets.json and print a report
+  python3 tools/combat_sim.py --json     same, machine-readable (used by build_docs.py)
+The M2 JS simulator must reproduce these numbers (a comparison test).
+"""
+import json, math, os, random, statistics, sys, copy
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+D = lambda *p: os.path.join(HERE, "..", *p)
+load = lambda p: json.load(open(p, encoding="utf-8"))
+U = load(D("engine", "data", "units.json"))
+T = load(D("engine", "data", "terrain.json"))
+TG = load(D("engine", "data", "balance_targets.json"))
+ECON = load(D("engine", "data", "economy.json"))
+VAL = {k: v for k, v in ECON["resourceValue"].items() if k != "notes"}
+C = U["combat"]
+CORE_FIELD = ["levy_spearmen", "levy_bowmen", "men_at_arms", "crossbowmen", "light_cavalry", "knights"]
+
+
+def unit(uid, units=None):
+    """Resolved unit definition (core or unique) with value."""
+    units = units or U
+    if uid in units["units"]:
+        u = copy.deepcopy(units["units"][uid])
+    else:
+        spec = units["uniqueUnits"][uid]
+        base = spec.get("replaces") or spec.get("base")
+        u = copy.deepcopy(units["units"][base])
+        for k, v in spec.get("delta", {}).items():  # relative to the base unit, so uniques follow rebalancing
+            if k == "bonus":
+                for tag, dv in v.items(): u["bonus"][tag] = u["bonus"].get(tag, 0) + dv
+            else:
+                u[k] = u.get(k, 0) + v
+        for k, v in spec.get("set", {}).items():
+            u[k] = copy.deepcopy(v)
+        u["name"] = uid.replace("_", " ").title()
+        mult = spec.get("costMultiplier", 1.0)
+        if "cost" in u:
+            u["cost"] = {k: round(v * mult) for k, v in u["cost"].items()}
+        if "balanceValue" in spec:
+            u["balanceValue"] = spec["balanceValue"]
+        elif "balanceValue" in u:
+            u["balanceValue"] = round(u["balanceValue"] * mult)
+    u["id"] = uid
+    u.setdefault("bonus", {})
+    u["value"] = u.get("balanceValue") or (sum(VAL[k] * v for k, v in u["cost"].items()) + VAL["manpower"] * u.get("manpower", 0))
+    return u
+
+
+def unit_class(u):
+    tags = set(u["tags"])
+    for rule in T["unitClasses"]["order"]:
+        if set(rule["if"]) <= tags:
+            return rule["class"]
+
+
+def _army(shares, budget, units=None):
+    out = {}
+    for uid, sh in shares.items():
+        u = unit(uid, units)
+        out[uid] = {"u": u, "count": budget * sh / u["value"], "start": budget * sh / u["value"]}
+    return out
+
+
+def _share_tag(army, tag):
+    tot = sum(x["count"] for x in army.values())
+    return sum(x["count"] for x in army.values() if tag in x["u"]["tags"]) / tot if tot else 0
+
+
+def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fort_nonsiege=None):
+    """Damage from side att to each unit type of side deff in one phase. Returns {uid: damage}."""
+    tot_def = sum(x["count"] for x in deff.values())
+    if tot_def <= 0: return {}
+    # Screening: in melee, ranged units and engines stand behind a melee line and are hit less often.
+    scr = SCREEN[0]
+    melee_share = sum(x["count"] for x in deff.values() if not ({"Ranged", "Siege"} & set(x["u"]["tags"]))) / tot_def
+    def weight(x):
+        if phase == "melee" and melee_share >= scr["minMeleeShare"] and ({"Ranged", "Siege"} & set(x["u"]["tags"])):
+            return x["count"] * scr["weight"]
+        return x["count"]
+    tot_w = sum(weight(x) for x in deff.values())
+    charge_ok = rnd == 1 and _share_tag(deff, "Spear") < C["spearChargeNegationShare"]
+    out = {k: 0.0 for k in deff}
+    for a in att.values():
+        u, n = a["u"], a["count"]
+        if n <= 0: continue
+        cls = unit_class(u)
+        if phase == "ranged":
+            if "Ranged" not in u["tags"] and not (rnd == 1 and u.get("javelinRound1Pierce")): continue
+            if "Siege" in u["tags"]: continue
+            atk = u.get("pierce", 0) if "Ranged" in u["tags"] else u["javelinRound1Pierce"]
+            if atk <= 0: continue
+            armor_key = "pierceArmor"
+        elif phase == "melee":
+            if "Siege" in u["tags"] or u.get("melee", 0) <= 0: continue
+            atk = u["melee"] + (u.get("charge", 0) * T["charge"][terrain] if charge_ok else 0)
+            armor_key = "meleeArmor"
+        else:  # siege phase vs units (no fort)
+            if "Siege" not in u["tags"]: continue
+            atk = u.get("pierce", 0) if "Ranged" in u["tags"] else u.get("melee", 0)
+            armor_key = "pierceArmor" if "Ranged" in u["tags"] else "meleeArmor"
+            if atk <= 0: continue
+        tmult = T["combat"][cls][terrain] * u.get("terrainDamage", {}).get(terrain, 1.0)
+        for k, d in deff.items():
+            if d["count"] <= 0: continue
+            t = d["u"]
+            armor = t[armor_key] + def_armor_add
+            hit = max(U["combat"]["minHit"], atk - armor) + sum(v for tag, v in u["bonus"].items() if tag in t["tags"])
+            out[k] += n * hit * (weight(d) / tot_w) * tmult * mult
+    return out
+
+
+def _apply(side, dmg, divisor):
+    for k, v in dmg.items():
+        x = side[k]
+        hp_total = max(0.0, x["count"] * x["u"]["hp"] - v / divisor)
+        x["count"] = hp_total / x["u"]["hp"]
+
+
+def _hp(side): return sum(x["count"] * x["u"]["hp"] for x in side.values())
+def _lost_value(side): return sum((x["start"] - x["count"]) * x["u"]["value"] for x in side.values())
+
+
+SCREEN = [U["combat"].get("screen", {"weight": 1.0, "minMeleeShare": 1.1})]
+
+
+def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60):
+    """A attacks, B defends. Returns dict(eff, rounds, lostA, lostB)."""
+    units = units or U
+    cs = units["combat"]
+    SCREEN[0] = cs.get("screen", {"weight": 1.0, "minMeleeShare": 1.1})
+    budget = budget or TG["budget"]
+    A, B = _army(a_shares, budget, units), _army(b_shares, budget, units)
+    hpA0, hpB0 = _hp(A), _hp(B)
+    rng = random.Random(seed) if seed is not None else None
+    r = lambda: rng.uniform(*cs["randomRange"]) if rng else 1.0
+    cm = lambda m: 1 + cs["martialPctPerPointFromFive"] * (m - 5)
+    fortdef = 1.0
+    fort_armor = 0
+    if fort:
+        lv = next(l for l in load(D("engine", "data", "buildings.json"))["fortifications"]["levels"] if l["level"] == fort)
+        fortdef = 1 + lv["defenderBonus"]; fort_armor = cs["fort"]["defenderArmorPerLevel"] * fort
+    wall = cs.get("fortWallMultiplier2", 1.0) ** (fort / 2) if fort else 1.0  # attackers fighting over intact walls
+    def_div = T["defenderBonus"][terrain] * fortdef
+    rounds = 0
+    for rnd in range(1, max_rounds + 1):
+        rounds = rnd
+        for phase in ("ranged", "melee", "siege"):
+            mA = cs["combatScale"] * cm(martial[0]) * r() * wall
+            mB = cs["combatScale"] * cm(martial[1]) * r()
+            dA = _hits(A, B, phase, rnd, terrain, mA, fort_armor)
+            dB = _hits(B, A, phase, rnd, terrain, mB, 0)
+            _apply(B, dA, def_div); _apply(A, dB, 1.0)
+        if _hp(A) < cs["retreatAtHpShare"] * hpA0 or _hp(B) < cs["retreatAtHpShare"] * hpB0:
+            break
+    la, lb = _lost_value(A), _lost_value(B)
+    return {"eff": lb / la if la > 0 else float("inf"), "rounds": rounds, "lostA": la, "lostB": lb}
+
+
+def median_battle(a, b, seeds=None, **kw):
+    seeds = TG["seeds"] if seeds is None else seeds
+    if seeds == 0:
+        return battle(a, b, **kw)
+    rs = [battle(a, b, seed=s, **kw) for s in range(seeds)]
+    return {"eff": statistics.median(x["eff"] for x in rs), "rounds": statistics.median(x["rounds"] for x in rs)}
+
+
+def siege_hours(engine, count, fort_level, terrain="plains", units=None):
+    units = units or U
+    b = load(D("engine", "data", "buildings.json"))
+    fc = units["combat"]["fort"]
+    hp = fc["hpPerLevel"] * fort_level * T["forts"]["hpMultiplier"][terrain]
+    armor = fc["armorPerLevel"] * fort_level
+    u = unit(engine, units)
+    if "Siege" in u["tags"]:
+        atk = u.get("pierce", 0) if "Ranged" in u["tags"] else u.get("melee", 0)
+        per = (max(units["combat"]["minHit"], atk - armor) + u["bonus"].get("Fort", 0))
+        if engine == "battering_ram": per *= T["forts"]["ramDamageMultiplier"][terrain]
+    else:
+        per = (max(units["combat"]["minHit"], u["melee"] - armor) + u["bonus"].get("Fort", 0)) * ({3: 0.5, 4: 0.25}.get(fort_level, 1.0))
+    return hp / (per * count)
+
+
+def run_all(units=None, seeds=None, skip=()):
+    units = units or U
+    res = []
+    for m in TG["matchups"]:
+        if m["a"] == "mixed":
+            effs = {k: median_battle(TG["mixedArmy"], {k: 1}, seeds=seeds, units=units)["eff"] for k in CORE_FIELD}
+            agg = statistics.median(effs.values())
+            ok = m["min"] <= agg <= m["max"] and min(effs.values()) >= m["floor"]
+            res.append({**m, "value": agg, "detail": effs, "ok": ok})
+        else:
+            r = median_battle(m["a"], m["b"], seeds=seeds, units=units)
+            res.append({**m, "value": r["eff"], "ok": m["min"] <= r["eff"] <= m["max"] or (r["eff"] == float("inf") and m["max"] >= 999)})
+    for t in TG["terrainTargets"]:
+        r = median_battle(t["a"], t["b"], terrain=t["terrain"], seeds=seeds, units=units)
+        ok = (r["eff"] >= t.get("min", -1)) and (r["eff"] <= t.get("max", 1e9))
+        res.append({**t, "value": r["eff"], "ok": ok})
+    for o in TG["otherTargets"]:
+        if o["type"] == "overall_strength":
+            core = o["units"]
+            M = {(a, b): median_battle({a: 1}, {b: 1}, seeds=seeds, units=units)["eff"] for a in core for b in core}
+            det = {a: math.exp(statistics.mean([math.log(M[(a, b)]) for b in core] + [-math.log(M[(b, a)]) for b in core])) for a in core}
+            res.append({**o, "value": None, "detail": det, "matrix": {f"{a}|{b}": v for (a, b), v in M.items()},
+                        "ok": all(o["min"] <= v <= o["max"] for v in det.values())})
+            continue
+        if o["type"] == "mirror_rounds":
+            rr = {k: median_battle({k: 1}, {k: 1}, seeds=seeds, units=units)["rounds"] for k in o["units"]}
+            med = statistics.median(rr.values())
+            res.append({**o, "value": med, "detail": rr,
+                        "ok": o["min"] <= med <= o["max"] and all(o.get("eachMin", o["min"]) <= v <= o.get("eachMax", o["max"]) for v in rr.values())})
+        elif o["type"] == "fort_assault":
+            r = median_battle(o["a"], o["b"], fort=o["fortLevel"], seeds=seeds, units=units)
+            v = 1 / r["eff"]
+            res.append({**o, "value": v, "ok": v >= o["min"]})
+        elif o["type"] == "commander":
+            r = median_battle(o["units"], o["units"], martial=(o["martialA"], o["martialB"]), seeds=seeds, units=units)
+            res.append({**o, "value": r["eff"], "ok": o["min"] <= r["eff"] <= o["max"]})
+        elif o["type"] == "siege_time":
+            h = siege_hours(o["engine"], o["count"], o["fortLevel"], units=units)
+            res.append({**o, "value": h, "ok": o["minHours"] <= h <= o["maxHours"]})
+        elif o["type"] == "siege_time_equal_cost":
+            e, a = unit(o["engine"], units), unit(o["alt"], units)
+            n = o["count"] * e["value"] / a["value"]
+            h = siege_hours(o["alt"], n, o["fortLevel"], units=units)
+            res.append({**o, "value": h, "ok": h >= o["minHours"]})
+        elif o["type"] == "unique_vs_core" and o["id"] not in skip:
+            det = {}
+            for uid, spec in units["uniqueUnits"].items():
+                base = spec.get("replaces") or spec.get("base")
+                ratios = []
+                for opp in CORE_FIELD:
+                    e_u = median_battle({uid: 1}, {opp: 1}, seeds=seeds, units=units)["eff"]
+                    e_b = median_battle({base: 1}, {opp: 1}, seeds=seeds, units=units)["eff"]
+                    ratios.append(e_u / e_b)
+                det[uid] = {"median": statistics.median(ratios), "max": max(ratios), "min": min(ratios)}
+            ok = all(1 - o["tolerance"] <= d["median"] <= 1 + o["tolerance"] for d in det.values())
+            res.append({**o, "value": None, "detail": det, "ok": ok})
+    return res
+
+
+def print_report(res):
+    bad = 0
+    for r in res:
+        v = r["value"]
+        vs = "—" if v is None else f"{v:.2f}"
+        rng = f"[{r.get('min', r.get('minHours', '')):}–{r.get('max', r.get('maxHours', ''))}]"
+        print(f"{'✅' if r['ok'] else '❌'} {r['id']:5} {vs:>6} {rng:14} {r.get('why', '')}")
+        if not r["ok"]: bad += 1
+        if r["id"] == "O1":
+            for k, d in r["detail"].items():
+                print(f"        {k:22} overall {d:.2f}{'' if r['min'] <= d <= r['max'] else '  ← outside'}")
+        if r["id"] == "U1":
+            for k, d in r["detail"].items():
+                flag = "" if 0.8 <= d["median"] <= 1.2 else "  ← outside ±20%"
+                print(f"        {k:22} median {d['median']:.2f} (min {d['min']:.2f}, max {d['max']:.2f}){flag}")
+    print(f"\n{len(res) - bad}/{len(res)} targets met")
+    return bad
+
+
+if __name__ == "__main__":
+    res = run_all()
+    if "--json" in sys.argv:
+        print(json.dumps(res, default=str, ensure_ascii=False))
+    else:
+        print_report(res)

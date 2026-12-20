@@ -1,0 +1,589 @@
+{
+ "schemaVersion": 1,
+ "notes": "Single source of truth for buildings. Read by the JS engine and tools/maplib.py. Costs are for level 1; level n costs base × costGrowth^(n−1) and takes buildHours × timeGrowth^(n−1). Terrain construction multipliers (terrain.json) and the winter rule below apply on top. Design: GDD §7. Values are placeholders, calibrated so that a level-1 economy building pays back in ~36 game hours in a province that suits it.",
+ "slots": {
+  "notes": "Each building type (at any level) uses one slot. Fortifications and Roads use no slot. Slots force provinces to specialise.",
+  "base": {
+   "plains": 5,
+   "steppe": 4,
+   "forest": 4,
+   "hills": 4,
+   "marsh": 3,
+   "mountains": 3
+  },
+  "bonus": {
+   "river": 1,
+   "coastal": 1,
+   "rich": 1,
+   "capital": 1
+  },
+  "exempt": [
+   "fortifications",
+   "road"
+  ]
+ },
+ "growth": {
+  "costGrowth": 1.6,
+  "timeGrowth": 1.4,
+  "upkeepGrowth": 1.0
+ },
+ "construction": {
+  "activePerProvince": 1,
+  "queuePerProvince": 3,
+  "cancelRefund": 0.75,
+  "demolishHours": 1,
+  "demolishRefund": 0,
+  "noConstructionWhen": [
+   "province under siege",
+   "enemy army in province",
+   "province pillaged in the last 24 h"
+  ],
+  "winterTimeMultiplier": {
+   "base": 1.5,
+   "scaleWithWinterSeverity": true,
+   "notes": "Winter build time = buildHours × (1 + 0.5 × winterSeverity): continental ×1.5, northern ×1.75, mediterranean ×1.25."
+  }
+ },
+ "recruitment": {
+  "notes": "Professional units are recruited in a province that has the required building level. One recruitment queue per province, independent of construction. Each level of the unit's building above the requirement cuts its build time by 10%. Levies are raised from the levy pool (GDD §12) and need no building, except Levy Bowmen (Archery Range 1 in the province).",
+  "queuePerProvince": 1,
+  "timeReductionPerExtraLevel": 0.1
+ },
+ "buildings": {
+  "farmland": {
+   "name": "Farmland",
+   "category": "economy",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 65,
+    "timber": 35
+   },
+   "buildHours": 4,
+   "placement": {
+    "extraction": "grain"
+   },
+   "effects": {
+    "productionPct": {
+     "grain": 0.25
+    },
+    "supplyAdd": 2,
+    "levyPoolAdd": 1
+   },
+   "description": "Open fields and mills. Feeds armies and adds levies."
+  },
+  "lumber_camp": {
+   "name": "Lumber Camp",
+   "category": "economy",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 70,
+    "grain": 20
+   },
+   "buildHours": 4,
+   "placement": {
+    "extraction": "timber"
+   },
+   "effects": {
+    "productionPct": {
+     "timber": 0.25
+    }
+   },
+   "description": "Woodcutters and sawpits."
+  },
+  "mine": {
+   "name": "Mine",
+   "category": "economy",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 80,
+    "timber": 35
+   },
+   "buildHours": 6,
+   "placement": {
+    "extraction": "iron"
+   },
+   "effects": {
+    "productionPct": {
+     "iron": 0.25
+    }
+   },
+   "description": "Ore pits, smelters and forges."
+  },
+  "horse_pastures": {
+   "name": "Horse Pastures",
+   "category": "economy",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 220,
+    "grain": 50,
+    "timber": 40
+   },
+   "buildHours": 6,
+   "placement": {
+    "extraction": "horses"
+   },
+   "effects": {
+    "productionPct": {
+     "horses": 0.25
+    }
+   },
+   "description": "Studs and grazing grounds. Expensive, because horses are the scarcest resource."
+  },
+  "market_town": {
+   "name": "Market Town",
+   "category": "economy",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 70,
+    "timber": 30
+   },
+   "buildHours": 8,
+   "placement": {},
+   "effects": {
+    "productionPct": {
+     "gold": 0.2
+    },
+    "moraleAdd": 5,
+    "supplyAdd": 1
+   },
+   "description": "Chartered market, fairs and tolls."
+  },
+  "trading_post": {
+   "name": "Trading Post",
+   "category": "trade",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 90,
+    "timber": 40
+   },
+   "buildHours": 6,
+   "upkeep": {
+    "gold": 0.3
+   },
+   "placement": {},
+   "effects": {
+    "routeLossReductionPct": 0.15,
+    "productionPct": {
+     "gold": 0.05
+    }
+   },
+   "description": "Warehouses and a merchants' hall. Each level on a trade route's path (start, end or transit, own or allied) cuts that route's carriage loss by 15% (relative), up to −60% in total."
+  },
+  "port": {
+   "name": "Port",
+   "category": "trade",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 100,
+    "timber": 80
+   },
+   "buildHours": 8,
+   "upkeep": {
+    "gold": 0.3
+   },
+   "placement": {
+    "requiresFeature": "coastal"
+   },
+   "effects": {
+    "enablesSeaTrade": true,
+    "seaRouteLossReductionPct": 0.25,
+    "productionPct": {
+     "gold": 0.05
+    }
+   },
+   "description": "Quays and a harbour. Sea trade routes must start and end at a Port; level 2 cuts sea carriage loss by a further 25%. Naval units later (v2)."
+  },
+  "church": {
+   "name": "Church / Monastery",
+   "category": "stability",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 70,
+    "timber": 30
+   },
+   "buildHours": 8,
+   "placement": {},
+   "effects": {
+    "moraleAdd": 8,
+    "moraleLossSlowerPct": 0.25
+   },
+   "description": "Parish church and monastery: stability and slower morale loss under war and occupation."
+  },
+  "granary": {
+   "name": "Granary",
+   "category": "logistics",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 50,
+    "timber": 40
+   },
+   "buildHours": 6,
+   "placement": {},
+   "effects": {
+    "fortFoodPct": 0.5,
+    "winterGrainPenaltyReductionPct": 0.25,
+    "supplyAdd": 1
+   },
+   "description": "Stored grain: +50% castle food stock per level; each level removes 25% of the winter grain penalty in the province; +1 supply."
+  },
+  "road": {
+   "name": "Road",
+   "category": "logistics",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 30,
+    "timber": 20
+   },
+   "buildHours": 3,
+   "placement": {},
+   "effects": {
+    "movementPenaltyReductionPct": 0.4
+   },
+   "description": "Paved and maintained roads. Each level removes 40% of the terrain and season movement penalty in the province. Uses no slot."
+  },
+  "training_grounds": {
+   "name": "Training Grounds",
+   "category": "military",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 60,
+    "timber": 30
+   },
+   "buildHours": 6,
+   "upkeep": {
+    "gold": 0.3
+   },
+   "placement": {},
+   "effects": {
+    "unlocks": "infantry",
+    "realmCommanderSlotAtLevel": 3
+   },
+   "description": "Drill yard and armoury. Required for professional infantry; level 3 adds one commander slot to the realm."
+  },
+  "archery_range": {
+   "name": "Archery Range",
+   "category": "military",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 50,
+    "timber": 40
+   },
+   "buildHours": 6,
+   "upkeep": {
+    "gold": 0.3
+   },
+   "placement": {},
+   "effects": {
+    "unlocks": "ranged"
+   },
+   "description": "Butts and a bowyer's workshop. Level 1 lets the province raise Levy Bowmen; level 2 trains crossbowmen and elite archers."
+  },
+  "stables": {
+   "name": "Stables",
+   "category": "military",
+   "maxLevel": 3,
+   "cost": {
+    "gold": 80,
+    "timber": 30,
+    "horses": 5
+   },
+   "buildHours": 8,
+   "upkeep": {
+    "gold": 0.5
+   },
+   "placement": {},
+   "effects": {
+    "unlocks": "cavalry"
+   },
+   "description": "Stables, farriers and tilting yard. Required for all cavalry."
+  },
+  "siege_workshop": {
+   "name": "Siege Workshop",
+   "category": "military",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 100,
+    "timber": 60,
+    "iron": 20
+   },
+   "buildHours": 10,
+   "upkeep": {
+    "gold": 0.5
+   },
+   "placement": {},
+   "effects": {
+    "unlocks": "siege",
+    "realmKnowledge": true
+   },
+   "description": "Engineers' yard. Builds siege engines, and its level anywhere in the realm is also the know-how needed to build engines on site at a siege (GDD §14)."
+  }
+ },
+ "unitRequirements": {
+  "levy_spearmen": {},
+  "notes": "Building level needed in the recruiting province. 'capitalOnly' = recruit only in the capital.",
+  "levy_bowmen": {
+   "archery_range": 1
+  },
+  "men_at_arms": {
+   "training_grounds": 2
+  },
+  "crossbowmen": {
+   "archery_range": 2
+  },
+  "light_cavalry": {
+   "stables": 1
+  },
+  "knights": {
+   "stables": 2
+  },
+  "battering_ram": {
+   "siege_workshop": 1
+  },
+  "trebuchet": {
+   "siege_workshop": 2
+  },
+  "chevaliers": {
+   "stables": 2
+  },
+  "longbowmen": {
+   "archery_range": 2
+  },
+  "schiltron_spearmen": {},
+  "genoese_crossbowmen": {
+   "archery_range": 2
+  },
+  "jinetes": {
+   "stables": 1
+  },
+  "almogavars": {
+   "training_grounds": 1
+  },
+  "teutonic_knights": {
+   "stables": 3
+  },
+  "cuman_horse_archers": {
+   "stables": 2
+  },
+  "huscarls": {
+   "training_grounds": 2
+  },
+  "cataphracts": {
+   "stables": 3
+  },
+  "varangian_guard": {
+   "training_grounds": 3,
+   "capitalOnly": true
+  },
+  "druzhina": {
+   "stables": 2
+  },
+  "mamluk_cavalry": {
+   "stables": 3
+  },
+  "naffatun": {
+   "archery_range": 2
+  }
+ },
+ "fortifications": {
+  "notes": "Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep.",
+  "levels": [
+   {
+    "level": 1,
+    "name": "Palisade",
+    "cost": {
+     "gold": 40,
+     "timber": 60
+    },
+    "buildHours": 6,
+    "upkeep": {
+     "gold": 0.2
+    },
+    "defenderBonus": 0.25,
+    "garrisonLevies": 1,
+    "foodDays": 1
+   },
+   {
+    "level": 2,
+    "name": "Motte-and-Bailey",
+    "cost": {
+     "gold": 100,
+     "timber": 100
+    },
+    "buildHours": 12,
+    "upkeep": {
+     "gold": 0.5
+    },
+    "defenderBonus": 0.5,
+    "garrisonLevies": 2,
+    "foodDays": 2
+   },
+   {
+    "level": 3,
+    "name": "Stone Keep",
+    "cost": {
+     "gold": 250,
+     "timber": 60,
+     "iron": 40
+    },
+    "buildHours": 24,
+    "upkeep": {
+     "gold": 1.2
+    },
+    "defenderBonus": 1.0,
+    "garrisonLevies": 3,
+    "foodDays": 4
+   },
+   {
+    "level": 4,
+    "name": "Concentric Castle",
+    "cost": {
+     "gold": 500,
+     "timber": 100,
+     "iron": 80
+    },
+    "buildHours": 48,
+    "upkeep": {
+     "gold": 3.0
+    },
+    "defenderBonus": 1.5,
+    "garrisonLevies": 4,
+    "foodDays": 6
+   }
+  ],
+  "repairPctPerHour": 2,
+  "afterCaptureByBreachHpPct": 25,
+  "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% HP per hour and military buildings stop recruiting until paid."
+ },
+ "capture": {
+  "notes": "When a province is captured, the conqueror chooses one option (bots by personality). Loot = share of the total cost of the province's non-fort buildings, paid in the same resources.",
+  "options": {
+   "occupy": {
+    "lootPct": 0,
+    "buildingLevelsLost": 0,
+    "moraleChange": 0,
+    "productionPenaltyPct": 0,
+    "penaltyHours": 0,
+    "fortLevelsLost": 0
+   },
+   "pillage": {
+    "lootPct": 0.25,
+    "buildingLevelsLost": 1,
+    "moraleChange": -20,
+    "productionPenaltyPct": 0.3,
+    "penaltyHours": 48,
+    "fortLevelsLost": 0
+   },
+   "raze": {
+    "lootPct": 0.4,
+    "buildingLevelsLost": "all",
+    "moraleChange": -40,
+    "productionPenaltyPct": 0.5,
+    "penaltyHours": 72,
+    "fortLevelsLost": 1,
+    "trustChange": -5
+   }
+  }
+ },
+ "raiding": {
+  "notes": "An army in an enemy province that is not besieging may raid the countryside (order: Pillage). Raiding is how raider realms (e.g. Denmark) make war pay, and how to hurt an enemy without taking castles.",
+  "lootPctOfProductionPerHour": 0.5,
+  "provinceProductionPenaltyPct": 0.5,
+  "penaltyLastsHoursAfter": 24,
+  "moraleChangePer12Hours": -10,
+  "buildingLevelLostEveryHours": 12,
+  "raiderSlowedPct": 0.2,
+  "notAllowed": [
+   "own provinces",
+   "allied provinces"
+  ]
+ },
+ "victoryPoints": {
+  "notes": "Building forts never creates VP. Only scenario-listed strongholds give fort VP, so the VP total of a map is fixed."
+ },
+ "landmarks": {
+  "notes": "v1.5. One per culture group, one per realm, capital only, max level 1, uses a slot. Strong, flavourful, expensive.",
+  "western": {
+   "name": "Gothic Cathedral",
+   "cost": {
+    "gold": 600,
+    "timber": 200
+   },
+   "buildHours": 72,
+   "effects": "+10 morale in all provinces; Church effects ×1.5"
+  },
+  "central": {
+   "name": "Miners' Guild Hall",
+   "cost": {
+    "gold": 500,
+    "timber": 150,
+    "iron": 50
+   },
+   "buildHours": 60,
+   "effects": "+25% iron and gold in all hills/mountain provinces"
+  },
+  "nordic": {
+   "name": "Leidang Harbour",
+   "cost": {
+    "gold": 400,
+    "timber": 250
+   },
+   "buildHours": 48,
+   "effects": "Levies muster in half the time; raiding loot +50%"
+  },
+  "byzantine": {
+   "name": "Theodosian Walls",
+   "cost": {
+    "gold": 800,
+    "timber": 100,
+    "iron": 120
+   },
+   "buildHours": 96,
+   "effects": "Capital fort HP ×1.5; garrison +4 levies"
+  },
+  "italian": {
+   "name": "Arsenal",
+   "cost": {
+    "gold": 600,
+    "timber": 300
+   },
+   "buildHours": 72,
+   "effects": "Siege engines −30% cost; all trade routes −25% carriage loss"
+  },
+  "iberian": {
+   "name": "Commandery of the Order",
+   "cost": {
+    "gold": 500,
+    "iron": 80
+   },
+   "buildHours": 60,
+   "effects": "Knights and Jinetes −20% cost; +10% damage when defending own territory"
+  },
+  "british": {
+   "name": "Royal Exchequer",
+   "cost": {
+    "gold": 600,
+    "timber": 100
+   },
+   "buildHours": 60,
+   "effects": "+10% gold realm-wide; upkeep −20%"
+  },
+  "rus": {
+   "name": "Kremlin",
+   "cost": {
+    "gold": 400,
+    "timber": 400
+   },
+   "buildHours": 60,
+   "effects": "Forts in forest provinces +25% HP; winter attrition in own land 0"
+  },
+  "middle_eastern": {
+   "name": "Caravanserai Network",
+   "cost": {
+    "gold": 600,
+    "timber": 150
+   },
+   "buildHours": 72,
+   "effects": "Trade routes travel 50% faster; +1 supply in all owned provinces"
+  }
+ }
+}

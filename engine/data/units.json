@@ -1,0 +1,459 @@
+{
+ "schemaVersion": 1,
+ "notes": "Single source of truth for units. Read by the JS engine and tools/combat_sim.py. One unit = one company (~100 soldiers, or one engine and crew). Combat rules: GDD §9-§10. Balance targets: engine/data/balance_targets.json. Generated report: docs/units-tables.md. Costs use the resource values in economy.json.",
+ "economy": {
+  "upkeep": {
+   "professionalPctOfValuePerHour": 0.003,
+   "goldShare": 0.7,
+   "grainShare": 0.3,
+   "levyGrainPerHour": 1.0,
+   "notes": "Professionals: 0.3% of cost value per game hour (half their price per 7-day season), paid 70% gold / 30% grain. Levies cost only grain plus the production penalty while raised (GDD §12)."
+  },
+  "levyBalanceValueNotes": "Levies are not bought. balanceValue is used only to compare equal-cost armies in the simulator, set from reference-game ratios (a levy spear ≈ 0.6 × heavy infantry)."
+ },
+ "combat": {
+  "combatScale": 2.573,
+  "retreatAtHpShare": 0.3,
+  "spearChargeNegationShare": 0.25,
+  "noCommanderPenalty": 0.1,
+  "martialPctPerPointFromFive": 0.052,
+  "randomRange": [
+   0.9,
+   1.1
+  ],
+  "fortWallMultiplier2": 0.33,
+  "screen": {
+   "weight": 0.3,
+   "minMeleeShare": 0.3,
+   "notes": "In the melee phase, while at least 30% of a side's units (by count) are melee units, its Ranged and Siege units receive melee hits with weight 0.3 (they stand behind the line). This is what makes combined arms worth it."
+  },
+  "statScale": 10,
+  "minHit": 10,
+  "fort": {
+   "hpPerLevel": 4000,
+   "armorPerLevel": 20,
+   "defenderArmorPerLevel": 10,
+   "notes": "Stat scale 10: fort HP = 4000 × level, fort armour = 20 × level; garrison units gain +10 × level to both armours."
+  },
+  "notes": "All values tuned with tools/tune_units.py against engine/data/balance_targets.json; verify with tools/combat_sim.py. fortWallMultiplier2: non-siege attackers' damage before a breach = value^(fortLevel/2)."
+ },
+ "units": {
+  "levy_spearmen": {
+   "name": "Levy Spearmen",
+   "kind": "levy",
+   "tags": [
+    "Inf",
+    "Spear",
+    "Levy"
+   ],
+   "hp": 800,
+   "melee": 72,
+   "pierce": 0,
+   "meleeArmor": 6,
+   "pierceArmor": 0,
+   "bonus": {
+    "Cav": 70
+   },
+   "charge": 0,
+   "speed": 4,
+   "musterHours": 2,
+   "balanceValue": 900
+  },
+  "levy_bowmen": {
+   "name": "Levy Bowmen",
+   "kind": "levy",
+   "tags": [
+    "Inf",
+    "Archer",
+    "Ranged",
+    "Levy"
+   ],
+   "hp": 696,
+   "melee": 20,
+   "pierce": 80,
+   "meleeArmor": 1,
+   "pierceArmor": 7,
+   "bonus": {
+    "Spear": 7
+   },
+   "charge": 0,
+   "speed": 4,
+   "musterHours": 2,
+   "balanceValue": 975
+  },
+  "men_at_arms": {
+   "name": "Men-at-Arms",
+   "kind": "pro",
+   "tags": [
+    "Inf",
+    "Heavy"
+   ],
+   "hp": 915,
+   "melee": 133,
+   "pierce": 0,
+   "meleeArmor": 40,
+   "pierceArmor": 30,
+   "bonus": {
+    "Spear": 0,
+    "Fort": 40
+   },
+   "charge": 0,
+   "speed": 3.5,
+   "buildHours": 6,
+   "cost": {
+    "gold": 1050,
+    "iron": 150,
+    "grain": 150
+   },
+   "manpower": 100
+  },
+  "crossbowmen": {
+   "name": "Crossbowmen",
+   "kind": "pro",
+   "tags": [
+    "Inf",
+    "Archer",
+    "Ranged"
+   ],
+   "hp": 604,
+   "melee": 50,
+   "pierce": 90,
+   "meleeArmor": 20,
+   "pierceArmor": 19,
+   "bonus": {
+    "Heavy": 40
+   },
+   "charge": 0,
+   "speed": 3.5,
+   "buildHours": 5,
+   "cost": {
+    "gold": 910,
+    "timber": 150,
+    "iron": 120,
+    "grain": 60
+   },
+   "manpower": 100
+  },
+  "light_cavalry": {
+   "name": "Light Cavalry",
+   "kind": "pro",
+   "tags": [
+    "Cav"
+   ],
+   "hp": 1216,
+   "melee": 90,
+   "pierce": 0,
+   "meleeArmor": 11,
+   "pierceArmor": 20,
+   "bonus": {
+    "Archer": 40,
+    "Siege": 80
+   },
+   "charge": 0,
+   "speed": 8,
+   "buildHours": 4,
+   "cost": {
+    "gold": 810,
+    "grain": 250,
+    "horses": 20
+   },
+   "manpower": 50,
+   "vision": 1
+  },
+  "knights": {
+   "name": "Knights",
+   "kind": "pro",
+   "tags": [
+    "Cav",
+    "Heavy"
+   ],
+   "hp": 1938,
+   "melee": 200,
+   "pierce": 0,
+   "meleeArmor": 40,
+   "pierceArmor": 60,
+   "bonus": {},
+   "charge": 51,
+   "speed": 6,
+   "buildHours": 10,
+   "cost": {
+    "gold": 2030,
+    "iron": 250,
+    "horses": 40
+   },
+   "manpower": 50
+  },
+  "battering_ram": {
+   "name": "Battering Ram",
+   "kind": "pro",
+   "tags": [
+    "Siege"
+   ],
+   "hp": 1500,
+   "melee": 20,
+   "pierce": 0,
+   "meleeArmor": 0,
+   "pierceArmor": 150,
+   "bonus": {
+    "Fort": 330
+   },
+   "charge": 0,
+   "speed": 2,
+   "buildHours": 6,
+   "cost": {
+    "gold": 900,
+    "timber": 900
+   },
+   "manpower": 50
+  },
+  "trebuchet": {
+   "name": "Trebuchet",
+   "kind": "pro",
+   "tags": [
+    "Siege",
+    "Ranged"
+   ],
+   "hp": 1200,
+   "melee": 0,
+   "pierce": 80,
+   "meleeArmor": 0,
+   "pierceArmor": 40,
+   "bonus": {
+    "Fort": 750
+   },
+   "charge": 0,
+   "speed": 1.5,
+   "buildHours": 12,
+   "cost": {
+    "gold": 2200,
+    "timber": 1500,
+    "iron": 350
+   },
+   "manpower": 80
+  }
+ },
+ "uniqueUnits": {
+  "chevaliers": {
+   "culture": "western",
+   "replaces": "knights",
+   "delta": {
+    "melee": 20,
+    "charge": 50,
+    "meleeArmor": -10
+   },
+   "why": "Heaviest-hitting charge in Europe, slightly less armoured",
+   "costMultiplier": 1.05
+  },
+  "longbowmen": {
+   "culture": "british",
+   "replaces": "levy_bowmen",
+   "delta": {
+    "hp": 50,
+    "bonus": {
+     "Heavy": 20
+    }
+   },
+   "why": "Heavier arrows that punish armour; needs Archery Range 2. +12% over levy bowmen at equal count"
+  },
+  "schiltron_spearmen": {
+   "culture": "british",
+   "replaces": "levy_spearmen",
+   "delta": {
+    "meleeArmor": 10,
+    "bonus": {
+     "Cav": 10
+    }
+   },
+   "set": {
+    "speed": 3
+   },
+   "why": "Dense spear ring: tougher, slower"
+  },
+  "genoese_crossbowmen": {
+   "culture": "italian",
+   "replaces": "crossbowmen",
+   "delta": {
+    "pierceArmor": 20
+   },
+   "why": "Pavise shield",
+   "costMultiplier": 1.0
+  },
+  "jinetes": {
+   "culture": "iberian",
+   "replaces": "light_cavalry",
+   "delta": {
+    "melee": -20
+   },
+   "set": {
+    "tags": [
+     "Cav",
+     "Ranged"
+    ],
+    "pierce": 50,
+    "speed": 10
+   },
+   "why": "Javelin horsemen: skirmish, then close",
+   "costMultiplier": 1.15
+  },
+  "almogavars": {
+   "culture": "iberian",
+   "adds": true,
+   "base": "men_at_arms",
+   "delta": {
+    "hp": -200,
+    "melee": -30,
+    "meleeArmor": -30,
+    "pierceArmor": -10
+   },
+   "set": {
+    "tags": [
+     "Inf"
+    ],
+    "speed": 5,
+    "javelinRound1Pierce": 40,
+    "terrainDamage": {
+     "hills": 1.25,
+     "mountains": 1.25
+    }
+   },
+   "why": "Fast light infantry, deadly in rough ground",
+   "costMultiplier": 0.7
+  },
+  "teutonic_knights": {
+   "culture": "central",
+   "adds": true,
+   "base": "knights",
+   "delta": {
+    "hp": 200,
+    "melee": -10,
+    "meleeArmor": 20,
+    "pierceArmor": 10,
+    "charge": -20
+   },
+   "set": {
+    "speed": 5,
+    "buildHours": 14,
+    "moraleLossMultiplier": 0.5
+   },
+   "why": "Armoured military order: endures rather than shocks",
+   "costMultiplier": 1.1
+  },
+  "cuman_horse_archers": {
+   "culture": "central",
+   "adds": true,
+   "base": "light_cavalry",
+   "set": {
+    "tags": [
+     "Cav",
+     "Archer",
+     "Ranged"
+    ],
+    "bonus": {},
+    "speed": 9,
+    "hp": 800,
+    "pierce": 90,
+    "melee": 40,
+    "meleeArmor": 10,
+    "pierceArmor": 40
+   },
+   "costMultiplier": 1.0,
+   "why": "Steppe horse archers (tuned separately: T3/T3b)"
+  },
+  "huscarls": {
+   "culture": "nordic",
+   "replaces": "men_at_arms",
+   "delta": {
+    "melee": 20,
+    "pierceArmor": 20,
+    "bonus": {
+     "Fort": 20
+    }
+   },
+   "set": {
+    "speed": 4
+   },
+   "why": "Elite axemen with big shields; good at storming walls",
+   "costMultiplier": 1.1
+  },
+  "cataphracts": {
+   "culture": "byzantine",
+   "replaces": "knights",
+   "delta": {
+    "hp": 400,
+    "meleeArmor": 20,
+    "pierceArmor": 20
+   },
+   "set": {
+    "speed": 5
+   },
+   "why": "Fully armoured horse and rider: slow, very hard to kill",
+   "costMultiplier": 1.25
+  },
+  "varangian_guard": {
+   "culture": "byzantine",
+   "adds": true,
+   "base": "men_at_arms",
+   "delta": {
+    "hp": 200,
+    "melee": 40,
+    "meleeArmor": 10,
+    "pierceArmor": 10
+   },
+   "set": {
+    "capitalOnly": true,
+    "maxCount": 3
+   },
+   "why": "Imperial guard axemen; capital only, max 3",
+   "costMultiplier": 1.4
+  },
+  "druzhina": {
+   "culture": "rus",
+   "replaces": "knights",
+   "delta": {
+    "charge": -30
+   },
+   "set": {
+    "attritionMultiplier": {
+     "forest": 0.7,
+     "marsh": 0.7
+    }
+   },
+   "why": "Retinue cavalry hardened to forest and marsh",
+   "costMultiplier": 0.95
+  },
+  "mamluk_cavalry": {
+   "culture": "middle_eastern",
+   "replaces": "knights",
+   "delta": {
+    "melee": -10
+   },
+   "set": {
+    "tags": [
+     "Cav",
+     "Heavy",
+     "Ranged"
+    ],
+    "pierce": 50
+   },
+   "why": "Armoured horse archers: shoot, then charge",
+   "costMultiplier": 1.05
+  },
+  "naffatun": {
+   "culture": "middle_eastern",
+   "adds": true,
+   "base": "crossbowmen",
+   "delta": {
+    "hp": -100,
+    "pierce": -40,
+    "bonus": {
+     "Siege": 200
+    }
+   },
+   "set": {
+    "fortArmorBonus": 20
+   },
+   "why": "Fire-throwers: burn siege engines, defend walls",
+   "costMultiplier": 0.75
+  }
+ }
+}
