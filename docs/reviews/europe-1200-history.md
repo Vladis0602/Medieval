@@ -7,6 +7,7 @@ province's shape covers (key cities tested against the shapes after the real coa
 Abaújvár (near Kassa, so distances barely move) instead of Eger; Syrmia is renamed "Bács-Syrmia" and keeps Bács; Istria keeps
 Pazin, since it is no longer Venetian. From C, Thuringia → Welf and Istria → minor are applied; from D, Magdeburg, Holland,
 Friuli and Mecklenburg are added. Meissen's resource and the balance pass (VP, realm sizes, asymmetry) are the follow-up.
+In the balance pass that followed (D-079), Istria went back to Venice and Meissen's resource became gold.
 The tables below are the review as written, before these choices.
 
 Groups:
