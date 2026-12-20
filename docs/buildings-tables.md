@@ -19,7 +19,7 @@ Each building type uses one slot at any level. Fortifications and Roads use no s
 
 Bonus slots: river +1, coastal +1, rich +1, capital +1.
 
-Europe 1200 slot distribution: 3 slots × 8, 4 slots × 10, 5 slots × 22, 6 slots × 18, 7 slots × 8, 8 slots × 3.
+Europe 1200 slot distribution: 3 slots × 8, 4 slots × 10, 5 slots × 24, 6 slots × 20, 7 slots × 8, 8 slots × 3.
 
 ## 2. Buildings
 
@@ -48,11 +48,11 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Building | Allowed in | L1 suited | L2 suited | L3 suited | L1 elsewhere (median) |
 |---|---|---|---|---|---|
-| Farmland | 36 provinces | 35 h | 56 h | 89 h | 73 h |
-| Lumber Camp | 35 provinces | 36 h | 58 h | 92 h | 206 h |
-| Mine | 26 provinces | 41 h | 65 h | 104 h | 176 h |
-| Horse Pastures | 34 provinces | 38 h | 60 h | 97 h | 248 h |
-| Market Town | 69 provinces | 55 h | 88 h | 141 h | 168 h |
+| Farmland | 39 provinces | 35 h | 56 h | 89 h | 73 h |
+| Lumber Camp | 37 provinces | 36 h | 58 h | 92 h | 206 h |
+| Mine | 27 provinces | 41 h | 65 h | 104 h | 176 h |
+| Horse Pastures | 36 provinces | 38 h | 60 h | 97 h | 248 h |
+| Market Town | 73 provinces | 55 h | 88 h | 141 h | 168 h |
 
 ## 4. Units and the buildings they need
 
@@ -99,12 +99,12 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | Realm | Upkeep/h | Gold/h | Share |
 |---|---|---|---|
 | Kingdom of France | 2.7 | 38.4 | 7% |
-| Holy Roman Empire (Hohenstaufen) | 6.2 | 36.6 | 17% |
-| Welf Germany (Otto IV) | 2.7 | 30.8 | 9% |
+| Holy Roman Empire (Hohenstaufen) | 6.2 | 38.2 | 16% |
+| Welf Germany (Otto IV) | 2.9 | 32.2 | 9% |
 | Kingdom of Denmark | 3.2 | 20 | 16% |
-| Kingdom of Poland | 3.2 | 14.2 | 23% |
+| Duchy of Poland | 3.2 | 14.2 | 23% |
 | Kingdom of Hungary | 5.3 | 65.2 | 8% |
-| Republic of Venice | 2 | 19 | 11% |
+| Republic of Venice | 1.8 | 14.6 | 12% |
 | Tsardom of Bulgaria | 2.7 | 12 | 22% |
 | Byzantine Empire | 8.6 | 70 | 12% |
 

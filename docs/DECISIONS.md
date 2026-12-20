@@ -13,13 +13,13 @@ Claude Code: record every architectural or design choice here. Never contradict 
 After the Third Crusade, before the Fourth Crusade (1204) and the Mongol invasions. Every v1 culture fits. It also gives natural starting conflicts: the HRE throne dispute (1198–1208) and the Bulgarian–Byzantine wars.
 
 ### D-002 · ✅ · v1 map: "Europe c. 1200", Normandy → Constantinople, 69 provinces
-Changed from the earlier "Central Europe & Balkans" idea, because the 4 playable cultures need France (Western) and Denmark (Nordic) on the map. Data: `map/europe/map.json`, `map/europe/scenario-1200.json`; overview: `docs/maps/europe/1200.md`.
+(73 provinces since D-078.) Changed from the earlier "Central Europe & Balkans" idea, because the 4 playable cultures need France (Western) and Denmark (Nordic) on the map. Data: `map/europe/map.json`, `map/europe/scenario-1200.json`; overview: `docs/maps/europe/1200.md`.
 
 ### D-003 · ✅ · Playable: Western, Central European, Nordic, Byzantine
 That gives 7 playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium. Venice (Italian) and Bulgaria (Balkan) are bot-only in v1.
 
 ### D-004 · ✅ · Independent minors
-12 neutral provinces (e.g. Normandy, Serbia, Lombardy) with a garrison and fort. They never attack or expand. They give every realm early expansion targets, a role Supremacy fills with AI nations.
+12 neutral provinces (16 since D-078; e.g. Normandy, Serbia, Lombardy) with a garrison and fort. They never attack or expand. They give every realm early expansion targets, a role Supremacy fills with AI nations.
 
 ### D-005 · ✅ · Bot-only and minor cultures use the core roster
 Balkan, Baltic, Steppe and Rus have no unique units in v1. This avoids balancing units nobody plays as.
@@ -369,7 +369,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 
 ### D-076 · ✅ · New regions extend the Europe map, after v1 is playable (2026-12-20)
 - **Choice (asked, 2026-12-20):** England / the British Isles, Iberia and the Rus principalities (or their c. 1200 counterparts) will be added by **growing `map/europe`**, not as separate region maps. One map keeps the cross-region wars and trade; separate maps stay possible for other eras or random maps.
-- **When:** parked until the game is playable (after M12). v1 keeps the current 69-province map (D-002) and playable cultures (D-003).
+- **When:** parked until the game is playable (after M12). v1 keeps the current map (D-002: 69 provinces, 73 since D-078) and playable cultures (D-003).
 - **What it will take (no engine changes expected):** a wider shapes frame and coastline; new provinces with links (England needs a strait while there are no ships; Iberia needs southern France first; Rus joins Galicia and Cumania); new scenario realms re-checked for asymmetry, victory points and difficulty; DECISIONS entries for any newly playable culture.
 
 ### D-077 · 🟡 · Real coastline from Natural Earth (M3, 2026-12-20)
@@ -392,3 +392,30 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - Inland borders are still drawn halfway between seeds, so they look geometric next to the real coast. Real regional boundaries (Natural Earth admin-1) are the next option.
   - Lakes aren't shown, small islands under 100 km² are dropped, and the coast is today's (the Low Countries, the Po delta and the Venetian lagoon looked different in 1200).
   - Islands go to the nearest seed; some Aegean and Dalmatian islands may need seeds to land in the right province.
+
+### D-078 · 🟡 · Historical review of the Europe 1200 map; four provinces added (M3, 2026-12-20)
+- **Why:** before the provinces get real regional borders, the map was checked against the situation around 1200. The findings are in `docs/reviews/europe-1200-history.md` (groups A–E).
+- **Names and seats (A, asked):**
+  - Prussia has no seat ("—", Truso was long gone); Rügen's seat is Rugard (Arkona fell in 1168).
+  - The Welf province "Saxony" is renamed **Brunswick** (the duchy went to the Ascanians in 1180). The id stays `prov_saxony`, since ids are permanent.
+  - Upper Hungary's seat is **Abaújvár** (Kassa is first recorded in 1230); Syrmia is renamed **Bács-Syrmia** and keeps Bács.
+  - The realm is the **Duchy of Poland** (no crowned king between 1079 and 1295).
+  - Istria keeps Pazin, which is right now that Istria isn't Venetian.
+- **Land in the wrong province (B, asked):** seed fixes in `shapes_src.json`; key cities are now in the right province. Ancona (a bug from the real coastline), Bologna, Ravenna, Genoa and Turin are off-map Italy; Tours, Poitiers and Limoges are a new off-map area for the Angevin lands; Lyon and Clermont are off-map; Besançon is Swabia; Mainz, Worms, Speyer and Frankfurt are Franconia; Aachen is Rhineland; Passau is Bavaria; Volodymyr and Brest are Galicia; Elbing is Prussia; Corfu is all Epirus. Links changed to match: Swabia–Rhineland removed; Franconia–Lorraine and Masovia–Galicia added.
+- **Four provinces added (D, asked):**
+
+  | Province | Seat | Terrain, resource | Owner |
+  |---|---|---|---|
+  | Magdeburg | Magdeburg | plains, grain, river | HRE (Archbishop Ludolf backed Philip) |
+  | Holland | Dordrecht | marsh, gold, river, coastal | minor (County of Holland, Dirk VII); takes in Utrecht |
+  | Friuli | Cividale | hills, grain, coastal | minor (Patriarchate of Aquileia) |
+  | Mecklenburg | Schwerin | plains, grain, coastal | minor (Obotrite princes) |
+
+  Province ids are new, so old saves are unaffected (there are no saved games of this map yet). Links follow the new shapes: Venice now borders only Verona and Friuli; the passes Venice–Carinthia and Venice–Tyrol, and the links Venice–Istria, Holstein–Brandenburg, Holstein–Rügen, Holstein–Pomerania, Brunswick–Meissen and Westphalia–Brabant are gone. Treviso and Padua are in Verona (the Trevisan March).
+- **Owners (C, asked):** **Thuringia → Welf** (Hermann I sided with Otto IV from 1199 to 1204) and **Istria → independent minor** (the March belonged to the Andechs counts). Venice keeps only its lagoon.
+- **Kept as simplifications:** Flanders, Champagne and Burgundy stay French (they were vassals, not royal domain); Normandy stays a minor.
+- **Open (🟡), for the balance pass that follows:**
+  - Venice: 1 province, about 21 gold/h, a war army of 2. Its role (rich merchant republic) needs new numbers or another province.
+  - The asymmetry check passes but now warns that France, Denmark, Venice and Bulgaria have only one timber supplier (Welf), since the HRE lost Thuringia's forests.
+  - Victory points, difficulty ratings and minor garrisons for the new provinces (they use the default garrison).
+  - Meissen's resource (silver, so gold) is a factual fix left for the same pass.

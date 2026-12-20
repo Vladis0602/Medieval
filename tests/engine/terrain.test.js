@@ -25,12 +25,12 @@ test("climateZone: an explicit climate in the map wins", () => {
 test("climateZone matches tools/maplib.py on every Europe province (docs/maps/europe/1200.md)", async () => {
   const md = await readFile(new URL("../../docs/maps/europe/1200.md", import.meta.url), "utf8");
   const map = JSON.parse(await readFile(new URL("../../map/europe/map.json", import.meta.url), "utf8"));
-  const bySeat = Object.fromEntries(map.provinces.map((p) => [p.seat, p]));
+  const byName = Object.fromEntries(map.provinces.map((p) => [p.name, p]));
   let checked = 0;
   for (const line of md.split("\n")) {
     const cells = line.split("|").map((c) => c.trim());
     // | Province | Seat | Terrain | Main | Features | Climate | …
-    const p = bySeat[cells[2]];
+    const p = byName[(cells[1] ?? "").replace(/^[★🏰\s]+/u, "")]; // names are unique; seats need not be ("—")
     if (!p || cells[3] !== p.terrain) continue;
     assert.equal(climateZone(T, p), cells[6], `${p.name}`);
     checked += 1;
