@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "notes": "Clock constants (GDD §4). All durations are game time. The engine stores time as integer game milliseconds since the match start; see engine/time.js. Season length lives in terrain.json (seasons.lengthDays).",
+ "economyTickMinutes": 10,
+ "combatRoundMinutes": 60,
+ "gameSpeeds": {
+  "notes": "GAME_SPEED = game time per real time. Single-player presets (X3 Evening format) and the debug maximum; multiplayer always runs at x1 (Classic) or its format speed. Only /host reads these.",
+  "multiplayer": 1,
+  "singleplayerDefault": 168,
+  "singleplayerFast": 336,
+  "debugMax": 5000
+ }
+}

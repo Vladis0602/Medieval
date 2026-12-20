@@ -208,3 +208,15 @@ Settings → Pages → "Deploy from a branch", branch `main`, folder `/ (root)`.
 
 ### D-065 · ✅ · Layout switch: viewport width decides the layout, input type decides hover vs tap
 `ui/layout.js` → `pickLayout({width, finePointer})`: PC layout at ≥ 900 CSS px, mobile layout below. The pointer type (mouse / touch) is reported separately. Reason: a phone browser in "desktop mode" reports a ~980 px viewport with a touch pointer and must get the PC layout (CLAUDE.md); interactions then still need tap equivalents for every hover.
+
+### D-066 · ✅ · Engine core shape (M1, 2026-12-20)
+- **Rules are passed in, not imported.** `createEngine(rules)` returns `{createState, advanceTo(state, time), applyOrder(state, order, time)}`; `rules` comes from `buildRules()` over the parsed `/engine/data` files. The host loads the JSON (`host/loadRules.js`: `fetch` in the browser, `fs` in Node). Reason: the engine does no I/O, runs unchanged in browser / Node / Workers, and tests can inject fixture data (the M3 5-province map).
+- **Game time is integer game milliseconds since the match start** (time 0 = day 1, 00:00). Integers keep catch-up exact; unit conversions are in `engine/time.js`.
+- **Clock constants live in a new data file `engine/data/time.json`:** economy tick 10 min, combat round 60 min, single-player speed presets x168 / x336 and the debug maximum x5000 (GDD §4).
+- **`applyOrder` returns `{state, ok, ref | code + reason}`.** The state is advanced to `time` first, so it comes back advanced even when the order is rejected. Rejections are not written to `state.events` (a client could spam them). Checks, in order: envelope shape (exact keys, sizes) → known type → known, active player → order id not used before by that player → payload schema (strict, no extra keys) → the handler's game rules.
+- **`time` is the host/server time; `issuedAt` is only the client's claim** and never moves the clock.
+- **Order of resolution:** everything due at or before `time`, in time order; at equal times scheduled events (in creation order) come before the economy tick. An event scheduled for "now" by an order resolves in the same call.
+- **RNG:** cyrb128 hash of `"<gameSeed>|<eventId>"` seeding sfc32 (`engine/rng.js`). `eventId` is always engine-assigned (`sch_12`, `tick_5`, `ord_3`, plus a label), never a player-chosen value such as `orderId`, so players cannot pick ids that give good rolls. The `gameSeed` is not in the event log and must never be sent to clients in multiplayer.
+- **Immutability:** each call works on one private copy (structured clone); logged events are frozen records shared between versions, so the log isn't copied deeply on every call.
+- **Accepted orders are remembered** (`state.appliedOrders["<playerId>/<orderId>"]`) so a resent order cannot apply twice. The local host keeps a journal of accepted orders with their times, enough to replay a match (X6).
+- **M1 ships no gameplay order types.** The framework is tested with fixture orders in `tests/fixtures/testOrders.js`, passed to `createEngine` as extensions. Real orders are added to `engine/orders/index.js` from M3/M4 on.

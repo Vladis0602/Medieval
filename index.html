@@ -10,8 +10,21 @@
 <body>
   <main class="hello">
     <h1>⚜ Hello, realm</h1>
-    <p class="tagline">Medieval grand strategy · dev build (M0)</p>
+    <p class="tagline">Medieval grand strategy · dev build (M1: engine core)</p>
+
+    <section class="clock" aria-label="Game clock">
+      <p class="clock-time" id="clock-time">Loading engine…</p>
+      <p class="clock-detail" id="clock-detail"></p>
+      <div class="clock-controls" role="group" aria-label="Game speed">
+        <button type="button" id="btn-pause" title="Pause / resume (Space)">Pause</button>
+        <button type="button" data-speed="singleplayerDefault">x168</button>
+        <button type="button" data-speed="singleplayerFast">x336</button>
+        <button type="button" data-speed="debugMax">x5000</button>
+      </div>
+    </section>
+
     <p class="layout-info" id="layout-info">Detecting layout…</p>
+    <p class="dev-links"><a href="tools/headless.html">Headless test: 4 game weeks →</a></p>
   </main>
 </body>
 </html>

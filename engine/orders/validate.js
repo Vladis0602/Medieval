@@ -1,0 +1,116 @@
+// Order validation framework. Every order is treated as potentially malicious (in multiplayer it
+// will come from an untrusted client): the shape, the player and the payload are checked before
+// any handler runs, and anything unexpected is rejected with a code and a readable reason.
+
+import { isId } from "../state.js";
+
+/** Largest accepted payload, as JSON text. Guards the engine against oversized orders. */
+export const MAX_PAYLOAD_CHARS = 4096;
+
+const ORDER_KEYS = ["orderId", "playerId", "issuedAt", "type", "payload"];
+const TYPE_RE = /^[A-Z][A-Za-z0-9]{0,47}$/;
+
+/**
+ * @typedef {object} Rejection
+ * @property {string} code    PascalCase reason code, e.g. "UnknownOrderType"
+ * @property {string} reason  human-readable explanation
+ */
+
+/**
+ * @param {string} code
+ * @param {string} reason
+ * @returns {Rejection}
+ */
+export function reject(code, reason) {
+  return { code, reason };
+}
+
+/** @param {unknown} v */
+export function isPlainObject(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Check the order envelope {orderId, playerId, issuedAt, type, payload}: exact keys, types,
+ * sizes. Does not look at the state.
+ * @param {unknown} order
+ * @returns {Rejection|null}
+ */
+export function checkOrderShape(order) {
+  if (!isPlainObject(order)) return reject("BadOrder", "Order must be a plain object");
+  const o = /** @type {Record<string, unknown>} */ (order);
+  const extra = Object.keys(o).filter((k) => !ORDER_KEYS.includes(k));
+  if (extra.length) return reject("BadOrder", `Unexpected order field(s): ${extra.join(", ")}`);
+  if (!isId(o.orderId)) return reject("BadOrder", "orderId must be a string id (letters, digits, _ or -; max 64)");
+  if (!isId(o.playerId)) return reject("BadOrder", "playerId must be a string id");
+  if (!Number.isFinite(o.issuedAt) || /** @type {number} */ (o.issuedAt) < 0) {
+    return reject("BadOrder", "issuedAt must be a non-negative number");
+  }
+  if (typeof o.type !== "string" || !TYPE_RE.test(o.type)) return reject("BadOrder", "type must be a PascalCase string");
+  if (!isPlainObject(o.payload)) return reject("BadOrder", "payload must be a plain object");
+  let text;
+  try {
+    text = JSON.stringify(o.payload);
+  } catch {
+    return reject("BadOrder", "payload must be plain JSON");
+  }
+  if (text.length > MAX_PAYLOAD_CHARS) return reject("BadOrder", `payload is larger than ${MAX_PAYLOAD_CHARS} characters`);
+  return null;
+}
+
+/**
+ * @typedef {object} FieldSpec
+ * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"} type
+ * @property {boolean} [optional]
+ * @property {number} [min]        integer/number: lowest allowed value
+ * @property {number} [max]        integer/number: highest allowed value
+ * @property {number} [maxLength]  string: longest allowed length
+ * @property {readonly string[]} [values]  enum: allowed values
+ */
+
+function checkField(key, value, spec) {
+  switch (spec.type) {
+    case "id":
+      return isId(value) ? null : `${key} must be a string id`;
+    case "string":
+      if (typeof value !== "string") return `${key} must be a string`;
+      return spec.maxLength !== undefined && value.length > spec.maxLength ? `${key} is longer than ${spec.maxLength}` : null;
+    case "boolean":
+      return typeof value === "boolean" ? null : `${key} must be true or false`;
+    case "enum":
+      return spec.values?.includes(value) ? null : `${key} must be one of: ${spec.values?.join(", ")}`;
+    case "integer":
+    case "number": {
+      const ok = spec.type === "integer" ? Number.isSafeInteger(value) : Number.isFinite(value);
+      if (!ok) return `${key} must be ${spec.type === "integer" ? "an integer" : "a number"}`;
+      if (spec.min !== undefined && value < spec.min) return `${key} must be at least ${spec.min}`;
+      if (spec.max !== undefined && value > spec.max) return `${key} must be at most ${spec.max}`;
+      return null;
+    }
+    default:
+      throw new Error(`order schema: unknown field type "${spec.type}" for ${key}`);
+  }
+}
+
+/**
+ * Check a payload against a declarative schema. Unknown keys are rejected.
+ * @param {Record<string, unknown>} payload
+ * @param {Record<string, FieldSpec>} schema
+ * @returns {Rejection|null}
+ */
+export function checkPayload(payload, schema) {
+  for (const key of Object.keys(payload)) {
+    if (!Object.hasOwn(schema, key)) return reject("BadPayload", `Unexpected payload field "${key}"`);
+  }
+  for (const [key, spec] of Object.entries(schema)) {
+    if (!Object.hasOwn(payload, key) || payload[key] === undefined) {
+      if (spec.optional) continue;
+      return reject("BadPayload", `Missing payload field "${key}"`);
+    }
+    const problem = checkField(key, payload[key], spec);
+    if (problem) return reject("BadPayload", problem);
+  }
+  return null;
+}
