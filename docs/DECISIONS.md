@@ -343,3 +343,26 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Mouse only:** it follows the map's hover, which only mouse pointers produce. A narrow window with a mouse still gets it.
 - **Fix in passing:** a wheel zoom now updates the hovered province. Near the map's edges the view is clamped, so the map can shift under a still cursor.
 - **Open (🟡):** the 200 ms delay and the content are first guesses. Tooltips for armies, units, traits and modifier breakdowns (GDD §21) come with those features.
+
+### D-075 · 🟡 · Shapes editor with a local helper (M3, 2026-12-20)
+- **Choice (asked, 2026-12-20): a local helper, not a JavaScript port.** `tools/shapes/editor.html` edits `map/<id>/shapes_src.json` on the map. `tools/shapes_server.py` (Python standard library only) serves the repo and, on **Save & rebuild**:
+  1. checks the source;
+  2. saves the file;
+  3. runs the real `tools/build_shapes.py <id> --write`, then `tools/validate_map.py`;
+  4. returns the adjacency report.
+
+  There is one copy of the shape algorithm, so there's no parity to maintain. The cost: saving works only locally (run `python3 tools/shapes_server.py`, open http://127.0.0.1:8001/tools/shapes/editor.html). On GitHub Pages the page can view and edit, and **Copy JSON** gives the file text to paste and commit by hand. **Regenerate docs** runs `build_docs.py` before a commit.
+- **What can be edited:**
+  - extra seeds of a province: move, add, delete;
+  - off-map seeds: move, add, delete (each area keeps at least one);
+  - coastline points: move, insert on the nearest edge, delete (each polygon keeps at least 3).
+
+  Province seats come from `map.json` (they set distances too) and are not moved here. Coordinates are rounded to 0.01°, as in the files. The editor has undo and redo, M/S/C/D for the tools, and pan and zoom with the game's camera, gestures and projection code.
+- **Saved files match the tools' own format:** `indent=1`, no trailing newline, coordinates as floats (`49.0`). An untouched source saves byte for byte; a test checks this for the helper and for the editor's `formatSrc`. A rebuild with no edits leaves every file unchanged; checked with git after an edit and its undo.
+- **Safety:** the helper listens on 127.0.0.1 only. It refuses a wrong `Host` header (DNS rebinding), an `Origin` from another page, and non-JSON bodies, so a website can't make it write files. It checks the source with the same rules as the editor (`checkSrc` in `tools/shapes/editModel.js`, `check_src` in Python; a test compares the two). It writes only `shapes_src.json` itself; the tools write the rest as usual. Nothing is committed: review with git.
+- **`build_shapes.py --report-json PATH`** writes the report as data (problems, links not touching, touches not linked, shared-border counts) for the editor. The text output is unchanged.
+- **Tests:** `tests/tools/shapesEditModel.test.js` covers the edits, the checks, the real sources and the file format. `tests/tools/shapesServer.test.js` covers the helper's `--check` against JS, the save format, and the API refusals. The tests never run a real rebuild: CI has no scipy, and it would rewrite map files. The real rebuild was checked by hand in Chromium.
+- **Open (🟡):**
+  - The page is crowded at full zoom on a phone (zoom in to edit); it's a PC dev tool first.
+  - There's no live preview between rebuilds (a rebuild takes about 10 s).
+  - Adding or renaming land polygons and off-map areas still means editing the file.

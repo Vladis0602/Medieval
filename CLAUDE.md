@@ -40,7 +40,7 @@ Project context and rules for Claude Code. Read this before every task.
 /bots          Bot decision logic. Produces orders like a player would.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load).
 /storage       Save/load + schema migrations.
-/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); headless.js/.html.
+/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor).
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones.
 ```
@@ -66,7 +66,7 @@ Project context and rules for Claude Code. Read this before every task.
 - **Geography vs scenario:** `map.json` holds only what never changes between eras (terrain, resources, culture, coordinates, neighbors). Owners, forts, capitals, realms and characters belong in the scenario file.
 - After any edit to map data, run `python3 tools/validate_map.py` then `python3 tools/build_docs.py` from the repo root. Both must pass. Commit the regenerated files in `docs/maps/<mapId>/`, which must never be edited by hand.
 - Province ids (`prov_*`) are permanent once used in saves. Rename with a migration only.
-- **Province shapes** are generated: edit `map/<id>/shapes_src.json` (coastline, extra seeds, off-map seeds), then run `python3 tools/build_shapes.py <id> --write`. Never hand-edit `polygon` in `map.json`. The tool must report 0 mismatches between shared borders and land/pass links before committing.
+- **Province shapes** are generated: edit `map/<id>/shapes_src.json` (coastline, extra seeds, off-map seeds), then run `python3 tools/build_shapes.py <id> --write`, or do both from the shapes editor (`python3 tools/shapes_server.py`, D-075). Never hand-edit `polygon` in `map.json`. The tool must report 0 mismatches between shared borders and land/pass links before committing.
 
 ## Terrain rules
 
@@ -143,6 +143,7 @@ From the repo root:
 - Tests: `npm test`. Headless 4-week game: `npm run headless`.
 - Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
 - Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
+- Shapes editor: `python3 tools/shapes_server.py`, then open http://127.0.0.1:8001/tools/shapes/editor.html (needs numpy, scipy and matplotlib, like `build_shapes.py`).
 
 Workflow: work on a branch, open a pull request, wait for the green CI tick, merge. GitHub Pages updates a few minutes after the merge; if the browser still shows the old version, hard-reload (Ctrl+F5) or clear the cache.
 
@@ -151,6 +152,7 @@ Workflow: work on a branch, open a pull request, wait for the green CI tick, mer
 - Game (dev build): https://vladis0602.github.io/Medieval/
 - Balance simulator: https://vladis0602.github.io/Medieval/tools/simulator.html
 - Headless test: https://vladis0602.github.io/Medieval/tools/headless.html
+- Shapes editor: https://vladis0602.github.io/Medieval/tools/shapes/editor.html (view and Copy JSON only; saving and rebuilding need the local helper, see above)
 
 Add new dev pages here as they appear.
 
