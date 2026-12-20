@@ -3,6 +3,7 @@ export { createEngine } from "./engine.js";
 export { buildRules, RULE_FILES } from "./rules.js";
 export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
+export { climateZone } from "./terrain.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

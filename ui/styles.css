@@ -57,9 +57,17 @@ body {
 .dev-links { margin-left: auto; display: flex; gap: 12px; font-family: Arial, sans-serif; font-size: 0.85rem; }
 .dev-links a { color: var(--bar-text); display: inline-block; line-height: 36px; }
 
-/* The map fills everything between the bars. */
+/* Between the bars: the map, and the province panel beside it (PC) or below it (mobile). */
+.play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* The map fills what the panel leaves. */
 .map-area {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   position: relative;
   background: var(--sea);
@@ -118,9 +126,102 @@ body {
 #province-info { font-weight: bold; }
 .status-detail { color: var(--ink-soft); font-size: 0.85rem; }
 
+/* Province panel (wireframe pc-main: right side panel). */
+.side-panel {
+  flex: none;
+  width: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 18px;
+  background: var(--parchment-light);
+  border-left: 1px solid var(--border);
+  font-family: Arial, sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.side-panel[hidden] { display: none; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.panel-head h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; line-height: 1.15; }
+.panel-head .sub { margin: 4px 0 0; color: var(--ink-soft); }
+.badges { margin: 6px 0 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.badge { padding: 1px 8px; border: 1px solid #8a6d3b; border-radius: 10px; font-size: 0.8rem; color: #6b5226; background: #f1e4c4; }
+.debug-id { margin: 4px 0 0; font-family: monospace; }
+.close-btn {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.close-btn:hover { background: #fffaf0; }
+.side-panel section { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e3d8c0; }
+.side-panel h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.side-panel dl { margin: 0; display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 10px; }
+.side-panel dt { color: var(--ink-soft); }
+.side-panel dd { margin: 0; }
+.side-panel p { margin: 0; }
+.muted { color: #7a6a50; }
+.later { margin-top: 14px !important; font-size: 0.85rem; }
+ul.plain { margin: 0; padding: 0; list-style: none; }
+ul.cards li { padding: 6px 0; border-bottom: 1px dashed #e3d8c0; }
+ul.cards li:last-child { border-bottom: 0; }
+ul.neighbors li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0;
+  font: inherit;
+  color: #2f4f7e;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 5px; border: 1px solid rgba(59, 47, 30, 0.5); border-radius: 2px; background: #d8ccb0; vertical-align: -0.05em; }
+.link-btn .swatch { margin-right: 0; }
+.meter { display: block; max-width: 200px; height: 8px; margin: 3px 0 2px; background: #e3d8c0; border-radius: 4px; overflow: hidden; }
+.meter > span { display: block; height: 100%; }
+.meter.morale > span { background: #3d8a4f; }
+.meter.walls > span { background: #8a6d3b; }
+
 /* Mobile layout: 44 px tap targets, compact bar. */
 body[data-layout="mobile"] .topbar { padding: 6px 8px; gap: 6px 10px; }
 body[data-layout="mobile"] .clock-controls button { min-height: 44px; min-width: 52px; }
 body[data-layout="mobile"] .dev-links a { line-height: 44px; }
 body[data-layout="mobile"] .clock-time { min-width: 0; }
 body[data-layout="mobile"] .map-controls button { width: 44px; height: 44px; }
+
+/* Mobile: the panel becomes a bottom sheet under the map; the map shrinks above it. */
+body[data-layout="mobile"] .play { flex-direction: column; }
+body[data-layout="mobile"] .side-panel {
+  width: auto;
+  max-height: 50%;
+  padding-top: 20px;
+  border-left: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -4px 14px rgba(59, 47, 30, 0.18);
+  position: relative;
+}
+body[data-layout="mobile"] .side-panel::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  margin-left: -22px;
+  border-radius: 2px;
+  background: var(--border);
+}
+body[data-layout="mobile"] .close-btn { width: 44px; height: 44px; }
+body[data-layout="mobile"] .link-btn { min-height: 44px; }
+

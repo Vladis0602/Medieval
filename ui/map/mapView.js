@@ -182,6 +182,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }, { passive: false });
 
   const zoomBy = (f) => apply(zoomAt(cam, mapSize, boxSize(), f));
+  /** Centre the view on a province (its label point), keeping the zoom. */
+  const centerOn = (id) => {
+    const l = model.labels[id];
+    if (!l) return;
+    const [x, y] = model.proj.toXY(l.at[0], l.at[1]);
+    apply({ ...cam, cx: x, cy: y });
+  };
   const fit = () => apply(fitCamera(mapSize));
   container.querySelector(".map-controls").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-zoom]");
@@ -263,5 +270,6 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     setCamera: (c) => apply(c),
     zoomBy,
     fit,
+    centerOn,
   };
 }

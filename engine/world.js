@@ -8,6 +8,7 @@
 // this file checks what the engine relies on to run safely.
 
 import { isId } from "./state.js";
+import { climateZone } from "./terrain.js";
 
 /** Owner ids with this prefix are independent minors (D-004), not playable realms. */
 export const MINOR_PREFIX = "minor_";
@@ -23,7 +24,9 @@ export const MINOR_PREFIX = "minor_";
  * @typedef {object} MapProvince  static geography of one province
  * @property {string} id
  * @property {string} name
+ * @property {string|null} seat   the seat town (the city marker on the map)
  * @property {string} terrain
+ * @property {string} climate     explicit in map.json, or derived from the latitude (engine/terrain.js)
  * @property {string} resource
  * @property {string[]} features
  * @property {string} culture
@@ -75,6 +78,7 @@ function vocabulary(rules) {
     resources: new Set(keysOf(t.production.base)),
     features: new Set(keysOf(t.features)),
     links: new Set(keysOf(t.seasons.linkMovement)),
+    climates: new Set(t.climate.zones.map((z) => z.id)),
     buildings: rules.data.buildings.buildings,
     units: rules.units,
     maxFort: rules.fortLevels.length,
@@ -99,6 +103,7 @@ function checkMap(map, voc, err) {
     if (!Array.isArray(p.features ?? [])) err(`${tag}: features must be a list`);
     for (const f of p.features ?? []) if (!voc.features.has(f)) err(`${tag}: unknown feature ${f}`);
     if (typeof p.culture !== "string" || !p.culture) err(`${tag}: missing culture`);
+    if (p.climate !== undefined && !voc.climates.has(p.climate)) err(`${tag}: unknown climate ${p.climate}`);
     if (!isNum(p.lat) || !isNum(p.lon)) err(`${tag}: lat/lon must be numbers`);
     checkNeighbors(p, byId, voc, err);
   }
@@ -284,7 +289,8 @@ export function buildWorld(rules, mapData, scenarioData) {
   const provinces = {};
   for (const p of mapData.provinces) {
     provinces[p.id] = {
-      id: p.id, name: p.name, terrain: p.terrain, resource: p.resource, features: [...(p.features ?? [])],
+      id: p.id, name: p.name, seat: p.seat ?? null, terrain: p.terrain, climate: climateZone(rules.terrain, p),
+      resource: p.resource, features: [...(p.features ?? [])],
       culture: p.culture, lat: p.lat, lon: p.lon,
       neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
     };

@@ -303,3 +303,24 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - The browser's own page zoom stays off on the map (`touch-action: none`, D-071). It still works on the top and bottom bars.
 - **Not done:** double-tap to zoom. A tap selects at once, and double-tap would delay every selection by about 300 ms; to be added only if testing on a phone asks for it. The bottom-sheet province panel (the rest of this M3 item) is still to do.
 - **Open (🟡):** to be checked by feel on a real phone (the milestone's real-device check).
+
+### D-073 · 🟡 · Province info panel (M3, 2026-12-20)
+- **Opens on select** (click or tap), and follows the selection; × or `Esc` closes it and clears the selection. Picking a neighbour in its Borders list selects that province and centres the map on it. It refreshes while the game runs, and only touches the DOM when its content changed.
+- **Where it sits** (wireframes `pc-main` / `mobile-main`): in the PC layout a 360 px side panel at the right, with the map shrinking beside it. In the mobile layout a bottom sheet of up to half the height, with the map shrinking above it rather than being covered, so the zoom buttons stay visible. The layout is chosen by `body[data-layout]` (`ui/layout.js`: width and input type).
+- **Contents, only what the engine knows today:**
+  - header: name, seat, owner (independent minors marked), Capital and Stronghold badges, the id with `?debug=1`;
+  - land: terrain, climate, main resource, features, culture;
+  - holding: morale, fort level and walls HP of the maximum, buildings;
+  - troops here: armies with units and commander, and lords who lead no army;
+  - borders: neighbours with owner colour, link kind and km.
+
+  Production, supply limit, levy pool and building slots appear once the engine computes them (M4, M5); the panel says so and never estimates them itself (same rule as the battle forecast).
+- **Code.**
+  - `ui/panels/provinceInfo.js` is pure, tested in Node. `provinceInfo()` reads the static world, the rules and the visible state (`visibleState` from M9); `provincePanelHtml()` escapes every name and accepts only `#rrggbb` colours.
+  - `ui/panels/provincePanel.js` mounts it. `/ui/panels` holds panels shared by both layouts; `/ui/pc` and `/ui/mobile` stay for layout-only pieces.
+- **Climate in the engine:** `engine/terrain.js` `climateZone()` mirrors `maplib.climate` (explicit `climate` in `map.json`, else the latitude zones in `terrain.json`). A test checks it against the Python-generated `docs/maps/europe/1200.md` for all 69 provinces. `buildWorld` now keeps each province's `seat` and `climate`, and refuses an unknown explicit climate. The world isn't saved, so no migration.
+- **Display names:** terrain, climate, resource, feature, culture and link ids are shown capitalised ("middle_eastern" → "Middle eastern"). There are no display names for them in the data yet; add some there if the ids read badly.
+- **Open (🟡):**
+  - The sheet's handle is only a visual cue: dragging it to resize or dismiss is not built yet.
+  - Panel width (360 px) and sheet height (half the screen) are first guesses.
+  - The PC hover tooltip (the rest of that M3 item) is still to do.

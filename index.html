@@ -24,7 +24,10 @@
       <a href="tools/headless.html">Headless</a>
     </nav>
   </header>
-  <main class="map-area" id="map" aria-busy="true"><p class="map-loading">Loading the map…</p></main>
+  <div class="play">
+    <main class="map-area" id="map" aria-busy="true"><p class="map-loading">Loading the map…</p></main>
+    <aside class="side-panel" id="province-panel" aria-labelledby="panel-title" hidden></aside>
+  </div>
   <footer class="statusbar">
     <span id="province-info" aria-live="polite">Tap or click a province</span>
     <span class="status-detail"><span id="clock-detail"></span> · <span id="layout-info">Detecting layout…</span></span>

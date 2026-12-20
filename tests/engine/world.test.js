@@ -93,3 +93,13 @@ test("buildWorld lists every problem at once", () => {
     /2 problem\(s\)[\s\S]*swamp[\s\S]*north/,
   );
 });
+
+test("provinces keep their seat and get a climate zone; an unknown explicit climate is refused", () => {
+  const w = build();
+  const p = w.provinces.prov_westmarch;
+  assert.equal(typeof p.seat, "string");
+  assert.ok(rules.terrain.climate.zones.some((z) => z.id === p.climate));
+  const south = rules.terrain.climate.zones.find((z) => "maxLat" in z).id;
+  assert.equal(build((map) => { prov(map, "prov_westmarch").climate = south; }).provinces.prov_westmarch.climate, south);
+  assert.throws(() => build((map) => { prov(map, "prov_westmarch").climate = "tropical"; }), /unknown climate tropical/);
+});
