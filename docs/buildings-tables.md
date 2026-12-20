@@ -102,7 +102,7 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | Holy Roman Empire (Hohenstaufen) | 6.2 | 36.6 | 17% |
 | Welf Germany (Otto IV) | 2.7 | 30.8 | 9% |
 | Kingdom of Denmark | 3.2 | 20 | 16% |
-| Kingdom of Poland | 3.2 | 14.2 | 23% |
+| Duchy of Poland | 3.2 | 14.2 | 23% |
 | Kingdom of Hungary | 5.3 | 65.2 | 8% |
 | Republic of Venice | 2 | 19 | 11% |
 | Tsardom of Bulgaria | 2.7 | 12 | 22% |

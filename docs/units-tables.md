@@ -164,7 +164,7 @@ Average professional unit value 1770; upkeep 5.3/h. Targets: a war army of 2 pro
 | Holy Roman Empire (Hohenstaufen) | 12 | 243 | 24 | 52% | 3.3 | 5.2 | 7.3 days |
 | Welf Germany (Otto IV) | 4 | 80 | 8 | 53% | 1.1 | 2.0 | 7.4 days |
 | Kingdom of Denmark | 5 | 133 | 10 | 40% | 1.8 | 2.9 | 5.6 days |
-| Kingdom of Poland | 5 | 106 | 10 | 50% | 1.4 | 2.5 | 7.0 days |
+| Duchy of Poland | 5 | 106 | 10 | 50% | 1.4 | 2.5 | 7.0 days |
 | Kingdom of Hungary | 11 | 267 | 22 | 44% | 3.6 | 5.0 | 6.1 days |
 | Republic of Venice | 2 | 42 | 4 | 50% | 0.6 | 0.8 | 7.0 days |
 | Tsardom of Bulgaria | 4 | 114 | 8 | 37% | 1.5 | 1.9 | 5.2 days |
