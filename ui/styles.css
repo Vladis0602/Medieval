@@ -1,10 +1,13 @@
-/* Parchment palette from docs/wireframes/. */
+/* Parchment palette from docs/wireframes/. The map's own colours are in ui/map/mapSvg.js. */
 :root {
   --parchment: #efe3c8;
   --parchment-light: #f6f1e6;
   --ink: #3b2f1e;
   --ink-soft: #5a4a32;
   --border: #b8a88a;
+  --bar: #3b2f1e;
+  --bar-text: #f3e9d2;
+  --sea: #b8c9c2;
 }
 
 * { box-sizing: border-box; }
@@ -17,54 +20,72 @@ html, body {
   font-family: Georgia, "Times New Roman", serif;
 }
 
-.hello {
-  min-height: 100%;
+body {
   display: flex;
   flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Top bar (wireframe: dark ink strip). */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 24px;
+  gap: 8px 16px;
+  padding: 6px 12px;
+  background: var(--bar);
+  color: var(--bar-text);
 }
-
-.hello h1 { margin: 0 0 8px; font-size: 3rem; }
-.tagline { margin: 0 0 24px; color: var(--ink-soft); }
-
-.layout-info {
-  margin: 0;
-  padding: 12px 20px;
-  min-height: 44px;
-  background: var(--parchment-light);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-family: Arial, sans-serif;
-  font-size: 0.95rem;
-}
-
-body[data-layout="mobile"] .hello h1 { font-size: 2.2rem; }
-
-.clock {
-  margin: 0 0 24px;
-  padding: 16px 20px;
-  min-width: min(100%, 360px);
-  background: var(--parchment-light);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.clock-time { margin: 0; font-size: 2rem; font-variant-numeric: tabular-nums; }
-.clock-detail { margin: 4px 0 12px; color: var(--ink-soft); font-family: Arial, sans-serif; font-size: 0.9rem; }
-.clock-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.brand { font-size: 1.1rem; font-weight: bold; white-space: nowrap; }
+.clock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.clock-time { font-size: 1.05rem; font-variant-numeric: tabular-nums; min-width: 9.5em; }
+.clock-controls { display: flex; gap: 6px; }
 .clock-controls button {
-  min-width: 64px;
-  min-height: 44px;
-  padding: 0 14px;
+  min-width: 56px;
+  min-height: 36px;
+  padding: 0 10px;
   font: inherit;
-  color: var(--ink);
-  background: var(--parchment);
-  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--bar-text);
+  background: #5a4a32;
+  border: 1px solid #8a6d3b;
   border-radius: 6px;
   cursor: pointer;
 }
-.clock-controls button[aria-pressed="true"] { background: var(--ink); color: var(--parchment-light); }
-.dev-links { margin: 16px 0 0; font-family: Arial, sans-serif; }
-.dev-links a { display: inline-block; min-height: 44px; line-height: 44px; color: var(--ink); }
+.clock-controls button[aria-pressed="true"] { background: #8a6d3b; }
+.dev-links { margin-left: auto; display: flex; gap: 12px; font-family: Arial, sans-serif; font-size: 0.85rem; }
+.dev-links a { color: var(--bar-text); display: inline-block; line-height: 36px; }
+
+/* The map fills everything between the bars. */
+.map-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--sea);
+}
+.map-area svg.map { display: block; width: 100%; height: 100%; touch-action: manipulation; user-select: none; }
+.map-area .province { cursor: pointer; }
+.map-loading { margin: 0; padding: 24px; text-align: center; }
+
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 12px;
+  min-height: 44px;
+  align-items: center;
+  background: var(--parchment-light);
+  border-top: 1px solid var(--border);
+  font-family: Arial, sans-serif;
+  font-size: 0.95rem;
+}
+#province-info { font-weight: bold; }
+.status-detail { color: var(--ink-soft); font-size: 0.85rem; }
+
+/* Mobile layout: 44 px tap targets, compact bar. */
+body[data-layout="mobile"] .topbar { padding: 6px 8px; gap: 6px 10px; }
+body[data-layout="mobile"] .clock-controls button { min-height: 44px; min-width: 52px; }
+body[data-layout="mobile"] .dev-links a { line-height: 44px; }
+body[data-layout="mobile"] .clock-time { min-width: 0; }
