@@ -1,7 +1,7 @@
 // Map camera: fit, pan, zoom around a point, clamping to the map, wheel steps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampCamera, fitCamera, MAX_ZOOM, MIN_ZOOM, panBy, pxPerUnit, screenToMap, viewBoxOf, wheelFactor, zoomAt } from "../../ui/map/camera.js";
+import { clampCamera, fitCamera, MAX_ZOOM, MIN_ZOOM, panBy, pinchCamera, pxPerUnit, screenToMap, viewBoxOf, wheelFactor, zoomAt } from "../../ui/map/camera.js";
 
 const map = { width: 1400, height: 1300 };
 const box = { width: 1000, height: 650 }; // wider than the map: fits by height
@@ -67,4 +67,28 @@ test("wheelFactor: down zooms out, up zooms in, line mode counts as pixels", () 
   assert.ok(wheelFactor({ deltaY: -100, deltaMode: 0 }) > 1);
   near(wheelFactor({ deltaY: 100, deltaMode: 0 }) * wheelFactor({ deltaY: -100, deltaMode: 0 }), 1);
   near(wheelFactor({ deltaY: 3, deltaMode: 1 }), wheelFactor({ deltaY: 48, deltaMode: 0 }));
+});
+
+test("pinchCamera: spreading the fingers zooms, and the map stays under them", () => {
+  const cam = zoomAt(fitCamera(map), map, box, 2, 500, 325);
+  const from = [[400, 300], [500, 300]];
+  const to = [[350, 330], [550, 330]]; // twice as far apart, midpoint moved 30 px down
+  const p = pinchCamera(cam, map, box, from, to);
+  near(p.zoom, cam.zoom * 2);
+  const before = screenToMap(cam, map, box, 450, 300);
+  const after = screenToMap(p, map, box, 450, 330);
+  near(after[0], before[0], 1e-6); near(after[1], before[1], 1e-6);
+});
+
+test("pinchCamera: no spread change is a plain pan; zoom limits and edges hold", () => {
+  const cam = zoomAt(fitCamera(map), map, box, 3);
+  const from = [[300, 300], [400, 300]];
+  const moved = pinchCamera(cam, map, box, from, [[340, 280], [440, 280]]);
+  assert.deepEqual(moved, panBy(cam, map, box, 40, -20));
+  near(pinchCamera(cam, map, box, from, [[349, 300], [351, 300]]).zoom, MIN_ZOOM);
+  near(pinchCamera(cam, map, box, from, [[0, 300], [1000, 300]]).zoom, MAX_ZOOM);
+  // Both fingers on one spot at the start: no zoom, nothing divides by zero.
+  near(pinchCamera(cam, map, box, [[300, 300], [300, 300]], [[300, 300], [400, 300]]).zoom, cam.zoom);
+  // Pinching all the way out shows the whole map again.
+  assert.deepEqual(pinchCamera(cam, map, box, from, [[349, 290], [351, 290]]), fitCamera(map));
 });

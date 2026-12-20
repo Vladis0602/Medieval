@@ -101,6 +101,27 @@ export function zoomAt(cam, map, box, factor, sx = box.width / 2, sy = box.heigh
 }
 
 /**
+ * Two-finger pinch: zoom by how far the fingers spread, and pan with their midpoint. The map point
+ * that was under the starting midpoint stays under the current midpoint (as far as the zoom limits
+ * and edges allow). Always computed from the camera at the start of the pinch, so it can't drift.
+ * @param {Camera} cam  the camera when the pinch began
+ * @param {Size} map @param {Size} box
+ * @param {[[number, number], [number, number]]} from  the two fingers at the start (px in the box)
+ * @param {[[number, number], [number, number]]} to    the two fingers now
+ */
+export function pinchCamera(cam, map, box, from, to) {
+  const mid = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const spread = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const [fx, fy] = mid(from);
+  const [tx, ty] = mid(to);
+  const [mx, my] = screenToMap(cam, map, box, fx, fy);
+  const d0 = spread(from);
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, cam.zoom * (d0 > 0 ? spread(to) / d0 : 1)));
+  const ppu = pxPerUnit({ ...cam, zoom }, map, box);
+  return clampCamera({ zoom, cx: mx - (tx - box.width / 2) / ppu, cy: my - (ty - box.height / 2) / ppu }, map, box);
+}
+
+/**
  * Zoom factor for a wheel event: one mouse-wheel notch (≈100 px) ≈ ×1.16. Trackpads send many
  * small deltas and get a smooth zoom; line and page modes are converted to pixels.
  * @param {{deltaY: number, deltaMode: number}} e

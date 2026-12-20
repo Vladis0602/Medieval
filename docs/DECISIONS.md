@@ -277,7 +277,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - `+` / `−` zoom ×1.5 around the centre, and `Home` shows the whole map. Keys are ignored in text fields and with Ctrl/Cmd/Alt, so browser zoom still works;
   - +, − and whole-map buttons sit at the bottom right (44 px in the mobile layout).
 
-  One-finger drag also pans on touch screens; pinch-zoom is the mobile M3 item.
+  One-finger drag also pans on touch screens; pinch-zoom came next (D-072).
 - **Constant sizes on screen.**
   - Borders, coast and outlines use non-scaling strokes. The shared shape paths carry it, because `vector-effect` doesn't pass through `<use>`.
   - City markers, terrain marks (via `patternTransform`) and the label halo are resized whenever the zoom changes, not on every pan.
@@ -285,3 +285,21 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Labels by zoom** (`ui/map/labels.js`): names stay 10–15 px on screen, and a name shows only once it fits inside its province on screen. That's 52 of 69 names at full view on a 1440×900 window and all 69 when zoomed in, with no pile-ups (replaces the fixed sizes of D-070).
 - **Measured:** wheel zoom runs at about 22 ms per frame in headless Chromium (software rendering, 1440×900); a GPU browser should do better. To be checked on a mid-range phone in M12.
 - **Open (🟡):** pan speed, zoom step and maximum zoom are first guesses, to be tuned by feel. The hover tooltip (the rest of this M3 item) is not done yet.
+
+### D-072 · 🟡 · Map pinch-zoom on touch screens (M3, 2026-12-20)
+- **Gestures in a pure module** (`ui/map/gestures.js`, tested in Node). It turns pointer events into four gestures: tap, pan, pinch and end. `ui/map/mapView.js` only maps them to the camera. Mouse, pen and touch share one path (Pointer Events), so the PC controls of D-071 are unchanged.
+- **Two fingers zoom and pan together** (`pinchCamera` in `ui/map/camera.js`):
+  - the zoom follows how far the fingers spread;
+  - the map spot under the midpoint stays under the midpoint;
+  - zoom limits and map edges hold as for the wheel;
+  - each step is computed from the camera at the start of the pinch, so a long pinch can't drift.
+- **Rules:**
+  - A second finger turns any press or one-finger drag into a pinch, and a pinch never ends in a tap (no accidental selection).
+  - Lifting one finger hands over to a one-finger pan from where that finger is, at the pinched zoom.
+  - A third finger is ignored.
+  - A cancelled pointer, or the window losing focus, ends the gesture with no tap.
+  - The wheel is ignored while a drag or pinch is under way.
+- **One camera update per frame** for drag and pinch (`requestAnimationFrame`). Phones send more touch moves than the map can redraw; wheel, keys and buttons stay immediate.
+- The browser's own page zoom stays off on the map (`touch-action: none`, D-071). It still works on the top and bottom bars.
+- **Not done:** double-tap to zoom. A tap selects at once, and double-tap would delay every selection by about 300 ms; to be added only if testing on a phone asks for it. The bottom-sheet province panel (the rest of this M3 item) is still to do.
+- **Open (🟡):** to be checked by feel on a real phone (the milestone's real-device check).
