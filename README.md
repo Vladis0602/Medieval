@@ -2,7 +2,7 @@
 
 Medieval Browser Strategy Game — a medieval real-time grand strategy game in the browser: a Supremacy-style map with commanders, sieges and seasons. PC first, mobile supported, built to go multiplayer later.
 
-**Status:** M0 (project setup). Run the tests with `npm test`; CI runs them on every push.
+**Status:** M0 (project setup) done; next is M1 (engine core). Dev build: https://vladis0602.github.io/Medieval/ · run the tests with `npm test`; CI runs them on every push.
 
 | Start here | |
 |---|---|
