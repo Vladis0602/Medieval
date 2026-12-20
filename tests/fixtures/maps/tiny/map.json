@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "id": "tiny",
+  "name": "Tiny test map (5 provinces)",
+  "notes": "Test fixture: a made-up 5-province map used by the engine tests to prove nothing depends on the Europe map. Two realms, one independent minor, and every link kind (land, pass, strait). No polygons.",
+  "provinces": [
+    {
+      "id": "prov_westmarch",
+      "name": "Westmarch",
+      "seat": "Westford",
+      "terrain": "plains",
+      "resource": "grain",
+      "features": [
+        "river"
+      ],
+      "culture": "western",
+      "lat": 50.0,
+      "lon": 8.0,
+      "neighbors": [
+        {
+          "id": "prov_greenwood",
+          "link": "land",
+          "km": 175
+        },
+        {
+          "id": "prov_fenmoor",
+          "link": "land",
+          "km": 172
+        }
+      ]
+    },
+    {
+      "id": "prov_greenwood",
+      "name": "Greenwood",
+      "seat": "Oakhall",
+      "terrain": "forest",
+      "resource": "timber",
+      "features": [],
+      "culture": "western",
+      "lat": 51.2,
+      "lon": 9.6,
+      "neighbors": [
+        {
+          "id": "prov_westmarch",
+          "link": "land",
+          "km": 175
+        },
+        {
+          "id": "prov_fenmoor",
+          "link": "land",
+          "km": 205
+        },
+        {
+          "id": "prov_ironhold",
+          "link": "pass",
+          "km": 178
+        }
+      ]
+    },
+    {
+      "id": "prov_fenmoor",
+      "name": "Fenmoor",
+      "seat": "Reedby",
+      "terrain": "marsh",
+      "resource": "gold",
+      "features": [
+        "coastal"
+      ],
+      "culture": "baltic",
+      "lat": 49.4,
+      "lon": 10.2,
+      "neighbors": [
+        {
+          "id": "prov_westmarch",
+          "link": "land",
+          "km": 172
+        },
+        {
+          "id": "prov_greenwood",
+          "link": "land",
+          "km": 205
+        },
+        {
+          "id": "prov_ironhold",
+          "link": "land",
+          "km": 160
+        },
+        {
+          "id": "prov_highcrag",
+          "link": "strait",
+          "km": 180
+        }
+      ]
+    },
+    {
+      "id": "prov_ironhold",
+      "name": "Ironhold",
+      "seat": "Ironhold",
+      "terrain": "hills",
+      "resource": "iron",
+      "features": [],
+      "culture": "central",
+      "lat": 50.4,
+      "lon": 11.8,
+      "neighbors": [
+        {
+          "id": "prov_fenmoor",
+          "link": "land",
+          "km": 160
+        },
+        {
+          "id": "prov_greenwood",
+          "link": "pass",
+          "km": 178
+        },
+        {
+          "id": "prov_highcrag",
+          "link": "land",
+          "km": 166
+        }
+      ]
+    },
+    {
+      "id": "prov_highcrag",
+      "name": "Highcrag",
+      "seat": "Cragton",
+      "terrain": "mountains",
+      "resource": "gold",
+      "features": [],
+      "culture": "central",
+      "lat": 49.0,
+      "lon": 12.6,
+      "neighbors": [
+        {
+          "id": "prov_ironhold",
+          "link": "land",
+          "km": 166
+        },
+        {
+          "id": "prov_fenmoor",
+          "link": "strait",
+          "km": 180
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+// The static world of a match: one map (geography) plus one scenario (who owns what at the start).
+// Both are plain JSON files under map/<mapId>/, loaded by the host and passed in here, so the
+// engine does no I/O. buildWorld checks that the two fit together and with the rules, then
+// returns a frozen object the engine reads during the match. Nothing here is map-specific: any
+// map with any number of provinces and realms works (CLAUDE.md, multi-map rules).
+//
+// Deeper design checks (asymmetry, building payback, polygons) stay in tools/validate_map.py;
+// this file checks what the engine relies on to run safely.
+
+import { isId } from "./state.js";
+
+/** Owner ids with this prefix are independent minors (D-004), not playable realms. */
+export const MINOR_PREFIX = "minor_";
+
+/**
+ * @typedef {object} Neighbor
+ * @property {string} id    neighbouring province id
+ * @property {string} link  "land" | "pass" | "strait" (any link kind in terrain.json)
+ * @property {number} km    real distance between the seats
+ */
+
+/**
+ * @typedef {object} MapProvince  static geography of one province
+ * @property {string} id
+ * @property {string} name
+ * @property {string} terrain
+ * @property {string} resource
+ * @property {string[]} features
+ * @property {string} culture
+ * @property {number} lat
+ * @property {number} lon
+ * @property {Neighbor[]} neighbors
+ */
+
+/**
+ * @typedef {object} RealmInfo  static facts about a realm (they never change during a match)
+ * @property {string} id
+ * @property {string} name
+ * @property {boolean} minor
+ * @property {string|null} culture
+ * @property {string|null} color
+ * @property {boolean} playable
+ * @property {string|null} botPersonality
+ * @property {string|null} difficulty
+ */
+
+/**
+ * @typedef {object} World
+ * @property {string} mapId
+ * @property {string} scenarioId
+ * @property {string[]} provinceIds              in map file order
+ * @property {Record<string, MapProvince>} provinces
+ * @property {string[]} realmIds                 major realms (scenario order), then minors (map order)
+ * @property {Record<string, RealmInfo>} realms
+ * @property {any} scenario                      the scenario file as loaded (victory, diplomacy…)
+ */
+
+function deepFreeze(obj) {
+  if (obj && typeof obj === "object" && !Object.isFrozen(obj)) {
+    Object.freeze(obj);
+    for (const v of Object.values(obj)) deepFreeze(v);
+  }
+  return obj;
+}
+
+const keysOf = (obj) => Object.keys(obj ?? {}).filter((k) => k !== "notes");
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+/** The vocabularies the data files define (terrain, resources, links, buildings, units). */
+function vocabulary(rules) {
+  const t = rules.terrain;
+  return {
+    terrains: new Set(t.terrains),
+    resources: new Set(keysOf(t.production.base)),
+    features: new Set(keysOf(t.features)),
+    links: new Set(keysOf(t.seasons.linkMovement)),
+    buildings: rules.data.buildings.buildings,
+    units: rules.units,
+    maxFort: rules.fortLevels.length,
+  };
+}
+
+function checkMap(map, voc, err) {
+  if (!isObj(map)) return err("map: not an object");
+  if (!isId(map.id)) err("map: missing or bad id");
+  if (!Array.isArray(map.provinces) || map.provinces.length === 0) return err("map: no provinces");
+  const byId = {};
+  for (const p of map.provinces) {
+    if (!isObj(p) || !isId(p.id)) { err("map: a province has a missing or bad id"); continue; }
+    if (byId[p.id]) err(`map: duplicate province id ${p.id}`);
+    byId[p.id] = p;
+  }
+  for (const p of Object.values(byId)) {
+    const tag = `map ${p.id}`;
+    if (typeof p.name !== "string" || !p.name) err(`${tag}: missing name`);
+    if (!voc.terrains.has(p.terrain)) err(`${tag}: unknown terrain ${p.terrain}`);
+    if (!voc.resources.has(p.resource)) err(`${tag}: unknown resource ${p.resource}`);
+    if (!Array.isArray(p.features ?? [])) err(`${tag}: features must be a list`);
+    for (const f of p.features ?? []) if (!voc.features.has(f)) err(`${tag}: unknown feature ${f}`);
+    if (typeof p.culture !== "string" || !p.culture) err(`${tag}: missing culture`);
+    if (!isNum(p.lat) || !isNum(p.lon)) err(`${tag}: lat/lon must be numbers`);
+    checkNeighbors(p, byId, voc, err);
+  }
+  return byId;
+}
+
+function checkNeighbors(p, byId, voc, err) {
+  const tag = `map ${p.id}`;
+  if (!Array.isArray(p.neighbors) || p.neighbors.length === 0) return err(`${tag}: no neighbors`);
+  const seen = new Set();
+  for (const n of p.neighbors) {
+    const q = byId[n?.id];
+    if (!q) { err(`${tag}: unknown neighbor ${n?.id}`); continue; }
+    if (q === p) err(`${tag}: neighbor of itself`);
+    if (seen.has(n.id)) err(`${tag}: duplicate neighbor ${n.id}`);
+    seen.add(n.id);
+    if (!voc.links.has(n.link)) err(`${tag}: unknown link kind ${n.link}`);
+    if (!isNum(n.km) || n.km <= 0) err(`${tag}: link to ${n.id} needs a positive km`);
+    const back = (q.neighbors ?? []).find((x) => x?.id === p.id);
+    if (!back) err(`${tag} -> ${n.id}: link not mirrored`);
+    else if (back.link !== n.link || back.km !== n.km) err(`${tag} <-> ${n.id}: link kind or km differ`);
+  }
+}
+
+function checkUnits(list, voc, tag, err) {
+  if (!Array.isArray(list)) return err(`${tag}: must be a list of {unit, count}`);
+  for (const u of list) {
+    if (!voc.units[u?.unit]) err(`${tag}: unknown unit ${u?.unit}`);
+    if (!isNum(u?.count) || u.count <= 0) err(`${tag}: ${u?.unit} needs a positive count`);
+  }
+}
+
+function checkResources(res, voc, tag, err) {
+  if (res === undefined) return;
+  if (!isObj(res)) return err(`${tag}: must be an object`);
+  for (const [k, v] of Object.entries(res)) {
+    if (!voc.resources.has(k)) err(`${tag}: unknown resource ${k}`);
+    if (!isNum(v) || v < 0) err(`${tag}: ${k} must be a number ≥ 0`);
+  }
+}
+
+function checkMorale(v, tag, err) {
+  if (v !== undefined && (!isNum(v) || v < 0 || v > 100)) err(`${tag}: morale must be 0–100`);
+}
+
+function checkCharacter(c, tag, err) {
+  if (!isObj(c)) return err(`${tag}: not an object`);
+  if (!c.generated && (typeof c.name !== "string" || !c.name)) err(`${tag}: needs a name (or generated: true)`);
+  if (!isNum(c.martial)) err(`${tag}: martial must be a number`);
+  if (c.age !== undefined && !isNum(c.age)) err(`${tag}: age must be a number`);
+  if (!Array.isArray(c.traits ?? [])) err(`${tag}: traits must be a list`);
+}
+
+function checkDefaults(d, voc, err) {
+  if (!isObj(d)) return err("scenario: defaults missing");
+  checkResources(d.startResources, voc, "scenario defaults.startResources", err);
+  checkMorale(d.startMorale, "scenario defaults.startMorale", err);
+  if (!isNum(d.startMorale)) err("scenario: defaults.startMorale missing");
+  checkUnits(d.startArmy ?? [], voc, "scenario defaults.startArmy", err);
+  for (const [bid, lvl] of Object.entries(d.startBuildings?.capital ?? {})) {
+    if (bid === "notes") continue;
+    const b = voc.buildings[bid];
+    if (!b) err(`scenario defaults.startBuildings: unknown building ${bid}`);
+    else if (!Number.isInteger(lvl) || lvl < 1 || lvl > b.maxLevel) err(`scenario defaults.startBuildings: ${bid} level ${lvl} out of range`);
+  }
+}
+
+function checkRealms(s, voc, err) {
+  if (!Array.isArray(s.realms) || s.realms.length === 0) { err("scenario: no realms"); return {}; }
+  const realms = {};
+  for (const r of s.realms) {
+    if (!isObj(r) || !isId(r.id)) { err("scenario: a realm has a missing or bad id"); continue; }
+    const tag = `scenario realm ${r.id}`;
+    if (realms[r.id]) err(`scenario: duplicate realm id ${r.id}`);
+    if (r.id.startsWith(MINOR_PREFIX)) err(`${tag}: realm ids must not start with ${MINOR_PREFIX}`);
+    realms[r.id] = r;
+    if (typeof r.name !== "string" || !r.name) err(`${tag}: missing name`);
+    checkCharacter(r.ruler, `${tag} ruler`, err);
+    if (!Array.isArray(r.commanders)) err(`${tag}: commanders must be a list`);
+    (r.commanders ?? []).forEach((c, i) => checkCharacter(c, `${tag} commander ${i + 1}`, err));
+    checkResources(r.startResources, voc, `${tag} startResources`, err);
+    checkMorale(r.startMorale, `${tag} startMorale`, err);
+    checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);
+  }
+  return realms;
+}
+
+function checkScenarioProvinces(s, byId, realms, voc, err) {
+  const sp = isObj(s.provinces) ? s.provinces : (err("scenario: provinces missing"), {});
+  for (const pid of Object.keys(byId)) if (!sp[pid]) err(`scenario: no owner for ${pid}`);
+  const capitals = {};
+  for (const [pid, st] of Object.entries(sp)) {
+    const tag = `scenario ${pid}`;
+    if (!byId[pid]) { err(`${tag}: not on the map`); continue; }
+    const minor = typeof st?.owner === "string" && st.owner.startsWith(MINOR_PREFIX) && isId(st.owner);
+    if (!realms[st?.owner] && !minor) err(`${tag}: unknown owner ${st?.owner}`);
+    const lvl = st?.fortLevel ?? 0;
+    if (!Number.isInteger(lvl) || lvl < 0 || lvl > voc.maxFort) err(`${tag}: fortLevel must be 0–${voc.maxFort}`);
+    if (st?.capital) {
+      if (minor) err(`${tag}: a minor cannot have a capital`);
+      (capitals[st.owner] ??= []).push(pid);
+    }
+  }
+  for (const rid of Object.keys(realms)) {
+    const n = capitals[rid]?.length ?? 0;
+    if (n !== 1) err(`scenario realm ${rid}: needs exactly 1 capital, has ${n}`);
+  }
+  for (const r of Object.values(realms)) {
+    for (const [pid, v] of Object.entries(r.moraleOverrides ?? {})) {
+      if (sp[pid]?.owner !== r.id) err(`scenario realm ${r.id}: morale override on ${pid}, which it doesn't own`);
+      checkMorale(v, `scenario realm ${r.id} moraleOverrides.${pid}`, err);
+    }
+  }
+}
+
+function checkMinorsAndDiplomacy(s, realms, voc, err) {
+  for (const [key, list] of Object.entries(s.minors?.garrisons ?? {})) {
+    if (key !== "default" && !String(s.provinces?.[key]?.owner ?? "").startsWith(MINOR_PREFIX)) {
+      err(`scenario minors.garrisons: ${key} is not a minor's province`);
+    }
+    checkUnits(list, voc, `scenario minors.garrisons.${key}`, err);
+  }
+  if (!Array.isArray(s.startingWars ?? [])) err("scenario: startingWars must be a list");
+  const pairs = new Set();
+  for (const w of s.startingWars ?? []) {
+    if (!realms[w?.a] || !realms[w?.b] || w.a === w.b) { err(`scenario startingWars: bad pair ${w?.a} / ${w?.b}`); continue; }
+    const key = [w.a, w.b].sort().join("|");
+    if (pairs.has(key)) err(`scenario startingWars: ${w.a} / ${w.b} listed twice`);
+    pairs.add(key);
+  }
+  if ((s.diplomacy?.startingAlliances ?? []).length > 0) {
+    err("scenario diplomacy.startingAlliances: alliances are not supported before M10");
+  }
+}
+
+function realmInfo(s, byId) {
+  const realms = {};
+  for (const r of s.realms) {
+    realms[r.id] = {
+      id: r.id, name: r.name, minor: false, culture: r.culture ?? null, color: r.color ?? null,
+      playable: r.playable === true, botPersonality: r.botPersonality ?? null, difficulty: r.difficulty ?? null,
+    };
+  }
+  const minorProvinces = {};
+  for (const pid of Object.keys(byId)) {
+    const owner = s.provinces[pid].owner;
+    if (owner.startsWith(MINOR_PREFIX)) (minorProvinces[owner] ??= []).push(pid);
+  }
+  for (const [id, pids] of Object.entries(minorProvinces)) {
+    realms[id] = {
+      id, name: pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
+      color: null, playable: false, botPersonality: null, difficulty: null,
+    };
+  }
+  return realms;
+}
+
+/**
+ * Check a map and a scenario against each other and the rules, and build the frozen world.
+ * Throws one Error listing every problem found.
+ * @param {import("./rules.js").Rules} rules
+ * @param {any} mapData       parsed map/<mapId>/map.json
+ * @param {any} scenarioData  parsed map/<mapId>/scenario-<id>.json
+ * @returns {World}
+ */
+export function buildWorld(rules, mapData, scenarioData) {
+  const errors = [];
+  const err = (msg) => { errors.push(msg); };
+  const voc = vocabulary(rules);
+  const byId = checkMap(mapData, voc, err) ?? {};
+  const s = scenarioData;
+  if (!isObj(s)) err("scenario: not an object");
+  else {
+    if (!isId(s.id)) err("scenario: missing or bad id");
+    if (s.mapId !== mapData?.id) err(`scenario: mapId ${s.mapId} is not the map's id ${mapData?.id}`);
+    checkDefaults(s.defaults, voc, err);
+    const realms = checkRealms(s, voc, err);
+    checkScenarioProvinces(s, byId, realms, voc, err);
+    checkMinorsAndDiplomacy(s, realms, voc, err);
+  }
+  if (errors.length) throw new Error(`buildWorld: ${errors.length} problem(s):\n- ${errors.join("\n- ")}`);
+
+  const provinces = {};
+  for (const p of mapData.provinces) {
+    provinces[p.id] = {
+      id: p.id, name: p.name, terrain: p.terrain, resource: p.resource, features: [...(p.features ?? [])],
+      culture: p.culture, lat: p.lat, lon: p.lon,
+      neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
+    };
+  }
+  const realms = realmInfo(s, provinces);
+  return deepFreeze({
+    mapId: mapData.id,
+    scenarioId: s.id,
+    provinceIds: mapData.provinces.map((p) => p.id),
+    provinces,
+    realmIds: Object.keys(realms),
+    realms,
+    scenario: structuredClone(s),
+  });
+}

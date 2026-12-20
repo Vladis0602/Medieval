@@ -18,3 +18,6 @@ export function order(playerId, type, payload = {}, issuedAt = 0) {
   n += 1;
   return { orderId: `t_${n}`, playerId, issuedAt, type, payload };
 }
+
+/** Folder of the test maps (the 5-province "tiny" map lives here). */
+export const FIXTURE_MAPS = new URL("./fixtures/maps/", import.meta.url);

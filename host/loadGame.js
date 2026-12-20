@@ -1,0 +1,51 @@
+// Loads a map + scenario from map/<mapId>/ and starts a match. Works in the browser (fetch) and in
+// Node (file: URLs), like loadRules. The engine itself never reads files: it gets the parsed JSON.
+
+import { createEngine, buildWorld, isId } from "../engine/index.js";
+import { loadRules, readJson } from "./loadRules.js";
+
+/** Folder holding one sub-folder per map. Tests pass tests/fixtures/maps/ instead. */
+export const MAP_ROOT = new URL("../map/", import.meta.url);
+
+/**
+ * Read map/<mapId>/map.json and map/<mapId>/scenario-<scenarioId>.json.
+ * @param {string} mapId
+ * @param {string} scenarioId
+ * @param {URL} [root]
+ * @returns {Promise<{map: any, scenario: any}>}
+ */
+export async function loadMapFiles(mapId, scenarioId, root = MAP_ROOT) {
+  // Ids may come from a URL or a save file: only plain ids, never paths.
+  if (!isId(mapId) || !isId(scenarioId)) throw new Error(`loadMapFiles: bad map or scenario id "${mapId}" / "${scenarioId}"`);
+  const dir = new URL(`${mapId}/`, root);
+  const [map, scenario] = await Promise.all([
+    readJson(new URL("map.json", dir)),
+    readJson(new URL(`scenario-${scenarioId}.json`, dir)),
+  ]);
+  return { map, scenario };
+}
+
+/**
+ * Load the rules, a map and a scenario, and build the world.
+ * @param {string} mapId
+ * @param {string} scenarioId
+ * @param {{root?: URL, rules?: import("../engine/rules.js").Rules}} [opts]
+ * @returns {Promise<{rules: import("../engine/rules.js").Rules, world: import("../engine/world.js").World}>}
+ */
+export async function loadWorld(mapId, scenarioId, { root = MAP_ROOT, rules } = {}) {
+  const [r, files] = await Promise.all([rules ?? loadRules(), loadMapFiles(mapId, scenarioId, root)]);
+  return { rules: r, world: buildWorld(r, files.map, files.scenario) };
+}
+
+/**
+ * Start a new match: an engine bound to the map + scenario, and its initial state.
+ * @param {string} mapId
+ * @param {string} scenarioId
+ * @param {number|string} seed  the game seed
+ * @param {{players?: import("../engine/game.js").PlayerSetup[], root?: URL, rules?: import("../engine/rules.js").Rules}} [opts]
+ */
+export async function createGame(mapId, scenarioId, seed, { players, root, rules } = {}) {
+  const loaded = await loadWorld(mapId, scenarioId, { root, rules });
+  const engine = createEngine(loaded.rules, { world: loaded.world });
+  return { engine, world: loaded.world, state: engine.createGame({ gameSeed: seed, players }) };
+}

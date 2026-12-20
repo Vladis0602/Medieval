@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "id": "duel",
+  "mapId": "tiny",
+  "name": "Duel — test scenario",
+  "startSeason": "spring",
+  "notes": "Test fixture. Two realms at war over a neutral fen. Exercises: realm and province overrides, a generated commander, a minor with its own garrison and one using the default.",
+  "defaults": {
+    "startResources": {
+      "gold": 1000,
+      "grain": 300,
+      "timber": 200,
+      "iron": 100,
+      "horses": 20
+    },
+    "startMorale": 70,
+    "startBuildings": {
+      "capital": {
+        "market_town": 1,
+        "training_grounds": 1
+      },
+      "notes": "Applied to every realm's capital. Forts come from provinces[].fortLevel."
+    },
+    "startArmy": [
+      {
+        "unit": "levy_spearmen",
+        "count": 2
+      },
+      {
+        "unit": "levy_bowmen",
+        "count": 1
+      }
+    ]
+  },
+  "realms": [
+    {
+      "id": "west",
+      "name": "Kingdom of the West",
+      "culture": "western",
+      "color": "#2f4f9e",
+      "playable": true,
+      "difficulty": "normal",
+      "ruler": {
+        "name": "Aldric the Fair",
+        "age": 40,
+        "martial": 6,
+        "traits": [
+          "just"
+        ]
+      },
+      "commanders": [
+        {
+          "name": "Sir Bertram",
+          "age": 31,
+          "martial": 7,
+          "traits": [
+            "brave",
+            "cavalry_master"
+          ]
+        },
+        {
+          "generated": true,
+          "culture": "western",
+          "martial": 5
+        }
+      ],
+      "startResources": {
+        "gold": 1200
+      },
+      "startArmyExtra": [
+        {
+          "unit": "knights",
+          "count": 1
+        },
+        {
+          "unit": "levy_spearmen",
+          "count": 1
+        }
+      ],
+      "botPersonality": "aggressive_cavalry"
+    },
+    {
+      "id": "east",
+      "name": "Duchy of the East",
+      "culture": "central",
+      "color": "#8b1e1e",
+      "playable": true,
+      "difficulty": "normal",
+      "ruler": {
+        "name": "Duke Otmar",
+        "age": 52,
+        "martial": 5,
+        "traits": [
+          "cautious"
+        ]
+      },
+      "commanders": [
+        {
+          "name": "Margrave Ulrich",
+          "age": 45,
+          "martial": 6,
+          "traits": [
+            "defender"
+          ]
+        }
+      ],
+      "startMorale": 65,
+      "moraleOverrides": {
+        "prov_highcrag": 50
+      },
+      "startArmyExtra": [
+        {
+          "unit": "crossbowmen",
+          "count": 1
+        }
+      ],
+      "botPersonality": "balanced_castles"
+    }
+  ],
+  "minors": {
+    "behavior": "Neutral. Never attack, never expand. Defend with a garrison and fort.",
+    "garrisons": {
+      "prov_fenmoor": [
+        {
+          "unit": "levy_spearmen",
+          "count": 2
+        },
+        {
+          "unit": "crossbowmen",
+          "count": 1
+        }
+      ],
+      "default": [
+        {
+          "unit": "levy_spearmen",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "startingWars": [
+    {
+      "a": "west",
+      "b": "east",
+      "reason": "Test war"
+    }
+  ],
+  "victory": {
+    "type": "victory_points",
+    "earlyWinShare": 0.5,
+    "alliance": {
+      "earlyWinShare": 0.6,
+      "minAgeDays": 4,
+      "memberMinShare": 0.1
+    },
+    "points": {
+      "capital": 5,
+      "stronghold": 2,
+      "province": 1
+    }
+  },
+  "provinces": {
+    "prov_westmarch": {
+      "owner": "west",
+      "fortLevel": 3,
+      "capital": true,
+      "stronghold": true
+    },
+    "prov_greenwood": {
+      "owner": "west",
+      "fortLevel": 1
+    },
+    "prov_fenmoor": {
+      "owner": "minor_fenmoor",
+      "fortLevel": 2
+    },
+    "prov_ironhold": {
+      "owner": "east",
+      "fortLevel": 3,
+      "capital": true,
+      "stronghold": true
+    },
+    "prov_highcrag": {
+      "owner": "east",
+      "fortLevel": 0
+    }
+  },
+  "diplomacy": {
+    "maxAllianceSize": 2,
+    "startingAlliances": [],
+    "affinities": [
+      {
+        "a": "west",
+        "b": "east",
+        "value": -1,
+        "reason": "Test rivalry"
+      }
+    ]
+  }
+}
