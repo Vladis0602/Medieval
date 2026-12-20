@@ -139,6 +139,7 @@ export function bordersOf(mapData) {
     // Provinces first, sorted; then off-map land; a lone region borders the sea (null).
     const [a, b = null] = [...e.regions].sort((x, y) => Number(isProvince(y)) - Number(isProvince(x)) || (x < y ? -1 : 1));
     if (!isProvince(a)) continue; // between off-map regions, or an off-map coast
+    if (b === a) continue; // a province touching itself across a one-pixel channel: nothing to draw
     const key = `${a}|${b}`;
     if (!groups.has(key)) groups.set(key, { a, b, segs: [] });
     groups.get(key).segs.push([e.p, e.q]);

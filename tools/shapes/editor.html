@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shapes editor — dev tool</title>
   <style>
+    /* vector-effect is not inherited from a <g>: set it on the coastline and seed lines themselves */
+    #g-coast path, #g-links line { vector-effect: non-scaling-stroke; }
     :root { --parchment: #efe3c8; --light: #f6f1e6; --ink: #3b2f1e; --soft: #5a4a32; --border: #b8a88a;
       --sea: #b8c9c2; --ok: #2f6b2a; --bad: #a11a1a; --warn: #a35a00; --accent: #c9a227; }
     * { box-sizing: border-box; }
@@ -112,6 +114,7 @@
           <li>Before committing: Save &amp; rebuild until the report shows 0 mismatches, then Regenerate docs. Review the changes with git.</li>
         </ul>
         <p class="muted">Legend: black dot = seat, coloured dot = extra seed (line to its seat), grey diamond = off-map seed, blue square = coast point.</p>
+        <p id="coast-note" class="muted" hidden>Coast points are hidden at this zoom: zoom in to move or delete them. The coastline comes from real map data (<code>tools/import_coast.py</code>), so it rarely needs hand edits.</p>
       </section>
     </aside>
   </div>

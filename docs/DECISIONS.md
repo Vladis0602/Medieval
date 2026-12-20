@@ -366,3 +366,29 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - The page is crowded at full zoom on a phone (zoom in to edit); it's a PC dev tool first.
   - There's no live preview between rebuilds (a rebuild takes about 10 s).
   - Adding or renaming land polygons and off-map areas still means editing the file.
+
+### D-076 · ✅ · New regions extend the Europe map, after v1 is playable (2026-12-20)
+- **Choice (asked, 2026-12-20):** England / the British Isles, Iberia and the Rus principalities (or their c. 1200 counterparts) will be added by **growing `map/europe`**, not as separate region maps. One map keeps the cross-region wars and trade; separate maps stay possible for other eras or random maps.
+- **When:** parked until the game is playable (after M12). v1 keeps the current 69-province map (D-002) and playable cultures (D-003).
+- **What it will take (no engine changes expected):** a wider shapes frame and coastline; new provinces with links (England needs a strait while there are no ships; Iberia needs southern France first; Rus joins Galicia and Cumania); new scenario realms re-checked for asymmetry, victory points and difficulty; DECISIONS entries for any newly playable culture.
+
+### D-077 · 🟡 · Real coastline from Natural Earth (M3, 2026-12-20)
+- **Choice (asked, 2026-12-20):** the hand-drawn coastline (247 points for the whole map) is replaced by real data: **Natural Earth 1:10m land**, v5.1.2, public domain. `tools/import_coast.py <mapId> [--write]` downloads it once (pinned URL, checked by SHA-256, cached outside the repo; `--source FILE` to use a local copy), then:
+  1. keeps the land polygons that reach the map frame and drops islands under 100 km² (`--min-island-km2`);
+  2. simplifies them (Douglas-Peucker, 0.012° ≈ 1.3 km, `--tolerance`);
+  3. cuts them to the frame and rounds to 0.01°, like the editor.
+
+  It rewrites only `land` (and a new `coastSource` record) in `shapes_src.json`, in the editor's file format; seeds and off-map areas stay. Names: `mainland`, the old name when an old polygon's middle falls inside (Sicily, Zealand…), else `isle_` + the nearest seat or off-map area. Standard library only.
+- **Europe now:** 63 land polygons, about 4,400 coast points; the provinces have 3,845 vertices (was 1,201) and `map.json` is ~290 KB (was ~110 KB).
+- **`build_shapes.py`:**
+  - The grid is twice as fine (`pixelDeg` 0.0125, ~1.4 km), so the shapes keep the coast's detail. A new scanline fill replaces matplotlib's point-in-polygon test, so a rebuild still takes ~10 s; on the old coastline it gives exactly the same shapes.
+  - The pixel thresholds (stray fragments, tiny provinces, `MIN_TOUCH`) scale with the grid, so they keep the same ground sizes.
+  - A seat within 2 pixels of the sea gets a little land disc around it (Venice in its lagoon, Zara, Constantinople…), so every city stays inside its own province. The report lists these seats.
+- **Fixes the real coast needed** (0 mismatches after): extra seeds for Saxony on the Weser–Elbe coast (Holstein no longer reaches East Frisia), for Scania on Bornholm (it was split with Rügen), and for Dyrrhachium at Avlona (keeps its border with Epirus).
+- **Renderer:** a province touching itself across a one-pixel channel is no longer reported as a border (`bordersOf`). The "unlinked border" test measures ground length, not pixels, so it doesn't depend on the grid.
+- **Editor:** coast handles show only when at most 400 are on screen (zoom in to edit); a note explains why. The editor's limits rise to 200 land polygons and 20,000 points each. The dashed coast and seed lines now keep their width when zoomed.
+- **Not changed:** province ids, seats, links, distances and game rules; the headless fingerprint is the same.
+- **Open (🟡):**
+  - Inland borders are still drawn halfway between seeds, so they look geometric next to the real coast. Real regional boundaries (Natural Earth admin-1) are the next option.
+  - Lakes aren't shown, small islands under 100 km² are dropped, and the coast is today's (the Low Countries, the Po delta and the Venetian lagoon looked different in 1200).
+  - Islands go to the nearest seed; some Aegean and Dalmatian islands may need seeds to land in the right province.

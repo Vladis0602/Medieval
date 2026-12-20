@@ -13,6 +13,8 @@ import { createGestures } from "../../ui/map/gestures.js";
 const MAP_ROOT = new URL("../../map/", import.meta.url);
 const params = new URLSearchParams(location.search);
 /** Sizes on screen (CSS px), whatever the zoom. */
+// A real coastline has thousands of points: their handles show only once few enough are on screen.
+const COAST_HANDLES_MAX = 400;
 const PX = { coast: 7, seed: 5.5, seedSelected: 8, offMap: 6, seat: 3.2, label: 12, coastSnap: 16 };
 const COLORS = { coast: "#1f5f8b", link: "#3b2f1e", offMap: "#8a8068", seat: "#2b2116", select: PALETTE.select };
 const ZOOM_STEP = 1.5;
@@ -135,11 +137,19 @@ function drawEditable() {
       handles.push(`<rect data-ref="${esc(refStr({ kind: "offmap", owner: name, i }))}" x="${n2(x - s / 2)}" y="${n2(y - s / 2)}" width="${n2(s)}" height="${n2(s)}" transform="rotate(45 ${n2(x)} ${n2(y)})" fill="${COLORS.offMap}" stroke="${PALETTE.ink}" stroke-width="${n2(u)}"><title>Off-map: ${esc(name)}</title></rect>`);
     });
   }
+  const [vx, vy, vw, vh] = viewBoxOf(S.cam, mapSize(), boxSize());
+  const coastInView = [];
   for (const [name, ring] of Object.entries(src.land)) {
     ring.forEach((pt, i) => {
-      const [x, y] = xy(pt), s = PX.coast * u;
-      handles.push(`<rect data-ref="${esc(refStr({ kind: "coast", owner: name, i }))}" x="${n2(x - s / 2)}" y="${n2(y - s / 2)}" width="${n2(s)}" height="${n2(s)}" fill="#fff" stroke="${COLORS.coast}" stroke-width="${n2(1.4 * u)}"><title>Coast: ${esc(name)} #${i}</title></rect>`);
+      const [x, y] = xy(pt);
+      if (x >= vx && x <= vx + vw && y >= vy && y <= vy + vh) coastInView.push([name, i, x, y]);
     });
+  }
+  const showCoast = coastInView.length <= COAST_HANDLES_MAX;
+  $("coast-note").hidden = showCoast;
+  for (const [name, i, x, y] of showCoast ? coastInView : []) {
+    const s = PX.coast * u;
+    handles.push(`<rect data-ref="${esc(refStr({ kind: "coast", owner: name, i }))}" x="${n2(x - s / 2)}" y="${n2(y - s / 2)}" width="${n2(s)}" height="${n2(s)}" fill="#fff" stroke="${COLORS.coast}" stroke-width="${n2(1.4 * u)}"><title>Coast: ${esc(name)} #${i}</title></rect>`);
   }
   $("g-links").innerHTML = links.join("");
   $("g-handles").innerHTML = handles.join("");
@@ -165,6 +175,7 @@ function apply(next) {
   svg.setAttribute("viewBox", viewBoxOf(S.cam, mapSize(), box).map(n2).join(" "));
   const ppu = pxPerUnit(S.cam, mapSize(), box);
   if (ppu !== S.ppu) { S.ppu = ppu; drawEditable(); }
+  else redraw(); // coast handles follow the visible area
 }
 
 // ---------- side panel ----------
