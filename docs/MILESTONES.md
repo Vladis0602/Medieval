@@ -67,7 +67,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] A tiny 5-province test map in `tests/fixtures/` that the engine tests use, proving nothing depends on the Europe map (`tests/fixtures/maps/tiny/`, checked by `validate_map.py --root tests/fixtures/maps`)
 - [x] SVG renderer: parchment style, realm colors, province borders, terrain hints (D-070; first pass, to be judged on a real screen)
 - [ ] PC: drag/WASD pan, wheel zoom, click to select, hover tooltip with province info (pan, zoom and click to select done, D-071; hover tooltip still to do)
-- [ ] Mobile: pinch-zoom, tap to select, bottom-sheet province panel
+- [ ] Mobile: pinch-zoom, tap to select, bottom-sheet province panel (pinch-zoom and tap to select done, D-072; bottom sheet still to do)
 - [ ] Layout switch by viewport width and input type
 
 **Done when:** you can explore the full map and inspect any province in both layouts, and the map validator passes.

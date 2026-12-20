@@ -49,7 +49,7 @@ async function start() {
   };
   let selected = null;
   const hint = () => (document.body.dataset.input === "touch"
-    ? "Tap a province · drag to move · + / − to zoom"
+    ? "Tap a province · drag to move · pinch or + / − to zoom"
     : "Click a province · drag or WASD to move · wheel or + / − to zoom");
   const showInfo = (hovered) => {
     infoEl.textContent = describe(hovered ?? selected) || hint();

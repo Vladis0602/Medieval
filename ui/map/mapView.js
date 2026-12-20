@@ -1,5 +1,5 @@
-// Puts the map on the page, moves the camera (drag, wheel, WASD / arrow keys, zoom buttons) and
-// turns pointer input into province ids. Hit-testing uses the polygons (createHitTester), not the
+// Puts the map on the page, moves the camera (drag, pinch, wheel, WASD / arrow keys, zoom buttons)
+// and turns pointer input into province ids. Hit-testing uses the polygons (createHitTester), not the
 // element under the pointer, so it works the same for mouse and touch at any pan and zoom.
 //
 // Zooming changes the SVG viewBox. Lines keep their screen width (non-scaling strokes); markers,
@@ -7,11 +7,9 @@
 // fit their province (ui/map/labels.js).
 
 import { buildMapSvg, createMapModel, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii } from "./mapSvg.js";
-import { clampCamera, fitCamera, panBy, pxPerUnit, viewBoxOf, wheelFactor, zoomAt } from "./camera.js";
+import { clampCamera, fitCamera, panBy, pinchCamera, pxPerUnit, viewBoxOf, wheelFactor, zoomAt } from "./camera.js";
+import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
-
-/** A press that moves more than this (CSS px) is a drag, not a click or tap. */
-const TAP_SLOP_PX = 8;
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -123,39 +121,62 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     onSelect(id);
   }
 
-  // Drag to pan (mouse, pen or one finger); a press that hardly moves is a click / tap.
-  let press = null;
+  // Drag and pinch move the camera at most once per frame: touch screens send more moves than
+  // the map can redraw.
+  let pending = null;
+  let frame = 0;
+  const schedule = (next) => {
+    pending = next;
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; apply(pending); });
+  };
+  const flush = () => {
+    if (!frame) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    apply(pending);
+  };
+
+  // Mouse, pen or one finger: drag to pan, a press that hardly moves is a click / tap.
+  // Two fingers: pinch to zoom and pan together (ui/map/gestures.js).
+  const gestures = createGestures();
+  let base = cam;
+  const toLocal = ([x, y]) => {
+    const r = svg.getBoundingClientRect();
+    return /** @type {[number, number]} */ ([x - r.left, y - r.top]);
+  };
+  function onGesture(g) {
+    if (!g) return;
+    if (g.type === "tap") { select(provinceAtClient(g.x, g.y)); return; }
+    if (g.type === "end") { flush(); svg.classList.remove("dragging"); return; }
+    if (g.begin) {
+      flush();
+      base = cam;
+      svg.classList.add("dragging");
+      setHover(null);
+    }
+    if (g.type === "pan") schedule(panBy(base, mapSize, boxSize(), g.to[0] - g.from[0], g.to[1] - g.from[1]));
+    else schedule(pinchCamera(base, mapSize, boxSize(), [toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])]));
+  }
   svg.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, cam, dragging: false };
+    if (e.button !== 0) return;
+    onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
+    try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   svg.addEventListener("pointermove", (e) => {
-    if (press && e.pointerId === press.id) {
-      const dx = e.clientX - press.x, dy = e.clientY - press.y;
-      if (!press.dragging && Math.hypot(dx, dy) > TAP_SLOP_PX) {
-        press.dragging = true;
-        svg.setPointerCapture(e.pointerId);
-        svg.classList.add("dragging");
-        setHover(null);
-      }
-      if (press.dragging) { apply(panBy(press.cam, mapSize, boxSize(), dx, dy)); return; }
+    if (gestures.active()) {
+      onGesture(gestures.move(e.pointerId, e.clientX, e.clientY));
+      if (gestures.mode() !== "press") return;
     }
     if (e.pointerType === "mouse") setHover(provinceAtClient(e.clientX, e.clientY));
   });
-  const endPress = (e, cancelled) => {
-    if (!press || e.pointerId !== press.id) return;
-    const wasDrag = press.dragging;
-    press = null;
-    svg.classList.remove("dragging");
-    if (!wasDrag && !cancelled) select(provinceAtClient(e.clientX, e.clientY));
-  };
-  svg.addEventListener("pointerup", (e) => endPress(e, false));
-  svg.addEventListener("pointercancel", (e) => endPress(e, true));
-  svg.addEventListener("pointerleave", () => { if (!press) setHover(null); });
+  svg.addEventListener("pointerup", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)));
+  svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
+  svg.addEventListener("pointerleave", () => { if (!gestures.active()) setHover(null); });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
+    if (gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
     const [sx, sy] = local(e);
     apply(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy));
   }, { passive: false });
@@ -193,12 +214,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     else if (e.code === "Home") { e.preventDefault(); fit(); }
   };
   const onKeyUp = (e) => held.delete(e.code);
-  const onBlur = () => held.clear();
+  const onBlur = () => { held.clear(); onGesture(gestures.reset()); };
   if (keyboard) {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", onBlur);
   }
+  window.addEventListener("blur", onBlur);
 
   // Keep the same view when the window or layout changes size.
   const resize = new ResizeObserver(() => apply(cam));
@@ -231,6 +252,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);
     if (keyFrame) cancelAnimationFrame(keyFrame);
+    if (frame) cancelAnimationFrame(frame);
   }
 
   return {
