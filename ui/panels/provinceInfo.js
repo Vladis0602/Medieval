@@ -168,3 +168,25 @@ ${troopsSection(p)}
 ${bordersSection(p)}
 <p class="muted later">Production, supply limit, levy pool and building slots come with the economy (M4) and supply (M5).</p>`;
 }
+
+/**
+ * Short summary for the PC hover tooltip (GDD §21). Everything in it is also in the panel, so
+ * touch screens, which have no hover, lose nothing.
+ * @param {ProvinceInfo} p
+ * @returns {string}
+ */
+export function provinceTooltipHtml(p) {
+  const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}` : "Unclaimed";
+  const marks = [p.capital && "Capital", p.stronghold && "Stronghold"].filter(Boolean).join(" · ");
+  const land = [label(p.terrain), label(p.resource), ...p.features.map(label)].map(esc).join(" · ");
+  const hold = [p.morale === null ? null : `Morale ${num(p.morale)}%`, `Fort: ${p.fort ? esc(p.fort.name) : "none"}`]
+    .filter(Boolean).join(" · ");
+  const units = p.armies.reduce((sum, a) => sum + a.units.reduce((s, u) => s + u.count, 0), 0);
+  const troops = units ? `Troops: ${num(units)} ${units === 1 ? "company" : "companies"}` : "No troops seen";
+  return `<strong>${esc(p.name)}</strong>${marks ? ` <span class="muted">${marks}</span>` : ""}
+<br>${owner}
+<br>${land}
+<br>${hold}
+<br>${troops}
+<br><span class="muted">Click for details</span>`;
+}

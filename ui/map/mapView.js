@@ -179,6 +179,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
     const [sx, sy] = local(e);
     apply(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy));
+    setHover(provinceAtClient(e.clientX, e.clientY)); // near the edges the view is clamped, so the map can shift under the cursor
   }, { passive: false });
 
   const zoomBy = (f) => apply(zoomAt(cam, mapSize, boxSize(), f));

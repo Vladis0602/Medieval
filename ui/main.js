@@ -3,8 +3,9 @@ import { formatGameTime } from "./format.js";
 import { createGame } from "../host/loadGame.js";
 import { createLocalHost } from "../host/localHost.js";
 import { mountMap } from "./map/mapView.js";
-import { provinceInfo } from "./panels/provinceInfo.js";
+import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
 import { mountProvincePanel } from "./panels/provincePanel.js";
+import { mountTooltip } from "./pc/tooltip.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -66,11 +67,18 @@ async function start() {
     const info = selected && provinceInfo(selected, { world, rules: engine.rules, view: host.getState() });
     if (info) panel.show(info); else panel.hide();
   };
+  let hovered = null;
+  /** Hover tooltip (mouse only): hidden over the selected province, which the panel already shows. */
+  const refreshTooltip = () => {
+    const info = hovered && hovered !== selected && provinceInfo(hovered, { world, rules: engine.rules, view: host.getState() });
+    if (info) tooltip.show(provinceTooltipHtml(info)); else tooltip.hide();
+  };
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug,
-    onHover: (id) => showInfo(id),
-    onSelect: (id) => { selected = id; showInfo(null); refreshPanel(); },
+    onHover: (id) => { hovered = id; showInfo(id); refreshTooltip(); },
+    onSelect: (id) => { selected = id; showInfo(null); refreshPanel(); refreshTooltip(); },
   });
+  const tooltip = mountTooltip(mapEl);
   // Esc closes the panel (GDD §21), except while typing.
   window.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !panel.isOpen()) return;
@@ -80,7 +88,7 @@ async function start() {
   });
   mapEl.removeAttribute("aria-busy");
   showInfo(null);
-  startClock(host, engine, gameSeed, map, refreshPanel);
+  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); });
 }
 
 /** Show the game clock and keep the map in step with the state. */
