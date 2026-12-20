@@ -12,9 +12,9 @@ Project context and rules for Claude Code. Read this before every task.
 
 ## Developer context
 
-- Solo developer. Development happens on an Android phone, but the game targets PC first.
-- Keep the steps to run things minimal: no local toolchain setup that assumes a desktop.
-- Every change must be testable in a phone browser, in both **desktop mode** (PC layout) and **normal mode** (mobile layout).
+- Solo developer, working on a **PC** (since 2026-12-20, D-068; earlier work was done on an Android phone). The game targets PC first and still supports mobile browsers.
+- Local tools: Node 22+ and Python 3 (on Windows, `py` instead of `python3`). Still **no npm dependencies** and no build step: the game is plain ES modules.
+- Every change must be testable in a browser in both layouts: the **PC layout** in a normal window, and the **mobile layout** via the browser's device emulation (DevTools → device toolbar, Ctrl+Shift+M in Chrome/Edge; any width below 900 px, touch). Check on a real phone at least once per milestone that changes the UI.
 - Explain any manual step (deploy, config) in plain numbered steps.
 
 ## Tech stack
@@ -23,6 +23,7 @@ Project context and rules for Claude Code. Read this before every task.
 - Map rendering: SVG (D-013 in `docs/DECISIONS.md`). Wireframes: `docs/wireframes/`.
 - Storage: IndexedDB (fallback localStorage) for single-player saves.
 - Tests: `node:test` (built in, no dependencies), run with `npm test` (same as `node --test "tests/**/*.test.js"`; Node 22 no longer accepts a bare folder). Test files end in `.test.js`.
+- Dev build: GitHub Pages from `main` (D-063); CI on every push (D-064).
 - Map tooling: Python 3 scripts in `/tools` (dev-only, see below).
 - Future backend: <Cloudflare Durable Objects | Supabase>. The engine must run there unchanged.
 
@@ -79,6 +80,7 @@ Project context and rules for Claude Code. Read this before every task.
 - Units, prices, upkeep and combat constants come from `engine/data/units.json`; balance goals from `engine/data/balance_targets.json`. No unit numbers in JS.
 - The JS combat code must reproduce `tools/combat_sim.py` exactly (GDD §10): stat scale ×10, minimum hit 10, charge negation, screening, continuous strength, fort walls, retreat. A parity test compares both on every target.
 - **Never change a unit stat, price or combat constant without running the simulator.** All targets must pass; change balance-critical stats (`docs/units-tables.md` §8) in steps of 3% or less; changing a target needs a DECISIONS entry.
+- After changing `units.json`, `balance_targets.json` or `combat_sim.py`, run `python3 tools/build_docs.py`: it regenerates `tests/fixtures/combat_reference.json`, which the JS parity test compares against (D-067).
 - Unique units are `delta`/`set` changes from their base unit; never give them absolute copies of base stats.
 - The **battle forecast** calls the real combat code with randomness off. Never write a separate estimate formula. The forecast only uses what the player can see (`visibleState`).
 
@@ -132,8 +134,25 @@ Project context and rules for Claude Code. Read this before every task.
 1. Read the relevant section of `docs/GAME_DESIGN.md` and the current milestone in `docs/MILESTONES.md`.
 2. Keep each change to a single milestone task. Don't start the next one unasked.
 3. If the design is ambiguous, list the options and ask. Don't guess silently.
-4. After finishing: summarize what changed, how to test it (PC layout and mobile layout), and any open questions.
+4. After finishing: summarize what changed, how to test it (PC layout and mobile layout), and any open questions. **End every report with the links below.**
 5. Record any architectural choice in `docs/DECISIONS.md` (date, decision, reason).
+
+## Running it locally (PC)
+
+From the repo root:
+- Tests: `npm test`. Headless 4-week game: `npm run headless`.
+- Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
+- Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
+
+Workflow: work on a branch, open a pull request, wait for the green CI tick, merge. GitHub Pages updates a few minutes after the merge; if the browser still shows the old version, hard-reload (Ctrl+F5) or clear the cache.
+
+## Links (include in every report)
+
+- Game (dev build): https://vladis0602.github.io/Medieval/
+- Balance simulator: https://vladis0602.github.io/Medieval/tools/simulator.html
+- Headless test: https://vladis0602.github.io/Medieval/tools/headless.html
+
+Add new dev pages here as they appear.
 
 ## Debug tools (build early)
 

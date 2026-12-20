@@ -230,3 +230,10 @@ Settings → Pages → "Deploy from a branch", branch `main`, folder `/ (root)`.
 - **Magic numbers moved into data, results unchanged:** non-siege damage to walls by fort level (`units.json` → `combat.fort.nonSiegeDamageByLevel`, was hard-coded `{3: 0.5, 4: 0.25}` in Python), the six core field units (`balance_targets.json` → `coreField`), and rams are recognised by tags (Siege without Ranged), not by id.
 - **Battle API:** `createBattle` / `fightRound` (one game hour) / `simulateBattle` / `battleSummary` / `battleResolvedPayload` in `engine/combat.js`; plain-JSON battle objects with per-round data (charge, damage dealt, HP share, units left). A side below its retreat share loses; if both fall below in the same round there is no winner. River adds `features.river.defenderBonusAdd` to the terrain defender bonus.
 - **Not used yet (later milestones):** `fortArmorBonus` (Naffatun, M7 sieges), `moraleLossMultiplier` (Teutonic Knights, M4 morale), `attritionMultiplier` (Druzhina, M6 supply), `capitalOnly` / `maxCount` (Varangian Guard, M5 recruitment). `combat_sim.py` ignores them too, so no target depends on them.
+
+### D-068 · ✅ · Development moves to a PC (2026-12-20, Vlad)
+Development now happens on a PC instead of an Android phone. Consequences:
+- Local tools are fine: `npm test`, `npm run headless`, the Python tools and a local `python3 -m http.server` (CLAUDE.md, "Running it locally").
+- The mobile layout is tested with browser device emulation, plus a real phone at least once per milestone that changes the UI. The game itself is unchanged: PC first, mobile supported (D-065 still holds, since players use phones in "desktop mode" too).
+- Still no npm dependencies and no build step (D-014), and CI stays (D-064): the reasons are now simplicity and a visible check on every commit, not the phone.
+- Every report ends with links to the dev build and the dev tools (CLAUDE.md, "Links").
