@@ -1,0 +1,27 @@
+# Runs the test suite and the map checks on every push and pull request.
+# Results show as a green tick or red cross next to each commit on GitHub.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Unit tests
+        run: npm test
+      - name: Map validator
+        run: python3 tools/validate_map.py
+      - name: Generated docs are up to date
+        run: |
+          python3 tools/build_docs.py
+          git diff --exit-code -- docs/

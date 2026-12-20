@@ -49,7 +49,7 @@ Every realm starts at peace except HRE ↔ Welf and Byzantium ↔ Bulgaria. A `D
 Easy hit-testing and tapping, crisp at any zoom, and styleable for the parchment look. Revisit only if performance fails at max zoom-out (M12).
 
 ### D-014 · ✅ · Test runner: `node:test` (built into Node)
-No dependencies to install, which keeps the phone workflow simple. Command: `node --test tests/`.
+No dependencies to install, which keeps the phone workflow simple. Command: `npm test`, which runs `node --test "tests/**/*.test.js"` (changed 2026-12-20: Node 22 treats `node --test tests/` as a file path and fails). Test files end in `.test.js`; a root `package.json` with `"type": "module"` (no dependencies) lets Node load the ES modules.
 
 ### D-015 · ✅ · Dev hosting: GitHub Pages
 No extra account needed. Move to Cloudflare later if the multiplayer backend goes there.
@@ -199,3 +199,12 @@ Because maps, scenarios, units, buildings and events are data with validators an
 
 ### D-062 · ✅ · Geography decides province links
 Drawing real shapes showed where the hand-made neighbour list was wrong. **Removed:** Moravia–Lesser Poland, Thuringia–Brandenburg, Zara–Bosnia, Great Plain–Vidin. **Added (land):** Franconia–Westphalia, Bavaria–Styria, Meissen–Saxony, Meissen–Greater Poland, Meissen–Franconia, Westphalia–Brabant, Rügen–Holstein, Greater Poland–Masovia, Esztergom–Upper Hungary, Great Plain–Serbia, Great Plain–Cumania, Ohrid–Thessaly, Epirus–Hellas & Morea, Carinthia–Croatia, Holstein–Pomerania. **Added (pass):** Bavaria–Carinthia, Tyrol–Venice, Tyrol–Lombardy, Lesser Poland–Upper Hungary (Nyitra), Silesia–Nyitra. **Added (strait):** Zealand–Schleswig (Little Belt; Funen belongs to Zealand). Lesser Poland–Greater Poland is kept. Asymmetry, buildings and balance checks still pass.
+
+### D-063 · 🟡 · Dev build served by GitHub Pages from `main`, repository root
+Settings → Pages → "Deploy from a branch", branch `main`, folder `/ (root)`. `index.html` sits at the repo root; `.nojekyll` makes Pages serve every file as-is. No build step: the game is plain ES modules. **Open:** the repository is private, and GitHub Pages for private repositories needs a paid plan (GitHub Pro). Choose one: make the repository public, upgrade to Pro, or use Cloudflare Pages now (free for private repos; D-015 already names it as the later host).
+
+### D-064 · ✅ · Continuous integration on GitHub Actions
+`.github/workflows/ci.yml` runs on every push and pull request: `npm test`, `python3 tools/validate_map.py`, and a check that `tools/build_docs.py` leaves `docs/` unchanged (generated docs are up to date). Reason: development happens on a phone, so the green tick or red cross next to each commit on GitHub is the easiest way to see that tests pass. No dependencies are installed.
+
+### D-065 · ✅ · Layout switch: viewport width decides the layout, input type decides hover vs tap
+`ui/layout.js` → `pickLayout({width, finePointer})`: PC layout at ≥ 900 CSS px, mobile layout below. The pointer type (mouse / touch) is reported separately. Reason: a phone browser in "desktop mode" reports a ~980 px viewport with a touch pointer and must get the PC layout (CLAUDE.md); interactions then still need tap equivalents for every hover.

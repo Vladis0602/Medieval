@@ -10,15 +10,16 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 ## v1 — Single-player vs bots
 
-### M0 — Project setup ⬜
+### M0 — Project setup 🟨
 **Goal:** a repo Claude Code can work in.
-- [ ] Create the GitHub repo and upload the starter kit (docs, map data, tools, `CLAUDE.md`)
-- [ ] Add the remaining empty folders from the `CLAUDE.md` layout
+- [x] Create the GitHub repo and upload the starter kit (docs, map data, tools, `CLAUDE.md`)
+- [x] Add the remaining empty folders from the `CLAUDE.md` layout
 - [x] Confirm or change every 🟡 entry in `docs/DECISIONS.md` (done 2026-12-19; only the project name D-018 is open)
-- [ ] Set up GitHub Pages for the dev build (D-015) so it opens in the phone browser
-- [ ] `node --test tests/` runs (one placeholder test)
-- [ ] `python3 tools/validate_map.py` passes
-- [ ] `index.html` shows "Hello, realm" on PC and mobile
+- [ ] Set up GitHub Pages for the dev build (D-015) so it opens in the phone browser — repo is Pages-ready (D-063); waiting on the private-repo choice and the Settings step
+- [x] `npm test` runs (placeholder tests in `tests/smoke.test.js`; D-014)
+- [x] `python3 tools/validate_map.py` passes
+- [x] `index.html` shows "Hello, realm" on PC and mobile (shows the detected layout: PC / Mobile)
+- [x] CI on every push: tests, map validator, generated docs up to date (D-064)
 
 **Done when:** the URL loads on the phone in both normal and desktop mode, and an empty test suite runs and passes.
 

@@ -1,0 +1,44 @@
+/* Parchment palette from docs/wireframes/. */
+:root {
+  --parchment: #efe3c8;
+  --parchment-light: #f6f1e6;
+  --ink: #3b2f1e;
+  --ink-soft: #5a4a32;
+  --border: #b8a88a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.hello {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.hello h1 { margin: 0 0 8px; font-size: 3rem; }
+.tagline { margin: 0 0 24px; color: var(--ink-soft); }
+
+.layout-info {
+  margin: 0;
+  padding: 12px 20px;
+  min-height: 44px;
+  background: var(--parchment-light);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 0.95rem;
+}
+
+body[data-layout="mobile"] .hello h1 { font-size: 2.2rem; }
