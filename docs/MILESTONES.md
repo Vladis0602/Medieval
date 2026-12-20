@@ -260,7 +260,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 ## v2 candidates (not yet scheduled — see GDD §23)
 - 1240 Mongol Invasion scenario (first), 1066 and 1340 scenarios
 - Naval layer, mercenary companies, rebellions
-- New regions: Iberia, Holy Land, British Isles, Baltic
+- New regions: Iberia, Holy Land, British Isles, Baltic, Rus, added by extending the Europe map (D-076)
 - Dynasties & marriages; religion & crusades
 - Random maps following the asymmetry rules
 - Public modding tools and map/scenario editor; ranked seasons; challenges; spectating

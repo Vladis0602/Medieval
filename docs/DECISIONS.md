@@ -366,3 +366,8 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - The page is crowded at full zoom on a phone (zoom in to edit); it's a PC dev tool first.
   - There's no live preview between rebuilds (a rebuild takes about 10 s).
   - Adding or renaming land polygons and off-map areas still means editing the file.
+
+### D-076 · ✅ · New regions extend the Europe map, after v1 is playable (2026-12-20)
+- **Choice (asked, 2026-12-20):** England / the British Isles, Iberia and the Rus principalities (or their c. 1200 counterparts) will be added by **growing `map/europe`**, not as separate region maps. One map keeps the cross-region wars and trade; separate maps stay possible for other eras or random maps.
+- **When:** parked until the game is playable (after M12). v1 keeps the current 69-province map (D-002) and playable cultures (D-003).
+- **What it will take (no engine changes expected):** a wider shapes frame and coastline; new provinces with links (England needs a strait while there are no ships; Iberia needs southern France first; Rus joins Galicia and Cumania); new scenario realms re-checked for asymmetry, victory points and difficulty; DECISIONS entries for any newly playable culture.

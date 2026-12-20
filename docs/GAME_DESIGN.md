@@ -731,7 +731,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 | Pack | Content | Reuses |
 |---|---|---|
 | **Scenarios on the Europe map** | 1066 Conquests; **1240 Mongol Invasion** (a coalition against a steppe superpower); 1340 Hundred Years' War | Map, units, tools: mostly a scenario file + events |
-| **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
+| **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order), Rus, by extending the Europe map (D-076) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
 | **Naval layer** | Ships, naval trade raiding, landings, sea zones | Ports and coastal features already exist |
 | **Mercenary companies** | Hire veteran companies for gold: a gold-to-power valve that bypasses manpower, with loyalty risk | Unit and economy data |
 | **Dynasties & marriages** | Diplomacy beyond alliances: marriages, claims, inheritance | Characters (§11) |
