@@ -1,0 +1,88 @@
+// Province panel: the facts gathered from world + rules + visible state, and the panel HTML.
+// Uses the 5-province test map.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createGame } from "../../host/loadGame.js";
+import { fortHp } from "../../engine/combat.js";
+import { esc, label, provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
+import { rules, FIXTURE_MAPS } from "../helpers.js";
+
+const { world, state } = await createGame("tiny", "duel", 7, { root: FIXTURE_MAPS, rules });
+const ctx = { world, rules, view: state };
+const buildingName = (id) => rules.data.buildings.buildings[id].name;
+
+test("unknown province: no info", () => {
+  assert.equal(provinceInfo("prov_nowhere", ctx), null);
+});
+
+test("a capital: owner, badges, fort with full walls, capital buildings, army and lords", () => {
+  const p = provinceInfo("prov_westmarch", ctx);
+  assert.equal(p.name, "Westmarch");
+  assert.equal(p.seat, "Westford");
+  assert.deepEqual(p.owner, { id: "west", name: "Kingdom of the West", color: "#2f4f9e", minor: false });
+  assert.equal(p.capital, true);
+  assert.equal(p.stronghold, true);
+  assert.equal(p.terrain, "plains");
+  assert.equal(p.climate, world.provinces.prov_westmarch.climate);
+  assert.deepEqual(p.features, ["river"]);
+  assert.equal(p.morale, state.provinces.prov_westmarch.morale);
+  assert.deepEqual(p.fort, { level: 3, name: rules.fortLevels[2].name, hp: fortHp(rules, 3, "plains"), maxHp: fortHp(rules, 3, "plains") });
+  assert.deepEqual(p.buildings.map((b) => b.name).sort(), [buildingName("market_town"), buildingName("training_grounds")].sort());
+  assert.equal(p.armies.length, 1);
+  const army = p.armies[0];
+  assert.equal(army.role, "field");
+  assert.equal(army.ownerName, "Kingdom of the West");
+  assert.equal(army.commander, null);
+  for (const u of army.units) assert.equal(u.name, rules.units[u.id].name);
+  const lords = Object.values(state.characters).filter((c) => c.location === "prov_westmarch");
+  assert.ok(lords.length >= 1);
+  assert.deepEqual(p.lords.map((l) => l.id).sort(), lords.map((c) => c.id).sort());
+});
+
+test("a minor: independent owner, garrison, no capital badge", () => {
+  const p = provinceInfo("prov_fenmoor", ctx);
+  assert.equal(p.owner.minor, true);
+  assert.equal(p.capital, false);
+  assert.equal(p.stronghold, false);
+  assert.ok(p.armies.every((a) => a.role === "garrison"));
+  assert.deepEqual(p.neighbors.map((n) => [n.name, n.link, n.km]), [
+    ["Westmarch", "land", 172], ["Greenwood", "land", 205], ["Ironhold", "land", 160], ["Highcrag", "strait", 180],
+  ]);
+  assert.equal(p.neighbors[0].ownerName, "Kingdom of the West");
+});
+
+test("no fort shows None; morale and walls come from the view, not the start values", () => {
+  const view = structuredClone(state);
+  view.provinces.prov_ironhold.fortHp = 100;
+  view.provinces.prov_ironhold.morale = 41;
+  const p = provinceInfo("prov_ironhold", { ...ctx, view });
+  assert.equal(p.fort.hp, 100);
+  assert.equal(p.morale, 41);
+  const crag = provinceInfo("prov_highcrag", ctx);
+  assert.equal(crag.fort, null);
+  assert.match(provincePanelHtml(crag), /<dt>Fort<\/dt><dd>None<\/dd>/);
+});
+
+test("panel HTML: title, a button per neighbour, a close button; debug shows the id", () => {
+  const p = provinceInfo("prov_greenwood", ctx);
+  const html = provincePanelHtml(p);
+  assert.match(html, /<h2 id="panel-title">Greenwood<\/h2>/);
+  assert.equal((html.match(/data-province="/g) ?? []).length, p.neighbors.length);
+  assert.match(html, /data-province="prov_ironhold"/);
+  assert.match(html, /Pass · 178 km/);
+  assert.match(html, /data-close/);
+  assert.doesNotMatch(html, /prov_greenwood/);
+  assert.match(provincePanelHtml(p, { debug: true }), /prov_greenwood/);
+});
+
+test("panel HTML escapes names and ignores colours that aren't #rrggbb", () => {
+  const p = provinceInfo("prov_greenwood", ctx);
+  const evil = { ...p, name: `<img src=x onerror="alert(1)">`, owner: { ...p.owner, name: "A & B", color: "red;background:url(x)" } };
+  const html = provincePanelHtml(evil);
+  assert.ok(!html.includes("<img"));
+  assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
+  assert.match(html, /A &amp; B/);
+  assert.ok(!html.includes("url(x)"));
+  assert.equal(esc(`'"`), "&#39;&quot;");
+  assert.equal(label("middle_eastern"), "Middle eastern");
+});

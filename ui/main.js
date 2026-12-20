@@ -3,6 +3,8 @@ import { formatGameTime } from "./format.js";
 import { createGame } from "../host/loadGame.js";
 import { createLocalHost } from "../host/localHost.js";
 import { mountMap } from "./map/mapView.js";
+import { provinceInfo } from "./panels/provinceInfo.js";
+import { mountProvincePanel } from "./panels/provincePanel.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -54,18 +56,35 @@ async function start() {
   const showInfo = (hovered) => {
     infoEl.textContent = describe(hovered ?? selected) || hint();
   };
+  const panel = mountProvincePanel(document.getElementById("province-panel"), {
+    debug,
+    onClose: () => map.select(null),
+    onPick: (id) => { map.select(id); map.centerOn(id); },
+  });
+  /** Show the selected province in the panel (or close it). Cheap when nothing changed. */
+  const refreshPanel = () => {
+    const info = selected && provinceInfo(selected, { world, rules: engine.rules, view: host.getState() });
+    if (info) panel.show(info); else panel.hide();
+  };
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug,
     onHover: (id) => showInfo(id),
-    onSelect: (id) => { selected = id; showInfo(null); },
+    onSelect: (id) => { selected = id; showInfo(null); refreshPanel(); },
+  });
+  // Esc closes the panel (GDD §21), except while typing.
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !panel.isOpen()) return;
+    const t = e.target;
+    if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    map.select(null);
   });
   mapEl.removeAttribute("aria-busy");
   showInfo(null);
-  startClock(host, engine, gameSeed, map);
+  startClock(host, engine, gameSeed, map, refreshPanel);
 }
 
 /** Show the game clock and keep the map in step with the state. */
-function startClock(host, engine, gameSeed, map) {
+function startClock(host, engine, gameSeed, map, onStateChange) {
   const speeds = engine.rules.time.gameSpeeds;
   const timeEl = document.getElementById("clock-time");
   const detailEl = document.getElementById("clock-detail");
@@ -75,7 +94,7 @@ function startClock(host, engine, gameSeed, map) {
   let last = null;
   function render() {
     const s = host.update();
-    if (s !== last) { map.update(s); last = s; }
+    if (s !== last) { map.update(s); onStateChange(); last = s; }
     timeEl.textContent = formatGameTime(s.time);
     detailEl.textContent = `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`;
     pauseBtn.textContent = host.isPaused() ? "Resume" : "Pause";
