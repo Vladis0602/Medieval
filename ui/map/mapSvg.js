@@ -7,6 +7,7 @@
 
 import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
+import { layoutLabels } from "./labels.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
 export const PALETTE = Object.freeze({
@@ -33,6 +34,38 @@ const TERRAIN_PATTERNS = {
   steppe: `<path d="M5 9l1-3 1 3M19 22l1-3 1 3"/>`,
 };
 const PATTERN_SIZE = 28;
+
+/**
+ * Sizes on screen (CSS px) that stay the same at every zoom: lines use non-scaling strokes;
+ * markers, labels and terrain marks are rescaled by the map view when the zoom changes.
+ */
+export const SCREEN = Object.freeze({
+  realmBorder: 1.8,
+  internalBorder: 0.8,
+  coast: 1.2,
+  coastShade: 5,
+  hover: 2.5,
+  select: 3,
+  frame: 2,
+  capitalRadius: 4.5,
+  capitalDotRadius: 1.7,
+  seatRadius: 2.1,
+  labelHalo: 2.6,
+  terrainTilePx: 20, // terrain hint tile size on screen
+});
+
+/** Pixels per map unit assumed before the view knows its size (about a laptop screen at zoom 1). */
+export const DEFAULT_PPU = 0.65;
+
+/** patternTransform that keeps terrain marks the same size on screen at `ppu`. */
+export function patternTransform(ppu) {
+  return `scale(${(SCREEN.terrainTilePx / PATTERN_SIZE / ppu).toFixed(4)})`;
+}
+
+/** Radii in map units for seat markers at `ppu`. */
+export function seatRadii(ppu) {
+  return { capital: SCREEN.capitalRadius / ppu, capitalDot: SCREEN.capitalDotRadius / ppu, seat: SCREEN.seatRadius / ppu };
+}
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -66,7 +99,7 @@ export function createMapModel(mapData) {
   const labels = {};
   for (const p of provinces) {
     const area = Math.max(...p.polygon.map((r) => Math.abs(ringArea(r)))) * unitsPerDeg2; // SVG units²
-    labels[p.id] = { at: labelPoint(p), size: Math.min(13, Math.max(7.5, Math.sqrt(area) / 9)) };
+    labels[p.id] = { at: labelPoint(p), name: p.name, width: Math.sqrt(area) };
   }
   return { mapData, proj, provinces, borders: bordersOf(mapData), hitTest: createHitTester(mapData), labels };
 }
@@ -88,34 +121,40 @@ export function ownerBorders(model, ownerOf) {
   return { realm: linesPath(realm, model.proj), internal: linesPath(internal, model.proj) };
 }
 
-function defs(model) {
+function defs(model, ppu) {
   const pats = Object.entries(TERRAIN_PATTERNS).map(([t, marks]) =>
-    `<pattern id="terrain-${t}" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}">` +
+    `<pattern id="terrain-${t}" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}" patternTransform="${patternTransform(ppu)}">` +
     `<g fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.32" stroke-width="0.9" stroke-linecap="round">${marks}</g></pattern>`);
-  const shapes = model.provinces.map((p) => `<path id="shape-${esc(p.id)}" d="${ringsPath(p.polygon, model.proj)}"/>`);
+  // The shapes carry the non-scaling stroke: the hover and selection outlines <use> them, and
+  // vector-effect is not inherited through <use>.
+  const shapes = model.provinces.map((p) => `<path id="shape-${esc(p.id)}" d="${ringsPath(p.polygon, model.proj)}" vector-effect="non-scaling-stroke"/>`);
   return `<defs>${pats.join("")}
-<filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.6" numOctaves="2" seed="7"/>` +
-    `<feColorMatrix values="0 0 0 0 0.23  0 0 0 0 0.18  0 0 0 0 0.12  0 0 0 0.22 -0.06"/></filter>
 ${shapes.join("\n")}</defs>`;
 }
 
-function seatMarks(model, capitals) {
+const u = (v) => v.toFixed(2);
+
+function seatMarks(model, capitals, ppu) {
+  const r = seatRadii(ppu);
   return model.provinces.map((p) => {
     const [x, y] = model.proj.toXY(p.lon, p.lat);
     const at = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`;
     return capitals.has(p.id)
-      ? `<circle ${at} r="4.2" fill="${PALETTE.parchment}" stroke="${PALETTE.ink}" stroke-width="1.4"/><circle ${at} r="1.6" fill="${PALETTE.ink}"/>`
-      : `<circle ${at} r="2" fill="${PALETTE.ink}"/>`;
+      ? `<circle class="capital" ${at} r="${u(r.capital)}" fill="${PALETTE.parchment}" stroke="${PALETTE.ink}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>` +
+        `<circle class="capital-dot" ${at} r="${u(r.capitalDot)}" fill="${PALETTE.ink}"/>`
+      : `<circle class="seat" ${at} r="${u(r.seat)}" fill="${PALETTE.ink}"/>`;
   }).join("");
 }
 
-function labelMarks(model, debug) {
+function labelMarks(model, debug, ppu) {
+  const layout = layoutLabels(model.labels, ppu);
   return model.provinces.map((p) => {
-    const { at, size } = model.labels[p.id];
+    const { at } = model.labels[p.id];
+    const { visible, fontUnits } = layout[p.id];
     const [x, y] = model.proj.toXY(at[0], at[1]);
-    const pos = `x="${x.toFixed(1)}" y="${(y - 5).toFixed(1)}"`;
-    const id = debug ? `<tspan x="${x.toFixed(1)}" dy="${(size * 1.1).toFixed(1)}" font-size="${(size * 0.75).toFixed(1)}" font-family="monospace">${esc(p.id)}</tspan>` : "";
-    return `<text ${pos} font-size="${size.toFixed(1)}">${esc(p.name)}${id}</text>`;
+    const id = debug ? `<tspan x="${x.toFixed(1)}" dy="1.15em" font-size="0.75em" font-family="monospace">${esc(p.id)}</tspan>` : "";
+    return `<text data-label="${esc(p.id)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" dy="-0.45em" font-size="${u(fontUnits)}"` +
+      `${visible ? "" : ` visibility="hidden"`}>${esc(p.name)}${id}</text>`;
   }).join("");
 }
 
@@ -124,10 +163,11 @@ function labelMarks(model, debug) {
  * @param {ReturnType<typeof createMapModel>} model
  * @param {import("../../engine/world.js").World} world  realm colours and terrain
  * @param {{provinces: Record<string, {owner: string}>, realms: Record<string, {capital: string|null}>}} view
- * @param {{debug?: boolean}} [opts]  debug: show province ids under the names
+ * @param {{debug?: boolean, ppu?: number}} [opts]  debug: show province ids under the names;
+ *   ppu: screen px per map unit to size markers and labels for (the view updates it on zoom)
  * @returns {string}
  */
-export function buildMapSvg(model, world, view, { debug = false } = {}) {
+export function buildMapSvg(model, world, view, { debug = false, ppu = DEFAULT_PPU } = {}) {
   const { proj } = model;
   const ownerOf = (id) => view.provinces[id]?.owner;
   const borders = ownerBorders(model, ownerOf);
@@ -140,23 +180,22 @@ export function buildMapSvg(model, world, view, { debug = false } = {}) {
     return `<use href="#shape-${esc(p.id)}" class="province" data-province="${esc(p.id)}" fill="${provinceFill(world, ownerOf(p.id))}"/>${hint}`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" class="map" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" font-family="Georgia, 'Times New Roman', serif" role="img" aria-label="${esc(world.scenario.name ?? "Map")}">
-${defs(model)}
+${defs(model, ppu)}
 <rect width="${proj.width}" height="${proj.height}" fill="${PALETTE.sea}"/>
 <path d="${offMap}" fill="${PALETTE.offMap}" fill-rule="evenodd"/>
-<path class="coast-shade" d="${coast}" fill="none" stroke="${PALETTE.seaShade}" stroke-width="7" stroke-opacity="0.45" stroke-linejoin="round"/>
+<path class="coast-shade" d="${coast}" fill="none" stroke="${PALETTE.seaShade}" stroke-width="${SCREEN.coastShade}" stroke-opacity="0.45" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 <g class="provinces" fill-rule="evenodd">${provinces.join("\n")}</g>
-<g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none">
-<path class="internal-borders" d="${borders.internal}" stroke-width="0.7" stroke-opacity="0.45" stroke-dasharray="3 2.5"/>
-<path class="coast" d="${coast}" stroke-width="1.2"/>
-<path class="realm-borders" d="${borders.realm}" stroke-width="1.9"/>
+<g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" vector-effect="non-scaling-stroke">
+<path class="internal-borders" d="${borders.internal}" stroke-width="${SCREEN.internalBorder}" stroke-opacity="0.5" stroke-dasharray="3 2.5" vector-effect="non-scaling-stroke"/>
+<path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>
+<path class="realm-borders" d="${borders.realm}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
 <g class="highlight" fill="none" pointer-events="none" stroke-linejoin="round">
-<use class="hover-mark" visibility="hidden" stroke="${PALETTE.hover}" stroke-width="2.5"/>
-<use class="select-mark" visibility="hidden" stroke="${PALETTE.select}" stroke-width="3"/>
+<use class="hover-mark" visibility="hidden" stroke="${PALETTE.hover}" stroke-width="${SCREEN.hover}" vector-effect="non-scaling-stroke"/>
+<use class="select-mark" visibility="hidden" stroke="${PALETTE.select}" stroke-width="${SCREEN.select}" vector-effect="non-scaling-stroke"/>
 </g>
-<g class="seats" pointer-events="none">${seatMarks(model, capitals)}</g>
-<g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="2.6" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug)}</g>
-<rect class="paper" width="${proj.width}" height="${proj.height}" filter="url(#paper)" pointer-events="none"/>
-<rect width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="3" pointer-events="none"/>
+<g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
+<g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
+<rect class="frame" width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="${SCREEN.frame}" vector-effect="non-scaling-stroke" pointer-events="none"/>
 </svg>`;
 }

@@ -31,8 +31,9 @@ test("terrain hints: a pattern per terrain that has one; plains have none", () =
 
 test("capitals get the capital mark; every seat gets a dot", () => {
   const svg = buildMapSvg(model, world, state);
-  assert.equal(count(svg, /r="4.2"/g), 2);
-  assert.equal(count(svg, /r="2"/g), 3);
+  assert.equal(count(svg, /class="capital"/g), 2);
+  assert.equal(count(svg, /class="capital-dot"/g), 2);
+  assert.equal(count(svg, /class="seat"/g), 3);
 });
 
 test("realm borders follow ownership; borders inside a realm are drawn as internal", () => {

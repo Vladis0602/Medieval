@@ -66,7 +66,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] `createGame(mapId, scenarioId, seed)`: load `map/<mapId>/map.json` + `scenario-<id>.json` into the initial state (owners, realms, rulers, commanders, minors' garrisons, starting wars); state records `mapId` and `scenarioId` (`engine/world.js`, `engine/game.js`, `host/loadGame.js`; D-069)
 - [x] A tiny 5-province test map in `tests/fixtures/` that the engine tests use, proving nothing depends on the Europe map (`tests/fixtures/maps/tiny/`, checked by `validate_map.py --root tests/fixtures/maps`)
 - [x] SVG renderer: parchment style, realm colors, province borders, terrain hints (D-070; first pass, to be judged on a real screen)
-- [ ] PC: drag/WASD pan, wheel zoom, click to select, hover tooltip with province info
+- [ ] PC: drag/WASD pan, wheel zoom, click to select, hover tooltip with province info (pan, zoom and click to select done, D-071; hover tooltip still to do)
 - [ ] Mobile: pinch-zoom, tap to select, bottom-sheet province panel
 - [ ] Layout switch by viewport width and input type
 

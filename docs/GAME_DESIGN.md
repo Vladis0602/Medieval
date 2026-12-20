@@ -621,7 +621,7 @@ The single-player game is built as a client that happens to run the server engin
 - Left-click selects; **right-click moves or attacks** (shows route, ETA and supply warning).
 - **Hover tooltips** on everything: province, army, unit, trait, modifier breakdowns.
 - Side panels: realm overview, province, army and commander, event log. A resource bar on top.
-- Hotkeys: Space = pause (single-player), 1–4 = speed, L = raise levies, B = build, Esc = close.
+- Hotkeys: Space = pause (single-player), 1–4 = speed, L = raise levies, B = build, Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071).
 
 **Mobile (supported):**
 - Same screens; side panels become **bottom sheets**.

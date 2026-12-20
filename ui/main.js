@@ -48,8 +48,11 @@ async function start() {
     return `${p.name} · ${owner?.name ?? "?"}${debug ? ` · ${id}` : ""}`;
   };
   let selected = null;
+  const hint = () => (document.body.dataset.input === "touch"
+    ? "Tap a province · drag to move · + / − to zoom"
+    : "Click a province · drag or WASD to move · wheel or + / − to zoom");
   const showInfo = (hovered) => {
-    infoEl.textContent = describe(hovered ?? selected) || "Tap or click a province";
+    infoEl.textContent = describe(hovered ?? selected) || hint();
   };
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug,
@@ -57,6 +60,7 @@ async function start() {
     onSelect: (id) => { selected = id; showInfo(null); },
   });
   mapEl.removeAttribute("aria-busy");
+  showInfo(null);
   startClock(host, engine, gameSeed, map);
 }
 
