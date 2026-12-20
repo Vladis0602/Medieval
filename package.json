@@ -1,0 +1,9 @@
+{
+  "name": "medieval",
+  "private": true,
+  "description": "Medieval real-time grand strategy game in the browser.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  }
+}

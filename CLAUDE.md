@@ -22,7 +22,7 @@ Project context and rules for Claude Code. Read this before every task.
 - Vanilla JavaScript (ES modules) + HTML + CSS. No framework unless agreed.
 - Map rendering: SVG (D-013 in `docs/DECISIONS.md`). Wireframes: `docs/wireframes/`.
 - Storage: IndexedDB (fallback localStorage) for single-player saves.
-- Tests: `node:test` (built in, no dependencies), run with `node --test tests/`.
+- Tests: `node:test` (built in, no dependencies), run with `npm test` (same as `node --test "tests/**/*.test.js"`; Node 22 no longer accepts a bare folder). Test files end in `.test.js`.
 - Map tooling: Python 3 scripts in `/tools` (dev-only, see below).
 - Future backend: <Cloudflare Durable Objects | Supabase>. The engine must run there unchanged.
 
