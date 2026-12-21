@@ -5,6 +5,7 @@ export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";
 export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction, productionByProvince, realmIncome } from "./economy.js";
+export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

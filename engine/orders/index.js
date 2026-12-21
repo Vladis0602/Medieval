@@ -12,6 +12,7 @@
 //         cancel(id), nextId(prefix) }   (emit/schedule/cancel/nextId/rng only in apply)
 
 import { productionTick } from "../economy.js";
+import { moraleTick } from "../morale.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
 export const CORE_ORDERS = {};
@@ -24,7 +25,8 @@ export const CORE_SCHEDULED = {};
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
- * M4: production (upkeep next); M6 adds levies and supply.
+ * M4: production with the morale at the start of the tick, then morale drift (upkeep next);
+ * M6 adds levies and supply.
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [productionTick];
+export const CORE_TICK_SYSTEMS = [productionTick, moraleTick];

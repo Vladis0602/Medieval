@@ -301,6 +301,42 @@ def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0):
     return {r: base[r] * (1 + bonus[r]) * sf[r] * scale for r in RESOURCES}
 
 
+def morale_distance_penalty(km_):
+    """Morale lost to distance from the capital (mirrors engine/morale.js distancePenalty)."""
+    d = ECON["morale"]["distance"]
+    over = max(0.0, km_ - d["freeKm"])
+    return max(d["maxPenalty"], over / d["stepKm"] * d["penaltyPerStep"])
+
+
+def morale_target(m, s, pid, buildings=None, owner=None):
+    """Morale target of a province (mirrors engine/morale.js moraleTarget): realm base morale +
+    culture + distance from the capital + buildings, within min..max. Returns (target, parts)."""
+    cfg = ECON["morale"]
+    P = {p["id"]: p for p in m["provinces"]}
+    p = P[pid]
+    owner = owner or s["provinces"][pid]["owner"]
+    if buildings is None:
+        buildings = dict(s["defaults"].get("startBuildings", {}).get("capital", {})) if s["provinces"][pid].get("capital") else {}
+        buildings.pop("notes", None)
+    realm = next((r for r in s["realms"] if r["id"] == owner), None)
+    if realm:
+        base = realm.get("startMorale", s["defaults"]["startMorale"])
+        culture = realm.get("culture")
+        cap = next(q for q, st in s["provinces"].items() if st["owner"] == owner and st.get("capital"))
+        dist = morale_distance_penalty(km(p, P[cap]))
+    else:  # a minor: default base, the culture of its first province in map order, no capital
+        base = s["defaults"]["startMorale"]
+        culture = next(q["culture"] for q in m["provinces"] if s["provinces"][q["id"]]["owner"] == owner)
+        dist = 0.0
+    parts = {
+        "base": base,
+        "culture": cfg["cultureMismatch"] if culture and p["culture"] != culture else 0,
+        "distance": dist,
+        "buildings": sum(B["buildings"].get(b, {}).get("effects", {}).get("moraleAdd", 0) * lvl for b, lvl in buildings.items()),
+    }
+    return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
+
+
 # ---------- realm profiles: deliberate asymmetry (GDD §18a) ----------
 TRADE_RESOURCES = ["gold", "grain", "timber", "iron", "horses"]
 

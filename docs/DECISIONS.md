@@ -500,3 +500,20 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Mirror and tests:** `maplib.production_now` and `maplib.season_factors` mirror the engine. A test runs Python on every Europe province × 4 seasons × 3 building mixes × 2 morale levels (1,752 cases) and compares; another checks the base output against the generated `docs/maps/europe/1200.md`. Others pin the season order, climate scaling, Granary, building bonus, morale and levy scaling, the tick payout, the seasonal change in grain, and a catch-up jump across a season.
 - **Measured:** 28 game days on the Europe map (4,032 ticks) take 1.6 s in Node, about 0.4 ms per tick, well inside the performance budget (D-083).
 - **Starting income per hour at 70% morale in spring (Europe 1200):** Hungary 44.6 gold, Byzantium 43.2, France 27.9, HRE 27.6, Welf 23.7, Venice 15.3, Denmark 14.6, Poland 9.7, Bulgaria 8.7.
+
+### D-085 · 🟡 · Province morale: target and drift (M4, 2026-12-21)
+- **Target** (`engine/morale.js`, numbers in `economy.json` → `morale`) = the realm's base morale + culture + distance + buildings, kept within 0–100:
+  - **Base:** the realm's scenario `startMorale`, else `defaults.startMorale` (70); minors use the default. HRE (60) and Byzantium (55) stay more fractious than France. A province's `moraleOverrides` entry is only its starting value; it then drifts toward the target (developer's choice).
+  - **Culture:** −15 if the province's culture differs from the realm's.
+  - **Distance:** straight-line km from the province seat to the capital seat (as `maplib.km`): nothing up to 200 km, then −2 per 100 km in proportion, at most −15. Dyrrhachium (~800 km from Constantinople) gets −12.
+  - **Buildings:** `moraleAdd` × level from `buildings.json`: Market Town +5, Church +8.
+- **Drift:** each economy tick, morale moves toward the target at +1 per game hour up and −2 down, never past it. A Church slows losses by 25% per level (`moraleLossSlowerPct`). Production in a tick uses the morale at the start of that tick.
+- **Not yet (later milestones add the systems):** war, garrison present, captured provinces and occupation (M5), raised levies (M6), ruler traits and succession crises (M8), revolt below 30% (later). They join the same target as extra parts.
+- **Mirror and tests:** `maplib.morale_target` mirrors the engine; a test compares target and parts on all 73 Europe provinces. Others pin the distance rule, culture, buildings, the clamp, both drift rates, the Church, the tick and settling at the target.
+- **Effect on Europe 1200 (start → target, gold per hour after 3 game days):**
+  - Byzantium: average morale 58 → 50; Constantinople and Bithynia fall from their 70 override to 60 and 55, the far west to 43–47; gold 43.2 → 36.8.
+  - HRE: Franconia 75 → 65 and Swabia 80 → 60 (the Staufer homeland overrides fade); gold 27.6 → 25.8.
+  - Welf: Brabant (western culture) 70 → 50. Denmark: Rügen 70 → 55. Hungary: Croatia 55 → 50, Slavonia 60 → 53.
+  - Capitals rise to 75 with their Market Town; everyone else changes by ±1 gold per hour or less.
+- **Open (🟡):** the starting overrides that express loyalty (Constantinople, Bithynia, Franconia, Swabia) fade within a day, which costs Byzantium about 15% of its gold. If that's not intended, overrides could instead set that province's base, so they'd last.
+- **Measured:** 0.39 ms per tick on the Europe map with production and morale together.

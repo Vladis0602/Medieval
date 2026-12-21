@@ -18,5 +18,22 @@
   "seaRequiresPortAtBothEnds": true,
   "tradingPostMaxReduction": 0.6
  },
- "upkeepWarningShareOfGold": 0.25
+ "upkeepWarningShareOfGold": 0.25,
+ "morale": {
+  "notes": "Province morale (GDD §6, D-085). Target = the realm's base morale (scenario startMorale, else defaults.startMorale) + culture + distance + buildings (moraleAdd × level in buildings.json), kept within min..max. Each hour morale moves toward its target by driftPerHour.up or .down; a Church slows losses by moraleLossSlowerPct × level. War, garrisons, captured provinces, ruler traits and levies join in M5, M6 and M8.",
+  "min": 0,
+  "max": 100,
+  "cultureMismatch": -15,
+  "distance": {
+   "notes": "Straight-line km from the province seat to the capital seat: no penalty up to freeKm, then penaltyPerStep per stepKm beyond it, in proportion (no rounding), at most maxPenalty.",
+   "freeKm": 200,
+   "stepKm": 100,
+   "penaltyPerStep": -2,
+   "maxPenalty": -15
+  },
+  "driftPerHour": {
+   "up": 1,
+   "down": 2
+  }
+ }
 }

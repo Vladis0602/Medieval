@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   createEngine, buildWorld, climateZone, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction,
-  realmIncome, RESOURCES, days, hours,
+  realmIncome, moraleTarget, RESOURCES, days, hours,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -106,8 +106,15 @@ test("buildings add productionPct × level; morale and the levy penalty scale ev
   assert.equal(farmed.gold, full.gold);
 });
 
+/** A new game with every province already at its morale target, so production stays steady. */
+function settled() {
+  const s = structuredClone(fresh());
+  for (const pid of world.provinceIds) s.provinces[pid].morale = moraleTarget(rules, world, s, pid).target;
+  return s;
+}
+
 test("the economy tick pays each major realm its provinces' production; minors bank nothing", () => {
-  const s0 = fresh();
+  const s0 = settled();
   const income = realmIncome(rules, world, s0);
   assert.deepEqual(Object.keys(income).sort(), ["east", "west"]);
   const s1 = engine.advanceTo(s0, hours(1));

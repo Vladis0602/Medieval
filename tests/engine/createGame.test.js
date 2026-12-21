@@ -126,7 +126,8 @@ test("createGame is deterministic and does not touch the world", () => {
 test("the engine runs the new game, and refuses a state from another map", () => {
   const later = engine.advanceTo(fresh(), days(2));
   assert.equal(later.tick, (days(2) / rules.time.economyTickMs));
-  assert.deepEqual(later.provinces, fresh().provinces);
+  const noMorale = (provs) => Object.fromEntries(Object.entries(provs).map(([id, { morale, ...rest }]) => [id, rest]));
+  assert.deepEqual(noMorale(later.provinces), noMorale(fresh().provinces), "only morale drifts (M4)");
 
   const other = createEngine(rules).createState({
     gameSeed: 1, mapId: "elsewhere", scenarioId: "duel", realms: [{ id: "west" }], players: [],
