@@ -27,7 +27,7 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
   assert.deepEqual(Object.keys(p), world.provinceIds);
   assert.deepEqual(p.prov_westmarch, {
     id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"), food: 4,
-    buildings: { market_town: 1, training_grounds: 1 }, construction: [], morale: 70,
+    buildings: { market_town: 1, training_grounds: 1 }, construction: [], recruitment: [], morale: 70,
   });
   assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
   assert.deepEqual(p.prov_greenwood.buildings, {});
@@ -72,9 +72,9 @@ test("rulers and commanders become characters at their capital", () => {
 test("realms start with their army at the capital; minors with their garrison", () => {
   const a = fresh().armies;
   assert.deepEqual(a, {
-    army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, commanderId: null, role: "field" },
-    army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, commanderId: null, role: "field" },
-    army_3: { id: "army_3", owner: "minor_fenmoor", location: "prov_fenmoor", units: { levy_spearmen: 2, crossbowmen: 1 }, commanderId: null, role: "garrison" },
+    army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, commanderId: null, role: "field", move: null },
+    army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, commanderId: null, role: "field", move: null },
+    army_3: { id: "army_3", owner: "minor_fenmoor", location: "prov_fenmoor", units: { levy_spearmen: 2, crossbowmen: 1 }, commanderId: null, role: "garrison", move: null },
   });
 });
 

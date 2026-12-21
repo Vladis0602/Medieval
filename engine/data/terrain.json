@@ -515,7 +515,8 @@
     "growingSeason": 1.1
    }
   },
-  "severityRule": "A seasonal penalty p (1 − movement multiplier, or the attrition %, or 1 − the grain multiplier) is scaled by severity: penalty × severity. A bonus (multiplier > 1) is not scaled. summerHeat = extra % HP per game hour in summer for heavy_infantry and heavy_cavalry outside own territory. growingSeason multiplies yearly grain."
+  "severityRule": "A seasonal penalty p (1 − movement multiplier, or the attrition %, or 1 − the grain multiplier) is scaled by severity: penalty × severity. A bonus (multiplier > 1) is not scaled. summerHeat = extra % HP per game hour in summer for heavy_infantry and heavy_cavalry outside own territory. growingSeason multiplies yearly grain.",
+  "summerHeatClasses": ["heavy_infantry", "heavy_cavalry"]
  },
  "forts": {
   "hpMultiplier": {

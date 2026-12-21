@@ -220,12 +220,27 @@ ${defs(model, ppu)}
 <path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>
 <path class="realm-borders" d="${borders.realm}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
-<g class="highlight" fill="none" pointer-events="none" stroke-linejoin="round">
-<use class="hover-mark" visibility="hidden" stroke="${PALETTE.hover}" stroke-width="${SCREEN.hover}" vector-effect="non-scaling-stroke"/>
-<use class="select-mark" visibility="hidden" stroke="${PALETTE.select}" stroke-width="${SCREEN.select}" vector-effect="non-scaling-stroke"/>
-</g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
 <rect class="frame" width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="${SCREEN.frame}" vector-effect="non-scaling-stroke" pointer-events="none"/>
+</svg>`;
+}
+
+/**
+ * The overlay layer (D-083): everything that moves or changes often, above the base map and with
+ * the same viewBox. Hover and selection outlines (they reuse the base map's province shapes),
+ * route lines and army markers (ui/map/armies.js). It holds few elements, so redrawing it every
+ * frame is cheap, and changes in it never repaint the base map.
+ * @param {ReturnType<typeof createMapModel>} model
+ */
+export function buildOverlaySvg(model) {
+  const { proj } = model;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="map-overlay" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" font-family="Georgia, 'Times New Roman', serif">
+<g class="highlight" fill="none" stroke-linejoin="round">
+<use class="hover-mark" visibility="hidden" stroke="${PALETTE.hover}" stroke-width="${SCREEN.hover}" vector-effect="non-scaling-stroke"/>
+<use class="select-mark" visibility="hidden" stroke="${PALETTE.select}" stroke-width="${SCREEN.select}" vector-effect="non-scaling-stroke"/>
+</g>
+<g class="routes" fill="none" stroke="${PALETTE.ink}" stroke-linecap="round" stroke-linejoin="round"></g>
+<g class="armies"></g>
 </svg>`;
 }

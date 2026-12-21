@@ -91,15 +91,15 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ---
 
-### M5 — Armies, movement & battles ⬜
+### M5 — Armies, movement & battles 🟨
 **Goal:** the core war loop. §9, §10
-- [ ] Orders: `Recruit` (professionals, in a province with the required building, one queue per province), `Move`, `Redirect`, `Merge`, `Split`
-- [ ] Pathfinding by **travel time for this army's slowest unit class** (terrain, season, climate, links, roads), so knights and levies may choose different routes; ETA preview with attrition/supply warnings
-- [ ] Continuous movement with timestamps; armies shown on the map with coat-of-arms markers, on the **overlay layer** above the base map and moved once per frame between engine timestamps (D-083); hover and selection move to the overlay too
+- [x] Orders: `Recruit` (professionals, in a province with the required building, one queue per province), `Move`, `Redirect`, `Merge`, `Split` (Recruit, CancelRecruitment, Merge and Split with a Recruit section in the province panel, D-092; Move and Redirect, D-093)
+- [x] Pathfinding by **travel time for this army's slowest unit class** (terrain, season, climate, links, roads), so knights and levies may choose different routes; ETA preview with attrition/supply warnings (engine `previewRoute` with weather attrition, D-093; supply warnings come with M6; shown on screen with the right-click item)
+- [x] Continuous movement with timestamps; armies shown on the map with coat-of-arms markers, on the **overlay layer** above the base map and moved once per frame between engine timestamps (D-083); hover and selection move to the overlay too (shield markers with company count, own routes, army selection with a basic Move/Redirect: right-click on PC, tap + Move on mobile; D-094)
 - [ ] Battles trigger when armies meet and use the M2 combat engine
 - [ ] Province capture (no fort or fort at 0 HP + 1 game h presence) with the **occupy / pillage / raze** choice
 - [ ] `Pillage` order (raiding the countryside): loot, production and morale penalty, building damage, slower raiders
-- [ ] PC: right-click to move with route + ETA; mobile: select → tap target → confirm
+- [ ] PC: right-click to move with route + ETA; mobile: select → tap target → confirm (the basic orders work since D-094; still to do: the route and ETA preview before confirming)
 - [ ] Notifications from the event log (battle won/lost, province captured, siege started, upkeep warning) (X7)
 - [ ] **Battle forecast (X1):** before confirming an attack, run the real combat code with randomness off and show the expected winner, losses, rounds and the top modifiers (terrain, charge, screening, fort). Shown in the attack confirmation on PC and mobile
 - [ ] Standing orders, core set (X2): *retreat to province X if attacked by a stronger army*

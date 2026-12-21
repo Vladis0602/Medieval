@@ -51,7 +51,7 @@ export function seasonAt(terrain, time, startSeason) {
 }
 
 /** How hard a season hits a climate zone (maplib.severity). */
-function severity(terrain, climate, season) {
+export function severity(terrain, climate, season) {
   const eff = terrain.climate.effects[climate];
   return season === "winter" ? eff.winterSeverity : season === "spring" ? eff.springSeverity : 1;
 }

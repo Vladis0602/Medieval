@@ -86,6 +86,7 @@ function addProvinces(state, rules, world) {
       food: foodMaxDays(rules.buildings, fortLevel, buildings), // days; full at the start
       buildings,
       construction: [],
+      recruitment: [],
       morale: startMorale(world, pid, st.owner),
     };
   }
@@ -119,7 +120,7 @@ function addCharacters(state, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null };
 }
 
 function addArmies(state, world) {

@@ -1,0 +1,85 @@
+// Army orders on armies standing in a province (M5, GDD §9, D-092): Merge and Split. Moving
+// armies can't merge or split (Move and Redirect are in engine/orders/movement.js, D-093).
+//
+//   Merge {armyId, intoArmyId}: every company of armyId joins intoArmyId, which must be the same
+//         realm's field army in the same province; armyId is removed. If both have a commander,
+//         the target keeps its own and the other becomes free in the province.
+//   Split {armyId, units}: the listed companies leave armyId and form a new field army in the
+//         same province, without a commander. At least one company must stay behind.
+
+import { reject } from "./validate.js";
+
+const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
+const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
+
+/** The order's own field army, or a rejection. */
+function ownArmy(state, ctx, id) {
+  if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
+  const army = state.armies[id];
+  if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
+  if (army.role !== "field") return { error: reject("NotFieldArmy", `${id} is a garrison`) };
+  if (army.move) return { error: reject("ArmyMoving", `${id} is on the move`) };
+  return { army };
+}
+
+const companies = (units) => Object.values(units).reduce((s, n) => s + n, 0);
+
+function validateMerge(state, order, ctx) {
+  const { armyId, intoArmyId } = order.payload;
+  if (armyId === intoArmyId) return reject("SameArmy", "An army can't merge into itself");
+  const a = ownArmy(state, ctx, armyId);
+  if (a.error) return a.error;
+  const b = ownArmy(state, ctx, intoArmyId);
+  if (b.error) return b.error;
+  if (a.army.location !== b.army.location) return reject("NotTogether", `${armyId} and ${intoArmyId} are not in the same province`);
+  return null;
+}
+
+function applyMerge(draft, order, ctx) {
+  const { armyId, intoArmyId } = order.payload;
+  const from = draft.armies[armyId];
+  const into = draft.armies[intoArmyId];
+  for (const [u, n] of Object.entries(from.units)) into.units[u] = (into.units[u] ?? 0) + n;
+  let freed = null;
+  if (from.commanderId) {
+    const c = draft.characters[from.commanderId];
+    if (!into.commanderId) {
+      into.commanderId = from.commanderId;
+      if (c) c.armyId = intoArmyId;
+    } else if (c) {
+      c.armyId = null;
+      c.location = from.location;
+      freed = c.id;
+    }
+  }
+  delete draft.armies[armyId];
+  ctx.emit("ArmiesMerged", { realm: into.owner, provinceId: into.location, armyId, intoArmyId, units: { ...into.units }, freedCommander: freed });
+}
+
+function validateSplit(state, order, ctx) {
+  const { armyId, units } = order.payload;
+  const { army, error } = ownArmy(state, ctx, armyId);
+  if (error) return error;
+  for (const [u, n] of Object.entries(units)) {
+    if ((army.units[u] ?? 0) < n) return reject("NotEnoughCompanies", `${armyId} has ${army.units[u] ?? 0} ${u}, not ${n}`);
+  }
+  if (companies(units) >= companies(army.units)) return reject("WouldEmpty", "At least one company must stay in the army");
+  return null;
+}
+
+function applySplit(draft, order, ctx) {
+  const { armyId, units } = order.payload;
+  const from = draft.armies[armyId];
+  for (const [u, n] of Object.entries(units)) {
+    from.units[u] -= n;
+    if (from.units[u] === 0) delete from.units[u];
+  }
+  const id = ctx.nextId("army");
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null };
+  ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
+}
+
+export const ARMY_ORDERS = {
+  Merge: { schema: MERGE_SCHEMA, validate: validateMerge, apply: applyMerge },
+  Split: { schema: SPLIT_SCHEMA, validate: validateSplit, apply: applySplit },
+};

@@ -263,16 +263,17 @@ def speed_in(p, unit_class, base_speed, season, road_level=0):
     return base_speed * m
 
 
-def link_hours(a, b, link, km_, unit_class, base_speed, season):
+def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0):
+    """Hours to cross a link: half its km in each province (mirrors engine/movement.js linkHours)."""
     lm = T["seasons"]["linkMovement"][link][season]
-    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season) * lm)
+    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b) * lm)
 
 
 def attrition(p, season, unit_class, own_territory=False):
     """% HP per game hour from terrain/weather (not counting over-supply)."""
     if own_territory: return 0.0
     a = T["seasons"]["attrition"][p["terrain"]][season] * severity(p, season)
-    if season == "summer" and unit_class in ("heavy_infantry", "heavy_cavalry"):
+    if season == "summer" and unit_class in T["climate"]["summerHeatClasses"]:
         a += T["climate"]["effects"][climate(p)]["summerHeat"]
     return round(a, 2)
 
