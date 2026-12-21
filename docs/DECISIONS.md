@@ -853,3 +853,10 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Touch:** a long press (0.45 s) on the map or on anything with a tooltip opens the same card and does nothing else; lifting the finger is then no tap. Things that aren't buttons also open theirs on a tap.
 - **Not nested:** nested tooltips (Crusader Kings 3) stay out; they don't work on a phone and the windows already hold the detail.
 - **Beside the window, not over it:** tooltips of the province window open next to it on a PC, so they don't cover the list.
+
+### D-112 · 🟡 · Phone layout (M5.5, 2026-12-21)
+- **Bottom tabs:** Map, Realm, Armies, News, Menu. Realm and Armies open the outliner's lists (D-109) as a sheet; Map closes everything. News and Menu left the top bar, so the date and the speed buttons have the first row to themselves.
+- **Sheets** (province, realm lists, news) have three heights: head and key numbers, half, full. Drag the head; a flick goes one size further, pulling well below the smallest closes it, a tap on the head switches half and full. The head stays in place and only the content scrolls. The army bar keeps the height of its content.
+- **One sheet at a time**, as before (D-108).
+- **Held sideways** (under 900 px wide and at most 500 px high): the tabs are a strip at the left and windows open beside them at full height, because a bottom sheet would leave no map.
+- **Realm names keep clear** of the army marker at their capital (adds to D-110).

@@ -8,7 +8,7 @@
 import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
-import { layoutRealmName } from "./realmNames.js";
+import { clearOfCapital, layoutRealmName } from "./realmNames.js";
 import { roadLinks } from "./roads.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
@@ -199,7 +199,8 @@ export function realmNameMarks(spots, ppu) {
     const { lines, px, visible } = layoutRealmName(s.name, s.width, ppu);
     if (!visible) return "";
     const size = px / ppu;
-    const rows = lines.map((l, i) => `<tspan x="${s.x.toFixed(1)}" y="${(s.y + size * (0.35 + (i - (lines.length - 1) / 2) * 1.05)).toFixed(1)}">${esc(l)}</tspan>`).join("");
+    const y = clearOfCapital(s, lines, px, ppu);
+    const rows = lines.map((l, i) => `<tspan x="${s.x.toFixed(1)}" y="${(y + size * (0.35 + (i - (lines.length - 1) / 2) * 1.05)).toFixed(1)}">${esc(l)}</tspan>`).join("");
     return `<text font-size="${u(size)}" stroke-width="${u((SCREEN.labelHalo + 1) / ppu)}">${rows}</text>`;
   }).join("");
 }

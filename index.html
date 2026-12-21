@@ -30,6 +30,7 @@
     <section class="army-bar" id="army-bar" aria-labelledby="army-title" hidden></section>
     <nav class="alerts" id="alerts" aria-label="Needs your attention"></nav>
     <aside class="outliner" id="outliner" aria-label="Your realm"></aside>
+    <section class="realm-sheet" id="realm-sheet" aria-labelledby="realm-sheet-title" hidden></section>
     <section class="notice-log" id="notice-log" aria-labelledby="notice-log-title" hidden></section>
     <section class="menu" id="menu" aria-labelledby="menu-title" hidden>
       <header class="window-head">
@@ -71,10 +72,19 @@
           <dt>March or attack</dt><dd>Tap an army, Move, then the target</dd>
           <dt>Move the map</dt><dd>Drag</dd>
           <dt>Zoom</dt><dd>Pinch, or + and −</dd>
+          <dt>Explain something</dt><dd>Press and hold it</dd>
+          <dt>Resize a window</dt><dd>Drag its top edge</dd>
         </dl>
       </section>
     </section>
     <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
   </div>
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <button type="button" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#icon-terrain"/></svg><span>Map</span></button>
+    <button type="button" data-nav="realm"><svg class="icon" aria-hidden="true"><use href="#icon-crown"/></svg><span>Realm</span></button>
+    <button type="button" data-nav="armies"><svg class="icon" aria-hidden="true"><use href="#icon-flag"/></svg><span>Armies</span></button>
+    <button type="button" class="bell" data-nav="news"><svg class="icon" aria-hidden="true"><use href="#icon-news"/></svg><span>News</span><span class="bell-count"></span></button>
+    <button type="button" data-nav="menu"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg><span>Menu</span></button>
+  </nav>
 </body>
 </html>

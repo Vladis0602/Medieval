@@ -5,7 +5,7 @@ import { onHotkey } from "./keys.js";
 
 /**
  * @param {{debug: boolean, onOpen: () => void}} o  onOpen: close whatever shares its place
- * @returns {{close: () => void}}
+ * @returns {{el: HTMLElement, toggle: (show?: boolean) => void, close: () => void}}
  */
 export function mountMenu({ debug, onOpen }) {
   const el = document.getElementById("menu");
@@ -31,5 +31,5 @@ export function mountMenu({ debug, onOpen }) {
   onHotkey((key, e) => { // mounted first, so Esc closes the menu before anything under it
     if (key === "escape" && !el.hidden) { e.stopImmediatePropagation(); toggle(false); btn.focus(); }
   });
-  return { close: () => toggle(false) };
+  return { el, toggle, close: () => toggle(false) };
 }

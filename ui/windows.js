@@ -35,7 +35,7 @@ const LISTS_MS = 400;
  * @param {{notice: (section: string) => string, done: () => string}} o.orders
  * @param {any} o.map  the mounted map (ui/map/mapView.js)
  * @param {HTMLElement} o.mapEl
- * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, onLists: () => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
  */
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
@@ -60,6 +60,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     listsAt = performance.now();
     outliner.refresh();
     alerts.refresh();
+    actions.onLists();
   }
 
   /** The content of an element's tooltip, by its data-tip ("resource:gold"). */

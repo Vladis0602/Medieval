@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
-import { layoutRealmName, REALM_NAME_PX, realmNameSpots, shortRealmName } from "../../ui/map/realmNames.js";
+import { clearOfCapital, layoutRealmName, REALM_NAME_PX, realmNameSpots, shortRealmName } from "../../ui/map/realmNames.js";
 import { createMapModel, provinceFill, realmNameMarks } from "../../ui/map/mapSvg.js";
 import { modesHtml } from "../../ui/panels/mapModePicker.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -51,6 +51,12 @@ test("realm names: short, over the largest piece of land, only as big as fits", 
   assert.equal(layoutRealmName("Holy Roman Empire", 40, 0.5).visible, false);
   assert.equal(layoutRealmName("Holy Roman Empire", 260, 0.5).lines.length, 2);
   assert.match(realmNameMarks([{ realm: "x", name: "A <b>", x: 5, y: 5, width: 500 }], 1), /A &lt;b&gt;/);
+});
+
+test("a realm's name moves off the marker at its capital", () => {
+  assert.equal(clearOfCapital({ x: 0, y: 0, capital: [300, 0] }, ["France"], 20, 1), 0, "far enough");
+  assert.ok(clearOfCapital({ x: 0, y: 0, capital: [10, 0] }, ["France"], 20, 1) > 15);
+  assert.equal(clearOfCapital({ x: 0, y: 7, capital: null }, ["France"], 20, 1), 7);
 });
 
 test("the picker marks the mode in use and shows its legend", () => {

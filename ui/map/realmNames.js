@@ -21,9 +21,10 @@ export function shortRealmName(name) {
  * @param {{labels: Record<string, {at: number[], width: number}>, proj: {toXY: (lon: number, lat: number) => [number, number]}, mapData: any}} model
  * @param {any} world
  * @param {(pid: string) => string|undefined} ownerOf
- * @returns {{realm: string, name: string, x: number, y: number, width: number}[]}
+ * @param {(realm: string) => string|null|undefined} [capitalOf]  its army marker stands there: the name keeps clear of it
+ * @returns {{realm: string, name: string, x: number, y: number, width: number, capital: [number, number]|null}[]}
  */
-export function realmNameSpots(model, world, ownerOf) {
+export function realmNameSpots(model, world, ownerOf, capitalOf = () => null) {
   const spot = Object.fromEntries(Object.entries(model.labels).map(([id, l]) => [id, { at: model.proj.toXY(l.at[0], l.at[1]), w: l.width }]));
   const seen = new Set();
   const best = new Map();
@@ -44,7 +45,7 @@ export function realmNameSpots(model, world, ownerOf) {
   return [...best].map(([realm, { area, piece }]) => {
     const mid = (i) => piece.reduce((s, p) => s + spot[p].at[i] * spot[p].w ** 2, 0) / area;
     const x0 = Math.min(...piece.map((p) => spot[p].at[0] - spot[p].w / 2)), x1 = Math.max(...piece.map((p) => spot[p].at[0] + spot[p].w / 2));
-    return { realm, name: shortRealmName(world.realms[realm].name), x: mid(0), y: mid(1), width: x1 - x0 };
+    return { realm, name: shortRealmName(world.realms[realm].name), x: mid(0), y: mid(1), width: x1 - x0, capital: spot[capitalOf(realm)] ? model.proj.toXY(world.provinces[capitalOf(realm)].lon, world.provinces[capitalOf(realm)].lat) : null };
   });
 }
 
@@ -63,4 +64,22 @@ export function layoutRealmName(name, width, ppu) {
   const two = splits.sort((a, b) => size(b) - size(a))[0];
   const lines = two && size(two) > size([name]) * 1.25 && size([name]) < REALM_NAME_PX.max * 0.6 ? two : [name];
   return { lines, px: Math.max(REALM_NAME_PX.min, size(lines)), visible: size(lines) >= REALM_NAME_PX.min * 0.8 };
+}
+
+/** Room an army marker takes on screen around a city: half its width, above and below it (px). */
+const MARKER_ROOM = { side: 15, above: 32, below: 8 };
+
+/**
+ * The y of a name (map units), moved under the capital's city when the marker there would cover it.
+ * @param {{x: number, y: number, capital?: [number, number]|null}} spot
+ * @param {string[]} lines
+ * @param {number} px   font size on screen
+ * @param {number} ppu  screen px per map unit
+ */
+export function clearOfCapital({ x, y, capital }, lines, px, ppu) {
+  if (!capital) return y;
+  const halfWidth = Math.max(...lines.map((l) => l.length)) * GLYPH_WIDTH * px / 2, halfHeight = lines.length * px * 0.55;
+  const dx = Math.abs(capital[0] - x) * ppu, dy = (y - capital[1]) * ppu; // dy > 0: the name is below the city
+  if (dx > halfWidth + MARKER_ROOM.side || dy > halfHeight + MARKER_ROOM.below || dy < -halfHeight - MARKER_ROOM.above) return y;
+  return capital[1] + (halfHeight + MARKER_ROOM.below) / ppu;
 }

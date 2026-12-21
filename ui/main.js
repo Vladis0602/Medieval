@@ -17,6 +17,8 @@ import { onHotkey } from "./keys.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
+import { mountSheet } from "./mobile/sheet.js";
+import { mountTabBar } from "./mobile/tabBar.js";
 import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
@@ -32,9 +34,11 @@ const PLAYER_ID = "player_1";
 function applyLayout() {
   const env = {
     width: window.innerWidth,
+    height: window.innerHeight,
     finePointer: window.matchMedia("(pointer: fine)").matches,
   };
-  const { layout, input } = pickLayout(env);
+  const { layout, input, sheets } = pickLayout(env);
+  document.body.dataset.sheets = sheets;
   document.body.dataset.layout = layout;
   document.body.dataset.input = input;
   const info = document.getElementById("layout-info"); // only with ?debug=1
@@ -79,13 +83,20 @@ function mountRealmButton(realm, onPress) {
   btn.addEventListener("click", onPress);
 }
 
+/** A phone held sideways: windows open at the side (ui/layout.js). */
+const sideways = () => document.body.dataset.sheets === "side";
+
 /** How much of the map the windows cover: the army bar its bottom, the province window its left
- *  and the list of the realm its right on a PC. On a phone only one sheet shows, at the bottom. */
-function coveredBy(panelEl, barEl, listEl, mapEl) {
+ *  and the list of the realm its right on a PC. On a phone only one sheet shows: at the bottom, or at
+ *  the left when it is held sideways. */
+function coveredBy(panelEl, barEl, listEl, sheetEl, mapEl) {
   const m = mapEl.getBoundingClientRect();
   const rect = (el) => (el.hidden ? null : el.getBoundingClientRect());
   const p = rect(panelEl), b = rect(barEl);
-  if (document.body.dataset.layout === "mobile") { const top = (b ?? p)?.top; return top === undefined ? {} : { bottom: m.bottom - top }; }
+  if (document.body.dataset.layout === "mobile") {
+    const s = b ?? p ?? rect(sheetEl);
+    return !s ? {} : sideways() ? { left: s.right - m.left } : { bottom: m.bottom - s.top };
+  }
   const list = listEl.getBoundingClientRect();
   const open = list.height > LIST_FOLDED_PX;
   return { ...(p && { left: p.right - m.left }), ...(b && { bottom: m.bottom - b.top }), ...(open && { right: m.right - list.left }) };
@@ -99,8 +110,10 @@ const LIST_FOLDED_PX = 60;
 const LIST_PX = 264;
 /** Height of the army bar with its margin on a PC. */
 const BAR_PX = 210;
+/** Width of a phone's window when it is held sideways. */
+const SIDE_PX = 340;
 /** Where windows open: the map can be pulled that far past its edge (D-106). */
-const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? { bottom: mapEl.clientHeight / 2 } : { left: WINDOW_PX, bottom: BAR_PX, right: LIST_PX });
+const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? (sideways() ? { left: SIDE_PX } : { bottom: mapEl.clientHeight / 2 }) : { left: WINDOW_PX, bottom: BAR_PX, right: LIST_PX });
 
 /** The army bar's buttons and hotkeys (D-108): most start something, Halt and Pillage are orders. */
 function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
@@ -131,13 +144,18 @@ async function start() {
   const panelEl = document.getElementById("province-panel");
   const barEl = document.getElementById("army-bar");
   const listEl = document.getElementById("outliner");
+  const sheetEl = document.getElementById("realm-sheet");
   const isMobile = () => document.body.dataset.layout === "mobile";
   const makeRoom = () => {
     panelEl.classList.toggle("behind-army", isMobile() && !barEl.hidden);
-    const pad = coveredBy(panelEl, barEl, listEl, mapEl);
+    const pad = coveredBy(panelEl, barEl, listEl, sheetEl, mapEl);
     map.setPadding(pad);
-    mapEl.style.setProperty("--covered", `${isMobile() ? Math.round(pad.bottom ?? 0) : 0}px`); // the zoom buttons stay above
+    // The zoom buttons stay above a phone's sheet, the alerts beside it.
+    mapEl.parentElement.style.setProperty("--covered", `${isMobile() ? Math.round(pad.bottom ?? 0) : 0}px`);
+    mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
+  /** The phone's tabs; mounted once the windows they open exist. */
+  let tabBar = { refresh() {}, close() {} };
   const selection = createSelection();
   const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => pickArmy(id) });
   const ownArmy = () => {
@@ -150,6 +168,7 @@ async function start() {
     const a = host.getState().armies[id];
     if (!a) return;
     if (isMobile() && selection.province) map.select(null);
+    tabBar.close();
     if (selection.army !== id) orders.clearNotice("army");
     selection.pickArmy(id);
     map.selectArmy(id);
@@ -188,6 +207,7 @@ async function start() {
     onSelect: (id) => {
       selection.province = id;
       orders.clearNotice();
+      if (id) tabBar.close();
       if (id && isMobile() && selection.army) { selection.pickArmy(null); map.selectArmy(null); } // one sheet at a time
       windows.refresh();
       makeRoom();
@@ -215,7 +235,7 @@ async function start() {
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
-      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow,
+      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onLists: () => tabBar.refresh(),
       onAction: ({ type, value }) => orders.button(type, value),
       bar: {
         onDeselect: deselectArmy, onCommand: command,
@@ -234,13 +254,14 @@ async function start() {
   covered.observe(barEl);
   covered.observe(listEl);
   covered.observe(mapEl);
+  covered.observe(sheetEl);
 
   const modes = mountMapModes({
     el: document.getElementById("map-modes"), controls: /** @type {HTMLElement} */ (mapEl.querySelector(".map-controls")), map,
     ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
   });
   // Mounted before the other hotkeys: Esc closes the menu first.
-  const menu = mountMenu({ debug, onOpen: () => notices.toggleLog(false) });
+  const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); } });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids; B opens the window's Build tab and R Recruit (GDD §21).
@@ -262,13 +283,23 @@ async function start() {
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;
   // Notifications from the event log (M5, D-100): cards, the News log (N) and auto-pause.
   const notices = mountNotifications({
-    onOpenLog: () => menu.close(),
+    onOpenLog: () => { menu.close(); tabBar.close(); },
     mapEl, logEl: document.getElementById("notice-log"),
-    bellBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-news")),
+    bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
     ctx: { world, rules: engine.rules, realmId }, host,
     onOpen: goTo,
   });
+  tabBar = mountTabBar({
+    bar: document.getElementById("tabbar"), sheetEl, view: () => selection, onGo: follow,
+    ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }),
+    clearMap: () => { if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
+    windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },
+  });
+  const canDrag = () => isMobile() && !sideways();
+  mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
+  mountSheet(sheetEl, { canDrag, onClose: () => tabBar.close() });
+  mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
   onHotkey((key) => { if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); else if (key === "v") modes.next(); });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();

@@ -144,7 +144,7 @@ export function mountElementTips(root, contentFor) {
     anchor = t;
     timer = setTimeout(() => open(t), SHOW_DELAY_MS);
   });
-  document.documentElement.addEventListener("pointerleave", close);
+  document.documentElement.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") close(); });
   root.addEventListener("focusin", (e) => { if (e.target instanceof Element && e.target.matches(":focus-visible")) { const t = owner(e); if (t) open(t); else close(); } });
   root.addEventListener("pointerdown", (e) => {
     close();

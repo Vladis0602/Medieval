@@ -88,14 +88,14 @@ export function bellLabel(unread) {
  * @param {object} o
  * @param {HTMLElement} o.mapEl      the map area: the cards float over it
  * @param {HTMLElement} o.logEl      the log panel (hidden)
- * @param {HTMLButtonElement} o.bellBtn
+ * @param {HTMLButtonElement[]} o.bells   the News buttons (top bar, and the phone's tabs)
  * @param {HTMLButtonElement} o.pauseBtn  the auto-pause switch
  * @param {{world: any, rules: any, realmId: string}} o.ctx
  * @param {{getState: () => any, pause: () => void, isPaused: () => boolean}} o.host
  * @param {(provinceId: string) => void} o.onOpen  show a province (select + centre)
  * @param {Storage|null} [o.storage]
  */
-export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host, onOpen, onOpenLog = () => {}, storage = safeStorage() }) {
+export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onOpenLog = () => {}, storage = safeStorage() }) {
   let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
   let store = { items: [], unread: 0 };
   let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
@@ -117,10 +117,12 @@ export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host,
   };
   const syncBell = () => {
     const { text, label } = bellLabel(store.unread);
-    bellBtn.querySelector(".bell-count").textContent = text;
-    bellBtn.setAttribute("aria-label", label);
-    bellBtn.setAttribute("aria-expanded", String(!logEl.hidden));
-    bellBtn.classList.toggle("has-unread", store.unread > 0);
+    for (const b of bells) {
+      b.querySelector(".bell-count").textContent = text;
+      b.setAttribute("aria-label", label);
+      b.setAttribute("aria-expanded", String(!logEl.hidden));
+      b.classList.toggle("has-unread", store.unread > 0);
+    }
   };
   const renderLog = () => { if (!logEl.hidden) patchHtml(logEl, logHtml(store, { autoPause })); };
   const syncPause = () => {
@@ -150,7 +152,7 @@ export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host,
       if (document.body.dataset.layout === "mobile") toggleLog(false); // the province sheet takes the room
     }
   });
-  bellBtn.addEventListener("click", () => toggleLog());
+  bells[0].addEventListener("click", () => toggleLog()); // the phone's tab goes through ui/mobile/tabBar.js
   pauseBtn.addEventListener("click", () => {
     autoPause = !autoPause;
     storage?.setItem(AUTO_PAUSE_KEY, autoPause ? "1" : "0");

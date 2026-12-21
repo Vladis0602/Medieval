@@ -134,32 +134,6 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .battle-section h3 { color: var(--bad-bar); }
 .capture-section h3 { color: var(--ink-soft); }
 
-/* Mobile: the province window is a bottom sheet over the lower half of the map. */
-body[data-layout="mobile"] .side-panel {
-  top: auto;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: auto;
-  height: 50%; /* fixed, so the tabs stay in place */
-  max-height: none;
-  display: block; /* the sheet scrolls as a whole, under the tabs */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-width: 1px 0 0;
-  border-radius: 16px 16px 0 0;
-}
-body[data-layout="mobile"] .side-panel::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 44px;
-  height: 4px;
-  margin-left: -22px;
-  border-radius: 2px;
-  background: var(--border);
-}
 body[data-layout="mobile"] .link-btn { min-height: 44px; }
 
 
@@ -294,10 +268,6 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 body[data-layout="mobile"] .toasts { top: 58px; right: 6px; left: 6px; width: auto; }
 body[data-layout="mobile"] .toast-open { min-height: 44px; }
 body[data-layout="mobile"] .toast-close { width: 44px; }
-body[data-layout="mobile"] .notice-log {
-  top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60%;
-  border-radius: 16px 16px 0 0; padding-top: 14px;
-}
 body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
 
 /* Battle forecast (M5, D-101), in the route tooltip and the army bar's confirm card. */
@@ -442,13 +412,10 @@ body[data-layout="mobile"] .res-list { justify-content: space-between; gap: 0; }
 body[data-layout="mobile"] .res { gap: 0 4px; min-height: 40px; padding: 0 2px; }
 body[data-layout="mobile"] .res .icon { width: 18px; height: 18px; }
 body[data-layout="mobile"] .res-rate { font-size: 0.7rem; }
-body[data-layout="mobile"] .menu { top: 8px; right: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); }
 /* The zoom buttons stay above the sheet; side by side where there's little height. */
 body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12px); }
 @media (max-height: 640px) { body[data-layout="mobile"] .map-controls { flex-direction: row; } }
 @media (max-width: 399px) {
-  body[data-layout="mobile"] .realm-btn { display: none; } /* leaves its room to the date */
-  body[data-layout="mobile"] .clock-text { padding-left: 4px; }
   body[data-layout="mobile"] .res { gap: 0 2px; padding: 0; }
   body[data-layout="mobile"] .res .icon { width: 16px; height: 16px; }
   body[data-layout="mobile"] .resources { font-size: 0.74rem; }
@@ -500,10 +467,6 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .tile .meter { position: absolute; left: 5px; right: 5px; bottom: 3px; height: 4px; margin: 0; }
 .fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 6px; padding: 0; font: 600 var(--size-s) var(--font-text); text-align: left; color: var(--ink-soft); background: none; border: 0; border-top: 1px solid var(--border-soft); cursor: pointer; }
 .fold[aria-expanded="true"] .icon { transform: rotate(90deg); }
-body[data-layout="mobile"] .side-panel .tabs { position: sticky; top: 0; z-index: 1; background: var(--parchment-light); }
-body[data-layout="mobile"] .tab-body { overflow: visible; }
-body[data-layout="mobile"] .province-head .window-head { padding-top: 20px; }
-body[data-layout="mobile"] #build-detail { scroll-margin-top: 50px; }
 
 /* ---- M5.5 army bar (D-108): bottom centre on a PC, a bottom sheet on a phone ---- */
 .army-bar {
@@ -634,3 +597,68 @@ body[data-layout="mobile"] .modes { right: 64px; bottom: calc(var(--covered, 0px
 
 /* A disabled button lets the pointer through, so its row still explains itself (D-111). */
 .btn:disabled { pointer-events: none; }
+
+/* ---- M5.5 phone layout (D-112): bottom tabs and sheets ---- */
+.tabbar, .realm-sheet { display: none; }
+body[data-layout="mobile"] .tabbar { position: relative; z-index: 30; flex: none; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom); background: var(--bar); border-top: 1px solid var(--bronze); }
+.tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 4px 0; font: var(--size-xs) var(--font-text); color: var(--bar-soft); background: none; border: 0; border-top: 3px solid transparent; cursor: pointer; }
+.tabbar .icon { width: 22px; height: 22px; }
+.tabbar button[aria-pressed="true"] { color: var(--gold); border-top-color: var(--gold); }
+.tabbar .bell.has-unread { background: none; color: var(--bar-text); }
+.tabbar .bell-count { top: 2px; right: calc(50% - 24px); }
+body[data-layout="mobile"] :is(#btn-news, #btn-menu) { display: none; }
+
+body[data-layout="mobile"] .sheet {
+  position: absolute;
+  top: auto; left: 0; right: 0; bottom: 0;
+  width: auto;
+  height: 52%; /* ui/mobile/sheet.js sharesIn */
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  background: var(--parchment-light);
+  border: 0;
+  border-top: 1px solid var(--bronze);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--shadow);
+  transition: height 0.16s ease-out;
+}
+body[data-layout="mobile"] .sheet[hidden] { display: none; }
+body[data-layout="mobile"] .sheet[data-size="small"] { height: 146px; }
+body[data-layout="mobile"] .sheet[data-size="full"] { height: 100%; border-radius: 0; }
+body[data-layout="mobile"] .sheet.dragging { transition: none; }
+body[data-layout="mobile"] .sheet .window-head { flex: none; padding: 16px 14px 8px; touch-action: none; cursor: grab; }
+body[data-layout="mobile"] .province-head { touch-action: none; }
+body[data-layout="mobile"] .sheet::before { content: ""; position: absolute; top: 7px; left: 50%; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: var(--border); }
+body[data-layout="mobile"] :is(.sheet-body, .notice-list, .tab-body) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.realm-sheet { z-index: 5; }
+.realm-sheet .out-section h3 { display: flex; align-items: center; padding: 12px 14px 4px; font-size: var(--size-l); }
+.realm-sheet .out-row { min-height: 52px; padding: 6px 14px; font-size: var(--size-m); }
+.realm-sheet .out-empty { padding: 0 14px 12px; }
+.realm-sheet #out-armies h3 { display: none; }
+.realm-sheet #out-armies .out-empty { padding-top: 12px; }
+body[data-layout="mobile"] .log-note { margin: 0; padding: 0 14px 8px; }
+body[data-layout="mobile"] .notice-list { padding: 0 14px; }
+/* The province sheet keeps its head short: owner and land on one line. */
+body[data-layout="mobile"] .province-head .window-title p:not(.debug-id) { display: inline; font-size: var(--size-s); }
+body[data-layout="mobile"] .province-head .window-title .sub + .muted::before { content: " · "; }
+body[data-layout="mobile"] .notice-log > .muted:last-child { padding: 0 14px; }
+body[data-layout="mobile"] .menu { inset: 0; z-index: 22; width: auto; max-height: none; border: 0; border-radius: 0; }
+
+/* Held sideways: tabs at the left edge, windows beside them. */
+body[data-sheets="side"] { display: grid; grid-template: auto 1fr / 60px 1fr; }
+body[data-sheets="side"] .topbar { grid-column: 1 / 3; flex-wrap: nowrap; min-height: 46px; }
+body[data-sheets="side"] .topbar .resources { order: 0; flex: 1 1 auto; min-width: 0; }
+body[data-sheets="side"] .topbar .clock { order: 1; flex: none; }
+body[data-sheets="side"] .play { grid-area: 2 / 2; }
+body[data-sheets="side"] .tabbar { grid-area: 2 / 1; display: flex; flex-direction: column; border-top: 0; border-right: 1px solid var(--bronze); padding: 0 0 0 env(safe-area-inset-left); }
+body[data-sheets="side"] .tabbar button { flex: 1; min-height: 44px; border-top: 0; border-left: 3px solid transparent; }
+body[data-sheets="side"] .tabbar button[aria-pressed="true"] { border-left-color: var(--gold); }
+body[data-sheets="side"] :is(.sheet, .sheet[data-size], .army-bar) { top: 0; bottom: 0; left: 0; right: auto; width: min(340px, 55%); height: 100%; max-height: none; border-width: 0 1px 0 0; border-radius: 0; }
+body[data-sheets="side"] .sheet::before { display: none; }
+body[data-sheets="side"] .sheet .window-head { padding-top: 8px; }
+body[data-sheets="side"] .army-commands { grid-template-columns: repeat(3, 1fr); }
+body[data-sheets="side"] .alerts { left: calc(var(--side, 0px) + 8px); }
+body[data-sheets="side"] .toasts { left: auto; width: min(340px, 60%); }

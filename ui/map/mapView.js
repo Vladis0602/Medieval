@@ -155,7 +155,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     // Names carry their own visibility, so the group is taken out as a whole.
     if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
     if (!far) return;
-    nameSpots ??= realmNameSpots(model, world, (id) => owners[id]);
+    nameSpots ??= realmNameSpots(model, world, (id) => owners[id], (r) => armyView.realms?.[r]?.capital);
     realmNames.innerHTML = realmNameMarks(nameSpots, ppu);
   }
 
