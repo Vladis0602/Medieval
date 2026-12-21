@@ -2,26 +2,47 @@
 // never goes into the game state.
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
+/** @typedef {{province?: string, road?: RoadPoint}} Target */
+/** @typedef {"move"|"retreat"|"split"|"merge"|null} ArmyMode  what the army bar is busy with (D-108) */
 
-/**
- * @returns {{province: string|null, army: string|null, roadTarget: RoadPoint|null, hovered: string|null,
- *   hoveredRoad: RoadPoint|null, armyTarget: () => any, hoverTarget: () => any, dropArmy: () => void}}
- */
 export function createSelection() {
   return {
-    /** The province shown in the panel. */
+    /** The province shown in the province window. @type {string|null} */
     province: null,
-    /** The selected army (D-094), own or not. */
+    /** The selected army (D-094), own or not: the army bar shows it. @type {string|null} */
     army: null,
-    /** A road point tapped as the selected army's target (D-097). */
-    roadTarget: null,
-    /** Under the mouse (PC only). */
+    /** @type {ArmyMode} "move" and "retreat" wait for a target, then for the confirm button */
+    mode: null,
+    /** The target picked in "move" or "retreat" mode. @type {Target|null} */
+    target: null,
+    /** The road beside the spot picked, for "Hold the road". @type {RoadPoint|null} */
+    near: null,
+    /** "Hold the road" is chosen instead of the province. */
+    hold: false,
+    /** Companies picked for a new army, by unit. @type {Record<string, number>} */
+    split: {},
+    /** The province under the mouse (PC only). @type {string|null} */
     hovered: null,
-    hoveredRoad: null,
-    /** Where the army section's Move button goes: the road point tapped, or the province shown. */
-    armyTarget() { return this.roadTarget ? { road: this.roadTarget } : this.province; },
-    /** What the mouse aims at, or null. */
-    hoverTarget() { return this.hoveredRoad ? { road: this.hoveredRoad } : this.hovered; },
-    dropArmy() { this.army = null; this.roadTarget = null; },
+    /** What a right-click would go to (PC only). @type {Target|null} */
+    aim: null,
+
+    /** Select an army, or none; what the bar was busy with is dropped. */
+    pickArmy(id) { this.army = id; this.setMode(null); },
+    /** @param {ArmyMode} mode */
+    setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.split = {}; },
+    /** Aim the army: "move" unless the bar waits for a place to retreat to. */
+    aimAt(target, near = null) {
+      this.setMode(this.mode === "retreat" ? "retreat" : "move");
+      this.target = target;
+      this.near = near;
+    },
+    /** Is the bar waiting for a click or tap on the map? */
+    isAiming() { return this.mode === "move" || this.mode === "retreat"; },
+    /** Put `n` more (or fewer) companies of a unit in the new army, between 0 and `max`. */
+    splitBy(unit, n, max) {
+      const count = Math.max(0, Math.min(max, (this.split[unit] ?? 0) + n));
+      const { [unit]: _, ...rest } = this.split;
+      this.split = count ? { ...rest, [unit]: count } : rest;
+    },
   };
 }

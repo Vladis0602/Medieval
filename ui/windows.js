@@ -7,7 +7,8 @@ import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
 import { mountProvincePanel } from "./panels/provincePanel.js";
 import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
-import { armyInfo, armySectionHtml } from "./panels/army.js";
+import { armyBarHtml, armyInfo } from "./panels/army.js";
+import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
@@ -23,13 +24,14 @@ import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
  * @param {string} o.realmId
  * @param {boolean} o.debug
  * @param {ReturnType<typeof import("./selection.js").createSelection>} o.selection
- * @param {{notice: (section: string) => string}} o.orders
+ * @param {{notice: (section: string) => string, done: () => string}} o.orders
  * @param {any} o.map  the mounted map (ui/map/mapView.js)
  * @param {HTMLElement} o.mapEl
- * @param {{onClose: () => void, onDeselectArmy: () => void, onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ * @param {{onClose: () => void, onPickArmy: (id: string) => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
  */
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
+  const bar = mountArmyBar(document.getElementById("army-bar"), actions.bar);
   const tooltip = mountTooltip(mapEl);
   const resourcesEl = document.getElementById("resources");
   const seasonEl = document.getElementById("clock-season");
@@ -44,21 +46,28 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const id = selection.province;
     const info = id && provinceInfo(id, { world, rules: engine.rules, view: ctx.state });
     if (!info) { panel.hide(); return; }
-    const army = selection.army && armyInfo(selection.army, selection.armyTarget(), ctx);
-    if (selection.army && !army) { selection.army = null; map.selectArmy(null); } // merged or destroyed
     const own = info.owner?.id === realmId;
     const tab = panel.tabFor(own);
     const view = panel.view(id);
     const content = tab === "build" ? buildSectionHtml(buildInfo(id, ctx), orders.notice("build"), view)
       : tab === "recruit" ? recruitSectionHtml(recruitInfo(id, ctx), orders.notice("recruit"), view) : "";
     const capture = captureInfo(id, ctx);
-    const input = document.body.dataset.input === "touch" ? "touch" : "pc";
     panel.show(info, {
       own, tab, content,
-      top: army ? armySectionHtml(army, orders.notice("army"), input) : "",
       capture: captureSectionHtml(capture, orders.notice("capture")),
       alert: captureAlert(capture),
     });
+  }
+
+  /** Show the selected army in the bar, or close it. */
+  function refreshArmy() {
+    const { army, target, near, hold, mode, split } = selection;
+    const info = army && armyInfo(army, target, context(), { near, hold });
+    if (army && !info) { selection.pickArmy(null); map.selectArmy(null); } // destroyed
+    map.setAiming(Boolean(info) && selection.isAiming());
+    if (!info) { bar.hide(); return null; }
+    bar.show(army, armyBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    return info;
   }
 
   /** The top bar: season and VP, stock and net per hour of the player's realm, and the open resource tooltip. */
@@ -73,17 +82,16 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   }
 
   /**
-   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, the
-   * hovered province (PC) or else the province in the panel (both layouts) gets a proposed route
-   * on the map; the tooltip then starts with its length and warnings, and right-click confirms.
-   * Without a route, the tooltip is hidden over the selected province, which the panel shows.
+   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, what the
+   * mouse is over (PC) or else the target in the army bar (both layouts) gets a proposed route on
+   * the map; the tooltip then starts with its length and warnings, and right-click confirms.
+   * Without a route, the tooltip is hidden over the selected province, which the window shows.
    */
-  function refreshTooltip() {
+  function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
-    const { army, hovered } = selection;
-    const routeTo = (target) => (army && target ? routePreviewInfo(army, target, ctx) : null);
-    const hoverRoute = routeTo(selection.hoverTarget());
-    const shown = hoverRoute ?? routeTo(selection.armyTarget());
+    const { army, hovered, aim, mode } = selection;
+    const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
+    const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
     map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
     const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state });
     if (!info) { tooltip.hide(); return; }
@@ -92,9 +100,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
 
   return {
     isPanelOpen: () => panel.isOpen(),
-    refreshTooltip,
+    refreshTooltip: () => refreshTooltip(),
     /** Everything, after an order, a selection or a new state. */
-    refresh() { refreshPanel(); refreshTooltip(); refreshTopBar(); },
+    refresh() { refreshPanel(); refreshTooltip(refreshArmy()); refreshTopBar(); },
     /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R). */
     openTab(tab, buttonSelector) {
       if (host.getState().provinces[selection.province]?.owner !== realmId) return;

@@ -7,7 +7,7 @@ import { loadMapFiles } from "../../host/loadGame.js";
 import { armyMarkers, battleMarkers, companies, countText, strength, wholeCompanies } from "../../ui/map/armies.js";
 import { battleInfo } from "../../ui/panels/battle.js";
 import { provinceInfo, provincePanelHtml, provinceTooltipHtml } from "../../ui/panels/provinceInfo.js";
-import { armyInfo, armySectionHtml } from "../../ui/panels/army.js";
+import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -74,19 +74,22 @@ test("the panel and tooltip show the battle: sides, strength, round", () => {
   assert.doesNotMatch(provincePanelHtml(provinceInfo(WM, { world, rules, view: s })), /#icon-swords"\/><\/svg> Battle/);
 });
 
-test("the army section says the army is fighting, and Move is refused with a reason", () => {
+test("the army bar says the army is fighting, and Move is refused with a reason", () => {
   const s = battleState();
   const a = armyInfo("army_1", WM, { world, engine, state: s, playerId: "player_1" });
   assert.equal(a.fighting, true);
   assert.equal(a.status, "Fighting a battle in Greenwood");
   assert.match(a.order.blocked, /fighting a battle/);
-  const html = armySectionHtml(a);
+  const html = armyBarHtml(a);
+  const card = armyBarHtml(a, { mode: "move" });
   assert.match(html, /#icon-swords"\/><\/svg> Fighting a battle in Greenwood/);
-  assert.match(html, /data-move="Move"[^>]* disabled/);
+  assert.match(card, /data-move="Move"[^>]* disabled/);
+  assert.match(html, /data-command="halt" aria-disabled="true"/);
+  assert.equal(a.blocked.split, "It is fighting a battle");
 });
 
-test("no move hint while the army is fighting (it can't move)", () => {
+test("Move says why it can't be used while the army is fighting", () => {
   const s = battleState();
   const a = armyInfo("army_1", null, { world, engine, state: s, playerId: "player_1" });
-  assert.doesNotMatch(armySectionHtml(a), /Right-click a province/);
+  assert.match(armyBarHtml(a), /data-command="move" aria-disabled="true"[^>]*title="It is fighting a battle"/);
 });

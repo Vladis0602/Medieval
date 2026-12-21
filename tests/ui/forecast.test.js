@@ -1,12 +1,12 @@
 // Battle forecast on screen (M5, D-101): the words built from engine/forecast.js, shown in the
-// route tooltip and the army section's Move option. No DOM.
+// route tooltip and the army bar's Move option. No DOM.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, forecastBattle } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { forecastInfo, forecastHtml } from "../../ui/panels/forecast.js";
 import { routePreviewInfo, routeTooltipHtml, routeDetailsHtml } from "../../ui/panels/routePreview.js";
-import { armyInfo, armySectionHtml } from "../../ui/panels/army.js";
+import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -44,13 +44,13 @@ test("a battle forecast in words: result, both sides, losses and the effects tha
   assert.match(forecastHtml(info, { full: true }), /Your losses: [^<]*Levy Spearmen −/);
 });
 
-test("the route tooltip and the army section carry the forecast; own land has none", () => {
+test("the route tooltip and the army bar carry the forecast; own land has none", () => {
   const s = setup();
   const r = routePreviewInfo("army_1", GW, ctx(s));
   assert.ok(r.forecast, "hostile army in Greenwood");
   assert.match(routeTooltipHtml(r), /Right-click: Move to Greenwood[\s\S]*class="forecast/);
   assert.match(routeDetailsHtml(r), /class="forecast[\s\S]*Your losses/);
-  assert.match(armySectionHtml(armyInfo("army_1", GW, ctx(s))), /Move here: Greenwood[\s\S]*You (win|lose) in about/);
+  assert.match(armyBarHtml(armyInfo("army_1", GW, ctx(s)), { mode: "move" }), /<h3>Attack Greenwood<\/h3>[\s\S]*You (win|lose) in about/);
   delete s.armies.army_2;
   assert.equal(routePreviewInfo("army_1", GW, ctx(s)).forecast, null);
 });

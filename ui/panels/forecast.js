@@ -1,6 +1,6 @@
 // Battle forecast on screen (M5, GDD §23 X1, D-101): the expected result of marching into hostile
-// troops, shown with the route preview: in the PC hover tooltip and in the army section's
-// "Move here" option (both layouts). The numbers come from engine/forecast.js, which runs the real
+// troops, shown with the route preview: in the PC hover tooltip and in the army bar's
+// confirm card (both layouts). The numbers come from engine/forecast.js, which runs the real
 // combat code with randomness off; this file only words them.
 
 import { icon } from "../parts/icons.js";
@@ -121,7 +121,7 @@ function modifierTexts(f, { mine, unit }) {
 }
 
 /**
- * The forecast block for the tooltip (short) or the army section (with losses by unit).
+ * The forecast block for the tooltip (short) or the army bar (with losses by unit).
  * @param {ReturnType<typeof forecastInfo>} info
  * @param {{full?: boolean}} [opts]
  */

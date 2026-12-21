@@ -2,6 +2,7 @@
 // an order's type and payload; createOrders() sends it to the host and remembers why the last one
 // was refused, to show it in its own section. The engine decides; nothing is checked here.
 
+import { armyName } from "./map/armies.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
 /** Army orders that take only the army (Halt, and the raiding stance, D-099). */
@@ -16,13 +17,15 @@ function buttonTarget(value) {
 /**
  * @param {string} type   the order type
  * @param {string} value  the button's value: a target, building, unit, job or capture option
- * @param {{province: string|null, army: string|null}} selected
+ * @param {{province: string|null, army: string|null, split?: Record<string, number>}} selected
  * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"}}
  */
-export function orderFor(type, value, { province, army }) {
+export function orderFor(type, value, { province, army, split = {} }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
+  if (type === "Split") return order("army", { armyId: army, units: { ...split } });
+  if (type === "Merge") return order("army", { armyId: value, intoArmyId: army }); // the other one joins the selected one
   if (type === "SetStandingOrder") return order("army", { armyId: army, kind: "RetreatIfStronger", provinceId: value });
   if (type === "CaptureChoice") return order("capture", { provinceId: province, option: value });
   if (type === "Recruit") return order("recruit", { provinceId: province, unit: value });
@@ -31,16 +34,48 @@ export function orderFor(type, value, { province, army }) {
   return order("build", { provinceId: province, building: value }); // Build, Demolish
 }
 
+/** How long "Order given" stays in the army bar (real time). */
+const DONE_MS = 4000;
+
 /**
- * @param {{host: any, playerId: string, selection: any, onDone: () => void}} o
- *   onDone: refresh the screen after an order, accepted or not
+ * What an accepted army order did, in a few words.
+ * @param {string} type
+ * @param {any} payload
  */
-export function createOrders({ host, playerId, selection, onDone }) {
+export function doneText(type, payload) {
+  if (type === "Move" || type === "Redirect") return "Order given: the army is on its way.";
+  if (type === "Halt") return "The army has halted.";
+  if (type === "Merge") return `${armyName({ id: payload.armyId })} has joined.`;
+  if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;
+  if (type === "Pillage") return "The army now raids the countryside.";
+  if (type === "StopPillage") return "The army has stopped raiding.";
+  if (type === "SetStandingOrder") return "Standing order set.";
+  if (type === "ClearStandingOrder") return "Standing order cancelled.";
+  return "";
+}
+
+/**
+ * @param {{host: any, playerId: string, selection: ReturnType<typeof import("./selection.js").createSelection>, onDone: () => void, onNewArmy?: (id: string) => void}} o
+ *   onDone: refresh the screen after an order, accepted or not; onNewArmy: an army was split off
+ */
+export function createOrders({ host, playerId, selection, onDone, onNewArmy = () => {} }) {
   let notice = { section: "", text: "" };
+  let done = "";
+  let timer = 0;
+  const say = (text) => {
+    done = text;
+    clearTimeout(timer);
+    if (text) timer = setTimeout(() => { done = ""; onDone(); }, DONE_MS);
+  };
   const send = ({ type, payload, section }) => {
     const result = host.submit(host.makeOrder(playerId, type, payload));
     notice = { section, text: result.ok ? "" : result.reason };
-    if (result.ok && section === "army" && type !== "SetStandingOrder" && type !== "ClearStandingOrder") selection.roadTarget = null;
+    if (section === "army") {
+      if (result.ok) selection.setMode(null);
+      const made = result.ok && type === "Split" && result.state.events.findLast((e) => e.type === "ArmySplit");
+      if (made) onNewArmy(made.payload.newArmyId);
+      say(result.ok ? doneText(type, payload) : "");
+    }
     onDone();
     return result.ok;
   };
@@ -54,6 +89,10 @@ export function createOrders({ host, playerId, selection, onDone }) {
     },
     /** Why the last order of this section was refused, or "". */
     notice: (section) => (notice.section === section ? notice.text : ""),
-    clearNotice: (section) => { if (!section || notice.section === section) notice = { section: "", text: "" }; },
+    /** What the last army order did, for a few seconds, or "". */
+    done: () => done,
+    /** Say in a section why something can't be done, without sending an order. */
+    refuse: (section, text) => { notice = { section, text }; say(""); onDone(); },
+    clearNotice: (section) => { if (!section || notice.section === section) { notice = { section: "", text: "" }; say(""); } },
   };
 }

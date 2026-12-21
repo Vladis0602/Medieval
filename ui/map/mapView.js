@@ -46,9 +46,12 @@ function zoomControls() {
   return box;
 }
 
-/** Hit distance from a road line in screen px: mouse, and touch (larger, D-018). */
-const ROAD_HIT_MOUSE = 7;
-const ROAD_HIT_TOUCH = 14;
+/** How far from a road line, in screen px, Shift still aims at it (PC), and how near a tap must be
+ *  for "Hold the road" to mean the spot tapped (D-108). */
+const ROAD_HIT_AIM = 24;
+const ROAD_HIT_TAP = 14;
+
+/** @typedef {{province?: string, road?: {a: string, b: string, f: number}}} Target  where an army can be sent */
 
 /**
  * @param {HTMLElement} container  the map fills it
@@ -59,18 +62,18 @@ const ROAD_HIT_TOUCH = 14;
  * @param {boolean} [opts.debug]   show province ids
  * @param {boolean} [opts.keyboard]  WASD / arrows pan, + / − / Home zoom (default true)
  * @param {(id: string|null) => void} [opts.onHover]   mouse only; touch has no hover
- * @param {(id: string|null) => void} [opts.onSelect]  click or tap; null = sea / off-map
- * @param {(armyId: string) => void} [opts.onSelectArmy]  click or tap on an army marker
- * @param {(target: {province?: string, road?: {a: string, b: string, f: number}}) => void} [opts.onCommand]
- *   right-click (PC) on a province, or on a road while an army is selected (D-097)
- * @param {(road: {a: string, b: string, f: number}|null) => void} [opts.onHoverRoad]  mouse over a road, army selected
- * @param {(road: {a: string, b: string, f: number}) => void} [opts.onTapRoad]  click or tap on a road, army selected
+ * @param {(id: string|null) => void} [opts.onSelect]  the province marked as selected, by select()
+ * @param {(tap: {province: string|null, army: string|null, target: Target|null, road: Target["road"]|null, shift: boolean}) => void} [opts.onTap]
+ *   click or tap: the province there (null = sea / off-map), the army marker, and with an army selected
+ *   what it would be sent to and the road close by
+ * @param {(target: Target|null) => void} [opts.onCommand]  right-click (PC) with an army selected; null = nothing to aim at there
+ * @param {(target: Target|null) => void} [opts.onAim]      what a right-click would go to, while an army is selected
  * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
  * @param {() => import("./camera.js").Pad} [opts.room]  how far the map may be pulled past its edges, so that no
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onSelectArmy = () => {}, onCommand = () => {}, onHoverRoad = () => {}, onTapRoad = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -245,19 +248,39 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return markerAt(markers, toScreen, sx, sy, coarse.matches ? MARKER.hitTouch : MARKER.hitMouse);
   }
 
-  /** Road point under a screen point while an army is selected (D-097), or null. */
-  function roadAtClient(clientX, clientY) {
-    if (!selectedArmy) return null;
+  /** Road point near a screen point, or null. */
+  function roadAtClient(clientX, clientY, radius) {
     const [sx, sy] = toBox(clientX, clientY);
-    return roadAt(links, seats, toScreen, sx, sy, coarse.matches ? ROAD_HIT_TOUCH : ROAD_HIT_MOUSE);
+    return roadAt(links, seats, toScreen, sx, sy, radius);
   }
-  let hoveredRoad = null;
-  function setHoverRoad(road) {
-    const same = road && hoveredRoad && road.a === hoveredRoad.a && road.b === hoveredRoad.b && road.f === hoveredRoad.f;
-    if (same || (!road && !hoveredRoad)) return;
-    hoveredRoad = road;
-    onHoverRoad(road);
+
+  /**
+   * What the selected army is sent to from a screen point (D-108): the province there; the place of
+   * another army when its marker is under the pointer; with Shift only the road close by.
+   * @returns {Target|null}
+   */
+  function aimAt(clientX, clientY, shift = false) {
+    if (!selectedArmy) return null;
+    if (shift) {
+      const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
+      return road && { road };
+    }
+    const other = armyView.armies[armyAtClient(clientX, clientY)];
+    if (other && other.id !== selectedArmy) return other.road ? { road: other.road } : { province: other.location };
+    const id = provinceAtClient(clientX, clientY);
+    return id && { province: id };
   }
+  /** @type {Target|null} */
+  let aim = null;
+  let mouse = null; // the last mouse position over the map, for Shift pressed while it rests
+  function setAim(next) {
+    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.province ?? "");
+    if (key(next) === key(aim)) return;
+    aim = next;
+    svg.classList.toggle("over-road", Boolean(next?.road));
+    onAim(next);
+  }
+  const onShift = (e) => { if (e.key === "Shift" && mouse && !gestures.active()) setAim(aimAt(mouse[0], mouse[1], e.type === "keydown")); };
 
   // ---- Army markers and routes (overlay) ----
   let armyView = view;
@@ -467,9 +490,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   function selectArmy(id) {
     selectedArmy = id;
-    if (!id) setHoverRoad(null);
+    if (!id) setAim(null);
     drawArmies();
   }
+
+  /** Crosshair while the army bar waits for a target. */
+  const setAiming = (on) => { svg.classList.toggle("aiming", on); };
 
   function mark(el, id) {
     if (id) { el.setAttribute("href", `#shape-${id}`); el.setAttribute("visibility", "visible"); }
@@ -513,9 +539,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (!g) return;
     if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
-      const army = armyAtClient(g.x, g.y);
-      const road = army ? null : roadAtClient(g.x, g.y);
-      if (army) onSelectArmy(army); else if (road) onTapRoad(road); else select(provinceAtClient(g.x, g.y));
+      onTap({
+        province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
+        target: aimAt(g.x, g.y, tapShift), road: selectedArmy ? roadAtClient(g.x, g.y, ROAD_HIT_TAP) : null,
+      });
       return;
     }
     if (g.type === "end") {
@@ -547,23 +574,20 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     }
     if (e.pointerType === "mouse") {
       const army = armyAtClient(e.clientX, e.clientY);
-      const road = army ? null : roadAtClient(e.clientX, e.clientY);
-      setHoverRoad(road);
+      mouse = [e.clientX, e.clientY];
+      setAim(aimAt(e.clientX, e.clientY, e.shiftKey));
       setHover(provinceAtClient(e.clientX, e.clientY));
       svg.classList.toggle("over-army", !!army);
-      svg.classList.toggle("over-road", !!road);
     }
   });
-  svg.addEventListener("pointerup", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)));
+  let tapShift = false;
+  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)); });
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
-  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { setHoverRoad(null); setHover(null); } });
+  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setHover(null); } });
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    const road = roadAtClient(e.clientX, e.clientY);
-    if (road) { onCommand({ road }); return; }
-    const id = provinceAtClient(e.clientX, e.clientY);
-    if (id) onCommand({ province: id });
+    if (selectedArmy) onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
@@ -627,6 +651,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
   }
+  window.addEventListener("keydown", onShift);
+  window.addEventListener("keyup", onShift);
   window.addEventListener("blur", onBlur);
 
   // Keep the same view when the window or layout changes size.
@@ -667,6 +693,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     resize.disconnect();
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("keydown", onShift);
+    window.removeEventListener("keyup", onShift);
     window.removeEventListener("blur", onBlur);
     if (keyFrame) cancelAnimationFrame(keyFrame);
     if (frame) cancelAnimationFrame(frame);
@@ -675,7 +703,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   return {
-    svg, overlay, model, update, select, selectArmy, setRoutePreview, provinceAtClient, armyAtClient, roadAtClient, destroy,
+    svg, overlay, model, update, select, selectArmy, setAiming, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
     selectedArmy: () => selectedArmy,
     selected: () => selected,
     hovered: () => hovered,

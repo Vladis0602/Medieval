@@ -1,7 +1,7 @@
 // Route preview for a march (M5, GDD §21, D-095): before the player confirms a Move or Redirect,
 // show the route, how long it takes and what to watch out for. PC: hovering a province with an
 // own army selected (tooltip + line on the map), right-click confirms. Mobile: tapping the target
-// (army section of the panel + line on the map), Move confirms. Shared by both layouts.
+// (the army bar's confirm card + line on the map), Move confirms. Shared by both layouts.
 //
 // Everything comes from the engine: whether the order would be accepted (engine.checkOrder) and
 // the route with arrival times, seasons and weather attrition (previewMove). Supply warnings
@@ -136,12 +136,12 @@ export function routeTooltipHtml(r) {
 }
 
 /**
- * The route block inside the army section's Move / Redirect option (both layouts).
+ * The route block in the army bar's confirm card (both layouts).
  * @param {RoutePreview} r
  */
 export function routeDetailsHtml(r) {
   if (r.blocked || !r.steps.length) return "";
   const via = r.steps.slice(0, -1).map((s) => `${esc(s.name)} (${roughHours(s.hours)})`).join(" → ");
   const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-  return `<br><span class="muted">${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
+  return `<br><span class="muted">Arrives in ${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
 }

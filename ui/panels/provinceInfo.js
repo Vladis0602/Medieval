@@ -8,7 +8,7 @@
 import { fortHp } from "../../engine/combat.js";
 import { foodMaxDays } from "../../engine/forts.js";
 import { outputFactor, provinceProduction, RESOURCES, seasonAt } from "../../engine/economy.js";
-import { countText, wholeCompanies } from "../map/armies.js";
+import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
@@ -168,7 +168,7 @@ ${row("Culture", esc(label(p.culture)))}
 
 function troopsSection(p) {
   if (!p.armies.length && !p.lords.length) return `<section><p class="muted">No troops seen here.</p></section>`;
-  const armies = p.armies.map((a) => `<li><strong>${a.role === "garrison" ? "Garrison" : "Army"}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
+  const armies = p.armies.map((a) => `<li>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary pick-army" data-pick-army="${esc(a.id)}">Select</button>`}<strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.units.map((u) => `<span class="unit">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
   return `<section><ul class="plain cards">${armies}${lords}</ul></section>`;
@@ -213,12 +213,11 @@ export function provinceTabs(p, own) {
  * @param {boolean} [opts.own]     the player's own: Build and Recruit tabs
  * @param {string} [opts.tab]      the open tab
  * @param {string} [opts.content]  the Build or Recruit tab's HTML (ui/panels/build.js, recruit.js)
- * @param {string} [opts.top]      the selected army's section, above every tab until it has its own bar
  * @param {string} [opts.capture]  the occupation and capture section (ui/panels/capture.js, D-098), in the Overview
  * @param {string} [opts.alert]    what the capture section is about, plain text, for the other tabs
  * @returns {string}
  */
-export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", top = "", capture = "", alert = "" } = {}) {
+export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", capture = "", alert = "" } = {}) {
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
   const facts = [p.capital && "Capital", p.stronghold && "Stronghold", label(p.terrain), ...p.features.map(label)].filter(Boolean).map(esc).join(" · ");
   const below = `<p class="sub">${owner}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
@@ -230,7 +229,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
 ${keyNumbersHtml(p)}</div>
 ${tabsHtml(provinceTabs(p, own), tab, "Province")}
 <div class="tab-body" id="tab-body" role="tabpanel" aria-labelledby="tab-${esc(tab)}">
-${urgent && tab !== "overview" ? `<button type="button" class="alert-strip" data-tab="overview">${icon("warning")} ${esc(urgent)}</button>` : ""}${top}
+${urgent && tab !== "overview" ? `<button type="button" class="alert-strip" data-tab="overview">${icon("warning")} ${esc(urgent)}</button>` : ""}
 ${body}</div>`;
 }
 

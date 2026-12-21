@@ -16,15 +16,13 @@ const DOUBLE_CLICK_MS = 300;
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
- * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"Move"|"Redirect"|"Halt"|"Pillage"|"StopPillage"|"CaptureChoice", value: string}) => void} [opts.onAction]
+ * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"CaptureChoice", value: string}) => void} [opts.onAction]
  *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
- *   a Move or Redirect button in the army section carries its target as its value (a province id, or "road:" + roadKey);
- *   Halt stops the selected army; Pillage / StopPillage switch its raiding stance (D-099)
- * @param {() => void} [opts.onDeselectArmy]  the army section's ×
+ * @param {(id: string) => void} [opts.onPickArmy]  Select on an army in the Troops tab
  * @param {() => void} [opts.onView]  another tab, tile or fold: show the window again
  * @param {boolean} [opts.debug]
  */
-export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, onDeselectArmy = () => {}, onView = () => {}, debug = false }) {
+export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, onPickArmy = () => {}, onView = () => {}, debug = false }) {
   let html = "";
   let shownId = null;
   let shownTab = "";
@@ -63,12 +61,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.dataset.tab) openTab(b.dataset.tab);
     else if (b.dataset.slot) pick(b.dataset.slot);
     else if (b.dataset.fold) { folds = { ...folds, [b.dataset.fold]: b.getAttribute("aria-expanded") !== "true" }; onView(); }
-    else if (b.hasAttribute("data-deselect-army")) onDeselectArmy();
-    else if (b.hasAttribute("data-halt")) onAction({ type: "Halt", value: "" });
-    else if (b.dataset.raid) onAction({ type: b.dataset.raid, value: "" });
-    else if (b.dataset.standing) onAction({ type: b.dataset.standing === "set" ? "SetStandingOrder" : "ClearStandingOrder", value: b.dataset.target ?? "" });
+    else if (b.dataset.pickArmy) onPickArmy(b.dataset.pickArmy);
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
-    else if (b.dataset.move) onAction({ type: b.dataset.move, value: b.dataset.target });
     else if (b.dataset.province) onPick(b.dataset.province);
     else if (b.dataset.build) {
       const again = e.timeStamp - lastBuild < DOUBLE_CLICK_MS;
@@ -91,7 +85,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
      * Show a province, or refresh it. A refresh changes only the texts and bars that differ
      * (ui/dom/patch.js), so clicks, focus and scroll survive while the game runs.
      * @param {import("./provinceInfo.js").ProvinceInfo} info
-     * @param {{own: boolean, tab: string, content?: string, top?: string, capture?: string, alert?: string}} parts
+     * @param {{own: boolean, tab: string, content?: string, capture?: string, alert?: string}} parts
      *   see provincePanelHtml()
      */
     show(info, parts) {

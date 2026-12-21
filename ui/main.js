@@ -7,7 +7,6 @@ import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine } from "../engine/index.js";
 import { createLocalHost } from "../host/localHost.js";
-import { pointSide } from "../engine/roads.js";
 import { mountMap } from "./map/mapView.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
@@ -16,6 +15,7 @@ import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
 import { onHotkey } from "./keys.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
+import { armyInfo } from "./panels/army.js";
 import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
@@ -78,17 +78,37 @@ function mountRealmButton(realm, onPress) {
   btn.addEventListener("click", onPress);
 }
 
-/** How much of the map the province window covers: its left on a PC, its bottom on a phone. */
-function coveredBy(panelEl, mapEl) {
-  if (panelEl.hidden) return {};
-  const p = panelEl.getBoundingClientRect(), m = mapEl.getBoundingClientRect();
-  return document.body.dataset.layout === "mobile" ? { bottom: m.bottom - p.top } : { left: p.right - m.left };
+/** How much of the map the windows cover: the army bar its bottom, the province window its left on
+ *  a PC and its bottom on a phone, where only one of the two shows. */
+function coveredBy(panelEl, barEl, mapEl) {
+  const m = mapEl.getBoundingClientRect();
+  const rect = (el) => (el.hidden ? null : el.getBoundingClientRect());
+  const p = rect(panelEl), b = rect(barEl);
+  if (document.body.dataset.layout === "mobile") { const top = (b ?? p)?.top; return top === undefined ? {} : { bottom: m.bottom - top }; }
+  return { ...(p && { left: p.right - m.left }), ...(b && { bottom: m.bottom - b.top }) };
 }
 
 /** Width of the province window with its margin on a PC (styles.css .side-panel). */
 const WINDOW_PX = 384;
-/** Where the province window opens: the map can be pulled that far past its edge (D-106). */
-const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? { bottom: mapEl.clientHeight / 2 } : { left: WINDOW_PX });
+/** Height of the army bar with its margin on a PC. */
+const BAR_PX = 210;
+/** Where windows open: the map can be pulled that far past its edge (D-106). */
+const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? { bottom: mapEl.clientHeight / 2 } : { left: WINDOW_PX, bottom: BAR_PX });
+
+/** The army bar's buttons and hotkeys (D-108): most start something, Halt and Pillage are orders. */
+function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
+  return (id) => {
+    if (!ownArmy()) return;
+    const info = getInfo();
+    if (!info?.commandable) return;
+    orders.clearNotice("army");
+    if (info.blocked[id]) { orders.refuse("army", `${info.blocked[id]}.`); return; }
+    if (id === "halt") orders.button("Halt", "");
+    else if (id === "raid") orders.button(info.raiding ? "StopPillage" : "Pillage", "");
+    else if (id === "merge" && info.together.length === 1) orders.button("Merge", info.together[0].id);
+    else { selection.setMode(selection.mode === id ? null : id); refresh(); }
+  };
+}
 
 /** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
@@ -102,13 +122,41 @@ async function start() {
 
   const mapEl = document.getElementById("map");
   const panelEl = document.getElementById("province-panel");
+  const barEl = document.getElementById("army-bar");
+  const isMobile = () => document.body.dataset.layout === "mobile";
+  const makeRoom = () => {
+    panelEl.classList.toggle("behind-army", isMobile() && !barEl.hidden);
+    const pad = coveredBy(panelEl, barEl, mapEl);
+    map.setPadding(pad);
+    mapEl.style.setProperty("--covered", `${isMobile() ? Math.round(pad.bottom ?? 0) : 0}px`); // the zoom buttons stay above
+  };
   const selection = createSelection();
-  const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh() });
+  const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => pickArmy(id) });
   const ownArmy = () => {
     const a = selection.army && host.getState().armies[selection.army];
     return a && a.owner === realmId ? a : null;
   };
-  const deselectArmy = () => { selection.dropArmy(); map.selectArmy(null); orders.clearNotice("army"); windows.refresh(); };
+  const deselectArmy = () => { selection.pickArmy(null); map.selectArmy(null); orders.clearNotice("army"); windows.refresh(); makeRoom(); };
+  /** Select an army: the army bar opens, not the province window. On a phone it takes the sheet's place. */
+  const pickArmy = (id) => {
+    const a = host.getState().armies[id];
+    if (!a) return;
+    if (isMobile() && selection.province) map.select(null);
+    if (selection.army !== id) orders.clearNotice("army");
+    selection.pickArmy(id);
+    map.selectArmy(id);
+    windows.refresh();
+    makeRoom();
+    map.reveal(a.location);
+  };
+  /** Point the selected army at a target: the bar asks to confirm it. */
+  const aim = (target, near = null) => {
+    selection.aimAt(target, near);
+    orders.clearNotice("army");
+    windows.refresh();
+    makeRoom();
+    if (target.province) map.reveal(target.province);
+  };
   const goTo = (id) => { map.select(id); map.centerOn(id); };
 
   const map = mountMap(mapEl, {
@@ -118,55 +166,69 @@ async function start() {
     onHover: (id) => { selection.hovered = id; windows.refreshTooltip(); },
     onSelect: (id) => {
       selection.province = id;
-      selection.roadTarget = null;
       orders.clearNotice();
-      if (!id && selection.army) { selection.army = null; map.selectArmy(null); } // sea or off-map clears both
+      if (id && isMobile() && selection.army) { selection.pickArmy(null); map.selectArmy(null); } // one sheet at a time
       windows.refresh();
-      map.setPadding(coveredBy(panelEl, mapEl));
+      makeRoom();
       if (id) map.reveal(id);
     },
-    // An army marker: select it and show its province with the army section on top.
-    onSelectArmy: (id) => {
-      const a = host.getState().armies[id];
-      if (!a) return;
-      selection.army = id;
-      map.selectArmy(id);
-      map.select(a.move ? a.move.leg.a : a.location);
+    // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
+    onTap: ({ province, army, target, road, shift }) => {
+      if (ownArmy() && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
+      if (army) { pickArmy(army); return; }
+      if (!province && selection.army) deselectArmy(); // the sea clears both
+      map.select(province);
     },
-    // Right-click (PC): march the selected own army to a province or a road point; nothing without one.
-    onCommand: (target) => { if (ownArmy()) orders.march(target); },
-    // With an army selected, the mouse over a road previews holding it (D-097).
-    onHoverRoad: (road) => { selection.hoveredRoad = road; windows.refreshTooltip(); },
-    // A click or tap on a road with an army selected: aim at that point; the panel shows its
-    // province with a "Move here" for the road (mobile: then press Move).
-    onTapRoad: (road) => {
-      map.select(pointSide(road));
+    // Right-click (PC): march at once to a province, or with Shift to hold a road (D-108).
+    onCommand: (target) => {
       if (!ownArmy()) return;
-      selection.roadTarget = road;
-      windows.refresh();
+      if (selection.mode === "retreat") { if (target) aim(target); return; }
+      if (target) orders.march(target); else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
     },
+    onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
+  });
+  const command = armyCommands({
+    selection, orders, ownArmy, refresh: () => windows.refresh(),
+    getInfo: () => armyInfo(selection.army, null, { world, engine, state: host.getState(), playerId: PLAYER_ID }),
   });
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
-    actions: { onClose: () => map.select(null), onDeselectArmy: deselectArmy, onPick: goTo, onAction: ({ type, value }) => orders.button(type, value) },
+    actions: {
+      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy,
+      onAction: ({ type, value }) => orders.button(type, value),
+      bar: {
+        onDeselect: deselectArmy, onCommand: command,
+        onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
+        onHold: (hold) => { selection.hold = hold; windows.refresh(); },
+        onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
+        onAction: ({ type, value }) => orders.button(type, value),
+      },
+    },
   });
 
   mountRealmButton(world.realms[realmId], () => { const c = host.getState().realms[realmId].capital; if (c) goTo(c); });
-  // The window can grow, shrink or change place while it is open.
-  const covered = new ResizeObserver(() => map.setPadding(coveredBy(panelEl, mapEl)));
+  // The windows can grow, shrink or change place while they are open.
+  const covered = new ResizeObserver(makeRoom);
   covered.observe(panelEl);
+  covered.observe(barEl);
   covered.observe(mapEl);
 
   // Mounted before the other hotkeys: Esc closes the menu first.
   const menu = mountMenu({ debug, onOpen: () => notices.toggleLog(false) });
 
-  // Esc closes the panel; B opens its Build tab and R Recruit (GDD §21); H halts, P raids.
+  // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
+  // halts, P raids; B opens the window's Build tab and R Recruit (GDD §21).
   onHotkey((key) => {
+    if (key === "escape") {
+      if (selection.mode) { selection.setMode(null); windows.refresh(); }
+      else if (selection.army) deselectArmy();
+      else if (windows.isPanelOpen()) map.select(null);
+      return;
+    }
+    const cmd = { m: "move", h: "halt", p: "raid" }[key];
+    if (cmd) { command(cmd); return; }
     if (!windows.isPanelOpen()) return;
-    if (key === "escape") { if (selection.army) deselectArmy(); else map.select(null); }
-    else if (key === "h" && selection.army) orders.button("Halt", "");
-    else if (key === "p" && ownArmy()) orders.button(ownArmy().raiding ? "StopPillage" : "Pillage", "");
-    else if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
+    if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
     else if (key === "r") windows.openTab("recruit", "button[data-recruit]:not([disabled])");
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.

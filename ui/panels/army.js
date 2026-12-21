@@ -1,40 +1,43 @@
-// The selected army, shown at the top of the province panel (M5, D-094, D-097): who it belongs to,
-// its companies, where it is (a city, or holding a road) or going and when it arrives, a Halt
-// button while it marches, the Pillage / Stop raiding switch (D-099), the standing order "retreat to
-// X if attacked by a stronger army" with Set / Cancel (D-102), and a "Move here" / "Redirect here"
-// button for the province shown in the panel or the road point aimed at. Whether the order would be accepted, and why not, comes from
-// engine.checkOrder, like the Build and Recruit sections. PC side panel and mobile sheet share it.
-// The route preview (D-095) and the battle forecast (D-101) come from routePreview.js.
+// The army bar's content (D-108): who the selected army belongs to, its companies, where it is (a
+// city, or holding a road) or going and when it arrives, and its commands: Move, Halt, Split,
+// Merge, Pillage (D-099) and Retreat to (the standing order, D-102). Picking a target, companies or
+// an army to join replaces the companies and commands until it is confirmed or cancelled.
+// Pure: armyInfo() gathers the facts, armyBarHtml() words them; armyBar.js puts them on the page.
+// Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)
+// and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
-import { planMove, canonPoint } from "../../engine/index.js";
+import { planMove, canonPoint, samePoint } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
-import { armyName, companies, countText, strength } from "../map/armies.js";
+import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
+/** "Hold the road" stops this far along the last road: just short of the border. */
+const HOLD_SHARE = 0.45;
+
 /**
  * @param {string} armyId
- * @param {string|{province?: string, road?: {a: string, b: string, f: number}}|null} target
- *   the Move button's target: the province in the panel, or a road point aimed at
+ * @param {import("../selection.js").Target|string|null} target  where it may be sent: a province or a road point
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @param {{near?: any, hold?: boolean}} [aim]  the road beside the target, and whether to hold it instead
  */
-export function armyInfo(armyId, target, { world, engine, state, playerId }) {
+export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}) {
+  const { world, engine, state, playerId } = ctx;
   const a = state.armies?.[armyId];
   if (!a) return null;
   const rules = engine.rules;
-  const realmId = state.players?.[playerId]?.realmId;
-  const own = a.owner === realmId;
+  const own = a.owner === state.players?.[playerId]?.realmId;
   const now = state.time;
   const owner = world.realms[a.owner];
-  const units = Object.entries(a.units).filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ name: rules.units[id]?.name ?? label(id), count: n, icon: unitIcon(rules, id) }));
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
+  const units = Object.entries(a.units).filter(([, n]) => n > 0)
+    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, icon: unitIcon(rules, id) }));
+  const battle = battleOf(state, armyId);
   let status = a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
   let etaAt = null;
-  const battle = battleOf(state, armyId);
   if (battle) status = `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`;
   if (a.move) {
     const goal = marchGoal(a);
@@ -43,31 +46,61 @@ export function armyInfo(armyId, target, { world, engine, state, playerId }) {
     const where = goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
     status = `${a.move.retreat ? "Retreating" : "Marching"} to ${where}`;
   }
-  const order = routePreviewInfo(armyId, target, { world, engine, state, playerId });
-  const standing = a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null;
+  const goal = typeof target === "string" ? { province: target } : target;
+  const straight = goal ? routePreviewInfo(armyId, goal, ctx) : null;
+  const road = goal && own ? holdOption(a, goal, near, straight, ctx) : null;
+  const pid = goal?.province ?? null;
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
-    companies: companies(a), strength: strength(a), units, status, fighting: Boolean(battle), etaAt, hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR, order,
-    canHalt: own && Boolean(a.move) && !battle, onRoad: Boolean(a.road),
-    canRaid: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
-    standing, standHere: own && a.role === "field" ? standHereOption(a, target, standing, { world, engine, state, playerId }) : null,
+    companies: companies(a), strength: strength(a), units, status, fighting: Boolean(battle), etaAt,
+    hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
+    order: hold && road ? road : straight, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
+    commandable: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
+    blocked: own && a.role === "field" ? blockedCommands(a, Boolean(battle), ctx) : {},
+    together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
+    standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
+    retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
 }
 
+/** Why the engine would refuse this order now, or null. */
+function refusal(type, payload, { engine, state, playerId }) {
+  return engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type, payload }, state.time);
+}
+
+/** The player's other field armies standing in the same place. */
+function armiesTogether(a, state) {
+  if (a.move) return [];
+  return Object.values(state.armies).filter((b) => b.id !== a.id && b.owner === a.owner && b.role === "field" && !b.move
+    && (a.road || b.road ? Boolean(a.road && b.road) && samePoint(a.road, b.road) : a.location === b.location));
+}
+
+/** For each command that can't be used now, the reason in words. */
+function blockedCommands(a, fighting, ctx) {
+  const out = {};
+  const busy = fighting ? "It is fighting a battle" : a.move ? "Halt the army first" : "";
+  if (fighting || a.move?.retreat) out.move = fighting ? busy : "It is retreating";
+  if (!a.move || fighting) out.halt = fighting ? busy : "It isn't marching";
+  else out.halt = refusal("Halt", { armyId: a.id }, ctx)?.reason ?? "";
+  const whole = Object.entries(a.units).find(([, n]) => n >= 1);
+  out.split = busy || (companies(a) < 2 || !whole ? "One company can't be split" : refusal("Split", { armyId: a.id, units: { [whole[0]]: 1 } }, ctx)?.reason ?? "");
+  out.merge = busy || (armiesTogether(a, ctx.state).length ? "" : "No other army of yours is here");
+  return Object.fromEntries(Object.entries(out).filter(([, why]) => why));
+}
+
 /**
- * The "Retreat here if attacked by a stronger army" option for the province in the panel (D-102):
- * only for a province of your own that isn't already the standing order's target. Whether it would
- * be accepted, and why not, comes from engine.checkOrder.
+ * Holding a road instead of marching all the way: the spot picked if it is beside a road of the
+ * route, else the last road of the route, just short of the border. Null when the engine wouldn't allow it.
  */
-function standHereOption(a, target, standing, { world, engine, state, playerId }) {
-  const pid = typeof target === "string" ? target : null;
-  if (!pid || !world.provinces[pid] || pid === standing?.provinceId) return null;
-  if (state.provinces[pid]?.owner !== a.owner) return null;
-  const problem = engine.checkOrder(state, { // null = accepted
-    orderId: "ui_check", playerId, issuedAt: state.time, type: "SetStandingOrder",
-    payload: { armyId: a.id, kind: "RetreatIfStronger", provinceId: pid },
-  }, state.time);
-  return { provinceId: pid, name: world.provinces[pid].name, blocked: problem ? problem.reason : "" };
+function holdOption(a, goal, near, straight, ctx) {
+  if (goal.road) return null;
+  const next = ctx.world.provinces[a.location]?.neighbors.some((n) => n.id === goal.province);
+  const path = straight?.path ?? [];
+  const last = path.slice(-2);
+  const onRoute = near && (!path.length || path.some((id, i) => i && [near.a, near.b].includes(id) && [near.a, near.b].includes(path[i - 1])));
+  const road = onRoute ? near : (last.length === 2 ? { a: last[0], b: last[1], f: HOLD_SHARE } : next ? { a: a.location, b: goal.province, f: HOLD_SHARE } : null);
+  const preview = road && routePreviewInfo(a.id, { road }, ctx);
+  return preview && !preview.blocked ? preview : null;
 }
 
 /** "Holding the road to Greenwood, on Westmarch's side" for an army halted on a road. */
@@ -85,54 +118,132 @@ export function marchGoal(a) {
   return { province: m.dest };
 }
 
-/**
- * The army section's HTML. The Move button carries data-move="Move|Redirect" and data-target.
- * @param {NonNullable<ReturnType<typeof armyInfo>>} a
- * @param {string} [notice]  the last move order's problem, if any
- * @param {"pc"|"touch"} [input]
- */
-export function armySectionHtml(a, notice = "", input = "pc") {
-  const units = a.units.map((u) => `<span class="unit">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ");
-  // Only numbers that change rarely, so the panel (and its buttons) isn't rebuilt every few frames
-  // while the game runs: the arrival time of a march, and the length of a proposed one.
+/** @typedef {NonNullable<ReturnType<typeof armyInfo>>} ArmyInfo */
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const companyText = (n) => plural(n, "company", "companies");
+const cancelBtn = `<button type="button" class="btn btn-secondary" data-army-cancel>Cancel</button>`;
+
+/** Name, owner, size, and what it is doing. */
+function headHtml(a) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
+  const facts = [a.own ? "" : esc(a.ownerName), companyText(a.companies), a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
+  return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${icon("shield")}</span>
+<div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
+<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p></div>
+<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">${icon("close")}</button></header>`;
+}
+
+function unitsHtml(a) {
+  return `<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
+    const share = u.count / wholeCompanies(u.count);
+    return `<li>${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
+  }).join("")}</ul>`;
+}
+
+/** The row of commands. One that can't be used stays pressable: it says why. */
+function commandsHtml(a, mode) {
+  const cmd = (id, name, glyph, key, extra = "") => {
+    const why = a.blocked[id];
+    return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""}${extra} title="${esc(why ?? `${name}${key ? ` (${key})` : ""}`)}">${icon(glyph)}<span>${name}</span></button>`;
+  };
+  const on = (m) => ` aria-pressed="${mode === m}"`;
+  return `<div class="army-commands" role="group" aria-label="Commands">${cmd("move", "Move", "move", "M", on("move"))}${cmd("halt", "Halt", "halt", "H")}${
+    cmd("split", "Split", "split", "")}${cmd("merge", "Merge", "merge", "")}${
+    cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("retreat", "Retreat to", "retreat", "", on("retreat"))}</div>`;
+}
+
+/** What the army is told to do besides marching: raiding, and where to fall back. */
+function standingHtml(a) {
+  const raid = a.raiding ? `<p class="army-note fight">${icon("flame")} Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>` : "";
+  const fallBack = a.standing
+    ? `<div class="army-note army-standing"><p>${icon("retreat")} Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
+<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>` : "";
+  return raid + fallBack;
+}
+
+/** The confirm card of a march: where, how long, what to expect, and the two ways to do it. */
+function moveCard(a) {
   const o = a.order;
-  const verb = o?.type === "Redirect" ? "Redirect here" : "Move here";
-  const button = o ? `<li class="build-option${o.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>${verb}: ${esc(o.provinceName)}</strong>
-${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""} aria-label="${verb}: ${esc(o.provinceName)}">${icon("move")} ${o.type === "Redirect" ? "Redirect" : "Move"}</button></li>` : "";
-  const hint = a.own && !o && !a.fighting
-    ? `<p class="muted">${input === "touch" ? "Tap a province or a road, then Move." : "Right-click a province or a road to move there, or click it and press Move."}</p>`
-    : "";
-  const halt = a.canHalt
-    ? `<button type="button" class="btn btn-secondary" data-halt aria-label="Halt ${esc(a.name)}" title="Stop where it is (H)">${icon("halt")} Halt</button>`
-    : "";
-  const raid = !a.canRaid ? ""
-    : a.raiding
-      ? `<button type="button" class="btn btn-secondary" data-raid="StopPillage" aria-label="Stop raiding with ${esc(a.name)}" title="Stop raiding (P)">${icon("flame")} Stop raiding</button>`
-      : `<button type="button" class="btn btn-secondary" data-raid="Pillage" aria-label="Raid the countryside with ${esc(a.name)}" title="Raid the countryside (P)">${icon("flame")} Pillage</button>`;
-  const raidNote = a.raiding
-    ? `<p class="fight">${icon("flame")} Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>`
-    : "";
-  const actions = [halt, raid].filter(Boolean).join("");
-  const standing = a.standing
-    ? `<div class="army-standing"><p>${icon("retreat")} Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
-<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>`
-    : "";
-  const sh = a.standHere;
-  const standOption = sh ? `<li class="build-option${sh.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>Retreat here if attacked by a stronger army</strong>
-<br><span class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}When an enemy army arrives that the battle forecast says would beat it, ${esc(a.name)} marches to ${esc(sh.name)} instead of fighting.</span>${sh.blocked ? `<br><span class="blocked">${esc(sh.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-standing="set" data-target="${esc(sh.provinceId)}"${sh.blocked ? " disabled" : ""} aria-label="Retreat to ${esc(sh.name)} if attacked by a stronger army">Set</button></li>` : "";
-  return `<section class="army-section" id="army-section">
-<div class="army-head"><h3><span class="swatch" style="background:${esc(a.color)}"></span>${esc(a.name)}</h3>
-<button type="button" class="btn btn-secondary" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">Deselect</button></div>
-<p class="muted">${esc(a.ownerName)} · ${a.companies} ${a.companies === 1 ? "company" : "companies"}${a.strength < 0.995 ? ` · ${Math.round(a.strength * 100)}% strength` : ""}</p>
-<p>${units}</p>
-<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>
-${raidNote}${actions ? `<div class="army-actions">${actions}</div>` : ""}
-${standing}
-${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
-${button || standOption ? `<ul class="plain cards build-list">${button}${standOption}</ul>` : ""}
-${hint}
-</section>`;
+  if (!o) return { body: `<h3>${esc(a.name)} is already there or on its way</h3>`, foot: cancelBtn };
+  const attack = o.forecast?.kind === "battle";
+  const verb = attack ? "Attack" : o.type === "Redirect" ? "Redirect" : "Move";
+  const title = o.road ? `${attack ? "Attack on" : "Hold"} ${o.provinceName}` : `${verb}${attack ? "" : " to"} ${o.provinceName}`;
+  const choice = a.holdRoad
+    ? `<div class="army-choice" role="group" aria-label="Where to stop">
+<button type="button" class="btn btn-secondary" data-hold="0" aria-pressed="${!a.hold}">Go to ${esc(a.aimedAt.name)}</button>
+<button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon("road")} Hold the road</button></div>` : "";
+  const side = o.road && !o.blocked ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
+  return {
+    body: `<h3>${esc(title)}</h3>${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${routeDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>`,
+    foot: `${cancelBtn}<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""}>${icon(attack ? "swords" : "move")} ${verb}</button>`,
+  };
+}
+
+/** The confirm card of "Retreat to" (D-102). */
+function retreatCard(a) {
+  const r = a.retreatTo;
+  if (!r) return { body: `<p class="blocked">Pick a province, not a road.</p>`, foot: cancelBtn };
+  return {
+    body: `<h3>Retreat to ${esc(r.name)} if attacked by a stronger army</h3>
+<p class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}When an enemy army arrives that the battle forecast says would beat it, ${esc(a.name)} marches to ${esc(r.name)} instead of fighting.</p>${r.blocked ? `<p class="blocked">${esc(r.blocked)}</p>` : ""}`,
+    foot: `${cancelBtn}<button type="button" class="btn" data-standing="set" data-target="${esc(r.provinceId)}"${r.blocked ? " disabled" : ""}>${icon("retreat")} Set order</button>`,
+  };
+}
+
+/** Pick companies for a new army. Only whole companies can leave. */
+function splitCard(a, split) {
+  const picked = Object.values(split).reduce((s, n) => s + n, 0);
+  const total = a.units.reduce((s, u) => s + u.count, 0);
+  const rows = a.units.map((u) => {
+    const n = split[u.id] ?? 0, max = Math.floor(u.count + 1e-9);
+    const step = (by, glyph, word) => `<button type="button" class="btn btn-secondary btn-icon" data-split-unit="${esc(u.id)}" data-by="${by}" data-max="${max}"${(by < 0 ? n <= 0 : n >= max) ? " disabled" : ""} aria-label="${word} ${esc(u.name)}">${icon(glyph)}</button>`;
+    return `<li><span class="unit">${u.icon}${esc(u.name)}</span><span class="stepper">${step(-1, "minus", "One fewer")}<output>${n} / ${wholeCompanies(u.count)}</output>${step(1, "plus", "One more")}</span></li>`;
+  }).join("");
+  const all = picked >= total;
+  return {
+    body: `<h3>Companies for the new army</h3><ul class="plain split-list">${rows}</ul>${all ? `<p class="blocked">At least one company must stay.</p>` : ""}`,
+    foot: `${cancelBtn}<button type="button" class="btn" data-split-go${!picked || all ? " disabled" : ""}>${icon("split")} Split off${picked ? ` ${companyText(picked)}` : ""}</button>`,
+  };
+}
+
+/** Pick which army joins, when several stand together. */
+function mergeCard(a) {
+  if (!a.together.length) return { body: `<p class="blocked">${esc(a.blocked.merge ?? "No other army of yours is here")}</p>`, foot: cancelBtn };
+  return {
+    body: `<h3>Which army joins ${esc(a.name)}?</h3><ul class="plain merge-list">${a.together.map((b) =>
+      `<li><button type="button" class="btn btn-secondary" data-merge="${esc(b.id)}">${icon("merge")} ${esc(b.name)} · ${companyText(b.companies)}</button></li>`).join("")}</ul>`,
+    foot: cancelBtn,
+  };
+}
+
+/** What the bar asks for while it waits for a click on the map. */
+const PROMPTS = {
+  move: { pc: "Click where to march. Right-click marches at once.", touch: "Tap where to march." },
+  retreat: { pc: "Click the province to fall back to.", touch: "Tap the province to fall back to." },
+};
+
+/**
+ * The army bar's HTML.
+ * @param {ArmyInfo} a
+ * @param {object} [view]
+ * @param {import("../selection.js").ArmyMode} [view.mode]
+ * @param {Record<string, number>} [view.split]  companies picked for the new army
+ * @param {string} [view.notice]                 why the last order was refused
+ * @param {string} [view.done]                   what the last order did
+ * @param {"pc"|"touch"} [view.input]
+ */
+export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", input = "pc" } = {}) {
+  const card = !a.commandable ? null
+    : mode === "move" && a.aimedAt ? moveCard(a)
+      : mode === "retreat" && a.aimedAt ? retreatCard(a)
+        : mode === "split" ? splitCard(a, split)
+          : mode === "merge" ? mergeCard(a) : null;
+  const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
+  if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
+  const prompt = a.commandable && PROMPTS[mode];
+  const below = !a.commandable ? "" : prompt
+    ? `<div class="army-foot"><p class="army-prompt" role="status">${prompt[input]}</p>${cancelBtn}</div>`
+    : commandsHtml(a, mode);
+  return `${headHtml(a)}<div class="army-body">${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
 }
