@@ -503,7 +503,8 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 
 ### D-085 · 🟡 · Province morale: target and drift (M4, 2026-12-21)
 - **Target** (`engine/morale.js`, numbers in `economy.json` → `morale`) = the realm's base morale + culture + distance + buildings, kept within 0–100:
-  - **Base:** the realm's scenario `startMorale`, else `defaults.startMorale` (70); minors use the default. HRE (60) and Byzantium (55) stay more fractious than France. A province's `moraleOverrides` entry is only its starting value; it then drifts toward the target (developer's choice).
+  - **Base:** the realm's scenario `startMorale`, else `defaults.startMorale` (70); minors use the default. HRE (60) and Byzantium (55) stay more fractious than France.
+  - **Lasting loyalty (developer's choice):** a realm's `moraleOverrides` entry sets that province's base for as long as the realm owns it, **in place of base, culture and distance** (buildings still add). The scenario values already weigh culture and distance (Croatian Zara 50 under Hungary); adding −15 and the distance penalty again would push Croatia to ~35. If another realm takes the province, the normal formula applies.
   - **Culture:** −15 if the province's culture differs from the realm's.
   - **Distance:** straight-line km from the province seat to the capital seat (as `maplib.km`): nothing up to 200 km, then −2 per 100 km in proportion, at most −15. Dyrrhachium (~800 km from Constantinople) gets −12.
   - **Buildings:** `moraleAdd` × level from `buildings.json`: Market Town +5, Church +8.
@@ -511,9 +512,9 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Not yet (later milestones add the systems):** war, garrison present, captured provinces and occupation (M5), raised levies (M6), ruler traits and succession crises (M8), revolt below 30% (later). They join the same target as extra parts.
 - **Mirror and tests:** `maplib.morale_target` mirrors the engine; a test compares target and parts on all 73 Europe provinces. Others pin the distance rule, culture, buildings, the clamp, both drift rates, the Church, the tick and settling at the target.
 - **Effect on Europe 1200 (start → target, gold per hour after 3 game days):**
-  - Byzantium: average morale 58 → 50; Constantinople and Bithynia fall from their 70 override to 60 and 55, the far west to 43–47; gold 43.2 → 36.8.
-  - HRE: Franconia 75 → 65 and Swabia 80 → 60 (the Staufer homeland overrides fade); gold 27.6 → 25.8.
-  - Welf: Brabant (western culture) 70 → 50. Denmark: Rügen 70 → 55. Hungary: Croatia 55 → 50, Slavonia 60 → 53.
+  - Byzantium: average morale 58 → 53; Constantinople 70 → 75 (its Market Town), Bithynia stays 70, the far west falls to 43–49; gold 43.2 → 40.0.
+  - HRE: Franconia 75 → 80 (capital Market Town), Swabia stays 80, the rest at the realm's 60 minus distance; gold 27.6 → 26.7.
+  - Welf: Brabant (western culture) 70 → 50. Denmark: Rügen 70 → 55. Hungary's Croatian provinces keep their overrides.
   - Capitals rise to 75 with their Market Town; everyone else changes by ±1 gold per hour or less.
-- **Open (🟡):** the starting overrides that express loyalty (Constantinople, Bithynia, Franconia, Swabia) fade within a day, which costs Byzantium about 15% of its gold. If that's not intended, overrides could instead set that province's base, so they'd last.
+- **Open (🟡):** the numbers (−15 culture, the distance rule, drift rates) are first guesses, to be judged in play and in the bot-vs-bot reports (M11).
 - **Measured:** 0.39 ms per tick on the Europe map with production and morale together.

@@ -319,7 +319,9 @@ def morale_target(m, s, pid, buildings=None, owner=None):
         buildings = dict(s["defaults"].get("startBuildings", {}).get("capital", {})) if s["provinces"][pid].get("capital") else {}
         buildings.pop("notes", None)
     realm = next((r for r in s["realms"] if r["id"] == owner), None)
-    if realm:
+    if realm and pid in realm.get("moraleOverrides", {}):  # lasting loyalty: stands in for base, culture, distance
+        base, culture, dist = realm["moraleOverrides"][pid], None, 0.0
+    elif realm:
         base = realm.get("startMorale", s["defaults"]["startMorale"])
         culture = realm.get("culture")
         cap = next(q for q, st in s["provinces"].items() if st["owner"] == owner and st.get("capital"))

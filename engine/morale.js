@@ -1,5 +1,6 @@
 // Province morale (GDD §6, D-085). The target comes from the realm's base morale, culture, distance
-// from the capital and buildings; each economy tick moves morale toward it. Every number comes from
+// from the capital and buildings (a scenario's moraleOverrides set a lasting base for a province
+// while that realm owns it, in place of base, culture and distance); each economy tick moves morale toward it. Every number comes from
 // engine/data (economy.json morale, buildings.json moraleAdd / moraleLossSlowerPct). Mirrors
 // tools/maplib.py (morale_target); a test compares the two.
 
@@ -41,6 +42,8 @@ function buildingSum(buildingsData, buildings, effect) {
  * @typedef {object} MoraleTarget
  * @property {number} target  within min..max
  * @property {{base: number, culture: number, distance: number, buildings: number}} parts  what makes it up (before the clamp)
+ * @property {boolean} loyal  the scenario sets this province's base for its owner (moraleOverrides):
+ *   that value stands in for base, culture and distance
  */
 
 /**
@@ -57,14 +60,18 @@ export function moraleTarget(rules, world, state, pid) {
   const prov = world.provinces[pid];
   const realm = world.realms[p.owner];
   const capital = state.realms[p.owner]?.capital;
-  const parts = {
-    base: realm.baseMorale,
-    culture: realm.culture && prov.culture !== realm.culture ? cfg.cultureMismatch : 0,
-    distance: capital ? distancePenalty(cfg, greatCircleKm(prov, world.provinces[capital])) : 0,
-    buildings: buildingSum(rules.buildings, p.buildings, "moraleAdd"),
-  };
+  const loyal = Object.hasOwn(realm.moraleOverrides, pid);
+  const parts = loyal
+    ? { base: realm.moraleOverrides[pid], culture: 0, distance: 0, buildings: 0 }
+    : {
+      base: realm.baseMorale,
+      culture: realm.culture && prov.culture !== realm.culture ? cfg.cultureMismatch : 0,
+      distance: capital ? distancePenalty(cfg, greatCircleKm(prov, world.provinces[capital])) : 0,
+      buildings: 0,
+    };
+  parts.buildings = buildingSum(rules.buildings, p.buildings, "moraleAdd");
   const raw = parts.base + parts.culture + parts.distance + parts.buildings;
-  return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts };
+  return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
 }
 
 /**

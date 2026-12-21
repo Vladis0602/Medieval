@@ -47,6 +47,8 @@ export const MINOR_PREFIX = "minor_";
  * @property {string|null} difficulty
  * @property {number} baseMorale  morale target before culture, distance and buildings (scenario
  *   startMorale, else defaults.startMorale; minors use the default)
+ * @property {Record<string, number>} moraleOverrides  province id → lasting morale base while this
+ *   realm owns it, in place of base, culture and distance (scenario moraleOverrides, D-085)
  */
 
 /**
@@ -248,6 +250,7 @@ function realmInfo(s, byId) {
       id: r.id, name: r.name, minor: false, culture: r.culture ?? null, color: r.color ?? null,
       playable: r.playable === true, botPersonality: r.botPersonality ?? null, difficulty: r.difficulty ?? null,
       baseMorale: r.startMorale ?? s.defaults.startMorale,
+      moraleOverrides: { ...r.moraleOverrides },
     };
   }
   const minorProvinces = {};
@@ -259,6 +262,7 @@ function realmInfo(s, byId) {
     realms[id] = {
       id, name: pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
       color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale,
+      moraleOverrides: {},
     };
   }
   return realms;

@@ -83,10 +83,10 @@ test("the economy tick moves every province toward its target, and stays there",
 
 test("Europe 1200: distant and foreign provinces get lower targets", () => {
   const t = (pid) => moraleTarget(rules, europe, euStart, pid);
-  assert.equal(t("prov_zara").parts.culture, cfg.cultureMismatch, "Croatian Zara under Hungary");
+  assert.equal(t("prov_brabant").parts.culture, cfg.cultureMismatch, "western Brabant under the Welfs");
   assert.ok(t("prov_dyrrhachium").parts.distance < -10, "Dyrrhachium is ~800 km from Constantinople");
   assert.equal(t("prov_constantinople").parts.distance, 0);
-  assert.equal(t("prov_franconia").parts.base, europe.realms.hre.baseMorale);
+  assert.equal(t("prov_bavaria").parts.base, europe.realms.hre.baseMorale, "the realm base where no override is set");
   assert.ok(t("prov_dyrrhachium").target < t("prov_adrianople").target, "farther than Thrace");
 });
 
@@ -107,4 +107,23 @@ test("moraleTarget matches maplib.morale_target on every Europe province at the 
     for (const k of Object.keys(parts)) assert.ok(near(js.parts[k], parts[k]), `${pid} ${k}`);
   }
   assert.equal(Object.keys(expected).length, europe.provinceIds.length);
+});
+
+test("scenario loyalty lasts: an override is the province's base for that realm, and only that realm", () => {
+  const t = (state, pid) => moraleTarget(rules, europe, state, pid);
+  const market = B.market_town.effects.moraleAdd;
+  const con = t(euStart, "prov_constantinople");
+  assert.equal(con.loyal, true);
+  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market });
+  const zara = t(euStart, "prov_zara");
+  assert.equal(zara.target, europe.realms.hungary.moraleOverrides.prov_zara, "culture and distance are part of the override");
+  assert.equal(t(euStart, "prov_adrianople").loyal, false);
+  // Held for a game day, loyal provinces stay at their override.
+  const later = createEngine(rules, { world: europe }).advanceTo(euStart, hours(24));
+  assert.ok(near(later.provinces.prov_swabia.morale, europe.realms.hre.moraleOverrides.prov_swabia));
+  // Captured by another realm (M5), the normal formula applies.
+  const taken = structuredClone(euStart);
+  taken.provinces.prov_zara.owner = "venice";
+  assert.equal(t(taken, "prov_zara").loyal, false);
+  assert.equal(t(taken, "prov_zara").parts.base, europe.realms.venice.baseMorale);
 });
