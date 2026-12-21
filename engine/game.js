@@ -92,6 +92,7 @@ function addProvinces(state, rules, world) {
       occupation: null,
       penalties: [],
       captureChoice: null,
+      raid: null,
     };
   }
 }
@@ -124,7 +125,7 @@ function addCharacters(state, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null, raiding: false };
 }
 
 function addArmies(state, rules, world) {

@@ -1,6 +1,6 @@
 // The selected army, shown at the top of the province panel (M5, D-094, D-097): who it belongs to,
 // its companies, where it is (a city, or holding a road) or going and when it arrives, a Halt
-// button while it marches, and a "Move here" / "Redirect here" button for the province shown in
+// button while it marches, the Pillage / Stop raiding switch (D-099), and a "Move here" / "Redirect here" button for the province shown in
 // the panel or the road point aimed at. Whether the order would be accepted, and why not, comes from
 // engine.checkOrder, like the Build and Recruit sections. PC side panel and mobile sheet share it.
 // The route preview (D-095) comes from routePreview.js; the battle forecast comes with a later item.
@@ -46,6 +46,7 @@ export function armyInfo(armyId, target, { world, engine, state, playerId }) {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), strength: strength(a), units, status, fighting: Boolean(battle), etaAt, hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR, order,
     canHalt: own && Boolean(a.move) && !battle, onRoad: Boolean(a.road),
+    canRaid: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
   };
 }
 
@@ -86,13 +87,21 @@ ${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}
   const halt = a.canHalt
     ? `<button type="button" class="act-btn secondary" data-halt aria-label="Halt ${esc(a.name)}" title="Stop where it is (H)">Halt</button>`
     : "";
+  const raid = !a.canRaid ? ""
+    : a.raiding
+      ? `<button type="button" class="act-btn secondary" data-raid="StopPillage" aria-label="Stop raiding with ${esc(a.name)}" title="Stop raiding (P)">Stop raiding</button>`
+      : `<button type="button" class="act-btn secondary" data-raid="Pillage" aria-label="Raid the countryside with ${esc(a.name)}" title="Raid the countryside (P)">Pillage</button>`;
+  const raidNote = a.raiding
+    ? `<p class="fight">🔥 Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>`
+    : "";
+  const actions = [halt, raid].filter(Boolean).join("");
   return `<section class="army-section" id="army-section">
 <div class="army-head"><h3><span class="swatch" style="background:${esc(a.color)}"></span>${esc(a.name)}</h3>
 <button type="button" class="act-btn secondary" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">Deselect</button></div>
 <p class="muted">${esc(a.ownerName)} · ${a.companies} ${a.companies === 1 ? "company" : "companies"}${a.strength < 0.995 ? ` · ${Math.round(a.strength * 100)}% strength` : ""}</p>
 <p>${units}</p>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? "⚔ " : ""}${esc(a.status)}${eta}</p>
-${halt ? `<div class="army-actions">${halt}</div>` : ""}
+${raidNote}${actions ? `<div class="army-actions">${actions}</div>` : ""}
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${button ? `<ul class="plain cards build-list">${button}</ul>` : ""}
 ${hint}

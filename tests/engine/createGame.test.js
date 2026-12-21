@@ -28,7 +28,7 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
   assert.deepEqual(p.prov_westmarch, {
     id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"), food: 4,
     buildings: { market_town: 1, training_grounds: 1 }, construction: [], recruitment: [], morale: 70,
-    occupation: null, penalties: [], captureChoice: null,
+    occupation: null, penalties: [], captureChoice: null, raid: null,
   });
   assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
   assert.deepEqual(p.prov_greenwood.buildings, {});
@@ -72,7 +72,7 @@ test("rulers and commanders become characters at their capital", () => {
 
 test("realms start with their army at the capital and a free garrison per fortified province; minors with their garrison", () => {
   const a = fresh().armies;
-  const base = { commanderId: null, move: null, road: null };
+  const base = { commanderId: null, move: null, road: null, raiding: false };
   assert.deepEqual(a, {
     army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, ...base, role: "field" },
     army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, ...base, role: "field" },

@@ -112,14 +112,20 @@ export function buildingBonus(buildingsData, buildings = {}) {
 
 /**
  * Output factor of a province from its production penalties still running (capture, pillage,
- * raze): the product of (1 − pct).
+ * raze, raid): the product of (1 − pct).
  * @param {any} prov  province state
  * @param {number} time
+ * @param {string|null} [except]  leave out penalties from this source (raid loot, D-099)
  */
-export function outputFactor(prov, time) {
+export function outputFactor(prov, time, except = null) {
   let f = 1;
-  for (const p of prov.penalties ?? []) if (p.until > time) f *= 1 - p.pct;
+  for (const p of prov.penalties ?? []) if (p.until > time && p.source !== except) f *= 1 - p.pct;
   return f;
+}
+
+/** Is a penalty from `source` (e.g. "raid") still running in a province? */
+export function penaltyActive(prov, source, time) {
+  return (prov.penalties ?? []).some((p) => p.source === source && p.until > time);
 }
 
 /**

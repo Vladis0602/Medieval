@@ -5,6 +5,8 @@
 // tools/maplib.py (morale_target); a test compares the two.
 
 import { MS_PER_HOUR } from "./time.js";
+import { penaltyActive } from "./economy.js";
+import { RAID_PENALTY } from "./raids.js";
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -102,6 +104,8 @@ export function moraleTick(draft, { rules, world }) {
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
     const { target } = moraleTarget(rules, world, draft, pid);
+    // A raided province doesn't recover while the raid penalty lasts (D-099).
+    if (target > p.morale && penaltyActive(p, RAID_PENALTY, draft.time)) continue;
     if (p.morale !== target) p.morale = driftMorale(rules, p.morale, target, p.buildings, tickHours);
   }
 }

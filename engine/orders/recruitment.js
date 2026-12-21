@@ -137,7 +137,7 @@ function recruitDone(draft, item, ctx) {
   if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   else {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, road: null };
+    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, road: null, raiding: false };
     draft.armies[id] = army;
   }
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });

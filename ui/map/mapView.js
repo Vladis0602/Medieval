@@ -16,7 +16,7 @@ import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, 
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
-import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -216,6 +216,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const battleEls = new Map();
   const siegeEls = new Map();
   const tower = towerPath();
+  const raidEls = new Map();
+  const flame = flamePath();
+  const RAID_DX = 15; // screen px right of the city dot, level with it: clear of the shields and towers above
   const FIGHT = "#a3271f";
 
   function markerEl(m) {
@@ -307,6 +310,32 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
     }
     for (const [key, g] of siegeEls) if (!seen.has(key)) { g.remove(); siegeEls.delete(key); }
+    drawRaids(ppu);
+  }
+
+  /** A flame in the raider's colour beside every raided province's city (D-099); fixed size,
+   *  just right of the city dot, so a shield, siege tower or battle above it stays visible. */
+  function drawRaids(ppu) {
+    const seen = new Set();
+    for (const r of raidMarkers(seats, armyView)) {
+      const key = `${r.id}|${r.realm}`;
+      seen.add(key);
+      let g = raidEls.get(key);
+      if (!g) {
+        const color = world.realms[r.realm]?.color;
+        const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+        g = document.createElementNS(SVGNS, "g");
+        g.setAttribute("class", "raid");
+        g.dataset.raid = r.id;
+        g.innerHTML = `<g transform="translate(${RAID_DX} 0)"><circle r="8" fill="#f4ecd8" stroke="#b5401c" stroke-width="2"/>` +
+          `<path d="${flame}" fill="${fill}" stroke="#7a2a10" stroke-width="1"/></g>`;
+        battleLayer.append(g);
+        raidEls.set(key, g);
+      }
+      const tf = `translate(${r.x.toFixed(2)} ${r.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
+    }
+    for (const [key, g] of raidEls) if (!seen.has(key)) { g.remove(); raidEls.delete(key); }
   }
 
   /** Route lines of the player's own moving armies; the selected one stronger. */

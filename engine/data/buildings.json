@@ -500,12 +500,16 @@
   }
  },
  "raiding": {
-  "notes": "An army in an enemy province that is not besieging may raid the countryside (order: Pillage). Raiding is how raider realms (e.g. Denmark) make war pay, and how to hurt an enemy without taking castles.",
+  "notes": "An army in an enemy province that is not besieging may raid the countryside (order: Pillage). Raiding is how raider realms (e.g. Denmark) make war pay, and how to hurt an enemy without taking castles. Raiding is a stance (D-099): a raiding army doesn't blockade or occupy, marches raiderSlowedPct slower, and raids every enemy province where it stands (in the city or holding a road on that province's side) unless a field army of the owner stands in the province. The raiders take the share of production the province loses. Morale drops by moraleChangePerStep every moraleStepHours of raiding and can't recover while the raid penalty lasts; one level of a random economy building (buildingCategories, weighted by levels, none with work queued) is destroyed every buildingLevelLostEveryHours.",
   "lootPctOfProductionPerHour": 0.5,
   "provinceProductionPenaltyPct": 0.5,
   "penaltyLastsHoursAfter": 24,
-  "moraleChangePer12Hours": -10,
+  "moraleChangePerStep": -10,
+  "moraleStepHours": 12,
   "buildingLevelLostEveryHours": 12,
+  "buildingCategories": [
+   "economy"
+  ],
   "raiderSlowedPct": 0.2,
   "notAllowed": [
    "own provinces",

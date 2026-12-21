@@ -245,6 +245,7 @@ Occupying keeps a valuable province intact. Pillaging pays for the war. Razing d
   - the raiders move 20% slower.
 - Raiding hurts an enemy without fighting for its castles. It's the core of the raider personality (e.g. Denmark), and a reason to keep field armies at home.
 - Not allowed in own or allied provinces.
+- **Since M5 (D-099):** raiding is a **stance** (Pillage / Stop raiding). A raiding army doesn't blockade or occupy, stays in the stance while it marches, and raids every enemy province where it stands. The loot is the share of production the province loses. Morale drops 10 every 12 h and can't recover while the penalty lasts; the lost building level is a random economy building (seeded). A field army of the owner in the province stops the raid.
 
 ## 8. Cultures & realms
 

@@ -86,7 +86,8 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
   for (const { cls, speed } of movers(rules.units, army.units)) {
     worst = Math.max(worst, linkHours(rules.terrain, world.provinces[a], world.provinces[b], n.link, n.km, cls, speed, season, ra, rb));
   }
-  return worst;
+  // Raiders march slower, laden with loot (D-099).
+  return army.raiding ? worst / (1 - rules.buildings.raiding.raiderSlowedPct) : worst;
 }
 
 /**
