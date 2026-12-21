@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   createEngine, buildWorld, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime,
-  usedSlots, days, hours,
+  usedSlots, paybackHours, days, hours,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { loadMapFiles } from "../../host/loadGame.js";
@@ -293,4 +293,48 @@ test("construction is deterministic and one jump equals many small steps", () =>
   assert.deepEqual(stepped, jumped);
   assert.deepEqual(jumped.provinces[G].buildings, { lumber_camp: 2 });
   assert.deepEqual(jumped.provinces[W].buildings, { market_town: 1, farmland: 1 });
+});
+
+test("checkOrder answers like applyOrder without changing anything", () => {
+  const s = fresh();
+  const frozen = structuredClone(s);
+  const probe = (type, payload) => engine.checkOrder(s, { orderId: "probe", playerId: "player_1", issuedAt: 0, type, payload });
+  assert.equal(probe("Build", { provinceId: G, building: "lumber_camp" }), null);
+  assert.equal(probe("Build", { provinceId: G, building: "farmland" }).code, "PlacementNotAllowed");
+  assert.equal(probe("Build", { provinceId: "prov_ironhold", building: "church" }).code, "NotOwner");
+  assert.equal(probe("Teleport", {}).code, "UnknownOrderType");
+  assert.deepEqual(s, frozen);
+  // The probe id is not used up: the same order id can still be applied.
+  const r = engine.applyOrder(s, { orderId: "probe", playerId: "player_1", issuedAt: 0, type: "Build", payload: { provinceId: G, building: "lumber_camp" } }, 0);
+  assert.equal(r.ok, true);
+});
+
+test("payback hours match maplib.payback_hours on every Europe province and economy building", async () => {
+  const mf = await loadMapFiles("europe", "1200");
+  const eu = buildWorld(rules, mf.map, mf.scenario);
+  const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
+    "import json, sys",
+    "sys.path.insert(0, 'tools')",
+    "from maplib import load_json, payback_hours, B",
+    "m = load_json('map/europe/map.json')",
+    "out = {p['id']: {bid: [payback_hours(bid, n, p) for n in range(1, b['maxLevel'] + 1)] for bid, b in B['buildings'].items() if b['effects'].get('productionPct')} for p in m['provinces']}",
+    "print(json.dumps(out).replace('Infinity', '-1'))",
+  ].join("\n")], { cwd: fileURLToPath(new URL("../..", import.meta.url)), encoding: "utf8" });
+  assert.equal(py.status, 0, py.stderr);
+  const want = JSON.parse(py.stdout);
+  let n = 0;
+  for (const pid of eu.provinceIds) {
+    for (const [bid, levels] of Object.entries(want[pid])) {
+      levels.forEach((h, i) => {
+        const js = paybackHours(rules, eu.provinces[pid], bid, i + 1);
+        if (h === -1) assert.equal(js, Infinity, `${pid} ${bid}`);
+        else assert.ok(Math.abs(js - h) <= 0.01 * h + 1e-9, `${pid} ${bid} ${i + 1}: ${js} vs ${h}`); // maplib rounds output to 0.01
+        n += 1;
+      });
+    }
+  }
+  assert.ok(n > 73 * 5);
+  assert.equal(paybackHours(rules, eu.provinces.prov_paris, "church", 1), null);
+  const p = eu.provinces.prov_paris;
+  assert.ok(Math.abs(paybackHours(rules, p, "farmland", 1, 50) - 2 * paybackHours(rules, p, "farmland", 1)) < 1e-9, "half morale, twice as long");
 });

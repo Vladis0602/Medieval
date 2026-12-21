@@ -189,6 +189,19 @@ export function createEngine(rules, extensions = {}) {
     },
     advanceTo,
     applyOrder,
+    /**
+     * Would this order be accepted now? Runs every check of applyOrder without applying it, so
+     * screens can grey out a button with the engine's own reason. `state` must already be at
+     * `time` (a host's current state). Changes nothing.
+     * @param {import("./state.js").GameState} state
+     * @param {unknown} order
+     * @param {number} [time]  default state.time
+     * @returns {{code: string, reason: string}|null}  null if it would be accepted
+     */
+    checkOrder: (state, order, time = state.time) => {
+      assertState(state, world);
+      return checkOrder(state, order, time);
+    },
     /** Order types this engine accepts. */
     orderTypes: () => Object.keys(orders),
   };

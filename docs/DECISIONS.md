@@ -577,3 +577,19 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Mirror and tests:** `maplib.fort_level_cost`, `fort_level_hours` and `food_max_days` mirror the engine; a test compares every Europe province × level and the food stock with 0–2 Granaries. Other tests cover the queue, slots, the upgrade with damage, the ladder and its cap, the usual rejections, repair, the food refill and Granary, and a catch-up jump. The province panel shows the food stock under the fort.
 - **Measured:** 0.45 ms per tick on the Europe map with production, morale, upkeep and forts.
 - **Open (🟡):** the 6-hour refill rate is a first guess, to be judged with sieges in M7.
+
+### D-090 · 🟡 · Resource bar, build menu and the temporary realm picker (M4, 2026-12-21)
+- **Playing as (developer's choice: picker in the top bar):** until the new-game screen (M12) the human plays one realm, picked in a "Playing as" dropdown in the top bar (default: the first playable realm, France on Europe 1200); `?realm=<id>` does the same. Changing it reloads the page as that realm. Every other realm stays a bot. Only realms marked playable in the scenario are offered.
+- **Resource bar:** under the top bar, the realm's stock of each resource and its net change per hour (income − upkeep, from the same engine functions as the tick, at the current morale and season). A realm with unpaid upkeep gets an "Upkeep unpaid" badge.
+- **Build menu (developer's choice: inside the province panel):** the player's own provinces get a Build section in the side panel (PC) / bottom sheet (mobile), after Holding:
+  - slots used / total and the season;
+  - the construction queue with progress, hours left and Cancel (showing the refund: 100% waiting, 75% active);
+  - every building allowed here and the next fort level, with next-level cost, time (with the winter note), upkeep and expected payback, and a Build button;
+  - built buildings with Demolish.
+  - Buttons that the engine would refuse are disabled with the reason ("Need 20 more timber", "No free slot", "Queue full", …). Other realms' provinces show no Build section.
+- **One rule source:** the UI asks the engine through a new `engine.checkOrder(state, order, time)`, which runs the same validation as `applyOrder` without changing state, so the menu can't drift from the rules. Clicks submit real orders through the host.
+- **Payback:** cost value ÷ value of the extra output per hour (`economy.json` resource values), at the province's current morale and without season. `paybackHours` in `engine/buildings.js` mirrors `maplib.payback_hours`; a test compares every Europe province and economy building. Above `payback.poorInvestmentHours` (150 h, new in `buildings.json`) the menu marks it "poor investment"; buildings with no output (Church, Barracks, …) show no payback.
+- **Hotkey:** B scrolls to the Build section and focuses the first Build button (PC); Esc still closes the panel.
+- **Mobile:** 44 px buttons, the picker label hidden, and the dev links beside the title to keep the top bar to four rows.
+- **Measured:** with the panel open at x5000, frames stay at 16.7 ms (p95 16.8) in Chromium, about 2.5 ms of script per frame.
+- **Open (🟡):** the 150 h threshold is a first guess; payback ignores seasons and future morale changes; the mobile top bar still takes about a fifth of a phone screen and may move into a menu later.

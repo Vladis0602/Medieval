@@ -3,7 +3,7 @@
 // terrain.json. The Python mirrors are tools/maplib.py `slots`, `placement_ok`, `level_cost` and
 // `level_hours` (tests/engine/buildings.test.js compares them).
 
-import { seasonAt } from "./economy.js";
+import { seasonAt, baseProduction } from "./economy.js";
 import { MS_PER_HOUR, MS_PER_DAY } from "./time.js";
 
 /**
@@ -120,4 +120,28 @@ export function finishTime(terrain, start, workHours, winterMult, startSeason) {
     left -= capacity;
     t = end;
   }
+}
+
+/**
+ * Hours for one level of an economy building to repay its cost in resource value
+ * (economy.json resourceValue): cost value ÷ the value of the extra output per hour, from the
+ * province's base output at `morale` (no season). Null for buildings with no production bonus;
+ * Infinity if they add nothing here. Mirrors maplib.payback_hours (at morale 100).
+ * @param {import("./rules.js").Rules} rules
+ * @param {{terrain: string, resource: string, features?: string[]}} prov
+ * @param {string} bid
+ * @param {number} level
+ * @param {number} [morale]  0–100, default 100
+ * @returns {number|null}
+ */
+export function paybackHours(rules, prov, bid, level, morale = 100) {
+  const eff = rules.buildings.buildings[bid].effects?.productionPct ?? {};
+  if (!Object.keys(eff).length) return null;
+  const value = rules.data.economy.resourceValue;
+  const base = baseProduction(rules.terrain, prov);
+  let gain = 0;
+  for (const [r, pct] of Object.entries(eff)) gain += base[r] * pct * value[r] * (morale / 100);
+  let cost = 0;
+  for (const [r, v] of Object.entries(levelCost(rules.buildings, rules.terrain, bid, level, prov))) cost += v * (value[r] ?? 0);
+  return gain > 0 ? cost / gain : Infinity;
 }

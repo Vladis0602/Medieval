@@ -8,9 +8,11 @@ import { provincePanelHtml } from "./provinceInfo.js";
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
+ * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction", value: string}) => void} [opts.onAction]
+ *   a Build, Demolish or Cancel button in the Build section
  * @param {boolean} [opts.debug]
  */
-export function mountProvincePanel(el, { onClose, onPick, debug = false }) {
+export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, debug = false }) {
   let html = "";
   let shownId = null;
   el.addEventListener("click", (e) => {
@@ -18,6 +20,9 @@ export function mountProvincePanel(el, { onClose, onPick, debug = false }) {
     if (!b || !el.contains(b)) return;
     if (b.hasAttribute("data-close")) onClose();
     else if (b.dataset.province) onPick(b.dataset.province);
+    else if (b.dataset.build) onAction({ type: "Build", value: b.dataset.build });
+    else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
+    else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
   });
 
   return {
@@ -25,9 +30,10 @@ export function mountProvincePanel(el, { onClose, onPick, debug = false }) {
      * Show a province, or refresh it. The DOM is only touched when the content changed, so this
      * is cheap to call on every state change and keeps focus and scroll while the game runs.
      * @param {import("./provinceInfo.js").ProvinceInfo} info
+     * @param {string} [build]  the Build section's HTML, for the player's own provinces
      */
-    show(info) {
-      const next = provincePanelHtml(info, { debug });
+    show(info, build = "") {
+      const next = provincePanelHtml(info, { debug, build });
       if (next !== html) { el.innerHTML = next; html = next; }
       if (info.id !== shownId) { el.scrollTop = 0; shownId = info.id; }
       el.hidden = false;

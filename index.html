@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="topbar">
-    <span class="brand" title="Medieval grand strategy · dev build (M3: map)">⚜ Medieval</span>
+    <span class="brand" title="Medieval grand strategy · dev build (M4: economy)">⚜ Medieval</span>
     <section class="clock" aria-label="Game clock">
       <span class="clock-time" id="clock-time">Loading…</span>
       <div class="clock-controls" role="group" aria-label="Game speed">
@@ -18,6 +18,10 @@
         <button type="button" data-speed="singleplayerFast">x336</button>
         <button type="button" data-speed="debugMax">x5000</button>
       </div>
+    </section>
+    <section class="realm-bar" aria-label="Your realm">
+      <label class="realm-pick"><span>Playing as</span> <select id="realm-select" aria-label="Playing as"></select></label>
+      <div id="resources" class="resources" aria-live="off"></div>
     </section>
     <nav class="dev-links" aria-label="Dev tools">
       <a href="tools/simulator.html">Simulator</a>

@@ -162,6 +162,7 @@ Add new dev pages here as they appear.
 - `?debug=1`: tick counter, province ids, full map without fog, supply limits shown.
 - Speed control up to x5000 game speed.
 - `?seed=123` for reproducible games.
+- `?realm=hungary` (or the "Playing as" picker in the top bar) to play another realm until the new-game screen (M12).
 - Event log viewer (raw JSON).
 
 ## Out of scope for v1

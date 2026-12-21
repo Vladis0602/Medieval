@@ -257,3 +257,54 @@ body[data-layout="mobile"] .side-panel::before {
 body[data-layout="mobile"] .close-btn { width: 44px; height: 44px; }
 body[data-layout="mobile"] .link-btn { min-height: 44px; }
 
+
+/* Resource bar and realm picker (M4, D-090). */
+.realm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.9rem; }
+.realm-pick { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.realm-pick select {
+  min-height: 32px;
+  max-width: 14em;
+  font: inherit;
+  color: var(--bar-text);
+  background: #5a4a32;
+  border: 1px solid #8a6d3b;
+  border-radius: 6px;
+}
+.res-list { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.res { white-space: nowrap; }
+.res-name { color: #cdbb94; }
+.res-rate { font-size: 0.8rem; color: #a8d4a0; }
+.res.falling .res-rate { color: #f0a08a; }
+.unpaid { padding: 1px 8px; border-radius: 10px; background: #8b1e1e; color: #fff; font-size: 0.8rem; }
+
+/* Build section of the province panel. */
+.side-panel h4 { margin: 10px 0 4px; font-size: 0.85rem; color: var(--ink-soft); }
+.build-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.build-text { min-width: 0; font-size: 0.9rem; }
+.build-option.is-blocked .build-text strong { color: #7a6a50; }
+.blocked { color: #8b1e1e; font-size: 0.85rem; }
+.warn { color: #9a5b12; }
+.act-btn {
+  flex: none;
+  min-width: 76px;
+  min-height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--bar-text);
+  background: #5a4a32;
+  border: 1px solid #8a6d3b;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.act-btn.secondary { color: var(--ink); background: var(--parchment-light); border-color: var(--border); }
+.act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.meter.build > span { background: #2f4f7e; }
+body[data-layout="mobile"] .act-btn { min-height: 44px; }
+body[data-layout="mobile"] .realm-pick select { min-height: 44px; }
+body[data-layout="mobile"] .realm-bar { font-size: 0.8rem; }
+body[data-layout="mobile"] .realm-pick > span { display: none; } /* the select keeps its accessible name */
+/* Phones: the dev links sit beside the title instead of taking a row of their own. */
+body[data-layout="mobile"] .topbar { position: relative; }
+body[data-layout="mobile"] .dev-links { position: absolute; top: 4px; right: 8px; margin-left: 0; }
+body[data-layout="mobile"] .res-list { gap: 2px 8px; }

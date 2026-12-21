@@ -84,7 +84,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] Upkeep per hour for buildings and forts; unpaid-upkeep effects (professional companies included; the recruiting stop is checked by Recruit in M5; D-087)
 - [x] Strongholds and fixed VP total from the scenario (D-088; win checks in M10/M12)
 - [x] Fortification ladder, including fort HP and food stock (built through the Build queue; repair, food refill; D-089)
-- [ ] Resource bar + build menu (PC panel / mobile sheet) showing allowed buildings, slots, next-level cost/time/upkeep and expected payback
+- [x] Resource bar + build menu (PC panel / mobile sheet) showing allowed buildings, slots, next-level cost/time/upkeep and expected payback (realm picker until M12; D-090)
 - [ ] Debug: realm overview with income per tick
 
 **Done when:** you can grow a realm for 1 game week, building farms, markets and a Stone Keep, and the income numbers match the formula in tests.

@@ -27,6 +27,10 @@
   "timeGrowth": 1.4,
   "upkeepGrowth": 1.0
  },
+ "payback": {
+  "poorInvestmentHours": 150,
+  "notes": "The build menu marks an economy building as a poor investment when one level takes longer than this to repay its cost (GDD §7: 150–250+ h in provinces that don't suit it, ~36–92 h in ones that do)."
+ },
  "construction": {
   "activePerProvince": 1,
   "queuePerProvince": 3,

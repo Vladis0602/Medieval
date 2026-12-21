@@ -6,7 +6,7 @@ export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";
 export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction, productionByProvince, realmIncome } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";
-export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "./buildings.js";
+export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
 export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays, raiseFort } from "./forts.js";
 export { buildingUpkeep, fortUpkeep, armyUpkeep, realmUpkeep } from "./upkeep.js";

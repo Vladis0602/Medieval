@@ -159,10 +159,11 @@ function bordersSection(p) {
 /**
  * The panel's HTML. Neighbour buttons carry data-province; the close button data-close.
  * @param {ProvinceInfo} p
- * @param {{debug?: boolean}} [opts]  debug shows the province id
+ * @param {{debug?: boolean, build?: string}} [opts]  debug shows the province id; build is the Build
+ *   section's HTML (ui/panels/build.js) for the player's own provinces
  * @returns {string}
  */
-export function provincePanelHtml(p, { debug = false } = {}) {
+export function provincePanelHtml(p, { debug = false, build = "" } = {}) {
   const badges = [p.capital && "Capital", p.stronghold && "Stronghold"].filter(Boolean)
     .map((b) => `<span class="badge">${b}</span>`).join("");
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
@@ -174,9 +175,10 @@ ${badges ? `<p class="badges">${badges}</p>` : ""}${debug ? `<p class="muted deb
 </header>
 ${landSection(p)}
 ${holdSection(p)}
+${build}
 ${troopsSection(p)}
 ${bordersSection(p)}
-<p class="muted later">Production, supply limit, levy pool and building slots come with the economy (M4) and supply (M5).</p>`;
+<p class="muted later">Production, supply limit and levy pool come with supply (M5) and levies (M6).</p>`;
 }
 
 /**
