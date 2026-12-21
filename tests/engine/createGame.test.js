@@ -72,9 +72,9 @@ test("rulers and commanders become characters at their capital", () => {
 test("realms start with their army at the capital; minors with their garrison", () => {
   const a = fresh().armies;
   assert.deepEqual(a, {
-    army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, commanderId: null, role: "field" },
-    army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, commanderId: null, role: "field" },
-    army_3: { id: "army_3", owner: "minor_fenmoor", location: "prov_fenmoor", units: { levy_spearmen: 2, crossbowmen: 1 }, commanderId: null, role: "garrison" },
+    army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, commanderId: null, role: "field", move: null },
+    army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, commanderId: null, role: "field", move: null },
+    army_3: { id: "army_3", owner: "minor_fenmoor", location: "prov_fenmoor", units: { levy_spearmen: 2, crossbowmen: 1 }, commanderId: null, role: "garrison", move: null },
   });
 });
 

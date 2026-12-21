@@ -45,7 +45,7 @@ export const SCHEMA_VERSION = 4;
  * @property {Record<string, Player>} players
  * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; upkeepUnpaid since v3, not on minors)
  * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale} (createGame; food and construction since v3, recruitment since v4)
- * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role} (createGame)
+ * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role, move} (createGame; move since v4: null, or {dest, path, leg, scheduleId} while moving, engine/orders/movement.js)
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId}
  * @property {Record<string, {status: "war", since: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2)
  * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)

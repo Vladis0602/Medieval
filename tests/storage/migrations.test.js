@@ -55,7 +55,7 @@ test("v2 → v3 gives every province an empty construction list and food stock, 
   assert.ok(!("construction" in v2.provinces.prov_westmarch), "input unchanged");
 });
 
-test("v3 → v4 gives every province an empty recruitment list", async () => {
+test("v3 → v4 gives every province an empty recruitment list and every army move: null", async () => {
   const { loadMapFiles } = await import("../../host/loadGame.js");
   const { buildWorld } = await import("../../engine/index.js");
   const { FIXTURE_MAPS } = await import("../helpers.js");
@@ -65,6 +65,7 @@ test("v3 → v4 gives every province an empty recruitment list", async () => {
   const v3 = structuredClone(fresh);
   v3.schemaVersion = 3;
   for (const p of Object.values(v3.provinces)) delete p.recruitment;
+  for (const a of Object.values(v3.armies)) delete a.move;
   assert.deepEqual(migrate(v3), fresh);
   assert.ok(!("recruitment" in v3.provinces.prov_westmarch), "input unchanged");
 });

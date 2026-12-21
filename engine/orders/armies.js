@@ -1,5 +1,5 @@
-// Army orders on armies standing in a province (M5, GDD §9, D-092): Merge and Split.
-// Move and Redirect come with pathfinding and movement (the next M5 items).
+// Army orders on armies standing in a province (M5, GDD §9, D-092): Merge and Split. Moving
+// armies can't merge or split (Move and Redirect are in engine/orders/movement.js, D-093).
 //
 //   Merge {armyId, intoArmyId}: every company of armyId joins intoArmyId, which must be the same
 //         realm's field army in the same province; armyId is removed. If both have a commander,
@@ -18,6 +18,7 @@ function ownArmy(state, ctx, id) {
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
   if (army.role !== "field") return { error: reject("NotFieldArmy", `${id} is a garrison`) };
+  if (army.move) return { error: reject("ArmyMoving", `${id} is on the move`) };
   return { army };
 }
 
@@ -74,7 +75,7 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field" };
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null };
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }
 

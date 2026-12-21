@@ -48,6 +48,8 @@ function validateRecruit(state, order, ctx) {
     return reject("BuildingRequired", `${name} needs ${B.buildings[missing.building]?.name ?? missing.building} ${missing.level} in ${pid}`);
   }
   if (state.realms[realmId].upkeepUnpaid) return reject("RecruitingStopped", "Recruiting has stopped: your realm can't pay its upkeep");
+  const max = units[unit].maxCount;
+  if (max !== undefined && realmCount(state, realmId, unit) >= max) return reject("MaxCount", `Your realm can have at most ${max} ${name}`);
   const R = B.recruitment;
   if (prov.recruitment.length >= R.activePerProvince + R.queuePerProvince) {
     return reject("QueueFull", `${pid} already has ${prov.recruitment.length} companies queued (1 in training + ${R.queuePerProvince} waiting)`);
@@ -56,6 +58,14 @@ function validateRecruit(state, order, ctx) {
   const res = state.realms[realmId].resources;
   const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
   return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${name}`) : null;
+}
+
+/** Companies of `unit` a realm has: in its armies plus queued in its provinces. */
+function realmCount(state, realmId, unit) {
+  let n = 0;
+  for (const a of Object.values(state.armies)) if (a.owner === realmId) n += a.units[unit] ?? 0;
+  for (const p of Object.values(state.provinces)) if (p.owner === realmId) n += p.recruitment.filter((j) => j.unit === unit).length;
+  return n;
 }
 
 /** Start training the first company of the province's list (if any) and schedule its end. */
@@ -106,11 +116,10 @@ function applyCancel(draft, order, ctx) {
 }
 
 /**
- * The army a new company joins: the realm's first field army standing in the province.
- * (Moving armies, from the Move order, will be skipped.)
+ * The army a new company joins: the realm's first field army standing (not moving) in the province.
  */
 function joinableArmy(draft, owner, pid) {
-  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field") ?? null;
+  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move) ?? null;
 }
 
 /** Scheduled end of training: the company joins an army (or forms one); start the next. */
@@ -124,7 +133,7 @@ function recruitDone(draft, item, ctx) {
   if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   else {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field" };
+    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null };
     draft.armies[id] = army;
   }
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });
