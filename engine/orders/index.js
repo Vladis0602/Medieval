@@ -11,6 +11,8 @@
 // ctx = { rules, world, time, player, rng(label), emit(type, payload), schedule(at, type, payload),
 //         cancel(id), nextId(prefix) }   (emit/schedule/cancel/nextId/rng only in apply)
 
+import { productionTick } from "../economy.js";
+
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
 export const CORE_ORDERS = {};
 
@@ -22,7 +24,7 @@ export const CORE_SCHEDULED = {};
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
- * M4 adds production and upkeep, M6 levies and supply.
+ * M4: production (upkeep next); M6 adds levies and supply.
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [];
+export const CORE_TICK_SYSTEMS = [productionTick];

@@ -36,8 +36,17 @@ def climate(p):
         return z["id"]
 
 
+RESOURCES = ["gold", "grain", "timber", "iron", "horses", "manpower"]
+
+
 def production(p):
-    """Per-game-hour base production of a province (before buildings, morale, season). Mirrors the engine formula."""
+    """Per-game-hour base production of a province (before buildings, morale, season), rounded for
+    docs. Mirrors engine/economy.js baseProduction."""
+    return {k: round(v, 2) for k, v in production_raw(p).items()}
+
+
+def production_raw(p):
+    """production() without rounding."""
     pr = T["production"]
     mult = pr["multiplier"][p["terrain"]]
     out = {r: pr["base"][r] * mult[r] for r in pr["base"]}
@@ -49,7 +58,7 @@ def production(p):
         out["gold"] += f["coastal"]["goldAdd"]; out["grain"] += f["coastal"]["grainAdd"]
     if "rich" in p.get("features", []):
         out["gold"] += f["rich"]["goldAdd"]
-    return {k: round(v, 2) for k, v in out.items()}
+    return out
 
 
 def list_maps(root="map"):
@@ -256,6 +265,40 @@ def attrition(p, season, unit_class, own_territory=False):
     if season == "summer" and unit_class in ("heavy_infantry", "heavy_cavalry"):
         a += T["climate"]["effects"][climate(p)]["summerHeat"]
     return round(a, 2)
+
+
+def season_factors(p, season, buildings=None):
+    """Season factor per resource (mirrors engine/economy.js seasonFactors): the seasonal multiplier
+    scaled by climate severity, the Granary's cut of the winter grain penalty, growingSeason on grain."""
+    buildings = buildings or {}
+    table = T["seasons"]["production"].get(season, {})
+    sev = severity(p, season)
+    out = {}
+    for r in RESOURCES:
+        m = table.get(r)
+        if not isinstance(m, (int, float)):
+            out[r] = 1.0; continue
+        f = scaled(m, sev)
+        if r == "grain" and season == "winter" and f < 1:
+            cut = sum(B["buildings"].get(b, {}).get("effects", {}).get("winterGrainPenaltyReductionPct", 0) * lvl for b, lvl in buildings.items())
+            f = 1 - (1 - f) * max(0.0, 1 - cut)
+        out[r] = f
+    out["grain"] *= T["climate"]["effects"][climate(p)]["growingSeason"]
+    return out
+
+
+def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0):
+    """Per-game-hour production with buildings, morale and season (mirrors engine/economy.js
+    provinceProduction): base × (1 + building bonus) × morale% × season factor × (1 − levy penalty)."""
+    buildings = buildings or {}
+    base = production_raw(p)
+    bonus = {r: 0.0 for r in RESOURCES}
+    for b, lvl in buildings.items():
+        for r, v in B["buildings"].get(b, {}).get("effects", {}).get("productionPct", {}).items():
+            if r in bonus: bonus[r] += v * lvl
+    sf = season_factors(p, season, buildings)
+    scale = max(0, morale) / 100 * (1 - levy_penalty)
+    return {r: base[r] * (1 + bonus[r]) * sf[r] * scale for r in RESOURCES}
 
 
 # ---------- realm profiles: deliberate asymmetry (GDD §18a) ----------

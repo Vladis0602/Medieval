@@ -18,6 +18,7 @@ import { resolveUnits } from "./units.js";
  * @property {Record<string, import("./units.js").UnitDef>} units  core + unique units, resolved
  * @property {any} combat    units.json → combat
  * @property {any} terrain   terrain.json
+ * @property {any} buildings  buildings.json
  * @property {any[]} fortLevels  buildings.json → fortifications.levels
  * @property {Record<string, any>} data  the raw data files, by name (e.g. data.time)
  */
@@ -87,6 +88,7 @@ export function buildRules(data) {
     units: resolveUnits(raw.units, raw.terrain, raw.economy),
     combat: raw.units.combat,
     terrain: raw.terrain,
+    buildings: raw.buildings,
     fortLevels: raw.buildings.fortifications.levels,
     data: raw,
   });

@@ -76,9 +76,9 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ---
 
-### M4 — Economy & buildings ⬜
+### M4 — Economy & buildings 🟨
 **Goal:** realms produce and build. §6, §7
-- [ ] Resource production per tick derived from `terrain.json` (terrain × main resource × features) with modifiers (buildings, morale, season); a test matches `tools/maplib.py` output
+- [x] Resource production per tick derived from `terrain.json` (terrain × main resource × features) with modifiers (buildings, morale, season); a test matches `tools/maplib.py` output
 - [ ] Morale model: targets, drift, sources (culture, distance, buildings)
 - [ ] Order: `Build` from `buildings.json`: slots, terrain placement, cost × growth × terrain, time (incl. winter), queue (1 active + 3), cancel refund, demolish, construction blocked rules
 - [ ] Upkeep per hour for buildings and forts; unpaid-upkeep effects

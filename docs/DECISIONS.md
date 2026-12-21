@@ -481,3 +481,22 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Kept for later, only if a check fails:** a cheaper base map (plain borders, coarser outlines when zoomed out, no coast shading on phones) and a "low detail" setting for slow phones.
 - **Rejected for now:** a Canvas or WebGL renderer. It reverses D-013 and means a large rewrite with no libraries; the game's scale (dozens of armies, 73 provinces) doesn't need it. Revisit only if SVG with these rules misses the budget.
 - **Open:** a scripted version of the check (Playwright) needs the developer's OK as a dev-only dependency; until then the check is the manual DevTools one.
+
+### D-084 · 🟡 · Province production per tick (M4, 2026-12-21)
+- **Formula (GDD §6):** production per game hour = base × (1 + building bonus) × morale% × season factor × (1 − levy penalty), in `engine/economy.js`. Each economy tick (10 game minutes) pays a sixth of that hour.
+  - **Base:** terrain × main resource × features, exactly as `maplib.production` (unrounded in the engine; the docs round to 2 decimals).
+  - **Building bonus:** `productionPct × level` summed over the province's buildings (Farmland, Mine, Market Town, Trading Post, Port…).
+  - **Morale%:** province morale / 100.
+  - **Season factor:** `terrain.json seasons.production`. A penalty (multiplier < 1) is scaled by the climate's severity for that season, the same rule as movement (`maplib.scaled`): northern winters cut grain to 25% instead of 50%, mediterranean ones only to 75%. Bonuses (autumn harvest ×1.5) aren't scaled.
+  - **Levy penalty:** 0 until levies exist (M6).
+- **Season at a time:** seasons of `seasons.lengthDays` (7 game days) in `seasons.order`, starting from the scenario's `startSeason`. `SeasonChanged` events come with M6.
+- **Choices made here (🟡):**
+  - **Granary:** each level removes 25% of the winter grain penalty, applied after the climate scaling.
+  - **Growing season:** the climate's `growingSeason` multiplies grain in every season (northern ×0.85, mediterranean ×1.1), which is what "multiplies yearly grain" amounts to.
+  - **Minors bank nothing.** They never build or recruit (GDD §5, D-004), so their production isn't stored.
+  - **Manpower** is produced like the other resources and accumulates in the realm's resources from 0 (no start value in the scenario).
+  - **Resources are stored unrounded** (floats). Results are deterministic and a catch-up jump equals small steps; screens round for display.
+  - **Later milestones:** the captured-province 30% output (M5), pillage and raid penalties (M5) and the levy penalty (M6) join the same function.
+- **Mirror and tests:** `maplib.production_now` and `maplib.season_factors` mirror the engine. A test runs Python on every Europe province × 4 seasons × 3 building mixes × 2 morale levels (1,752 cases) and compares; another checks the base output against the generated `docs/maps/europe/1200.md`. Others pin the season order, climate scaling, Granary, building bonus, morale and levy scaling, the tick payout, the seasonal change in grain, and a catch-up jump across a season.
+- **Measured:** 28 game days on the Europe map (4,032 ticks) take 1.6 s in Node, about 0.4 ms per tick, well inside the performance budget (D-083).
+- **Starting income per hour at 70% morale in spring (Europe 1200):** Hungary 44.6 gold, Byzantium 43.2, France 27.9, HRE 27.6, Welf 23.7, Venice 15.3, Denmark 14.6, Poland 9.7, Bulgaria 8.7.
