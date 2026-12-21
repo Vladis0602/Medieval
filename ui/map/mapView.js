@@ -15,7 +15,8 @@ import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, pa
 import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
-import { armyMarkers, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, textOn } from "./armies.js";
+import { roadAt, roadLinks, pointXY } from "./roads.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, swordsPath, textOn } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -41,6 +42,10 @@ function zoomControls() {
   return box;
 }
 
+/** Hit distance from a road line in screen px: mouse, and touch (larger, D-018). */
+const ROAD_HIT_MOUSE = 7;
+const ROAD_HIT_TOUCH = 14;
+
 /**
  * @param {HTMLElement} container  the map fills it
  * @param {object} opts
@@ -52,10 +57,13 @@ function zoomControls() {
  * @param {(id: string|null) => void} [opts.onHover]   mouse only; touch has no hover
  * @param {(id: string|null) => void} [opts.onSelect]  click or tap; null = sea / off-map
  * @param {(armyId: string) => void} [opts.onSelectArmy]  click or tap on an army marker
- * @param {(provinceId: string) => void} [opts.onCommand]  right-click on a province (PC)
+ * @param {(target: {province?: string, road?: {a: string, b: string, f: number}}) => void} [opts.onCommand]
+ *   right-click (PC) on a province, or on a road while an army is selected (D-097)
+ * @param {(road: {a: string, b: string, f: number}|null) => void} [opts.onHoverRoad]  mouse over a road, army selected
+ * @param {(road: {a: string, b: string, f: number}) => void} [opts.onTapRoad]  click or tap on a road, army selected
  * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onSelectArmy = () => {}, onCommand = () => {}, playerRealm = null }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onSelectArmy = () => {}, onCommand = () => {}, onHoverRoad = () => {}, onTapRoad = () => {}, playerRealm = null }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -71,7 +79,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const selectMark = overlay.querySelector(".select-mark");
   const armyLayer = overlay.querySelector("g.armies");
   const routeLayer = overlay.querySelector("g.routes");
+  const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
+  const links = roadLinks(mapData);
   const mapSize = { width: model.proj.width, height: model.proj.height };
   let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
   let hovered = null;
@@ -168,18 +178,35 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return markerAt(markers, toScreen, sx, sy, coarse.matches ? MARKER.hitTouch : MARKER.hitMouse);
   }
 
+  /** Road point under a screen point while an army is selected (D-097), or null. */
+  function roadAtClient(clientX, clientY) {
+    if (!selectedArmy) return null;
+    const [sx, sy] = toBox(clientX, clientY);
+    return roadAt(links, seats, toScreen, sx, sy, coarse.matches ? ROAD_HIT_TOUCH : ROAD_HIT_MOUSE);
+  }
+  let hoveredRoad = null;
+  function setHoverRoad(road) {
+    const same = road && hoveredRoad && road.a === hoveredRoad.a && road.b === hoveredRoad.b && road.f === hoveredRoad.f;
+    if (same || (!road && !hoveredRoad)) return;
+    hoveredRoad = road;
+    onHoverRoad(road);
+  }
+
   // ---- Army markers and routes (overlay) ----
   let armyView = view;
   let markers = [];
   let selectedArmy = null;
   const markerEls = new Map();
   const routeEls = new Map();
-  /** The proposed march being previewed (D-095): {armyId, path} or null. */
+  /** The proposed march being previewed (D-095): {armyId, path, point} or null (point: a road target, D-097). */
   let proposed = null;
   let previewEl = null;
   let previewEnd = null;
   const SVGNS = "http://www.w3.org/2000/svg";
   const shield = shieldPath();
+  const swords = swordsPath();
+  const battleEls = new Map();
+  const FIGHT = "#a3271f";
 
   function markerEl(m) {
     const g = document.createElementNS(SVGNS, "g");
@@ -208,15 +235,42 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const text = g.lastElementChild;
       if (text.textContent !== label) text.textContent = label;
       const sel = m.id === selectedArmy;
-      if (g.classList.contains("selected") !== sel) {
+      // Outline: gold when selected, red while fighting, ink otherwise; a retreating army is dashed.
+      const look = sel ? "sel" : m.fighting ? "fight" : m.retreating ? "retreat" : "";
+      if (g.dataset.look !== look) {
+        g.dataset.look = look;
         g.classList.toggle("selected", sel);
-        g.firstElementChild.setAttribute("stroke", sel ? "#c9a227" : "#2b2116");
-        g.firstElementChild.setAttribute("stroke-width", sel ? "3" : "1.5");
+        const outline = g.firstElementChild;
+        outline.setAttribute("stroke", sel ? "#c9a227" : m.fighting ? FIGHT : "#2b2116");
+        outline.setAttribute("stroke-width", sel ? "3" : m.fighting ? "2.5" : "1.5");
+        outline.setAttribute("stroke-dasharray", look === "retreat" ? "3 2" : "none");
         if (sel) armyLayer.append(g); // on top of the others
       }
     }
     for (const [id, g] of markerEls) if (!seen.has(id)) { g.remove(); markerEls.delete(id); }
+    drawBattles(ppu);
     drawRoutes();
+  }
+
+  /** Crossed swords over every province with a battle under way, at a fixed size on screen. */
+  function drawBattles(ppu) {
+    const seen = new Set();
+    for (const b of battleMarkers(seats, armyView)) {
+      seen.add(b.id);
+      let g = battleEls.get(b.id);
+      if (!g) {
+        g = document.createElementNS(SVGNS, "g");
+        g.setAttribute("class", "battle");
+        g.dataset.battle = b.id;
+        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="11" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/>` +
+          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${swords}" fill="none" stroke="${FIGHT}" stroke-width="2.2" stroke-linecap="round"/>`;
+        battleLayer.append(g);
+        battleEls.set(b.id, g);
+      }
+      const tf = `translate(${b.x.toFixed(2)} ${b.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
+    }
+    for (const [id, g] of battleEls) if (!seen.has(id)) { g.remove(); battleEls.delete(id); }
   }
 
   /** Route lines of the player's own moving armies; the selected one stronger. */
@@ -246,7 +300,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** The previewed route: from the army's marker through every province to the destination. */
   function drawPreview() {
     const m = proposed && markers.find((x) => x.id === proposed.armyId);
-    if (!m || proposed.path.length < 2) {
+    const endPoint = proposed?.point ? pointXY(seats, proposed.point) : null;
+    if (!m || (proposed.path.length < 2 && !endPoint)) {
       previewEl?.setAttribute("visibility", "hidden");
       previewEnd?.setAttribute("visibility", "hidden");
       return;
@@ -267,9 +322,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const army = armyView.armies?.[proposed.armyId];
     // A standing army's route starts in its own province: start the line at the marker instead.
     const path = !army?.move && proposed.path[0] === army?.location ? proposed.path.slice(1) : proposed.path;
-    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean)]);
+    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean), ...(endPoint ? [endPoint] : [])]);
     if (previewEl.getAttribute("d") !== d) previewEl.setAttribute("d", d);
-    const end = seats[proposed.path.at(-1)];
+    const end = endPoint ?? seats[proposed.path.at(-1)];
     previewEnd.setAttribute("cx", end[0].toFixed(1));
     previewEnd.setAttribute("cy", end[1].toFixed(1));
     previewEnd.setAttribute("r", (5 / (lastPpu || 1)).toFixed(2));
@@ -279,7 +334,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   /** Show (or with null, hide) a proposed march on the map. Cheap when it didn't change. */
   function setRoutePreview(next) {
-    const same = next && proposed && next.armyId === proposed.armyId && next.path.join() === proposed.path.join();
+    const key = (p) => `${p.armyId}:${p.path.join()}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}`;
+    const same = next && proposed && key(next) === key(proposed);
     if (same || (!next && !proposed)) return;
     proposed = next;
     drawPreview();
@@ -287,6 +343,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   function selectArmy(id) {
     selectedArmy = id;
+    if (!id) setHoverRoad(null);
     drawArmies();
   }
 
@@ -332,7 +389,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (!g) return;
     if (g.type === "tap") {
       const army = armyAtClient(g.x, g.y);
-      if (army) onSelectArmy(army); else select(provinceAtClient(g.x, g.y));
+      const road = army ? null : roadAtClient(g.x, g.y);
+      if (army) onSelectArmy(army); else if (road) onTapRoad(road); else select(provinceAtClient(g.x, g.y));
       return;
     }
     if (g.type === "end") {
@@ -363,18 +421,24 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (gestures.mode() !== "press") return;
     }
     if (e.pointerType === "mouse") {
+      const army = armyAtClient(e.clientX, e.clientY);
+      const road = army ? null : roadAtClient(e.clientX, e.clientY);
+      setHoverRoad(road);
       setHover(provinceAtClient(e.clientX, e.clientY));
-      svg.classList.toggle("over-army", !!armyAtClient(e.clientX, e.clientY));
+      svg.classList.toggle("over-army", !!army);
+      svg.classList.toggle("over-road", !!road);
     }
   });
   svg.addEventListener("pointerup", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)));
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
-  svg.addEventListener("pointerleave", () => { if (!gestures.active()) setHover(null); });
+  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { setHoverRoad(null); setHover(null); } });
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
+    const road = roadAtClient(e.clientX, e.clientY);
+    if (road) { onCommand({ road }); return; }
     const id = provinceAtClient(e.clientX, e.clientY);
-    if (id) onCommand(id);
+    if (id) onCommand({ province: id });
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
@@ -474,7 +538,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   return {
-    svg, overlay, model, update, select, selectArmy, setRoutePreview, provinceAtClient, armyAtClient, destroy,
+    svg, overlay, model, update, select, selectArmy, setRoutePreview, provinceAtClient, armyAtClient, roadAtClient, destroy,
     selectedArmy: () => selectedArmy,
     selected: () => selected,
     hovered: () => hovered,

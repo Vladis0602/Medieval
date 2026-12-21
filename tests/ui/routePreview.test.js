@@ -22,6 +22,8 @@ const ctx = (state) => ({ world, engine, state, playerId: "player_1" });
 test("rough durations: whole hours under two days, then days and hours", () => {
   assert.equal(roughHours(0.4), "under 1 h");
   assert.equal(roughHours(37.3), "37 h");
+  assert.equal(roughHours(167.6), "7 d", "rounded before splitting into days and hours");
+  assert.equal(roughHours(49.4), "2 d 1 h");
   assert.equal(roughHours(48), "2 d");
   assert.equal(roughHours(99.2), "4 d 3 h");
 });

@@ -6,12 +6,14 @@ import { SCHEMA_VERSION } from "../../engine/index.js";
 import { v1ToV2 } from "./v1_to_v2.js";
 import { v2ToV3 } from "./v2_to_v3.js";
 import { v3ToV4 } from "./v3_to_v4.js";
+import { v4ToV5 } from "./v4_to_v5.js";
 
 /** @type {Record<number, (state: any) => any>} */
 export const MIGRATIONS = {
   1: v1ToV2,
   2: v2ToV3,
   3: v3ToV4,
+  4: v4ToV5,
 };
 
 /**

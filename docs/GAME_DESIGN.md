@@ -221,7 +221,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | 3 | Stone Keep | 250 g, 60 timber, 40 iron | 24 h | 1.2 | +100% | 3 levies | 4 days |
 | 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
 
-- The free garrison is separate from the levy pool and stays in the province.
+- The free garrison is separate from the levy pool and stays in the province. Every fortified realm province has it from the start of the game (levy spearmen, `buildings.json` `fortifications.garrisonUnit`), and finishing a fort level fills it up to the new level's count (D-097). It sallies out to fight beside its realm's army in the city (§10).
 - Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
 - Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
 - **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).
@@ -331,12 +331,16 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
 - Each army can have **one commander** (§11). An army without a commander fights at −10% damage.
 - Soft stack limit: 20 units; above it, −2% combat efficiency per extra unit. The real limit on army size is supply (§13).
 - Armies can be redirected mid-move: they turn around from their current position.
+- **Positions on roads (D-097, Supremacy-style):** an army can **Halt** anywhere on the road between two provinces, or march to a chosen point on a road, and **hold** it. A road point belongs to the province on its side of the border. Hostile armies on the same road fight **where they meet**: head-on, when one catches up with another, or when one walks into an army standing on the road. So a realm can meet an invader at the border instead of waiting at its city.
 
 ## 10. Combat ✅
 
 All constants are in `engine/data/units.json` → `combat` (current values in `units-tables.md` §2).
 
-- **Trigger:** hostile armies in the same province, or an army arriving at an enemy province.
+- **Trigger (D-097):** battles happen at a **place**: a province's **city**, or a **point on a road**.
+  - **On a road:** hostile armies fight where they meet (head-on, overtaking, or one standing in the way). The battle is in the open, with the terrain of the province whose side of the border it is on.
+  - **In the city:** an army reaching a city with hostile troops fights everything there: the field armies standing in it **and the province's garrison, which sallies out beside its realm's army**. All fighting is in the open; the walls only matter in a siege (§14). If the defenders lose, the field armies retreat and the garrison's survivors fall back behind the walls (a siege follows, M7); without a fort the garrison is routed.
+  - A garrison alone behind its walls doesn't come out: that is a siege. Armies of either realm that reach a battle join their side.
 - **Round (every 1 game hour):**
   1. **Charge (round 1 only):** charge units add their Charge to Melee, × the terrain charge multiplier (§5a). If ≥ 25% of the enemy units (by count) have the `Spear` tag, the charge is cancelled.
   2. **Ranged phase:** every `Ranged` unit hits with Pierce (javelin units only in round 1).
@@ -434,6 +438,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 | **Assault** | Full combat against the garrison with the fort's armor and defender bonus. After a breach, the fort bonuses no longer apply. | Fast and bloody. Before a breach it's usually a massacre. |
 
 **Defender options:**
+- **Before a siege (D-097):** while its realm's field army is in the city, the garrison fights beside it in the open; only if they lose does it fall back behind the walls, and the siege begins.
 - **Sally out:** the garrison attacks the besiegers for one combat round, then returns to the walls. Good against siege units that are left unguarded.
 - **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
 

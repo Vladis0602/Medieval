@@ -14,6 +14,9 @@
  "combat": {
   "combatScale": 2.573,
   "retreatAtHpShare": 0.3,
+  "maxRounds": 60,
+  "companyGoneBelow": 0.01,
+  "battleNotes": "M5 battles (D-096): one round per time.json combatRoundMinutes; a battle that reaches maxRounds without a retreat ends and the attacker falls back. After a battle, a unit type with less than companyGoneBelow of a company left in an army is gone.",
   "spearChargeNegationShare": 0.25,
   "noCommanderPenalty": 0.1,
   "martialPctPerPointFromFive": 0.052,

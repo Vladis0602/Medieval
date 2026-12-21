@@ -17,6 +17,7 @@
 import { reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
+import { fillGarrison } from "../garrisons.js";
 import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
 
 const BUILD_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" } };
@@ -202,6 +203,7 @@ function constructionDone(draft, item, ctx) {
   if (job.kind === "build" && job.building === FORT_ID) {
     raiseFort(ctx.rules, prov, ctx.world.provinces[pid].terrain, job.level);
     ctx.emit("BuildingCompleted", { realm: prov.owner, provinceId: pid, jobId, building: FORT_ID, level: job.level });
+    fillGarrison(draft, ctx, pid);
   } else if (job.kind === "build") {
     prov.buildings[job.building] = job.level;
     ctx.emit("BuildingCompleted", { realm: prov.owner, provinceId: pid, jobId, building: job.building, level: job.level });

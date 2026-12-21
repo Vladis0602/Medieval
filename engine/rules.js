@@ -63,7 +63,7 @@ function buildTime(t) {
 
 function checkCombat(c) {
   for (const k of ["combatScale", "retreatAtHpShare", "spearChargeNegationShare", "noCommanderPenalty",
-    "martialPctPerPointFromFive", "fortWallMultiplier2", "minHit"]) {
+    "martialPctPerPointFromFive", "fortWallMultiplier2", "minHit", "maxRounds", "companyGoneBelow"]) {
     if (typeof c?.[k] !== "number") throw new Error(`rules: units.json combat.${k} is missing`);
   }
   if (!Array.isArray(c.randomRange) || c.randomRange.length !== 2) throw new Error("rules: combat.randomRange must be [min, max]");
@@ -83,9 +83,12 @@ export function buildRules(data) {
   }
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
+  const units = resolveUnits(raw.units, raw.terrain, raw.economy);
+  const gu = raw.buildings.fortifications?.garrisonUnit;
+  if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   return deepFreeze({
     time: buildTime(raw.time),
-    units: resolveUnits(raw.units, raw.terrain, raw.economy),
+    units,
     combat: raw.units.combat,
     terrain: raw.terrain,
     buildings: raw.buildings,

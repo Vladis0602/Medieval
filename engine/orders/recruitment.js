@@ -12,6 +12,8 @@
 
 import { reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
+import { battleOf } from "../battles.js";
+import { checkContact } from "./battles.js";
 
 const RECRUIT_SCHEMA = { provinceId: { type: "id" }, unit: { type: "id" } };
 const CANCEL_SCHEMA = { provinceId: { type: "id" }, jobId: { type: "id" } };
@@ -116,10 +118,12 @@ function applyCancel(draft, order, ctx) {
 }
 
 /**
- * The army a new company joins: the realm's first field army standing (not moving) in the province.
+ * The army a new company joins: the realm's first field army standing (not moving) in the
+ * province and not fighting. A company finished during a battle forms its own army, which then
+ * joins the battle as a reinforcement (D-096).
  */
 function joinableArmy(draft, owner, pid) {
-  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move) ?? null;
+  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move && !a.road && !battleOf(draft, a.id)) ?? null;
 }
 
 /** Scheduled end of training: the company joins an army (or forms one); start the next. */
@@ -133,10 +137,11 @@ function recruitDone(draft, item, ctx) {
   if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   else {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null };
+    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, road: null };
     draft.armies[id] = army;
   }
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });
+  checkContact(draft, ctx, { province: pid }, army.id);
   startNext(draft, ctx, pid);
 }
 

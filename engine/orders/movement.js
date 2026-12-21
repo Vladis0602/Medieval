@@ -1,21 +1,32 @@
-// Movement orders (M5, GDD §9, D-093): Move and Redirect, and the scheduled ArmyArrived that
-// moves an army into the next province of its route.
+// Movement orders (M5, GDD §9, D-093, D-097): Move, Redirect and Halt, the scheduled
+// ArmyArrived that moves an army along its route, and RoadMeet, when hostile armies on the same
+// road reach each other.
 //
-// A moving army has `army.move = {dest, path, leg}`. The leg is the link it is on: from province
-// `a` to province `b`, its position going from fromFrac to toFrac (0 = at a, 1 = at b) between
-// startAt and endAt. A normal step is 0 → 1; a redirected army can turn back (f → 0) or go on
-// (f → 1). `army.location` stays the province it left until the leg ends. `path` holds the
-// provinces after the leg's end, in order.
+// A moving army has `army.move = {dest, path, point, leg}` (engine/orders/march.js). The leg is
+// the stretch of road it is on: from province `a` to province `b`, its position going from
+// fromFrac to toFrac (0 = at a, 1 = at b) between startAt and endAt. `army.location` stays the
+// province it left until it reaches a city or halts. A halted army has `army.road = {a, b, f}` and
+// counts as in the province on its side of the border (D-097).
 //   Each step's time is fixed when the army starts it, from the season and roads at that moment
 //   (developer's choice); the route itself is chosen by the fastest total time when ordered.
 //   If the next province can no longer be entered when the army gets there, it stops.
 
 import { reject } from "./validate.js";
-import { findRoute, canEnter, armyLinkHours } from "../movement.js";
-import { seasonAt } from "../economy.js";
-import { MS_PER_HOUR } from "../time.js";
+import { canEnter, planMove } from "../movement.js";
+import { battleOf } from "../battles.js";
+import { ROAD_EPS, legFraction, samePoint, pointSide, canonPoint, motionSig } from "../roads.js";
+import { depart, startNext, targetProvince, scheduleMeetings } from "./march.js";
+import { checkContact } from "./battles.js";
 
-const MOVE_SCHEMA = { armyId: { type: "id" }, provinceId: { type: "id" } };
+export { legFraction };
+
+const MOVE_SCHEMA = {
+  armyId: { type: "id" },
+  provinceId: { type: "id" },
+  toward: { type: "id", optional: true },
+  frac: { type: "number", min: 0, max: 1, optional: true },
+};
+const HALT_SCHEMA = { armyId: { type: "id" } };
 
 /** The order's own field army, or a rejection. */
 function ownArmy(state, ctx, id) {
@@ -23,22 +34,14 @@ function ownArmy(state, ctx, id) {
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
   if (army.role !== "field") return { error: reject("NotFieldArmy", `${id} is a garrison`) };
+  if (battleOf(state, id)) return { error: reject("InBattle", "This army is fighting a battle: it can't leave until the battle ends (it retreats on its own if it breaks)") };
   return { army };
 }
 
-/** Where a moving army is on its leg at `time`, as a fraction from a (0) to b (1). */
-export function legFraction(leg, time) {
-  const span = leg.endAt - leg.startAt;
-  const k = span > 0 ? Math.min(1, Math.max(0, (time - leg.startAt) / span)) : 1;
-  return leg.fromFrac + (leg.toFrac - leg.fromFrac) * k;
-}
-
 /**
- * Where an army can start a new route from at `time`: its province if it stands still, or both
- * ends of its current link if it is moving (back, or on), with the time to reach each.
- * @param {any} army
- * @param {number} time
- * @returns {{province: string, at: number}[]}
+ * Where an army can start a new route from at `time` (engine/movement.js armyStarts); kept for
+ * callers that only have the army. A halted army needs armyStarts, which knows its road's speed.
+ * @deprecated use armyStarts
  */
 export function routeStarts(army, time) {
   if (!army.move) return [{ province: army.location, at: time }];
@@ -48,15 +51,37 @@ export function routeStarts(army, time) {
   return [{ province: leg.a, at: time + f * msPerFrac }, { province: leg.b, at: time + (1 - f) * msPerFrac }];
 }
 
-function checkDest(state, ctx, army, pid) {
+/** The order's target: a city, or a point on the road from provinceId toward a neighbour. */
+function targetOf(payload) {
+  const { provinceId, toward, frac } = payload;
+  return toward === undefined && frac === undefined ? { province: provinceId } : { province: provinceId, toward, frac };
+}
+
+const provName = (ctx, pid) => ctx.world.provinces[pid]?.name ?? pid;
+
+function checkTarget(state, ctx, army, target) {
+  const pid = target.province;
   if (!Object.hasOwn(state.provinces, pid)) return reject("UnknownProvince", `Unknown province "${pid}"`);
-  const name = ctx.world.provinces[pid]?.name ?? pid;
-  if (!canEnter(state, army.owner, pid)) {
-    const owner = state.provinces[pid].owner;
-    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${name}`);
+  if (target.toward === undefined && target.frac !== undefined) return reject("BadOrder", "frac needs toward");
+  if (target.toward !== undefined || target.frac !== undefined) {
+    if (target.frac === undefined) return reject("BadOrder", "toward needs frac");
+    if (!ctx.world.provinces[pid].neighbors.some((n) => n.id === target.toward)) {
+      return reject("NoRoad", `No road from ${provName(ctx, pid)} to ${provName(ctx, target.toward)}`);
+    }
+    if (target.frac <= ROAD_EPS || target.frac >= 1 - ROAD_EPS) return reject("BadOrder", "frac must be between the two cities");
+    if (army.road && !army.move && samePoint(army.road, { a: pid, b: target.toward, f: target.frac })) {
+      return reject("AlreadyThere", `${army.id} is already there`);
+    }
+  } else if (!army.move && !army.road && pid === army.location) {
+    return reject("AlreadyThere", `${army.id} is already in ${provName(ctx, pid)}`);
   }
-  if (!findRoute(ctx.rules, ctx.world, state, army, routeStarts(army, state.time), pid)) {
-    return reject("NoRoute", `No way to ${name}: every route crosses the land of a realm you are at peace with`);
+  const dest = targetProvince(target);
+  if (!canEnter(state, army.owner, dest)) {
+    const owner = state.provinces[dest].owner;
+    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${provName(ctx, dest)}`);
+  }
+  if (!planMove(ctx.rules, ctx.world, state, army, state.time, target)) {
+    return reject("NoRoute", `No way to ${provName(ctx, dest)}: every route crosses the land of a realm you are at peace with`);
   }
   return null;
 }
@@ -65,75 +90,148 @@ function validateMove(state, order, ctx) {
   const { army, error } = ownArmy(state, ctx, order.payload.armyId);
   if (error) return error;
   if (army.move) return reject("AlreadyMoving", `${army.id} is already moving; redirect it instead`);
-  if (order.payload.provinceId === army.location) return reject("AlreadyThere", `${army.id} is already in ${ctx.world.provinces[army.location]?.name ?? army.location}`);
-  return checkDest(state, ctx, army, order.payload.provinceId);
+  return checkTarget(state, ctx, army, targetOf(order.payload));
 }
 
 function validateRedirect(state, order, ctx) {
   const { army, error } = ownArmy(state, ctx, order.payload.armyId);
   if (error) return error;
   if (!army.move) return reject("NotMoving", `${army.id} is not moving; give it a Move order`);
-  return checkDest(state, ctx, army, order.payload.provinceId);
-}
-
-/** Put the army on the link a → b (a full step, timed now) and schedule its arrival. */
-function startStep(draft, ctx, army, a, b) {
-  const season = seasonAt(ctx.rules.terrain, draft.time, ctx.world.scenario.startSeason);
-  const hours = armyLinkHours(ctx.rules, ctx.world, draft, army, a, b, season);
-  setLeg(draft, ctx, army, { a, b, fromFrac: 0, toFrac: 1, startAt: draft.time, endAt: Math.ceil(draft.time + hours * MS_PER_HOUR) });
-}
-
-function setLeg(draft, ctx, army, leg) {
-  army.move.leg = leg;
-  army.move.scheduleId = ctx.schedule(leg.endAt, "ArmyArrived", { armyId: army.id });
+  return checkTarget(state, ctx, army, targetOf(order.payload));
 }
 
 function applyMove(draft, order, ctx) {
   const army = draft.armies[order.payload.armyId];
-  const dest = order.payload.provinceId;
-  const route = findRoute(ctx.rules, ctx.world, draft, army, routeStarts(army, draft.time), dest);
-  army.move = { dest, path: route.path.slice(2), leg: null, scheduleId: null };
-  startStep(draft, ctx, army, route.path[0], route.path[1]);
-  ctx.emit("ArmyMoveOrdered", { realm: army.owner, armyId: army.id, from: army.location, dest, route: route.path, etaAt: route.arriveAt });
+  const target = targetOf(order.payload);
+  const from = army.location;
+  const plan = planMove(ctx.rules, ctx.world, draft, army, draft.time, target);
+  depart(draft, ctx, army, plan, target);
+  ctx.emit("ArmyMoveOrdered", { realm: army.owner, armyId: army.id, from, dest: army.move.dest, route: plan.path, etaAt: plan.arriveAt, ...roadField(target) });
 }
 
 function applyRedirect(draft, order, ctx) {
   const army = draft.armies[order.payload.armyId];
-  const dest = order.payload.provinceId;
-  const now = draft.time;
-  const route = findRoute(ctx.rules, ctx.world, draft, army, routeStarts(army, now), dest);
-  const { leg, scheduleId } = army.move;
-  ctx.cancel(scheduleId);
-  const end = route.path[0]; // the end of the current link the new route starts from
-  const f = legFraction(leg, now);
-  const reach = routeStarts(army, now).find((s) => s.province === end).at;
-  army.move = { dest, path: route.path.slice(1), leg: null, scheduleId: null };
-  setLeg(draft, ctx, army, { a: leg.a, b: leg.b, fromFrac: f, toFrac: end === leg.b ? 1 : 0, startAt: now, endAt: Math.ceil(reach) });
-  ctx.emit("ArmyRedirected", { realm: army.owner, armyId: army.id, dest, route: route.path, etaAt: route.arriveAt, turnedBack: end === leg.a });
+  const target = targetOf(order.payload);
+  const before = army.move.leg;
+  const plan = planMove(ctx.rules, ctx.world, draft, army, draft.time, target);
+  depart(draft, ctx, army, plan, target);
+  const leg = army.move?.leg;
+  const turnedBack = Boolean(leg && before && leg.a === before.a && leg.toFrac < leg.fromFrac && before.toFrac > before.fromFrac);
+  ctx.emit("ArmyRedirected", { realm: army.owner, armyId: army.id, dest: army.move.dest, route: plan.path, etaAt: plan.arriveAt, turnedBack, ...roadField(target) });
 }
 
-/** Scheduled end of a leg: the army enters the province, then starts its next step or stops. */
+const roadField = (t) => (t.toward === undefined ? {} : { road: { a: t.province, b: t.toward, f: t.frac } });
+
+function validateHalt(state, order, ctx) {
+  const { army, error } = ownArmy(state, ctx, order.payload.armyId);
+  if (error) return error;
+  if (!army.move) return reject("NotMoving", `${army.id} is not moving`);
+  return null;
+}
+
+/** Halt: the army stops where it is; between two cities it holds the road there (D-097). */
+function applyHalt(draft, order, ctx) {
+  const army = draft.armies[order.payload.armyId];
+  const { leg, scheduleId } = army.move;
+  ctx.cancel(scheduleId);
+  army.move = null;
+  const f = legFraction(leg, draft.time);
+  if (f <= ROAD_EPS || f >= 1 - ROAD_EPS) {
+    army.location = f <= ROAD_EPS ? leg.a : leg.b;
+    ctx.emit("ArmyHalted", { realm: army.owner, armyId: army.id, provinceId: army.location, road: null });
+    checkContact(draft, ctx, { province: army.location }, army.id);
+    return;
+  }
+  haltOnRoad(draft, ctx, army, { a: leg.a, b: leg.b, f });
+  ctx.emit("ArmyHalted", { realm: army.owner, armyId: army.id, provinceId: army.location, road: { ...army.road } });
+  settleOnRoad(draft, ctx, army);
+}
+
+/** Put an army at a road point, standing. */
+function haltOnRoad(draft, ctx, army, point) {
+  army.move = null;
+  army.road = { a: point.a, b: point.b, f: point.f };
+  army.location = pointSide(point);
+}
+
+/** After an army stops on a road: fight anyone hostile already there, plan its meetings. */
+function settleOnRoad(draft, ctx, army) {
+  if (checkContact(draft, ctx, { province: army.location, road: army.road }, army.id)) return;
+  scheduleMeetings(draft, ctx, army);
+}
+
+/**
+ * Scheduled end of a leg. At a city the army enters the province: if it meets hostile troops
+ * there (or its own realm's battle), it stops and fights (D-096); otherwise it starts its next
+ * step or stops. A leg that ends between two cities halts the army on the road (D-097).
+ */
 function armyArrived(draft, item, ctx) {
   const army = draft.armies[item.payload.armyId];
-  if (!army?.move || army.move.scheduleId !== item.id) return; // redirected, merged or gone
+  if (!army?.move || army.move.scheduleId !== item.id) return; // redirected, halted, merged or gone
   const { leg } = army.move;
+  if (leg.toFrac > 0 && leg.toFrac < 1) {
+    haltOnRoad(draft, ctx, army, { a: leg.a, b: leg.b, f: leg.toFrac });
+    ctx.emit("ArmyArrived", { realm: army.owner, armyId: army.id, provinceId: army.location, final: true, road: { ...army.road } });
+    settleOnRoad(draft, ctx, army);
+    return;
+  }
   const here = leg.toFrac === 1 ? leg.b : leg.a;
   army.location = here;
-  const next = army.move.path.shift();
-  const final = next === undefined;
+  const move = army.move;
+  const final = !move.path.length && !move.point;
   ctx.emit("ArmyArrived", { realm: army.owner, armyId: army.id, provinceId: here, final });
-  if (final) { army.move = null; return; }
-  if (!canEnter(draft, army.owner, next)) {
-    ctx.emit("ArmyMoveBlocked", { realm: army.owner, armyId: army.id, provinceId: here, blockedAt: next, dest: army.move.dest });
+  army.move = null; // standing in the city while contact is checked
+  if (checkContact(draft, ctx, { province: here }, army.id)) {
+    if (!final) ctx.emit("ArmyStopped", { realm: army.owner, armyId: army.id, provinceId: here, dest: move.dest, reason: "battle" });
+    return;
+  }
+  if (final) return;
+  army.move = move;
+  const next = move.path[0] ?? move.point.b;
+  const nextSide = move.path.length ? next : pointSide(move.point);
+  if (!canEnter(draft, army.owner, nextSide)) {
+    ctx.emit("ArmyMoveBlocked", { realm: army.owner, armyId: army.id, provinceId: here, blockedAt: nextSide, dest: move.dest });
     army.move = null;
     return;
   }
-  startStep(draft, ctx, army, here, next);
+  startNext(draft, ctx, army, here);
+}
+
+/**
+ * Scheduled meeting of two hostile armies on a road (D-097): if neither has changed course since
+ * it was planned, both stop where they meet and fight there. The one that was marching attacks;
+ * if both were, the one that set out last.
+ */
+function roadMeet(draft, item, ctx) {
+  const { x, y, sx, sy, point } = item.payload;
+  const ax = draft.armies[x];
+  const ay = draft.armies[y];
+  if (!ax || !ay || motionSig(ax) !== sx || motionSig(ay) !== sy) return;
+  const attacker = attackerOf(ax, ay);
+  for (const army of [ax, ay]) {
+    if (!army.move) continue;
+    const dest = army.move.dest;
+    ctx.cancel(army.move.scheduleId);
+    haltOnRoad(draft, ctx, army, point);
+    ctx.emit("ArmyStopped", { realm: army.owner, armyId: army.id, provinceId: army.location, dest, reason: "battle", road: { ...army.road } });
+  }
+  for (const army of [ax, ay]) if (!army.move && samePoint(army.road, point)) army.road = { ...canonPoint(point) };
+  checkContact(draft, ctx, { province: pointSide(point), road: canonPoint(point) }, attacker.id);
+  for (const army of [ax, ay]) if (draft.armies[army.id] && !battleOf(draft, army.id) && army.road) scheduleMeetings(draft, ctx, army);
+}
+
+function attackerOf(p, q) {
+  if (Boolean(p.move) !== Boolean(q.move)) return p.move ? p : q;
+  const sp = p.move?.leg.startAt ?? 0;
+  const sq = q.move?.leg.startAt ?? 0;
+  if (sp !== sq) return sp > sq ? p : q;
+  return p.id > q.id ? p : q;
 }
 
 export const MOVEMENT_ORDERS = {
   Move: { schema: MOVE_SCHEMA, validate: validateMove, apply: applyMove },
   Redirect: { schema: MOVE_SCHEMA, validate: validateRedirect, apply: applyRedirect },
+  Halt: { schema: HALT_SCHEMA, validate: validateHalt, apply: applyHalt },
 };
 
-export const MOVEMENT_SCHEDULED = { ArmyArrived: armyArrived };
+export const MOVEMENT_SCHEDULED = { ArmyArrived: armyArrived, RoadMeet: roadMeet };

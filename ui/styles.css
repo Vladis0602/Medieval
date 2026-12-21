@@ -95,6 +95,7 @@ body {
   pointer-events: none;
 }
 .map-area svg.map.over-army:not(.dragging), .map-area svg.map.over-army:not(.dragging) .province { cursor: pointer; }
+.map-area svg.map.over-road:not(.dragging), .map-area svg.map.over-road:not(.dragging) .province { cursor: crosshair; }
 .map-area svg.map:not(.dragging) .province { cursor: pointer; }
 /* Paper grain over the map: a fixed screen overlay, so it costs nothing while panning or zooming. */
 .map-area::after {
@@ -237,6 +238,9 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter > span { display: block; height: 100%; }
 .meter.morale > span { background: #3d8a4f; }
 .meter.walls > span { background: #8a6d3b; }
+.meter.strength > span { background: #a3271f; }
+.fight { color: #a3271f; }
+.battle-section h3 { color: #a3271f; }
 
 /* Mobile layout: 44 px tap targets, compact bar. */
 body[data-layout="mobile"] .topbar { padding: 6px 8px; gap: 6px 10px; }
@@ -316,6 +320,7 @@ body[data-layout="mobile"] .link-btn { min-height: 44px; }
 .army-section { border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 .army-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .army-head h3 { margin: 0; }
+.army-actions { display: flex; gap: 8px; margin: 4px 0 8px; }
 .meter.build > span { background: #2f4f7e; }
 body[data-layout="mobile"] .act-btn { min-height: 44px; }
 body[data-layout="mobile"] .realm-pick select { min-height: 44px; }

@@ -8,6 +8,7 @@
 import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
+import { roadLinks } from "./roads.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
 export const PALETTE = Object.freeze({
@@ -55,6 +56,7 @@ export const SCREEN = Object.freeze({
   hover: 2.5,
   select: 3,
   frame: 2,
+  road: 1.1, // roads between seats (D-097): where armies march and can stop
   capitalRadius: 4.5,
   capitalDotRadius: 1.7,
   seatRadius: 2.1,
@@ -164,6 +166,28 @@ ${shapes.join("\n")}</defs>`;
 
 const u = (v) => v.toFixed(2);
 
+/**
+ * Road lines between neighbouring seats, one path per kind: land solid, mountain passes dashed,
+ * straits dotted (D-097). Drawn once with the base map.
+ */
+export function roadPaths(model) {
+  const seat = new Map(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
+  const d = { land: "", pass: "", strait: "" };
+  for (const { a, b, link } of roadLinks(model.mapData)) {
+    const pa = seat.get(a), pb = seat.get(b);
+    if (!pa || !pb) continue;
+    d[link in d ? link : "land"] += `M${pa[0].toFixed(1)} ${pa[1].toFixed(1)}L${pb[0].toFixed(1)} ${pb[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+function roadMarks(model) {
+  const d = roadPaths(model);
+  const dash = { land: "none", pass: "5 3", strait: "1.5 3.5" };
+  return Object.entries(d).filter(([, v]) => v)
+    .map(([k, v]) => `<path class="road road-${k}" d="${v}" stroke-dasharray="${dash[k]}" vector-effect="non-scaling-stroke"/>`).join("");
+}
+
 function seatMarks(model, capitals, ppu) {
   const r = seatRadii(ppu);
   return model.provinces.map((p) => {
@@ -220,6 +244,7 @@ ${defs(model, ppu)}
 <path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>
 <path class="realm-borders" d="${borders.realm}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
+<g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.28" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
 <rect class="frame" width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="${SCREEN.frame}" vector-effect="non-scaling-stroke" pointer-events="none"/>
@@ -242,5 +267,6 @@ export function buildOverlaySvg(model) {
 </g>
 <g class="routes" fill="none" stroke="${PALETTE.ink}" stroke-linecap="round" stroke-linejoin="round"></g>
 <g class="armies"></g>
+<g class="battles"></g>
 </svg>`;
 }

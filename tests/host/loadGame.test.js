@@ -33,12 +33,13 @@ test("createGame loads the Europe 1200 scenario", async () => {
     assert.equal(state.characters[realm.rulerId].name, r.ruler.name);
     const commanders = Object.values(state.characters).filter((c) => c.realmId === r.id && c.role === "commander");
     assert.equal(commanders.length, r.commanders.length);
-    const field = Object.values(state.armies).filter((a) => a.owner === r.id);
+    const field = Object.values(state.armies).filter((a) => a.owner === r.id && a.role === "field");
     assert.equal(field.length, 1);
     assert.equal(field[0].location, realm.capital);
   }
   const garrisons = Object.values(state.armies).filter((a) => a.role === "garrison");
-  assert.equal(garrisons.length, minors.length);
+  const fortifiedRealmProvinces = Object.values(state.provinces).filter((p) => !p.owner.startsWith(MINOR_PREFIX) && p.fortLevel > 0);
+  assert.equal(garrisons.length, minors.length + fortifiedRealmProvinces.length, "a garrison per minor and per fortified realm province (D-097)");
   assert.equal(Object.keys(state.relations).length, scenario.startingWars.length);
   for (const p of Object.values(state.provinces)) assert.equal(p.owner, scenario.provinces[p.id].owner);
 

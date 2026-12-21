@@ -19,6 +19,7 @@ import { CONSTRUCTION_ORDERS, CONSTRUCTION_SCHEDULED } from "./construction.js";
 import { RECRUITMENT_ORDERS, RECRUITMENT_SCHEDULED } from "./recruitment.js";
 import { ARMY_ORDERS } from "./armies.js";
 import { MOVEMENT_ORDERS, MOVEMENT_SCHEDULED } from "./movement.js";
+import { BATTLE_SCHEDULED } from "./battles.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
 export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS };
@@ -27,7 +28,7 @@ export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...A
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
  * @type {Record<string, Function>}
  */
-export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED };
+export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED };
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.

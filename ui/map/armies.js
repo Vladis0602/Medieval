@@ -4,10 +4,12 @@
 //
 // An army stands on its province's seat (the city dot). A moving army is drawn on the straight line
 // between the two seats of the link it is crossing, at the fraction the engine's leg gives for the
-// current game time, so it moves smoothly every frame between the engine's timestamps.
+// current game time, so it moves smoothly every frame between the engine's timestamps. An army
+// halted on a road (D-097) stands at its point on that line; armies at the same point fan out.
 // Garrisons have no marker: the fort and the province panel show them (developer's choice).
 
-import { legFraction } from "../../engine/orders/movement.js";
+import { legFraction, canonPoint } from "../../engine/roads.js";
+import { pointXY } from "./roads.js";
 
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
@@ -32,8 +34,51 @@ export function seatPoints(model) {
   return Object.fromEntries(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
 }
 
-/** Companies in an army. */
-export const companies = (army) => Object.values(army.units).reduce((s, n) => s + n, 0);
+/**
+ * Whole companies in a count: battles leave fractional strength (D-096), and a company at 40%
+ * still counts as one company.
+ */
+export const wholeCompanies = (n) => Math.ceil(n - 1e-6);
+
+/** Companies in an army, damaged ones included. */
+export const companies = (army) => Object.values(army.units).reduce((s, n) => s + wholeCompanies(n), 0);
+
+/** An army's strength as a share of full strength (1 = undamaged). */
+export function strength(army) {
+  const whole = companies(army);
+  return whole ? Object.values(army.units).reduce((s, n) => s + n, 0) / whole : 0;
+}
+
+/** "×3", or "×3 (64%)" for damaged companies. */
+export function countText(n) {
+  const whole = wholeCompanies(n);
+  const share = whole ? n / whole : 0;
+  return share >= 0.995 ? `×${whole}` : `×${whole} (${Math.round(share * 100)}%)`;
+}
+
+/** Ids of the armies fighting a battle. */
+export function fightingArmies(view) {
+  const ids = new Set();
+  for (const b of Object.values(view.battles ?? {})) for (const k of ["a", "b"]) for (const id of b.sides[k].armies) ids.add(id);
+  return ids;
+}
+
+/**
+ * Battles to draw: crossed swords above the province's seat, or above the road point of a battle
+ * on a road (and its army markers).
+ * @param {Record<string, [number, number]>} seats
+ * @param {{battles?: Record<string, any>}} view
+ * @returns {{id: string, provinceId: string, x: number, y: number}[]}
+ */
+export function battleMarkers(seats, view) {
+  const out = [];
+  for (const id of Object.keys(view.battles ?? {}).sort()) {
+    const b = view.battles[id];
+    const at = b.road ? pointXY(seats, b.road) : seats[b.provinceId];
+    if (at) out.push({ id, provinceId: b.provinceId, x: at[0], y: at[1] });
+  }
+  return out;
+}
 
 /** "army_7" → "Army 7" (armies have no names until commanders name them, M8). */
 export function armyName(army) {
@@ -47,31 +92,36 @@ export function armyName(army) {
  * @param {Record<string, [number, number]>} seats  seatPoints(model)
  * @param {{armies: Record<string, any>}} view
  * @param {number} time  game ms
- * @returns {{id: string, owner: string, x: number, y: number, dx: number, moving: boolean, count: number}[]}
+ * @returns {{id: string, owner: string, x: number, y: number, dx: number, moving: boolean, count: number, fighting: boolean, retreating: boolean}[]}
  *   x, y in map units; dx = horizontal offset in screen px
  */
 export function armyMarkers(seats, view, time) {
   const out = [];
   const standing = new Map();
   const ids = Object.keys(view.armies ?? {}).sort();
+  const inBattle = fightingArmies(view);
   for (const id of ids) {
     const a = view.armies[id];
     if (a.role !== "field") continue;
     const count = companies(a);
+    const fighting = inBattle.has(id);
+    const retreating = Boolean(a.move?.retreat);
     if (a.move?.leg) {
       const { leg } = a.move;
       const pa = seats[leg.a], pb = seats[leg.b];
       if (!pa || !pb) continue;
       const f = legFraction(leg, time);
-      out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count });
+      out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, fighting, retreating });
       continue;
     }
-    const at = seats[a.location];
+    const road = a.road ? canonPoint(a.road) : null;
+    const at = road ? pointXY(seats, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count };
+    const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count, fighting, retreating };
     out.push(m);
-    if (!standing.has(a.location)) standing.set(a.location, []);
-    standing.get(a.location).push(m);
+    const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
+    if (!standing.has(key)) standing.set(key, []);
+    standing.get(key).push(m);
   }
   for (const group of standing.values()) {
     group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * MARKER.spacing; });
@@ -80,8 +130,9 @@ export function armyMarkers(seats, view, time) {
 }
 
 /**
- * Route line of a moving army in map units: its current position, the end of the link it is on,
- * then every province still on its path.
+ * Route line of a moving army in map units: its current position, the end of the leg it is on
+ * (a city, or a road point it will halt at), every province still on its path, then the road
+ * point at the end if it marches to one.
  * @param {Record<string, [number, number]>} seats
  * @param {any} army
  * @param {number} time
@@ -93,8 +144,9 @@ export function routeLine(seats, army, time) {
   const pa = seats[leg.a], pb = seats[leg.b];
   const f = legFraction(leg, time);
   const here = [pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f];
-  const end = leg.toFrac === 1 ? leg.b : leg.a;
-  return [here, seats[end], ...path.map((p) => seats[p])].filter(Boolean);
+  const end = leg.toFrac === 1 ? seats[leg.b] : leg.toFrac === 0 ? seats[leg.a] : pointXY(seats, { a: leg.a, b: leg.b, f: leg.toFrac });
+  const point = army.move.point ? pointXY(seats, army.move.point) : null;
+  return [here, end, ...path.map((p) => seats[p]), point].filter(Boolean);
 }
 
 /** SVG path data for a polyline. */
@@ -133,3 +185,12 @@ export function shieldPath() {
   const w = MARKER.width / 2, h = MARKER.height;
   return `M${-w} ${-h}H${w}V${-h * 0.45}C${w} ${-h * 0.15} ${w * 0.4} ${-h * 0.05} 0 0C${-w * 0.4} ${-h * 0.05} ${-w} ${-h * 0.15} ${-w} ${-h * 0.45}Z`;
 }
+
+/** Crossed swords in px, centred on (0, 0): two blades, guards and pommels. */
+export function swordsPath() {
+  const blade = (s) => `M${-7 * s} -7L${3 * s} 3M${s} 5L${5 * s} 1M${3 * s} 3L${6.5 * s} 6.5`;
+  return blade(1) + blade(-1);
+}
+
+/** Where the swords stand: above the shields on the seat, in px. */
+export const BATTLE_MARK_Y = -(MARKER.height + 13);

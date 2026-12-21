@@ -7,7 +7,9 @@
 //   Split {armyId, units}: the listed companies leave armyId and form a new field army in the
 //         same province, without a commander. At least one company must stay behind.
 
+import { samePoint } from "../roads.js";
 import { reject } from "./validate.js";
+import { battleOf } from "../battles.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
 const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
@@ -19,6 +21,7 @@ function ownArmy(state, ctx, id) {
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
   if (army.role !== "field") return { error: reject("NotFieldArmy", `${id} is a garrison`) };
   if (army.move) return { error: reject("ArmyMoving", `${id} is on the move`) };
+  if (battleOf(state, id)) return { error: reject("InBattle", "This army is fighting a battle") };
   return { army };
 }
 
@@ -31,7 +34,8 @@ function validateMerge(state, order, ctx) {
   if (a.error) return a.error;
   const b = ownArmy(state, ctx, intoArmyId);
   if (b.error) return b.error;
-  if (a.army.location !== b.army.location) return reject("NotTogether", `${armyId} and ${intoArmyId} are not in the same province`);
+  const together = a.army.road || b.army.road ? samePoint(a.army.road, b.army.road) : a.army.location === b.army.location;
+  if (!together) return reject("NotTogether", `${armyId} and ${intoArmyId} are not in the same place`);
   return null;
 }
 
@@ -75,7 +79,7 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null };
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, road: from.road ? { ...from.road } : null };
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }
 
