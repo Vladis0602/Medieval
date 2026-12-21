@@ -113,3 +113,17 @@ test("v6 → v7 gives every army raiding: false and every province raid: null", 
   assert.deepEqual(migrate(v6), fresh, "D-099");
   assert.ok(!("raid" in v6.provinces.prov_westmarch), "input unchanged");
 });
+
+test("v7 → v8 gives every army standing: null (no standing order)", async () => {
+  const { loadMapFiles } = await import("../../host/loadGame.js");
+  const { buildWorld } = await import("../../engine/index.js");
+  const { FIXTURE_MAPS } = await import("../helpers.js");
+  const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+  const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
+  const fresh = eng.createGame({ gameSeed: 3 });
+  const v7 = structuredClone(fresh);
+  v7.schemaVersion = 7;
+  for (const a of Object.values(v7.armies)) delete a.standing;
+  assert.deepEqual(migrate(v7), fresh, "D-102");
+  assert.ok(!("standing" in v7.armies.army_1), "input unchanged");
+});

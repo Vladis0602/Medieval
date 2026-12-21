@@ -122,6 +122,16 @@ async function start() {
     refreshPanel();
     refreshTooltip();
   };
+  /** Set or cancel the selected army's standing order (D-102); a refusal shows in the army section. */
+  const standingOrder = (type, provinceId) => {
+    const payload = type === "SetStandingOrder"
+      ? { armyId: selectedArmy, kind: "RetreatIfStronger", provinceId }
+      : { armyId: selectedArmy };
+    const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
+    notice = result.ok ? "" : result.reason;
+    noticeIn = "army";
+    refreshPanel();
+  };
   /** P: switch the selected own army's raiding stance. */
   const togglePillage = () => {
     const a = host.getState().armies[selectedArmy];
@@ -135,6 +145,7 @@ async function start() {
     onAction: ({ type, value }) => {
       if (type === "Move" || type === "Redirect") { moveArmy(type, buttonTarget(value)); return; }
       if (ARMY_ONLY.has(type)) { moveArmy(type); return; }
+      if (type === "SetStandingOrder" || type === "ClearStandingOrder") { standingOrder(type, value); return; }
       if (type === "CaptureChoice") {
         const result = host.submit(host.makeOrder(PLAYER_ID, type, { provinceId: selected, option: value }));
         notice = result.ok ? "" : result.reason;

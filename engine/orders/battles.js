@@ -19,6 +19,7 @@ import { createBattle, fightRound, reinforceSide, battleResolvedPayload } from "
 import { findRoute, armyStarts } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
 import { depart } from "./march.js";
+import { withdrawBeforeBattle } from "./standing.js";
 
 const SIDES = ["a", "b"];
 
@@ -40,8 +41,13 @@ export function checkContact(draft, ctx, place, newcomerId = null) {
       if (key) joinBattle(draft, ctx, current, key, army);
     }
   } else {
-    const pair = opponents(draft, place.province, here, newcomerId);
-    if (pair) startBattle(draft, ctx, place, here, pair);
+    let pair = opponents(draft, place.province, here, newcomerId);
+    // Standing orders (D-102): defenders told to retreat from a stronger army leave first.
+    if (pair && withdrawBeforeBattle(draft, ctx, place, here, pair)) {
+      const left = fightersAt(draft, place);
+      pair = opponents(draft, place.province, left, newcomerId);
+      if (pair) startBattle(draft, ctx, place, left, pair);
+    } else if (pair) startBattle(draft, ctx, place, here, pair);
   }
   return newcomerId !== null && battleOf(draft, newcomerId) !== null;
 }

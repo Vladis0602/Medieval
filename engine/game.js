@@ -125,7 +125,7 @@ function addCharacters(state, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null, raiding: false };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null, raiding: false, standing: null };
 }
 
 function addArmies(state, rules, world) {

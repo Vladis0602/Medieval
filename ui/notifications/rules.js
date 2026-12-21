@@ -144,6 +144,14 @@ const RULES = {
   ArmyRetreated(p, me, n) {
     return p.realm === me ? news("↩", `${n.army(p.armyId)} retreats`, `Falling back to ${n.prov(p.dest)}.`, { provinceId: p.dest }) : null;
   },
+  ArmyWithdrew(p, me, n) {
+    // A standing order fired (D-102): the army fell back from a stronger enemy instead of fighting.
+    if (p.realm === me) {
+      const lost = p.wanted !== p.dest ? ` (${n.prov(p.wanted)} couldn't be reached)` : "";
+      return news("🛡", `${n.army(p.armyId)} withdrew from ${n.prov(p.provinceId)}`, `A stronger army of ${n.realm(p.enemy)} arrived: falling back to ${n.prov(p.dest)}${lost}, as ordered.`, { provinceId: p.dest });
+    }
+    return p.enemy === me ? news("🛡", `${n.realm(p.realm)} withdrew`, `${n.army(p.armyId)} fell back from ${n.prov(p.provinceId)} before your army.`) : null;
+  },
   ArmyMoveBlocked(p, me, n) {
     return p.realm === me ? news("✋", `${n.army(p.armyId)} stopped`, `It may not enter ${n.prov(p.blockedAt)}; it waits in ${n.prov(p.provinceId)}.`) : null;
   },

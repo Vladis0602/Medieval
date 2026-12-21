@@ -322,6 +322,8 @@ body[data-layout="mobile"] .link-btn { min-height: 44px; }
 .army-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .army-head h3 { margin: 0; }
 .army-actions { display: flex; gap: 8px; margin: 4px 0 8px; }
+.army-standing { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 4px 0 8px; padding: 6px 8px; border-radius: 6px; background: rgba(120, 140, 170, 0.15); }
+.army-standing p { margin: 0; }
 .meter.build > span { background: #2f4f7e; }
 body[data-layout="mobile"] .act-btn { min-height: 44px; }
 body[data-layout="mobile"] .realm-pick select { min-height: 44px; }
