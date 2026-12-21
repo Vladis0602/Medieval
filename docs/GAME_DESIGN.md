@@ -235,7 +235,7 @@ When you capture a province, you choose:
 | **Pillage** | 25% | 1 each | −20 | −30% for 48 h |
 | **Raze** | 40% | all, and fort −1 | −40 | −50% for 72 h, trust −5 |
 
-Occupying keeps a valuable province intact. Pillaging pays for the war. Razing denies the province to an enemy you expect to retake it.
+Occupying keeps a valuable province intact. Pillaging pays for the war. Razing denies the province to an enemy you expect to retake it. The choice is open for 24 game hours after the capture; Occupy is the default (D-098). Production penalties from the capture, pillage and raze multiply.
 
 ### Raiding
 - An army in an enemy province that it is **not besieging** can **Pillage the countryside**:
@@ -443,6 +443,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 - **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
+- **In v1 since M5 (D-098):** the Blockade stance works already; Bombard, Assault, sallies and siege engines come with M7. A blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
 
 **Building siege engines on site:**
 - Instead of hauling slow trebuchets across the map, a besieging army can build Rams and Trebuchets at the siege. Historically this was common.

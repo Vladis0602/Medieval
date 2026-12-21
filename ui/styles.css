@@ -241,6 +241,7 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter.strength > span { background: #a3271f; }
 .fight { color: #a3271f; }
 .battle-section h3 { color: #a3271f; }
+.capture-section h3 { color: #6b4a12; }
 
 /* Mobile layout: 44 px tap targets, compact bar. */
 body[data-layout="mobile"] .topbar { padding: 6px 8px; gap: 6px 10px; }

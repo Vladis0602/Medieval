@@ -14,6 +14,7 @@ import { mountRealmOverview } from "./panels/realmOverview.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyInfo, armySectionHtml } from "./panels/army.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 import { pointSide } from "../engine/roads.js";
 
@@ -125,6 +126,14 @@ async function start() {
     onAction: ({ type, value }) => {
       if (type === "Move" || type === "Redirect") { moveArmy(type, buttonTarget(value)); return; }
       if (type === "Halt") { moveArmy("Halt"); return; }
+      if (type === "CaptureChoice") {
+        const result = host.submit(host.makeOrder(PLAYER_ID, type, { provinceId: selected, option: value }));
+        notice = result.ok ? "" : result.reason;
+        noticeIn = "capture";
+        refreshPanel();
+        refreshResources();
+        return;
+      }
       const payload = type === "CancelConstruction" || type === "CancelRecruitment" ? { provinceId: selected, jobId: value }
         : type === "Recruit" ? { provinceId: selected, unit: value } : { provinceId: selected, building: value };
       const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
@@ -144,9 +153,11 @@ async function start() {
     const build = buildInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
     const recruit = recruitInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
     const input = document.body.dataset.input === "touch" ? "touch" : "pc";
+    const capture = captureInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
     panel.show(info, (recruit ? recruitSectionHtml(recruit, noticeIn === "recruit" ? notice : "") : "")
       + (build ? buildSectionHtml(build, noticeIn === "build" ? notice : "") : ""),
-      army ? armySectionHtml(army, noticeIn === "army" ? notice : "", input) : "");
+      army ? armySectionHtml(army, noticeIn === "army" ? notice : "", input) : "",
+      captureSectionHtml(capture, noticeIn === "capture" ? notice : ""));
   };
   const resourcesEl = document.getElementById("resources");
   let resourcesHtml = "";
@@ -172,7 +183,10 @@ async function start() {
     const shown = hoverRoute ?? (selectedArmy && target ? routePreviewInfo(selectedArmy, target, ctx) : null);
     map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: selectedArmy, path: shown.path, point: shown.point } : null);
     const info = hovered && (hovered !== selected || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view });
-    if (info) tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info)); else tooltip.hide();
+    if (info) {
+      const siege = captureTooltipHtml(captureInfo(hovered, ctx));
+      tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + siege);
+    } else tooltip.hide();
   };
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,

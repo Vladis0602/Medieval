@@ -111,6 +111,18 @@ export function buildingBonus(buildingsData, buildings = {}) {
 }
 
 /**
+ * Output factor of a province from its production penalties still running (capture, pillage,
+ * raze): the product of (1 − pct).
+ * @param {any} prov  province state
+ * @param {number} time
+ */
+export function outputFactor(prov, time) {
+  let f = 1;
+  for (const p of prov.penalties ?? []) if (p.until > time) f *= 1 - p.pct;
+  return f;
+}
+
+/**
  * Production per game hour of one province now.
  * @param {import("./rules.js").Rules} rules
  * @param {{terrain: string, resource: string, features?: string[], climate: string}} prov  static (world)
@@ -119,13 +131,14 @@ export function buildingBonus(buildingsData, buildings = {}) {
  * @param {Record<string, number>} [now.buildings]
  * @param {number} now.morale        0–100
  * @param {number} [now.levyPenalty] 0–1 (M6)
+ * @param {number} [now.outputFactor] running capture/pillage/raze penalties (outputFactor below; D-098)
  * @returns {Record<string, number>}
  */
-export function provinceProduction(rules, prov, { season, buildings = {}, morale, levyPenalty = 0 }) {
+export function provinceProduction(rules, prov, { season, buildings = {}, morale, levyPenalty = 0, outputFactor = 1 }) {
   const base = baseProduction(rules.terrain, prov);
   const bonus = buildingBonus(rules.buildings, buildings);
   const seasonal = seasonFactors(rules.terrain, rules.buildings, prov, season, buildings);
-  const scale = (Math.max(0, morale) / 100) * (1 - levyPenalty);
+  const scale = (Math.max(0, morale) / 100) * (1 - levyPenalty) * outputFactor;
   return Object.fromEntries(RESOURCES.map((r) => [r, base[r] * (1 + bonus[r]) * seasonal[r] * scale]));
 }
 
@@ -141,7 +154,7 @@ export function productionByProvince(rules, world, state) {
   const out = {};
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
-    out[pid] = provinceProduction(rules, world.provinces[pid], { season, buildings: p.buildings, morale: p.morale });
+    out[pid] = provinceProduction(rules, world.provinces[pid], { season, buildings: p.buildings, morale: p.morale, outputFactor: outputFactor(p, state.time) });
   }
   return out;
 }

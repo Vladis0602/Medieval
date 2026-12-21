@@ -296,6 +296,7 @@ test("the loser of a road battle retreats from the road; the winner holds it", (
 test("a garrison alone behind walls doesn't fight; it sallies out beside its realm's army", () => {
   let s = setup({ garrisons: true });
   s.armies.army_2.location = GW; // east stands in Greenwood (fort 1, west garrison army_5)
+  s.provinces[GW].food = 100; // a long blockade: the garrison doesn't starve before help comes (D-098)
   let c = engine.advanceTo(s, H);
   assert.equal(Object.keys(c.battles).length, 0, "army_5 stays behind the walls");
   assert.deepEqual(fighters(c, GW).map((a) => a.id), ["army_2"]);
@@ -310,6 +311,7 @@ test("a garrison alone behind walls doesn't fight; it sallies out beside its rea
 test("beaten, the garrison falls back behind its walls; without a fort it is routed", () => {
   let s = setup({ garrisons: true });
   s.armies.army_2.location = GW;
+  s.provinces[GW].food = 100;
   s.armies.army_2.units = { knights: 4 };
   s = ok(s, "Move", { armyId: "army_1", provinceId: GW });
   s = until(s, "BattleResolved");
@@ -322,6 +324,7 @@ test("beaten, the garrison falls back behind its walls; without a fort it is rou
   // Without a fort it has nowhere to go.
   let n = setup({ garrisons: true });
   n.provinces[GW].fortLevel = 0;
+  n.provinces[GW].food = 100;
   n.armies.army_2.location = GW;
   n.armies.army_2.units = { knights: 6, men_at_arms: 6 };
   n = ok(n, "Move", { armyId: "army_1", provinceId: GW });

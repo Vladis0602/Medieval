@@ -11,12 +11,12 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii, terrainTile } from "./mapSvg.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
 import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
-import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, swordsPath, textOn } from "./armies.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -74,7 +74,15 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const labelEls = [...svg.querySelectorAll("text[data-label]")];
   const labelGroup = svg.querySelector("g.labels");
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
-  const seatEls = { capital: [...svg.querySelectorAll("circle.capital")], capitalDot: [...svg.querySelectorAll("circle.capital-dot")], seat: [...svg.querySelectorAll("circle.seat")] };
+  const seatEls = {};
+  const findSeats = () => {
+    seatEls.capital = [...svg.querySelectorAll("circle.capital")];
+    seatEls.capitalDot = [...svg.querySelectorAll("circle.capital-dot")];
+    seatEls.seat = [...svg.querySelectorAll("circle.seat")];
+  };
+  findSeats();
+  const capitalKey = (v) => Object.values(v.realms ?? {}).map((r) => r.capital).filter(Boolean).sort().join(",");
+  let capitals = capitalKey(view);
   const hoverMark = overlay.querySelector(".hover-mark");
   const selectMark = overlay.querySelector(".select-mark");
   const armyLayer = overlay.querySelector("g.armies");
@@ -206,6 +214,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const shield = shieldPath();
   const swords = swordsPath();
   const battleEls = new Map();
+  const siegeEls = new Map();
+  const tower = towerPath();
   const FIGHT = "#a3271f";
 
   function markerEl(m) {
@@ -271,6 +281,32 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
     }
     for (const [id, g] of battleEls) if (!seen.has(id)) { g.remove(); battleEls.delete(id); }
+    drawSieges(ppu);
+  }
+
+  /** A tower in the occupier's colour over every occupied city (D-098): solid ring for a
+   *  blockade, dashed while the city is held with no garrison left. */
+  function drawSieges(ppu) {
+    const seen = new Set();
+    for (const s of siegeMarkers(seats, armyView)) {
+      const key = `${s.id}|${s.realm}|${s.blockade ? "b" : "h"}`;
+      seen.add(key);
+      let g = siegeEls.get(key);
+      if (!g) {
+        const color = world.realms[s.realm]?.color;
+        const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+        g = document.createElementNS(SVGNS, "g");
+        g.setAttribute("class", "siege");
+        g.dataset.siege = s.id;
+        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="10" fill="#f4ecd8" stroke="${fill}" stroke-width="2.5"${s.blockade ? "" : ` stroke-dasharray="4 3"`}/>` +
+          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${tower}" fill="${fill}" stroke="#2b2116" stroke-width="1"/>`;
+        battleLayer.append(g);
+        siegeEls.set(key, g);
+      }
+      const tf = `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
+    }
+    for (const [key, g] of siegeEls) if (!seen.has(key)) { g.remove(); siegeEls.delete(key); }
   }
 
   /** Route lines of the player's own moving armies; the selected one stronger. */
@@ -519,6 +555,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       owners = { ...owners, [p.id]: owner };
       uses.get(p.id)?.setAttribute("fill", provinceFill(world, owner));
       changed = true;
+    }
+    const caps = capitalKey(next);
+    if (caps !== capitals) { // a capital moved (D-098): rare, so the seat dots are simply redrawn
+      capitals = caps;
+      const g = svg.querySelector("g.seats");
+      g.innerHTML = seatMarks(model, new Set(caps.split(",").filter(Boolean)), lastPpu ?? 1);
+      findSeats();
     }
     if (!changed) return;
     const b = ownerBorders(model, (id) => owners[id]);

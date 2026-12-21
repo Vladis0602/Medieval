@@ -92,7 +92,8 @@ export function raiseFort(rules, prov, terrainId, level) {
 }
 
 /**
- * Economy-tick system: wall repair or unpaid decay, and food refill.
+ * Economy-tick system: wall repair or unpaid decay, and food refill (none while a hostile army
+ * occupies the city, D-098).
  * @param {import("./state.js").GameState} draft
  * @param {{rules: import("./rules.js").Rules, world: import("./world.js").World|null}} ctx
  */
@@ -102,6 +103,7 @@ export function fortTick(draft, { rules, world }) {
   const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
+    if (p.occupation) continue; // a hostile army in the city: no repair, no refill (D-098)
     const foodMax = foodMaxDays(rules.buildings, p.fortLevel, p.buildings);
     p.food = Math.min(foodMax, p.food + tickHours / F.foodRefillHoursPerDay);
     if (p.fortLevel <= 0) continue;

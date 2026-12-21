@@ -110,7 +110,7 @@ function detailHtml(o, r, k, unit) {
   return `<section class="overview-detail" aria-label="${esc(r.name)} breakdown">
 <h3>${esc(r.name)}: income and upkeep per ${u}</h3>
 <div class="overview-scroll"><table class="overview-table detail"><tr><th scope="col">Resource</th><th scope="col">Stock</th><th scope="col">Produced</th><th scope="col">Buildings</th><th scope="col">Forts</th><th scope="col">Armies</th><th scope="col">Net</th><th scope="col" title="The real engine run one economy tick ahead (includes construction finishing, stocks never below 0)">Next tick (engine)</th></tr>${resRows}</table></div>
-<h3>Provinces: production per ${u} <span class="muted">(after morale and season)</span></h3>
+<h3>Provinces: production per ${u} <span class="muted">(after morale, season and capture penalties)</span></h3>
 <div class="overview-scroll"><table class="overview-table detail"><tr><th scope="col">Province</th><th scope="col">Morale</th>${
     RESOURCES.map((res) => `<th scope="col">${esc(SHORT[res] ?? res)}</th>`).join("")}</tr>${provRows}</table></div></section>`;
 }

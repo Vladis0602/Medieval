@@ -1,0 +1,119 @@
+// Occupation and capture in the province panel (M5, GDD §7, §14, D-098): who holds the city and
+// how long until the province falls, production penalties still running, and, for a province the
+// player has just taken, the Occupy / Pillage / Raze choice with its loot and penalties.
+// Pure functions of the visible state; the outcome numbers come from the engine (captureOutcome),
+// never from a separate estimate.
+
+import { occupationStatus, captureOutcome } from "../../engine/index.js";
+import { formatGameTime } from "../format.js";
+import { esc, label } from "./provinceInfo.js";
+
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+const SOURCE = { captured: "Captured", pillage: "Pillaged", raze: "Razed" };
+const OPTION_TEXT = {
+  occupy: "Keep the province intact.",
+  pillage: "Loot it to pay for the war.",
+  raze: "Deny it to an enemy you expect to retake it.",
+};
+
+/**
+ * @param {string} pid
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @returns {null|{occupation: null|object, penalties: {source: string, pct: number, until: number}[], choice: null|object}}
+ */
+export function captureInfo(pid, { world, engine, state, playerId }) {
+  const prov = state.provinces[pid];
+  if (!prov) return null;
+  const { rules } = engine;
+  const status = occupationStatus(rules, state, pid);
+  const realm = status && world.realms[status.realm];
+  const occupation = status && {
+    ...status,
+    realmName: realm?.name ?? status.realm,
+    color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
+    mine: status.realm === state.players[playerId]?.realmId,
+  };
+  const penalties = (prov.penalties ?? []).filter((p) => p.until > state.time);
+  const myRealm = state.players[playerId]?.realmId;
+  const c = prov.captureChoice;
+  const choice = c && c.realm === myRealm && prov.owner === myRealm && c.until > state.time
+    ? {
+      until: c.until,
+      options: Object.keys(rules.buildings.capture.options).map((id) => {
+        const out = captureOutcome(rules, world.provinces[pid], prov, id);
+        const def = rules.buildings.capture.options[id];
+        const blocked = engine.checkOrder(state, { orderId: "preview", playerId, issuedAt: state.time, type: "CaptureChoice", payload: { provinceId: pid, option: id } }, state.time);
+        return { id, name: label(id), def, out, blocked: blocked ? blocked.reason : null };
+      }),
+    }
+    : null;
+  if (!occupation && !penalties.length && !choice) return null;
+  return { occupation, penalties, choice };
+}
+
+const num = (n) => Math.round(n).toLocaleString("en-US");
+/** "1 day", "2.5 days". */
+const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
+/** Signed change with a real minus sign: "−20", "+5". */
+const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
+const lootText = (loot) => {
+  const parts = Object.entries(loot).filter(([, v]) => v >= 0.5).map(([r, v]) => `${num(v)} ${esc(r)}`);
+  return parts.length ? parts.join(" · ") : "nothing to loot";
+};
+
+function occupationHtml(o) {
+  const who = `<span class="swatch" style="background:${o.color}"></span>${esc(o.realmName)}`;
+  if (o.phase === "holding") {
+    return `<p><strong>Occupied by ${who}</strong></p>
+<p class="muted">No garrison left. ${o.mine ? "Yours" : "Taken"} ${esc(formatGameTime(o.captureAt))} if ${o.mine ? "your army still holds" : "it still holds"} the city.</p>`;
+  }
+  const state = o.phase === "starving"
+    ? `The garrison is starving: ${num(100 - o.starvedPct)}% of its strength left.`
+    : `The garrison has ${daysText(o.food)} of food left.`;
+  return `<p><strong>Besieged by ${who}</strong></p>
+<p class="muted">${state} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+}
+
+function penaltiesHtml(list) {
+  if (!list.length) return "";
+  return `<p class="muted">${list.map((p) => `${esc(SOURCE[p.source] ?? label(p.source))}: output −${num(p.pct * 100)}% until ${esc(formatGameTime(p.until))}`).join("<br>")}</p>`;
+}
+
+function optionHtml(o) {
+  const d = o.def;
+  const facts = o.id === "occupy" ? "No loot, no damage." : [
+    `Loot: ${lootText(o.out.loot)}`,
+    d.buildingLevelsLost === "all" ? "every building destroyed" : `buildings −${d.buildingLevelsLost} level`,
+    d.fortLevelsLost ? `fort −${d.fortLevelsLost} level` : null,
+    `morale ${signed(d.moraleChange)}`,
+    `output −${num(d.productionPenaltyPct * 100)}% for ${num(d.penaltyHours)} h`,
+  ].filter(Boolean).join(" · ");
+  return `<li class="build-option"><div class="build-text"><strong>${esc(o.name)}</strong> <span class="muted">${esc(OPTION_TEXT[o.id] ?? "")}</span>
+<br><span class="muted">${facts}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<button type="button" class="act-btn${o.id === "occupy" ? " secondary" : ""}" data-capture="${esc(o.id)}"${o.blocked ? " disabled" : ""} aria-label="${esc(o.name)} this province">${esc(o.name)}</button></li>`;
+}
+
+/**
+ * The capture section's HTML (empty string when there is nothing to show). Choice buttons carry
+ * data-capture="<option>".
+ * @param {ReturnType<typeof captureInfo>} c
+ * @param {string} [notice]
+ */
+export function captureSectionHtml(c, notice = "") {
+  if (!c) return "";
+  const head = c.occupation ? (c.occupation.phase === "holding" ? "⚑ Occupied" : "⛫ Siege") : c.choice ? "⚑ Captured" : "⚑ After the capture";
+  const choice = c.choice
+    ? `<h4>Choose before ${esc(formatGameTime(c.choice.until))} <span class="muted">(Occupy if you don't)</span></h4>
+${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
+<ul class="plain cards build-list">${c.choice.options.map(optionHtml).join("")}</ul>`
+    : "";
+  return `<section class="capture-section" id="capture-section"><h3>${head}</h3>
+${c.occupation ? occupationHtml(c.occupation) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
+}
+
+/** One line for the hover tooltip, or "". */
+export function captureTooltipHtml(c) {
+  if (!c?.occupation) return "";
+  const o = c.occupation;
+  return `<br><strong class="fight">${o.phase === "holding" ? "⚑ Occupied" : "⛫ Besieged"} by ${esc(o.realmName)}</strong>`;
+}

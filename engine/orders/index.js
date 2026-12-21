@@ -15,14 +15,16 @@ import { productionTick } from "../economy.js";
 import { moraleTick } from "../morale.js";
 import { upkeepTick } from "../upkeep.js";
 import { fortTick } from "../forts.js";
+import { captureTick } from "../capture.js";
 import { CONSTRUCTION_ORDERS, CONSTRUCTION_SCHEDULED } from "./construction.js";
 import { RECRUITMENT_ORDERS, RECRUITMENT_SCHEDULED } from "./recruitment.js";
 import { ARMY_ORDERS } from "./armies.js";
 import { MOVEMENT_ORDERS, MOVEMENT_SCHEDULED } from "./movement.js";
 import { BATTLE_SCHEDULED } from "./battles.js";
+import { CAPTURE_ORDERS } from "./capture.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
@@ -34,7 +36,9 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
  * M4: production with the morale at the start of the tick, then morale drift, then upkeep, then
  * fort repair (or unpaid decay) and food refill;
+ * M5: occupations, blockades and captures (engine/capture.js) before the forts, so a blockaded
+ * fort neither repairs nor refills;
  * M6 adds levies and supply.
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [productionTick, moraleTick, upkeepTick, fortTick];
+export const CORE_TICK_SYSTEMS = [productionTick, moraleTick, upkeepTick, captureTick, fortTick];
