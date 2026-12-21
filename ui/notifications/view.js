@@ -1,0 +1,185 @@
+// Notifications on screen (M5, GDD §23 X7, D-100): short cards over the map for the news that
+// matters, a log behind the bell button with an unread count, and single-player auto-pause.
+// The HTML builders and the store are pure (tested in Node); mountNotifications wires the DOM.
+
+import { esc } from "../panels/provinceInfo.js";
+import { formatGameTime } from "../format.js";
+import { collectNotices } from "./rules.js";
+
+/** Cards on screen at once, how long each stays (real time) and how many entries the log keeps. */
+export const MAX_TOASTS = 3;
+export const TOAST_MS = 6000;
+export const LOG_SIZE = 100;
+/** localStorage key of the auto-pause switch (a UI preference, not game state). */
+export const AUTO_PAUSE_KEY = "medieval.autoPause";
+
+const RANK = { urgent: 0, news: 1, info: 2 };
+
+/**
+ * Which new notices get a card: at most `max`, urgent before news before routine, newest first
+ * within a level (at x5000 many arrive in one frame; the log still keeps all of them).
+ * @param {import("./rules.js").Notice[]} batch
+ * @param {number} [max]
+ */
+export function pickToasts(batch, max = MAX_TOASTS) {
+  return batch.map((n, i) => ({ n, i }))
+    .sort((a, b) => RANK[a.n.level] - RANK[b.n.level] || b.i - a.i)
+    .slice(0, max).map(({ n }) => n);
+}
+
+/**
+ * The log: newest first, at most `size` entries, and the unread count.
+ * @param {{items: import("./rules.js").Notice[], unread: number}} store
+ * @param {import("./rules.js").Notice[]} batch  in event order
+ * @param {number} [size]
+ */
+export function addToLog(store, batch, size = LOG_SIZE) {
+  if (!batch.length) return store;
+  const items = [...batch].reverse().concat(store.items).slice(0, size);
+  return { items, unread: Math.min(items.length, store.unread + batch.length) };
+}
+
+const body = (n) => `<span class="notice-icon" aria-hidden="true">${esc(n.icon)}</span>`
+  + `<span class="notice-body"><strong>${esc(n.title)}</strong> <span class="notice-text">${esc(n.text)}</span>`
+  + `<span class="notice-time muted">${esc(formatGameTime(n.time))}</span></span>`;
+
+/**
+ * One card. A card with a province opens it on click or tap; the × only dismisses.
+ * @param {import("./rules.js").Notice} n
+ * @param {{paused?: boolean}} [opts]  paused: this card stopped the clock
+ */
+export function toastHtml(n, { paused = false } = {}) {
+  const open = n.provinceId ? ` data-province="${esc(n.provinceId)}"` : "";
+  const note = paused ? `<span class="notice-paused">Game paused</span>` : "";
+  return `<div class="toast ${n.level}" data-notice="${esc(n.id)}" role="${n.level === "urgent" ? "alert" : "status"}">`
+    + `<button type="button" class="toast-open"${open}${n.provinceId ? "" : " disabled"}>${body(n)}${note}</button>`
+    + `<button type="button" class="toast-close" data-dismiss="${esc(n.id)}" aria-label="Dismiss">×</button></div>`;
+}
+
+/**
+ * The log panel. Entries newer than `unread` are marked.
+ * @param {{items: import("./rules.js").Notice[], unread: number}} store
+ * @param {{autoPause: boolean}} opts
+ */
+export function logHtml(store, { autoPause }) {
+  const rows = store.items.map((n, i) => {
+    const cls = `notice ${n.level}${i < store.unread ? " unread" : ""}`;
+    const inner = body(n);
+    return `<li class="${cls}">${n.provinceId
+      ? `<button type="button" class="notice-open" data-province="${esc(n.provinceId)}">${inner}</button>`
+      : `<div class="notice-open">${inner}</div>`}</li>`;
+  }).join("");
+  return `<div class="overview-head"><h2 id="notice-log-title">News</h2>`
+    + `<button type="button" class="close-btn" data-close aria-label="Close the news">×</button></div>`
+    + `<p class="muted log-note">Newest first, the last ${LOG_SIZE}. Auto-pause is ${autoPause ? "on" : "off"}: `
+    + `${autoPause ? "the game stops when your land or armies are attacked." : "the game keeps running."}</p>`
+    + (rows ? `<ul class="plain notice-list">${rows}</ul>` : `<p class="muted">Nothing has happened yet.</p>`);
+}
+
+/** The bell's text and accessible name. */
+export function bellLabel(unread) {
+  return { text: unread ? `🔔 ${unread > 99 ? "99+" : unread}` : "🔔", label: unread ? `News, ${unread} unread` : "News" };
+}
+
+/**
+ * Wire it all up.
+ * @param {object} o
+ * @param {HTMLElement} o.mapEl      the map area: the cards float over it
+ * @param {HTMLElement} o.logEl      the log panel (hidden)
+ * @param {HTMLButtonElement} o.bellBtn
+ * @param {HTMLButtonElement} o.pauseBtn  the auto-pause switch
+ * @param {{world: any, rules: any, realmId: string}} o.ctx
+ * @param {{getState: () => any, pause: () => void, isPaused: () => boolean}} o.host
+ * @param {(provinceId: string) => void} o.onOpen  show a province (select + centre)
+ * @param {Storage|null} [o.storage]
+ */
+export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host, onOpen, storage = safeStorage() }) {
+  let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
+  let store = { items: [], unread: 0 };
+  let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
+  const box = document.createElement("div");
+  box.className = "toasts";
+  box.setAttribute("aria-live", "polite");
+  mapEl.appendChild(box);
+  const timers = new Map();
+
+  const dismiss = (id) => {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+    box.querySelector(`[data-notice="${CSS.escape(id)}"]`)?.remove();
+  };
+  const showToast = (n, paused) => {
+    box.insertAdjacentHTML("afterbegin", toastHtml(n, { paused }));
+    timers.set(n.id, setTimeout(() => dismiss(n.id), TOAST_MS));
+    while (box.children.length > MAX_TOASTS) dismiss(/** @type {HTMLElement} */ (box.lastElementChild).dataset.notice);
+  };
+  const syncBell = () => {
+    const { text, label } = bellLabel(store.unread);
+    bellBtn.textContent = text;
+    bellBtn.setAttribute("aria-label", label);
+    bellBtn.setAttribute("aria-expanded", String(!logEl.hidden));
+    bellBtn.classList.toggle("has-unread", store.unread > 0);
+  };
+  const renderLog = () => { if (!logEl.hidden) logEl.innerHTML = logHtml(store, { autoPause }); };
+  const syncPause = () => {
+    pauseBtn.setAttribute("aria-pressed", String(autoPause));
+    pauseBtn.title = `Auto-pause ${autoPause ? "on" : "off"}: stop the game when your land or armies are attacked`;
+  };
+  const toggleLog = (show = logEl.hidden) => {
+    logEl.hidden = !show;
+    if (show) { renderLog(); store = { ...store, unread: 0 }; } else logEl.innerHTML = "";
+    syncBell();
+  };
+
+  box.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b) return;
+    const card = /** @type {HTMLElement} */ (b.closest(".toast"));
+    if (b.dataset.dismiss) { dismiss(b.dataset.dismiss); return; }
+    if (b.dataset.province) { onOpen(b.dataset.province); if (card) dismiss(card.dataset.notice); }
+  });
+  logEl.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-close")) toggleLog(false);
+    else if (b.dataset.province) {
+      onOpen(b.dataset.province);
+      if (document.body.dataset.layout === "mobile") toggleLog(false); // the province sheet takes the room
+    }
+  });
+  bellBtn.addEventListener("click", () => toggleLog());
+  pauseBtn.addEventListener("click", () => {
+    autoPause = !autoPause;
+    storage?.setItem(AUTO_PAUSE_KEY, autoPause ? "1" : "0");
+    syncPause();
+    renderLog();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !logEl.hidden) { e.stopImmediatePropagation(); toggleLog(false); }
+  }, { capture: true });
+  syncBell();
+  syncPause();
+
+  return {
+    /** Read the events added since the last call; cheap when there are none. */
+    refresh() {
+      const out = collectNotices(host.getState(), cursor, ctx);
+      cursor = out.cursor;
+      if (!out.notices.length) return;
+      let paused = false;
+      if (autoPause && !host.isPaused() && out.notices.some((n) => n.pause)) { host.pause(); paused = true; }
+      const shown = pickToasts(out.notices);
+      const pausedBy = paused ? shown.find((n) => n.pause) : null;
+      for (const n of [...shown].reverse()) showToast(n, n === pausedBy);
+      store = addToLog(store, out.notices);
+      if (!logEl.hidden) { renderLog(); store = { ...store, unread: 0 }; }
+      syncBell();
+    },
+    isLogOpen: () => !logEl.hidden,
+    toggleLog,
+  };
+}
+
+function safeStorage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
