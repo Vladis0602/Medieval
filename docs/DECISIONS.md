@@ -389,7 +389,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Editor:** coast handles show only when at most 400 are on screen (zoom in to edit); a note explains why. The editor's limits rise to 200 land polygons and 20,000 points each. The dashed coast and seed lines now keep their width when zoomed.
 - **Not changed:** province ids, seats, links, distances and game rules; the headless fingerprint is the same.
 - **Open (🟡):**
-  - Inland borders are still drawn halfway between seeds, so they look geometric next to the real coast. Real regional boundaries (Natural Earth admin-1) are the next option.
+  - Inland borders are still drawn halfway between seeds, so they look geometric next to the real coast. Real regional boundaries (Natural Earth admin-1) are the next option. *(Done in D-080.)*
   - Lakes aren't shown, small islands under 100 km² are dropped, and the coast is today's (the Low Countries, the Po delta and the Venetian lagoon looked different in 1200).
   - Islands go to the nearest seed; some Aegean and Dalmatian islands may need seeds to land in the right province.
 
@@ -430,3 +430,24 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Open (🟡):**
   - The Welfs' starting army costs 56% of income in upkeep and 7.7 days to rebuild (targets 35–50% and 5–7 days); the HRE is at 52% and 7.2 days. Both were slightly out before D-078 too (53%/7.4 and 52%/7.3). To revisit with the M4 economy and the M11 bot games.
   - Venice and its allies: Venice holds 9 of 144 VP (6%), under the 10% each alliance member needs for an early alliance win. It was the same before D-078.
+
+### D-080 · 🟡 · Real regional borders from Natural Earth (M3, 2026-12-21)
+- **Why:** with the real coastline (D-077), inland borders drawn halfway between seeds looked geometric. Many of today's regional borders descend from medieval ones (Bohemia's mountain border, the Drava, the Carpathians, Thuringia, Alsace).
+- **Data:** Natural Earth 1:10m admin-1 states and provinces, v5.1.2, public domain. `tools/import_regions.py <mapId> [--write]` downloads it once (pinned URL, checked by SHA-256, cached outside the repo; `--source FILE` for a local copy), cuts the units to the frame, simplifies them (0.01°) and drops pieces under 20 km². It writes `map/<mapId>/regions_src.json`, one unit per line so a re-import gives a readable diff. Standard library only.
+- **How shapes use it (`build_shapes.py`):** after the nearest-seed step, every unit is looked at as a whole:
+  - a unit with **≥ 65%** of its land in one province (or off-map area) goes to it **whole**, so the border follows the unit's real outline;
+  - a unit shared more evenly is **split by nearest seed** between the provinces holding ≥ 20% of it, so the old straight lines remain only inside big modern units;
+  - a unit holding a province's seat always keeps that province;
+  - **`assign`** in `regions_src.json` overrides both: a province id, `offmap:<area>`, or a list of provinces to split it between. The import keeps it.
+  - `--units-json PATH` writes each unit's shares and where it went, to choose overrides.
+- **Why a hybrid:** Natural Earth's units are uneven. France, Italy, Hungary, Romania, Croatia, Serbia, Bulgaria and Slovenia come in small units (départements, provinces, counties, municipalities) that fit well. Germany (16 Länder), Poland, Greece and Bosnia come in large ones, which have to be split.
+- **Hand assignments (196), each for a historical reason:**
+  - Salzburg → Bavaria (folded in); Baranya and Pécs → Transdanubia (Hungary proper, not Slavonia); Zeeland → Holland (it touches Flanders, as the disputed Zeeland did); Caraș-Severin → Great Plain (the Hungarian Banat); Mehedinți → Cumania; Koprivnica → Slavonia (the Drava line); the Ústí, Liberec and South Bohemia regions → Bohemia (the Ore Mountains and Bohemian Forest border); Blekinge and Halland → Scania (Danish).
+  - Split by hand between the listed provinces: Bavaria (Bavaria, Franconia, Swabia: Augsburg is Swabian), Baden-Württemberg (Swabia, Franconia), Lower Saxony (Brunswick, Westphalia), Rhineland-Palatinate (Rhineland, Franconia, Upper Lorraine: Trier stays with Lorraine), Lubusz (Meissen, Greater Poland, Brandenburg), Bács-Kiskun (Great Plain, Bács-Syrmia), Southern Denmark (Schleswig, Zealand: Funen stays with Zealand), the Capital Region (Zealand, Scania: Bornholm stays with Scania).
+  - Slovenia's 193 municipalities by area: Lower Styria → Styria, Prekmurje → Transdanubia, Carniola → Carinthia (folded in), the Gorizia and Karst area → Friuli, the coast → Istria.
+- **Result:** 0 mismatches between shared borders and links; every key city stays in its province except Rijeka, which moves from Istria to Croatia (correct: it was Croatian). Inland borders are simplified more than coasts (1.6 px instead of 0.8 px), so the provinces have about 7,000 vertices and `map.json` is about 450 KB (was about 290 KB). A rebuild takes about 16 s (the rasterising now works on each polygon's bounding box).
+- **Not changed:** province ids, seats, links, distances, owners and game rules; production doesn't depend on area.
+- **Open (🟡):**
+  - Straight lines remain inside large modern units: Lower Saxony, Hesse, Saxony-Anhalt, Bavaria, Republika Srpska, the Lublin and Subcarpathian voivodeships, and the Greek regions. Rivers or more hand splits could improve them later.
+  - The units are modern: a few borders (Poland–Germany since 1945, Belgium–Netherlands) are not medieval. Where that matters, `assign` fixes it.
+  - The shapes editor doesn't edit `assign` yet; edit the file by hand and rebuild.
