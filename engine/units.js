@@ -101,6 +101,7 @@ export function resolveUnits(unitsData, terrainData, economyData) {
     const name = spec.name ?? id.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
     const u = applyUnique({ bonus: {}, ...base }, spec);
     u.baseUnit = baseId;
+    u.replaces = spec.replaces ?? null;
     u.culture = spec.culture;
     finish(id, u, name);
   }

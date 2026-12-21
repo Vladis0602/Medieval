@@ -27,7 +27,7 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
   assert.deepEqual(Object.keys(p), world.provinceIds);
   assert.deepEqual(p.prov_westmarch, {
     id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"), food: 4,
-    buildings: { market_town: 1, training_grounds: 1 }, construction: [], morale: 70,
+    buildings: { market_town: 1, training_grounds: 1 }, construction: [], recruitment: [], morale: 70,
   });
   assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
   assert.deepEqual(p.prov_greenwood.buildings, {});

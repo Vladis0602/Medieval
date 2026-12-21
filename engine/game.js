@@ -86,6 +86,7 @@ function addProvinces(state, rules, world) {
       food: foodMaxDays(rules.buildings, fortLevel, buildings), // days; full at the start
       buildings,
       construction: [],
+      recruitment: [],
       morale: startMorale(world, pid, st.owner),
     };
   }

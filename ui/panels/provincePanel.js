@@ -8,8 +8,8 @@ import { provincePanelHtml } from "./provinceInfo.js";
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
- * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction", value: string}) => void} [opts.onAction]
- *   a Build, Demolish or Cancel button in the Build section
+ * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment", value: string}) => void} [opts.onAction]
+ *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
  * @param {boolean} [opts.debug]
  */
 export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, debug = false }) {
@@ -23,6 +23,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, d
     else if (b.dataset.build) onAction({ type: "Build", value: b.dataset.build });
     else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
     else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
+    else if (b.dataset.recruit) onAction({ type: "Recruit", value: b.dataset.recruit });
+    else if (b.dataset.cancelRecruit) onAction({ type: "CancelRecruitment", value: b.dataset.cancelRecruit });
   });
 
   return {

@@ -11,6 +11,7 @@ import { mountTooltip } from "./pc/tooltip.js";
 import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { realmEconomy, resourceBarHtml } from "./panels/resourceBar.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
+import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -88,16 +89,19 @@ async function start() {
   const showInfo = (hovered) => {
     infoEl.textContent = describe(hovered ?? selected) || hint();
   };
-  /** The last refused order's reason, shown in the Build section until the selection changes. */
+  /** The last refused order's reason, shown in its section (Build or Recruit) until the selection changes. */
   let notice = "";
+  let noticeIn = "build";
   const panel = mountProvincePanel(document.getElementById("province-panel"), {
     debug,
     onClose: () => map.select(null),
     onPick: (id) => { map.select(id); map.centerOn(id); },
     onAction: ({ type, value }) => {
-      const payload = type === "CancelConstruction" ? { provinceId: selected, jobId: value } : { provinceId: selected, building: value };
+      const payload = type === "CancelConstruction" || type === "CancelRecruitment" ? { provinceId: selected, jobId: value }
+        : type === "Recruit" ? { provinceId: selected, unit: value } : { provinceId: selected, building: value };
       const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
       notice = result.ok ? "" : result.reason;
+      noticeIn = /Recruit/.test(type) ? "recruit" : "build";
       refreshPanel();
       refreshResources();
     },
@@ -108,7 +112,9 @@ async function start() {
     const info = selected && provinceInfo(selected, { world, rules: engine.rules, view });
     if (!info) { panel.hide(); return; }
     const build = buildInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
-    panel.show(info, build ? buildSectionHtml(build, notice) : "");
+    const recruit = recruitInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
+    panel.show(info, (recruit ? recruitSectionHtml(recruit, noticeIn === "recruit" ? notice : "") : "")
+      + (build ? buildSectionHtml(build, noticeIn === "build" ? notice : "") : ""));
   };
   const resourcesEl = document.getElementById("resources");
   let resourcesHtml = "";
@@ -130,18 +136,14 @@ async function start() {
     onSelect: (id) => { selected = id; notice = ""; showInfo(null); refreshPanel(); refreshTooltip(); },
   });
   const tooltip = mountTooltip(mapEl);
-  // Esc closes the panel; B jumps to its Build section (GDD §21). Not while typing.
+  // Esc closes the panel; B jumps to its Build section and R to Recruit (GDD §21). Not while typing.
   window.addEventListener("keydown", (e) => {
     const t = e.target;
     if (!panel.isOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     if (e.key === "Escape") map.select(null);
-    else if (e.key === "b" || e.key === "B") {
-      const section = document.getElementById("build-section");
-      if (!section) return;
-      section.scrollIntoView({ block: "start" });
-      /** @type {HTMLElement|null} */ (section.querySelector("button[data-build]:not([disabled])"))?.focus({ preventScroll: true });
-    }
+    else if (e.key === "b" || e.key === "B") jumpTo("build-section", "button[data-build]:not([disabled])");
+    else if (e.key === "r" || e.key === "R") jumpTo("recruit-section", "button[data-recruit]:not([disabled])");
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;
@@ -149,6 +151,14 @@ async function start() {
   showInfo(null);
   refreshResources();
   startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); overview?.refresh(); });
+}
+
+/** Scroll the panel to a section and focus its first usable button. */
+function jumpTo(sectionId, buttonSelector) {
+  const section = document.getElementById(sectionId);
+  if (!section) return;
+  section.scrollIntoView({ block: "start" });
+  /** @type {HTMLElement|null} */ (section.querySelector(buttonSelector))?.focus({ preventScroll: true });
 }
 
 /** The debug realm overview: its button, the O hotkey and Esc. */

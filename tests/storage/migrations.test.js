@@ -46,11 +46,25 @@ test("v2 → v3 gives every province an empty construction list and food stock, 
   const fresh = eng.createGame({ gameSeed: 3 });
   const v2 = structuredClone(fresh);
   v2.schemaVersion = 2;
-  for (const p of Object.values(v2.provinces)) { delete p.construction; delete p.food; }
+  for (const p of Object.values(v2.provinces)) { delete p.construction; delete p.food; delete p.recruitment; }
   for (const r of Object.values(v2.realms)) delete r.upkeepUnpaid;
   const s = migrate(v2);
   const expected = structuredClone(fresh);
   for (const p of Object.values(expected.provinces)) p.food = 0; // refills in play (engine/forts.js)
   assert.deepEqual(s, expected);
   assert.ok(!("construction" in v2.provinces.prov_westmarch), "input unchanged");
+});
+
+test("v3 → v4 gives every province an empty recruitment list", async () => {
+  const { loadMapFiles } = await import("../../host/loadGame.js");
+  const { buildWorld } = await import("../../engine/index.js");
+  const { FIXTURE_MAPS } = await import("../helpers.js");
+  const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+  const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
+  const fresh = eng.createGame({ gameSeed: 3 });
+  const v3 = structuredClone(fresh);
+  v3.schemaVersion = 3;
+  for (const p of Object.values(v3.provinces)) delete p.recruitment;
+  assert.deepEqual(migrate(v3), fresh);
+  assert.ok(!("recruitment" in v3.provinces.prov_westmarch), "input unchanged");
 });

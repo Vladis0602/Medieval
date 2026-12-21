@@ -81,7 +81,7 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 | mamluk cavalry | Stables 3 |
 | naffatun | Archery Range 2 |
 
-*Professional units are recruited in a province that has the required building level. One recruitment queue per province, independent of construction. Each level of the unit's building above the requirement cuts its build time by 10%. Levies are raised from the levy pool (GDD §12) and need no building, except Levy Bowmen (Archery Range 1 in the province).*
+*Professional units are recruited in a province that has the required building level. One recruitment queue per province, independent of construction: one company in training (activePerProvince) and up to queuePerProvince waiting. The full cost, manpower included, is paid when the company is queued; cancelling a waiting one refunds everything, the one in training cancelRefund. A realm with unpaid upkeep can't queue new companies; those already queued finish. A realm recruits its own culture's unique units, and a unique that 'replaces' a core unit takes its place in that realm's roster. Each level of the unit's building above the requirement cuts its build time by 10%. Levies are raised from the levy pool (GDD §12) and need no building, except Levy Bowmen (Archery Range 1 in the province).*
 
 ## 5. Fortifications
 

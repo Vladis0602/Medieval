@@ -93,7 +93,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ### M5 — Armies, movement & battles ⬜
 **Goal:** the core war loop. §9, §10
-- [ ] Orders: `Recruit` (professionals, in a province with the required building, one queue per province), `Move`, `Redirect`, `Merge`, `Split`
+- [ ] Orders: `Recruit` (professionals, in a province with the required building, one queue per province), `Move`, `Redirect`, `Merge`, `Split` (Recruit, CancelRecruitment, Merge and Split done, with a Recruit section in the province panel, D-092; Move and Redirect come with pathfinding)
 - [ ] Pathfinding by **travel time for this army's slowest unit class** (terrain, season, climate, links, roads), so knights and levies may choose different routes; ETA preview with attrition/supply warnings
 - [ ] Continuous movement with timestamps; armies shown on the map with coat-of-arms markers, on the **overlay layer** above the base map and moved once per frame between engine timestamps (D-083); hover and selection move to the overlay too
 - [ ] Battles trigger when armies meet and use the M2 combat engine
