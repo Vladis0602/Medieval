@@ -1,0 +1,135 @@
+// Army markers on the overlay layer (M5, D-083, D-094): where each field army is drawn, how armies
+// standing in the same province fan out, the route line of a moving army, and which marker is
+// under a screen point. Pure functions (no DOM), so they are tested in Node; mapView.js draws them.
+//
+// An army stands on its province's seat (the city dot). A moving army is drawn on the straight line
+// between the two seats of the link it is crossing, at the fraction the engine's leg gives for the
+// current game time, so it moves smoothly every frame between the engine's timestamps.
+// Garrisons have no marker: the fort and the province panel show them (developer's choice).
+
+import { legFraction } from "../../engine/orders/movement.js";
+
+/** Marker sizes in screen px; the shield keeps its size at every zoom. */
+export const MARKER = {
+  /** Shield width and height. */
+  width: 22,
+  height: 26,
+  /** Space between armies fanned out in one province (centre to centre). */
+  spacing: 26,
+  /** Hit radius around a marker's centre: mouse, and touch (larger, D-018: 44 px targets). */
+  hitMouse: 15,
+  hitTouch: 22,
+};
+
+/** Seat point of a province in map units. */
+export function seatPoint(model, pid) {
+  const p = model.mapData.provinces.find((q) => q.id === pid);
+  return p ? model.proj.toXY(p.lon, p.lat) : null;
+}
+
+/** Seat points of every province, built once per map. */
+export function seatPoints(model) {
+  return Object.fromEntries(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
+}
+
+/** Companies in an army. */
+export const companies = (army) => Object.values(army.units).reduce((s, n) => s + n, 0);
+
+/** "army_7" → "Army 7" (armies have no names until commanders name them, M8). */
+export function armyName(army) {
+  const n = /_(\d+)$/.exec(army.id)?.[1];
+  return n ? `Army ${n}` : army.id;
+}
+
+/**
+ * Field armies to draw and where: standing armies at their seat, fanned out side by side (slot
+ * offsets in px, applied by the view at the current zoom); moving armies on their link.
+ * @param {Record<string, [number, number]>} seats  seatPoints(model)
+ * @param {{armies: Record<string, any>}} view
+ * @param {number} time  game ms
+ * @returns {{id: string, owner: string, x: number, y: number, dx: number, moving: boolean, count: number}[]}
+ *   x, y in map units; dx = horizontal offset in screen px
+ */
+export function armyMarkers(seats, view, time) {
+  const out = [];
+  const standing = new Map();
+  const ids = Object.keys(view.armies ?? {}).sort();
+  for (const id of ids) {
+    const a = view.armies[id];
+    if (a.role !== "field") continue;
+    const count = companies(a);
+    if (a.move?.leg) {
+      const { leg } = a.move;
+      const pa = seats[leg.a], pb = seats[leg.b];
+      if (!pa || !pb) continue;
+      const f = legFraction(leg, time);
+      out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count });
+      continue;
+    }
+    const at = seats[a.location];
+    if (!at) continue;
+    const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count };
+    out.push(m);
+    if (!standing.has(a.location)) standing.set(a.location, []);
+    standing.get(a.location).push(m);
+  }
+  for (const group of standing.values()) {
+    group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * MARKER.spacing; });
+  }
+  return out;
+}
+
+/**
+ * Route line of a moving army in map units: its current position, the end of the link it is on,
+ * then every province still on its path.
+ * @param {Record<string, [number, number]>} seats
+ * @param {any} army
+ * @param {number} time
+ * @returns {[number, number][]}
+ */
+export function routeLine(seats, army, time) {
+  if (!army.move?.leg) return [];
+  const { leg, path } = army.move;
+  const pa = seats[leg.a], pb = seats[leg.b];
+  const f = legFraction(leg, time);
+  const here = [pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f];
+  const end = leg.toFrac === 1 ? leg.b : leg.a;
+  return [here, seats[end], ...path.map((p) => seats[p])].filter(Boolean);
+}
+
+/** SVG path data for a polyline. */
+export function linePath(points) {
+  return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+}
+
+/**
+ * The marker under a screen point, or null: the nearest centre within the hit radius.
+ * @param {{id: string, x: number, y: number, dx: number}[]} markers
+ * @param {(x: number, y: number) => [number, number]} toScreen  map units → box px
+ * @param {number} sx
+ * @param {number} sy
+ * @param {number} radius  px
+ */
+export function markerAt(markers, toScreen, sx, sy, radius) {
+  let best = null;
+  let bestD = radius;
+  for (const m of markers) {
+    const [x, y] = toScreen(m.x, m.y);
+    const d = Math.hypot(x + m.dx - sx, y - MARKER.height / 2 - sy);
+    if (d <= bestD) { best = m.id; bestD = d; }
+  }
+  return best;
+}
+
+/** Ink or white text on a realm colour, whichever reads better. */
+export function textOn(hex) {
+  const c = (i) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
+  const lum = 0.2126 * c(0) + 0.7152 * c(1) + 0.0722 * c(2);
+  return lum > 0.5 ? "#2b2116" : "#ffffff";
+}
+
+/** Shield outline in px, its tip at (0, 0) so the shield stands on the seat. */
+export function shieldPath() {
+  const w = MARKER.width / 2, h = MARKER.height;
+  return `M${-w} ${-h}H${w}V${-h * 0.45}C${w} ${-h * 0.15} ${w * 0.4} ${-h * 0.05} 0 0C${-w * 0.4} ${-h * 0.05} ${-w} ${-h * 0.15} ${-w} ${-h * 0.45}Z`;
+}

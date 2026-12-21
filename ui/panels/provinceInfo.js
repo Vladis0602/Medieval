@@ -163,7 +163,7 @@ function bordersSection(p) {
  *   section's HTML (ui/panels/build.js) for the player's own provinces
  * @returns {string}
  */
-export function provincePanelHtml(p, { debug = false, build = "" } = {}) {
+export function provincePanelHtml(p, { debug = false, build = "", top = "" } = {}) {
   const badges = [p.capital && "Capital", p.stronghold && "Stronghold"].filter(Boolean)
     .map((b) => `<span class="badge">${b}</span>`).join("");
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
@@ -173,6 +173,7 @@ export function provincePanelHtml(p, { debug = false, build = "" } = {}) {
 ${badges ? `<p class="badges">${badges}</p>` : ""}${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}</div>
 <button type="button" class="close-btn" data-close aria-label="Close the province panel" title="Close (Esc)">×</button>
 </header>
+${top}
 ${landSection(p)}
 ${holdSection(p)}
 ${build}

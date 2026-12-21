@@ -85,6 +85,16 @@ body {
   cursor: grab;
 }
 .map-area svg.map.dragging { cursor: grabbing; }
+/* The overlay layer (D-083): hover, selection, routes and army markers. It never takes pointer
+   events; army markers are hit-tested from their positions (ui/map/armies.js). */
+.map-area svg.map-overlay {
+  display: block;
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.map-area svg.map.over-army:not(.dragging), .map-area svg.map.over-army:not(.dragging) .province { cursor: pointer; }
 .map-area svg.map:not(.dragging) .province { cursor: pointer; }
 /* Paper grain over the map: a fixed screen overlay, so it costs nothing while panning or zooming. */
 .map-area::after {
@@ -299,6 +309,9 @@ body[data-layout="mobile"] .link-btn { min-height: 44px; }
 }
 .act-btn.secondary { color: var(--ink); background: var(--parchment-light); border-color: var(--border); }
 .act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.army-section { border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.army-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.army-head h3 { margin: 0; }
 .meter.build > span { background: #2f4f7e; }
 body[data-layout="mobile"] .act-btn { min-height: 44px; }
 body[data-layout="mobile"] .realm-pick select { min-height: 44px; }

@@ -12,6 +12,7 @@ import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { realmEconomy, resourceBarHtml } from "./panels/resourceBar.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
+import { armyInfo, armySectionHtml } from "./panels/army.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -84,19 +85,31 @@ async function start() {
   };
   let selected = null;
   const hint = () => (document.body.dataset.input === "touch"
-    ? "Tap a province · drag to move · pinch or + / − to zoom"
-    : "Click a province · drag or WASD to move · wheel or + / − to zoom");
+    ? "Tap a province or an army · drag to move · pinch or + / − to zoom"
+    : "Click a province or an army · right-click to march · drag or WASD to move · wheel or + / − to zoom");
   const showInfo = (hovered) => {
     infoEl.textContent = describe(hovered ?? selected) || hint();
   };
   /** The last refused order's reason, shown in its section (Build or Recruit) until the selection changes. */
   let notice = "";
   let noticeIn = "build";
+  /** The selected army (M5, D-094), shown at the top of the panel; null when none. */
+  let selectedArmy = null;
+  const deselectArmy = () => { selectedArmy = null; map.selectArmy(null); if (noticeIn === "army") notice = ""; refreshPanel(); };
+  /** Move or Redirect the selected army to a province; a refusal is shown in the army section. */
+  const moveArmy = (type, provinceId) => {
+    const result = host.submit(host.makeOrder(PLAYER_ID, type, { armyId: selectedArmy, provinceId }));
+    notice = result.ok ? "" : result.reason;
+    noticeIn = "army";
+    refreshPanel();
+  };
   const panel = mountProvincePanel(document.getElementById("province-panel"), {
     debug,
     onClose: () => map.select(null),
+    onDeselectArmy: () => deselectArmy(),
     onPick: (id) => { map.select(id); map.centerOn(id); },
     onAction: ({ type, value }) => {
+      if (type === "Move" || type === "Redirect") { moveArmy(type, value); return; }
       const payload = type === "CancelConstruction" || type === "CancelRecruitment" ? { provinceId: selected, jobId: value }
         : type === "Recruit" ? { provinceId: selected, unit: value } : { provinceId: selected, building: value };
       const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
@@ -111,10 +124,14 @@ async function start() {
     const view = host.getState();
     const info = selected && provinceInfo(selected, { world, rules: engine.rules, view });
     if (!info) { panel.hide(); return; }
+    const army = selectedArmy && armyInfo(selectedArmy, selected, { world, engine, state: view, playerId: PLAYER_ID });
+    if (selectedArmy && !army) { selectedArmy = null; map.selectArmy(null); } // merged or destroyed
     const build = buildInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
     const recruit = recruitInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
+    const input = document.body.dataset.input === "touch" ? "touch" : "pc";
     panel.show(info, (recruit ? recruitSectionHtml(recruit, noticeIn === "recruit" ? notice : "") : "")
-      + (build ? buildSectionHtml(build, noticeIn === "build" ? notice : "") : ""));
+      + (build ? buildSectionHtml(build, noticeIn === "build" ? notice : "") : ""),
+      army ? armySectionHtml(army, noticeIn === "army" ? notice : "", input) : "");
   };
   const resourcesEl = document.getElementById("resources");
   let resourcesHtml = "";
@@ -131,9 +148,28 @@ async function start() {
     if (info) tooltip.show(provinceTooltipHtml(info)); else tooltip.hide();
   };
   const map = mountMap(mapEl, {
-    mapData, world, view: host.getState(), debug,
+    mapData, world, view: host.getState(), debug, playerRealm: realmId,
     onHover: (id) => { hovered = id; showInfo(id); refreshTooltip(); },
-    onSelect: (id) => { selected = id; notice = ""; showInfo(null); refreshPanel(); refreshTooltip(); },
+    onSelect: (id) => {
+      selected = id;
+      notice = "";
+      if (!id && selectedArmy) { selectedArmy = null; map.selectArmy(null); } // sea or off-map clears both
+      showInfo(null); refreshPanel(); refreshTooltip();
+    },
+    // An army marker: select it and show its province with the army section on top.
+    onSelectArmy: (id) => {
+      const a = host.getState().armies[id];
+      if (!a) return;
+      selectedArmy = id;
+      map.selectArmy(id);
+      map.select(a.move ? a.move.leg.a : a.location);
+    },
+    // Right-click (PC): march the selected own army there; nothing without one.
+    onCommand: (id) => {
+      const a = selectedArmy && host.getState().armies[selectedArmy];
+      if (!a || a.owner !== realmId) return;
+      moveArmy(a.move ? "Redirect" : "Move", id);
+    },
   });
   const tooltip = mountTooltip(mapEl);
   // Esc closes the panel; B jumps to its Build section and R to Recruit (GDD §21). Not while typing.
@@ -141,7 +177,7 @@ async function start() {
     const t = e.target;
     if (!panel.isOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-    if (e.key === "Escape") map.select(null);
+    if (e.key === "Escape") { if (selectedArmy) deselectArmy(); else map.select(null); }
     else if (e.key === "b" || e.key === "B") jumpTo("build-section", "button[data-build]:not([disabled])");
     else if (e.key === "r" || e.key === "R") jumpTo("recruit-section", "button[data-recruit]:not([disabled])");
   });
