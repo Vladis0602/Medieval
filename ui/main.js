@@ -10,6 +10,7 @@ import { mountProvincePanel } from "./panels/provincePanel.js";
 import { mountTooltip } from "./pc/tooltip.js";
 import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { realmEconomy, resourceBarHtml } from "./panels/resourceBar.js";
+import { mountRealmOverview } from "./panels/realmOverview.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -142,10 +143,32 @@ async function start() {
       /** @type {HTMLElement|null} */ (section.querySelector("button[data-build]:not([disabled])"))?.focus({ preventScroll: true });
     }
   });
+  // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
+  const overview = debug ? mountOverview(world, engine, host, realmId) : null;
   mapEl.removeAttribute("aria-busy");
   showInfo(null);
   refreshResources();
-  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); });
+  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); overview?.refresh(); });
+}
+
+/** The debug realm overview: its button, the O hotkey and Esc. */
+function mountOverview(world, engine, host, realmId) {
+  const el = document.getElementById("realm-overview");
+  const btn = document.getElementById("btn-overview");
+  const overview = mountRealmOverview(el, { world, engine, getState: () => host.getState(), playerRealm: realmId });
+  const sync = () => btn.setAttribute("aria-expanded", String(overview.isOpen()));
+  btn.hidden = false;
+  btn.addEventListener("click", () => { overview.toggle(); sync(); });
+  el.addEventListener("click", sync);
+  window.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (e.key === "o" || e.key === "O") { overview.toggle(); sync(); }
+    else if (e.key === "Escape" && overview.isOpen()) { e.stopImmediatePropagation(); overview.toggle(false); sync(); }
+  }, { capture: true });
+  sync();
+  return overview;
 }
 
 /** Show the game clock and keep the map in step with the state. */

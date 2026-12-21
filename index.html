@@ -24,11 +24,13 @@
       <div id="resources" class="resources" aria-live="off"></div>
     </section>
     <nav class="dev-links" aria-label="Dev tools">
+      <button type="button" class="link-btn" id="btn-overview" title="Realm overview (O), debug only" aria-controls="realm-overview" hidden>Realms</button>
       <a href="tools/simulator.html">Simulator</a>
       <a href="tools/headless.html">Headless</a>
     </nav>
   </header>
   <div class="play">
+    <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
     <main class="map-area" id="map" aria-busy="true"><p class="map-loading">Loading the map…</p></main>
     <aside class="side-panel" id="province-panel" aria-labelledby="panel-title" hidden></aside>
   </div>

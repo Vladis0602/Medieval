@@ -308,3 +308,52 @@ body[data-layout="mobile"] .realm-pick > span { display: none; } /* the select k
 body[data-layout="mobile"] .topbar { position: relative; }
 body[data-layout="mobile"] .dev-links { position: absolute; top: 4px; right: 8px; margin-left: 0; }
 body[data-layout="mobile"] .res-list { gap: 2px 8px; }
+
+/* Debug realm overview (?debug=1, D-091): floats over the map on PC, fills the play area on phones. */
+.play { position: relative; }
+.realm-overview {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 20;
+  max-width: min(1100px, calc(100% - 20px));
+  max-height: calc(100% - 20px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+  background: var(--parchment-light);
+  border: 1px solid #8a6d3b;
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font-size: 0.85rem;
+}
+.realm-overview[hidden] { display: none; }
+.overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.overview-head h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; }
+.overview-tools { display: flex; align-items: center; gap: 8px; }
+.overview-note { margin: 4px 0 8px; }
+.overview-scroll { overflow-x: auto; }
+.overview-table { border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.overview-table th, .overview-table td { padding: 3px 8px; text-align: right; border-bottom: 1px solid #e3d8c0; vertical-align: top; }
+.overview-table th[scope="row"] { text-align: left; }
+.overview-table th[scope="col"] { color: var(--ink-soft); font-weight: 600; }
+.overview-table td .stock { display: block; }
+.overview-table td .rate { display: block; font-size: 0.8rem; color: #4d7a3a; }
+.overview-table .falling, .overview-table td .rate.falling { color: #a33a2a; }
+.overview-table tr.you th[scope="row"] { font-weight: 700; }
+.overview-table tr.open { background: #efe3c6; }
+.overview-detail { margin-top: 12px; }
+.overview-detail h3 { margin: 10px 0 4px; font-size: 0.95rem; }
+.dev-links .link-btn { min-height: 0; padding: 0; border: 0; background: none; color: var(--bar-text); font: inherit; text-decoration: underline; cursor: pointer; }
+.dev-links .link-btn[hidden] { display: none; }
+body[data-layout="mobile"] .realm-overview { top: 0; left: 0; right: 0; bottom: 0; max-width: none; max-height: none; border-radius: 0; }
+body[data-layout="mobile"] .overview-tools .act-btn { min-height: 44px; }
+body[data-layout="mobile"] .overview-table .link-btn { min-height: 44px; }
+body[data-layout="mobile"] .dev-links .link-btn { min-height: 44px; }
+.overview-head h2 .muted { font-size: 0.85rem; font-family: Arial, sans-serif; }
+.overview-tools { flex: none; }
+body[data-layout="mobile"] .overview-head { align-items: flex-start; }
+body[data-layout="mobile"] .overview-head h2 .muted { display: block; }
+body[data-layout="mobile"] .realm-overview { padding: 10px 10px 14px; }
+body[data-layout="mobile"] .overview-table th[scope="row"] { white-space: normal; min-width: 8.5em; }
+body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-align: left; }
