@@ -463,6 +463,31 @@ def level_hours(bid, level, p=None, winter=False):
     return round(h, 1)
 
 
+def fort_level_cost(level, p=None):
+    """Cost of building fort `level` (mirrors engine/forts.js fortLevelCost): listed cost × terrain construction."""
+    f = next(x for x in B["fortifications"]["levels"] if x["level"] == level)
+    tm = T["construction"][p["terrain"]] if p else 1.0
+    return {k: round(v * tm) for k, v in f["cost"].items()}
+
+
+def fort_level_hours(level, p=None, winter=False):
+    """Build time of fort `level` in game hours, rounded to 0.1 (mirrors fortLevelHours, winter like level_hours)."""
+    f = next(x for x in B["fortifications"]["levels"] if x["level"] == level)
+    h = f["buildHours"] * (T["construction"][p["terrain"]] if p else 1.0)
+    if winter and p:
+        w = B["construction"]["winterTimeMultiplier"]
+        sev = T["climate"]["effects"][climate(p)]["winterSeverity"] if w.get("scaleWithWinterSeverity") else 1
+        h *= 1 + (w["base"] - 1) * sev
+    return round(h, 1)
+
+
+def food_max_days(level, buildings=None):
+    """Garrison food stock in days (mirrors engine/forts.js foodMaxDays): foodDays × (1 + Granary fortFoodPct × level)."""
+    f = next((x for x in B["fortifications"]["levels"] if x["level"] == level), None)
+    pct = sum(B["buildings"][b]["effects"].get("fortFoodPct", 0) * n for b, n in (buildings or {}).items())
+    return (f["foodDays"] if f else 0) * (1 + pct)
+
+
 def payback_hours(bid, level, p):
     """Hours for one level of an economy building to repay its cost in resource value (None if no direct return)."""
     eff = B["buildings"][bid]["effects"].get("productionPct", {})

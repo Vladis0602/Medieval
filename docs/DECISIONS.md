@@ -562,3 +562,18 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **No state change:** VP are derived from the owners, so saves are unaffected.
 - **Mirror:** `maplib.province_vp` mirrors the engine and `build_docs.py` now uses it. A test compares every Europe province with Python and the realm totals with the generated `docs/maps/europe/1200.md`.
 - **UI:** the province panel shows the province's victory points under Holding.
+
+### D-089 · 🟡 · The fortification ladder: fort levels, walls and food (M4, 2026-12-21)
+- **Building forts** (`engine/forts.js`): `Build {provinceId, building: "fortifications"}` queues the next fort level in the province's construction queue (D-086). Levels go one at a time, Palisade → Motte-and-Bailey → Stone Keep → Concentric Castle, with queued levels counted (`MaxLevel` past 4). Forts use no slot and have no placement rule. Cancelling refunds as for buildings, and forts can't be demolished (`CannotDemolishFort`); they are lost only by capture or razing (M5).
+- **Cost and time (developer's choice: same as buildings):** the listed cost and time × the terrain construction multiplier, and slower in winter. A Stone Keep in the mountains costs 350 gold, 84 timber and 56 iron, and takes 33.6 h (50.4 h in continental winter).
+- **Walls on upgrade (developer's choice: add the new stone):** when a level finishes, HP rises by the difference between the two levels' full HP; existing damage stays.
+- **Repair:** forts repair 2% of their full HP per game hour (`repairPctPerHour`), up to full, including minors' forts. A realm with unpaid upkeep gets no repair and loses 1% per hour instead (D-087, now in the same fort tick). Sieges (M7) will stop the repair.
+- **Food stock (new province field `food`, in days, save version 3):**
+  - Full stock = the level's `foodDays` (1 / 2 / 4 / 6) × (1 + 50% per Granary level).
+  - **Refill (developer's choice: free, gradual):** outside a siege it refills by one day every 6 game hours (`foodRefillHoursPerDay`, new in `buildings.json`), up to the full stock. A Granary or a fort upgrade raises the stock, and the upgrade adds the extra days at once.
+  - Starts full in a new game. In a migrated v2 save it starts at 0 and refills in play, since a migration doesn't read the rules.
+  - The blockade (M7) will eat it, with the 5% HP per hour starvation after it runs out.
+- **Tick order:** production, morale, upkeep, then forts (repair or decay, and food).
+- **Mirror and tests:** `maplib.fort_level_cost`, `fort_level_hours` and `food_max_days` mirror the engine; a test compares every Europe province × level and the food stock with 0–2 Granaries. Other tests cover the queue, slots, the upgrade with damage, the ladder and its cap, the usual rejections, repair, the food refill and Granary, and a catch-up jump. The province panel shows the food stock under the fort.
+- **Measured:** 0.45 ms per tick on the Europe map with production, morale, upkeep and forts.
+- **Open (🟡):** the 6-hour refill rate is a first guess, to be judged with sieges in M7.

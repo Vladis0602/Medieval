@@ -8,6 +8,7 @@ export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, prov
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
+export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays, raiseFort } from "./forts.js";
 export { buildingUpkeep, fortUpkeep, armyUpkeep, realmUpkeep } from "./upkeep.js";
 export { realmVp, vpShares } from "./victory.js";
 export { createGame } from "./game.js";

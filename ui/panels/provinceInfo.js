@@ -6,6 +6,7 @@
 // slots arrive with their engine formulas (M4, M5): the panel never estimates them itself.
 
 import { fortHp } from "../../engine/combat.js";
+import { foodMaxDays } from "../../engine/forts.js";
 
 /**
  * @typedef {object} ProvinceInfo
@@ -22,7 +23,7 @@ import { fortHp } from "../../engine/combat.js";
  * @property {string[]} features
  * @property {string} culture
  * @property {number|null} morale    0–100
- * @property {{level: number, name: string, hp: number, maxHp: number}|null} fort
+ * @property {{level: number, name: string, hp: number, maxHp: number, food: number, foodMax: number}|null} fort  food in days
  * @property {{id: string, name: string, level: number}[]} buildings
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
  * @property {{id: string, name: string, role: string}[]} lords   characters here who lead no army
@@ -82,7 +83,10 @@ export function provinceInfo(id, { world, rules, view }) {
     culture: geo.culture,
     morale: dyn?.morale ?? null,
     fort: level > 0
-      ? { level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: dyn.fortHp ?? 0, maxHp: fortHp(rules, level, geo.terrain) }
+      ? {
+        level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: dyn.fortHp ?? 0, maxHp: fortHp(rules, level, geo.terrain),
+        food: dyn.food ?? 0, foodMax: foodMaxDays(rules.buildings, level, dyn.buildings ?? {}),
+      }
       : null,
     buildings: Object.entries(dyn?.buildings ?? {})
       .filter(([, lvl]) => lvl > 0)
@@ -103,6 +107,8 @@ const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ESC[c]);
 
 const num = (n) => Math.round(n).toLocaleString("en-US");
+/** Days of food to one decimal, without a trailing ".0". */
+const days = (d) => String(Math.round(d * 10) / 10);
 const pct = (part, whole) => (whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0);
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const swatch = (color) => `<span class="swatch"${COLOR_RE.test(color ?? "") ? ` style="background:${color}"` : ""}></span>`;
@@ -122,7 +128,8 @@ ${row("Culture", esc(label(p.culture)))}
 function holdSection(p) {
   const morale = p.morale === null ? "Unknown" : `${num(p.morale)}%${meter(pct(p.morale, 100), "morale")}`;
   const fort = p.fort
-    ? `${esc(p.fort.name)} (level ${p.fort.level})<br>Walls ${num(p.fort.hp)} / ${num(p.fort.maxHp)}${meter(pct(p.fort.hp, p.fort.maxHp), "walls")}`
+    ? `${esc(p.fort.name)} (level ${p.fort.level})<br>Walls ${num(p.fort.hp)} / ${num(p.fort.maxHp)}${meter(pct(p.fort.hp, p.fort.maxHp), "walls")}
+<br>Food ${days(p.fort.food)} / ${days(p.fort.foodMax)} days`
     : "None";
   const buildings = p.buildings.length
     ? `<ul class="plain">${p.buildings.map((b) => `<li>${esc(b.name)}${b.level > 1 ? ` (level ${b.level})` : ""}</li>`).join("")}</ul>`

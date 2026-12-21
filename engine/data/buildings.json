@@ -385,7 +385,7 @@
   }
  },
  "fortifications": {
-  "notes": "Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep.",
+  "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep.",
   "levels": [
    {
     "level": 1,
@@ -451,6 +451,7 @@
    }
   ],
   "repairPctPerHour": 2,
+  "foodRefillHoursPerDay": 6,
   "afterCaptureByBreachHpPct": 25,
   "unpaidDecayPctPerHour": 1,
   "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full."

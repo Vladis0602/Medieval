@@ -223,7 +223,7 @@ G += [f"| {u.replace('_', ' ')} | " + (", ".join(f"{B['buildings'][k]['name']} {
 G += ["", f"*{B['recruitment']['notes']}*\n", "## 5. Fortifications\n",
       "| Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Free garrison | Food |", "|---|---|---|---|---|---|---|---|"]
 G += [f"| {f['level']} | {f['name']} | {_c(f['cost'])} | {f['buildHours']} h | {f['upkeep']['gold']:g} gold | +{int(f['defenderBonus']*100)}% | {f['garrisonLevies']} levies | {f['foodDays']} days |" for f in B["fortifications"]["levels"]]
-G += ["", f"Repair {B['fortifications']['repairPctPerHour']}% HP/hour when not besieged. Captured after a breach: fort keeps {B['fortifications']['afterCaptureByBreachHpPct']}% HP. {B['fortifications']['unpaidUpkeep']} Fort HP × terrain multiplier (terrain.json).\n",
+G += ["", f"Repair {B['fortifications']['repairPctPerHour']}% HP/hour when not besieged. Captured after a breach: fort keeps {B['fortifications']['afterCaptureByBreachHpPct']}% HP. {B['fortifications']['unpaidUpkeep']} Fort HP × terrain multiplier (terrain.json). Built one level at a time in the province's construction queue; cost and time × the terrain construction multiplier and slower in winter, as for other buildings (§2). Outside a siege the garrison's food refills by one day every {B['fortifications']['foodRefillHoursPerDay']} game hours; each Granary level adds {int(B['buildings']['granary']['effects']['fortFoodPct']*100)}% food.\n",
       "### Starting upkeep (forts + capital buildings) vs gold income\n", "| Realm | Upkeep/h | Gold/h | Share |", "|---|---|---|---|"]
 for r in _s["realms"]:
     up, gold = realm_upkeep(_m, _s, r["id"])

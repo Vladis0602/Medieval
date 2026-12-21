@@ -78,14 +78,15 @@ test("a realm that can't pay pays what it can, never goes below 0, and its forts
   assert.ok(long.provinces.prov_westmarch.fortHp >= 0);
 });
 
-test("paying in full again clears the unpaid state and stops the decay", () => {
+test("paying in full again clears the unpaid state: decay stops and repair (2% per hour) resumes", () => {
   const s1 = structuredClone(engine.advanceTo(broke(), hours(1)));
   s1.realms.west.resources.gold = 10_000;
   const hp = s1.provinces.prov_westmarch.fortHp;
   const s2 = engine.advanceTo(s1, hours(2));
   assert.equal(s2.realms.west.upkeepUnpaid, false);
   assert.equal(s2.events.filter((e) => e.type === "UpkeepPaid").length, 1);
-  assert.equal(s2.provinces.prov_westmarch.fortHp, hp);
+  const full = fortHp(rules, 3, "plains");
+  assert.ok(near(s2.provinces.prov_westmarch.fortHp, Math.min(full, hp + full * 0.02)), "6 ticks of repair");
 });
 
 test("upkeep is the same in one jump as in many small steps", () => {

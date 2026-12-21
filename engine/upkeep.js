@@ -4,12 +4,10 @@
 //
 // Paying: each resource is paid as far as the stock allows; stocks never go below 0. If anything
 // is short, the realm is "unpaid" (realm.upkeepUnpaid) until a tick is paid in full. While
-// unpaid, its forts lose fortifications.unpaidDecayPctPerHour of their full HP per hour, and its
-// military buildings stop recruiting (checked by Recruit from M5).
+// unpaid, its forts lose fortifications.unpaidDecayPctPerHour of their full HP per hour instead of
+// repairing (engine/forts.js), and its military buildings stop recruiting (Recruit, M5).
 
 import { MS_PER_HOUR } from "./time.js";
-import { fortHp } from "./combat.js";
-import { MINOR_PREFIX } from "./world.js";
 
 /** Add `mult` × every entry of `src` into `into`. */
 function addInto(into, src, mult = 1) {
@@ -117,16 +115,5 @@ export function upkeepTick(draft, { rules, world, emit }) {
       emit(unpaid ? "UpkeepUnpaid" : "UpkeepPaid", unpaid ? { realm: realmId, short } : { realm: realmId });
     }
   }
-  decayUnpaidForts(draft, rules, world, tickHours);
 }
 
-/** Forts of unpaid realms lose a share of their full HP per hour, down to 0. */
-function decayUnpaidForts(draft, rules, world, tickHours) {
-  const pct = rules.buildings.fortifications.unpaidDecayPctPerHour / 100;
-  for (const pid of world.provinceIds) {
-    const p = draft.provinces[pid];
-    if (p.owner.startsWith(MINOR_PREFIX) || !draft.realms[p.owner]?.upkeepUnpaid || p.fortLevel <= 0) continue;
-    const full = fortHp(rules, p.fortLevel, world.provinces[pid].terrain);
-    p.fortHp = Math.max(0, p.fortHp - full * pct * tickHours);
-  }
-}

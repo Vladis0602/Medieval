@@ -8,6 +8,7 @@
 import { createState } from "./state.js";
 import { appendEvent, nextId } from "./log.js";
 import { fortHp } from "./combat.js";
+import { foodMaxDays } from "./forts.js";
 import { pairKey } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 
@@ -76,12 +77,14 @@ function addProvinces(state, rules, world) {
   for (const pid of world.provinceIds) {
     const st = world.scenario.provinces[pid];
     const fortLevel = st.fortLevel ?? 0;
+    const buildings = st.capital ? { ...capitalBuildings } : {};
     state.provinces[pid] = {
       id: pid,
       owner: st.owner,
       fortLevel,
       fortHp: fortHp(rules, fortLevel, world.provinces[pid].terrain),
-      buildings: st.capital ? { ...capitalBuildings } : {},
+      food: foodMaxDays(rules.buildings, fortLevel, buildings), // days; full at the start
+      buildings,
       construction: [],
       morale: startMorale(world, pid, st.owner),
     };

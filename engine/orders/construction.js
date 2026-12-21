@@ -11,11 +11,13 @@
 // A slot is reserved as soon as a new building type is queued. Winter slows work exactly across
 // season changes (engine/buildings.js finishTime). New jobs are refused while an enemy army is in
 // the province; the siege and pillage blocks, and pausing work already under way, come with
-// M5/M7.
+// M5/M7. Forts use the same queue with building FORT_ID ("fortifications"): one level at a time,
+// no slot, no placement rule, and they can't be demolished (engine/forts.js, D-089).
 
 import { reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
+import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
 
 const BUILD_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" } };
 const CANCEL_SCHEMA = { provinceId: { type: "id" }, jobId: { type: "id" } };
@@ -48,8 +50,16 @@ function newJobAllowed(state, ctx, prov) {
 
 /** Level a new Build of `bid` would reach: built level + queued builds + 1. */
 function nextLevel(prov, bid) {
-  return (prov.buildings[bid] ?? 0) + prov.construction.filter((j) => j.kind === "build" && j.building === bid).length + 1;
+  const built = bid === FORT_ID ? prov.fortLevel : prov.buildings[bid] ?? 0;
+  return built + prov.construction.filter((j) => j.kind === "build" && j.building === bid).length + 1;
 }
+
+/** Cost of a level of a building or fort in a province. */
+function jobCost(rules, bid, level, geo) {
+  return bid === FORT_ID ? fortLevelCost(rules.buildings, rules.terrain, level, geo) : levelCost(rules.buildings, rules.terrain, bid, level, geo);
+}
+
+const isKnown = (B, bid) => bid === FORT_ID || Object.hasOwn(B.buildings, bid);
 
 /** Slots taken: building types built or queued (slot-exempt ones excluded). */
 export function usedSlots(buildingsData, prov) {
@@ -58,12 +68,28 @@ export function usedSlots(buildingsData, prov) {
   return [...types].filter((b) => !slotExempt(buildingsData, b)).length;
 }
 
+/** Checks for the next fort level. */
+function validateFort(state, ctx, prov) {
+  const level = nextLevel(prov, FORT_ID);
+  const max = maxFortLevel(ctx.rules.buildings);
+  if (level > max) return reject("MaxLevel", `The fort is already at or queued to level ${max}`);
+  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, jobCost(ctx.rules, FORT_ID, level, ctx.world.provinces[prov.id]), fortLevelDef(ctx.rules.buildings, level).name);
+}
+
+/** NotEnoughResources if the owner can't pay `cost`. */
+function affordable(state, prov, cost, what) {
+  const res = state.realms[prov.owner].resources;
+  const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
+  return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${what}`) : null;
+}
+
 function validateBuild(state, order, ctx) {
   const B = ctx.rules.buildings;
   const { provinceId: pid, building: bid } = order.payload;
-  if (!Object.hasOwn(B.buildings, bid)) return reject("UnknownBuilding", `Unknown building "${bid}"`);
+  if (!isKnown(B, bid)) return reject("UnknownBuilding", `Unknown building "${bid}"`);
   const { prov, error } = ownProvince(state, ctx, pid);
   if (error) return error;
+  if (bid === FORT_ID) return validateFort(state, ctx, prov);
   const geo = ctx.world.provinces[pid];
   const def = B.buildings[bid];
   if (prov.construction.some((j) => j.kind === "demolish" && j.building === bid)) {
@@ -75,13 +101,7 @@ function validateBuild(state, order, ctx) {
   const isNewType = level === 1 && !slotExempt(B, bid);
   const slots = provinceSlots(B, geo, state.realms[prov.owner]?.capital === pid);
   if (isNewType && usedSlots(B, prov) >= slots) return reject("NoFreeSlot", `All ${slots} building slots of ${pid} are taken`);
-  const blocked = newJobAllowed(state, ctx, prov);
-  if (blocked) return blocked;
-  const res = state.realms[prov.owner].resources;
-  const cost = levelCost(B, ctx.rules.terrain, bid, level, geo);
-  const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
-  if (short.length) return reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${def.name} ${level}`);
-  return null;
+  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, levelCost(B, ctx.rules.terrain, bid, level, geo), `${def.name} ${level}`);
 }
 
 /** Start the first job of the province's list (if any): set its times and schedule its end. */
@@ -92,7 +112,8 @@ function startNext(draft, ctx, pid) {
   const B = ctx.rules.buildings;
   const T = ctx.rules.terrain;
   const geo = ctx.world.provinces[pid];
-  const hrs = job.kind === "build" ? levelHours(B, T, job.building, job.level, geo) : B.construction.demolishHours;
+  const hrs = job.kind === "demolish" ? B.construction.demolishHours
+    : job.building === FORT_ID ? fortLevelHours(B, T, job.level, geo) : levelHours(B, T, job.building, job.level, geo);
   const winter = job.kind === "build" ? winterTimeMultiplier(B, T, geo.climate) : 1;
   job.startedAt = draft.time;
   job.finishAt = finishTime(T, draft.time, hrs, winter, ctx.world.scenario.startSeason);
@@ -108,7 +129,7 @@ function applyBuild(draft, order, ctx) {
   const { provinceId: pid, building: bid } = order.payload;
   const prov = draft.provinces[pid];
   const level = nextLevel(prov, bid);
-  const cost = levelCost(ctx.rules.buildings, ctx.rules.terrain, bid, level, ctx.world.provinces[pid]);
+  const cost = jobCost(ctx.rules, bid, level, ctx.world.provinces[pid]);
   const res = draft.realms[prov.owner].resources;
   for (const [r, v] of Object.entries(cost)) res[r] -= v;
   const job = newJob(ctx, "build", bid, level, cost);
@@ -120,9 +141,10 @@ function applyBuild(draft, order, ctx) {
 function validateDemolish(state, order, ctx) {
   const B = ctx.rules.buildings;
   const { provinceId: pid, building: bid } = order.payload;
-  if (!Object.hasOwn(B.buildings, bid)) return reject("UnknownBuilding", `Unknown building "${bid}"`);
+  if (!isKnown(B, bid)) return reject("UnknownBuilding", `Unknown building "${bid}"`);
   const { prov, error } = ownProvince(state, ctx, pid);
   if (error) return error;
+  if (bid === FORT_ID) return reject("CannotDemolishFort", "Forts can't be demolished; they are lost only by capture or razing");
   if (!(prov.buildings[bid] > 0)) return reject("NotBuilt", `There is no ${B.buildings[bid].name} in ${pid}`);
   if (prov.construction.some((j) => j.building === bid)) {
     return reject("BuildingQueued", `${B.buildings[bid].name} has construction queued in ${pid}; cancel it first`);
@@ -177,7 +199,10 @@ function constructionDone(draft, item, ctx) {
   const job = prov.construction[0];
   if (!job || job.id !== jobId) return; // cancelled or moved: nothing to finish
   prov.construction.shift();
-  if (job.kind === "build") {
+  if (job.kind === "build" && job.building === FORT_ID) {
+    raiseFort(ctx.rules, prov, ctx.world.provinces[pid].terrain, job.level);
+    ctx.emit("BuildingCompleted", { realm: prov.owner, provinceId: pid, jobId, building: FORT_ID, level: job.level });
+  } else if (job.kind === "build") {
     prov.buildings[job.building] = job.level;
     ctx.emit("BuildingCompleted", { realm: prov.owner, provinceId: pid, jobId, building: job.building, level: job.level });
   } else {
