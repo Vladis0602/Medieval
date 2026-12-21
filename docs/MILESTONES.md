@@ -2,6 +2,7 @@
 
 Each milestone ends in a **testable state**. Tasks are sized for one Claude Code session each.
 Rules: finish a milestone's "Done when" checks before starting the next. Don't skip tests.
+A milestone that changes the map or adds something that moves also passes the performance check in `docs/PERFORMANCE.md` (D-083).
 References like §12 point to `docs/GAME_DESIGN.md`.
 
 Status: ⬜ not started · 🟨 in progress · ✅ done
@@ -94,7 +95,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 **Goal:** the core war loop. §9, §10
 - [ ] Orders: `Recruit` (professionals, in a province with the required building, one queue per province), `Move`, `Redirect`, `Merge`, `Split`
 - [ ] Pathfinding by **travel time for this army's slowest unit class** (terrain, season, climate, links, roads), so knights and levies may choose different routes; ETA preview with attrition/supply warnings
-- [ ] Continuous movement with timestamps; armies shown on the map with coat-of-arms markers
+- [ ] Continuous movement with timestamps; armies shown on the map with coat-of-arms markers, on the **overlay layer** above the base map and moved once per frame between engine timestamps (D-083); hover and selection move to the overlay too
 - [ ] Battles trigger when armies meet and use the M2 combat engine
 - [ ] Province capture (no fort or fort at 0 HP + 1 game h presence) with the **occupy / pillage / raze** choice
 - [ ] `Pillage` order (raiding the countryside): loot, production and morale penalty, building damage, slower raiders
@@ -191,6 +192,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [ ] Trade behavior: stock targets, offers near the fair rate, rerouting
 - [ ] Balance-of-power: coalition behavior against any realm/alliance above 35% VP
 - [ ] Personality parameters from `engine/data/bot_personalities.json`
+- [ ] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083)
 - [ ] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders)
 - [ ] Peace when losing; culture personalities
 - [ ] Debug: bot "thought log" (why it chose each order)

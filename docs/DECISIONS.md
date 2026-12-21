@@ -470,3 +470,14 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - During a pinch the picture is scaled, so it gets slightly soft until the fingers lift.
   - The sharp redraw on release is still a full repaint; on slow phones it may show as one short hitch. Cheaper border strokes (dashed internal borders, the wide coast shading) would shorten it.
   - To be checked on a real phone.
+
+### D-083 · ✅ · Performance plan: map layers, one update per frame, budget (2026-12-21)
+- **Why:** D-082 made gestures smooth, but anything that changes inside the base map SVG repaints all of it. Measured in phone emulation at the same zoom: the map standing still costs 0.2 ms of drawing per frame; 30 moving army markers drawn **inside** the map SVG cost 25 ms per frame (worse than the original lag); the same 30 markers on a separate layer above it cost 0.7 ms. M5 adds moving armies, M11 adds six thinking bots.
+- **Decided (the rules are in `docs/PERFORMANCE.md`):**
+  - **A · Two map layers.** The base map changes only on rare events (owner changes, fog). Armies, routes, hover and selection, sieges and battle markers go on an overlay layer that follows the same camera and moves with the map during gestures. Built this way from M5; hover and selection move there with it.
+  - **B · At most one screen update per frame.** The engine gives timestamps; the screen moves markers between them. Panels and texts update only when what they show changed.
+  - **G · A performance budget and check** at the end of every milestone that changes the map or adds something that moves: Chrome DevTools in phone emulation with a ×4 CPU slowdown, plus a minute on a real phone; the result goes in the milestone's report.
+  - **C · Engine and bots in a Web Worker from M11** (earlier if the check shows slow ticks). The worker sends the screen only `visibleState`, which also suits the future multiplayer server and rule 7.
+- **Kept for later, only if a check fails:** a cheaper base map (plain borders, coarser outlines when zoomed out, no coast shading on phones) and a "low detail" setting for slow phones.
+- **Rejected for now:** a Canvas or WebGL renderer. It reverses D-013 and means a large rewrite with no libraries; the game's scale (dozens of armies, 73 provinces) doesn't need it. Revisit only if SVG with these rules misses the budget.
+- **Open:** a scripted version of the check (Playwright) needs the developer's OK as a dev-only dependency; until then the check is the manual DevTools one.
