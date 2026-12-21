@@ -1,0 +1,172 @@
+// The outliner (M5.5, U6, D-109): the player's wars, armies, work in progress and provinces in one
+// list, each a click away. outlinerInfo() gathers the facts, outlinerHtml() words them, both pure.
+// On a PC it floats at the right of the map; on a phone the Realm and Armies tabs show its sections.
+
+import { patchHtml } from "../dom/patch.js";
+import { atWar, occupationStatus } from "../../engine/index.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
+import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
+import { esc, label } from "../html.js";
+import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
+import { armyName, companies } from "../map/armies.js";
+import { armyStatus } from "./army.js";
+import { roughHours } from "./routePreview.js";
+
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+/** What the list can be cut to, in this order. */
+export const SECTIONS = ["wars", "armies", "work", "provinces"];
+
+/**
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ */
+export function outlinerInfo(ctx) {
+  const { world, engine, state, playerId } = ctx;
+  const realmId = state.players[playerId].realmId;
+  const name = (pid) => world.provinces[pid]?.name ?? pid;
+  const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
+  const wars = world.realmIds.filter((r) => r !== realmId && atWar(state, realmId, r) && mine.length)
+    .map((r) => warInfo(r, realmId, mine, ctx));
+  const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
+    const s = armyStatus(a, ctx);
+    return { id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
+      note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
+  });
+  const work = mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)).sort((a, b) => a.hours - b.hours);
+  const capital = state.realms[realmId].capital;
+  const provinces = mine.map((pid) => {
+    const p = state.provinces[pid];
+    const jobs = work.filter((w) => w.province === pid).length;
+    const threat = threatTo(pid, realmId, state);
+    return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
+  }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
+  return { wars, armies, work, provinces };
+}
+
+/** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
+export function isIdle(a, status, state) {
+  return a.role === "field" && !a.move && !a.road && !a.raiding && !status.fighting && !a.standing && state.provinces[a.location]?.owner === a.owner;
+}
+
+/** What threatens an own province now: a battle, a siege or a raid by someone else, or "". */
+export function threatTo(pid, realmId, state) {
+  const p = state.provinces[pid];
+  if (Object.values(state.battles ?? {}).some((b) => b.provinceId === pid && [b.sides.a.realm, b.sides.b.realm].includes(realmId))) return "Battle";
+  if (p.occupation && p.occupation.realm !== realmId) return "Under siege";
+  if (p.raid && p.raid.realm !== realmId) return "Raided";
+  return "";
+}
+
+/** One war: who, and what is going on between the two now. */
+function warInfo(enemy, realmId, mine, { world, engine, state }) {
+  const realm = world.realms[enemy];
+  const at = (list) => list.map((pid) => world.provinces[pid]?.name ?? pid).join(", ");
+  const inMine = mine.filter((pid) => Object.values(state.armies).some((a) => a.owner === enemy && a.role === "field" && a.location === pid));
+  const besieging = world.provinceIds.filter((pid) => state.provinces[pid].owner === enemy && occupationStatus(engine.rules, state, pid)?.realm === realmId);
+  const note = inMine.length ? `Their army is in ${at(inMine)}` : besieging.length ? `You hold ${at(besieging)}` : "No fighting now";
+  return { realm: enemy, name: realm?.name ?? enemy, color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
+    note, danger: inMine.length > 0, province: inMine[0] ?? besieging[0] ?? state.realms[enemy]?.capital ?? null };
+}
+
+/** Construction and training in a province; waiting jobs come after everything that has started. */
+function jobsIn(pid, provinceName, rules, state) {
+  const p = state.provinces[pid];
+  const job = (j, kind, name, glyph) => {
+    const active = j.startedAt !== null;
+    const span = active ? j.finishAt - j.startedAt : 0;
+    return { id: j.id, kind, name, glyph, province: pid, provinceName, active,
+      hours: active ? Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR) : Infinity,
+      progress: span > 0 ? Math.max(0, Math.min(1, (state.time - j.startedAt) / span)) : 0 };
+  };
+  const building = (j) => {
+    const title = j.building === FORT_ID ? fortLevelDef(rules.buildings, j.level)?.name ?? "Fort" : `${rules.buildings.buildings[j.building]?.name ?? label(j.building)}${j.kind === "demolish" ? "" : ` ${j.level}`}`;
+    return job(j, "build", j.kind === "demolish" ? `Demolish ${title}` : title, buildingIcon(j.building));
+  };
+  return [...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
+}
+
+const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>
+  `<li><button type="button" class="out-row${cls ? ` ${cls}` : ""}" data-go="${esc(go)}"${extra}>${glyph}<span class="out-text"><strong>${title}</strong><span class="muted">${note}</span></span>${end}</button></li>`;
+
+const BUILDERS = {
+  wars: {
+    title: "Wars", empty: "At peace with every realm.",
+    rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", `<span class="swatch" style="background:${w.color}"></span>`, esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
+  },
+  armies: {
+    title: "Armies", empty: "No field armies. Recruit companies in a province.",
+    rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}`,
+      { cls: a.fighting ? "danger" : "", extra: ` aria-pressed="${a.id === v.army}"` })),
+  },
+  work: {
+    title: "In progress", empty: "Nothing is being built or trained.",
+    rows: (o) => o.work.map((w) => row(`${w.kind}:${w.province}`, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
+      { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" })),
+  },
+  provinces: {
+    title: "Provinces", empty: "You hold no land.",
+    rows: (o, v) => o.provinces.map((p) => row(`province:${p.id}`, icon(p.capital ? "crown" : "castle"), esc(p.name),
+      `Morale ${Math.round(p.morale)}%${p.threat ? ` · ${p.threat}` : p.jobs ? ` · ${p.jobs} in progress` : ""}`, { cls: p.threat ? "danger" : "", extra: ` aria-pressed="${p.id === v.province}"` })),
+  },
+};
+
+/**
+ * @param {ReturnType<typeof outlinerInfo>} o
+ * @param {object} [v]
+ * @param {string[]} [v.sections]              which lists, in order
+ * @param {Record<string, boolean>} [v.folds]  true = open, false = folded; Provinces starts folded
+ * @param {boolean} [v.foldable]               headings fold their list (PC)
+ * @param {string|null} [v.army]
+ * @param {string|null} [v.province]
+ */
+export function outlinerHtml(o, v = {}) {
+  const { sections = SECTIONS, folds = {}, foldable = true } = v;
+  return sections.map((id) => {
+    const b = BUILDERS[id];
+    const rows = b.rows(o, v);
+    const open = !foldable || (folds[id] ?? id !== "provinces");
+    const count = rows.length ? ` <span class="out-count">${rows.length}</span>` : "";
+    const head = foldable
+      ? `<h3><button type="button" class="out-head" data-section="${id}" aria-expanded="${open}">${icon("chevron", { cls: "chev" })}${b.title}${count}</button></h3>`
+      : `<h3>${b.title}${count}</h3>`;
+    return `<section class="out-section" id="out-${id}">${head}${open ? (rows.length ? `<ul class="plain">${rows.join("")}</ul>` : `<p class="muted out-empty">${b.empty}</p>`) : ""}</section>`;
+  }).join("");
+}
+
+/** localStorage key: which parts the player keeps open (an interface preference, not game state). */
+const KEY = "medieval.outliner";
+
+/**
+ * @param {HTMLElement} el
+ * @param {{ctx: () => any, view: () => {army: string|null, province: string|null}, onGo: (kind: string, id: string) => void, startOpen: boolean, storage?: Storage|null}} o
+ */
+export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeStorage() }) {
+  let prefs = { open: startOpen, folds: {} };
+  try { prefs = { ...prefs, ...JSON.parse(storage?.getItem(KEY) ?? "{}") }; } catch { /* unreadable: start afresh */ }
+  let html = "";
+  const keep = (next) => { prefs = { ...prefs, ...next }; storage?.setItem(KEY, JSON.stringify(prefs)); refresh(); };
+  function refresh() {
+    const next = `<h2 class="out-title"><button type="button" class="out-head" data-outliner aria-expanded="${prefs.open}" title="Show or hide the list (G)">${icon("crown")}Your realm${icon("chevron", { cls: "chev" })}</button></h2>${
+      prefs.open ? `<div class="out-body">${outlinerHtml(outlinerInfo(ctx()), { ...view(), folds: prefs.folds })}</div>` : ""}`;
+    if (next === html) return;
+    html = next;
+    patchHtml(el, next);
+  }
+  el.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-outliner")) keep({ open: !prefs.open });
+    else if (b.dataset.section) keep({ folds: { ...prefs.folds, [b.dataset.section]: b.getAttribute("aria-expanded") !== "true" } });
+    else goFrom(b, onGo);
+  });
+  return { refresh, toggle: () => keep({ open: !prefs.open }) };
+}
+
+/** Follow a row's data-go ("army:army_1"). */
+export function goFrom(button, onGo) {
+  const [kind, id] = (button.dataset.go ?? "").split(":");
+  if (id) onGo(kind, id);
+}
+
+function safeStorage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}

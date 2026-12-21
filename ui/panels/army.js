@@ -35,32 +35,40 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   const units = Object.entries(a.units).filter(([, n]) => n > 0)
     .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, icon: unitIcon(rules, id) }));
-  const battle = battleOf(state, armyId);
-  let status = a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
-  let etaAt = null;
-  if (battle) status = `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`;
-  if (a.move) {
-    const goal = marchGoal(a);
-    const r = own ? planMove(rules, world, state, a, now, goal) : null;
-    etaAt = r ? r.arriveAt : null;
-    const where = goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
-    status = `${a.move.retreat ? "Retreating" : "Marching"} to ${where}`;
-  }
+  const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
   const straight = goal ? routePreviewInfo(armyId, goal, ctx) : null;
   const road = goal && own ? holdOption(a, goal, near, straight, ctx) : null;
   const pid = goal?.province ?? null;
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
-    companies: companies(a), strength: strength(a), units, status, fighting: Boolean(battle), etaAt,
+    companies: companies(a), strength: strength(a), units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     order: hold && road ? road : straight, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
-    blocked: own && a.role === "field" ? blockedCommands(a, Boolean(battle), ctx) : {},
+    blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
+}
+
+/**
+ * What an army is doing, in words, and when a march of the player's own arrives.
+ * @returns {{text: string, etaAt: number|null, fighting: boolean}}
+ */
+export function armyStatus(a, { world, engine, state, playerId }) {
+  const provName = (pid) => world.provinces[pid]?.name ?? pid;
+  const battle = battleOf(state, a.id);
+  if (a.move) {
+    const goal = marchGoal(a);
+    const r = a.owner === state.players?.[playerId]?.realmId ? planMove(engine.rules, world, state, a, state.time, goal) : null;
+    const where = goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
+    return { text: `${a.move.retreat ? "Retreating" : "Marching"} to ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
+  }
+  const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
+    : a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
+  return { text, etaAt: null, fighting: Boolean(battle) };
 }
 
 /** Why the engine would refuse this order now, or null. */

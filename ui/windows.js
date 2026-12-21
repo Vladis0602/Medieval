@@ -11,9 +11,16 @@ import { armyBarHtml, armyInfo } from "./panels/army.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { mountAlerts } from "./panels/alerts.js";
+import { mountOutliner } from "./panels/outliner.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
 import { seasonLine } from "./panels/topBar.js";
 import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
+
+/** Narrower than this, the list of the realm starts folded. */
+const OUTLINER_OPEN_PX = 1200;
+/** The lists of the whole realm are worked out this often while the game runs (real time). */
+const LISTS_MS = 400;
 
 /**
  * @param {object} o
@@ -27,7 +34,7 @@ import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
  * @param {{notice: (section: string) => string, done: () => string}} o.orders
  * @param {any} o.map  the mounted map (ui/map/mapView.js)
  * @param {HTMLElement} o.mapEl
- * @param {{onClose: () => void, onPickArmy: (id: string) => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
  */
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
@@ -37,8 +44,29 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   const seasonEl = document.getElementById("clock-season");
   let resourcesHtml = "";
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
-  const tips = mountElementTips(document.body, (key) => (key.startsWith("resource:") ? resourceTipHtml(economy.find((e) => e.id === key.slice(9))) : ""));
+  const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
+  const outliner = mountOutliner(document.getElementById("outliner"), {
+    ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
+  });
+  const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
+  let listsAt = -Infinity;
+  let listsTimer = 0;
+  function refreshLists() {
+    clearTimeout(listsTimer);
+    listsTimer = 0;
+    listsAt = performance.now();
+    outliner.refresh();
+    alerts.refresh();
+  }
+
+  /** The content of an element's tooltip, by its data-tip ("resource:gold"). */
+  function tipFor(key) {
+    const [kind, id] = key.split(":");
+    if (kind === "resource") return resourceTipHtml(economy.find((e) => e.id === id));
+    if (kind === "alert") return alerts.tip(id);
+    return "";
+  }
 
   /** Show the selected province in the panel, or close it. */
   function refreshPanel() {
@@ -101,13 +129,22 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   return {
     isPanelOpen: () => panel.isOpen(),
     refreshTooltip: () => refreshTooltip(),
-    /** Everything, after an order, a selection or a new state. */
-    refresh() { refreshPanel(); refreshTooltip(refreshArmy()); refreshTopBar(); },
-    /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R). */
-    openTab(tab, buttonSelector) {
+    toggleOutliner: () => outliner.toggle(),
+    /** Everything, after an order or a selection. */
+    refresh() { refreshPanel(); refreshTooltip(refreshArmy()); refreshLists(); refreshTopBar(); },
+    /** Everything, after the game moved on: the lists only now and then. */
+    tick() {
+      refreshPanel();
+      refreshTooltip(refreshArmy());
+      const wait = listsAt + LISTS_MS - performance.now();
+      if (wait <= 0) refreshLists(); else if (!listsTimer) listsTimer = setTimeout(refreshLists, wait); // also when it stops right after
+      refreshTopBar();
+    },
+    /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R), or the tab. */
+    openTab(tab, buttonSelector = "") {
       if (host.getState().provinces[selection.province]?.owner !== realmId) return;
       panel.openTab(tab);
-      const button = document.querySelector(`#tab-body ${buttonSelector}`) ?? document.getElementById(`tab-${tab}`);
+      const button = (buttonSelector ? document.querySelector(`#tab-body ${buttonSelector}`) : null) ?? document.getElementById(`tab-${tab}`);
       /** @type {HTMLElement|null} */ (button)?.focus({ preventScroll: true });
     },
   };

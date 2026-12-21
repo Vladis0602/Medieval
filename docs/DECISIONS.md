@@ -833,3 +833,9 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **A command that can't be used stays pressable and says why,** since a phone has no tooltip.
 - **Esc** goes back one step: the command, then the army, then the province window.
 - **No engine or save change.** Styles avoid `:has()` in the play area: it cost about 1 ms per frame while armies move.
+
+### D-109 · 🟡 · Outliner and alerts (M5.5, 2026-12-21)
+- **Outliner** ("Your realm", at the right on a PC, G hides it): Wars, Armies, In progress, Provinces. Every row goes to its place in one press; work opens the tab it belongs to. Provinces starts folded, and the whole list starts folded below 1200 px. What is open is remembered in the browser (an interface preference, not game state). On a phone it becomes the Realm and Armies tabs (mobile task).
+- **Alerts** (round icons at the top): land under attack, upkeep unpaid, capture choice, idle armies, provinces where something could be built. Pressing one goes through its cases in turn. They are only for what can be acted on now: "could build" needs an empty queue **and** something affordable that pays back in reasonable time, and an army with a standing order, on a road, raiding or in foreign land isn't idle. What already happened stays in the News.
+- **How often:** both are worked out at most every 0.4 s of real time while the game runs, and at once after an order or a selection.
+- News cards moved to the left of the list, so they never cover it.

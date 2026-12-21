@@ -169,7 +169,8 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   };
 }
 
-const isPoor = (o, poorHours) => o.payback !== null && !(o.payback <= poorHours); // Infinity too: it adds nothing here
+/** Takes too long to pay back on this land. */
+export const isPoor = (o, poorHours) => o.payback !== null && !(o.payback <= poorHours); // Infinity too: it adds nothing here
 
 function sortFresh(options, poorHours) {
   const rank = (o) => (isPoor(o, poorHours) ? 2 : o.payback === null ? 1 : 0);

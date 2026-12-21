@@ -78,22 +78,28 @@ function mountRealmButton(realm, onPress) {
   btn.addEventListener("click", onPress);
 }
 
-/** How much of the map the windows cover: the army bar its bottom, the province window its left on
- *  a PC and its bottom on a phone, where only one of the two shows. */
-function coveredBy(panelEl, barEl, mapEl) {
+/** How much of the map the windows cover: the army bar its bottom, the province window its left
+ *  and the list of the realm its right on a PC. On a phone only one sheet shows, at the bottom. */
+function coveredBy(panelEl, barEl, listEl, mapEl) {
   const m = mapEl.getBoundingClientRect();
   const rect = (el) => (el.hidden ? null : el.getBoundingClientRect());
   const p = rect(panelEl), b = rect(barEl);
   if (document.body.dataset.layout === "mobile") { const top = (b ?? p)?.top; return top === undefined ? {} : { bottom: m.bottom - top }; }
-  return { ...(p && { left: p.right - m.left }), ...(b && { bottom: m.bottom - b.top }) };
+  const list = listEl.getBoundingClientRect();
+  const open = list.height > LIST_FOLDED_PX;
+  return { ...(p && { left: p.right - m.left }), ...(b && { bottom: m.bottom - b.top }), ...(open && { right: m.right - list.left }) };
 }
 
 /** Width of the province window with its margin on a PC (styles.css .side-panel). */
 const WINDOW_PX = 384;
+/** Up to this height the list of the realm is only its folded title. */
+const LIST_FOLDED_PX = 60;
+/** Width of that list with its margin on a PC. */
+const LIST_PX = 264;
 /** Height of the army bar with its margin on a PC. */
 const BAR_PX = 210;
 /** Where windows open: the map can be pulled that far past its edge (D-106). */
-const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? { bottom: mapEl.clientHeight / 2 } : { left: WINDOW_PX, bottom: BAR_PX });
+const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? { bottom: mapEl.clientHeight / 2 } : { left: WINDOW_PX, bottom: BAR_PX, right: LIST_PX });
 
 /** The army bar's buttons and hotkeys (D-108): most start something, Halt and Pillage are orders. */
 function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
@@ -123,10 +129,11 @@ async function start() {
   const mapEl = document.getElementById("map");
   const panelEl = document.getElementById("province-panel");
   const barEl = document.getElementById("army-bar");
+  const listEl = document.getElementById("outliner");
   const isMobile = () => document.body.dataset.layout === "mobile";
   const makeRoom = () => {
     panelEl.classList.toggle("behind-army", isMobile() && !barEl.hidden);
-    const pad = coveredBy(panelEl, barEl, mapEl);
+    const pad = coveredBy(panelEl, barEl, listEl, mapEl);
     map.setPadding(pad);
     mapEl.style.setProperty("--covered", `${isMobile() ? Math.round(pad.bottom ?? 0) : 0}px`); // the zoom buttons stay above
   };
@@ -158,6 +165,18 @@ async function start() {
     if (target.province) map.reveal(target.province);
   };
   const goTo = (id) => { map.select(id); map.centerOn(id); };
+  /** Go where a row of the list, or an alert, points. */
+  const follow = (kind, id) => {
+    if (kind === "army") {
+      pickArmy(id);
+      const a = host.getState().armies[id];
+      if (a) map.centerOn(a.location);
+      return;
+    }
+    if (kind === "resources") { /** @type {HTMLElement|null} */ (document.querySelector(`[data-tip="resource:${id}"]`))?.focus(); return; }
+    goTo(id);
+    if (kind !== "province") windows.openTab(kind);
+  };
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
@@ -194,7 +213,7 @@ async function start() {
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
-      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy,
+      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow,
       onAction: ({ type, value }) => orders.button(type, value),
       bar: {
         onDeselect: deselectArmy, onCommand: command,
@@ -211,6 +230,7 @@ async function start() {
   const covered = new ResizeObserver(makeRoom);
   covered.observe(panelEl);
   covered.observe(barEl);
+  covered.observe(listEl);
   covered.observe(mapEl);
 
   // Mounted before the other hotkeys: Esc closes the menu first.
@@ -242,12 +262,12 @@ async function start() {
     ctx: { world, rules: engine.rules, realmId }, host,
     onOpen: goTo,
   });
-  onHotkey((key) => { if (key === "n") notices.toggleLog(); });
+  onHotkey((key) => { if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({
     host, engine, gameSeed,
-    onState: (s) => { map.update(s); windows.refresh(); overview?.refresh(); notices.refresh(); },
+    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); },
   });
 }
 
