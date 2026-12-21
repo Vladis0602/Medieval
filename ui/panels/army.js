@@ -1,7 +1,8 @@
 // The selected army, shown at the top of the province panel (M5, D-094, D-097): who it belongs to,
 // its companies, where it is (a city, or holding a road) or going and when it arrives, a Halt
-// button while it marches, the Pillage / Stop raiding switch (D-099), and a "Move here" / "Redirect here" button for the province shown in
-// the panel or the road point aimed at. Whether the order would be accepted, and why not, comes from
+// button while it marches, the Pillage / Stop raiding switch (D-099), the standing order "retreat to
+// X if attacked by a stronger army" with Set / Cancel (D-102), and a "Move here" / "Redirect here"
+// button for the province shown in the panel or the road point aimed at. Whether the order would be accepted, and why not, comes from
 // engine.checkOrder, like the Build and Recruit sections. PC side panel and mobile sheet share it.
 // The route preview (D-095) and the battle forecast (D-101) come from routePreview.js.
 
@@ -42,12 +43,30 @@ export function armyInfo(armyId, target, { world, engine, state, playerId }) {
     status = `${a.move.retreat ? "Retreating" : "Marching"} to ${where}`;
   }
   const order = routePreviewInfo(armyId, target, { world, engine, state, playerId });
+  const standing = a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null;
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), strength: strength(a), units, status, fighting: Boolean(battle), etaAt, hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR, order,
     canHalt: own && Boolean(a.move) && !battle, onRoad: Boolean(a.road),
     canRaid: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
+    standing, standHere: own && a.role === "field" ? standHereOption(a, target, standing, { world, engine, state, playerId }) : null,
   };
+}
+
+/**
+ * The "Retreat here if attacked by a stronger army" option for the province in the panel (D-102):
+ * only for a province of your own that isn't already the standing order's target. Whether it would
+ * be accepted, and why not, comes from engine.checkOrder.
+ */
+function standHereOption(a, target, standing, { world, engine, state, playerId }) {
+  const pid = typeof target === "string" ? target : null;
+  if (!pid || !world.provinces[pid] || pid === standing?.provinceId) return null;
+  if (state.provinces[pid]?.owner !== a.owner) return null;
+  const problem = engine.checkOrder(state, { // null = accepted
+    orderId: "ui_check", playerId, issuedAt: state.time, type: "SetStandingOrder",
+    payload: { armyId: a.id, kind: "RetreatIfStronger", provinceId: pid },
+  }, state.time);
+  return { provinceId: pid, name: world.provinces[pid].name, blocked: problem ? problem.reason : "" };
 }
 
 /** "Holding the road to Greenwood, on Westmarch's side" for an army halted on a road. */
@@ -95,6 +114,14 @@ ${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}
     ? `<p class="fight">🔥 Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>`
     : "";
   const actions = [halt, raid].filter(Boolean).join("");
+  const standing = a.standing
+    ? `<div class="army-standing"><p>🛡 Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
+<button type="button" class="act-btn secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>`
+    : "";
+  const sh = a.standHere;
+  const standOption = sh ? `<li class="build-option${sh.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>Retreat here if attacked by a stronger army</strong>
+<br><span class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}When an enemy army arrives that the battle forecast says would beat it, ${esc(a.name)} marches to ${esc(sh.name)} instead of fighting.</span>${sh.blocked ? `<br><span class="blocked">${esc(sh.blocked)}</span>` : ""}</div>
+<button type="button" class="act-btn" data-standing="set" data-target="${esc(sh.provinceId)}"${sh.blocked ? " disabled" : ""} aria-label="Retreat to ${esc(sh.name)} if attacked by a stronger army">Set</button></li>` : "";
   return `<section class="army-section" id="army-section">
 <div class="army-head"><h3><span class="swatch" style="background:${esc(a.color)}"></span>${esc(a.name)}</h3>
 <button type="button" class="act-btn secondary" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">Deselect</button></div>
@@ -102,8 +129,9 @@ ${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}
 <p>${units}</p>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? "⚔ " : ""}${esc(a.status)}${eta}</p>
 ${raidNote}${actions ? `<div class="army-actions">${actions}</div>` : ""}
+${standing}
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
-${button ? `<ul class="plain cards build-list">${button}</ul>` : ""}
+${button || standOption ? `<ul class="plain cards build-list">${button}${standOption}</ul>` : ""}
 ${hint}
 </section>`;
 }

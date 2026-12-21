@@ -25,6 +25,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.hasAttribute("data-deselect-army")) onDeselectArmy();
     else if (b.hasAttribute("data-halt")) onAction({ type: "Halt", value: "" });
     else if (b.dataset.raid) onAction({ type: b.dataset.raid, value: "" });
+    else if (b.dataset.standing) onAction({ type: b.dataset.standing === "set" ? "SetStandingOrder" : "ClearStandingOrder", value: b.dataset.target ?? "" });
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
     else if (b.dataset.move) onAction({ type: b.dataset.move, value: b.dataset.target });
     else if (b.dataset.province) onPick(b.dataset.province);
