@@ -17,6 +17,7 @@ import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 import { captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 import { pointSide } from "../engine/roads.js";
+import { mountNotifications } from "./notifications/view.js";
 
 /** Army orders that take only the army (Halt, and the raiding stance, D-099). */
 const ARMY_ONLY = new Set(["Halt", "Pillage", "StopPillage"]);
@@ -247,10 +248,24 @@ async function start() {
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;
+  // Notifications from the event log (M5, D-100): cards, the News log (N) and auto-pause.
+  const notices = mountNotifications({
+    mapEl, logEl: document.getElementById("notice-log"),
+    bellBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-news")),
+    pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
+    ctx: { world, rules: engine.rules, realmId }, host,
+    onOpen: (id) => { map.select(id); map.centerOn(id); },
+  });
+  window.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (e.key === "n" || e.key === "N") notices.toggleLog();
+  });
   mapEl.removeAttribute("aria-busy");
   showInfo(null);
   refreshResources();
-  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); overview?.refresh(); });
+  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); overview?.refresh(); notices.refresh(); });
 }
 
 /** A Move button's data-target: "road:" + roadKey, or a province id. */

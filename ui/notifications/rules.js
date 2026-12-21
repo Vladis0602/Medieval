@@ -1,0 +1,186 @@
+// Notification rules (M5, GDD §23 X7, D-100): which events of the append-only event log become a
+// notification for the player, with what words, how loud, and whether single-player auto-pause
+// stops the clock. Pure functions of an event and the player's realm; no DOM, no clock.
+//
+// Levels:
+//   urgent  your land or armies are hit (battle, siege, occupation, loss, unpaid upkeep) — red;
+//           the ones marked pause also stop the clock when auto-pause is on;
+//   news    good news and world news (a victory, a capture, a realm eliminated);
+//   info    routine (a building finished, a company trained, an army arrived, your own raids).
+// Only events that involve the player's realm are shown, plus world news that every ruler would
+// hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
+
+import { armyName } from "../map/armies.js";
+
+/**
+ * @typedef {object} Notice
+ * @property {string} id         the event id (one notice per event)
+ * @property {number} time       game time of the event
+ * @property {"urgent"|"news"|"info"} level
+ * @property {boolean} pause     stop the clock when auto-pause is on
+ * @property {string} icon
+ * @property {string} title
+ * @property {string} text
+ * @property {string|null} provinceId  where clicking takes you
+ */
+
+/**
+ * @param {{world: any, rules: any}} ctx
+ */
+function namers({ world, rules }) {
+  const prov = (id) => world.provinces[id]?.name ?? id;
+  const realm = (id) => world.realms[id]?.name ?? id;
+  const building = (id) => (id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
+  const unit = (id) => rules.units[id]?.name ?? id;
+  const army = (id) => armyName({ id });
+  return { prov, realm, building, unit, army };
+}
+
+const lootText = (loot) => {
+  const parts = Object.entries(loot ?? {}).filter(([, v]) => v >= 0.5).map(([r, v]) => `${Math.round(v).toLocaleString("en-US")} ${r}`);
+  return parts.length ? parts.join(", ") : "nothing";
+};
+/** "the road near X" for road battles, else the province. */
+const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
+
+/**
+ * The notification for one event, or null if the player isn't told.
+ * @param {{id: string, type: string, time: number, payload: any}} e
+ * @param {{world: any, rules: any, realmId: string}} ctx
+ * @returns {Notice|null}
+ */
+export function noticeFor(e, ctx) {
+  const rule = RULES[e.type];
+  if (!rule) return null;
+  const out = rule(e.payload, ctx.realmId, namers(ctx));
+  if (!out) return null;
+  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...out };
+}
+
+const urgent = (icon, title, text, extra = {}) => ({ level: "urgent", icon, title, text, ...extra });
+const news = (icon, title, text, extra = {}) => ({ level: "news", icon, title, text, ...extra });
+const info = (icon, title, text, extra = {}) => ({ level: "info", icon, title, text, ...extra });
+
+/** @type {Record<string, (p: any, me: string, n: ReturnType<typeof namers>) => Omit<Notice, "id"|"time"|"pause"|"provinceId">&{pause?: boolean, provinceId?: string|null}|null>} */
+const RULES = {
+  BattleStarted(p, me, n) {
+    const mine = p.attacker.realm === me ? "attacker" : p.defender.realm === me ? "defender" : null;
+    if (!mine) return null;
+    const foe = n.realm(mine === "attacker" ? p.defender.realm : p.attacker.realm);
+    return urgent("⚔", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
+  },
+  BattleResolved(p, me, n) {
+    if (p.attacker.realm !== me && p.defender.realm !== me) return null;
+    const foe = n.realm(p.attacker.realm === me ? p.defender.realm : p.attacker.realm);
+    if (p.winnerRealm === me) return news("🏆", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
+    if (p.winnerRealm) return urgent("⚔", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
+    return news("⚔", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
+  },
+  SiegeStarted(p, me, n) {
+    if (p.owner === me) return urgent("⛫", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
+    if (p.realm === me) return news("⛫", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);
+    return null;
+  },
+  OccupationStarted(p, me, n) {
+    if (p.owner === me) return urgent("⚑", `${n.prov(p.provinceId)} occupied`, `${n.realm(p.realm)} holds the city; it falls within the hour unless you drive them out.`, { pause: true });
+    if (p.realm === me) return info("⚑", `${n.prov(p.provinceId)} occupied`, "No garrison: hold the city and it is yours.");
+    return null;
+  },
+  OccupationEnded(p, me, n) {
+    if (p.owner === me) return news("⛫", `${n.prov(p.provinceId)} relieved`, `${n.realm(p.realm)} no longer holds the city.`);
+    if (p.realm === me) return info("⛫", `${p.blockade ? "Siege" : "Occupation"} of ${n.prov(p.provinceId)} lifted`, "Your army no longer holds the city.");
+    return null;
+  },
+  GarrisonStarving(p, me, n) {
+    if (p.realm === me) return urgent("⛫", `${n.prov(p.provinceId)} is starving`, "The garrison's food is gone; it weakens every hour.");
+    if (p.besieger === me) return info("⛫", `${n.prov(p.provinceId)} is starving`, "The garrison's food is gone.");
+    return null;
+  },
+  GarrisonSurrendered(p, me, n) {
+    if (p.realm === me) return urgent("⚑", `${n.prov(p.provinceId)} surrenders`, `The starving garrison gave up to ${n.realm(p.besieger)}.`);
+    if (p.besieger === me) return news("⚑", `${n.prov(p.provinceId)} surrenders`, "Hold the city for an hour to take it.");
+    return null;
+  },
+  ProvinceCaptured(p, me, n) {
+    if (p.from === me) return urgent("⚑", `${n.prov(p.provinceId)} lost`, `${n.realm(p.to)} took the province.`, { pause: true });
+    if (p.to === me) return news("⚑", `${n.prov(p.provinceId)} captured`, "Choose Occupy, Pillage or Raze in its panel.");
+    return null;
+  },
+  RaidStarted(p, me, n) {
+    if (p.owner === me) return urgent("🔥", `${n.prov(p.provinceId)} raided`, `${n.realm(p.realm)} plunders the countryside. Send an army to stop it.`, { pause: true });
+    if (p.realm === me) return info("🔥", `Raiding ${n.prov(p.provinceId)}`, "Your army plunders the countryside.");
+    return null;
+  },
+  RaidBuildingLost(p, me, n) {
+    if (!p.building) return null;
+    if (p.owner === me) return urgent("🔥", `${n.prov(p.provinceId)}: ${n.building(p.building)} burned`, `Raiders destroyed a level (now ${p.level}).`);
+    if (p.realm === me) return info("🔥", `${n.prov(p.provinceId)}: ${n.building(p.building)} burned`, `Your raiders destroyed a level (now ${p.level}).`);
+    return null;
+  },
+  RaidEnded(p, me, n) {
+    if (p.owner === me) return news("🔥", `Raiders left ${n.prov(p.provinceId)}`, "Output stays low for a day.");
+    if (p.realm === me) return info("🔥", `Raid on ${n.prov(p.provinceId)} over`, `Loot: ${lootText(p.loot)}.`);
+    return null;
+  },
+  UpkeepUnpaid(p, me) {
+    return p.realm === me ? urgent("🪙", "Upkeep unpaid", "Forts decay and no troops can be recruited until it is paid.", { provinceId: null }) : null;
+  },
+  UpkeepPaid(p, me) {
+    return p.realm === me ? news("🪙", "Upkeep paid again", "Forts repair and recruiting is open.", { provinceId: null }) : null;
+  },
+  CapitalMoved(p, me, n) {
+    const where = n.prov(p.to);
+    if (p.realm === me) return urgent("👑", `Capital moved to ${where}`, p.reason === "lost" ? `${n.prov(p.from)} has fallen.` : "Your old capital is yours again.", { provinceId: p.to });
+    return news("👑", `${n.realm(p.realm)} moves its capital`, `Now at ${where}.`, { provinceId: p.to });
+  },
+  RealmEliminated(p, me, n) {
+    return p.realm === me
+      ? urgent("☠", "Your realm has fallen", `${n.prov(p.lastProvince)} was your last province.`, { provinceId: p.lastProvince, pause: true })
+      : news("☠", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
+  },
+  ArmyDestroyed(p, me, n) {
+    return p.realm === me ? urgent("☠", `${n.army(p.armyId)} destroyed`, `Lost ${placeOf(n, p)}.`) : null;
+  },
+  ArmyRetreated(p, me, n) {
+    return p.realm === me ? news("↩", `${n.army(p.armyId)} retreats`, `Falling back to ${n.prov(p.dest)}.`, { provinceId: p.dest }) : null;
+  },
+  ArmyMoveBlocked(p, me, n) {
+    return p.realm === me ? news("✋", `${n.army(p.armyId)} stopped`, `It may not enter ${n.prov(p.blockedAt)}; it waits in ${n.prov(p.provinceId)}.`) : null;
+  },
+  ArmyArrived(p, me, n) {
+    if (p.realm !== me || !p.final) return null;
+    return info("➜", `${n.army(p.armyId)} arrived`, p.road ? `Holding the road ${placeOf(n, p).replace("on the road ", "")}.` : `In ${n.prov(p.provinceId)}.`);
+  },
+  BuildingCompleted(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("🏗", `${n.prov(p.provinceId)}: ${n.building(p.building)} ${p.level}`, "Construction finished.");
+  },
+  UnitRecruited(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("🛡", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+  },
+};
+
+const fmtDays = (d) => { const v = Math.round((d ?? 0) * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
+
+/** Event types that can produce a notice (for docs and tests). */
+export const NOTICE_TYPES = Object.freeze(Object.keys(RULES));
+
+/**
+ * New notices since the last call. The event log is append-only, so a cursor (how many events
+ * were already read) is enough; a new game (fewer events than the cursor) starts over.
+ * @param {{events: any[]}} state
+ * @param {number} cursor
+ * @param {{world: any, rules: any, realmId: string}} ctx
+ * @returns {{notices: Notice[], cursor: number}}
+ */
+export function collectNotices(state, cursor, ctx) {
+  const events = state.events ?? [];
+  const from = cursor > events.length ? 0 : cursor;
+  const notices = [];
+  for (let i = from; i < events.length; i++) {
+    const n = noticeFor(events[i], ctx);
+    if (n) notices.push(n);
+  }
+  return { notices, cursor: events.length };
+}
