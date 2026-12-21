@@ -1,0 +1,140 @@
+// Battle forecast on screen (M5, GDD §23 X1, D-101): the expected result of marching into hostile
+// troops, shown with the route preview: in the PC hover tooltip and in the army section's
+// "Move here" option (both layouts). The numbers come from engine/forecast.js, which runs the real
+// combat code with randomness off; this file only words them.
+
+import { esc, label } from "./provinceInfo.js";
+import { roughHours } from "./routePreview.js";
+import { fortLevelDef } from "../../engine/forts.js";
+import { forecastBattle, battlesIn } from "../../engine/index.js";
+
+/**
+ * forecastBattle, remembered while nothing it reads has changed: the panel and the tooltip are
+ * refreshed on every state change (each frame at x5000), but the troops involved change rarely.
+ * The key holds every army standing in, marching to or halted beside the target province, the
+ * battles there, the province's owner and fort, and the realms' relations.
+ */
+const cache = new Map();
+const CACHE_SIZE = 8;
+export function cachedForecast(rules, world, state, armyId, place) {
+  const pid = place.province;
+  const near = Object.values(state.armies)
+    .filter((a) => a.id === armyId || a.location === pid || a.move?.dest === pid || a.road?.a === pid || a.road?.b === pid || a.move?.point?.a === pid || a.move?.point?.b === pid)
+    .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.raiding, a.commanderId, a.road, a.move ? [a.move.dest, a.move.point] : null]);
+  const battles = battlesIn(state, pid).map((b) => [b.id, b.combat.round, b.sides]);
+  const p = state.provinces[pid];
+  const key = JSON.stringify([armyId, place, near, battles, p?.owner, p?.fortLevel, state.relations]);
+  const hit = cache.get(key);
+  if (hit) return hit.value;
+  const value = forecastBattle(rules, world, state, armyId, place);
+  cache.set(key, { value });
+  if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value);
+  return value;
+}
+
+/** Modifiers shown at most (the strongest effects come first). */
+const MAX_MODIFIERS = 5;
+
+const companiesOf = (units) => Object.values(units).reduce((s, n) => s + n, 0);
+const num = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1));
+const pct = (x) => `${Math.round(x * 100)}%`;
+const times = (x) => `×${x.toFixed(2)}`;
+
+/**
+ * The words of a forecast, or null when there is none.
+ * @param {import("../../engine/forecast.js").Forecast|null} f
+ * @param {{world: any, rules: any, raiding?: boolean}} ctx
+ */
+export function forecastInfo(f, { world, rules, raiding = false }) {
+  if (!f) return null;
+  const realm = (id) => world.realms[id]?.name ?? id;
+  const unit = (id) => rules.units[id]?.name ?? label(id);
+  const warnings = f.approaching.length
+    ? [`${f.approaching.length === 1 ? "1 enemy army is" : `${f.approaching.length} enemy armies are`} marching there (${[...new Set(f.approaching.map((a) => realm(a.realm)))].join(", ")}), not counted`]
+    : [];
+  if (f.kind === "busy") {
+    return { kind: "busy", headline: `Battle under way there: ${f.busyRealms.map(realm).join(" against ")}`, lines: ["Your army won't take part."], warnings, outcome: "none" };
+  }
+  if (f.kind === "walls") {
+    const fort = fortLevelDef(rules.buildings, f.walls.fortLevel)?.name ?? `fort ${f.walls.fortLevel}`;
+    return {
+      kind: "walls", outcome: "none", warnings,
+      headline: "No battle: the garrison stays behind its walls",
+      lines: [`${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
+        raiding ? "Your army is raiding: it won't blockade." : "Your army will blockade it until the food runs out."],
+    };
+  }
+  const mine = f.mine;
+  const theirs = mine === "attacker" ? "defender" : "attacker";
+  const won = f.winner === mine;
+  const outcome = f.winner === null ? "draw" : won ? "win" : "loss";
+  const time = roughHours(Math.max(1, f.hours));
+  const headline = f.timedOut
+    ? `No side breaks in ${time}: ${mine === "attacker" ? "you fall back" : "they fall back"}`
+    : outcome === "draw" ? `Both sides break after ${time}`
+      : won ? `You win in about ${time}` : `You lose in about ${time}`;
+  const sideLine = (key, who) => {
+    const s = f[key];
+    const start = companiesOf(s.start);
+    const lost = start - companiesOf(s.end);
+    return `${who} ${realm(s.realm)}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${pct(s.strengthEnd)} strength left`;
+  };
+  const losses = (key) => Object.entries(f[key].start)
+    .map(([id, n]) => ({ id, lost: n - (f[key].end[id] ?? 0) }))
+    .filter((u) => u.lost >= 0.05)
+    .map((u) => `${unit(u.id)} −${num(u.lost)}`).join(" · ");
+  return {
+    kind: f.kind, outcome, headline, warnings,
+    lines: [sideLine(mine, "You,"), sideLine(theirs, "Them,")],
+    losses: { mine: losses(mine), theirs: losses(theirs) },
+    modifiers: modifierTexts(f, { mine, unit }).slice(0, MAX_MODIFIERS),
+    join: f.kind === "join",
+  };
+}
+
+/**
+ * The modifiers in words, from the player's side; strongest effects first. The defender's terrain
+ * bonus always leads; an effect that hits both sides alike (same unit and multiplier, no
+ * commander on either side) is said once.
+ */
+function modifierTexts(f, { mine, unit }) {
+  const own = (side) => side === mine;
+  const strength = (x) => Math.abs(Math.log(x || 1e-3));
+  const where = (t) => label(t).toLowerCase();
+  const both = (m) => f.modifiers.some((o) => o !== m && o.kind === m.kind && o.side !== m.side && o.unit === m.unit && o.value === m.value);
+  const out = [];
+  for (const m of f.modifiers) {
+    const your = own(m.side) ? "Your" : "Their";
+    const twin = both(m);
+    if (twin && m.side !== mine) continue; // said once, from the player's side
+    if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
+    else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
+    else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
+    else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
+    else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? "Both sides' archers shelter behind their lines" : `${your} archers shelter behind ${own(m.side) ? "your" : "their"} line` });
+    else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? "Both sides' archers are exposed in melee" : `${your} archers are exposed in melee (too few melee troops)` });
+    else if (m.kind === "noCommander") out.push({ w: twin ? 0.01 : strength(m.value), text: twin ? "Neither side has a commander" : `${own(m.side) ? "You have" : "They have"} no commander: ${times(m.value)} damage` });
+    else if (m.kind === "commander") out.push({ w: strength(m.value), text: `${own(m.side) ? "Your" : "Their"} commander: ${times(m.value)} damage` });
+  }
+  return out.sort((a, b) => b.w - a.w).map((x) => x.text);
+}
+
+/**
+ * The forecast block for the tooltip (short) or the army section (with losses by unit).
+ * @param {ReturnType<typeof forecastInfo>} info
+ * @param {{full?: boolean}} [opts]
+ */
+export function forecastHtml(info, { full = false } = {}) {
+  if (!info) return "";
+  const icon = info.kind === "walls" ? "🏰" : "⚔";
+  const lines = info.lines.map((l) => `<br>${esc(l)}`).join("");
+  const losses = full && info.losses
+    ? [info.losses.mine && `<br><span class="muted">Your losses: ${esc(info.losses.mine)}</span>`, info.losses.theirs && `<br><span class="muted">Their losses: ${esc(info.losses.theirs)}</span>`].filter(Boolean).join("")
+    : "";
+  const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
+  const warn = info.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
+  const note = info.kind === "battle" || info.kind === "join"
+    ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : ""}Expected result with no luck either way.</span>`
+    : "";
+  return `<div class="forecast ${info.outcome}"><strong>${icon} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
+}

@@ -3,7 +3,7 @@
 // button while it marches, the Pillage / Stop raiding switch (D-099), and a "Move here" / "Redirect here" button for the province shown in
 // the panel or the road point aimed at. Whether the order would be accepted, and why not, comes from
 // engine.checkOrder, like the Build and Recruit sections. PC side panel and mobile sheet share it.
-// The route preview (D-095) comes from routePreview.js; the battle forecast comes with a later item.
+// The route preview (D-095) and the battle forecast (D-101) come from routePreview.js.
 
 import { planMove, canonPoint } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
