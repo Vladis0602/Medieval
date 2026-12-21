@@ -146,7 +146,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 2;
+  z-index: 6; /* over the province window */
   max-width: 320px;
   padding: 8px 12px;
   pointer-events: none;

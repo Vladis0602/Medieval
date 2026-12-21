@@ -47,7 +47,8 @@ export function pointInRings(rings, lon, lat) {
   return inside;
 }
 
-function bbox(rings) {
+/** Bounds of a province's rings: [west, south, east, north] in degrees. */
+export function bbox(rings) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const ring of rings) for (const [x, y] of ring) {
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;

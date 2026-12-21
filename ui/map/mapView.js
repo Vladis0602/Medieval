@@ -12,8 +12,9 @@
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
 import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
-import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
+import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
+import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
 import { icon } from "../parts/icons.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
@@ -24,6 +25,8 @@ const KEY_PAN_PX_PER_S = 700;
 const ZOOM_STEP = 1.5;
 /** Redraw this long after the last wheel step; until then the picture is only moved. */
 const WHEEL_REDRAW_MS = 150;
+/** How long the map takes to slide to a province or out from under a window. */
+const GLIDE_MS = 240;
 
 const PAN_KEYS = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
@@ -62,9 +65,12 @@ const ROAD_HIT_TOUCH = 14;
  *   right-click (PC) on a province, or on a road while an army is selected (D-097)
  * @param {(road: {a: string, b: string, f: number}|null) => void} [opts.onHoverRoad]  mouse over a road, army selected
  * @param {(road: {a: string, b: string, f: number}) => void} [opts.onTapRoad]  click or tap on a road, army selected
- * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies
+ * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
+ * @param {() => import("./camera.js").Pad} [opts.room]  how far the map may be pulled past its edges, so that no
+ *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
+ * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onSelectArmy = () => {}, onCommand = () => {}, onHoverRoad = () => {}, onTapRoad = () => {}, playerRealm = null }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onSelectArmy = () => {}, onCommand = () => {}, onHoverRoad = () => {}, onTapRoad = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -99,6 +105,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let lastPpu = null;
   let tile = null; // terrain tile in map units (mapSvg.js terrainTile)
   let gesturing = false;
+  /** @type {import("./camera.js").Pad} */
+  let pad = {}; // what the open windows cover (setPadding)
 
   let drawn = null; // the camera the SVG was last drawn for
   let margin = 0; // px drawn past each edge of the visible box (overscanPx)
@@ -131,7 +139,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Draw the camera: viewBox (with the overscan margin), and the zoom-dependent sizes. */
   function apply(next) {
     const box = boxSize();
-    cam = clampCamera(next, mapSize, box);
+    cam = clampCamera(next, mapSize, box, room());
     const m = overscanPx(box);
     if (m !== margin || svg.style.width !== `${box.width + 2 * m}px` || svg.style.height !== `${box.height + 2 * m}px`) {
       margin = m;
@@ -150,12 +158,62 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
    */
   function preview(next) {
     const box = boxSize();
-    const c = clampCamera(next, mapSize, box);
+    const c = clampCamera(next, mapSize, box, room());
     const t = drawn && gestureTransform(drawn, c, mapSize, box, margin);
     if (!t || !t.ok) { apply(c); return; }
     cam = c;
     const tf = `translate(${t.tx.toFixed(2)}px, ${t.ty.toFixed(2)}px) scale(${t.scale.toFixed(5)})`;
     for (const el of layers) el.style.transform = tf;
+  }
+
+  // ---- Floating windows and glides (D-106) ----
+  let glideFrame = 0;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const stopGlide = () => { cancelAnimationFrame(glideFrame); glideFrame = 0; };
+
+  /** Slide the map to a camera: moves the picture already drawn, and redraws once at the end. */
+  function glideTo(target) {
+    stopGlide();
+    const from = cam;
+    if (Math.hypot(target.cx - from.cx, target.cy - from.cy) * (lastPpu || 1) < 1) return;
+    if (calm.matches || document.hidden) { apply(target); return; }
+    let t0 = null;
+    const step = (t) => {
+      t0 ??= t;
+      const k = Math.min(1, (t - t0) / GLIDE_MS);
+      const e = 1 - (1 - k) ** 3;
+      if (k === 1) { glideFrame = 0; apply(target); return; }
+      preview({ zoom: target.zoom, cx: from.cx + (target.cx - from.cx) * e, cy: from.cy + (target.cy - from.cy) * e });
+      glideFrame = requestAnimationFrame(step);
+    };
+    glideFrame = requestAnimationFrame(step);
+  }
+
+  /** Tell the map what the open windows cover. The map itself stays where it is. */
+  const setPadding = (next) => { pad = next; };
+
+  /** Slide a province out from under a window; nothing moves when it is already in the open. */
+  function reveal(id) {
+    const area = provinceArea(id);
+    if (area) glideTo(revealCamera(cam, mapSize, boxSize(), { spots: [seats[id], labelXY(id)], area }, pad));
+  }
+
+  const labelXY = (id) => model.proj.toXY(model.labels[id].at[0], model.labels[id].at[1]);
+  /** A province's bounding box in map units, or null. */
+  function provinceArea(id) {
+    const p = model.provinces.find((q) => q.id === id);
+    if (!p) return null;
+    const [w, s, e, n] = bbox(p.polygon);
+    const [x0, y0] = model.proj.toXY(w, n), [x1, y1] = model.proj.toXY(e, s);
+    return /** @type {[number, number, number, number]} */ ([x0, y0, x1, y1]);
+  }
+
+  /** The opening view: the player's capital, or the whole map. */
+  function openingCamera() {
+    const capital = view.realms?.[playerRealm]?.capital;
+    if (!seats[capital]) return cam;
+    const own = Object.keys(seats).filter((id) => view.provinces[id]?.owner === playerRealm);
+    return startCamera(mapSize, boxSize(), seats[capital], own.map((id) => seats[id]), openingPad);
   }
 
   /** A client point (pointer events) in the visible box's px. */
@@ -453,6 +511,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const toLocal = ([x, y]) => toBox(x, y);
   function onGesture(g) {
     if (!g) return;
+    if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
       const army = armyAtClient(g.x, g.y);
       const road = army ? null : roadAtClient(g.x, g.y);
@@ -473,8 +532,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       svg.classList.add("dragging");
       setHover(null);
     }
-    if (g.type === "pan") schedule(panBy(base, mapSize, boxSize(), g.to[0] - g.from[0], g.to[1] - g.from[1]));
-    else schedule(pinchCamera(base, mapSize, boxSize(), [toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])]));
+    if (g.type === "pan") schedule(panBy(base, mapSize, boxSize(), g.to[0] - g.from[0], g.to[1] - g.from[1], room()));
+    else schedule(pinchCamera(base, mapSize, boxSize(), [toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])], room()));
   }
   svg.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
@@ -513,21 +572,24 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     e.preventDefault();
     if (gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
     const [sx, sy] = toBox(e.clientX, e.clientY);
-    preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy));
+    stopGlide();
+    preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy, room()));
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(() => apply(cam), WHEEL_REDRAW_MS); // a trackpad sends many small steps
     setHover(provinceAtClient(e.clientX, e.clientY)); // near the edges the view is clamped, so the map can shift under the cursor
   }, { passive: false });
 
-  const zoomBy = (f) => apply(zoomAt(cam, mapSize, boxSize(), f));
-  /** Centre the view on a province (its label point), keeping the zoom. */
-  const centerOn = (id) => {
-    const l = model.labels[id];
-    if (!l) return;
-    const [x, y] = model.proj.toXY(l.at[0], l.at[1]);
-    apply({ ...cam, cx: x, cy: y });
+  /** Zoom around the middle of the part no window covers. */
+  const zoomBy = (f) => {
+    stopGlide();
+    const box = boxSize();
+    apply(zoomAt(cam, mapSize, box, f, (box.width + (pad.left ?? 0) - (pad.right ?? 0)) / 2, (box.height + (pad.top ?? 0) - (pad.bottom ?? 0)) / 2, room()));
   };
-  const fit = () => apply(fitCamera(mapSize));
+  /** Slide the view to centre a province (its label point) in the open, keeping the zoom. */
+  const centerOn = (id) => {
+    if (model.labels[id]) glideTo(centerCamera(cam, mapSize, boxSize(), labelXY(id), pad));
+  };
+  const fit = () => { stopGlide(); apply(fitCamera(mapSize)); };
   container.querySelector(".map-controls").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-zoom]");
     if (!b) return;
@@ -544,7 +606,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     let dx = 0, dy = 0;
     for (const k of held) { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; }
     const len = Math.hypot(dx, dy);
-    if (len) preview(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt));
+    if (len) preview(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt, room()));
     keyFrame = held.size ? requestAnimationFrame(keyLoop) : 0;
     if (!keyFrame) { keyLast = 0; apply(cam); }
   }
@@ -553,6 +615,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (PAN_KEYS[e.code]) {
       e.preventDefault();
       held.add(e.code);
+      stopGlide();
       if (!keyFrame) keyFrame = requestAnimationFrame(keyLoop);
     } else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); zoomBy(ZOOM_STEP); }
     else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / ZOOM_STEP); }
@@ -569,7 +632,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // Keep the same view when the window or layout changes size.
   const resize = new ResizeObserver(() => apply(cam));
   resize.observe(container);
-  apply(cam);
+  apply(openingCamera());
 
   /**
    * Redraw what changed in a new view: province colours and realm borders. Cheap when nothing changed.
@@ -607,6 +670,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     window.removeEventListener("blur", onBlur);
     if (keyFrame) cancelAnimationFrame(keyFrame);
     if (frame) cancelAnimationFrame(frame);
+    stopGlide();
     clearTimeout(wheelTimer);
   }
 
@@ -616,9 +680,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     selected: () => selected,
     hovered: () => hovered,
     camera: () => cam,
-    setCamera: (c) => apply(c),
+    setCamera: (c) => { stopGlide(); apply(c); },
     zoomBy,
     fit,
     centerOn,
+    reveal,
+    setPadding,
   };
 }

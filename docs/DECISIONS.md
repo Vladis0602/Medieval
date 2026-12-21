@@ -305,6 +305,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Open (🟡):** to be checked by feel on a real phone (the milestone's real-device check).
 
 ### D-073 · 🟡 · Province info panel (M3, 2026-12-20)
+- *Where it sits is replaced by D-106: it floats over the map.*
 - **Opens on select** (click or tap), and follows the selection; × or `Esc` closes it and clears the selection. Picking a neighbour in its Borders list selects that province and centres the map on it. It refreshes while the game runs, and only touches the DOM when its content changed.
 - **Where it sits** (wireframes `pc-main` / `mobile-main`): in the PC layout a 360 px side panel at the right, with the map shrinking beside it. In the mobile layout a bottom sheet of up to half the height, with the map shrinking above it rather than being covered, so the zoom buttons stay visible. The layout is chosen by `body[data-layout]` (`ui/layout.js`: width and input type).
 - **Contents, only what the engine knows today:**
@@ -805,3 +806,12 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Heading font:** Almendra (SIL Open Font License, licence file next to it in `ui/assets/fonts/`), latin and latin-ext, about 19 KB in total. Only the regular weight is stored: the bold file lacks letters such as č and š, so the browser thickens the regular one. Body text stays in the system font; map labels are unchanged.
 - **Shared parts:** costs (what you can't afford is red), window heads, tabs and tooltips. Resource tooltips open on hover, keyboard focus or tap. Tabs are first used by the province window task.
 - **Code split:** `ui/main.js` only starts the page; selection, orders, windows, clock and hotkeys have their own modules in `/ui`.
+
+### D-106 · 🟡 · Full-screen map, floating windows, one-row top bar (M5.5, 2026-12-21)
+- **The map fills everything under the top bar and never resizes** (replaces the place in D-073). The province window floats at the left on a PC and over the lower half on a phone; News and the menu open at the right, one at a time.
+- **Camera (`ui/map/camera.js`):** opening or closing a window moves nothing. Only when the selected province's city or name is under the window (or off screen) does the map slide, by the shortest way, 0.24 s (at once with "reduce motion"). The map can always be pulled past its edge by the window's size on the window's side, so border provinces can be uncovered; this doesn't depend on whether a window is open, or closing one would shift the map.
+- **Opening view:** centred on the player's capital with the realm's provinces in view (at most zoom 4), leaving room for the province window on a PC. Home still shows the whole map.
+- **Top bar:** realm shield and name (goes to the capital until there is a realm window), resources with the net per hour, date, season and VP, pause, two speeds, News, menu. One row from 900 px; on phones two rows, 89 px. From 10,000 a stock shows as "12.3k"; the tooltip has the full number. "Upkeep unpaid" hangs under the bar.
+- **Choosing a speed also ends a pause**, by button or key, because the buttons are now a play and a fast-forward symbol.
+- **Menu:** Playing as, auto-pause, controls (they replace the hints of the removed status bar), and a "Debug tools" switch for `?debug=1`, which phones can't easily type. x5000, Realms, tick, seed, Simulator and Headless exist only with it.
+- **Measured (Chromium):** opening the capital's window moves the map 0 px (was 180). Map share of the screen with nothing selected: 89% in Pixel 7 emulation (goal ≥ 80%, was 68%), 94% at 1440 × 900. Orders still 10 of 10 clicks. x5000 while dragging, Pixel 7, CPU ×4: 14.8 ms of main-thread work per frame (16.0 before), longest task 62 ms (71 before): still over the 50 ms budget, to be looked at in the milestone's performance check.

@@ -55,6 +55,7 @@ export const ICONS = Object.freeze({
   // Interface
   pause: `<path d="M6 4h4v16H6zM14 4h4v16h-4z" ${F}/>`,
   play: `<path d="M6 3.500l14 8.500-14 8.500z" ${F}/>`,
+  fast: `<path d="M3 4.500l9 7.500-9 7.500zM12 4.500l9 7.500-9 7.500z" ${F}/>`,
   news: `<path d="M6 3h12v18l-2-1.500L14 21l-2-1.500L10 21l-2-1.500L6 21zM9 8h6M9 12h6M9 16h3"/>`,
   menu: `<path d="M4 6h16M4 12h16M4 18h16"/>`,
   close: `<path d="M5 5l14 14M19 5L5 19"/>`,

@@ -11,6 +11,7 @@ import { armyInfo, armySectionHtml } from "./panels/army.js";
 import { captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
+import { seasonLine } from "./panels/topBar.js";
 import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
 
 /**
@@ -31,6 +32,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions });
   const tooltip = mountTooltip(mapEl);
   const resourcesEl = document.getElementById("resources");
+  const seasonEl = document.getElementById("clock-season");
   let resourcesHtml = "";
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => (key.startsWith("resource:") ? resourceTipHtml(economy.find((e) => e.id === key.slice(9))) : ""));
@@ -53,9 +55,11 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       captureSectionHtml(captureInfo(id, ctx), orders.notice("capture")));
   }
 
-  /** Stock and net per hour of the player's realm, and the open resource tooltip. */
-  function refreshResources() {
+  /** The top bar: season and VP, stock and net per hour of the player's realm, and the open resource tooltip. */
+  function refreshTopBar() {
     const view = host.getState();
+    const line = seasonLine({ world, rules: engine.rules, state: view, realmId });
+    if (seasonEl.textContent !== line) seasonEl.textContent = line;
     economy = realmEconomy(world, engine.rules, view, realmId);
     const html = resourceBarHtml(economy, { unpaid: view.realms[realmId].upkeepUnpaid });
     if (html !== resourcesHtml) { patchHtml(resourcesEl, html); resourcesHtml = html; }
@@ -84,7 +88,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     isPanelOpen: () => panel.isOpen(),
     refreshTooltip,
     /** Everything, after an order, a selection or a new state. */
-    refresh() { refreshPanel(); refreshTooltip(); refreshResources(); },
+    refresh() { refreshPanel(); refreshTooltip(); refreshTopBar(); },
     /** Scroll the panel to a section and focus its first usable button (hotkeys B and R). */
     jumpTo(sectionId, buttonSelector) {
       const section = document.getElementById(sectionId);

@@ -1,7 +1,7 @@
 // Map camera: fit, pan, zoom around a point, clamping to the map, wheel steps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampCamera, fitCamera, MAX_ZOOM, MIN_ZOOM, panBy, pinchCamera, pxPerUnit, screenToMap, viewBoxOf, wheelFactor, zoomAt } from "../../ui/map/camera.js";
+import { centerCamera, clampCamera, fitCamera, MAX_ZOOM, MIN_ZOOM, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, viewBoxOf, wheelFactor, zoomAt } from "../../ui/map/camera.js";
 
 const map = { width: 1400, height: 1300 };
 const box = { width: 1000, height: 650 }; // wider than the map: fits by height
@@ -117,4 +117,60 @@ test("gestures move the drawn picture: same mapping as redrawing, until the marg
   assert.equal(gestureTransform(drawn, panBy(drawn, map, box, margin - 1, 0), map, box, margin).ok, true, "inside the margin");
   assert.equal(gestureTransform(drawn, panBy(drawn, map, box, margin + 5, 0), map, box, margin).ok, false, "past the margin: redraw");
   assert.equal(gestureTransform(drawn, zoomAt(drawn, map, box, MAX_PREVIEW_SCALE * 1.1), map, box, margin).ok, false, "too blurry: redraw");
+});
+
+// Floating windows (D-106). Where a map point is on screen:
+const at = (cam, [x, y]) => {
+  const ppu = pxPerUnit(cam, map, box);
+  return [(x - cam.cx) * ppu + box.width / 2, (y - cam.cy) * ppu + box.height / 2];
+};
+const spot = (x, y, r = 20) => ({ spots: [[x, y]], area: [x - r, y - r, x + r, y + r] });
+
+test("a window lets the map's edge be pulled out from under it, and no further", () => {
+  const cam = zoomAt(fitCamera(map), map, box, 4);
+  const pad = { left: 300, bottom: 200 };
+  const west = panBy(cam, map, box, 1e6, 0, pad);
+  near(at(west, [0, 0])[0], 300);
+  near(at(panBy(cam, map, box, 0, -1e6, pad), [0, map.height])[1], box.height - 200);
+  near(at(panBy(cam, map, box, -1e6, 0, pad), [map.width, 0])[0], box.width, 1e-6); // no window on the right
+  assert.deepEqual(clampCamera(fitCamera(map), map, box, pad), fitCamera(map), "opening a window moves nothing by itself");
+  near(at(clampCamera(west, map, box), [0, 0])[0], 0);
+});
+
+test("reveal: nothing moves for a province in the open; a covered one comes out by the shortest way", () => {
+  const cam = zoomAt(fitCamera(map), map, box, 4); // 2 px per unit
+  const pad = { left: 300 };
+  assert.equal(revealCamera(cam, map, box, spot(700, 650), pad), cam);
+  const hidden = spot(screenToMap(cam, map, box, 200, 325)[0], 650);
+  const c = revealCamera(cam, map, box, hidden, pad, 28);
+  near(at(c, [hidden.area[0], 0])[0], 328, 1e-6);
+  near(c.cy, cam.cy);
+  // At the map's west edge too.
+  const edge = revealCamera(panBy(cam, map, box, 1e6, 0), map, box, spot(20, 650), pad, 0);
+  near(at(edge, [0, 0])[0], 300, 1e-6);
+});
+
+test("reveal: a province larger than the open part is centred in it", () => {
+  const cam = zoomAt(fitCamera(map), map, box, 4);
+  const c = revealCamera(cam, map, box, { spots: [[500, 650]], area: [200, 600, 800, 700] }, { left: 300 }, 0);
+  near(at(c, [500, 0])[0], 650, 1e-6);
+});
+
+test("centerCamera centres in the part no window covers", () => {
+  const cam = zoomAt(fitCamera(map), map, box, 4);
+  const [x, y] = at(centerCamera(cam, map, box, [700, 650], { left: 300, bottom: 100 }), [700, 650]);
+  near(x, 650, 1e-6); near(y, 275, 1e-6);
+});
+
+test("the opening view centres on the capital with the whole realm on screen", () => {
+  const places = [[600, 600], [500, 700], [800, 650]];
+  const cam = startCamera(map, box, [600, 600], places);
+  const [cx, cy] = at(cam, [600, 600]);
+  near(cx, 500, 1e-6); near(cy, 325, 1e-6);
+  for (const p of places) { const [x, y] = at(cam, p); assert.ok(x > 0 && x < box.width && y > 0 && y < box.height); }
+  assert.ok(cam.zoom > 1.5);
+  const beside = startCamera(map, box, [600, 600], places, { left: 300 });
+  near(at(beside, [600, 600])[0], 650, 1e-6);
+  for (const p of places) assert.ok(at(beside, p)[0] > 300, "clear of the window");
+  assert.ok(startCamera(map, box, [600, 600], [[600, 600]]).zoom <= 4, "a one-province realm isn't shown at full zoom");
 });

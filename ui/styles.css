@@ -15,36 +15,16 @@ body {
   overflow: hidden;
 }
 
-/* Top bar (wireframe: dark ink strip). */
-.topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 6px 12px;
-  background: var(--bar);
-  color: var(--bar-text);
-}
-.brand { font-size: 1.1rem; font-weight: bold; white-space: nowrap; }
-.clock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.clock-time { font-size: 1.05rem; font-variant-numeric: tabular-nums; min-width: 9.5em; }
-.clock-controls { display: flex; gap: 6px; }
-.dev-links { margin-left: auto; display: flex; gap: 12px; font-family: var(--font-text); font-size: 0.85rem; }
-.dev-links a { color: var(--bar-text); display: inline-block; line-height: 36px; }
-
-/* Between the bars: the map, and the province panel beside it (PC) or below it (mobile). */
+/* Under the top bar: the map fills it all, and windows float over it (D-106). */
 .play {
   flex: 1;
   min-height: 0;
-  display: flex;
+  position: relative;
 }
 
-/* The map fills what the panel leaves. */
 .map-area {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  position: relative;
+  position: absolute;
+  inset: 0;
   background: var(--sea);
   overflow: hidden;
 }
@@ -93,35 +73,25 @@ body {
 }
 .map-loading { margin: 0; padding: 24px; text-align: center; }
 
-.statusbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  padding: 8px 12px;
-  min-height: 44px;
-  align-items: center;
-  background: var(--parchment-light);
-  border-top: 1px solid var(--border);
-  font-family: var(--font-text);
-  font-size: 0.95rem;
-}
-#province-info { font-weight: bold; }
-.status-detail { color: var(--ink-soft); font-size: 0.85rem; }
-
 /* PC hover tooltip over the map (ui/parts/tooltip.js places it with a transform). */
 .map-tooltip .route-tip { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .map-tooltip .route-tip.blocked { color: var(--bad); }
 
-/* Province panel (wireframe pc-main: right side panel). */
+/* Province window: floats at the left on a PC. */
 .side-panel {
-  flex: none;
-  width: 360px;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  width: 372px;
+  max-height: calc(100% - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 18px 18px;
   background: var(--parchment-light);
-  border-left: 1px solid var(--border);
+  border: 1px solid var(--bronze);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   font-family: var(--font-text);
   font-size: 0.95rem;
   line-height: 1.4;
@@ -166,22 +136,17 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .battle-section h3 { color: var(--bad-bar); }
 .capture-section h3 { color: var(--ink-soft); }
 
-/* Mobile layout: 44 px tap targets, compact bar. */
-body[data-layout="mobile"] .topbar { padding: 6px 8px; gap: 6px 10px; }
-body[data-layout="mobile"] .dev-links a { line-height: 44px; }
-body[data-layout="mobile"] .clock-time { min-width: 0; }
-
-/* Mobile: the panel becomes a bottom sheet under the map; the map shrinks above it. */
-body[data-layout="mobile"] .play { flex-direction: column; }
+/* Mobile: the province window is a bottom sheet over the lower half of the map. */
 body[data-layout="mobile"] .side-panel {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: auto;
   max-height: 50%;
   padding-top: 20px;
-  border-left: 0;
-  border-top: 1px solid var(--border);
+  border-width: 1px 0 0;
   border-radius: 16px 16px 0 0;
-  box-shadow: 0 -4px 14px rgba(59, 47, 30, 0.18);
-  position: relative;
 }
 body[data-layout="mobile"] .side-panel::before {
   content: "";
@@ -197,24 +162,6 @@ body[data-layout="mobile"] .side-panel::before {
 body[data-layout="mobile"] .link-btn { min-height: 44px; }
 
 
-/* Resource bar and realm picker (M4, D-090). */
-.realm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.9rem; }
-.realm-pick { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.realm-pick select {
-  min-height: 32px;
-  max-width: 14em;
-  font: inherit;
-  color: var(--bar-text);
-  background: var(--bar-raised);
-  border: 1px solid var(--bronze);
-  border-radius: 6px;
-}
-.res-list { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-.res { white-space: nowrap; }
-.res-rate { font-size: 0.8rem; color: var(--good-on-bar); }
-.res.falling .res-rate { color: var(--bad-on-bar); }
-.unpaid { padding: 1px 8px; border-radius: 10px; background: var(--bad); color: #fff; font-size: 0.8rem; }
-
 /* Build section of the province panel. */
 .side-panel h4 { margin: 10px 0 4px; font-size: 0.85rem; color: var(--ink-soft); }
 .build-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -227,21 +174,12 @@ body[data-layout="mobile"] .link-btn { min-height: 44px; }
 .army-standing { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 4px 0 8px; padding: 6px 8px; border-radius: 6px; background: rgba(120, 140, 170, 0.15); }
 .army-standing p { margin: 0; }
 .meter.build > span { background: var(--progress); }
-body[data-layout="mobile"] .realm-pick select { min-height: 44px; }
-body[data-layout="mobile"] .realm-bar { font-size: 0.8rem; }
-body[data-layout="mobile"] .realm-pick > span { display: none; } /* the select keeps its accessible name */
-/* Phones: the dev links sit beside the title instead of taking a row of their own. */
-body[data-layout="mobile"] .topbar { position: relative; }
-body[data-layout="mobile"] .dev-links { position: absolute; top: 4px; right: 8px; margin-left: 0; }
-body[data-layout="mobile"] .res-list { gap: 2px 8px; }
-
 /* Debug realm overview (?debug=1, D-091): floats over the map on PC, fills the play area on phones. */
-.play { position: relative; }
 .realm-overview {
   position: absolute;
   top: 10px;
   left: 10px;
-  z-index: 20;
+  z-index: 23;
   max-width: min(1100px, calc(100% - 20px));
   max-height: calc(100% - 20px);
   overflow: auto;
@@ -267,11 +205,8 @@ body[data-layout="mobile"] .res-list { gap: 2px 8px; }
 .overview-table tr.open { background: var(--parchment-deep); }
 .overview-detail { margin-top: 12px; }
 .overview-detail h3 { margin: 10px 0 4px; font-size: 0.95rem; }
-.dev-links .link-btn { min-height: 0; padding: 0; border: 0; background: none; color: var(--bar-text); font: inherit; text-decoration: underline; cursor: pointer; }
-.dev-links .link-btn[hidden] { display: none; }
 body[data-layout="mobile"] .realm-overview { top: 0; left: 0; right: 0; bottom: 0; max-width: none; max-height: none; border-radius: 0; }
 body[data-layout="mobile"] .overview-table .link-btn { min-height: 44px; }
-body[data-layout="mobile"] .dev-links .link-btn { min-height: 44px; }
 body[data-layout="mobile"] .realm-overview { padding: 10px 10px 14px; }
 body[data-layout="mobile"] .overview-table th[scope="row"] { white-space: normal; min-width: 8.5em; }
 body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-align: left; }
@@ -379,15 +314,8 @@ body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
 .forecast-note { font-size: 0.78rem; }
 
 /* M5.5 visual base. */
-.brand { font-family: var(--font-head); font-size: 1.35rem; }
-.brand .icon { color: var(--gold); }
-.clock-time { font-weight: 600; }
-.autopause[aria-pressed="false"] { color: #b9a988; background: var(--bar); text-decoration: line-through; }
 .bell.has-unread { background: var(--bad); border-color: #c25b4a; }
 .map-controls .btn { width: 44px; height: 44px; box-shadow: 0 1px 3px rgba(59, 47, 30, 0.3); }
-.res { display: flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 4px; border-radius: 4px; cursor: help; }
-.res .icon { width: 20px; height: 20px; color: var(--gold); }
-.res-stock { font-weight: 600; }
 .side-panel h3 { font-size: 1.15rem; }
 .side-panel h3 .muted { font: var(--size-s) var(--font-text); }
 .build-option { align-items: center; }
@@ -397,20 +325,136 @@ body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
 .toast.urgent .notice-icon, .notice.urgent .notice-icon { color: var(--bad); }
 .toast-close { display: grid; place-items: center; font-size: 1rem; }
 
-/* Phone top bar: name and clock share a row, five clock buttons fit in 360 px. */
-body[data-layout="mobile"] .topbar { column-gap: 12px; row-gap: 4px; }
-body[data-layout="mobile"] .clock { display: contents; }
-body[data-layout="mobile"] .brand { order: 1; font-size: 1.2rem; }
-body[data-layout="mobile"] .clock-time { order: 2; font-size: 0.95rem; }
-body[data-layout="mobile"] .dev-links { order: 3; }
-body[data-layout="mobile"] .clock-controls { order: 4; width: 100%; gap: 4px; }
-body[data-layout="mobile"] .clock-controls .btn { flex: 1 1 auto; min-width: 44px; padding: 0 4px; font-size: 0.85rem; }
-body[data-layout="mobile"] .realm-bar { order: 5; }
-body[data-layout="mobile"] .realm-bar { row-gap: 2px; }
-body[data-layout="mobile"] .resources { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 4px; width: 100%; }
-body[data-layout="mobile"] .res { padding: 0 2px; gap: 4px; }
+/* ---- M5.5 frame (D-106): the one-row top bar and the menu ---- */
+.topbar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 10px;
+  color: var(--bar-text);
+  background: var(--bar);
+  border-bottom: 1px solid var(--bronze);
+}
+.realm-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.realm-btn:hover { background: var(--bar-raised); }
+.realm-btn .icon { width: 32px; height: 32px; fill: var(--realm, #888); stroke: var(--gold); }
+.realm-name { max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: bold var(--size-l)/1.3 var(--font-head); }
+.resources { flex: 1 0 auto; font-size: 0.92rem; }
+.res-list { display: flex; gap: 0 10px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.res { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 4px; border-radius: 4px; white-space: nowrap; cursor: help; }
+.res .icon { width: 20px; height: 20px; color: var(--gold); }
+.res-stock { font-weight: 600; }
+.res-rate { font-size: 0.8rem; color: var(--good-on-bar); }
+.res.falling .res-rate { color: var(--bad-on-bar); }
+/* Hangs under the bar, so it never pushes the bar to a second row. */
+.unpaid { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 14px; background: var(--bad); color: #fff; font-size: 0.85rem; white-space: nowrap; box-shadow: var(--shadow); }
+.clock { display: flex; align-items: center; gap: 10px; }
+.clock-text { display: grid; line-height: 1.25; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clock-time { font-weight: 600; }
+.clock-season { font-size: 0.8rem; color: var(--bar-soft); }
+.clock-controls { display: flex; }
+.clock-controls .btn { border-radius: 0; margin-left: -1px; }
+.clock-controls .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+.clock-controls .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.is-paused .clock-time { color: var(--gold); }
+.topbar .btn-icon { --tap: 44px; }
+.bell { position: relative; }
+.bell-count:empty { display: none; }
+.bell-count { position: absolute; top: -3px; right: -3px; min-width: 18px; padding: 3px 4px; border-radius: 9px; background: var(--gold); color: #2b2116; font-size: 0.7rem; }
+
+.menu {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 22;
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 18px;
+  background: var(--parchment-light);
+  border: 1px solid var(--bronze);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: var(--size-m);
+}
+.menu[hidden], #menu-debug[hidden] { display: none; }
+.menu h3 { margin: 16px 0 6px; font-size: var(--size-l); }
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+label.menu-row { flex-wrap: wrap; }
+.menu-row select { flex: 1 1 200px; min-width: 0; min-height: 44px; font: inherit; color: var(--ink); background: var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
+.switch { cursor: pointer; }
+.switch::after { content: "Off"; flex: none; padding: 4px 12px; border: 1px solid var(--border); border-radius: 14px; font-size: var(--size-s); color: var(--ink-soft); }
+.switch[aria-pressed="true"]::after { content: "On"; font-weight: 600; color: #2b2116; background: var(--gold); border-color: var(--gold); }
+.menu-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.menu-tools .btn { text-decoration: none; }
+.menu-tools .btn[aria-pressed="true"] { background: var(--gold); }
+.menu .tip-rows dt { white-space: nowrap; }
+body[data-input="touch"] .keys-pc, body:not([data-input="touch"]) .keys-touch { display: none; }
+
+@media (max-width: 1000px) {
+  .realm-name { display: none; }
+  .topbar { gap: 4px; padding: 4px 6px; }
+  .clock { gap: 6px; }
+  .topbar .resources { font-size: 0.86rem; }
+}
+@media (max-width: 1279px) {
+  .res-list { gap: 0 4px; }
+  .res { display: grid; grid-template-columns: auto auto; gap: 0 5px; align-content: center; line-height: 1.15; }
+  .res .icon { grid-row: 1 / 3; align-self: center; }
+  .res-stock, .res-rate { grid-column: 2; }
+}
+
+/* Phone: date and buttons on the first row, resources on the second. */
+body[data-layout="mobile"] .topbar { flex-wrap: wrap; gap: 0 4px; padding: 2px 4px; }
+body[data-layout="mobile"] .realm-name { display: none; }
+body[data-layout="mobile"] .realm-btn { padding: 0; justify-content: center; }
+body[data-layout="mobile"] .clock { flex: 1; min-width: 0; gap: 4px; justify-content: space-between; }
+body[data-layout="mobile"] .clock-text { text-align: left; font-size: 0.8rem; overflow: hidden; }
+body[data-layout="mobile"] .clock-season { font-size: 0.68rem; }
+body[data-layout="mobile"] .resources { order: 5; flex: 1 0 100%; font-size: 0.8rem; }
+body[data-layout="mobile"] .res-list { justify-content: space-between; gap: 0; }
+body[data-layout="mobile"] .res { gap: 0 4px; min-height: 40px; padding: 0 2px; }
 body[data-layout="mobile"] .res .icon { width: 18px; height: 18px; }
+body[data-layout="mobile"] .res-rate { font-size: 0.7rem; }
+body[data-layout="mobile"] .menu { top: 8px; right: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); }
+/* The zoom buttons stay above the sheet; side by side where there's little height. */
+body[data-layout="mobile"] .play:has(.side-panel:not([hidden])) .map-controls { bottom: calc(50% + 12px); }
+@media (max-height: 640px) { body[data-layout="mobile"] .map-controls { flex-direction: row; } }
 @media (max-width: 399px) {
-  body[data-layout="mobile"] .realm-bar { font-size: 0.74rem; }
-  .dev-links .link-btn:not([hidden]) ~ a { display: none; } /* ?debug=1: only Realms fits next to the clock */
+  body[data-layout="mobile"] .realm-btn { display: none; } /* leaves its room to the date */
+  body[data-layout="mobile"] .clock-text { padding-left: 4px; }
+  body[data-layout="mobile"] .res { gap: 0 2px; padding: 0; }
+  body[data-layout="mobile"] .res .icon { width: 16px; height: 16px; }
+  body[data-layout="mobile"] .resources { font-size: 0.74rem; }
 }

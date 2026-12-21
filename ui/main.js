@@ -13,6 +13,7 @@ import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
 import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
+import { mountMenu } from "./menu.js";
 import { onHotkey } from "./keys.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { mountNotifications } from "./notifications/view.js";
@@ -35,7 +36,8 @@ function applyLayout() {
   const { layout, input } = pickLayout(env);
   document.body.dataset.layout = layout;
   document.body.dataset.input = input;
-  document.getElementById("layout-info").textContent = `${layout === "pc" ? "PC" : "Mobile"} · ${input} · ${env.width}px`;
+  const info = document.getElementById("layout-info"); // only with ?debug=1
+  if (info) info.textContent = `${layout === "pc" ? "PC" : "Mobile"} · ${input} · ${env.width}px`;
 }
 
 /** ?seed=123 for reproducible games (number or text); default 1. */
@@ -67,16 +69,26 @@ function mountRealmPicker(world, realmId) {
   });
 }
 
-/** The status bar: the province under the mouse or selected, or a hint. */
-function statusText({ world, host, debug }, id) {
-  if (!id) {
-    return document.body.dataset.input === "touch"
-      ? "Tap a province or an army · drag to move · pinch or + / − to zoom"
-      : "Click a province or an army · right-click to march · drag or WASD to move · wheel or + / − to zoom";
-  }
-  const owner = world.realms[host.getState().provinces[id]?.owner];
-  return `${world.provinces[id].name} · ${owner?.name ?? "?"}${debug ? ` · ${id}` : ""}`;
+/** The shield and name of the player's realm in the top bar; pressing it goes to the capital. */
+function mountRealmButton(realm, onPress) {
+  const btn = document.getElementById("btn-realm");
+  if (/^#[0-9a-fA-F]{6}$/.test(realm.color ?? "")) btn.style.setProperty("--realm", realm.color);
+  document.getElementById("realm-name").textContent = realm.name;
+  btn.title = `${realm.name}: go to your capital`;
+  btn.addEventListener("click", onPress);
 }
+
+/** How much of the map the province window covers: its left on a PC, its bottom on a phone. */
+function coveredBy(panelEl, mapEl) {
+  if (panelEl.hidden) return {};
+  const p = panelEl.getBoundingClientRect(), m = mapEl.getBoundingClientRect();
+  return document.body.dataset.layout === "mobile" ? { bottom: m.bottom - p.top } : { left: p.right - m.left };
+}
+
+/** Width of the province window with its margin on a PC (styles.css .side-panel). */
+const WINDOW_PX = 384;
+/** Where the province window opens: the map can be pulled that far past its edge (D-106). */
+const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? { bottom: mapEl.clientHeight / 2 } : { left: WINDOW_PX });
 
 /** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
@@ -89,8 +101,7 @@ async function start() {
   mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
-  const infoEl = document.getElementById("province-info");
-  const showInfo = () => { infoEl.textContent = statusText({ world, host, debug }, selection.hovered ?? selection.province); };
+  const panelEl = document.getElementById("province-panel");
   const selection = createSelection();
   const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh() });
   const ownArmy = () => {
@@ -102,14 +113,17 @@ async function start() {
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
-    onHover: (id) => { selection.hovered = id; showInfo(); windows.refreshTooltip(); },
+    room: () => windowRoom(mapEl),
+    openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
+    onHover: (id) => { selection.hovered = id; windows.refreshTooltip(); },
     onSelect: (id) => {
       selection.province = id;
       selection.roadTarget = null;
       orders.clearNotice();
       if (!id && selection.army) { selection.army = null; map.selectArmy(null); } // sea or off-map clears both
-      showInfo();
       windows.refresh();
+      map.setPadding(coveredBy(panelEl, mapEl));
+      if (id) map.reveal(id);
     },
     // An army marker: select it and show its province with the army section on top.
     onSelectArmy: (id) => {
@@ -137,6 +151,15 @@ async function start() {
     actions: { onClose: () => map.select(null), onDeselectArmy: deselectArmy, onPick: goTo, onAction: ({ type, value }) => orders.button(type, value) },
   });
 
+  mountRealmButton(world.realms[realmId], () => { const c = host.getState().realms[realmId].capital; if (c) goTo(c); });
+  // The window can grow, shrink or change place while it is open.
+  const covered = new ResizeObserver(() => map.setPadding(coveredBy(panelEl, mapEl)));
+  covered.observe(panelEl);
+  covered.observe(mapEl);
+
+  // Mounted before the other hotkeys: Esc closes the menu first.
+  const menu = mountMenu({ debug, onOpen: () => notices.toggleLog(false) });
+
   // Esc closes the panel; B jumps to its Build section and R to Recruit (GDD §21); H halts, P raids.
   onHotkey((key) => {
     if (!windows.isPanelOpen()) return;
@@ -150,6 +173,7 @@ async function start() {
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;
   // Notifications from the event log (M5, D-100): cards, the News log (N) and auto-pause.
   const notices = mountNotifications({
+    onOpenLog: () => menu.close(),
     mapEl, logEl: document.getElementById("notice-log"),
     bellBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-news")),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
@@ -158,7 +182,6 @@ async function start() {
   });
   onHotkey((key) => { if (key === "n") notices.toggleLog(); });
   mapEl.removeAttribute("aria-busy");
-  showInfo();
   windows.refresh();
   startClock({
     host, engine, gameSeed,
@@ -166,13 +189,12 @@ async function start() {
   });
 }
 
-/** The debug realm overview: its button, the O hotkey and Esc. */
+/** The debug realm overview: its button in the menu, the O hotkey and Esc. */
 function mountOverview(world, engine, host, realmId) {
   const el = document.getElementById("realm-overview");
   const btn = document.getElementById("btn-overview");
   const overview = mountRealmOverview(el, { world, engine, getState: () => host.getState(), playerRealm: realmId });
   const sync = () => btn.setAttribute("aria-expanded", String(overview.isOpen()));
-  btn.hidden = false;
   btn.addEventListener("click", () => { overview.toggle(); sync(); });
   el.addEventListener("click", sync);
   onHotkey((key) => { if (key === "o") { overview.toggle(); sync(); } });

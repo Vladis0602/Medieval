@@ -95,7 +95,7 @@ export function bellLabel(unread) {
  * @param {(provinceId: string) => void} o.onOpen  show a province (select + centre)
  * @param {Storage|null} [o.storage]
  */
-export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host, onOpen, storage = safeStorage() }) {
+export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host, onOpen, onOpenLog = () => {}, storage = safeStorage() }) {
   let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
   let store = { items: [], unread: 0 };
   let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
@@ -128,6 +128,7 @@ export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host,
     pauseBtn.title = `Auto-pause ${autoPause ? "on" : "off"}: stop the game when your land or armies are attacked`;
   };
   const toggleLog = (show = logEl.hidden) => {
+    if (show) onOpenLog();
     logEl.hidden = !show;
     if (show) { renderLog(); store = { ...store, unread: 0 }; } else logEl.innerHTML = "";
     syncBell();

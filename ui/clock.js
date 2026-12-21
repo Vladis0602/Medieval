@@ -2,7 +2,6 @@
 
 import { formatGameTime } from "./format.js";
 import { isTyping } from "./keys.js";
-import { icon } from "./parts/icons.js";
 import { speedIndex } from "./speedKeys.js";
 
 /**
@@ -17,23 +16,27 @@ export function startClock({ host, engine, gameSeed, onState }) {
   const speedBtns = /** @type {HTMLElement[]} */ ([...document.querySelectorAll("[data-speed]")]);
   let last = null;
   let shownPaused = null;
+  const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
 
   function render() {
     const s = host.update();
     if (s !== last) { onState(s); last = s; }
-    timeEl.textContent = formatGameTime(s.time);
-    detailEl.textContent = `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`;
-    if (host.isPaused() !== shownPaused) { // only on a change: replacing it every frame would lose clicks
+    setText(timeEl, formatGameTime(s.time));
+    setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`); // only with ?debug=1
+    if (host.isPaused() !== shownPaused) {
       shownPaused = host.isPaused();
-      pauseBtn.innerHTML = shownPaused ? `${icon("play")} Resume` : `${icon("pause")} Pause`;
+      pauseBtn.setAttribute("aria-pressed", String(shownPaused));
+      document.body.classList.toggle("is-paused", shownPaused);
     }
-    for (const b of speedBtns) b.setAttribute("aria-pressed", String(speeds[b.dataset.speed] === host.getSpeed()));
+    for (const b of speedBtns) b.setAttribute("aria-pressed", String(!host.isPaused() && speeds[b.dataset.speed] === host.getSpeed()));
     requestAnimationFrame(render);
   }
 
   const togglePause = () => (host.isPaused() ? host.resume() : host.pause());
+  /** Run at a speed; this also ends a pause, like the play button of any player. */
+  const run = (b) => { host.setSpeed(speeds[b.dataset.speed]); host.resume(); };
   pauseBtn.addEventListener("click", togglePause);
-  for (const b of speedBtns) b.addEventListener("click", () => host.setSpeed(speeds[b.dataset.speed]));
+  for (const b of speedBtns) b.addEventListener("click", () => run(b));
   window.addEventListener("keydown", (e) => {
     if (isTyping(e.target)) return;
     // Space pauses anywhere except in text fields; it must not also "press" a focused button.
@@ -42,8 +45,8 @@ export function startClock({ host, engine, gameSeed, onState }) {
       if (!e.repeat) togglePause();
       return;
     }
-    const i = speedIndex(e, speedBtns.length); // 1, 2, 3: the speed buttons, left to right
-    if (i !== null) host.setSpeed(speeds[speedBtns[i].dataset.speed]);
+    const i = speedIndex(e, speedBtns.length); // 1, 2 (and 3 with ?debug=1): the speed buttons, in order
+    if (i !== null) run(speedBtns[i]);
   });
   window.addEventListener("keyup", (e) => {
     if (e.code === "Space" && !isTyping(e.target)) e.preventDefault();

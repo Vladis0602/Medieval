@@ -6,6 +6,7 @@ import { createEngine, buildWorld, realmIncome, realmUpkeep, FORT_ID, hours } fr
 import { loadMapFiles } from "../../host/loadGame.js";
 import { buildInfo, buildSectionHtml, hoursText } from "../../ui/panels/build.js";
 import { realmEconomy, resourceBarHtml } from "../../ui/panels/resourceBar.js";
+import { seasonLine } from "../../ui/panels/topBar.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -88,4 +89,12 @@ test("resource bar: stock and net per hour = production − upkeep", () => {
   assert.match(html, /Gold<\/span> <span class="res-stock">1,200<\/span>/);
   assert.match(html, /Upkeep unpaid/);
   assert.doesNotMatch(resourceBarHtml(econ), /Upkeep unpaid/);
+  const rich = resourceBarHtml([{ id: "gold", stock: 12399, income: 0, upkeep: 0, net: 0 }, { id: "iron", stock: 9999, income: 0, upkeep: 0, net: 0 }]);
+  assert.match(rich, />12\.3k</);
+  assert.match(rich, />9,999</);
+});
+
+test("top bar: season and the realm's share of the victory points", () => {
+  const line = seasonLine({ world, rules, state: fresh(), realmId: "west" });
+  assert.match(line, new RegExp(`^(Spring|Summer|Autumn|Winter) · [1-9]\\d* of ${world.vpTotal} VP$`));
 });
