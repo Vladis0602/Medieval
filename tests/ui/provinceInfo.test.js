@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame } from "../../host/loadGame.js";
+import { productionByProvince } from "../../engine/index.js";
 import { fortHp } from "../../engine/combat.js";
 import { esc, label } from "../../ui/html.js";
-import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
+import { provinceInfo, provincePanelHtml, provinceTabs } from "../../ui/panels/provinceInfo.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
 const { world, state } = await createGame("tiny", "duel", 7, { root: FIXTURE_MAPS, rules });
@@ -106,4 +107,25 @@ test("tooltip: name, owner, land, morale and fort, troop count; escaped", async 
   const empty = { ...p, armies: [], name: "<b>x</b>" };
   assert.match(provinceTooltipHtml(empty), /No troops seen/);
   assert.match(provinceTooltipHtml(empty), /&lt;b&gt;x&lt;\/b&gt;/);
+});
+
+test("the four key numbers are on every tab, and production is the engine's", () => {
+  const p = provinceInfo("prov_westmarch", ctx);
+  const made = productionByProvince(rules, world, state).prov_westmarch;
+  assert.deepEqual(p.production, made);
+  for (const tab of ["overview", "build", "troops"]) {
+    const html = provincePanelHtml(p, { own: true, tab, content: "<p>content</p>" });
+    assert.match(html, new RegExp(`<dt>Gold / h</dt><dd>\\+${made.gold.toFixed(1)}</dd>`));
+    assert.match(html, /<dt>VP<\/dt><dd>8<\/dd>/);
+    assert.match(html, /<dt>Fort · 100%<\/dt><dd>Level 3<\/dd>/);
+    assert.equal(html.includes("<p>content</p>"), tab === "build");
+  }
+});
+
+test("tabs: Build and Recruit only for your own province; trouble shows on the other tabs too", () => {
+  const p = provinceInfo("prov_westmarch", ctx);
+  assert.deepEqual(provinceTabs(p, true).map((t) => t.id), ["overview", "build", "recruit", "troops"]);
+  assert.deepEqual(provinceTabs(p, false).map((t) => t.id), ["overview", "troops"]);
+  assert.match(provincePanelHtml(p, { own: true, tab: "build", alert: "Besieged by <x>" }), /class="alert-strip" data-tab="overview">.*Besieged by &lt;x&gt;/);
+  assert.doesNotMatch(provincePanelHtml(p, { own: true, alert: "Besieged" }), /alert-strip/);
 });

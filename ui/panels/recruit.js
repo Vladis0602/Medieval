@@ -1,10 +1,11 @@
-// Recruit menu (M5, GDD §7, §9, D-092): the "Recruit" section of the province panel for the
+// Recruit tab of the province window (M5, GDD §7, §9, D-092, D-107), for the
 // player's own provinces: the recruitment queue and every unit of the realm's roster with its
 // cost, manpower, training time and upkeep. Whether an order would be accepted, and why not,
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
-import { unitIcon } from "../parts/icons.js";
+import { resourceIcon, unitIcon } from "../parts/icons.js";
 import { costHtml } from "../parts/cost.js";
+import { foldHtml } from "../parts/window.js";
 import { realmRoster, recruitCost, recruitHours, armyUpkeep } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -27,6 +28,8 @@ function blockedText(rej, cost, resources) {
     default: return rej.reason;
   }
 }
+
+const LOCKED = new Set(["BuildingRequired", "CapitalOnly"]);
 
 /**
  * Everything the recruit menu shows for one province, or null if it isn't the player's.
@@ -51,10 +54,12 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
       upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
       unique: Boolean(u.culture),
       blocked: rej ? blockedText(rej, cost, resources) : null,
+      /** Can never be trained here as the province is now: a building, or the capital, is missing. */
+      locked: Boolean(rej) && LOCKED.has(rej.code),
     };
   });
   // Units this province can train first, then the rest; roster order otherwise.
-  options.sort((a, b) => Number(Boolean(a.blocked && /^Needs|^Only/.test(a.blocked))) - Number(Boolean(b.blocked && /^Needs|^Only/.test(b.blocked))));
+  options.sort((a, b) => Number(a.locked) - Number(b.locked));
   const queue = prov.recruitment.map((j) => {
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
@@ -68,20 +73,20 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
   return { provinceId: id, stock: resources, queue, options, max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
 }
 
-const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${v.toFixed(1)} ${esc(r)}`).join(" + ");
+const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}`).join(" ");
 
 function optionHtml(o, stock) {
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}">
 ${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>${o.unique ? ` <span class="badge">unique</span>` : ""}
 <br>${costHtml(o.cost, stock)}
-<br><span class="muted">${hoursText(o.hours)} · upkeep ${upkeepText(o.upkeep)}/h</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<br><span class="muted">${hoursText(o.hours)} · upkeep per h ${upkeepText(o.upkeep)}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
 <button type="button" class="btn" data-recruit="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Recruit ${esc(o.name)}">Recruit</button>
 </li>`;
 }
 
 function queueHtml(r) {
-  if (!r.queue.length) return `<p class="muted">No companies in training.</p>`;
-  return `<ul class="plain cards build-list">${r.queue.map((q) => {
+  if (!r.queue.length) return "";
+  return `<h3>In training <span class="muted">${r.queue.length} of ${r.max}</span></h3><ul class="plain cards build-list">${r.queue.map((q) => {
     const state = q.active
       ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
       : "waiting";
@@ -92,16 +97,19 @@ function queueHtml(r) {
 }
 
 /**
- * The Recruit section's HTML. Buttons carry data-recruit or data-cancel-recruit.
+ * The Recruit tab's HTML. Buttons carry data-recruit, data-cancel-recruit or data-fold.
  * @param {NonNullable<ReturnType<typeof recruitInfo>>} r
  * @param {string} [notice]  the last recruit order's problem, if any
+ * @param {{folds?: Record<string, boolean>}} [view]
  */
-export function recruitSectionHtml(r, notice = "") {
-  return `<section class="build" id="recruit-section"><h3>Recruit <span class="muted">· ${r.queue.length} / ${r.max} queued</span></h3>
-${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
-<h4>In training</h4>
+export function recruitSectionHtml(r, notice = "", { folds = {} } = {}) {
+  const list = (items) => `<ul class="plain cards build-list">${items.map((o) => optionHtml(o, r.stock)).join("")}</ul>`;
+  const locked = r.options.filter((o) => o.locked);
+  const open = r.options.filter((o) => !o.locked);
+  return `<section class="build" id="recruit-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(r)}
-<h4>Companies</h4>
-<ul class="plain cards build-list">${r.options.map((o) => optionHtml(o, r.stock)).join("")}</ul>
+<h3>Companies</h3>
+${open.length ? list(open) : `<p class="muted">Nothing can be trained here yet. The Build tab has what the companies below need.</p>`}
+${locked.length ? foldHtml("locked", `Not available here yet (${locked.length})`, folds.locked ?? !open.length, list(locked)) : ""}
 </section>`;
 }

@@ -115,7 +115,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] **Fix clicks and focus (B1):** panels update numbers and bars in place and never replace a button being pressed; speed keys (B5; three speeds, so 1–3). Regression test for the update logic (`ui/dom/patch.js`, D-104)
 - [x] **Base (U10):** style variables, fonts, button types, SVG icon set (resources, units, buildings, orders), shared window, tab and tooltip parts; split `ui/main.js` into selection, orders, windows and clock (D-105)
 - [x] **Frame (U1, U2):** full-screen map with floating windows, camera padding, start on the capital; one-row top bar with season and VP; dev items behind `?debug=1`; no status bar (B4) (D-106)
-- [ ] **Province window (U3):** key numbers, tabs, building slots as tiles, folded unavailable items
+- [x] **Province window (U3):** key numbers, tabs, building slots as tiles, folded unavailable items (D-107)
 - [ ] **Army bar and orders (U4, U5):** own bar with commands; Merge and Split; provinces are the default target, road holding on purpose; order confirmation (B2, B3, B6)
 - [ ] **Outliner and alerts (U6, U7):** wars, armies, work in progress; alerts for what needs the player now
 - [ ] **Map modes and zoom detail (U8):** realms, war and peace, terrain, economy; realm names zoomed out, roads only when useful

@@ -50,6 +50,16 @@ test("queue and HTML: training progress, cancel buttons, disabled options say wh
   assert.match(html, /id="recruit-section"/);
   assert.match(html, /data-cancel-recruit="rec_1"/);
   assert.match(html, /data-recruit="men_at_arms"/);
-  assert.match(html, /data-recruit="chevaliers" disabled/);
+  assert.doesNotMatch(html, /data-recruit="chevaliers"/, "folded: needs a building first");
+  assert.match(recruitSectionHtml(r, "", { folds: { locked: true } }), /data-recruit="chevaliers" disabled/);
   assert.match(html, /role="alert">Some problem/);
+});
+
+test("when nothing can be trained here, what is missing is shown at once", () => {
+  const s = fresh();
+  s.provinces[W].buildings = {};
+  const html = recruitSectionHtml(recruitInfo(W, ctx(s)));
+  assert.match(html, /Nothing can be trained here yet/);
+  assert.match(html, /data-fold="locked" aria-expanded="true"/);
+  assert.match(html, /Needs Training Grounds/);
 });

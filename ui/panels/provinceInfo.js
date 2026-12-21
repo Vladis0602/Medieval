@@ -1,18 +1,19 @@
-// Province panel: what the player can learn about one province. Pure (no DOM): provinceInfo()
+// Province window: what the player can learn about one province. Pure (no DOM): provinceInfo()
 // gathers the facts from the static world, the rules and the visible state; provincePanelHtml()
-// turns them into the panel's HTML. ui/panels/provincePanel.js puts it on the page.
+// turns them into the window's HTML: name, four key numbers, tabs and the open tab (D-107).
+// ui/panels/provincePanel.js puts it on the page.
 //
-// Only what the engine already knows is shown. Production, supply limit, levy pool and building
-// slots arrive with their engine formulas (M4, M5): the panel never estimates them itself.
+// Only what the engine already knows is shown: the window never estimates anything itself.
 
 import { fortHp } from "../../engine/combat.js";
 import { foodMaxDays } from "../../engine/forts.js";
+import { outputFactor, provinceProduction, RESOURCES, seasonAt } from "../../engine/economy.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
-import { windowHead } from "../parts/window.js";
+import { tabsHtml, windowHead } from "../parts/window.js";
 
 /**
  * @typedef {object} ProvinceInfo
@@ -29,6 +30,7 @@ import { windowHead } from "../parts/window.js";
  * @property {string[]} features
  * @property {string} culture
  * @property {number|null} morale    0–100
+ * @property {Record<string, number>|null} production  per game hour now (morale, season, buildings, penalties), before upkeep
  * @property {{level: number, name: string, hp: number, maxHp: number, food: number, foodMax: number}|null} fort  food in days
  * @property {{id: string, name: string, level: number}[]} buildings
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
@@ -88,6 +90,10 @@ export function provinceInfo(id, { world, rules, view }) {
     features: geo.features,
     culture: geo.culture,
     morale: dyn?.morale ?? null,
+    production: dyn ? provinceProduction(rules, geo, {
+      season: seasonAt(rules.terrain, view.time, world.scenario.startSeason),
+      buildings: dyn.buildings, morale: dyn.morale, outputFactor: outputFactor(dyn, view.time),
+    }) : null,
     fort: level > 0
       ? {
         level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: dyn.fortHp ?? 0, maxHp: fortHp(rules, level, geo.terrain),
@@ -118,39 +124,54 @@ const swatch = (color) => `<span class="swatch"${COLOR_RE.test(color ?? "") ? ` 
 const meter = (value, kind) => `<span class="meter ${kind}"><span style="width:${value.toFixed(1)}%"></span></span>`;
 const row = (name, value) => `<dt>${esc(name)}</dt><dd>${value}</dd>`;
 
-function landSection(p) {
-  return `<section><h3>Land</h3><dl>
-${row("Terrain", esc(label(p.terrain)))}
-${row("Climate", esc(label(p.climate)))}
-${row("Main resource", `${resourceIcon(p.resource)} ${esc(label(p.resource))}`)}
-${row("Features", p.features.length ? esc(p.features.map(label).join(", ")) : "None")}
-${row("Culture", esc(label(p.culture)))}
-</dl></section>`;
+const perHour = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
+
+/** The four numbers that are always in view: morale, gold, fort and victory points. */
+function keyNumbersHtml(p) {
+  const walls = p.fort ? pct(p.fort.hp, p.fort.maxHp) : 0;
+  const mood = p.morale === null ? "" : p.morale >= 60 ? "good" : p.morale >= 35 ? "warn" : "bad";
+  const cell = (value, name, cls = "") => `<div><dt>${name}</dt><dd${cls ? ` class="${cls}"` : ""}>${value}</dd></div>`;
+  return `<dl class="key-numbers">${cell(p.morale === null ? "?" : `${num(p.morale)}%`, "Morale", mood)}${
+    cell(p.production ? perHour(p.production.gold) : "?", "Gold / h")}${
+    cell(p.fort ? `Level ${p.fort.level}` : "None", p.fort ? `Fort · ${num(walls)}%` : "Fort", p.fort && walls < 50 ? "bad" : "")}${
+    cell(num(p.vp), "VP")}</dl>`;
+}
+
+function productionSection(p) {
+  if (!p.production) return "";
+  return `<section><h3>Produces per hour</h3><ul class="plain yields">${RESOURCES.map((r) =>
+    `<li>${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${perHour(p.production[r] ?? 0)}</li>`).join("")}</ul></section>`;
 }
 
 function holdSection(p) {
-  const morale = p.morale === null ? "Unknown" : `${num(p.morale)}%${meter(pct(p.morale, 100), "morale")}`;
   const fort = p.fort
-    ? `${esc(p.fort.name)} (level ${p.fort.level})<br>Walls ${num(p.fort.hp)} / ${num(p.fort.maxHp)}${meter(pct(p.fort.hp, p.fort.maxHp), "walls")}
-<br>Food ${days(p.fort.food)} / ${days(p.fort.foodMax)} days`
+    ? `${esc(p.fort.name)}<br>Walls ${num(p.fort.hp)} / ${num(p.fort.maxHp)}${meter(pct(p.fort.hp, p.fort.maxHp), "walls")}Food ${days(p.fort.food)} / ${days(p.fort.foodMax)} days`
     : "None";
   const buildings = p.buildings.length
-    ? `<ul class="plain">${p.buildings.map((b) => `<li>${buildingIcon(b.id)} ${esc(b.name)}${b.level > 1 ? ` (level ${b.level})` : ""}</li>`).join("")}</ul>`
+    ? p.buildings.map((b) => `<span class="unit">${buildingIcon(b.id)}${esc(b.name)} ${b.level}</span>`).join(" ")
     : "None";
   return `<section><h3>Holding</h3><dl>
-${row("Morale", morale)}
-${row("Victory points", num(p.vp))}
 ${row("Fort", fort)}
 ${row("Buildings", buildings)}
 </dl></section>`;
 }
 
+function landSection(p) {
+  return `<section><h3>Land</h3><dl>
+${p.seat ? row("Seat", esc(p.seat)) : ""}
+${row("Terrain", esc([p.terrain, ...p.features].map(label).join(", ")))}
+${row("Climate", esc(label(p.climate)))}
+${row("Main resource", `${resourceIcon(p.resource)} ${esc(label(p.resource))}`)}
+${row("Culture", esc(label(p.culture)))}
+</dl></section>`;
+}
+
 function troopsSection(p) {
-  if (!p.armies.length && !p.lords.length) return `<section><h3>Troops here</h3><p class="muted">None seen.</p></section>`;
+  if (!p.armies.length && !p.lords.length) return `<section><p class="muted">No troops seen here.</p></section>`;
   const armies = p.armies.map((a) => `<li><strong>${a.role === "garrison" ? "Garrison" : "Army"}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.units.map((u) => `<span class="unit">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
-  return `<section><h3>Troops here</h3><ul class="plain cards">${armies}${lords}</ul></section>`;
+  return `<section><ul class="plain cards">${armies}${lords}</ul></section>`;
 }
 
 function battleSection(p) {
@@ -170,30 +191,47 @@ function bordersSection(p) {
   return `<section><h3>Borders</h3><ul class="plain neighbors">${items}</ul></section>`;
 }
 
+/** Whole companies standing in the province. */
+const companiesIn = (p) => p.armies.reduce((sum, a) => sum + a.units.reduce((n, u) => n + wholeCompanies(u.count), 0), 0);
+
 /**
- * The panel's HTML. Neighbour buttons carry data-province; the close button data-close.
+ * The tabs of a province's window: Build and Recruit only for the player's own.
  * @param {ProvinceInfo} p
- * @param {{debug?: boolean, build?: string, top?: string, capture?: string}} [opts]  debug shows the province id; build is the Build
- *   section's HTML (ui/panels/build.js) for the player's own provinces; top the selected army's section; capture the
- *   occupation and capture section (ui/panels/capture.js, D-098)
+ * @param {boolean} own
+ */
+export function provinceTabs(p, own) {
+  const n = companiesIn(p);
+  return [{ id: "overview", name: "Overview" }, ...(own ? [{ id: "build", name: "Build" }, { id: "recruit", name: "Recruit" }] : []),
+    { id: "troops", name: n ? `Troops ${n}` : "Troops" }];
+}
+
+/**
+ * The window's HTML. Neighbour buttons carry data-province, tabs data-tab, the close button data-close.
+ * @param {ProvinceInfo} p
+ * @param {object} [opts]
+ * @param {boolean} [opts.debug]   show the province id
+ * @param {boolean} [opts.own]     the player's own: Build and Recruit tabs
+ * @param {string} [opts.tab]      the open tab
+ * @param {string} [opts.content]  the Build or Recruit tab's HTML (ui/panels/build.js, recruit.js)
+ * @param {string} [opts.top]      the selected army's section, above every tab until it has its own bar
+ * @param {string} [opts.capture]  the occupation and capture section (ui/panels/capture.js, D-098), in the Overview
+ * @param {string} [opts.alert]    what the capture section is about, plain text, for the other tabs
  * @returns {string}
  */
-export function provincePanelHtml(p, { debug = false, build = "", top = "", capture = "" } = {}) {
-  const badges = [p.capital && "Capital", p.stronghold && "Stronghold"].filter(Boolean)
-    .map((b) => `<span class="badge">${b}</span>`).join("");
+export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", top = "", capture = "", alert = "" } = {}) {
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
-  const below = `<p class="sub">${p.seat ? `Seat: ${esc(p.seat)} · ` : ""}${owner}</p>
-${badges ? `<p class="badges">${badges}</p>` : ""}${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
-  return `${windowHead({ titleId: "panel-title", title: p.name, below, closeLabel: "Close the province panel" })}
-${top}
-${battleSection(p)}
-${capture}
-${landSection(p)}
-${holdSection(p)}
-${build}
-${troopsSection(p)}
-${bordersSection(p)}
-<p class="muted later">Production, supply limit and levy pool come with supply (M5) and levies (M6).</p>`;
+  const facts = [p.capital && "Capital", p.stronghold && "Stronghold", label(p.terrain), ...p.features.map(label)].filter(Boolean).map(esc).join(" · ");
+  const below = `<p class="sub">${owner}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
+  const urgent = p.battle ? "Battle here" : alert;
+  const body = tab === "overview"
+    ? `${battleSection(p)}${capture}${productionSection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
+    : tab === "troops" ? troopsSection(p) : content;
+  return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, closeLabel: "Close the province window" })}
+${keyNumbersHtml(p)}</div>
+${tabsHtml(provinceTabs(p, own), tab, "Province")}
+<div class="tab-body" id="tab-body" role="tabpanel" aria-labelledby="tab-${esc(tab)}">
+${urgent && tab !== "overview" ? `<button type="button" class="alert-strip" data-tab="overview">${icon("warning")} ${esc(urgent)}</button>` : ""}${top}
+${body}</div>`;
 }
 
 /**
@@ -208,7 +246,7 @@ export function provinceTooltipHtml(p) {
   const land = [label(p.terrain), label(p.resource), ...p.features.map(label)].map(esc).join(" · ");
   const hold = [p.morale === null ? null : `Morale ${num(p.morale)}%`, `Fort: ${p.fort ? esc(p.fort.name) : "none"}`]
     .filter(Boolean).join(" · ");
-  const units = p.armies.reduce((sum, a) => sum + a.units.reduce((s, u) => s + wholeCompanies(u.count), 0), 0);
+  const units = companiesIn(p);
   const troops = units ? `Troops: ${num(units)} ${units === 1 ? "company" : "companies"}` : "No troops seen";
   const battle = p.battle ? `<br><strong class="fight">${icon("swords")} Battle: ${p.battle.sides.map((s) => esc(s.realmName)).join(" vs ")}</strong>` : "";
   return `<strong>${esc(p.name)}</strong>${marks ? ` <span class="muted">${marks}</span>` : ""}

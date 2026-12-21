@@ -58,7 +58,7 @@ test("window header and tabs: escaped, labelled, one tab in the tab order", () =
   assert.match(head, /data-close aria-label="Close it"/);
   const tabs = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
   const html = tabsHtml(tabs, "b", "Province");
-  assert.match(html, /data-tab="b" aria-selected="true" tabindex="0"/);
+  assert.match(html, /data-tab="b" aria-controls="tab-body" aria-selected="true" tabindex="0"/);
   assert.equal(html.match(/tabindex="-1"/g).length, 2);
   assert.equal(nextTab("ArrowRight", tabs, "c"), "a");
   assert.equal(nextTab("ArrowLeft", tabs, "a"), "c");

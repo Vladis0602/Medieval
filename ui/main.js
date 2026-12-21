@@ -160,14 +160,14 @@ async function start() {
   // Mounted before the other hotkeys: Esc closes the menu first.
   const menu = mountMenu({ debug, onOpen: () => notices.toggleLog(false) });
 
-  // Esc closes the panel; B jumps to its Build section and R to Recruit (GDD §21); H halts, P raids.
+  // Esc closes the panel; B opens its Build tab and R Recruit (GDD §21); H halts, P raids.
   onHotkey((key) => {
     if (!windows.isPanelOpen()) return;
     if (key === "escape") { if (selection.army) deselectArmy(); else map.select(null); }
     else if (key === "h" && selection.army) orders.button("Halt", "");
     else if (key === "p" && ownArmy()) orders.button(ownArmy().raiding ? "StopPillage" : "Pillage", "");
-    else if (key === "b") windows.jumpTo("build-section", "button[data-build]:not([disabled])");
-    else if (key === "r") windows.jumpTo("recruit-section", "button[data-recruit]:not([disabled])");
+    else if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
+    else if (key === "r") windows.openTab("recruit", "button[data-recruit]:not([disabled])");
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;

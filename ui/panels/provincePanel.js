@@ -1,8 +1,11 @@
-// Puts the province panel on the page: a side panel in the PC layout, a bottom sheet in the
-// mobile layout (styles.css picks by body[data-layout]). The content comes from provinceInfo.js.
+// Puts the province window on the page: at the left in the PC layout, a bottom sheet in the mobile
+// layout (styles.css picks by body[data-layout]), and remembers how the player looks at it: the open
+// tab (also for the next province), the picked building tile and what is unfolded. The content comes
+// from provinceInfo.js, build.js and recruit.js.
 
 import { patchHtml } from "../dom/patch.js";
-import { provincePanelHtml } from "./provinceInfo.js";
+import { nextTab } from "../parts/window.js";
+import { provincePanelHtml, provinceTabs } from "./provinceInfo.js";
 
 /**
  * @param {HTMLElement} el  the panel element (an <aside>, hidden while nothing is selected)
@@ -14,15 +17,47 @@ import { provincePanelHtml } from "./provinceInfo.js";
  *   a Move or Redirect button in the army section carries its target as its value (a province id, or "road:" + roadKey);
  *   Halt stops the selected army; Pillage / StopPillage switch its raiding stance (D-099)
  * @param {() => void} [opts.onDeselectArmy]  the army section's ×
+ * @param {() => void} [opts.onView]  another tab, tile or fold: show the window again
  * @param {boolean} [opts.debug]
  */
-export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, onDeselectArmy = () => {}, debug = false }) {
+export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, onDeselectArmy = () => {}, onView = () => {}, debug = false }) {
   let html = "";
   let shownId = null;
+  let shownTab = "";
+  let tabs = [];
+  /** The tab the player chose last; a province without it shows its Overview. */
+  let wanted = "overview";
+  let picked = null;
+  let folds = {};
+
+  const toTop = () => { el.scrollTop = 0; const b = el.querySelector(".tab-body"); if (b) b.scrollTop = 0; };
+  function openTab(id) {
+    wanted = id;
+    onView();
+    toTop();
+  }
+  /** Pick a tile and bring what it offers into view (phones show only part of the tab). */
+  function pick(id) {
+    picked = id === "new" ? null : id;
+    onView();
+    el.querySelector("#build-detail")?.scrollIntoView({ block: "nearest" });
+  }
+  el.addEventListener("keydown", (e) => { // arrows on the tabs: change tab, don't move the map
+    if (!(/** @type {HTMLElement} */ (e.target).matches('[role="tab"]')) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const to = nextTab(e.key, tabs, shownTab);
+    if (!to) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openTab(to);
+    /** @type {HTMLElement} */ (el.querySelector(`#tab-${to}`)).focus();
+  });
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !el.contains(b)) return;
     if (b.hasAttribute("data-close")) onClose();
+    else if (b.dataset.tab) openTab(b.dataset.tab);
+    else if (b.dataset.slot) pick(b.dataset.slot);
+    else if (b.dataset.fold) { folds = { ...folds, [b.dataset.fold]: b.getAttribute("aria-expanded") !== "true" }; onView(); }
     else if (b.hasAttribute("data-deselect-army")) onDeselectArmy();
     else if (b.hasAttribute("data-halt")) onAction({ type: "Halt", value: "" });
     else if (b.dataset.raid) onAction({ type: b.dataset.raid, value: "" });
@@ -30,6 +65,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
     else if (b.dataset.move) onAction({ type: b.dataset.move, value: b.dataset.target });
     else if (b.dataset.province) onPick(b.dataset.province);
+    else if (b.dataset.build && e.detail > 1) return; // a double-click: the list has moved up, this is the next building
     else if (b.dataset.build) onAction({ type: "Build", value: b.dataset.build });
     else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
     else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
@@ -38,19 +74,25 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
   });
 
   return {
+    openTab,
+    /** The tab to show for this province. */
+    tabFor: (own) => (own || wanted === "troops" ? wanted : "overview"),
+    /** The picked tile (only in the province it was picked in) and the open folds. */
+    view: (id) => ({ picked: id === shownId ? picked : null, folds: id === shownId ? folds : {} }),
     /**
      * Show a province, or refresh it. A refresh changes only the texts and bars that differ
      * (ui/dom/patch.js), so clicks, focus and scroll survive while the game runs.
      * @param {import("./provinceInfo.js").ProvinceInfo} info
-     * @param {string} [build]  the Build section's HTML, for the player's own provinces
-     * @param {string} [top]    the selected army's section, above the province
-     * @param {string} [capture] the occupation and capture section (D-098)
+     * @param {{own: boolean, tab: string, content?: string, top?: string, capture?: string, alert?: string}} parts
+     *   see provincePanelHtml()
      */
-    show(info, build = "", top = "", capture = "") {
-      const next = provincePanelHtml(info, { debug, build, top, capture });
+    show(info, parts) {
+      tabs = provinceTabs(info, parts.own);
+      shownTab = parts.tab;
+      const next = provincePanelHtml(info, { debug, ...parts });
       if (info.id !== shownId) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
       html = next;
-      if (info.id !== shownId) { el.scrollTop = 0; shownId = info.id; }
+      if (info.id !== shownId) { shownId = info.id; picked = null; folds = {}; toTop(); }
       el.hidden = false;
     },
     hide() {

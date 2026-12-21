@@ -8,7 +8,7 @@ import { mountProvincePanel } from "./panels/provincePanel.js";
 import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyInfo, armySectionHtml } from "./panels/army.js";
-import { captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
+import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
 import { seasonLine } from "./panels/topBar.js";
@@ -29,7 +29,7 @@ import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
  * @param {{onClose: () => void, onDeselectArmy: () => void, onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
  */
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
-  const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions });
+  const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
   const tooltip = mountTooltip(mapEl);
   const resourcesEl = document.getElementById("resources");
   const seasonEl = document.getElementById("clock-season");
@@ -46,13 +46,19 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (!info) { panel.hide(); return; }
     const army = selection.army && armyInfo(selection.army, selection.armyTarget(), ctx);
     if (selection.army && !army) { selection.army = null; map.selectArmy(null); } // merged or destroyed
-    const recruit = recruitInfo(id, ctx);
-    const build = buildInfo(id, ctx);
+    const own = info.owner?.id === realmId;
+    const tab = panel.tabFor(own);
+    const view = panel.view(id);
+    const content = tab === "build" ? buildSectionHtml(buildInfo(id, ctx), orders.notice("build"), view)
+      : tab === "recruit" ? recruitSectionHtml(recruitInfo(id, ctx), orders.notice("recruit"), view) : "";
+    const capture = captureInfo(id, ctx);
     const input = document.body.dataset.input === "touch" ? "touch" : "pc";
-    panel.show(info,
-      (recruit ? recruitSectionHtml(recruit, orders.notice("recruit")) : "") + (build ? buildSectionHtml(build, orders.notice("build")) : ""),
-      army ? armySectionHtml(army, orders.notice("army"), input) : "",
-      captureSectionHtml(captureInfo(id, ctx), orders.notice("capture")));
+    panel.show(info, {
+      own, tab, content,
+      top: army ? armySectionHtml(army, orders.notice("army"), input) : "",
+      capture: captureSectionHtml(capture, orders.notice("capture")),
+      alert: captureAlert(capture),
+    });
   }
 
   /** The top bar: season and VP, stock and net per hour of the player's realm, and the open resource tooltip. */
@@ -89,12 +95,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     refreshTooltip,
     /** Everything, after an order, a selection or a new state. */
     refresh() { refreshPanel(); refreshTooltip(); refreshTopBar(); },
-    /** Scroll the panel to a section and focus its first usable button (hotkeys B and R). */
-    jumpTo(sectionId, buttonSelector) {
-      const section = document.getElementById(sectionId);
-      if (!section) return;
-      section.scrollIntoView({ block: "start" });
-      /** @type {HTMLElement|null} */ (section.querySelector(buttonSelector))?.focus({ preventScroll: true });
+    /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R). */
+    openTab(tab, buttonSelector) {
+      if (host.getState().provinces[selection.province]?.owner !== realmId) return;
+      panel.openTab(tab);
+      const button = document.querySelector(`#tab-body ${buttonSelector}`) ?? document.getElementById(`tab-${tab}`);
+      /** @type {HTMLElement|null} */ (button)?.focus({ preventScroll: true });
     },
   };
 }

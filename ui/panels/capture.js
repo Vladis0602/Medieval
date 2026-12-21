@@ -131,6 +131,14 @@ ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${c.occupation ? occupationHtml(c.occupation) : ""}${c.raid ? raidHtml(c.raid) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
 }
 
+/** The most pressing thing here in a few words, for the other tabs of the window, or "". Plain text. */
+export function captureAlert(c) {
+  if (!c) return "";
+  if (c.choice) return "Occupy, pillage or raze: your choice";
+  if (c.occupation) return `${c.occupation.phase === "holding" ? "Occupied" : "Besieged"} by ${c.occupation.realmName}`;
+  return c.raid ? `Raided by ${c.raid.realmName}` : "";
+}
+
 /** One line for the hover tooltip, or "". */
 export function captureTooltipHtml(c) {
   if (!c) return "";

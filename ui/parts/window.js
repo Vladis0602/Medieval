@@ -29,7 +29,19 @@ export function windowHead({ titleId, title, note = "", below = "", tools = "", 
  */
 export function tabsHtml(tabs, active, name) {
   return `<div class="tabs" role="tablist" aria-label="${esc(name)}">${tabs.map((t) =>
-    `<button type="button" class="tab" role="tab" data-tab="${esc(t.id)}" aria-selected="${t.id === active}" tabindex="${t.id === active ? 0 : -1}">${esc(t.name)}</button>`).join("")}</div>`;
+    `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="tab-body" aria-selected="${t.id === active}" tabindex="${t.id === active ? 0 : -1}">${esc(t.name)}</button>`).join("")}</div>`;
+}
+
+/**
+ * A list folded behind a button that carries data-fold="<id>". Not <details>: the panel is patched
+ * while the game runs, which would close it again.
+ * @param {string} id
+ * @param {string} title  plain text
+ * @param {boolean} open
+ * @param {string} inner  HTML, only put on the page while open
+ */
+export function foldHtml(id, title, open, inner) {
+  return `<button type="button" class="fold" data-fold="${esc(id)}" aria-expanded="${open}">${icon("chevron")}${esc(title)}</button>${open ? inner : ""}`;
 }
 
 /**
