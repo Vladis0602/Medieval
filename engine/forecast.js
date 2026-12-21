@@ -1,0 +1,205 @@
+// Battle forecast (M5, GDD §23 X1, D-055, D-101): what happens if this army marches to that place,
+// worked out by the real combat code (engine/combat.js) with randomness off, never a separate
+// formula. Pure: reads the state, changes nothing. The UI shows it in the route preview; bots
+// (M11) can call the same function.
+//
+//   Counted: the troops at the target now: the defending realm's armies there (field armies, and a
+//   garrison that would sally out beside them, as in a real battle), against this army and its
+//   realm's armies already standing there. If a battle is under way there, the forecast is this
+//   army joining it, from the battle's current state. Armies still marching to the target are
+//   not counted; hostile ones are named as a warning.
+//   A fortified city held only by its garrison gives no battle: the garrison stays behind its walls
+//   and the army blockades it (D-098).
+//   Fog of war (M9) will hide enemy troops the player can't see: callers then pass visibleState.
+
+import { createBattle, fightRound, reinforceSide, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus } from "./combat.js";
+import { hostile, fightersAt, battleAt, sideOf } from "./battles.js";
+import { samePoint, pointSide } from "./roads.js";
+import { MS_PER_HOUR } from "./time.js";
+
+/**
+ * @typedef {object} ForecastSide
+ * @property {string} realm
+ * @property {string[]} armies
+ * @property {Record<string, number>} start  companies by unit when the forecast starts
+ * @property {Record<string, number>} end    companies by unit when it ends
+ * @property {number} strengthEnd  share of the side's starting strength (HP) left, 0–1
+ * @property {number} lostValue    value of the companies lost
+ * @property {number|null} martial
+ */
+
+/**
+ * @typedef {object} Forecast
+ * @property {"battle"|"join"|"walls"|"busy"} kind
+ *   battle: a new battle; join: this army joins one under way; walls: only a garrison behind its
+ *   walls, so no battle (a blockade); busy: a battle between other realms is under way there
+ * @property {string} provinceId
+ * @property {{a: string, b: string, f: number}|null} road
+ * @property {ForecastSide} [attacker]
+ * @property {ForecastSide} [defender]
+ * @property {"attacker"|"defender"} [mine]  the side the marching army fights on (defender only when it
+ *   joins its realm's defence of a battle under way)
+ * @property {"attacker"|"defender"|null} [winner]  null: both sides break together
+ * @property {boolean} [timedOut]  no side broke within the round limit: the attacker falls back
+ * @property {number} [rounds]     rounds still to fight
+ * @property {number} [hours]
+ * @property {Modifier[]} [modifiers]
+ * @property {{realm: string, companies: number, fortLevel: number}} [walls]
+ * @property {string[]} [busyRealms]
+ * @property {{armyId: string, realm: string}[]} approaching  hostile armies marching to the target
+ */
+
+/** @typedef {{kind: string, side: "attacker"|"defender", text?: string, unit?: string, value?: number}} Modifier */
+
+/**
+ * Forecast for an army marching to a place, or null when no hostile troops are there.
+ * @param {import("./rules.js").Rules} rules
+ * @param {any} world
+ * @param {any} state
+ * @param {string} armyId
+ * @param {{province: string, road?: {a: string, b: string, f: number}|null}} place
+ *   a city ({province}) or a road point ({road}; province is then its side)
+ * @returns {Forecast|null}
+ */
+export function forecastBattle(rules, world, state, armyId, place) {
+  const army = state.armies[armyId];
+  if (!army || army.role !== "field") return null;
+  const road = place.road ?? null;
+  const pid = road ? pointSide(road) : place.province;
+  const at = road ? { province: pid, road } : { province: pid };
+  const me = army.owner;
+  const approaching = Object.values(state.armies)
+    .filter((a) => a.move && hostile(state, me, a.owner) && marchingTo(a, at))
+    .map((a) => ({ armyId: a.id, realm: a.owner }));
+  const base = { provinceId: pid, road, approaching };
+
+  const current = battleAt(state, at);
+  if (current) {
+    if (current.sides.a.armies.includes(armyId) || current.sides.b.armies.includes(armyId)) return null; // already fighting there
+    const key = ["a", "b"].find((k) => current.sides[k].realm === me);
+    if (!key) return { ...base, kind: "busy", busyRealms: [current.sides.a.realm, current.sides.b.realm] };
+    return joinForecast(rules, state, current, key, army, base);
+  }
+
+  const here = fightersAt(state, at).filter((a) => a.id !== armyId);
+  const foes = [...new Set(here.map((a) => a.owner))].filter((o) => hostile(state, me, o));
+  if (!foes.length) return wallsOnly(state, at, me, base);
+  const provOwner = state.provinces[pid].owner;
+  const defender = foes.includes(provOwner) ? provOwner : foes[0];
+  const ids = {
+    a: [...here.filter((a) => a.owner === me).map((a) => a.id), armyId],
+    b: here.filter((a) => a.owner === defender).map((a) => a.id),
+  };
+  const geo = world.provinces[pid];
+  const start = createBattle(rules, {
+    attacker: sideOf(state, ids.a),
+    defender: sideOf(state, ids.b),
+    terrain: geo.terrain,
+    river: geo.features.includes("river"),
+    fortLevel: 0,
+  });
+  return finish(rules, start, { a: { realm: me, armies: ids.a }, b: { realm: defender, armies: ids.b } }, { ...base, kind: "battle" });
+}
+
+/** This army joining the battle under way on its realm's side. */
+function joinForecast(rules, state, battle, key, army, base) {
+  const combat = reinforceSide(rules, battle.combat, key, army.units);
+  const armies = [...battle.sides[key].armies, army.id];
+  combat.sides[key].martial = sideOf(state, armies).martial;
+  const sides = { ...battle.sides, [key]: { realm: battle.sides[key].realm, armies } };
+  return finish(rules, combat, sides, { ...base, kind: "join", mine: key === "a" ? "attacker" : "defender" });
+}
+
+/**
+ * Fight the rest of the battle with randomness off, as the engine would (engine/orders/battles.js:
+ * a round per combatRoundMs, at most combat.maxRounds in all; one that drags on ends with the
+ * attacker falling back).
+ */
+function finish(rules, start, sides, base) {
+  let b = start;
+  while (!b.over && b.round < rules.combat.maxRounds) b = fightRound(rules, b, null);
+  const timedOut = !b.over;
+  const winner = timedOut ? "b" : b.winner;
+  const sum = battleSummary(rules, b);
+  const side = (k) => ({
+    realm: sides[k].realm,
+    armies: [...sides[k].armies],
+    start: { ...start.sides[k].units },
+    end: { ...b.sides[k].units },
+    strengthEnd: b.sides[k].hp0 ? hpOf(rules, b.sides[k].units) / b.sides[k].hp0 : 0,
+    lostValue: sum.lostValue[k],
+    martial: b.sides[k].martial,
+  });
+  const rounds = b.round - start.round;
+  return {
+    mine: "attacker",
+    ...base,
+    attacker: side("a"),
+    defender: side("b"),
+    winner: winner === null ? null : winner === "a" ? "attacker" : "defender",
+    timedOut,
+    rounds,
+    hours: (rounds * rules.time.combatRoundMs) / MS_PER_HOUR,
+    modifiers: modifiers(rules, start),
+  };
+}
+
+function hpOf(rules, units) {
+  let hp = 0;
+  for (const [id, n] of Object.entries(units)) hp += n * rules.units[id].hp;
+  return hp;
+}
+
+const ROLE = { a: "attacker", b: "defender" };
+
+/**
+ * The effects that matter in this battle, read from the same data and rules the combat code uses
+ * (descriptive only: the result already includes them).
+ */
+function modifiers(rules, start) {
+  const out = [];
+  const { terrain } = start;
+  const bonus = defenderTerrainBonus(rules, terrain, start.river);
+  if (bonus !== 1) out.push({ kind: "terrainDefense", side: "defender", value: bonus, text: terrain, river: Boolean(start.river) });
+  for (const k of ["a", "b"]) {
+    for (const [id, n] of Object.entries(start.sides[k].units)) {
+      if (!(n > 0)) continue;
+      const m = terrainMultiplier(rules, id, terrain);
+      if (Math.abs(m - 1) >= 0.05) out.push({ kind: "terrainUnit", side: ROLE[k], unit: id, value: m, text: terrain });
+    }
+  }
+  // Charge: only in the first round of a new battle, for sides with charging units.
+  if (start.round === 0) {
+    for (const [k, o] of [["a", "b"], ["b", "a"]]) {
+      if (!Object.entries(start.sides[k].units).some(([id, n]) => n > 0 && rules.units[id].charge > 0)) continue;
+      const negated = shareWithTag(rules, start.sides[o].units, "Spear") >= rules.combat.spearChargeNegationShare;
+      out.push({ kind: negated ? "chargeNegated" : "charge", side: ROLE[k], value: rules.terrain.charge[terrain], text: terrain });
+    }
+  }
+  for (const k of ["a", "b"]) {
+    const units = start.sides[k].units;
+    const back = Object.entries(units).some(([id, n]) => n > 0 && ["Ranged", "Siege"].some((t) => rules.units[id].tags.includes(t)));
+    if (back) out.push({ kind: screensBackLine(rules, units) ? "screened" : "exposed", side: ROLE[k] });
+    const m = commanderMultiplier(rules.combat, start.sides[k].martial);
+    if (m !== 1) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
+  }
+  return out;
+}
+
+/** A fortified city held only by a hostile garrison: no battle, a blockade. */
+function wallsOnly(state, at, me, base) {
+  if (at.road) return null;
+  const p = state.provinces[at.province];
+  if (!(p.fortLevel > 0) || !hostile(state, me, p.owner)) return null;
+  const garrison = Object.values(state.armies).filter((a) => a.location === at.province && a.role === "garrison" && a.owner === p.owner && !a.move);
+  if (!garrison.length) return null;
+  const companies = garrison.reduce((s, a) => s + Object.values(a.units).reduce((t, n) => t + n, 0), 0);
+  return { ...base, kind: "walls", walls: { realm: p.owner, companies, fortLevel: p.fortLevel } };
+}
+
+/** Is a moving army headed for this place (the city, or the same road point)? */
+function marchingTo(a, at) {
+  const m = a.move;
+  if (at.road) return Boolean(m.point) && samePoint(m.point, at.road);
+  return !m.point && m.dest === at.province;
+}

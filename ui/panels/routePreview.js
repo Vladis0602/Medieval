@@ -8,6 +8,7 @@
 // join with supply in M6. A target is a province, or a point on a road to stop at (D-097).
 
 import { previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
+import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "./provinceInfo.js";
@@ -39,6 +40,7 @@ export function roughHours(h) {
  * @property {number|null} hours      march length from now
  * @property {{province: string, name: string, hours: number}[]} steps   each province entered, hours from now
  * @property {string[]} warnings
+ * @property {ReturnType<typeof forecastInfo>} [forecast]  the battle forecast when hostile troops are there (D-101)
  */
 
 /**
@@ -75,7 +77,8 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const steps = p.steps.map((s) => ({ province: s.province, name: name(s.province), hours: (s.arriveAt - now) / MS_PER_HOUR }));
   if (road) steps.push({ province: provinceId, name: base.provinceName, hours: (p.arriveAt - now) / MS_PER_HOUR });
   // Where the line on the map ends: the road point (for a city target, the last city).
-  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)) };
+  const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
+  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)), forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */
@@ -124,11 +127,11 @@ export function routeTooltipHtml(r) {
   if (r.road) {
     const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
     return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} and hold ${esc(r.provinceName)}</strong>
-<br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${warn}</div>`;
+<br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${warn}${forecastHtml(r.forecast)}</div>`;
   }
   const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
   return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} to ${esc(r.provinceName)}</strong>
-<br>${roughHours(r.hours)} · ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}${warn}</div>`;
+<br>${roughHours(r.hours)} · ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}${warn}${forecastHtml(r.forecast)}</div>`;
 }
 
 /**
@@ -139,5 +142,5 @@ export function routeDetailsHtml(r) {
   if (r.blocked || !r.steps.length) return "";
   const via = r.steps.slice(0, -1).map((s) => `${esc(s.name)} (${roughHours(s.hours)})`).join(" → ");
   const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
-  return `<br><span class="muted">${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}`;
+  return `<br><span class="muted">${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
 }

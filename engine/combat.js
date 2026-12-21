@@ -62,7 +62,7 @@ function sideHp(rules, units) {
 }
 
 /** Share (by count) of a side's units having a tag. */
-function shareWithTag(rules, units, tag) {
+export function shareWithTag(rules, units, tag) {
   let tot = 0;
   for (const n of Object.values(units)) tot += n;
   let s = 0;
@@ -110,9 +110,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
   for (const n of Object.values(def)) totDef += n;
   if (totDef <= 0) return out;
   const screen = rules.combat.screen;
-  let meleeCount = 0;
-  for (const [id, n] of Object.entries(def)) if (!hasAny(getUnit(rules, id), ["Ranged", "Siege"])) meleeCount += n;
-  const screened = phase === "melee" && meleeCount / totDef >= screen.minMeleeShare;
+  const screened = phase === "melee" && screensBackLine(rules, def);
   const weight = (id) => (screened && hasAny(getUnit(rules, id), ["Ranged", "Siege"]) ? def[id] * screen.weight : def[id]);
   let totW = 0;
   for (const id of Object.keys(def)) totW += weight(id);
@@ -123,7 +121,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
     const u = getUnit(rules, aid);
     const a = attackFor(u, phase, round, chargeOk, terrain, rules);
     if (!a) continue;
-    const tmult = rules.terrain.combat[u.terrainClass][terrain] * (u.terrainDamage?.[terrain] ?? 1.0);
+    const tmult = terrainMultiplier(rules, aid, terrain);
     for (const [did, dn] of Object.entries(def)) {
       if (dn <= 0) continue;
       const t = getUnit(rules, did);
@@ -135,6 +133,44 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
     }
   }
   return out;
+}
+
+/**
+ * Does a side's melee line screen its Ranged and Siege units in the melee phase (enough melee units
+ * by count)? Also read by the battle forecast (engine/forecast.js).
+ * @param {import("./rules.js").Rules} rules
+ * @param {Record<string, number>} units
+ */
+export function screensBackLine(rules, units) {
+  let tot = 0;
+  let melee = 0;
+  for (const [id, n] of Object.entries(units)) {
+    tot += n;
+    if (!hasAny(getUnit(rules, id), ["Ranged", "Siege"])) melee += n;
+  }
+  return tot > 0 && melee / tot >= rules.combat.screen.minMeleeShare;
+}
+
+/**
+ * Damage multiplier of a unit type on a terrain (its class's terrain row × any unique override).
+ * @param {import("./rules.js").Rules} rules
+ * @param {string} unitId
+ * @param {string} terrain
+ */
+export function terrainMultiplier(rules, unitId, terrain) {
+  const u = getUnit(rules, unitId);
+  return rules.terrain.combat[u.terrainClass][terrain] * (u.terrainDamage?.[terrain] ?? 1.0);
+}
+
+/**
+ * Divisor on damage the defender takes from the battlefield: the terrain's defender bonus, plus a
+ * river's, times the fort's (0 = none).
+ * @param {import("./rules.js").Rules} rules
+ * @param {string} terrain
+ * @param {boolean} river
+ */
+export function defenderTerrainBonus(rules, terrain, river) {
+  return rules.terrain.defenderBonus[terrain] + (river ? rules.terrain.features.river.defenderBonusAdd : 0);
 }
 
 /** Apply damage to a side's units: continuous strength, never below zero. Returns damage taken. */
@@ -188,9 +224,7 @@ function battlefield(rules, battle) {
     fortArmor = c.fort.defenderArmorPerLevel * battle.fortLevel;
   }
   const wall = battle.fortLevel && !battle.breached ? c.fortWallMultiplier2 ** (battle.fortLevel / 2) : 1.0;
-  let terrainBonus = rules.terrain.defenderBonus[battle.terrain];
-  if (battle.river) terrainBonus += rules.terrain.features.river.defenderBonusAdd;
-  return { defDiv: terrainBonus * fortDef, fortArmor, wall };
+  return { defDiv: defenderTerrainBonus(rules, battle.terrain, battle.river) * fortDef, fortArmor, wall };
 }
 
 /**

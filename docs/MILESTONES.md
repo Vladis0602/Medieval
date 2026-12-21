@@ -102,7 +102,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] `Pillage` order (raiding the countryside): loot, production and morale penalty, building damage, slower raiders (a stance that stays on while marching and doesn't blockade; D-099)
 - [x] PC: right-click to move with route + ETA; mobile: select → tap target → confirm (D-094; route preview with march length and warnings on hover / in the panel, D-095; supply warnings with M6)
 - [x] Notifications from the event log (battle won/lost, province captured, siege started, upkeep warning) (X7): cards, News log, single-player auto-pause (D-100)
-- [ ] **Battle forecast (X1):** before confirming an attack, run the real combat code with randomness off and show the expected winner, losses, rounds and the top modifiers (terrain, charge, screening, fort). Shown in the attack confirmation on PC and mobile
+- [x] **Battle forecast (X1):** before confirming an attack, run the real combat code with randomness off and show the expected winner, losses, rounds and the top modifiers (terrain, charge, screening, fort). Shown in the attack confirmation on PC and mobile (in the route preview: PC tooltip and the Move option; D-101)
 - [ ] Standing orders, core set (X2): *retreat to province X if attacked by a stronger army*
 
 **Done when:** you can recruit an army, march it to an enemy province, win a battle and capture the province in both layouts.

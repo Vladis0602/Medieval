@@ -490,3 +490,12 @@ body[data-layout="mobile"] .notice-log {
   border-radius: 16px 16px 0 0; padding-top: 14px;
 }
 body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
+
+/* Battle forecast (M5, D-101), in the route tooltip and the army section's Move option. */
+.forecast { margin-top: 6px; padding: 5px 7px; border-left: 4px solid #8a6d3b; background: #f1e7cf; border-radius: 3px; font-family: Arial, sans-serif; font-size: 0.86rem; line-height: 1.4; }
+.forecast.win { border-left-color: #3d8a4f; }
+.forecast.loss { border-left-color: #a3271f; }
+.forecast.loss > strong { color: #8b1e1e; }
+.forecast.win > strong { color: #2f6b3c; }
+.forecast-note { font-size: 0.78rem; }
+.map-tooltip { max-width: 320px; }
