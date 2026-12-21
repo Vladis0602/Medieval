@@ -38,7 +38,7 @@ export function mountMapModes({ el, controls, map, ctx }) {
   const render = () => {
     const m = MODES.find((x) => x.id === mode);
     btn.innerHTML = icon(mode === MODES[0].id ? "layers" : m.icon);
-    btn.title = `Map mode: ${m.name} (V)`;
+    btn.dataset.hint = `Map mode: ${m.name} (V)`;
     btn.setAttribute("aria-label", `Map mode: ${m.name}`);
     btn.setAttribute("aria-expanded", String(!el.hidden));
     btn.classList.toggle("is-on", mode !== MODES[0].id);

@@ -125,7 +125,7 @@ export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host,
   const renderLog = () => { if (!logEl.hidden) patchHtml(logEl, logHtml(store, { autoPause })); };
   const syncPause = () => {
     pauseBtn.setAttribute("aria-pressed", String(autoPause));
-    pauseBtn.title = `Auto-pause ${autoPause ? "on" : "off"}: stop the game when your land or armies are attacked`;
+    pauseBtn.dataset.hint = `Auto-pause ${autoPause ? "on" : "off"}: stop the game when your land or armies are attacked`;
   };
   const toggleLog = (show = logEl.hidden) => {
     if (show) onOpenLog();

@@ -631,3 +631,6 @@ body[data-layout="mobile"] .alerts { top: 8px; left: 8px; }
 .legend li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
 .legend .swatch { flex: none; width: 18px; height: 18px; margin: 0; }
 body[data-layout="mobile"] .modes { right: 64px; bottom: calc(var(--covered, 0px) + 12px); max-height: calc(100% - var(--covered, 0px) - 24px); }
+
+/* A disabled button lets the pointer through, so its row still explains itself (D-111). */
+.btn:disabled { pointer-events: none; }

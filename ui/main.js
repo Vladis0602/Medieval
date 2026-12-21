@@ -75,7 +75,7 @@ function mountRealmButton(realm, onPress) {
   const btn = document.getElementById("btn-realm");
   if (/^#[0-9a-fA-F]{6}$/.test(realm.color ?? "")) btn.style.setProperty("--realm", realm.color);
   document.getElementById("realm-name").textContent = realm.name;
-  btn.title = `${realm.name}: go to your capital`;
+  btn.dataset.hint = `${realm.name}: go to your capital`;
   btn.addEventListener("click", onPress);
 }
 
@@ -174,7 +174,7 @@ async function start() {
       if (a) map.centerOn(a.location);
       return;
     }
-    if (kind === "resources") { /** @type {HTMLElement|null} */ (document.querySelector(`[data-tip="resource:${id}"]`))?.focus(); return; }
+    if (kind === "resources") { windows.openTip(document.querySelector(`[data-tip="resource:${id}"]`)); return; }
     goTo(id);
     if (kind !== "province") windows.openTab(kind);
   };
@@ -183,7 +183,8 @@ async function start() {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
     room: () => windowRoom(mapEl),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
-    onHover: (id) => { selection.hovered = id; windows.refreshTooltip(); },
+    onHover: (id, army) => { selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
+    onHold: (at) => windows.explain(at),
     onSelect: (id) => {
       selection.province = id;
       orders.clearNotice();

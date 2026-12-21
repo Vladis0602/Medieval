@@ -23,6 +23,8 @@ export function createSelection() {
     split: {},
     /** The province under the mouse (PC only). @type {string|null} */
     hovered: null,
+    /** @type {string|null} the army marker under the mouse */
+    hoveredArmy: null,
     /** What a right-click would go to (PC only). @type {Target|null} */
     aim: null,
 

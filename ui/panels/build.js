@@ -195,7 +195,7 @@ function optionHtml(o, poorHours, stock, { verb = "Build", quiet = false } = {})
   ].filter(Boolean).join(" · ");
   const slow = isPoor(o, poorHours);
   const title = o.building === FORT_ID ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : esc(o.name);
-  return `<li class="build-option${o.blocked ? " is-blocked" : ""}">
+  return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="building:${esc(o.building)}:${verb === "Upgrade" ? o.level - 1 : 0}">
 ${buildingIcon(o.building, { cls: "icon-lg" })}<div class="build-text"><strong>${title}</strong>
 <br>${costHtml(o.cost, stock)}
 <br><span class="muted${slow ? " warn" : ""}">${facts}${slow && verb === "Upgrade" ? " · poor investment" : ""}</span>${o.blocked && !quiet ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
@@ -211,7 +211,7 @@ function queueHtml(b) {
       : "waiting";
     const refund = q.kind === "demolish" ? "" : ` (${Math.round(q.refundPct * 100)}% back)`;
     return `<li class="build-option">${buildingIcon(q.building, { cls: "icon-lg" })}<div class="build-text"><strong>${esc(q.title)}</strong><br><span class="muted">${state}</span></div>
-<button type="button" class="btn btn-secondary" data-cancel="${esc(q.jobId)}" aria-label="Cancel ${esc(q.title)}${refund}" title="Cancel${refund}">Cancel</button></li>`;
+<button type="button" class="btn btn-secondary" data-cancel="${esc(q.jobId)}" aria-label="Cancel ${esc(q.title)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
   }).join("");
   return `<h3>In progress</h3><ul class="plain cards build-list">${items}</ul>`;
 }
@@ -220,7 +220,7 @@ function queueHtml(b) {
 function tileHtml(t, picked) {
   const can = t.next && !t.next.blocked;
   const state = t.work ? (t.level ? "work in progress" : "under construction") : can ? "can be upgraded" : "";
-  return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.building)}" aria-pressed="${picked === t.building}" aria-label="${esc(t.name)}${t.level ? `, level ${t.level}` : ""}${state ? `, ${state}` : ""}">
+  return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.building)}" data-tip="building:${esc(t.building)}:${t.level}" aria-pressed="${picked === t.building}" aria-label="${esc(t.name)}${t.level ? `, level ${t.level}` : ""}${state ? `, ${state}` : ""}">
 ${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${can && t.level ? `<span class="tile-up">${icon("up")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
 }
 

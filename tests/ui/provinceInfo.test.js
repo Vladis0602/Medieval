@@ -76,8 +76,8 @@ test("panel HTML: title, a button per neighbour, a close button; debug shows the
   assert.match(html, /data-province="prov_ironhold"/);
   assert.match(html, /Pass · 178 km/);
   assert.match(html, /data-close/);
-  assert.doesNotMatch(html, /prov_greenwood/);
-  assert.match(provincePanelHtml(p, { debug: true }), /prov_greenwood/);
+  assert.doesNotMatch(html, /debug-id/);
+  assert.match(provincePanelHtml(p, { debug: true }), /debug-id">prov_greenwood/);
 });
 
 test("panel HTML escapes names and ignores colours that aren't #rrggbb", () => {

@@ -91,5 +91,5 @@ test("the army bar says the army is fighting, and Move is refused with a reason"
 test("Move says why it can't be used while the army is fighting", () => {
   const s = battleState();
   const a = armyInfo("army_1", null, { world, engine, state: s, playerId: "player_1" });
-  assert.match(armyBarHtml(a), /data-command="move" aria-disabled="true"[^>]*title="It is fighting a battle"/);
+  assert.match(armyBarHtml(a), /data-command="move" aria-disabled="true"[^>]*data-hint="It is fighting a battle"/);
 });

@@ -145,7 +145,7 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
   let html = "";
   const keep = (next) => { prefs = { ...prefs, ...next }; storage?.setItem(KEY, JSON.stringify(prefs)); refresh(); };
   function refresh() {
-    const next = `<h2 class="out-title"><button type="button" class="out-head" data-outliner aria-expanded="${prefs.open}" title="Show or hide the list (G)">${icon("crown")}Your realm${icon("chevron", { cls: "chev" })}</button></h2>${
+    const next = `<h2 class="out-title"><button type="button" class="out-head" data-outliner aria-expanded="${prefs.open}" data-hint="Show or hide the list (G)">${icon("crown")}Your realm${icon("chevron", { cls: "chev" })}</button></h2>${
       prefs.open ? `<div class="out-body">${outlinerHtml(outlinerInfo(ctx()), { ...view(), folds: prefs.folds })}</div>` : ""}`;
     if (next === html) return;
     html = next;

@@ -139,21 +139,28 @@ function headHtml(a) {
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${icon("shield")}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p></div>
-<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">${icon("close")}</button></header>`;
+<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
 function unitsHtml(a) {
   return `<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
     const share = u.count / wholeCompanies(u.count);
-    return `<li>${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
+    return `<li data-tip="unit:${esc(u.id)}">${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
   }).join("")}</ul>`;
 }
+
+/** What each command does, for its tooltip. */
+const COMMAND_HINTS = {
+  move: "Pick a province to march to. Right-click on the map does the same at once.", halt: "Stop marching.",
+  split: "Send some companies off as a new army.", merge: "Join another of your armies standing here.",
+  raid: "Loot enemy provinces where the army stands instead of besieging them.", retreat: "Choose where to fall back to when a stronger army attacks.",
+};
 
 /** The row of commands. One that can't be used stays pressable: it says why. */
 function commandsHtml(a, mode) {
   const cmd = (id, name, glyph, key, extra = "") => {
     const why = a.blocked[id];
-    return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""}${extra} title="${esc(why ?? `${name}${key ? ` (${key})` : ""}`)}">${icon(glyph)}<span>${name}</span></button>`;
+    return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""}${extra} data-hint="${esc(why ?? `${COMMAND_HINTS[id]}${key ? ` (${key})` : ""}`)}">${icon(glyph)}<span>${name}</span></button>`;
   };
   const on = (m) => ` aria-pressed="${mode === m}"`;
   return `<div class="army-commands" role="group" aria-label="Commands">${cmd("move", "Move", "move", "M", on("move"))}${cmd("halt", "Halt", "halt", "H")}${

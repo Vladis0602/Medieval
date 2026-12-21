@@ -15,6 +15,7 @@ import { mountAlerts } from "./panels/alerts.js";
 import { mountOutliner } from "./panels/outliner.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
 import { seasonLine } from "./panels/topBar.js";
+import { armyTipHtml, tipHtml } from "./panels/tips.js";
 import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
 
 /** Narrower than this, the list of the realm starts folded. */
@@ -52,6 +53,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
   let listsAt = -Infinity;
   let listsTimer = 0;
+  window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
   function refreshLists() {
     clearTimeout(listsTimer);
     listsTimer = 0;
@@ -65,7 +67,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const [kind, id] = key.split(":");
     if (kind === "resource") return resourceTipHtml(economy.find((e) => e.id === id));
     if (kind === "alert") return alerts.tip(id);
-    return "";
+    return tipHtml(key, context());
   }
 
   /** Show the selected province in the panel, or close it. */
@@ -115,12 +117,30 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
    * the map; the tooltip then starts with its length and warnings, and right-click confirms.
    * Without a route, the tooltip is hidden over the selected province, which the window shows.
    */
+  /** What a long press shows: the army there, or the province. */
+  function tileTip(at, ctx) {
+    if (at.army && ctx.state.armies[at.army]) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
+    const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state });
+    return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
+  }
+
+  /** @type {{province: string|null, army: string|null, x: number, y: number}|null} */
+  let held = null;
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
     const { army, hovered, aim, mode } = selection;
     const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
     map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
+    if (held) { // a long press on a touch screen: stays until the next touch
+      const html = tileTip(held, ctx);
+      if (html) tooltip.showAt(html, held.x, held.y); else held = null;
+      return;
+    }
+    if (selection.hoveredArmy && !hoverRoute) {
+      tooltip.show(armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
+      return;
+    }
     const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state });
     if (!info) { tooltip.hide(); return; }
     tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
@@ -129,6 +149,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   return {
     isPanelOpen: () => panel.isOpen(),
     refreshTooltip: () => refreshTooltip(),
+    /** Long press on the map: explain what is there until the next touch. */
+    explain(at) { held = at; refreshTooltip(); },
+    openTip: tips.open,
     toggleOutliner: () => outliner.toggle(),
     /** Everything, after an order or a selection. */
     refresh() { refreshPanel(); refreshTooltip(refreshArmy()); refreshLists(); refreshTopBar(); },

@@ -9,9 +9,9 @@
 
 const ELEMENT = 1;
 
-/** The data-* attributes of an element as one string: for a button, the order it gives. */
+/** The data-* attributes of an element as one string: for a button, the order it gives (not its hint, which may change). */
 function dataKey(el) {
-  return [...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `${a.name}=${a.value}`).sort().join("&");
+  return [...el.attributes].filter((a) => a.name.startsWith("data-") && a.name !== "data-hint").map((a) => `${a.name}=${a.value}`).sort().join("&");
 }
 
 /** The first button inside an element, depth first, or null. */

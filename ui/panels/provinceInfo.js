@@ -130,17 +130,17 @@ const perHour = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
 function keyNumbersHtml(p) {
   const walls = p.fort ? pct(p.fort.hp, p.fort.maxHp) : 0;
   const mood = p.morale === null ? "" : p.morale >= 60 ? "good" : p.morale >= 35 ? "warn" : "bad";
-  const cell = (value, name, cls = "") => `<div><dt>${name}</dt><dd${cls ? ` class="${cls}"` : ""}>${value}</dd></div>`;
-  return `<dl class="key-numbers">${cell(p.morale === null ? "?" : `${num(p.morale)}%`, "Morale", mood)}${
-    cell(p.production ? perHour(p.production.gold) : "?", "Gold / h")}${
-    cell(p.fort ? `Level ${p.fort.level}` : "None", p.fort ? `Fort · ${num(walls)}%` : "Fort", p.fort && walls < 50 ? "bad" : "")}${
-    cell(num(p.vp), "VP")}</dl>`;
+  const cell = (value, name, tip, cls = "") => `<div data-tip="${esc(tip)}"><dt>${name}</dt><dd${cls ? ` class="${cls}"` : ""}>${value}</dd></div>`;
+  return `<dl class="key-numbers">${cell(p.morale === null ? "?" : `${num(p.morale)}%`, "Morale", `morale:${p.id}`, mood)}${
+    cell(p.production ? perHour(p.production.gold) : "?", "Gold / h", `output:${p.id}:gold`)}${
+    cell(p.fort ? `Level ${p.fort.level}` : "None", p.fort ? `Fort · ${num(walls)}%` : "Fort", `fort:${p.id}`, p.fort && walls < 50 ? "bad" : "")}${
+    cell(num(p.vp), "VP", "vp:")}</dl>`;
 }
 
 function productionSection(p) {
   if (!p.production) return "";
   return `<section><h3>Produces per hour</h3><ul class="plain yields">${RESOURCES.map((r) =>
-    `<li>${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${perHour(p.production[r] ?? 0)}</li>`).join("")}</ul></section>`;
+    `<li data-tip="output:${esc(p.id)}:${r}">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${perHour(p.production[r] ?? 0)}</li>`).join("")}</ul></section>`;
 }
 
 function holdSection(p) {
@@ -148,7 +148,7 @@ function holdSection(p) {
     ? `${esc(p.fort.name)}<br>Walls ${num(p.fort.hp)} / ${num(p.fort.maxHp)}${meter(pct(p.fort.hp, p.fort.maxHp), "walls")}Food ${days(p.fort.food)} / ${days(p.fort.foodMax)} days`
     : "None";
   const buildings = p.buildings.length
-    ? p.buildings.map((b) => `<span class="unit">${buildingIcon(b.id)}${esc(b.name)} ${b.level}</span>`).join(" ")
+    ? p.buildings.map((b) => `<span class="unit" data-tip="building:${esc(b.id)}:${b.level}">${buildingIcon(b.id)}${esc(b.name)} ${b.level}</span>`).join(" ")
     : "None";
   return `<section><h3>Holding</h3><dl>
 ${row("Fort", fort)}
@@ -169,7 +169,7 @@ ${row("Culture", esc(label(p.culture)))}
 function troopsSection(p) {
   if (!p.armies.length && !p.lords.length) return `<section><p class="muted">No troops seen here.</p></section>`;
   const armies = p.armies.map((a) => `<li>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary pick-army" data-pick-army="${esc(a.id)}">Select</button>`}<strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
-<br>${a.units.map((u) => `<span class="unit">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
+<br>${a.units.map((u) => `<span class="unit" data-tip="unit:${esc(u.id)}">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
   return `<section><ul class="plain cards">${armies}${lords}</ul></section>`;
 }
@@ -239,7 +239,7 @@ ${body}</div>`;
  * @param {ProvinceInfo} p
  * @returns {string}
  */
-export function provinceTooltipHtml(p) {
+export function provinceTooltipHtml(p, { hover = true } = {}) {
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}` : "Unclaimed";
   const marks = [p.capital && "Capital", p.stronghold && "Stronghold"].filter(Boolean).join(" · ");
   const land = [label(p.terrain), label(p.resource), ...p.features.map(label)].map(esc).join(" · ");
@@ -252,6 +252,6 @@ export function provinceTooltipHtml(p) {
 <br>${owner}
 <br>${land}
 <br>${hold}
-<br>${troops}${battle}
-<br><span class="muted">Click for details</span>`;
+<br>${troops}${battle}${hover ? `
+<br><span class="muted">Click for details</span>` : ""}`;
 }

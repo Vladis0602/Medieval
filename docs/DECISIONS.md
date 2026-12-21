@@ -846,3 +846,10 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **A mode only recolours provinces.** The colours change when an owner changes, and at most once a second while the game runs, so the base map still changes rarely (D-083).
 - **Zoom detail:** zoomed out, realms are named instead of provinces and roads are hidden; closer in, province names, then roads. Roads also show whenever an army is selected, because it can hold them. Independents get no name.
 - **Names on the map** drop the title and the ruler: "Kingdom of France" is written "France". Full names stay in the windows.
+
+### D-111 · 🟡 · Tooltips (M5.5, 2026-12-21)
+- **One kind of tooltip** for map, armies, resources, units, buildings, key numbers and buttons. Elements carry `data-tip="<kind>:<id>"` (explained by `ui/panels/tips.js`) or `data-hint="<text>"`; the browser's own `title` is no longer used, because it looks different everywhere and never shows on a phone.
+- **What they add:** what a number is made of. Morale lists its parts and where it is heading, output its land, buildings, season and morale, units their numbers and ground, buildings their effect now and at the next level. All from the engine's own functions, never a second formula.
+- **Touch:** a long press (0.45 s) on the map or on anything with a tooltip opens the same card and does nothing else; lifting the finger is then no tap. Things that aren't buttons also open theirs on a tap.
+- **Not nested:** nested tooltips (Crusader Kings 3) stay out; they don't work on a phone and the windows already hold the detail.
+- **Beside the window, not over it:** tooltips of the province window open next to it on a PC, so they don't cover the list.

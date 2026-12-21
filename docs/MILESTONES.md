@@ -119,7 +119,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] **Army bar and orders (U4, U5):** own bar with commands; Merge and Split; provinces are the default target, road holding on purpose; order confirmation (B2, B3, B6) (D-108)
 - [x] **Outliner and alerts (U6, U7):** wars, armies, work in progress; alerts for what needs the player now (D-109)
 - [x] **Map modes and zoom detail (U8):** realms, war and peace, terrain, economy; realm names zoomed out, roads only when useful (D-110)
-- [ ] **Tooltips (U9):** army, resource, unit and building tooltips with breakdowns; long-press on touch
+- [x] **Tooltips (U9):** army, resource, unit and building tooltips with breakdowns; long-press on touch (D-111)
 - [ ] **Mobile (U11):** two-row top bar, bottom tabs, draggable sheet, landscape layout
 - [ ] Update GDD §21 and the old wireframes to match; performance check (D-083) and a real-phone check
 

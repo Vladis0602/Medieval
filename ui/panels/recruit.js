@@ -76,7 +76,7 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
 const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}`).join(" ");
 
 function optionHtml(o, stock) {
-  return `<li class="build-option${o.blocked ? " is-blocked" : ""}">
+  return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">
 ${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>${o.unique ? ` <span class="badge">unique</span>` : ""}
 <br>${costHtml(o.cost, stock)}
 <br><span class="muted">${hoursText(o.hours)} · upkeep per h ${upkeepText(o.upkeep)}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
@@ -92,7 +92,7 @@ function queueHtml(r) {
       : "waiting";
     const refund = ` (${Math.round(q.refundPct * 100)}% back)`;
     return `<li class="build-option">${q.icon}<div class="build-text"><strong>${esc(q.name)}</strong><br><span class="muted">${state}</span></div>
-<button type="button" class="btn btn-secondary" data-cancel-recruit="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)}${refund}" title="Cancel${refund}">Cancel</button></li>`;
+<button type="button" class="btn btn-secondary" data-cancel-recruit="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
   }).join("")}</ul>`;
 }
 

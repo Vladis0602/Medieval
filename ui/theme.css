@@ -160,6 +160,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15
 .map-tooltip[hidden] { display: none; }
 .map-tooltip > strong:first-child { font-family: var(--font-head); font-size: var(--size-l); }
 .element-tip { position: fixed; z-index: 40; }
+.tip-note { margin: 6px 0 0; }
 .tip-rows { display: grid; grid-template-columns: auto auto; gap: 2px 20px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
 .tip-rows dt { color: var(--ink-soft); }
 .tip-rows dd { margin: 0; text-align: right; }

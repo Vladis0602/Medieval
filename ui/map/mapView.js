@@ -18,6 +18,7 @@ import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
 import { realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
+import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
@@ -41,9 +42,9 @@ function zoomControls() {
   box.className = "map-controls";
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map zoom");
-  box.innerHTML = `<button type="button" class="btn btn-secondary btn-icon" data-zoom="in" title="Zoom in (+ or mouse wheel)" aria-label="Zoom in">${icon("plus")}</button>
-<button type="button" class="btn btn-secondary btn-icon" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">${icon("minus")}</button>
-<button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" title="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
+  box.innerHTML = `<button type="button" class="btn btn-secondary btn-icon" data-zoom="in" data-hint="Zoom in (+ or mouse wheel)" aria-label="Zoom in">${icon("plus")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="out" data-hint="Zoom out (−)" aria-label="Zoom out">${icon("minus")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" data-hint="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
   return box;
 }
 
@@ -69,7 +70,8 @@ const FILLS_MS = 1000;
  * @param {any} opts.view          the state the player may see (visibleState from M9)
  * @param {boolean} [opts.debug]   show province ids
  * @param {boolean} [opts.keyboard]  WASD / arrows pan, + / − / Home zoom (default true)
- * @param {(id: string|null) => void} [opts.onHover]   mouse only; touch has no hover
+ * @param {(id: string|null, army: string|null) => void} [opts.onHover]   the province and army marker under the mouse
+ * @param {(at: {province: string|null, army: string|null, x: number, y: number}) => void} [opts.onHold]   a long press on a touch screen
  * @param {(id: string|null) => void} [opts.onSelect]  the province marked as selected, by select()
  * @param {(tap: {province: string|null, army: string|null, target: Target|null, road: Target["road"]|null, shift: boolean}) => void} [opts.onTap]
  *   click or tap: the province there (null = sea / off-map), the army marker, and with an army selected
@@ -81,7 +83,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -542,11 +544,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     else el.setAttribute("visibility", "hidden");
   }
 
-  function setHover(id) {
-    if (id === hovered) return;
+  let hoveredArmy = null;
+  function setHover(id, army = null) {
+    if (id === hovered && army === hoveredArmy) return;
+    if (id !== hovered) mark(hoverMark, id);
     hovered = id;
-    mark(hoverMark, id);
-    onHover(id);
+    hoveredArmy = army;
+    onHover(id, army);
   }
 
   function select(id) {
@@ -602,9 +606,21 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (g.type === "pan") schedule(panBy(base, mapSize, boxSize(), g.to[0] - g.from[0], g.to[1] - g.from[1], room()));
     else schedule(pinchCamera(base, mapSize, boxSize(), [toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])], room()));
   }
+  /** A finger that stays put asks what is there; lifting it then is no tap. */
+  let holdTimer = 0;
+  function hold(e) {
+    clearTimeout(holdTimer);
+    if (e.pointerType === "mouse") return;
+    holdTimer = setTimeout(() => {
+      if (gestures.mode() !== "press") return;
+      gestures.reset();
+      onHold({ province: provinceAtClient(e.clientX, e.clientY), army: armyAtClient(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
+    }, LONG_PRESS_MS);
+  }
   svg.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
+    hold(e);
     try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   svg.addEventListener("pointermove", (e) => {
@@ -616,7 +632,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const army = armyAtClient(e.clientX, e.clientY);
       mouse = [e.clientX, e.clientY];
       setAim(aimAt(e.clientX, e.clientY, e.shiftKey));
-      setHover(provinceAtClient(e.clientX, e.clientY));
+      setHover(provinceAtClient(e.clientX, e.clientY), army);
       svg.classList.toggle("over-army", !!army);
     }
   });
@@ -627,7 +643,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if (selectedArmy) onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
+    if (selectedArmy && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
