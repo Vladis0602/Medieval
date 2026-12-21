@@ -33,6 +33,9 @@ export const MINOR_PREFIX = "minor_";
  * @property {number} lat
  * @property {number} lon
  * @property {Neighbor[]} neighbors
+ * @property {boolean} capital     a realm's capital in the scenario (VP stay with the province)
+ * @property {boolean} stronghold  listed as a stronghold in the scenario
+ * @property {number} vp           victory points for holding it (fixed by the scenario)
  */
 
 /**
@@ -59,6 +62,7 @@ export const MINOR_PREFIX = "minor_";
  * @property {Record<string, MapProvince>} provinces
  * @property {string[]} realmIds                 major realms (scenario order), then minors (map order)
  * @property {Record<string, RealmInfo>} realms
+ * @property {number} vpTotal                     victory points of the whole map (fixed)
  * @property {any} scenario                      the scenario file as loaded (victory, diplomacy…)
  */
 
@@ -86,6 +90,7 @@ function vocabulary(rules) {
     buildings: rules.data.buildings.buildings,
     units: rules.units,
     maxFort: rules.fortLevels.length,
+    strongholdMinFortLevel: rules.buildings.victoryPoints.strongholdMinFortLevel,
   };
 }
 
@@ -206,6 +211,10 @@ function checkScenarioProvinces(s, byId, realms, voc, err) {
     if (!realms[st?.owner] && !minor) err(`${tag}: unknown owner ${st?.owner}`);
     const lvl = st?.fortLevel ?? 0;
     if (!Number.isInteger(lvl) || lvl < 0 || lvl > voc.maxFort) err(`${tag}: fortLevel must be 0–${voc.maxFort}`);
+    if (st?.stronghold !== undefined && typeof st.stronghold !== "boolean") err(`${tag}: stronghold must be true or false`);
+    if (st?.stronghold && lvl < voc.strongholdMinFortLevel) {
+      err(`${tag}: a stronghold must start with a fort of level ${voc.strongholdMinFortLevel}+ (has ${lvl})`);
+    }
     if (st?.capital) {
       if (minor) err(`${tag}: a minor cannot have a capital`);
       (capitals[st.owner] ??= []).push(pid);
@@ -241,6 +250,21 @@ function checkMinorsAndDiplomacy(s, realms, voc, err) {
   if ((s.diplomacy?.startingAlliances ?? []).length > 0) {
     err("scenario diplomacy.startingAlliances: alliances are not supported before M10");
   }
+}
+
+function checkVictory(s, err) {
+  const pts = s.victory?.points;
+  if (!isObj(pts)) return err("scenario victory.points missing");
+  for (const k of ["capital", "stronghold", "province"]) {
+    if (!Number.isInteger(pts[k]) || pts[k] < 0) err(`scenario victory.points.${k} must be a whole number ≥ 0`);
+  }
+}
+
+/** Victory points of a province: every province + capital + stronghold (fixed by the scenario). */
+function provinceVp(s, pid) {
+  const pts = s.victory.points;
+  const st = s.provinces[pid];
+  return pts.province + (st.capital ? pts.capital : 0) + (st.stronghold ? pts.stronghold : 0);
 }
 
 function realmInfo(s, byId) {
@@ -290,6 +314,7 @@ export function buildWorld(rules, mapData, scenarioData) {
     const realms = checkRealms(s, voc, err);
     checkScenarioProvinces(s, byId, realms, voc, err);
     checkMinorsAndDiplomacy(s, realms, voc, err);
+    checkVictory(s, err);
   }
   if (errors.length) throw new Error(`buildWorld: ${errors.length} problem(s):\n- ${errors.join("\n- ")}`);
 
@@ -300,6 +325,9 @@ export function buildWorld(rules, mapData, scenarioData) {
       resource: p.resource, features: [...(p.features ?? [])],
       culture: p.culture, lat: p.lat, lon: p.lon,
       neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
+      capital: s.provinces[p.id].capital === true,
+      stronghold: s.provinces[p.id].stronghold === true,
+      vp: provinceVp(s, p.id),
     };
   }
   const realms = realmInfo(s, provinces);
@@ -310,6 +338,7 @@ export function buildWorld(rules, mapData, scenarioData) {
     provinces,
     realmIds: Object.keys(realms),
     realms,
+    vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
     scenario: structuredClone(s),
   });
 }

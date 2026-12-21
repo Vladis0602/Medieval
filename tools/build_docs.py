@@ -6,7 +6,7 @@ Usage (from the repo root, after validate_map.py passes):
 """
 import os, sys
 from collections import defaultdict
-from maplib import list_maps, validate_map, validate_scenario, merged_provinces, production, climate, realm_profiles, home_terrain_fit
+from maplib import list_maps, validate_map, validate_scenario, merged_provinces, province_vp, production, climate, realm_profiles, home_terrain_fit
 
 only = sys.argv[1] if len(sys.argv) > 1 else None
 LINK = {"land": "", "pass": " (pass)", "strait": " (strait)"}
@@ -23,10 +23,8 @@ for mdir, m, scenarios in list_maps():
         P = {p["id"]: p for p in prov}
         names = {r["id"]: r["name"] for r in s["realms"]}
         vp = s["victory"]["points"]
-        def pvp(p):
-            return vp["province"] + (vp["capital"] if p["capital"] else 0) + (vp["stronghold"] if p["stronghold"] else 0)
         tot = defaultdict(int)
-        for p in prov: tot[p["realm"]] += pvp(p)
+        for p in prov: tot[p["realm"]] += province_vp(s, p["id"])
         TOTAL = sum(tot.values())
         nminor = sum(1 for p in prov if p["realm"].startswith("minor_"))
 

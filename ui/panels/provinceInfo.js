@@ -15,6 +15,7 @@ import { fortHp } from "../../engine/combat.js";
  * @property {{id: string, name: string, color: string|null, minor: boolean}|null} owner
  * @property {boolean} capital
  * @property {boolean} stronghold
+ * @property {number} vp   victory points for holding it (fixed by the scenario)
  * @property {string} terrain
  * @property {string} climate
  * @property {string} resource
@@ -72,7 +73,8 @@ export function provinceInfo(id, { world, rules, view }) {
     seat: geo.seat,
     owner,
     capital: !!owner && view.realms?.[owner.id]?.capital === id,
-    stronghold: !!world.scenario.provinces?.[id]?.stronghold,
+    stronghold: geo.stronghold,
+    vp: geo.vp,
     terrain: geo.terrain,
     climate: geo.climate,
     resource: geo.resource,
@@ -127,6 +129,7 @@ function holdSection(p) {
     : "None";
   return `<section><h3>Holding</h3><dl>
 ${row("Morale", morale)}
+${row("Victory points", num(p.vp))}
 ${row("Fort", fort)}
 ${row("Buildings", buildings)}
 </dl></section>`;

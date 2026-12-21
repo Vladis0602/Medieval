@@ -554,3 +554,11 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - Over 7 game days nobody goes unpaid. Bulgaria's treasury shrinks by about 2.3 gold per hour (2,000 → 1,608 in a week), so it would run dry after about 5 weeks unless it trades, raids or disbands one of its two Light Cavalry.
   - Measured: 0.38 ms per tick on the Europe map with production, morale and upkeep.
 - **Open (🟡):** Bulgaria's and Poland's starting armies are heavy for their gold income. This is in line with "gold-poor realms feel it most" (GDD §7), but whether Bulgaria should start with one Light Cavalry, or more gold, is a scenario balance question for the bot games (M11).
+
+### D-088 · ✅ · Strongholds and the fixed victory-point total (M4, 2026-12-21)
+- **VP per province** are fixed by the scenario when the world is built (`world.provinces[id].vp`, total `world.vpTotal`): every province `victory.points.province` (1), plus `capital` (5) for a realm's scenario capital and `stronghold` (2) for a province listed as a stronghold. Europe 1200: **144 VP, 13 strongholds**. The tiny test map: 19.
+- **VP stay with the province:** whoever holds it gets its VP. A captured capital or stronghold is worth the same to the captor, and building or losing forts changes nothing, so the map total never changes (GDD §20). `engine/victory.js` adds `realmVp` (VP per owner, minors included) and `vpShares` (share of the total). The early-win and alliance checks come with M10 and M12.
+- **Strongholds must start as castles:** the world and `validate_map.py` refuse a stronghold whose starting fort is below `victoryPoints.strongholdMinFortLevel` (3, new in `buildings.json`), as GDD §20 describes them ("the castles that start at level 3+"). On Europe 1200 the 13 strongholds are exactly the 13 provinces that start at fort level 3 or more. VP values must be whole numbers ≥ 0, and `stronghold` must be true or false.
+- **No state change:** VP are derived from the owners, so saves are unaffected.
+- **Mirror:** `maplib.province_vp` mirrors the engine and `build_docs.py` now uses it. A test compares every Europe province with Python and the realm totals with the generated `docs/maps/europe/1200.md`.
+- **UI:** the province panel shows the province's victory points under Holding.

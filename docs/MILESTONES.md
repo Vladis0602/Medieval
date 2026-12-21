@@ -82,7 +82,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] Morale model: targets, drift, sources (culture, distance, buildings)
 - [x] Order: `Build` from `buildings.json`: slots, terrain placement, cost × growth × terrain, time (incl. winter), queue (1 active + 3), cancel refund, demolish, construction blocked rules (siege and pillage checks join in M5/M7; D-086)
 - [x] Upkeep per hour for buildings and forts; unpaid-upkeep effects (professional companies included; the recruiting stop is checked by Recruit in M5; D-087)
-- [ ] Strongholds and fixed VP total from the scenario
+- [x] Strongholds and fixed VP total from the scenario (D-088; win checks in M10/M12)
 - [ ] Fortification ladder, including fort HP and food stock
 - [ ] Resource bar + build menu (PC panel / mobile sheet) showing allowed buildings, slots, next-level cost/time/upkeep and expected payback
 - [ ] Debug: realm overview with income per tick

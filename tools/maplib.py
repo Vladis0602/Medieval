@@ -139,6 +139,9 @@ def validate_scenario(m, s):
         o = st["owner"]
         if o not in realms and not o.startswith("minor_"): errors.append(f"{tag}: {pid} unknown owner {o}")
         if not 0 <= st.get("fortLevel", 0) <= 4: errors.append(f"{tag}: {pid} fortLevel out of range")
+        smin = B["victoryPoints"]["strongholdMinFortLevel"]
+        if st.get("stronghold") and st.get("fortLevel", 0) < smin:
+            errors.append(f"{tag}: {pid} is a stronghold but starts with fort level {st.get('fortLevel', 0)} (needs {smin}+)")
     for rid, r in realms.items():
         caps = [pid for pid, st in sp.items() if st["owner"] == rid and st.get("capital")]
         if len(caps) != 1: errors.append(f"{tag}: {rid} needs exactly 1 capital, has {len(caps)}")
@@ -179,6 +182,13 @@ def validate_scenario(m, s):
     v = s.get("victory", {})
     if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
     return errors, warnings
+
+
+def province_vp(s, pid):
+    """Victory points for holding a province (mirrors engine/world.js provinceVp): every province,
+    plus the scenario's capital and stronghold bonuses. Fixed by the scenario."""
+    pts = s["victory"]["points"]; st = s["provinces"][pid]
+    return pts["province"] + (pts["capital"] if st.get("capital") else 0) + (pts["stronghold"] if st.get("stronghold") else 0)
 
 
 def merged_provinces(m, s):
