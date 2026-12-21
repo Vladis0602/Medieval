@@ -45,7 +45,7 @@ test("realms get their capital, ruler and treasury; minors are realms without an
   assert.deepEqual(Object.keys(s.realms), ["west", "east", "minor_fenmoor"]);
   assert.deepEqual(s.realms.west, {
     id: "west", status: "active", capital: "prov_westmarch", rulerId: "char_1",
-    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 },
+    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false,
   });
   assert.equal(s.realms.east.capital, "prov_ironhold");
   assert.equal(s.realms.east.rulerId, "char_4");

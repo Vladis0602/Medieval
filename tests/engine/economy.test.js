@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   createEngine, buildWorld, climateZone, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction,
-  realmIncome, moraleTarget, RESOURCES, days, hours,
+  realmIncome, realmUpkeep, moraleTarget, RESOURCES, days, hours,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -116,11 +116,13 @@ function settled() {
 test("the economy tick pays each major realm its provinces' production; minors bank nothing", () => {
   const s0 = settled();
   const income = realmIncome(rules, world, s0);
+  const upkeep = realmUpkeep(rules, world, s0); // paid in the same tick (engine/upkeep.js)
   assert.deepEqual(Object.keys(income).sort(), ["east", "west"]);
   const s1 = engine.advanceTo(s0, hours(1));
   for (const id of ["east", "west"]) {
     for (const r of RESOURCES) {
-      assert.ok(near(s1.realms[id].resources[r] - (s0.realms[id].resources[r] ?? 0), income[id][r], 1e-12), `${id} ${r}`);
+      const net = income[id][r] - (upkeep[id].total[r] ?? 0);
+      assert.ok(near(s1.realms[id].resources[r] - (s0.realms[id].resources[r] ?? 0), net, 1e-12), `${id} ${r}`);
     }
   }
   assert.deepEqual(s1.realms.minor_fenmoor.resources, s0.realms.minor_fenmoor.resources);

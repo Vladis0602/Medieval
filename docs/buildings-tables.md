@@ -92,7 +92,7 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 | 3 | Stone Keep | 250 gold, 60 timber, 40 iron | 24 h | 1.2 gold | +100% | 3 levies | 4 days |
 | 4 | Concentric Castle | 500 gold, 100 timber, 80 iron | 48 h | 3 gold | +150% | 4 levies | 6 days |
 
-Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP. If the realm can't pay upkeep, forts lose 1% HP per hour and military buildings stop recruiting until paid. Fort HP × terrain multiplier (terrain.json).
+Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP. If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full. Fort HP × terrain multiplier (terrain.json).
 
 ### Starting upkeep (forts + capital buildings) vs gold income
 

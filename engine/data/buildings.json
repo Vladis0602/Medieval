@@ -452,7 +452,8 @@
   ],
   "repairPctPerHour": 2,
   "afterCaptureByBreachHpPct": 25,
-  "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% HP per hour and military buildings stop recruiting until paid."
+  "unpaidDecayPctPerHour": 1,
+  "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full."
  },
  "capture": {
   "notes": "When a province is captured, the conqueror chooses one option (bots by personality). Loot = share of the total cost of the province's non-fort buildings, paid in the same resources.",

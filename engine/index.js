@@ -8,6 +8,7 @@ export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, prov
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
+export { buildingUpkeep, fortUpkeep, armyUpkeep, realmUpkeep } from "./upkeep.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

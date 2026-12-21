@@ -129,7 +129,9 @@ test("level costs and times grow per level; hills and winter make them longer", 
   ]);
   // A build that starts 1 h before winter finishes later than one that starts in summer.
   const winterStart = days(3 * T.seasons.lengthDays);
-  const late = ok(engine.advanceTo(fresh(), winterStart - hours(1)), "Build", { provinceId: W, building: "market_town" });
+  const before = structuredClone(engine.advanceTo(fresh(), winterStart - hours(1)));
+  before.realms.west.resources = { gold: 5000, grain: 5000, timber: 5000, iron: 5000, horses: 500 }; // upkeep emptied the treasury
+  const late = ok(before, "Build", { provinceId: W, building: "market_town" });
   const job = late.provinces[W].construction[0];
   const pace = winterTimeMultiplier(B, T, world.provinces[W].climate);
   assert.equal(job.level, 2);

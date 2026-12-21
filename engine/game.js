@@ -58,6 +58,7 @@ function realmStates(world) {
       capital: capitalOf(world, id),
       rulerId: null, // set once the characters exist
       resources: { ...s.defaults.startResources, ...r.startResources },
+      upkeepUnpaid: false,
     };
   });
 }

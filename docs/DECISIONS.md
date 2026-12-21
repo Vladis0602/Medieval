@@ -536,3 +536,21 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Open (🟡):**
   - Capturing a province (M5) must decide what happens to its queue and the resources paid (lost, most likely).
   - Whether demolishing should also be slowed by winter and terrain.
+
+### D-087 · 🟡 · Upkeep and unpaid upkeep (M4, 2026-12-21)
+- **What costs upkeep** (`engine/upkeep.js`; numbers from `buildings.json` and `units.json` → `economy.upkeep`), per game hour, paid every economy tick after production and morale:
+  - **Buildings:** their `upkeep` × level (`upkeepGrowth` 1.0: the same for every level). Only trade and military buildings have upkeep (0.3–0.5 gold per level).
+  - **Forts:** the current level's upkeep: 0.2 / 0.5 / 1.2 / 3.0 gold.
+  - **Professional companies (developer's choice: included now, not with Recruit in M5):** 0.3% of the unit's value per hour, 70% gold and 30% grain. Starting armies pay from the first tick. Levies cost nothing until raised levies exist (M6, 1 grain per hour each).
+  - **Minors pay nothing** (they bank nothing, D-084).
+- **Can't pay (developer's choice: pay what you can):**
+  - Each resource is paid as far as the stock allows; stocks never go below 0.
+  - If anything is short, the realm is unpaid (`realm.upkeepUnpaid`, new in save version 3) until a tick is paid in full. Events: `UpkeepUnpaid` (with what was short) when it starts, `UpkeepPaid` when it ends.
+  - While unpaid, the realm's forts lose 1% of their full HP per game hour (`fortifications.unpaidDecayPctPerHour`, new in `buildings.json`), down to 0. Its military buildings stop recruiting: Recruit (M5) will check the flag.
+- **No upkeep warning event yet (developer's choice):** the resource bar can show upkeep against income; the validator keeps its 25% warning for starting buildings and forts.
+- **Tests:** building, fort and army upkeep; realm totals; paying what you can; one event per change; fort decay and its floor at 0; recovery; one jump equals small steps; starting building and fort upkeep matches `maplib.realm_upkeep` on Europe 1200.
+- **Europe 1200 at the start** (settled morale, gold per hour: income → upkeep, share):
+  - France 28.0 → 12.0 (43%; its Knights are 9.3 of it), HRE 26.7 → 9.4 (35%), Welf 22.4 → 6.1 (27%), Denmark 14.2 → 6.4 (45%), **Poland 9.7 → 6.4 (66%)**, Hungary 44.9 → 8.5 (19%), Venice 16.2 → 5.2 (32%), **Bulgaria 8.9 → 11.2 (126%)**, Byzantium 40.0 → 11.8 (29%).
+  - Over 7 game days nobody goes unpaid. Bulgaria's treasury shrinks by about 2.3 gold per hour (2,000 → 1,608 in a week), so it would run dry after about 5 weeks unless it trades, raids or disbands one of its two Light Cavalry.
+  - Measured: 0.38 ms per tick on the Europe map with production, morale and upkeep.
+- **Open (🟡):** Bulgaria's and Poland's starting armies are heavy for their gold income. This is in line with "gold-poor realms feel it most" (GDD §7), but whether Bulgaria should start with one Light Cavalry, or more gold, is a scenario balance question for the bot games (M11).
