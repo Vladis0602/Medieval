@@ -298,9 +298,10 @@ def season_factors(p, season, buildings=None):
     return out
 
 
-def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0):
+def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0, output_factor=1.0):
     """Per-game-hour production with buildings, morale and season (mirrors engine/economy.js
-    provinceProduction): base × (1 + building bonus) × morale% × season factor × (1 − levy penalty)."""
+    provinceProduction): base × (1 + building bonus) × morale% × season factor × (1 − levy penalty)
+    × output factor (capture, pillage and raze penalties still running, D-098)."""
     buildings = buildings or {}
     base = production_raw(p)
     bonus = {r: 0.0 for r in RESOURCES}
@@ -308,7 +309,7 @@ def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0):
         for r, v in B["buildings"].get(b, {}).get("effects", {}).get("productionPct", {}).items():
             if r in bonus: bonus[r] += v * lvl
     sf = season_factors(p, season, buildings)
-    scale = max(0, morale) / 100 * (1 - levy_penalty)
+    scale = max(0, morale) / 100 * (1 - levy_penalty) * output_factor
     return {r: base[r] * (1 + bonus[r]) * sf[r] * scale for r in RESOURCES}
 
 

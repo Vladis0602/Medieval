@@ -461,10 +461,16 @@
   "foodRefillHoursPerDay": 6,
   "afterCaptureByBreachHpPct": 25,
   "unpaidDecayPctPerHour": 1,
+  "blockade": "While a hostile army blockades the province (D-098), the garrison eats one day of food per game day, and the food stock doesn't refill nor the walls repair. With no food left the garrison loses starvingLossPctPerHour of its strength (as it was when the food ran out) per game hour, and surrenders when none is left.",
+  "starvingLossPctPerHour": 5,
   "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full."
  },
  "capture": {
-  "notes": "When a province is captured, the conqueror chooses one option (bots by personality). Loot = share of the total cost of the province's non-fort buildings, paid in the same resources.",
+  "notes": "When a province is captured, the conqueror chooses one option (bots by personality). Loot = share of the total cost of the province's non-fort buildings, paid in the same resources. A province is captured once a hostile army has held its city alone for holdHours with no garrison left (no fort, or the garrison starved; D-098). It then produces capturedOutputPct of its output for capturedOutputHours, and the conqueror may pick Pillage or Raze within choiceHours (Occupy is the default). Production penalties from capture, pillage and raze multiply.",
+  "holdHours": 1,
+  "capturedOutputPct": 0.3,
+  "capturedOutputHours": 24,
+  "choiceHours": 24,
   "options": {
    "occupy": {
     "lootPct": 0,

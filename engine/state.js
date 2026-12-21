@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /**
  * @typedef {object} Player
@@ -43,8 +43,8 @@ export const SCHEMA_VERSION = 5;
  * @property {number} nextTickAt            game ms of the next economy tick
  * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
  * @property {Record<string, Player>} players
- * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; upkeepUnpaid since v3, not on minors)
- * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale} (createGame; food and construction since v3, recruitment since v4)
+ * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; upkeepUnpaid since v3, not on minors; status "eliminated" and capital null once a realm has no province left, D-098)
+ * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098)
  * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role, move, road} (createGame; move since v4: null, or {dest, path, point, leg, scheduleId} while moving, engine/orders/march.js; road since v5: null, or {a, b, f} when halted on a road, D-097)
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId}
  * @property {Record<string, {status: "war", since: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2)

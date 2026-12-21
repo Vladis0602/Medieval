@@ -80,6 +80,29 @@ export function battleMarkers(seats, view) {
   return out;
 }
 
+/**
+ * Occupations to draw (D-098): a tower above the seat of every province a hostile army holds,
+ * except while a battle is fought in its city (the swords are shown then).
+ * @param {Record<string, [number, number]>} seats
+ * @param {{provinces?: Record<string, any>, battles?: Record<string, any>}} view
+ * @returns {{id: string, realm: string, blockade: boolean, x: number, y: number}[]}
+ */
+export function siegeMarkers(seats, view) {
+  const fought = new Set(Object.values(view.battles ?? {}).filter((b) => !b.road).map((b) => b.provinceId));
+  const out = [];
+  for (const id of Object.keys(view.provinces ?? {}).sort()) {
+    const o = view.provinces[id].occupation;
+    if (!o || fought.has(id) || !seats[id]) continue;
+    out.push({ id, realm: o.realm, blockade: o.holdSince === null, x: seats[id][0], y: seats[id][1] });
+  }
+  return out;
+}
+
+/** A small crenellated tower, centred on (0, 0), about 12 px across. */
+export function towerPath() {
+  return "M-4.5 5V-2.5H-5.5V-6H-3V-4.2H-1.2V-6H1.2V-4.2H3V-6H5.5V-2.5H4.5V5Z";
+}
+
 /** "army_7" → "Army 7" (armies have no names until commanders name them, M8). */
 export function armyName(army) {
   const n = /_(\d+)$/.exec(army.id)?.[1];

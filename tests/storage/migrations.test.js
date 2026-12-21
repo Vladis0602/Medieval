@@ -84,3 +84,17 @@ test("v4 → v5 adds an empty battle list and road: null on every army", async (
   assert.deepEqual(migrate(v4), fresh, "battles: {}, and every army gets road: null (D-097)");
   assert.ok(!("battles" in v4), "input unchanged");
 });
+
+test("v5 → v6 gives every province occupation: null, no penalties and no capture choice", async () => {
+  const { loadMapFiles } = await import("../../host/loadGame.js");
+  const { buildWorld } = await import("../../engine/index.js");
+  const { FIXTURE_MAPS } = await import("../helpers.js");
+  const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+  const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
+  const fresh = eng.createGame({ gameSeed: 3 });
+  const v5 = structuredClone(fresh);
+  v5.schemaVersion = 5;
+  for (const p of Object.values(v5.provinces)) { delete p.occupation; delete p.penalties; delete p.captureChoice; }
+  assert.deepEqual(migrate(v5), fresh, "D-098");
+  assert.ok(!("occupation" in v5.provinces.prov_westmarch), "input unchanged");
+});

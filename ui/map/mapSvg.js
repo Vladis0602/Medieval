@@ -188,7 +188,8 @@ function roadMarks(model) {
     .map(([k, v]) => `<path class="road road-${k}" d="${v}" stroke-dasharray="${dash[k]}" vector-effect="non-scaling-stroke"/>`).join("");
 }
 
-function seatMarks(model, capitals, ppu) {
+/** Seat dots, capitals as ringed dots (redrawn when a capital moves, D-098). */
+export function seatMarks(model, capitals, ppu) {
   const r = seatRadii(ppu);
   return model.provinces.map((p) => {
     const [x, y] = model.proj.toXY(p.lon, p.lat);

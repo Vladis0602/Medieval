@@ -180,11 +180,12 @@ function bordersSection(p) {
 /**
  * The panel's HTML. Neighbour buttons carry data-province; the close button data-close.
  * @param {ProvinceInfo} p
- * @param {{debug?: boolean, build?: string}} [opts]  debug shows the province id; build is the Build
- *   section's HTML (ui/panels/build.js) for the player's own provinces
+ * @param {{debug?: boolean, build?: string, top?: string, capture?: string}} [opts]  debug shows the province id; build is the Build
+ *   section's HTML (ui/panels/build.js) for the player's own provinces; top the selected army's section; capture the
+ *   occupation and capture section (ui/panels/capture.js, D-098)
  * @returns {string}
  */
-export function provincePanelHtml(p, { debug = false, build = "", top = "" } = {}) {
+export function provincePanelHtml(p, { debug = false, build = "", top = "", capture = "" } = {}) {
   const badges = [p.capital && "Capital", p.stronghold && "Stronghold"].filter(Boolean)
     .map((b) => `<span class="badge">${b}</span>`).join("");
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
@@ -196,6 +197,7 @@ ${badges ? `<p class="badges">${badges}</p>` : ""}${debug ? `<p class="muted deb
 </header>
 ${top}
 ${battleSection(p)}
+${capture}
 ${landSection(p)}
 ${holdSection(p)}
 ${build}

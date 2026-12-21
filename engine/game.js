@@ -89,6 +89,9 @@ function addProvinces(state, rules, world) {
       construction: [],
       recruitment: [],
       morale: startMorale(world, pid, st.owner),
+      occupation: null,
+      penalties: [],
+      captureChoice: null,
     };
   }
 }
