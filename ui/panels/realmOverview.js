@@ -3,6 +3,7 @@
 // The numbers come from the engine's own functions; the "next tick" column runs the real engine
 // one tick ahead (a dry run on a copy of the state), so it shows what will actually happen.
 
+import { patchHtml } from "../dom/patch.js";
 import { realmIncome, realmUpkeep, productionByProvince, realmVp, RESOURCES } from "../../engine/index.js";
 import { esc } from "./provinceInfo.js";
 
@@ -140,7 +141,7 @@ export function mountRealmOverview(el, {
     }
     lastAt = t;
     const next = realmOverviewHtml(realmOverview(world, engine, getState(), { detailRealm }), { unit, detailRealm, playerRealm });
-    if (next !== html) { el.innerHTML = next; html = next; }
+    if (next !== html) { patchHtml(el, next); html = next; }
   };
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
@@ -153,7 +154,7 @@ export function mountRealmOverview(el, {
     /** Show or hide (no argument: switch). */
     toggle(show = el.hidden) {
       el.hidden = !show;
-      if (show) render(true); else html = "";
+      if (show) render(true); else { el.innerHTML = ""; html = ""; }
     },
     isOpen: () => !el.hidden,
     refresh: () => render(false),

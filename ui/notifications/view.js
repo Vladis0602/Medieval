@@ -2,6 +2,7 @@
 // matters, a log behind the bell button with an unread count, and single-player auto-pause.
 // The HTML builders and the store are pure (tested in Node); mountNotifications wires the DOM.
 
+import { patchHtml } from "../dom/patch.js";
 import { esc } from "../panels/provinceInfo.js";
 import { formatGameTime } from "../format.js";
 import { collectNotices } from "./rules.js";
@@ -120,7 +121,7 @@ export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host,
     bellBtn.setAttribute("aria-expanded", String(!logEl.hidden));
     bellBtn.classList.toggle("has-unread", store.unread > 0);
   };
-  const renderLog = () => { if (!logEl.hidden) logEl.innerHTML = logHtml(store, { autoPause }); };
+  const renderLog = () => { if (!logEl.hidden) patchHtml(logEl, logHtml(store, { autoPause })); };
   const syncPause = () => {
     pauseBtn.setAttribute("aria-pressed", String(autoPause));
     pauseBtn.title = `Auto-pause ${autoPause ? "on" : "off"}: stop the game when your land or armies are attacked`;

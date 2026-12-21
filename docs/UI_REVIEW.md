@@ -18,7 +18,7 @@ below 900 px for mobile).
 
 ## 1. Defects to fix first
 
-These are bugs, not taste.
+These are bugs, not taste. **Fixed since the review:** B1 and B5 (D-104).
 
 | # | What happens | Evidence | Cause and fix |
 |---|---|---|---|
@@ -114,6 +114,8 @@ New rules, sound, animation beyond short transitions, 3D or painted art, charact
 trade windows (M10), new game and save/load screens (M12). They reuse the window, tab, tooltip and icon parts.
 
 ## 5. Choices for you
+
+All four recommendations were confirmed on 2026-12-21 (D-103).
 
 1. **Windows float over the map** instead of shrinking it. Reverses D-073. *Recommended: yes.*
 2. **Road holding needs Shift** (PC) or an explicit choice (mobile). Changes D-097's input, not its rules.

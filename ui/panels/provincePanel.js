@@ -1,6 +1,7 @@
 // Puts the province panel on the page: a side panel in the PC layout, a bottom sheet in the
 // mobile layout (styles.css picks by body[data-layout]). The content comes from provinceInfo.js.
 
+import { patchHtml } from "../dom/patch.js";
 import { provincePanelHtml } from "./provinceInfo.js";
 
 /**
@@ -38,8 +39,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
 
   return {
     /**
-     * Show a province, or refresh it. The DOM is only touched when the content changed, so this
-     * is cheap to call on every state change and keeps focus and scroll while the game runs.
+     * Show a province, or refresh it. A refresh changes only the texts and bars that differ
+     * (ui/dom/patch.js), so clicks, focus and scroll survive while the game runs.
      * @param {import("./provinceInfo.js").ProvinceInfo} info
      * @param {string} [build]  the Build section's HTML, for the player's own provinces
      * @param {string} [top]    the selected army's section, above the province
@@ -47,7 +48,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
      */
     show(info, build = "", top = "", capture = "") {
       const next = provincePanelHtml(info, { debug, build, top, capture });
-      if (next !== html) { el.innerHTML = next; html = next; }
+      if (info.id !== shownId) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
+      html = next;
       if (info.id !== shownId) { el.scrollTop = 0; shownId = info.id; }
       el.hidden = false;
     },

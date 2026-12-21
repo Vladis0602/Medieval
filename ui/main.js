@@ -1,5 +1,7 @@
 import { pickLayout } from "./layout.js";
 import { formatGameTime } from "./format.js";
+import { patchHtml } from "./dom/patch.js";
+import { speedIndex } from "./speedKeys.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine } from "../engine/index.js";
 import { esc } from "./panels/provinceInfo.js";
@@ -185,7 +187,7 @@ async function start() {
   const refreshResources = () => {
     const view = host.getState();
     const html = resourceBarHtml(realmEconomy(world, engine.rules, view, realmId), { unpaid: view.realms[realmId].upkeepUnpaid });
-    if (html !== resourcesHtml) { resourcesEl.innerHTML = html; resourcesHtml = html; }
+    if (html !== resourcesHtml) { patchHtml(resourcesEl, html); resourcesHtml = html; }
   };
   let hovered = null;
   /**
@@ -341,6 +343,11 @@ function startClock(host, engine, gameSeed, map, onStateChange) {
     if (e.code !== "Space" || isTyping(e.target)) return;
     e.preventDefault();
     if (!e.repeat) togglePause();
+  });
+  // 1, 2, 3: the speed buttons, left to right.
+  window.addEventListener("keydown", (e) => {
+    const i = isTyping(e.target) ? null : speedIndex(e, speedBtns.length);
+    if (i !== null) host.setSpeed(speeds[speedBtns[i].dataset.speed]);
   });
   window.addEventListener("keyup", (e) => {
     if (e.code === "Space" && !isTyping(e.target)) e.preventDefault();

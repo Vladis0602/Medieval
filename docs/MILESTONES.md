@@ -109,10 +109,10 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ---
 
-### M5.5 — UI overhaul ⬜
+### M5.5 — UI overhaul 🟨
 **Goal:** the game looks and handles like a grand strategy game, before more systems are added to the UI. §21, `docs/UI_REVIEW.md` (D-103)
 No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1 and B1 point to the review.
-- [ ] **Fix clicks and focus (B1):** panels update numbers and bars in place and never replace a button being pressed; speed keys 1–4 (B5). Regression test for the update logic
+- [x] **Fix clicks and focus (B1):** panels update numbers and bars in place and never replace a button being pressed; speed keys (B5; three speeds, so 1–3). Regression test for the update logic (`ui/dom/patch.js`, D-104)
 - [ ] **Base (U10):** style variables, fonts, button types, SVG icon set (resources, units, buildings, orders), shared window, tab and tooltip parts; split `ui/main.js` into selection, orders and windows
 - [ ] **Frame (U1, U2):** full-screen map with floating windows, camera padding, start on the capital; one-row top bar with season and VP; dev items behind `?debug=1`; no status bar (B4)
 - [ ] **Province window (U3):** key numbers, tabs, building slots as tiles, folded unavailable items

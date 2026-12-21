@@ -35,6 +35,7 @@ Project context and rules for Claude Code. Read this before every task.
 /engine/events Event card definitions (JSON) and the event resolver (v1.5).
 /map/<mapId>/  map.json (static geography: provinces, terrain, adjacency, later polygons) + scenario-<id>.json (owners, forts, realms, rulers, starts). One folder per map; a map can have many scenarios.
 /ui            Rendering and input. Reads the visible state, dispatches orders.
+/ui/dom        In-place page updates (patch.js): every panel that refreshes while the game runs uses patchHtml (D-104).
 /ui/pc         PC-specific layout pieces (side panels, hotkeys, tooltips).
 /ui/mobile     Mobile-specific layout pieces (bottom sheets, long-press).
 /bots          Bot decision logic. Produces orders like a player would.

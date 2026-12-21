@@ -1,6 +1,8 @@
 // PC hover tooltip over the map (GDD §21): follows the mouse, stays inside the map area, and
 // never takes pointer events. Touch screens have no hover; there the same facts are in the panel.
 
+import { patchHtml } from "../dom/patch.js";
+
 /** Gap between the cursor and the tooltip (CSS px). */
 const CURSOR_GAP_PX = 16;
 /** Hover this long before the first tooltip shows; moving to another province while one is up switches at once. */
@@ -58,7 +60,7 @@ export function mountTooltip(container) {
   return {
     /** Show (or refresh) the tooltip with this content; cheap when the content is unchanged. */
     show(next) {
-      if (next !== html) { el.innerHTML = next; html = next; if (!el.hidden) place(); }
+      if (next !== html) { patchHtml(el, next); html = next; if (!el.hidden) place(); }
       if (el.hidden && !timer) timer = setTimeout(reveal, SHOW_DELAY_MS);
     },
     hide() {
