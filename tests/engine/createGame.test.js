@@ -26,8 +26,8 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
   const p = fresh().provinces;
   assert.deepEqual(Object.keys(p), world.provinceIds);
   assert.deepEqual(p.prov_westmarch, {
-    id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"),
-    buildings: { market_town: 1, training_grounds: 1 }, morale: 70,
+    id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"), food: 4,
+    buildings: { market_town: 1, training_grounds: 1 }, construction: [], morale: 70,
   });
   assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
   assert.deepEqual(p.prov_greenwood.buildings, {});
@@ -45,7 +45,7 @@ test("realms get their capital, ruler and treasury; minors are realms without an
   assert.deepEqual(Object.keys(s.realms), ["west", "east", "minor_fenmoor"]);
   assert.deepEqual(s.realms.west, {
     id: "west", status: "active", capital: "prov_westmarch", rulerId: "char_1",
-    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 },
+    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false,
   });
   assert.equal(s.realms.east.capital, "prov_ironhold");
   assert.equal(s.realms.east.rulerId, "char_4");
@@ -126,7 +126,8 @@ test("createGame is deterministic and does not touch the world", () => {
 test("the engine runs the new game, and refuses a state from another map", () => {
   const later = engine.advanceTo(fresh(), days(2));
   assert.equal(later.tick, (days(2) / rules.time.economyTickMs));
-  assert.deepEqual(later.provinces, fresh().provinces);
+  const noMorale = (provs) => Object.fromEntries(Object.entries(provs).map(([id, { morale, ...rest }]) => [id, rest]));
+  assert.deepEqual(noMorale(later.provinces), noMorale(fresh().provinces), "only morale drifts (M4)");
 
   const other = createEngine(rules).createState({
     gameSeed: 1, mapId: "elsewhere", scenarioId: "duel", realms: [{ id: "west" }], players: [],

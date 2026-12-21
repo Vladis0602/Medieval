@@ -76,16 +76,16 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ---
 
-### M4 — Economy & buildings ⬜
+### M4 — Economy & buildings 🟨
 **Goal:** realms produce and build. §6, §7
-- [ ] Resource production per tick derived from `terrain.json` (terrain × main resource × features) with modifiers (buildings, morale, season); a test matches `tools/maplib.py` output
-- [ ] Morale model: targets, drift, sources (culture, distance, buildings)
-- [ ] Order: `Build` from `buildings.json`: slots, terrain placement, cost × growth × terrain, time (incl. winter), queue (1 active + 3), cancel refund, demolish, construction blocked rules
-- [ ] Upkeep per hour for buildings and forts; unpaid-upkeep effects
-- [ ] Strongholds and fixed VP total from the scenario
-- [ ] Fortification ladder, including fort HP and food stock
-- [ ] Resource bar + build menu (PC panel / mobile sheet) showing allowed buildings, slots, next-level cost/time/upkeep and expected payback
-- [ ] Debug: realm overview with income per tick
+- [x] Resource production per tick derived from `terrain.json` (terrain × main resource × features) with modifiers (buildings, morale, season); a test matches `tools/maplib.py` output
+- [x] Morale model: targets, drift, sources (culture, distance, buildings)
+- [x] Order: `Build` from `buildings.json`: slots, terrain placement, cost × growth × terrain, time (incl. winter), queue (1 active + 3), cancel refund, demolish, construction blocked rules (siege and pillage checks join in M5/M7; D-086)
+- [x] Upkeep per hour for buildings and forts; unpaid-upkeep effects (professional companies included; the recruiting stop is checked by Recruit in M5; D-087)
+- [x] Strongholds and fixed VP total from the scenario (D-088; win checks in M10/M12)
+- [x] Fortification ladder, including fort HP and food stock (built through the Build queue; repair, food refill; D-089)
+- [x] Resource bar + build menu (PC panel / mobile sheet) showing allowed buildings, slots, next-level cost/time/upkeep and expected payback (realm picker until M12; D-090)
+- [x] Debug: realm overview with income per tick (?debug=1, Realms button or O; D-091)
 
 **Done when:** you can grow a realm for 1 game week, building farms, markets and a Stone Keep, and the income numbers match the formula in tests.
 

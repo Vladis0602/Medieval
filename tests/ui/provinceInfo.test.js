@@ -22,11 +22,13 @@ test("a capital: owner, badges, fort with full walls, capital buildings, army an
   assert.deepEqual(p.owner, { id: "west", name: "Kingdom of the West", color: "#2f4f9e", minor: false });
   assert.equal(p.capital, true);
   assert.equal(p.stronghold, true);
+  assert.equal(p.vp, 8); // province 1 + capital 5 + stronghold 2
   assert.equal(p.terrain, "plains");
   assert.equal(p.climate, world.provinces.prov_westmarch.climate);
   assert.deepEqual(p.features, ["river"]);
   assert.equal(p.morale, state.provinces.prov_westmarch.morale);
-  assert.deepEqual(p.fort, { level: 3, name: rules.fortLevels[2].name, hp: fortHp(rules, 3, "plains"), maxHp: fortHp(rules, 3, "plains") });
+  assert.deepEqual(p.fort, { level: 3, name: rules.fortLevels[2].name, hp: fortHp(rules, 3, "plains"), maxHp: fortHp(rules, 3, "plains"), food: 4, foodMax: 4 });
+  assert.match(provincePanelHtml(p), /Food 4 \/ 4 days/);
   assert.deepEqual(p.buildings.map((b) => b.name).sort(), [buildingName("market_town"), buildingName("training_grounds")].sort());
   assert.equal(p.armies.length, 1);
   const army = p.armies[0];
@@ -44,6 +46,7 @@ test("a minor: independent owner, garrison, no capital badge", () => {
   assert.equal(p.owner.minor, true);
   assert.equal(p.capital, false);
   assert.equal(p.stronghold, false);
+  assert.equal(p.vp, 1);
   assert.ok(p.armies.every((a) => a.role === "garrison"));
   assert.deepEqual(p.neighbors.map((n) => [n.name, n.link, n.km]), [
     ["Westmarch", "land", 172], ["Greenwood", "land", 205], ["Ironhold", "land", 160], ["Highcrag", "strait", 180],

@@ -1,0 +1,113 @@
+// The fortification ladder (M4, GDD §7, §14, D-089): Palisade → Motte-and-Bailey → Stone Keep →
+// Concentric Castle. Forts are built one level at a time through the province's construction
+// queue (Build with building FORT_ID), use no slot, and cost the listed price × the terrain
+// construction multiplier, with the same winter slowdown as other buildings.
+//
+// Every economy tick (after upkeep):
+//   walls: forts repair fortifications.repairPctPerHour of their full HP per hour; a realm with
+//          unpaid upkeep gets no repair and loses unpaidDecayPctPerHour instead (D-087).
+//   food:  the garrison's food stock (days) refills by one day every foodRefillHoursPerDay hours,
+//          up to fort foodDays × (1 + Granary fortFoodPct × level).
+// Sieges (M7) will stop the repair and the refill, and eat the food during a blockade.
+
+import { MS_PER_HOUR } from "./time.js";
+import { fortHp } from "./combat.js";
+import { MINOR_PREFIX } from "./world.js";
+import { roundHalfEven, winterTimeMultiplier } from "./buildings.js";
+
+/** Building id used by Build / CancelConstruction for the next fort level (slots.exempt lists it). */
+export const FORT_ID = "fortifications";
+
+/**
+ * Definition of a fort level from buildings.json (null for 0 or out of range).
+ * @param {any} buildingsData
+ * @param {number} level
+ */
+export function fortLevelDef(buildingsData, level) {
+  return buildingsData.fortifications.levels.find((f) => f.level === level) ?? null;
+}
+
+/** Highest fort level. @param {any} buildingsData */
+export function maxFortLevel(buildingsData) {
+  return buildingsData.fortifications.levels.length;
+}
+
+/**
+ * Cost of building fort `level`: the listed cost × terrain construction multiplier, rounded half
+ * to even (maplib.fort_level_cost).
+ * @param {any} buildingsData
+ * @param {any} terrain  terrain.json
+ * @param {number} level
+ * @param {{terrain: string}} prov
+ * @returns {Record<string, number>}
+ */
+export function fortLevelCost(buildingsData, terrain, level, prov) {
+  const tm = terrain.construction[prov.terrain];
+  /** @type {Record<string, number>} */
+  const cost = {};
+  for (const [r, v] of Object.entries(fortLevelDef(buildingsData, level).cost)) cost[r] = roundHalfEven(v * tm);
+  return cost;
+}
+
+/**
+ * Build time of fort `level` outside winter, in game hours (× terrain construction multiplier).
+ * @param {any} buildingsData
+ * @param {any} terrain
+ * @param {number} level
+ * @param {{terrain: string}} prov
+ */
+export function fortLevelHours(buildingsData, terrain, level, prov) {
+  return fortLevelDef(buildingsData, level).buildHours * terrain.construction[prov.terrain];
+}
+
+/** Winter pace for fort work, as for buildings. */
+export { winterTimeMultiplier as fortWinterMultiplier };
+
+/**
+ * Full food stock in days: the fort level's foodDays × (1 + fortFoodPct × Granary level).
+ * @param {any} buildingsData
+ * @param {number} level
+ * @param {Record<string, number>} buildings  building id → level
+ */
+export function foodMaxDays(buildingsData, level, buildings) {
+  const days = fortLevelDef(buildingsData, level)?.foodDays ?? 0;
+  let pct = 0;
+  for (const [bid, lvl] of Object.entries(buildings)) pct += (buildingsData.buildings[bid]?.effects?.fortFoodPct ?? 0) * lvl;
+  return days * (1 + pct);
+}
+
+/**
+ * Finish a fort level: the new stone adds the HP difference (damage stays) and the food stock
+ * grows by the difference too.
+ * @param {import("./rules.js").Rules} rules
+ * @param {any} prov   the province state (changed)
+ * @param {string} terrainId
+ * @param {number} level
+ */
+export function raiseFort(rules, prov, terrainId, level) {
+  const B = rules.buildings;
+  prov.fortHp += fortHp(rules, level, terrainId) - fortHp(rules, prov.fortLevel, terrainId);
+  prov.food += foodMaxDays(B, level, prov.buildings) - foodMaxDays(B, prov.fortLevel, prov.buildings);
+  prov.fortLevel = level;
+}
+
+/**
+ * Economy-tick system: wall repair or unpaid decay, and food refill.
+ * @param {import("./state.js").GameState} draft
+ * @param {{rules: import("./rules.js").Rules, world: import("./world.js").World|null}} ctx
+ */
+export function fortTick(draft, { rules, world }) {
+  if (!world) return;
+  const F = rules.buildings.fortifications;
+  const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
+  for (const pid of world.provinceIds) {
+    const p = draft.provinces[pid];
+    const foodMax = foodMaxDays(rules.buildings, p.fortLevel, p.buildings);
+    p.food = Math.min(foodMax, p.food + tickHours / F.foodRefillHoursPerDay);
+    if (p.fortLevel <= 0) continue;
+    const full = fortHp(rules, p.fortLevel, world.provinces[pid].terrain);
+    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
+    if (unpaid) p.fortHp = Math.max(0, p.fortHp - full * (F.unpaidDecayPctPerHour / 100) * tickHours);
+    else if (p.fortHp < full) p.fortHp = Math.min(full, p.fortHp + full * (F.repairPctPerHour / 100) * tickHours);
+  }
+}

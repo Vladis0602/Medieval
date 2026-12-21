@@ -27,6 +27,10 @@
   "timeGrowth": 1.4,
   "upkeepGrowth": 1.0
  },
+ "payback": {
+  "poorInvestmentHours": 150,
+  "notes": "The build menu marks an economy building as a poor investment when one level takes longer than this to repay its cost (GDD §7: 150–250+ h in provinces that don't suit it, ~36–92 h in ones that do)."
+ },
  "construction": {
   "activePerProvince": 1,
   "queuePerProvince": 3,
@@ -385,7 +389,7 @@
   }
  },
  "fortifications": {
-  "notes": "Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep.",
+  "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep.",
   "levels": [
    {
     "level": 1,
@@ -451,8 +455,10 @@
    }
   ],
   "repairPctPerHour": 2,
+  "foodRefillHoursPerDay": 6,
   "afterCaptureByBreachHpPct": 25,
-  "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% HP per hour and military buildings stop recruiting until paid."
+  "unpaidDecayPctPerHour": 1,
+  "unpaidUpkeep": "If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full."
  },
  "capture": {
   "notes": "When a province is captured, the conqueror chooses one option (bots by personality). Loot = share of the total cost of the province's non-fort buildings, paid in the same resources.",
@@ -498,7 +504,8 @@
   ]
  },
  "victoryPoints": {
-  "notes": "Building forts never creates VP. Only scenario-listed strongholds give fort VP, so the VP total of a map is fixed."
+  "strongholdMinFortLevel": 3,
+  "notes": "Building forts never creates VP. Only scenario-listed strongholds give fort VP, so the VP total of a map is fixed. A province listed as a stronghold must start with a fort of at least strongholdMinFortLevel (a castle, GDD §20)."
  },
  "landmarks": {
   "notes": "v1.5. One per culture group, one per realm, capital only, max level 1, uses a slot. Strong, flavourful, expensive.",

@@ -481,3 +481,123 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Kept for later, only if a check fails:** a cheaper base map (plain borders, coarser outlines when zoomed out, no coast shading on phones) and a "low detail" setting for slow phones.
 - **Rejected for now:** a Canvas or WebGL renderer. It reverses D-013 and means a large rewrite with no libraries; the game's scale (dozens of armies, 73 provinces) doesn't need it. Revisit only if SVG with these rules misses the budget.
 - **Open:** a scripted version of the check (Playwright) needs the developer's OK as a dev-only dependency; until then the check is the manual DevTools one.
+
+### D-084 · 🟡 · Province production per tick (M4, 2026-12-21)
+- **Formula (GDD §6):** production per game hour = base × (1 + building bonus) × morale% × season factor × (1 − levy penalty), in `engine/economy.js`. Each economy tick (10 game minutes) pays a sixth of that hour.
+  - **Base:** terrain × main resource × features, exactly as `maplib.production` (unrounded in the engine; the docs round to 2 decimals).
+  - **Building bonus:** `productionPct × level` summed over the province's buildings (Farmland, Mine, Market Town, Trading Post, Port…).
+  - **Morale%:** province morale / 100.
+  - **Season factor:** `terrain.json seasons.production`. A penalty (multiplier < 1) is scaled by the climate's severity for that season, the same rule as movement (`maplib.scaled`): northern winters cut grain to 25% instead of 50%, mediterranean ones only to 75%. Bonuses (autumn harvest ×1.5) aren't scaled.
+  - **Levy penalty:** 0 until levies exist (M6).
+- **Season at a time:** seasons of `seasons.lengthDays` (7 game days) in `seasons.order`, starting from the scenario's `startSeason`. `SeasonChanged` events come with M6.
+- **Choices made here (🟡):**
+  - **Granary:** each level removes 25% of the winter grain penalty, applied after the climate scaling.
+  - **Growing season:** the climate's `growingSeason` multiplies grain in every season (northern ×0.85, mediterranean ×1.1), which is what "multiplies yearly grain" amounts to.
+  - **Minors bank nothing.** They never build or recruit (GDD §5, D-004), so their production isn't stored.
+  - **Manpower** is produced like the other resources and accumulates in the realm's resources from 0 (no start value in the scenario).
+  - **Resources are stored unrounded** (floats). Results are deterministic and a catch-up jump equals small steps; screens round for display.
+  - **Later milestones:** the captured-province 30% output (M5), pillage and raid penalties (M5) and the levy penalty (M6) join the same function.
+- **Mirror and tests:** `maplib.production_now` and `maplib.season_factors` mirror the engine. A test runs Python on every Europe province × 4 seasons × 3 building mixes × 2 morale levels (1,752 cases) and compares; another checks the base output against the generated `docs/maps/europe/1200.md`. Others pin the season order, climate scaling, Granary, building bonus, morale and levy scaling, the tick payout, the seasonal change in grain, and a catch-up jump across a season.
+- **Measured:** 28 game days on the Europe map (4,032 ticks) take 1.6 s in Node, about 0.4 ms per tick, well inside the performance budget (D-083).
+- **Starting income per hour at 70% morale in spring (Europe 1200):** Hungary 44.6 gold, Byzantium 43.2, France 27.9, HRE 27.6, Welf 23.7, Venice 15.3, Denmark 14.6, Poland 9.7, Bulgaria 8.7.
+
+### D-085 · 🟡 · Province morale: target and drift (M4, 2026-12-21)
+- **Target** (`engine/morale.js`, numbers in `economy.json` → `morale`) = the realm's base morale + culture + distance + buildings, kept within 0–100:
+  - **Base:** the realm's scenario `startMorale`, else `defaults.startMorale` (70); minors use the default. HRE (60) and Byzantium (55) stay more fractious than France.
+  - **Lasting loyalty (developer's choice):** a realm's `moraleOverrides` entry sets that province's base for as long as the realm owns it, **in place of base, culture and distance** (buildings still add). The scenario values already weigh culture and distance (Croatian Zara 50 under Hungary); adding −15 and the distance penalty again would push Croatia to ~35. If another realm takes the province, the normal formula applies.
+  - **Culture:** −15 if the province's culture differs from the realm's.
+  - **Distance:** straight-line km from the province seat to the capital seat (as `maplib.km`): nothing up to 200 km, then −2 per 100 km in proportion, at most −15. Dyrrhachium (~800 km from Constantinople) gets −12.
+  - **Buildings:** `moraleAdd` × level from `buildings.json`: Market Town +5, Church +8.
+- **Drift:** each economy tick, morale moves toward the target at +1 per game hour up and −2 down, never past it. A Church slows losses by 25% per level (`moraleLossSlowerPct`). Production in a tick uses the morale at the start of that tick.
+- **Not yet (later milestones add the systems):** war, garrison present, captured provinces and occupation (M5), raised levies (M6), ruler traits and succession crises (M8), revolt below 30% (later). They join the same target as extra parts.
+- **Mirror and tests:** `maplib.morale_target` mirrors the engine; a test compares target and parts on all 73 Europe provinces. Others pin the distance rule, culture, buildings, the clamp, both drift rates, the Church, the tick and settling at the target.
+- **Effect on Europe 1200 (start → target, gold per hour after 3 game days):**
+  - Byzantium: average morale 58 → 53; Constantinople 70 → 75 (its Market Town), Bithynia stays 70, the far west falls to 43–49; gold 43.2 → 40.0.
+  - HRE: Franconia 75 → 80 (capital Market Town), Swabia stays 80, the rest at the realm's 60 minus distance; gold 27.6 → 26.7.
+  - Welf: Brabant (western culture) 70 → 50. Denmark: Rügen 70 → 55. Hungary's Croatian provinces keep their overrides.
+  - Capitals rise to 75 with their Market Town; everyone else changes by ±1 gold per hour or less.
+- **Open (🟡):** the numbers (−15 culture, the distance rule, drift rates) are first guesses, to be judged in play and in the bot-vs-bot reports (M11).
+- **Measured:** 0.39 ms per tick on the Europe map with production and morale together.
+
+### D-086 · 🟡 · Construction: the Build, Demolish and CancelConstruction orders (M4, 2026-12-21)
+- **Orders** (`engine/orders/construction.js`; rules in `engine/buildings.js`; numbers from `buildings.json` and `terrain.json`):
+  - `Build {provinceId, building}` queues the next level of a building in one of your provinces.
+  - `Demolish {provinceId, building}` removes a building (all levels) after `construction.demolishHours` (1 h), with no refund; its slot is freed when the work ends.
+  - `CancelConstruction {provinceId, jobId}` removes a queued or active job.
+- **Queue:** each province has one list, `province.construction` (new in save version 3, migration `v2_to_v3`). The first job is active, the others wait: at most 1 active + 3 waiting. When a job ends, the next starts at once.
+- **Payment (developer's choice):** the full cost is paid when the order is accepted, even for a waiting job. Cancelling a **waiting** job refunds 100%; cancelling the **active** one refunds `cancelRefund` (75%). A level can't be cancelled while a higher level of the same building waits behind it (cancel that one first), so queued levels and their prices never go out of step.
+- **Cost and time per level:** cost = base × 1.6^(level−1) × terrain construction multiplier, rounded half-to-even like `maplib.level_cost`; time = buildHours × 1.4^(level−1) × terrain multiplier.
+- **Winter (developer's choice: exact across seasons):** work goes at 1/(1 + 0.5 × winter severity) pace during winter (continental ×1.5 time, northern ×1.75, mediterranean ×1.25) and at normal pace otherwise. The finish time is worked out once when the job starts, since the season calendar is fixed. Demolishing ignores winter and terrain.
+- **Checks, each with its own rejection code:** `UnknownBuilding`, `UnknownProvince`, `NotOwner`, `MaxLevel` (built + queued levels), `PlacementNotAllowed` (extraction terrain rule, Port needs a coast), `NoFreeSlot` (each building type uses one slot; a newly queued type reserves it; Roads and fortifications use none), `QueueFull`, `NotEnoughResources`, `DemolishPending`, `NotBuilt`, `BuildingQueued`, `UnknownJob`, `LaterLevelQueued`.
+- **Blocked construction (developer's choice: rule now, pausing later):** new jobs are refused with `ConstructionBlocked` while an army of a realm at war with the owner stands in the province. Sieges (M7) and pillage (M5) will join the same check, and will also pause work already under way.
+- **Events:** `ConstructionQueued`, `ConstructionStarted` (with `finishAt`), `BuildingCompleted`, `BuildingDemolished`, `ConstructionCancelled` (with the refund).
+- **Forts** are a separate M4 item (fortification ladder) and will use the same queue.
+- **Mirror and tests:** `maplib.slots`, `placement_ok`, `level_cost` and `level_hours` mirror the engine (`level_hours` now reads the winter multiplier from the data instead of a hard-coded 0.5). A test compares them on every Europe province × building × level. Other tests cover the finish time across season changes, payment, the queue, slots, max level, placement, every rejection, the enemy-army block, both refunds, demolish, determinism and a catch-up jump across winter.
+- **Open (🟡):**
+  - Capturing a province (M5) must decide what happens to its queue and the resources paid (lost, most likely).
+  - Whether demolishing should also be slowed by winter and terrain.
+
+### D-087 · 🟡 · Upkeep and unpaid upkeep (M4, 2026-12-21)
+- **What costs upkeep** (`engine/upkeep.js`; numbers from `buildings.json` and `units.json` → `economy.upkeep`), per game hour, paid every economy tick after production and morale:
+  - **Buildings:** their `upkeep` × level (`upkeepGrowth` 1.0: the same for every level). Only trade and military buildings have upkeep (0.3–0.5 gold per level).
+  - **Forts:** the current level's upkeep: 0.2 / 0.5 / 1.2 / 3.0 gold.
+  - **Professional companies (developer's choice: included now, not with Recruit in M5):** 0.3% of the unit's value per hour, 70% gold and 30% grain. Starting armies pay from the first tick. Levies cost nothing until raised levies exist (M6, 1 grain per hour each).
+  - **Minors pay nothing** (they bank nothing, D-084).
+- **Can't pay (developer's choice: pay what you can):**
+  - Each resource is paid as far as the stock allows; stocks never go below 0.
+  - If anything is short, the realm is unpaid (`realm.upkeepUnpaid`, new in save version 3) until a tick is paid in full. Events: `UpkeepUnpaid` (with what was short) when it starts, `UpkeepPaid` when it ends.
+  - While unpaid, the realm's forts lose 1% of their full HP per game hour (`fortifications.unpaidDecayPctPerHour`, new in `buildings.json`), down to 0. Its military buildings stop recruiting: Recruit (M5) will check the flag.
+- **No upkeep warning event yet (developer's choice):** the resource bar can show upkeep against income; the validator keeps its 25% warning for starting buildings and forts.
+- **Tests:** building, fort and army upkeep; realm totals; paying what you can; one event per change; fort decay and its floor at 0; recovery; one jump equals small steps; starting building and fort upkeep matches `maplib.realm_upkeep` on Europe 1200.
+- **Europe 1200 at the start** (settled morale, gold per hour: income → upkeep, share):
+  - France 28.0 → 12.0 (43%; its Knights are 9.3 of it), HRE 26.7 → 9.4 (35%), Welf 22.4 → 6.1 (27%), Denmark 14.2 → 6.4 (45%), **Poland 9.7 → 6.4 (66%)**, Hungary 44.9 → 8.5 (19%), Venice 16.2 → 5.2 (32%), **Bulgaria 8.9 → 11.2 (126%)**, Byzantium 40.0 → 11.8 (29%).
+  - Over 7 game days nobody goes unpaid. Bulgaria's treasury shrinks by about 2.3 gold per hour (2,000 → 1,608 in a week), so it would run dry after about 5 weeks unless it trades, raids or disbands one of its two Light Cavalry.
+  - Measured: 0.38 ms per tick on the Europe map with production, morale and upkeep.
+- **Open (🟡):** Bulgaria's and Poland's starting armies are heavy for their gold income. This is in line with "gold-poor realms feel it most" (GDD §7), but whether Bulgaria should start with one Light Cavalry, or more gold, is a scenario balance question for the bot games (M11).
+
+### D-088 · ✅ · Strongholds and the fixed victory-point total (M4, 2026-12-21)
+- **VP per province** are fixed by the scenario when the world is built (`world.provinces[id].vp`, total `world.vpTotal`): every province `victory.points.province` (1), plus `capital` (5) for a realm's scenario capital and `stronghold` (2) for a province listed as a stronghold. Europe 1200: **144 VP, 13 strongholds**. The tiny test map: 19.
+- **VP stay with the province:** whoever holds it gets its VP. A captured capital or stronghold is worth the same to the captor, and building or losing forts changes nothing, so the map total never changes (GDD §20). `engine/victory.js` adds `realmVp` (VP per owner, minors included) and `vpShares` (share of the total). The early-win and alliance checks come with M10 and M12.
+- **Strongholds must start as castles:** the world and `validate_map.py` refuse a stronghold whose starting fort is below `victoryPoints.strongholdMinFortLevel` (3, new in `buildings.json`), as GDD §20 describes them ("the castles that start at level 3+"). On Europe 1200 the 13 strongholds are exactly the 13 provinces that start at fort level 3 or more. VP values must be whole numbers ≥ 0, and `stronghold` must be true or false.
+- **No state change:** VP are derived from the owners, so saves are unaffected.
+- **Mirror:** `maplib.province_vp` mirrors the engine and `build_docs.py` now uses it. A test compares every Europe province with Python and the realm totals with the generated `docs/maps/europe/1200.md`.
+- **UI:** the province panel shows the province's victory points under Holding.
+
+### D-089 · 🟡 · The fortification ladder: fort levels, walls and food (M4, 2026-12-21)
+- **Building forts** (`engine/forts.js`): `Build {provinceId, building: "fortifications"}` queues the next fort level in the province's construction queue (D-086). Levels go one at a time, Palisade → Motte-and-Bailey → Stone Keep → Concentric Castle, with queued levels counted (`MaxLevel` past 4). Forts use no slot and have no placement rule. Cancelling refunds as for buildings, and forts can't be demolished (`CannotDemolishFort`); they are lost only by capture or razing (M5).
+- **Cost and time (developer's choice: same as buildings):** the listed cost and time × the terrain construction multiplier, and slower in winter. A Stone Keep in the mountains costs 350 gold, 84 timber and 56 iron, and takes 33.6 h (50.4 h in continental winter).
+- **Walls on upgrade (developer's choice: add the new stone):** when a level finishes, HP rises by the difference between the two levels' full HP; existing damage stays.
+- **Repair:** forts repair 2% of their full HP per game hour (`repairPctPerHour`), up to full, including minors' forts. A realm with unpaid upkeep gets no repair and loses 1% per hour instead (D-087, now in the same fort tick). Sieges (M7) will stop the repair.
+- **Food stock (new province field `food`, in days, save version 3):**
+  - Full stock = the level's `foodDays` (1 / 2 / 4 / 6) × (1 + 50% per Granary level).
+  - **Refill (developer's choice: free, gradual):** outside a siege it refills by one day every 6 game hours (`foodRefillHoursPerDay`, new in `buildings.json`), up to the full stock. A Granary or a fort upgrade raises the stock, and the upgrade adds the extra days at once.
+  - Starts full in a new game. In a migrated v2 save it starts at 0 and refills in play, since a migration doesn't read the rules.
+  - The blockade (M7) will eat it, with the 5% HP per hour starvation after it runs out.
+- **Tick order:** production, morale, upkeep, then forts (repair or decay, and food).
+- **Mirror and tests:** `maplib.fort_level_cost`, `fort_level_hours` and `food_max_days` mirror the engine; a test compares every Europe province × level and the food stock with 0–2 Granaries. Other tests cover the queue, slots, the upgrade with damage, the ladder and its cap, the usual rejections, repair, the food refill and Granary, and a catch-up jump. The province panel shows the food stock under the fort.
+- **Measured:** 0.45 ms per tick on the Europe map with production, morale, upkeep and forts.
+- **Open (🟡):** the 6-hour refill rate is a first guess, to be judged with sieges in M7.
+
+### D-090 · 🟡 · Resource bar, build menu and the temporary realm picker (M4, 2026-12-21)
+- **Playing as (developer's choice: picker in the top bar):** until the new-game screen (M12) the human plays one realm, picked in a "Playing as" dropdown in the top bar (default: the first playable realm, France on Europe 1200); `?realm=<id>` does the same. Changing it reloads the page as that realm. Every other realm stays a bot. Only realms marked playable in the scenario are offered.
+- **Resource bar:** under the top bar, the realm's stock of each resource and its net change per hour (income − upkeep, from the same engine functions as the tick, at the current morale and season). A realm with unpaid upkeep gets an "Upkeep unpaid" badge.
+- **Build menu (developer's choice: inside the province panel):** the player's own provinces get a Build section in the side panel (PC) / bottom sheet (mobile), after Holding:
+  - slots used / total and the season;
+  - the construction queue with progress, hours left and Cancel (showing the refund: 100% waiting, 75% active);
+  - every building allowed here and the next fort level, with next-level cost, time (with the winter note), upkeep and expected payback, and a Build button;
+  - built buildings with Demolish.
+  - Buttons that the engine would refuse are disabled with the reason ("Need 20 more timber", "No free slot", "Queue full", …). Other realms' provinces show no Build section.
+- **One rule source:** the UI asks the engine through a new `engine.checkOrder(state, order, time)`, which runs the same validation as `applyOrder` without changing state, so the menu can't drift from the rules. Clicks submit real orders through the host.
+- **Payback:** cost value ÷ value of the extra output per hour (`economy.json` resource values), at the province's current morale and without season. `paybackHours` in `engine/buildings.js` mirrors `maplib.payback_hours`; a test compares every Europe province and economy building. Above `payback.poorInvestmentHours` (150 h, new in `buildings.json`) the menu marks it "poor investment"; buildings with no output (Church, Barracks, …) show no payback.
+- **Hotkey:** B scrolls to the Build section and focuses the first Build button (PC); Esc still closes the panel.
+- **Mobile:** 44 px buttons, the picker label hidden, and the dev links beside the title to keep the top bar to four rows.
+- **Measured:** with the panel open at x5000, frames stay at 16.7 ms (p95 16.8) in Chromium, about 2.5 ms of script per frame.
+- **Open (🟡):** the 150 h threshold is a first guess; payback ignores seasons and future morale changes; the mobile top bar still takes about a fifth of a phone screen and may move into a menu later.
+
+### D-091 · 🟢 · Debug realm overview (M4, 2026-12-21)
+- **Debug only:** with `?debug=1` a "Realms" link appears next to the dev links; it or the O key opens the overview, and × or Esc closes it. Without `?debug=1` it doesn't exist. It shows every realm, so it ignores fog of war on purpose, like the rest of debug mode.
+- **Table:** one row per major realm: provinces, VP and share of the total, average morale, and for each resource the stock and the net change (production − upkeep), gold upkeep as a share of gold income (red above 100%), queued construction jobs, and an "unpaid" flag. Per economy tick (10 game minutes) by default, per game hour with one click. The player's realm is marked.
+- **Breakdown:** clicking a realm (the player's is open at first) shows, per resource, the stock, production, upkeep split into buildings, forts and armies, the net, and a **"next tick (engine)"** column. That column runs the real engine one tick ahead on the current state (a dry run, nothing is kept), so it shows what will really happen, including stocks that can't go below 0 and buildings that finish. Below it, every province with its morale and production after morale and season, sorted by gold.
+- **One rule source:** the numbers come from the engine's own `realmIncome`, `realmUpkeep`, `productionByProvince`, `realmVp` and `advanceTo`; the UI computes nothing itself. A test checks that the dry run equals one `advanceTo` tick and the formula's net × tick length.
+- **Performance (D-083):** while open it rebuilds at most every 250 ms of real time (with a trailing update after a burst), and touches the DOM only when the text changed. At x5000 with the overview open, frames stay at 16.7 ms in Chromium.
+- **Layout:** a floating panel over the map on PC; on phones it fills the play area, the table scrolls sideways, and buttons are 44 px.

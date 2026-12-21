@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="topbar">
-    <span class="brand" title="Medieval grand strategy · dev build (M3: map)">⚜ Medieval</span>
+    <span class="brand" title="Medieval grand strategy · dev build (M4: economy)">⚜ Medieval</span>
     <section class="clock" aria-label="Game clock">
       <span class="clock-time" id="clock-time">Loading…</span>
       <div class="clock-controls" role="group" aria-label="Game speed">
@@ -19,12 +19,18 @@
         <button type="button" data-speed="debugMax">x5000</button>
       </div>
     </section>
+    <section class="realm-bar" aria-label="Your realm">
+      <label class="realm-pick"><span>Playing as</span> <select id="realm-select" aria-label="Playing as"></select></label>
+      <div id="resources" class="resources" aria-live="off"></div>
+    </section>
     <nav class="dev-links" aria-label="Dev tools">
+      <button type="button" class="link-btn" id="btn-overview" title="Realm overview (O), debug only" aria-controls="realm-overview" hidden>Realms</button>
       <a href="tools/simulator.html">Simulator</a>
       <a href="tools/headless.html">Headless</a>
     </nav>
   </header>
   <div class="play">
+    <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
     <main class="map-area" id="map" aria-busy="true"><p class="map-loading">Loading the map…</p></main>
     <aside class="side-panel" id="province-panel" aria-labelledby="panel-title" hidden></aside>
   </div>

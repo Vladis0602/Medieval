@@ -1,11 +1,16 @@
 import { pickLayout } from "./layout.js";
 import { formatGameTime } from "./format.js";
-import { createGame } from "../host/loadGame.js";
+import { loadWorld } from "../host/loadGame.js";
+import { createEngine } from "../engine/index.js";
+import { esc } from "./panels/provinceInfo.js";
 import { createLocalHost } from "../host/localHost.js";
 import { mountMap } from "./map/mapView.js";
 import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
 import { mountProvincePanel } from "./panels/provincePanel.js";
 import { mountTooltip } from "./pc/tooltip.js";
+import { buildInfo, buildSectionHtml } from "./panels/build.js";
+import { realmEconomy, resourceBarHtml } from "./panels/resourceBar.js";
+import { mountRealmOverview } from "./panels/realmOverview.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -34,13 +39,39 @@ function seedFromUrl() {
  */
 const DEV_DEFAULT = { map: "europe", scenario: "1200" };
 
-/** Start a single-player game with every realm run by bots (realm choice comes with M12). */
+const PLAYER_ID = "player_1";
+
+/** The realm to play: ?realm=<id> if it is playable, else the scenario's first playable realm. */
+function pickRealm(world) {
+  const playable = world.realmIds.filter((id) => world.realms[id].playable);
+  const wanted = params.get("realm");
+  return playable.includes(wanted) ? wanted : playable[0];
+}
+
+/**
+ * "Playing as" picker (until the new-game screen, M12): changing it restarts the game as that
+ * realm by reloading with ?realm=<id>; the other URL options are kept.
+ */
+function mountRealmPicker(world, realmId) {
+  const sel = /** @type {HTMLSelectElement} */ (document.getElementById("realm-select"));
+  sel.innerHTML = world.realmIds.filter((id) => world.realms[id].playable)
+    .map((id) => `<option value="${esc(id)}"${id === realmId ? " selected" : ""}>${esc(world.realms[id].name)}</option>`).join("");
+  sel.addEventListener("change", () => {
+    const next = new URLSearchParams(location.search);
+    next.set("realm", sel.value);
+    location.search = next.toString();
+  });
+}
+
+/** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
   const gameSeed = seedFromUrl();
   const debug = params.get("debug") === "1";
-  const { engine, world, mapData, state } = await createGame(
-    params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario, gameSeed);
-  const host = createLocalHost({ engine, state });
+  const { rules, world, mapData } = await loadWorld(params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario);
+  const realmId = pickRealm(world);
+  const engine = createEngine(rules, { world });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }) });
+  mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
   const infoEl = document.getElementById("province-info");
@@ -57,15 +88,35 @@ async function start() {
   const showInfo = (hovered) => {
     infoEl.textContent = describe(hovered ?? selected) || hint();
   };
+  /** The last refused order's reason, shown in the Build section until the selection changes. */
+  let notice = "";
   const panel = mountProvincePanel(document.getElementById("province-panel"), {
     debug,
     onClose: () => map.select(null),
     onPick: (id) => { map.select(id); map.centerOn(id); },
+    onAction: ({ type, value }) => {
+      const payload = type === "CancelConstruction" ? { provinceId: selected, jobId: value } : { provinceId: selected, building: value };
+      const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
+      notice = result.ok ? "" : result.reason;
+      refreshPanel();
+      refreshResources();
+    },
   });
   /** Show the selected province in the panel (or close it). Cheap when nothing changed. */
   const refreshPanel = () => {
-    const info = selected && provinceInfo(selected, { world, rules: engine.rules, view: host.getState() });
-    if (info) panel.show(info); else panel.hide();
+    const view = host.getState();
+    const info = selected && provinceInfo(selected, { world, rules: engine.rules, view });
+    if (!info) { panel.hide(); return; }
+    const build = buildInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
+    panel.show(info, build ? buildSectionHtml(build, notice) : "");
+  };
+  const resourcesEl = document.getElementById("resources");
+  let resourcesHtml = "";
+  /** Resource bar: stock and net per hour of the player's realm; the DOM changes only when the text does. */
+  const refreshResources = () => {
+    const view = host.getState();
+    const html = resourceBarHtml(realmEconomy(world, engine.rules, view, realmId), { unpaid: view.realms[realmId].upkeepUnpaid });
+    if (html !== resourcesHtml) { resourcesEl.innerHTML = html; resourcesHtml = html; }
   };
   let hovered = null;
   /** Hover tooltip (mouse only): hidden over the selected province, which the panel already shows. */
@@ -76,19 +127,48 @@ async function start() {
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug,
     onHover: (id) => { hovered = id; showInfo(id); refreshTooltip(); },
-    onSelect: (id) => { selected = id; showInfo(null); refreshPanel(); refreshTooltip(); },
+    onSelect: (id) => { selected = id; notice = ""; showInfo(null); refreshPanel(); refreshTooltip(); },
   });
   const tooltip = mountTooltip(mapEl);
-  // Esc closes the panel (GDD §21), except while typing.
+  // Esc closes the panel; B jumps to its Build section (GDD §21). Not while typing.
   window.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !panel.isOpen()) return;
     const t = e.target;
+    if (!panel.isOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-    map.select(null);
+    if (e.key === "Escape") map.select(null);
+    else if (e.key === "b" || e.key === "B") {
+      const section = document.getElementById("build-section");
+      if (!section) return;
+      section.scrollIntoView({ block: "start" });
+      /** @type {HTMLElement|null} */ (section.querySelector("button[data-build]:not([disabled])"))?.focus({ preventScroll: true });
+    }
   });
+  // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
+  const overview = debug ? mountOverview(world, engine, host, realmId) : null;
   mapEl.removeAttribute("aria-busy");
   showInfo(null);
-  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); });
+  refreshResources();
+  startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); overview?.refresh(); });
+}
+
+/** The debug realm overview: its button, the O hotkey and Esc. */
+function mountOverview(world, engine, host, realmId) {
+  const el = document.getElementById("realm-overview");
+  const btn = document.getElementById("btn-overview");
+  const overview = mountRealmOverview(el, { world, engine, getState: () => host.getState(), playerRealm: realmId });
+  const sync = () => btn.setAttribute("aria-expanded", String(overview.isOpen()));
+  btn.hidden = false;
+  btn.addEventListener("click", () => { overview.toggle(); sync(); });
+  el.addEventListener("click", sync);
+  window.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (e.key === "o" || e.key === "O") { overview.toggle(); sync(); }
+    else if (e.key === "Escape" && overview.isOpen()) { e.stopImmediatePropagation(); overview.toggle(false); sync(); }
+  }, { capture: true });
+  sync();
+  return overview;
 }
 
 /** Show the game clock and keep the map in step with the state. */

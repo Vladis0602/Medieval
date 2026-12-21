@@ -73,7 +73,7 @@ Project context and rules for Claude Code. Read this before every task.
 - Every terrain, feature, climate and season effect comes from `engine/data/terrain.json`. No terrain numbers in JS code.
 - Units get terrain behavior from their class (derived from tags, as defined in `terrain.json`). Unique units may override.
 - Province production is **derived** (terrain × main resource × features), never stored in `map.json`.
-- If the engine formula changes, update the mirror functions in `tools/maplib.py` (`production`, `speed_in`, `link_hours`, `attrition`) in the same task, and regenerate `docs/terrain-tables.md`. A test should compare JS and Python results on a few provinces.
+- If the engine formula changes, update the mirror functions in `tools/maplib.py` (`production`, `production_now`, `season_factors`, `speed_in`, `link_hours`, `attrition`) in the same task, and regenerate `docs/terrain-tables.md`. A test should compare JS and Python results on a few provinces.
 
 ## Unit & combat rules
 
@@ -159,9 +159,10 @@ Add new dev pages here as they appear.
 
 ## Debug tools (build early)
 
-- `?debug=1`: tick counter, province ids, full map without fog, supply limits shown.
+- `?debug=1`: tick counter, province ids, full map without fog, supply limits shown, and the realm overview (Realms button or O: every realm's stocks and income per tick, with a breakdown).
 - Speed control up to x5000 game speed.
 - `?seed=123` for reproducible games.
+- `?realm=hungary` (or the "Playing as" picker in the top bar) to play another realm until the new-game screen (M12).
 - Event log viewer (raw JSON).
 
 ## Out of scope for v1

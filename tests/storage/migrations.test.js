@@ -35,3 +35,22 @@ test("current states pass through; unknown versions are refused", () => {
   assert.throws(() => migrate({ ...s, schemaVersion: 0 }), /no valid schemaVersion/);
   assert.throws(() => migrate({}), /no valid schemaVersion/);
 });
+
+test("v2 → v3 gives every province an empty construction list and food stock, and realms upkeepUnpaid", async () => {
+  const { loadMapFiles } = await import("../../host/loadGame.js");
+  const { buildWorld } = await import("../../engine/index.js");
+  const { FIXTURE_MAPS } = await import("../helpers.js");
+  const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+  const world = buildWorld(rules, files.map, files.scenario);
+  const eng = createEngine(rules, { world });
+  const fresh = eng.createGame({ gameSeed: 3 });
+  const v2 = structuredClone(fresh);
+  v2.schemaVersion = 2;
+  for (const p of Object.values(v2.provinces)) { delete p.construction; delete p.food; }
+  for (const r of Object.values(v2.realms)) delete r.upkeepUnpaid;
+  const s = migrate(v2);
+  const expected = structuredClone(fresh);
+  for (const p of Object.values(expected.provinces)) p.food = 0; // refills in play (engine/forts.js)
+  assert.deepEqual(s, expected);
+  assert.ok(!("construction" in v2.provinces.prov_westmarch), "input unchanged");
+});

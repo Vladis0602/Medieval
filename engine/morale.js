@@ -1,0 +1,107 @@
+// Province morale (GDD §6, D-085). The target comes from the realm's base morale, culture, distance
+// from the capital and buildings (a scenario's moraleOverrides set a lasting base for a province
+// while that realm owns it, in place of base, culture and distance); each economy tick moves morale toward it. Every number comes from
+// engine/data (economy.json morale, buildings.json moraleAdd / moraleLossSlowerPct). Mirrors
+// tools/maplib.py (morale_target); a test compares the two.
+
+import { MS_PER_HOUR } from "./time.js";
+
+const EARTH_RADIUS_KM = 6371;
+
+/**
+ * Great-circle distance between two points in km (maplib.km).
+ * @param {{lat: number, lon: number}} a
+ * @param {{lat: number, lon: number}} b
+ */
+export function greatCircleKm(a, b) {
+  const rad = Math.PI / 180;
+  const [la1, lo1, la2, lo2] = [a.lat * rad, a.lon * rad, b.lat * rad, b.lon * rad];
+  const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Morale lost to distance from the capital (≤ 0): none up to freeKm, then in proportion.
+ * @param {any} cfg  economy.json morale
+ * @param {number} km
+ */
+export function distancePenalty(cfg, km) {
+  const d = cfg.distance;
+  const over = km - d.freeKm;
+  return over > 0 ? Math.max(d.maxPenalty, (over / d.stepKm) * d.penaltyPerStep) : 0;
+}
+
+/** Sum of an effect × level over a province's buildings. */
+function buildingSum(buildingsData, buildings, effect) {
+  let sum = 0;
+  for (const [id, level] of Object.entries(buildings ?? {})) sum += (buildingsData.buildings[id]?.effects?.[effect] ?? 0) * level;
+  return sum;
+}
+
+/**
+ * @typedef {object} MoraleTarget
+ * @property {number} target  within min..max
+ * @property {{base: number, culture: number, distance: number, buildings: number}} parts  what makes it up (before the clamp)
+ * @property {boolean} loyal  the scenario sets this province's base for its owner (moraleOverrides):
+ *   that value stands in for base, culture and distance
+ */
+
+/**
+ * Morale target of a province for its current owner.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state
+ * @param {string} pid
+ * @returns {MoraleTarget}
+ */
+export function moraleTarget(rules, world, state, pid) {
+  const cfg = rules.data.economy.morale;
+  const p = state.provinces[pid];
+  const prov = world.provinces[pid];
+  const realm = world.realms[p.owner];
+  const capital = state.realms[p.owner]?.capital;
+  const loyal = Object.hasOwn(realm.moraleOverrides, pid);
+  const parts = loyal
+    ? { base: realm.moraleOverrides[pid], culture: 0, distance: 0, buildings: 0 }
+    : {
+      base: realm.baseMorale,
+      culture: realm.culture && prov.culture !== realm.culture ? cfg.cultureMismatch : 0,
+      distance: capital ? distancePenalty(cfg, greatCircleKm(prov, world.provinces[capital])) : 0,
+      buildings: 0,
+    };
+  parts.buildings = buildingSum(rules.buildings, p.buildings, "moraleAdd");
+  const raw = parts.base + parts.culture + parts.distance + parts.buildings;
+  return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
+}
+
+/**
+ * Morale after `hoursPassed` of drift toward `target`: up at driftPerHour.up, down at
+ * driftPerHour.down slowed by the Church (moraleLossSlowerPct × level); never past the target.
+ * @param {import("./rules.js").Rules} rules
+ * @param {number} morale
+ * @param {number} target
+ * @param {Record<string, number>} buildings
+ * @param {number} hoursPassed
+ */
+export function driftMorale(rules, morale, target, buildings, hoursPassed) {
+  const drift = rules.data.economy.morale.driftPerHour;
+  if (morale < target) return Math.min(target, morale + drift.up * hoursPassed);
+  const slower = Math.min(1, buildingSum(rules.buildings, buildings, "moraleLossSlowerPct"));
+  return Math.max(target, morale - drift.down * (1 - slower) * hoursPassed);
+}
+
+/**
+ * Economy tick system: every province's morale moves one tick toward its target.
+ * Bare states (no world) are left alone.
+ * @param {any} draft
+ * @param {{rules: import("./rules.js").Rules, world: import("./world.js").World|null}} ctx
+ */
+export function moraleTick(draft, { rules, world }) {
+  if (!world) return;
+  const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
+  for (const pid of world.provinceIds) {
+    const p = draft.provinces[pid];
+    const { target } = moraleTarget(rules, world, draft, pid);
+    if (p.morale !== target) p.morale = driftMorale(rules, p.morale, target, p.buildings, tickHours);
+  }
+}

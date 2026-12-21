@@ -36,8 +36,17 @@ def climate(p):
         return z["id"]
 
 
+RESOURCES = ["gold", "grain", "timber", "iron", "horses", "manpower"]
+
+
 def production(p):
-    """Per-game-hour base production of a province (before buildings, morale, season). Mirrors the engine formula."""
+    """Per-game-hour base production of a province (before buildings, morale, season), rounded for
+    docs. Mirrors engine/economy.js baseProduction."""
+    return {k: round(v, 2) for k, v in production_raw(p).items()}
+
+
+def production_raw(p):
+    """production() without rounding."""
     pr = T["production"]
     mult = pr["multiplier"][p["terrain"]]
     out = {r: pr["base"][r] * mult[r] for r in pr["base"]}
@@ -49,7 +58,7 @@ def production(p):
         out["gold"] += f["coastal"]["goldAdd"]; out["grain"] += f["coastal"]["grainAdd"]
     if "rich" in p.get("features", []):
         out["gold"] += f["rich"]["goldAdd"]
-    return {k: round(v, 2) for k, v in out.items()}
+    return out
 
 
 def list_maps(root="map"):
@@ -130,6 +139,9 @@ def validate_scenario(m, s):
         o = st["owner"]
         if o not in realms and not o.startswith("minor_"): errors.append(f"{tag}: {pid} unknown owner {o}")
         if not 0 <= st.get("fortLevel", 0) <= 4: errors.append(f"{tag}: {pid} fortLevel out of range")
+        smin = B["victoryPoints"]["strongholdMinFortLevel"]
+        if st.get("stronghold") and st.get("fortLevel", 0) < smin:
+            errors.append(f"{tag}: {pid} is a stronghold but starts with fort level {st.get('fortLevel', 0)} (needs {smin}+)")
     for rid, r in realms.items():
         caps = [pid for pid, st in sp.items() if st["owner"] == rid and st.get("capital")]
         if len(caps) != 1: errors.append(f"{tag}: {rid} needs exactly 1 capital, has {len(caps)}")
@@ -170,6 +182,13 @@ def validate_scenario(m, s):
     v = s.get("victory", {})
     if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
     return errors, warnings
+
+
+def province_vp(s, pid):
+    """Victory points for holding a province (mirrors engine/world.js provinceVp): every province,
+    plus the scenario's capital and stronghold bonuses. Fixed by the scenario."""
+    pts = s["victory"]["points"]; st = s["provinces"][pid]
+    return pts["province"] + (pts["capital"] if st.get("capital") else 0) + (pts["stronghold"] if st.get("stronghold") else 0)
 
 
 def merged_provinces(m, s):
@@ -256,6 +275,78 @@ def attrition(p, season, unit_class, own_territory=False):
     if season == "summer" and unit_class in ("heavy_infantry", "heavy_cavalry"):
         a += T["climate"]["effects"][climate(p)]["summerHeat"]
     return round(a, 2)
+
+
+def season_factors(p, season, buildings=None):
+    """Season factor per resource (mirrors engine/economy.js seasonFactors): the seasonal multiplier
+    scaled by climate severity, the Granary's cut of the winter grain penalty, growingSeason on grain."""
+    buildings = buildings or {}
+    table = T["seasons"]["production"].get(season, {})
+    sev = severity(p, season)
+    out = {}
+    for r in RESOURCES:
+        m = table.get(r)
+        if not isinstance(m, (int, float)):
+            out[r] = 1.0; continue
+        f = scaled(m, sev)
+        if r == "grain" and season == "winter" and f < 1:
+            cut = sum(B["buildings"].get(b, {}).get("effects", {}).get("winterGrainPenaltyReductionPct", 0) * lvl for b, lvl in buildings.items())
+            f = 1 - (1 - f) * max(0.0, 1 - cut)
+        out[r] = f
+    out["grain"] *= T["climate"]["effects"][climate(p)]["growingSeason"]
+    return out
+
+
+def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0):
+    """Per-game-hour production with buildings, morale and season (mirrors engine/economy.js
+    provinceProduction): base × (1 + building bonus) × morale% × season factor × (1 − levy penalty)."""
+    buildings = buildings or {}
+    base = production_raw(p)
+    bonus = {r: 0.0 for r in RESOURCES}
+    for b, lvl in buildings.items():
+        for r, v in B["buildings"].get(b, {}).get("effects", {}).get("productionPct", {}).items():
+            if r in bonus: bonus[r] += v * lvl
+    sf = season_factors(p, season, buildings)
+    scale = max(0, morale) / 100 * (1 - levy_penalty)
+    return {r: base[r] * (1 + bonus[r]) * sf[r] * scale for r in RESOURCES}
+
+
+def morale_distance_penalty(km_):
+    """Morale lost to distance from the capital (mirrors engine/morale.js distancePenalty)."""
+    d = ECON["morale"]["distance"]
+    over = max(0.0, km_ - d["freeKm"])
+    return max(d["maxPenalty"], over / d["stepKm"] * d["penaltyPerStep"])
+
+
+def morale_target(m, s, pid, buildings=None, owner=None):
+    """Morale target of a province (mirrors engine/morale.js moraleTarget): realm base morale +
+    culture + distance from the capital + buildings, within min..max. Returns (target, parts)."""
+    cfg = ECON["morale"]
+    P = {p["id"]: p for p in m["provinces"]}
+    p = P[pid]
+    owner = owner or s["provinces"][pid]["owner"]
+    if buildings is None:
+        buildings = dict(s["defaults"].get("startBuildings", {}).get("capital", {})) if s["provinces"][pid].get("capital") else {}
+        buildings.pop("notes", None)
+    realm = next((r for r in s["realms"] if r["id"] == owner), None)
+    if realm and pid in realm.get("moraleOverrides", {}):  # lasting loyalty: stands in for base, culture, distance
+        base, culture, dist = realm["moraleOverrides"][pid], None, 0.0
+    elif realm:
+        base = realm.get("startMorale", s["defaults"]["startMorale"])
+        culture = realm.get("culture")
+        cap = next(q for q, st in s["provinces"].items() if st["owner"] == owner and st.get("capital"))
+        dist = morale_distance_penalty(km(p, P[cap]))
+    else:  # a minor: default base, the culture of its first province in map order, no capital
+        base = s["defaults"]["startMorale"]
+        culture = next(q["culture"] for q in m["provinces"] if s["provinces"][q["id"]]["owner"] == owner)
+        dist = 0.0
+    parts = {
+        "base": base,
+        "culture": cfg["cultureMismatch"] if culture and p["culture"] != culture else 0,
+        "distance": dist,
+        "buildings": sum(B["buildings"].get(b, {}).get("effects", {}).get("moraleAdd", 0) * lvl for b, lvl in buildings.items()),
+    }
+    return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
 
 
 # ---------- realm profiles: deliberate asymmetry (GDD §18a) ----------
@@ -366,8 +457,35 @@ def level_hours(bid, level, p=None, winter=False):
     b = B["buildings"][bid]
     h = b["buildHours"] * B["growth"]["timeGrowth"] ** (level - 1) * (T["construction"][p["terrain"]] if p else 1.0)
     if winter and p:
-        h *= 1 + 0.5 * T["climate"]["effects"][climate(p)]["winterSeverity"]
+        w = B["construction"]["winterTimeMultiplier"]
+        sev = T["climate"]["effects"][climate(p)]["winterSeverity"] if w.get("scaleWithWinterSeverity") else 1
+        h *= 1 + (w["base"] - 1) * sev
     return round(h, 1)
+
+
+def fort_level_cost(level, p=None):
+    """Cost of building fort `level` (mirrors engine/forts.js fortLevelCost): listed cost × terrain construction."""
+    f = next(x for x in B["fortifications"]["levels"] if x["level"] == level)
+    tm = T["construction"][p["terrain"]] if p else 1.0
+    return {k: round(v * tm) for k, v in f["cost"].items()}
+
+
+def fort_level_hours(level, p=None, winter=False):
+    """Build time of fort `level` in game hours, rounded to 0.1 (mirrors fortLevelHours, winter like level_hours)."""
+    f = next(x for x in B["fortifications"]["levels"] if x["level"] == level)
+    h = f["buildHours"] * (T["construction"][p["terrain"]] if p else 1.0)
+    if winter and p:
+        w = B["construction"]["winterTimeMultiplier"]
+        sev = T["climate"]["effects"][climate(p)]["winterSeverity"] if w.get("scaleWithWinterSeverity") else 1
+        h *= 1 + (w["base"] - 1) * sev
+    return round(h, 1)
+
+
+def food_max_days(level, buildings=None):
+    """Garrison food stock in days (mirrors engine/forts.js foodMaxDays): foodDays × (1 + Granary fortFoodPct × level)."""
+    f = next((x for x in B["fortifications"]["levels"] if x["level"] == level), None)
+    pct = sum(B["buildings"][b]["effects"].get("fortFoodPct", 0) * n for b, n in (buildings or {}).items())
+    return (f["foodDays"] if f else 0) * (1 + pct)
 
 
 def payback_hours(bid, level, p):
