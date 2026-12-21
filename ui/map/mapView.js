@@ -8,13 +8,15 @@
 // switch to a tile half or twice the size when they get too small or too large (mapSvg.js).
 
 import { buildMapSvg, createMapModel, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii, terrainTile } from "./mapSvg.js";
-import { clampCamera, fitCamera, panBy, pinchCamera, pxPerUnit, viewBoxOf, wheelFactor, zoomAt } from "./camera.js";
+import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
 const ZOOM_STEP = 1.5;
+/** Redraw this long after the last wheel step; until then the picture is only moved. */
+const WHEEL_REDRAW_MS = 150;
 
 const PAN_KEYS = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
@@ -66,7 +68,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let tile = null; // terrain tile in map units (mapSvg.js terrainTile)
   let gesturing = false;
 
-  const boxSize = () => ({ width: svg.clientWidth || 1, height: svg.clientHeight || 1 });
+  let drawn = null; // the camera the SVG was last drawn for
+  let margin = 0; // px drawn past each edge of the visible box (overscanPx)
+
+  /** The visible map box (CSS px); the SVG element itself is larger by `margin` on each side. */
+  const boxSize = () => ({ width: container.clientWidth || 1, height: container.clientHeight || 1 });
 
   /** Resize markers and labels for a new zoom; pick the terrain tile size. */
   function rescale(ppu) {
@@ -89,27 +95,48 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     for (const el of patterns) el.setAttribute("patternTransform", patternTransform(tile));
   }
 
-  /** Show the camera: viewBox, and the zoom-dependent sizes when the zoom changed. */
+  /** Draw the camera: viewBox (with the overscan margin), and the zoom-dependent sizes. */
   function apply(next) {
     const box = boxSize();
     cam = clampCamera(next, mapSize, box);
-    svg.setAttribute("viewBox", viewBoxOf(cam, mapSize, box).map((v) => v.toFixed(2)).join(" "));
+    const m = overscanPx(box);
+    if (m !== margin || svg.style.width !== `${box.width + 2 * m}px` || svg.style.height !== `${box.height + 2 * m}px`) {
+      margin = m;
+      Object.assign(svg.style, { left: `${-m}px`, top: `${-m}px`, width: `${box.width + 2 * m}px`, height: `${box.height + 2 * m}px` });
+    }
+    svg.setAttribute("viewBox", overscanViewBox(cam, mapSize, box, margin).map((v) => v.toFixed(2)).join(" "));
+    svg.style.transform = "";
+    drawn = cam;
     const ppu = pxPerUnit(cam, mapSize, box);
     if (ppu !== lastPpu) { rescale(ppu); lastPpu = ppu; }
   }
 
-  const local = (e) => {
-    const r = svg.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
+  /**
+   * Show the camera without redrawing: move and scale the picture already drawn (a GPU transform,
+   * cheap on phones). Redraws only when the picture no longer covers the box or gets too blurry.
+   */
+  function preview(next) {
+    const box = boxSize();
+    const c = clampCamera(next, mapSize, box);
+    const t = drawn && gestureTransform(drawn, c, mapSize, box, margin);
+    if (!t || !t.ok) { apply(c); return; }
+    cam = c;
+    svg.style.transform = `translate(${t.tx.toFixed(2)}px, ${t.ty.toFixed(2)}px) scale(${t.scale.toFixed(5)})`;
+  }
+
+  /** A client point (pointer events) in the visible box's px. */
+  const toBox = (clientX, clientY) => {
+    const r = container.getBoundingClientRect();
+    return /** @type {[number, number]} */ ([clientX - r.left, clientY - r.top]);
   };
 
-  /** Province under a screen point (CSS px, as in pointer events), or null. */
+  /** Province under a screen point (CSS px, as in pointer events), or null. Uses the camera, so
+   *  it is right while the picture is being moved too. */
   function provinceAtClient(clientX, clientY) {
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return null;
-    const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
-    if (p.x < 0 || p.y < 0 || p.x > model.proj.width || p.y > model.proj.height) return null;
-    const [lon, lat] = model.proj.toLonLat(p.x, p.y);
+    const [sx, sy] = toBox(clientX, clientY);
+    const [x, y] = screenToMap(cam, mapSize, boxSize(), sx, sy);
+    if (x < 0 || y < 0 || x > model.proj.width || y > model.proj.height) return null;
+    const [lon, lat] = model.proj.toLonLat(x, y);
     return model.hitTest(lon, lat);
   }
 
@@ -131,36 +158,33 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     onSelect(id);
   }
 
-  // Drag and pinch move the camera at most once per frame: touch screens send more moves than
-  // the map can redraw.
+  // Drag and pinch move the picture at most once per frame (touch screens send more moves than
+  // that) and redraw it sharp when the fingers lift.
   let pending = null;
   let frame = 0;
   const schedule = (next) => {
     pending = next;
-    if (!frame) frame = requestAnimationFrame(() => { frame = 0; apply(pending); });
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; preview(pending); });
   };
   const flush = () => {
     if (!frame) return;
     cancelAnimationFrame(frame);
     frame = 0;
-    apply(pending);
+    preview(pending);
   };
 
   // Mouse, pen or one finger: drag to pan, a press that hardly moves is a click / tap.
   // Two fingers: pinch to zoom and pan together (ui/map/gestures.js).
   const gestures = createGestures();
   let base = cam;
-  const toLocal = ([x, y]) => {
-    const r = svg.getBoundingClientRect();
-    return /** @type {[number, number]} */ ([x - r.left, y - r.top]);
-  };
+  const toLocal = ([x, y]) => toBox(x, y);
   function onGesture(g) {
     if (!g) return;
     if (g.type === "tap") { select(provinceAtClient(g.x, g.y)); return; }
     if (g.type === "end") {
       flush();
       gesturing = false;
-      if (lastPpu) setTerrainTile(terrainTile(lastPpu, tile)); // back to the normal bounds
+      apply(cam); // redraw sharp, with the normal terrain tile bounds
       svg.classList.remove("dragging");
       return;
     }
@@ -191,11 +215,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   svg.addEventListener("pointerleave", () => { if (!gestures.active()) setHover(null); });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
+  let wheelTimer = 0;
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
     if (gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
-    const [sx, sy] = local(e);
-    apply(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy));
+    const [sx, sy] = toBox(e.clientX, e.clientY);
+    preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy));
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => apply(cam), WHEEL_REDRAW_MS); // a trackpad sends many small steps
     setHover(provinceAtClient(e.clientX, e.clientY)); // near the edges the view is clamped, so the map can shift under the cursor
   }, { passive: false });
 
@@ -224,9 +251,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     let dx = 0, dy = 0;
     for (const k of held) { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; }
     const len = Math.hypot(dx, dy);
-    if (len) apply(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt));
+    if (len) preview(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt));
     keyFrame = held.size ? requestAnimationFrame(keyLoop) : 0;
-    if (!keyFrame) keyLast = 0;
+    if (!keyFrame) { keyLast = 0; apply(cam); }
   }
   const onKeyDown = (e) => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -248,7 +275,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   // Keep the same view when the window or layout changes size.
   const resize = new ResizeObserver(() => apply(cam));
-  resize.observe(svg);
+  resize.observe(container);
   apply(cam);
 
   /**
@@ -278,6 +305,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     window.removeEventListener("blur", onBlur);
     if (keyFrame) cancelAnimationFrame(keyFrame);
     if (frame) cancelAnimationFrame(frame);
+    clearTimeout(wheelTimer);
   }
 
   return {

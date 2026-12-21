@@ -458,3 +458,15 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **A size change never moves a mark.** Each tile draws its glyph at the centre and the four corners; the half-size tile has a glyph everywhere the full-size one had, so a change only adds or removes marks in between (and resizes them).
 - **Code:** `terrainTile` and `patternTransform(tile)` in `ui/map/mapSvg.js` (tested in Node), used by `ui/map/mapView.js`.
 - **Open (🟡):** marks now vary between about 14 and 34 px on screen as you zoom, instead of a fixed 20 px. To be judged on a real phone. If panning alone still shimmers on a phone, that's the browser redrawing the pattern, a separate fix.
+
+### D-082 · 🟡 · Map moved on the GPU during gestures (M3, 2026-12-21)
+- **Problem (seen on a real phone):** the map lagged while panning and pinching. Every step changed the SVG viewBox, so the browser repainted the whole map each frame. Since the real coastline and regions (D-077, D-080) the map has ~7,000 border vertices. A Chromium trace of a pinch and a pan in phone emulation showed ~4,600 ms of raster work for a 2.5 s gesture, about 13–15 ms per frame. Borders and coastline strokes were the biggest share (~5 ms per frame).
+- **Now a gesture moves the picture already drawn.** While a finger is down, the SVG element gets a CSS transform (translate and scale), which the GPU applies without repainting. The map is drawn sharp again once, when the fingers lift. The same holds for the mouse wheel (redrawn 150 ms after the last step) and held WASD / arrow keys (redrawn on release); the zoom buttons and Home redraw at once.
+- **The map is drawn with a margin** of 35% of the box's longer side around the visible area, so the edges stay filled while the picture moves. Mid-gesture the map is redrawn only when the margin runs out or a pinch magnifies the picture more than 2.5× (it would look blurry).
+- **Measured on the same gesture:** raster work fell from ~4,600 ms to ~270 ms; a 216 px pan needs no redraw at all. The screen just before and just after the sharp redraw match (no jump).
+- **Hit-testing uses the camera** (`screenToMap`) instead of the SVG's screen matrix, so it is right while the picture is moved too.
+- **Code:** `overscanPx`, `overscanViewBox` and `gestureTransform` in `ui/map/camera.js` (tested in Node against redrawing), used by `ui/map/mapView.js`; `.map-area` clips the larger SVG.
+- **Open (🟡):**
+  - During a pinch the picture is scaled, so it gets slightly soft until the fingers lift.
+  - The sharp redraw on release is still a full repaint; on slow phones it may show as one short hitch. Cheaper border strokes (dashed internal borders, the wide coast shading) would shorten it.
+  - To be checked on a real phone.
