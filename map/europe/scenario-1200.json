@@ -315,7 +315,7 @@
     "timber": 800
    },
    "botPersonality": "merchant_turtle",
-   "designNotes": "One province: the lagoon and its coast (the dogado). Huge treasury and a fortified lagoon. Covets Zara. A 93-year-old doge means a succession crisis is likely. Numbers to be rebalanced (D-078)."
+   "designNotes": "Two provinces: the lagoon (the dogado) and Istria, whose coastal towns were sworn to Venice. Huge treasury, a fortified lagoon, and timber for the Arsenal. Covets Zara. A 93-year-old doge means a succession crisis is likely."
   },
   {
    "id": "bulgaria",
@@ -474,6 +474,16 @@
     {
      "unit": "light_cavalry",
      "count": 4
+    }
+   ],
+   "prov_friuli": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 1
     }
    ],
    "default": [
@@ -712,7 +722,7 @@
    "fortLevel": 1
   },
   "prov_istria": {
-   "owner": "minor_istria",
+   "owner": "venice",
    "fortLevel": 1
   },
   "prov_tarnovo": {
@@ -834,7 +844,7 @@
  "simplifications": [
   "Borders are simplified. Normandy is an Angevin holding until 1204 and is treated as an independent minor. Rügen and Pomerania were Danish vassals.",
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
-  "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria (the Andechs counts) and Friuli (the Patriarchate of Aquileia) are independent minors, so Venice holds only its lagoon.",
+  "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",
   "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Volhynia (Galicia), Zeta & Niš (Serbia), the Trevisan March (Verona).",
   "Straits (Øresund, Great Belt, Rügen, Bosporus) are land links at −50% speed, since there are no ships in v1.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",

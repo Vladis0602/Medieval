@@ -2085,7 +2085,7 @@
    "name": "Meissen",
    "seat": "Meissen",
    "terrain": "hills",
-   "resource": "iron",
+   "resource": "gold",
    "features": [
     "river"
    ],

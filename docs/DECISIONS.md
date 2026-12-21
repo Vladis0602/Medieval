@@ -19,7 +19,7 @@ After the Third Crusade, before the Fourth Crusade (1204) and the Mongol invasio
 That gives 7 playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium. Venice (Italian) and Bulgaria (Balkan) are bot-only in v1.
 
 ### D-004 · ✅ · Independent minors
-12 neutral provinces (16 since D-078; e.g. Normandy, Serbia, Lombardy) with a garrison and fort. They never attack or expand. They give every realm early expansion targets, a role Supremacy fills with AI nations.
+12 neutral provinces (15 since D-078/D-079; e.g. Normandy, Serbia, Lombardy) with a garrison and fort. They never attack or expand. They give every realm early expansion targets, a role Supremacy fills with AI nations.
 
 ### D-005 · ✅ · Bot-only and minor cultures use the core roster
 Balkan, Baltic, Steppe and Rus have no unique units in v1. This avoids balancing units nobody plays as.
@@ -412,10 +412,21 @@ Development now happens on a PC instead of an Android phone. Consequences:
   | Mecklenburg | Schwerin | plains, grain, coastal | minor (Obotrite princes) |
 
   Province ids are new, so old saves are unaffected (there are no saved games of this map yet). Links follow the new shapes: Venice now borders only Verona and Friuli; the passes Venice–Carinthia and Venice–Tyrol, and the links Venice–Istria, Holstein–Brandenburg, Holstein–Rügen, Holstein–Pomerania, Brunswick–Meissen and Westphalia–Brabant are gone. Treviso and Padua are in Verona (the Trevisan March).
-- **Owners (C, asked):** **Thuringia → Welf** (Hermann I sided with Otto IV from 1199 to 1204) and **Istria → independent minor** (the March belonged to the Andechs counts). Venice keeps only its lagoon.
+- **Owners (C, asked):** **Thuringia → Welf** (Hermann I sided with Otto IV from 1199 to 1204) and **Istria → independent minor** (the March belonged to the Andechs counts). Venice keeps only its lagoon. *(Istria went back to Venice in D-079.)*
 - **Kept as simplifications:** Flanders, Champagne and Burgundy stay French (they were vassals, not royal domain); Normandy stays a minor.
 - **Open (🟡), for the balance pass that follows:**
   - Venice: 1 province, about 21 gold/h, a war army of 2. Its role (rich merchant republic) needs new numbers or another province.
   - The asymmetry check passes but now warns that France, Denmark, Venice and Bulgaria have only one timber supplier (Welf), since the HRE lost Thuringia's forests.
   - Victory points, difficulty ratings and minor garrisons for the new provinces (they use the default garrison).
   - Meissen's resource (silver, so gold) is a factual fix left for the same pass.
+
+### D-079 · 🟡 · Balance pass after the four new provinces (2026-12-20)
+Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm profiles (§18a), victory-point shares, the military-economy table (`docs/units-tables.md` §9) and minor garrisons. No headless bot games yet.
+- **Istria back to Venice (asked):** with Istria a minor, Venice had one province (about 21 gold/h, a war army of 2) and needed timber. The Welfs were then the only timber supplier for France, Denmark, Venice and Bulgaria. No historically sensible change of one or two provinces in the HRE, Hungary or Poland fixed this (all one- and two-province resource changes were searched). Istria's coastal towns (Pola, Capodistria) were sworn to Venice from the 1140s–1150s, so counting Istria as Venetian is a fair simplification. Venice again has 2 provinces (about 42 gold/h, offers gold and timber), and every deficit has at least 2 suppliers: the validator reports no asymmetry warnings.
+- **Meissen: iron → gold:** the Freiberg silver strike (1168). HRE gold rises from 0.61 to 0.69 (still a deficit, so France–HRE stays a natural pair), its iron falls from 2.10 to 1.92 (still its surplus), and Poland becomes a second iron supplier (1.32).
+- **Friuli's garrison:** 3 levy spearmen and 1 men-at-arms, like Lorraine (the Patriarch had real forces). Holland and Mecklenburg use the default garrison.
+- **Unchanged:** victory points follow the rules (73 provinces, 144 VP in total; every new province is +1, none is a stronghold). Difficulty ratings are unchanged: the Welfs (5 provinces) stay hard, and the HRE (12) stays medium.
+- **Tried and dropped:** making Erfurt (Thuringia) and Magdeburg trade cities ("rich") brings the Welfs' upkeep share from 56% to 53%, but lifts the map's gold average so Byzantium loses its gold surplus (1.29 < 1.3).
+- **Open (🟡):**
+  - The Welfs' starting army costs 56% of income in upkeep and 7.7 days to rebuild (targets 35–50% and 5–7 days); the HRE is at 52% and 7.2 days. Both were slightly out before D-078 too (53%/7.4 and 52%/7.3). To revisit with the M4 economy and the M11 bot games.
+  - Venice and its allies: Venice holds 9 of 144 VP (6%), under the 10% each alliance member needs for an early alliance win. It was the same before D-078.

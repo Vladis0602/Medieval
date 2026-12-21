@@ -50,7 +50,7 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 |---|---|---|---|---|---|
 | Farmland | 39 provinces | 35 h | 56 h | 89 h | 73 h |
 | Lumber Camp | 37 provinces | 36 h | 58 h | 92 h | 206 h |
-| Mine | 27 provinces | 41 h | 65 h | 104 h | 176 h |
+| Mine | 27 provinces | 43 h | 69 h | 111 h | 176 h |
 | Horse Pastures | 36 provinces | 38 h | 60 h | 97 h | 248 h |
 | Market Town | 73 provinces | 55 h | 88 h | 141 h | 168 h |
 
@@ -99,12 +99,12 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | Realm | Upkeep/h | Gold/h | Share |
 |---|---|---|---|
 | Kingdom of France | 2.7 | 38.4 | 7% |
-| Holy Roman Empire (Hohenstaufen) | 6.2 | 38.2 | 16% |
+| Holy Roman Empire (Hohenstaufen) | 6.2 | 44.2 | 14% |
 | Welf Germany (Otto IV) | 2.9 | 32.2 | 9% |
 | Kingdom of Denmark | 3.2 | 20 | 16% |
 | Duchy of Poland | 3.2 | 14.2 | 23% |
 | Kingdom of Hungary | 5.3 | 65.2 | 8% |
-| Republic of Venice | 1.8 | 14.6 | 12% |
+| Republic of Venice | 2 | 19 | 11% |
 | Tsardom of Bulgaria | 2.7 | 12 | 22% |
 | Byzantine Empire | 8.6 | 70 | 12% |
 

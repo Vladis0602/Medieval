@@ -24,7 +24,7 @@ test("createGame loads the Europe 1200 scenario", async () => {
   const majors = scenario.realms.map((r) => r.id);
   const minors = Object.keys(state.realms).filter((id) => id.startsWith(MINOR_PREFIX));
   assert.equal(majors.length, 9);
-  assert.equal(minors.length, 16);
+  assert.equal(minors.length, 15);
   assert.equal(Object.keys(state.players).length, majors.length, "one bot per major realm");
 
   for (const r of scenario.realms) {
