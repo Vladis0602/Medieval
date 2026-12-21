@@ -154,6 +154,7 @@ Workflow: work on a branch, open a pull request, wait for the green CI tick, mer
 - Balance simulator: https://vladis0602.github.io/Medieval/tools/simulator.html
 - Headless test: https://vladis0602.github.io/Medieval/tools/headless.html
 - Shapes editor: https://vladis0602.github.io/Medieval/tools/shapes/editor.html (view and Copy JSON only; saving and rebuilding need the local helper, see above)
+- UI v2 mockup (M5.5): https://vladis0602.github.io/Medieval/docs/wireframes/ui-v2.html (`?screen=army` for the army view; example numbers)
 
 Add new dev pages here as they appear.
 
