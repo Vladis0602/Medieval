@@ -130,3 +130,48 @@ export function wheelFactor({ deltaY, deltaMode }) {
   const px = deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
   return Math.exp(-px * 0.0015);
 }
+
+/**
+ * How far the drawn map reaches past the visible box on each side (CSS px). During a drag or
+ * pinch the map is not redrawn: the picture already drawn is moved and scaled on the GPU, so the
+ * margin keeps the edges filled while it moves (see gestureTransform).
+ * @param {Size} box
+ */
+export function overscanPx(box) {
+  return Math.round(0.35 * Math.max(box.width, box.height));
+}
+
+/**
+ * The SVG viewBox for a camera drawn with a margin of `margin` px on every side.
+ * @param {Camera} cam @param {Size} map @param {Size} box  the visible box
+ * @param {number} margin  px
+ * @returns {[number, number, number, number]}
+ */
+export function overscanViewBox(cam, map, box, margin) {
+  const [x, y, w, h] = viewBoxOf(cam, map, box);
+  const m = margin / pxPerUnit(cam, map, box);
+  return [x - m, y - m, w + 2 * m, h + 2 * m];
+}
+
+/** A drawn picture is moved, not redrawn, until it would be magnified more than this. */
+export const MAX_PREVIEW_SCALE = 2.5;
+
+/**
+ * Show camera `cam` by moving the picture drawn for camera `drawn` (with `margin` px of overscan):
+ * a CSS transform for the SVG element (origin at its top-left corner, which sits `margin` px
+ * above and left of the visible box). `ok` is false when the picture no longer covers the visible
+ * box or would be too blurry: then it must be redrawn.
+ * @param {Camera} drawn @param {Camera} cam @param {Size} map @param {Size} box
+ * @param {number} margin  px
+ * @returns {{scale: number, tx: number, ty: number, ok: boolean}}
+ */
+export function gestureTransform(drawn, cam, map, box, margin) {
+  const ppu0 = pxPerUnit(drawn, map, box);
+  const ppu = pxPerUnit(cam, map, box);
+  const [x0, y0, w0, h0] = overscanViewBox(drawn, map, box, margin);
+  const [x, y, w, h] = viewBoxOf(cam, map, box);
+  const scale = ppu / ppu0;
+  const eps = 1e-6;
+  const covered = x >= x0 - eps && y >= y0 - eps && x + w <= x0 + w0 + eps && y + h <= y0 + h0 + eps;
+  return { scale, tx: (x0 - x) * ppu + margin, ty: (y0 - y) * ppu + margin, ok: covered && scale <= MAX_PREVIEW_SCALE };
+}

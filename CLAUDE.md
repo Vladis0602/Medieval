@@ -42,7 +42,7 @@ Project context and rules for Claude Code. Read this before every task.
 /storage       Save/load + schema migrations.
 /tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
 /tests         Unit tests mirroring /engine, /map, /bots.
-/docs          Design doc, decisions, milestones.
+/docs          Design doc, decisions, milestones, performance budget.
 ```
 
 ## Core architecture rules (non-negotiable)
@@ -113,6 +113,7 @@ Project context and rules for Claude Code. Read this before every task.
 - Never put essential information only in a hover tooltip.
 - Tap targets ≥ 44 px in the mobile layout.
 - Switch layouts by viewport width and input type, not by user-agent sniffing.
+- **Performance (D-083, `docs/PERFORMANCE.md`):** the base map SVG changes only on rare events; anything that moves or changes often (armies, routes, hover, selection, sieges) goes on the overlay layer. At most one screen update per frame. Run the performance check at the end of every milestone that changes the map or adds something that moves.
 
 ## Coding conventions
 

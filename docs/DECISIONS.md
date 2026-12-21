@@ -451,3 +451,33 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - Straight lines remain inside large modern units: Lower Saxony, Hesse, Saxony-Anhalt, Bavaria, Republika Srpska, the Lublin and Subcarpathian voivodeships, and the Greek regions. Rivers or more hand splits could improve them later.
   - The units are modern: a few borders (Poland–Germany since 1945, Belgium–Netherlands) are not medieval. Where that matters, `assign` fixes it.
   - The shapes editor doesn't edit `assign` yet; edit the file by hand and rebuild.
+
+### D-081 · 🟡 · Terrain marks fixed to the land (M3, 2026-12-21)
+- **Problem (seen on a real phone):** the terrain marks (trees, hill arcs, peaks…) were re-scaled on every zoom step so they kept the same size on screen. The pattern scaled around the map's corner, not around the fingers, so during a pinch the marks slid across the land: 30 different pattern scales in one pinch in Chromium's phone emulation.
+- **Now the marks belong to the land.** The pattern tile is a power of two in map units, so the marks move and zoom with the map like the borders do. The tile changes size only when it gets too small or too large on screen (14–34 px, about 22 px aimed at); during a drag or pinch the bounds widen to 8–64 px, so a pinch normally changes nothing until the fingers lift. Measured on the same pinch: one change instead of 30; panning changes nothing.
+- **A size change never moves a mark.** Each tile draws its glyph at the centre and the four corners; the half-size tile has a glyph everywhere the full-size one had, so a change only adds or removes marks in between (and resizes them).
+- **Code:** `terrainTile` and `patternTransform(tile)` in `ui/map/mapSvg.js` (tested in Node), used by `ui/map/mapView.js`.
+- **Open (🟡):** marks now vary between about 14 and 34 px on screen as you zoom, instead of a fixed 20 px. To be judged on a real phone. If panning alone still shimmers on a phone, that's the browser redrawing the pattern, a separate fix.
+
+### D-082 · 🟡 · Map moved on the GPU during gestures (M3, 2026-12-21)
+- **Problem (seen on a real phone):** the map lagged while panning and pinching. Every step changed the SVG viewBox, so the browser repainted the whole map each frame. Since the real coastline and regions (D-077, D-080) the map has ~7,000 border vertices. A Chromium trace of a pinch and a pan in phone emulation showed ~4,600 ms of raster work for a 2.5 s gesture, about 13–15 ms per frame. Borders and coastline strokes were the biggest share (~5 ms per frame).
+- **Now a gesture moves the picture already drawn.** While a finger is down, the SVG element gets a CSS transform (translate and scale), which the GPU applies without repainting. The map is drawn sharp again once, when the fingers lift. The same holds for the mouse wheel (redrawn 150 ms after the last step) and held WASD / arrow keys (redrawn on release); the zoom buttons and Home redraw at once.
+- **The map is drawn with a margin** of 35% of the box's longer side around the visible area, so the edges stay filled while the picture moves. Mid-gesture the map is redrawn only when the margin runs out or a pinch magnifies the picture more than 2.5× (it would look blurry).
+- **Measured on the same gesture:** raster work fell from ~4,600 ms to ~270 ms; a 216 px pan needs no redraw at all. The screen just before and just after the sharp redraw match (no jump).
+- **Hit-testing uses the camera** (`screenToMap`) instead of the SVG's screen matrix, so it is right while the picture is moved too.
+- **Code:** `overscanPx`, `overscanViewBox` and `gestureTransform` in `ui/map/camera.js` (tested in Node against redrawing), used by `ui/map/mapView.js`; `.map-area` clips the larger SVG.
+- **Open (🟡):**
+  - During a pinch the picture is scaled, so it gets slightly soft until the fingers lift.
+  - The sharp redraw on release is still a full repaint; on slow phones it may show as one short hitch. Cheaper border strokes (dashed internal borders, the wide coast shading) would shorten it.
+  - To be checked on a real phone.
+
+### D-083 · ✅ · Performance plan: map layers, one update per frame, budget (2026-12-21)
+- **Why:** D-082 made gestures smooth, but anything that changes inside the base map SVG repaints all of it. Measured in phone emulation at the same zoom: the map standing still costs 0.2 ms of drawing per frame; 30 moving army markers drawn **inside** the map SVG cost 25 ms per frame (worse than the original lag); the same 30 markers on a separate layer above it cost 0.7 ms. M5 adds moving armies, M11 adds six thinking bots.
+- **Decided (the rules are in `docs/PERFORMANCE.md`):**
+  - **A · Two map layers.** The base map changes only on rare events (owner changes, fog). Armies, routes, hover and selection, sieges and battle markers go on an overlay layer that follows the same camera and moves with the map during gestures. Built this way from M5; hover and selection move there with it.
+  - **B · At most one screen update per frame.** The engine gives timestamps; the screen moves markers between them. Panels and texts update only when what they show changed.
+  - **G · A performance budget and check** at the end of every milestone that changes the map or adds something that moves: Chrome DevTools in phone emulation with a ×4 CPU slowdown, plus a minute on a real phone; the result goes in the milestone's report.
+  - **C · Engine and bots in a Web Worker from M11** (earlier if the check shows slow ticks). The worker sends the screen only `visibleState`, which also suits the future multiplayer server and rule 7.
+- **Kept for later, only if a check fails:** a cheaper base map (plain borders, coarser outlines when zoomed out, no coast shading on phones) and a "low detail" setting for slow phones.
+- **Rejected for now:** a Canvas or WebGL renderer. It reverses D-013 and means a large rewrite with no libraries; the game's scale (dozens of armies, 73 provinces) doesn't need it. Revisit only if SVG with these rules misses the budget.
+- **Open:** a scripted version of the check (Playwright) needs the developer's OK as a dev-only dependency; until then the check is the manual DevTools one.

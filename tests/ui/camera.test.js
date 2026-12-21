@@ -92,3 +92,29 @@ test("pinchCamera: no spread change is a plain pan; zoom limits and edges hold",
   // Pinching all the way out shows the whole map again.
   assert.deepEqual(pinchCamera(cam, map, box, from, [[349, 290], [351, 290]]), fitCamera(map));
 });
+
+test("gestures move the drawn picture: same mapping as redrawing, until the margin runs out", async () => {
+  const { gestureTransform, overscanPx, overscanViewBox, MAX_PREVIEW_SCALE } = await import("../../ui/map/camera.js");
+  const map = { width: 1000, height: 600 };
+  const box = { width: 400, height: 700 };
+  const margin = overscanPx(box);
+  const drawn = clampCamera({ cx: 500, cy: 300, zoom: 4 }, map, box);
+  // Where a map point lands on screen, (a) redrawn for `cam`, (b) via the moved picture.
+  const redrawn = (cam, [mx, my]) => { const p = pxPerUnit(cam, map, box); const [x, y] = viewBoxOf(cam, map, box); return [(mx - x) * p, (my - y) * p]; };
+  const moved = (cam, [mx, my]) => {
+    const t = gestureTransform(drawn, cam, map, box, margin);
+    const [x0, y0, w0] = overscanViewBox(drawn, map, box, margin);
+    const p0 = (box.width + 2 * margin) / w0; // the SVG element's own px per unit
+    return [-margin + t.tx + t.scale * (mx - x0) * p0, -margin + t.ty + t.scale * (my - y0) * p0];
+  };
+  for (const cam of [drawn, panBy(drawn, map, box, 40, -25), zoomAt(drawn, map, box, 1.7, 100, 300), zoomAt(drawn, map, box, 0.8)]) {
+    for (const pt of [[480, 290], [530, 320]]) {
+      const [a, b] = [redrawn(cam, pt), moved(cam, pt)];
+      assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6, `${a} vs ${b}`);
+    }
+  }
+  assert.equal(gestureTransform(drawn, drawn, map, box, margin).ok, true);
+  assert.equal(gestureTransform(drawn, panBy(drawn, map, box, margin - 1, 0), map, box, margin).ok, true, "inside the margin");
+  assert.equal(gestureTransform(drawn, panBy(drawn, map, box, margin + 5, 0), map, box, margin).ok, false, "past the margin: redraw");
+  assert.equal(gestureTransform(drawn, zoomAt(drawn, map, box, MAX_PREVIEW_SCALE * 1.1), map, box, margin).ok, false, "too blurry: redraw");
+});

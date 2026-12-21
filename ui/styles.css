@@ -71,8 +71,19 @@ body {
   min-height: 0;
   position: relative;
   background: var(--sea);
+  overflow: hidden;
 }
-.map-area svg.map { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: grab; }
+/* The map is drawn larger than the box (ui/map/mapView.js sets the size) and moved with a GPU
+   transform during drags and pinches, so it isn't redrawn on every frame. */
+.map-area svg.map {
+  display: block;
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
 .map-area svg.map.dragging { cursor: grabbing; }
 .map-area svg.map:not(.dragging) .province { cursor: pointer; }
 /* Paper grain over the map: a fixed screen overlay, so it costs nothing while panning or zooming. */

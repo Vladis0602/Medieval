@@ -23,21 +23,29 @@ export const PALETTE = Object.freeze({
 });
 
 /**
- * Terrain hint patterns: light ink marks over the realm colour. Unknown terrains get none, so a
- * new terrain type still renders (CLAUDE.md: new terrains need tables, not code).
+ * Terrain hint marks: light ink over the realm colour, one glyph drawn around (0, 0). Unknown
+ * terrains get none, so a new terrain type still renders (CLAUDE.md: new terrains need tables,
+ * not code).
  */
-const TERRAIN_PATTERNS = {
-  forest: `<circle cx="7" cy="7" r="3"/><path d="M7 10v4"/><circle cx="21" cy="20" r="3"/><path d="M21 23v4"/>`,
-  hills: `<path d="M3 11q5-6 10 0"/><path d="M16 24q5-6 10 0"/>`,
-  mountains: `<path d="M2 13l5-8 5 8"/><path d="M15 26l5-8 5 8"/>`,
-  marsh: `<path d="M3 8h8M5 11h5"/><path d="M17 21h8M19 24h5"/>`,
-  steppe: `<path d="M5 9l1-3 1 3M19 22l1-3 1 3"/>`,
+const TERRAIN_GLYPHS = {
+  forest: `<circle cx="0" cy="-2" r="3"/><path d="M0 1v4"/>`,
+  hills: `<path d="M-5 2q5-6 10 0"/>`,
+  mountains: `<path d="M-5 4l5-8 5 8"/>`,
+  marsh: `<path d="M-4 -1h8M-2.5 2h5"/>`,
+  steppe: `<path d="M-1 1.5l1-3 1 3"/>`,
 };
 const PATTERN_SIZE = 28;
+/**
+ * Where a tile puts its glyph: the centre and the four corners (each corner holds a quarter, so
+ * neighbouring tiles complete it). This lattice nests: the half-size tile has a glyph everywhere
+ * the full-size one had, so changing the tile size never moves a mark (see terrainTile).
+ */
+const GLYPH_SPOTS = [[PATTERN_SIZE / 2, PATTERN_SIZE / 2], [0, 0], [PATTERN_SIZE, 0], [0, PATTERN_SIZE], [PATTERN_SIZE, PATTERN_SIZE]];
 
 /**
  * Sizes on screen (CSS px) that stay the same at every zoom: lines use non-scaling strokes;
- * markers, labels and terrain marks are rescaled by the map view when the zoom changes.
+ * markers and labels are rescaled by the map view when the zoom changes; terrain marks keep
+ * their size on screen within the bounds below (terrainTile).
  */
 export const SCREEN = Object.freeze({
   realmBorder: 1.8,
@@ -51,15 +59,35 @@ export const SCREEN = Object.freeze({
   capitalDotRadius: 1.7,
   seatRadius: 2.1,
   labelHalo: 2.6,
-  terrainTilePx: 20, // terrain hint tile size on screen
+  terrainTilePx: 22, // terrain hint tile size on screen, aimed at
+  terrainTileMinPx: 14, // a tile size kept while it stays within these bounds…
+  terrainTileMaxPx: 34,
+  terrainTileGestureMinPx: 8, // …and these during a drag or pinch, so marks stay on the land
+  terrainTileGestureMaxPx: 64,
 });
 
 /** Pixels per map unit assumed before the view knows its size (about a laptop screen at zoom 1). */
 export const DEFAULT_PPU = 0.65;
 
-/** patternTransform that keeps terrain marks the same size on screen at `ppu`. */
-export function patternTransform(ppu) {
-  return `scale(${(SCREEN.terrainTilePx / PATTERN_SIZE / ppu).toFixed(4)})`;
+/**
+ * Terrain tile size in map units at `ppu`: a power of two, so the marks are fixed to the land and
+ * move and zoom with it. The size changes only when the tile on screen leaves its bounds; then
+ * it halves or doubles (the glyph lattice nests, so the marks already there stay in place).
+ * @param {number} ppu  screen px per map unit
+ * @param {number|null} [current]  the tile size in use
+ * @param {boolean} [gesture]  a drag or pinch is under way: wider bounds
+ * @returns {number}
+ */
+export function terrainTile(ppu, current = null, gesture = false) {
+  const min = gesture ? SCREEN.terrainTileGestureMinPx : SCREEN.terrainTileMinPx;
+  const max = gesture ? SCREEN.terrainTileGestureMaxPx : SCREEN.terrainTileMaxPx;
+  if (current && current * ppu >= min && current * ppu <= max) return current;
+  return 2 ** Math.round(Math.log2(SCREEN.terrainTilePx / ppu));
+}
+
+/** patternTransform for a terrain tile of `tile` map units. */
+export function patternTransform(tile) {
+  return `scale(${tile / PATTERN_SIZE})`;
 }
 
 /** Radii in map units for seat markers at `ppu`. */
@@ -122,9 +150,11 @@ export function ownerBorders(model, ownerOf) {
 }
 
 function defs(model, ppu) {
-  const pats = Object.entries(TERRAIN_PATTERNS).map(([t, marks]) =>
-    `<pattern id="terrain-${t}" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}" patternTransform="${patternTransform(ppu)}">` +
-    `<g fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.32" stroke-width="0.9" stroke-linecap="round">${marks}</g></pattern>`);
+  const pats = Object.entries(TERRAIN_GLYPHS).map(([t, glyph]) => {
+    const marks = GLYPH_SPOTS.map(([x, y]) => `<g transform="translate(${x} ${y})">${glyph}</g>`).join("");
+    return `<pattern id="terrain-${t}" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}" patternTransform="${patternTransform(terrainTile(ppu))}">` +
+      `<g fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.32" stroke-width="0.9" stroke-linecap="round">${marks}</g></pattern>`;
+  });
   // The shapes carry the non-scaling stroke: the hover and selection outlines <use> them, and
   // vector-effect is not inherited through <use>.
   const shapes = model.provinces.map((p) => `<path id="shape-${esc(p.id)}" d="${ringsPath(p.polygon, model.proj)}" vector-effect="non-scaling-stroke"/>`);
@@ -176,7 +206,7 @@ export function buildMapSvg(model, world, view, { debug = false, ppu = DEFAULT_P
   const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital).filter(Boolean));
   const provinces = model.provinces.map((p) => {
     const terrain = world.provinces[p.id]?.terrain;
-    const hint = TERRAIN_PATTERNS[terrain] ? `<use href="#shape-${esc(p.id)}" class="terrain" fill="url(#terrain-${terrain})"/>` : "";
+    const hint = TERRAIN_GLYPHS[terrain] ? `<use href="#shape-${esc(p.id)}" class="terrain" fill="url(#terrain-${terrain})"/>` : "";
     return `<use href="#shape-${esc(p.id)}" class="province" data-province="${esc(p.id)}" fill="${provinceFill(world, ownerOf(p.id))}"/>${hint}`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" class="map" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" font-family="Georgia, 'Times New Roman', serif" role="img" aria-label="${esc(world.scenario.name ?? "Map")}">
