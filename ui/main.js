@@ -113,7 +113,7 @@ const BAR_PX = 210;
 /** Width of a phone's window when it is held sideways. */
 const SIDE_PX = 340;
 /** Where windows open: the map can be pulled that far past its edge (D-106). */
-const windowRoom = (mapEl) => (document.body.dataset.layout === "mobile" ? (sideways() ? { left: SIDE_PX } : { bottom: mapEl.clientHeight / 2 }) : { left: WINDOW_PX, bottom: BAR_PX, right: LIST_PX });
+const windowRoom = (mapHeight) => (document.body.dataset.layout === "mobile" ? (sideways() ? { left: SIDE_PX } : { bottom: mapHeight / 2 }) : { left: WINDOW_PX, bottom: BAR_PX, right: LIST_PX });
 
 /** The army bar's buttons and hotkeys (D-108): most start something, Halt and Pillage are orders. */
 function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
@@ -146,7 +146,9 @@ async function start() {
   const listEl = document.getElementById("outliner");
   const sheetEl = document.getElementById("realm-sheet");
   const isMobile = () => document.body.dataset.layout === "mobile";
+  let mapHeight = mapEl.clientHeight; // kept: drags ask for it every frame
   const makeRoom = () => {
+    mapHeight = mapEl.clientHeight;
     panelEl.classList.toggle("behind-army", isMobile() && !barEl.hidden);
     const pad = coveredBy(panelEl, barEl, listEl, sheetEl, mapEl);
     map.setPadding(pad);
@@ -200,7 +202,7 @@ async function start() {
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
-    room: () => windowRoom(mapEl),
+    room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
     onHover: (id, army) => { selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
     onHold: (at) => windows.explain(at),

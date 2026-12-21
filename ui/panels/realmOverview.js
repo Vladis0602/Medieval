@@ -3,6 +3,7 @@
 // The numbers come from the engine's own functions; the "next tick" column runs the real engine
 // one tick ahead (a dry run on a copy of the state), so it shows what will actually happen.
 
+import { wholeNumber } from "../format.js";
 import { windowHead } from "../parts/window.js";
 import { patchHtml } from "../dom/patch.js";
 import { realmIncome, realmUpkeep, productionByProvince, realmVp, RESOURCES } from "../../engine/index.js";
@@ -64,7 +65,7 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
   return { tickHours: rules.time.economyTickMs / MS_PER_HOUR, tickMinutes: rules.time.economyTickMs / 60_000, realms, nextTick };
 }
 
-const num = (n) => Math.floor(n).toLocaleString("en-US");
+const num = (n) => wholeNumber(Math.floor(n));
 /** Signed amount with enough decimals for small per-tick values. */
 export function signed(n) {
   const a = Math.abs(n);

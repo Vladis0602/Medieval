@@ -623,17 +623,20 @@ The single-player game is built as a client that happens to run the server engin
 
 ## 21. UI / UX — PC first, mobile second
 
+Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
+
+**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income (supply from M6). Zoomed out, the map names realms; closer in, provinces, then roads.
+
 **PC (primary):**
-- Large map with pan (drag or WASD) and zoom (mouse wheel).
-- Left-click selects; **right-click moves or attacks** the province (shows route, ETA and supply warning). Shift + right-click on a road holds it (D-108).
-- **Hover tooltips** on everything: province, army, unit, trait, modifier breakdowns.
-- Side panels: realm overview, province, army and commander, event log. A resource bar on top.
-- Hotkeys: Space = pause (single-player), 1–4 = speed, L = raise levies, B = build, Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071).
+- Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
+- **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
+- **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
+- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = raise levies comes with M6.
 
 **Mobile (supported):**
-- Same screens; side panels become **bottom sheets**.
-- Every hover has a **tap or long-press equivalent**, and nothing is shown only on hover.
-- Order flow: select → tap target → confirm.
+- **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
+- Every hover has a **long-press equivalent** that opens the same card, and nothing is shown only on hover.
+- Order flow: select → Move → tap target → confirm.
 - Tap targets ≥ 44 px; pinch-zoom on the map.
 
 **Screens / panels:**

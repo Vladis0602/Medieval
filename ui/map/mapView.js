@@ -127,7 +127,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let margin = 0; // px drawn past each edge of the visible box (overscanPx)
 
   /** The visible map box (CSS px); the SVG element itself is larger by `margin` on each side. */
-  const boxSize = () => ({ width: container.clientWidth || 1, height: container.clientHeight || 1 });
+  /** The box's size, kept: reading it from the page in the middle of a frame forces a layout. */
+  let box = null;
+  const boxSize = () => (box ??= { width: container.clientWidth || 1, height: container.clientHeight || 1 });
 
   /** Resize markers and labels for a new zoom; pick the terrain tile size. */
   function rescale(ppu) {
@@ -712,7 +714,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   window.addEventListener("blur", onBlur);
 
   // Keep the same view when the window or layout changes size.
-  const resize = new ResizeObserver(() => apply(cam));
+  const resize = new ResizeObserver(() => { box = null; apply(cam); });
   resize.observe(container);
   apply(openingCamera());
 

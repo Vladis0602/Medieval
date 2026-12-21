@@ -11,6 +11,7 @@ import { armyBarHtml, armyInfo } from "./panels/army.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { createChores } from "./chores.js";
 import { mountAlerts } from "./panels/alerts.js";
 import { mountOutliner } from "./panels/outliner.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
@@ -20,9 +21,6 @@ import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
 
 /** Narrower than this, the list of the realm starts folded. */
 const OUTLINER_OPEN_PX = 1200;
-/** The lists of the whole realm are worked out this often while the game runs (real time). */
-const LISTS_MS = 400;
-
 /**
  * @param {object} o
  * @param {any} o.world
@@ -51,17 +49,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
   });
   const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
-  let listsAt = -Infinity;
-  let listsTimer = 0;
   window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
-  function refreshLists() {
-    clearTimeout(listsTimer);
-    listsTimer = 0;
-    listsAt = performance.now();
-    outliner.refresh();
-    alerts.refresh();
-    actions.onLists();
-  }
 
   /** The content of an element's tooltip, by its data-tip ("resource:gold"). */
   function tipFor(key) {
@@ -147,6 +135,14 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
   }
 
+  const chores = createChores([
+    { every: 100, run: refreshPanel },
+    { every: 100, run: () => refreshTooltip(refreshArmy()) },
+    { every: 250, run: refreshTopBar },
+    { every: 400, run: () => { outliner.refresh(); actions.onLists(); } },
+    { every: 400, run: () => alerts.refresh() },
+  ]);
+
   return {
     isPanelOpen: () => panel.isOpen(),
     refreshTooltip: () => refreshTooltip(),
@@ -154,16 +150,10 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     explain(at) { held = at; refreshTooltip(); },
     openTip: tips.open,
     toggleOutliner: () => outliner.toggle(),
-    /** Everything, after an order or a selection. */
-    refresh() { refreshPanel(); refreshTooltip(refreshArmy()); refreshLists(); refreshTopBar(); },
-    /** Everything, after the game moved on: the lists only now and then. */
-    tick() {
-      refreshPanel();
-      refreshTooltip(refreshArmy());
-      const wait = listsAt + LISTS_MS - performance.now();
-      if (wait <= 0) refreshLists(); else if (!listsTimer) listsTimer = setTimeout(refreshLists, wait); // also when it stops right after
-      refreshTopBar();
-    },
+    /** Everything now, after an order or a selection. */
+    refresh: chores.all,
+    /** After the game moved on: a part of it each frame (ui/chores.js). */
+    tick: chores.tick,
     /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R), or the tab. */
     openTab(tab, buttonSelector = "") {
       if (host.getState().provinces[selection.province]?.owner !== realmId) return;

@@ -99,14 +99,14 @@ Landscape phones get the sheet at the side; today only 241 of 412 px is left for
 
 ### Measures of success
 
-| Check | Now | Goal |
-|---|---|---|
-| Panel clicks that work while building at default speed | 0 of 10 | 10 of 10 |
-| Province window, PC | 4 screens | ≤ 1.5 per tab |
-| Map share of the screen, phone, nothing selected | 68% | ≥ 80% |
-| Clicks from anywhere to any of your armies | search the map | 1 |
-| Map movement when a window opens | 180 px | 0, unless the selection would be hidden |
-| Land that targets a province by default, phone | 23% | 100% |
+| Check | At M5 | Goal | After M5.5 (2026-12-21) |
+|---|---|---|---|
+| Panel clicks that work while building at default speed | 0 of 10 | 10 of 10 | 10 of 10 (PC and Pixel 7 emulation) |
+| Province window, PC | 4 screens | ≤ 1.5 per tab | 1.4 at most (France's capital, 1440 × 900) |
+| Map share of the screen, phone, nothing selected | 68% | ≥ 80% | 83% (Pixel 7) |
+| Clicks from anywhere to any of your armies | search the map | 1 | PC: 1 in the list; phone: 2 (Armies tab, then the army) |
+| Map movement when a window opens | 180 px | 0, unless the selection would be hidden | 0 |
+| Land that targets a province by default, phone | 23% | 100% | 100% |
 
 ## 4. Not in this milestone
 

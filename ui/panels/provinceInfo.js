@@ -10,7 +10,7 @@ import { foodMaxDays } from "../../engine/forts.js";
 import { outputFactor, provinceProduction, RESOURCES, seasonAt } from "../../engine/economy.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
-import { formatGameTime } from "../format.js";
+import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { tabsHtml, windowHead } from "../parts/window.js";
@@ -115,7 +115,7 @@ export function provinceInfo(id, { world, rules, view }) {
   };
 }
 
-const num = (n) => Math.round(n).toLocaleString("en-US");
+const num = (n) => wholeNumber(Math.round(n));
 /** Days of food to one decimal, without a trailing ".0". */
 const days = (d) => String(Math.round(d * 10) / 10);
 const pct = (part, whole) => (whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0);

@@ -121,7 +121,8 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] **Map modes and zoom detail (U8):** realms, war and peace, terrain, economy; realm names zoomed out, roads only when useful (D-110)
 - [x] **Tooltips (U9):** army, resource, unit and building tooltips with breakdowns; long-press on touch (D-111)
 - [x] **Mobile (U11):** two-row top bar, bottom tabs, draggable sheet, landscape layout (D-112)
-- [ ] Update GDD §21 and the old wireframes to match; performance check (D-083) and a real-phone check
+- [x] Update GDD §21 and the old wireframes to match; performance check (D-083): less work per frame, the 50 ms task limit is still missed now and then at x5000 (D-113)
+- [ ] Real-phone check (Vlad): pan, pinch, sheets, long press
 
 **Done when:** the "Measures of success" in `docs/UI_REVIEW.md` are met in both layouts, and a new player can build, recruit, merge, march and capture without scrolling to find a command.
 

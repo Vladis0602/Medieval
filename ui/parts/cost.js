@@ -1,10 +1,11 @@
 // A price as icons and numbers, the same everywhere (M5.5). What the realm can't afford is marked
 // in red; the resource's name stays there for screen readers.
 
+import { wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { resourceIcon } from "./icons.js";
 
-const num = (n) => Math.round(n).toLocaleString("en-US");
+const num = (n) => wholeNumber(Math.round(n));
 
 /**
  * @param {Record<string, number>} cost

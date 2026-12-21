@@ -7,7 +7,7 @@
 
 import { icon } from "../parts/icons.js";
 import { occupationStatus, captureOutcome, raidStatus } from "../../engine/index.js";
-import { formatGameTime } from "../format.js";
+import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -62,7 +62,7 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
   return { occupation, raid, penalties, choice };
 }
 
-const num = (n) => Math.round(n).toLocaleString("en-US");
+const num = (n) => wholeNumber(Math.round(n));
 /** "1 day", "2.5 days". */
 const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
 /** Signed change with a real minus sign: "−20", "+5". */

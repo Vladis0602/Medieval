@@ -860,3 +860,9 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **One sheet at a time**, as before (D-108).
 - **Held sideways** (under 900 px wide and at most 500 px high): the tabs are a strip at the left and windows open beside them at full height, because a bottom sheet would leave no map.
 - **Realm names keep clear** of the army marker at their capital (adds to D-110).
+
+### D-113 · 🟡 · Refreshing the windows while the game runs (M5.5, 2026-12-21)
+- **One part per frame:** province window and army bar at most every 0.1 s, top bar 0.25 s, lists and alerts 0.4 s, and never two in the same frame (`ui/chores.js`). Orders and selections still refresh everything at once, and when the game stops the rest catches up. The map itself moves every frame as before.
+- **Reason:** the top bar worked out the realm's income every frame, which was a quarter of all work on a slow phone.
+- "Could build" alerts look at three provinces per turn after the first look, so a large realm costs hardly more than a small one.
+- **Result** (`docs/PERFORMANCE.md`, Pixel 7 emulation, CPU ×4, x5000, dragging): work per frame 16–17 ms before, 11–13 ms after; layout and style 2.7–2.9 ms before, 2.2–2.6 ms after. The longest-task limit of 50 ms is still missed now and then: 1 to 3 tasks of 51–79 ms in 22 s, much like before, mostly when the speed is switched and when the finger lifts. At x336, the fastest speed without debug tools, at most one of 50–54 ms.

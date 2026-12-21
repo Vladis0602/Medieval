@@ -2,6 +2,7 @@
 // change per game hour (production − upkeep at the current morale and season). The net rate is
 // always on screen; the tooltip (hover, focus or tap) adds the name and the breakdown.
 
+import { wholeNumber } from "../format.js";
 import { realmIncome, realmUpkeep, RESOURCES } from "../../engine/index.js";
 import { esc, label } from "../html.js";
 import { resourceIcon } from "../parts/icons.js";
@@ -23,7 +24,7 @@ export function realmEconomy(world, rules, state, realmId) {
   }));
 }
 
-const num = (n) => Math.floor(n).toLocaleString("en-US");
+const num = (n) => wholeNumber(Math.floor(n));
 /** In the bar, 10,000 and more as "12.3k", so the bar keeps its width; the tooltip has the full number. */
 const short = (n) => (n >= 10000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : num(n));
 const rate = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
