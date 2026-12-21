@@ -7,6 +7,10 @@ import { patchHtml } from "../dom/patch.js";
 import { nextTab } from "../parts/window.js";
 import { provincePanelHtml, provinceTabs } from "./provinceInfo.js";
 
+/** A second Build click this soon is a double-click: the list has moved up, so it would order the
+ *  next building. Not the browser's click count, which also counts quick separate taps. */
+const DOUBLE_CLICK_MS = 300;
+
 /**
  * @param {HTMLElement} el  the panel element (an <aside>, hidden while nothing is selected)
  * @param {object} opts
@@ -29,6 +33,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
   let wanted = "overview";
   let picked = null;
   let folds = {};
+  let lastBuild = -Infinity;
 
   const toTop = () => { el.scrollTop = 0; const b = el.querySelector(".tab-body"); if (b) b.scrollTop = 0; };
   function openTab(id) {
@@ -65,8 +70,11 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
     else if (b.dataset.move) onAction({ type: b.dataset.move, value: b.dataset.target });
     else if (b.dataset.province) onPick(b.dataset.province);
-    else if (b.dataset.build && e.detail > 1) return; // a double-click: the list has moved up, this is the next building
-    else if (b.dataset.build) onAction({ type: "Build", value: b.dataset.build });
+    else if (b.dataset.build) {
+      const again = e.timeStamp - lastBuild < DOUBLE_CLICK_MS;
+      lastBuild = e.timeStamp;
+      if (!again) onAction({ type: "Build", value: b.dataset.build });
+    }
     else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
     else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
     else if (b.dataset.recruit) onAction({ type: "Recruit", value: b.dataset.recruit });
