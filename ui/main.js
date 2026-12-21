@@ -14,6 +14,8 @@ import { mountRealmOverview } from "./panels/realmOverview.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyInfo, armySectionHtml } from "./panels/army.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { parseRoadKey, targetPayload } from "./map/roads.js";
+import { pointSide } from "../engine/roads.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -96,10 +98,20 @@ async function start() {
   let noticeIn = "build";
   /** The selected army (M5, D-094), shown at the top of the panel; null when none. */
   let selectedArmy = null;
-  const deselectArmy = () => { selectedArmy = null; map.selectArmy(null); if (noticeIn === "army") notice = ""; refreshPanel(); refreshTooltip(); };
-  /** Move or Redirect the selected army to a province; a refusal is shown in the army section. */
-  const moveArmy = (type, provinceId) => {
-    const result = host.submit(host.makeOrder(PLAYER_ID, type, { armyId: selectedArmy, provinceId }));
+  const deselectArmy = () => { selectedArmy = null; roadTarget = null; map.selectArmy(null); if (noticeIn === "army") notice = ""; refreshPanel(); refreshTooltip(); };
+  /** A road point aimed at for the selected army (D-097): tapped (both layouts) or under the mouse (PC). */
+  let roadTarget = null;
+  let hoveredRoad = null;
+  /** The panel's target for the army section: the road point tapped, or the province shown. */
+  const panelTarget = () => (roadTarget ? { road: roadTarget } : selected);
+  /**
+   * Move or Redirect the selected army to a target ({province} or {road}), or Halt it; a refusal
+   * is shown in the army section.
+   */
+  const moveArmy = (type, target) => {
+    const payload = type === "Halt" ? { armyId: selectedArmy } : { armyId: selectedArmy, ...targetPayload(target) };
+    const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
+    if (result.ok) roadTarget = null;
     notice = result.ok ? "" : result.reason;
     noticeIn = "army";
     refreshPanel();
@@ -111,7 +123,8 @@ async function start() {
     onDeselectArmy: () => deselectArmy(),
     onPick: (id) => { map.select(id); map.centerOn(id); },
     onAction: ({ type, value }) => {
-      if (type === "Move" || type === "Redirect") { moveArmy(type, value); return; }
+      if (type === "Move" || type === "Redirect") { moveArmy(type, buttonTarget(value)); return; }
+      if (type === "Halt") { moveArmy("Halt"); return; }
       const payload = type === "CancelConstruction" || type === "CancelRecruitment" ? { provinceId: selected, jobId: value }
         : type === "Recruit" ? { provinceId: selected, unit: value } : { provinceId: selected, building: value };
       const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
@@ -126,7 +139,7 @@ async function start() {
     const view = host.getState();
     const info = selected && provinceInfo(selected, { world, rules: engine.rules, view });
     if (!info) { panel.hide(); return; }
-    const army = selectedArmy && armyInfo(selectedArmy, selected, { world, engine, state: view, playerId: PLAYER_ID });
+    const army = selectedArmy && armyInfo(selectedArmy, panelTarget(), { world, engine, state: view, playerId: PLAYER_ID });
     if (selectedArmy && !army) { selectedArmy = null; map.selectArmy(null); } // merged or destroyed
     const build = buildInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
     const recruit = recruitInfo(selected, { world, engine, state: view, playerId: PLAYER_ID });
@@ -153,9 +166,11 @@ async function start() {
   const refreshTooltip = () => {
     const view = host.getState();
     const ctx = { world, engine, state: view, playerId: PLAYER_ID };
-    const hoverRoute = selectedArmy && hovered ? routePreviewInfo(selectedArmy, hovered, ctx) : null;
-    const shown = hoverRoute ?? (selectedArmy && selected ? routePreviewInfo(selectedArmy, selected, ctx) : null);
-    map.setRoutePreview(shown && !shown.blocked && shown.path.length ? { armyId: selectedArmy, path: shown.path } : null);
+    const hoverTarget = hoveredRoad ? { road: hoveredRoad } : hovered;
+    const hoverRoute = selectedArmy && hoverTarget ? routePreviewInfo(selectedArmy, hoverTarget, ctx) : null;
+    const target = panelTarget();
+    const shown = hoverRoute ?? (selectedArmy && target ? routePreviewInfo(selectedArmy, target, ctx) : null);
+    map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: selectedArmy, path: shown.path, point: shown.point } : null);
     const info = hovered && (hovered !== selected || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view });
     if (info) tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info)); else tooltip.hide();
   };
@@ -164,6 +179,7 @@ async function start() {
     onHover: (id) => { hovered = id; showInfo(id); refreshTooltip(); },
     onSelect: (id) => {
       selected = id;
+      roadTarget = null;
       notice = "";
       if (!id && selectedArmy) { selectedArmy = null; map.selectArmy(null); } // sea or off-map clears both
       showInfo(null); refreshPanel(); refreshTooltip();
@@ -176,11 +192,23 @@ async function start() {
       map.selectArmy(id);
       map.select(a.move ? a.move.leg.a : a.location);
     },
-    // Right-click (PC): march the selected own army there; nothing without one.
-    onCommand: (id) => {
+    // Right-click (PC): march the selected own army to a province or a road point; nothing without one.
+    onCommand: (target) => {
       const a = selectedArmy && host.getState().armies[selectedArmy];
       if (!a || a.owner !== realmId) return;
-      moveArmy(a.move ? "Redirect" : "Move", id);
+      moveArmy(a.move ? "Redirect" : "Move", target);
+    },
+    // With an army selected, the mouse over a road previews holding it (D-097).
+    onHoverRoad: (road) => { hoveredRoad = road; refreshTooltip(); },
+    // A click or tap on a road with an army selected: aim at that point; the panel shows its
+    // province with a "Move here" for the road (mobile: then press Move).
+    onTapRoad: (road) => {
+      const a = selectedArmy && host.getState().armies[selectedArmy];
+      if (!a || a.owner !== realmId) { map.select(pointSide(road)); return; }
+      map.select(pointSide(road));
+      roadTarget = road;
+      refreshPanel();
+      refreshTooltip();
     },
   });
   const tooltip = mountTooltip(mapEl);
@@ -190,6 +218,7 @@ async function start() {
     if (!panel.isOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     if (e.key === "Escape") { if (selectedArmy) deselectArmy(); else map.select(null); }
+    else if ((e.key === "h" || e.key === "H") && selectedArmy) moveArmy("Halt");
     else if (e.key === "b" || e.key === "B") jumpTo("build-section", "button[data-build]:not([disabled])");
     else if (e.key === "r" || e.key === "R") jumpTo("recruit-section", "button[data-recruit]:not([disabled])");
   });
@@ -199,6 +228,12 @@ async function start() {
   showInfo(null);
   refreshResources();
   startClock(host, engine, gameSeed, map, () => { refreshPanel(); refreshTooltip(); refreshResources(); overview?.refresh(); });
+}
+
+/** A Move button's data-target: "road:" + roadKey, or a province id. */
+function buttonTarget(value) {
+  const road = value.startsWith("road:") ? parseRoadKey(value.slice(5)) : null;
+  return road ? { road } : { province: value };
 }
 
 /** Scroll the panel to a section and focus its first usable button. */

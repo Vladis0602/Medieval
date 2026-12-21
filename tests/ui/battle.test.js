@@ -21,6 +21,7 @@ const PLAYERS = [{ id: "player_1", realmId: "west" }, { id: "player_2", realmId:
 function battleState() {
   let s = structuredClone(engine.createGame({ gameSeed: 7, players: PLAYERS }));
   s.armies.army_2.location = GW;
+  for (const id of ["army_4", "army_5", "army_6"]) delete s.armies[id]; // realms' free garrisons (D-097)
   const r = engine.applyOrder(s, order("player_1", "Move", { armyId: "army_1", provinceId: GW }), 0);
   assert.ok(r.ok, r.reason);
   s = r.state;

@@ -11,6 +11,7 @@ import { fortHp } from "./combat.js";
 import { foodMaxDays } from "./forts.js";
 import { pairKey } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
+import { garrisonUnits } from "./garrisons.js";
 
 /**
  * @typedef {object} PlayerSetup
@@ -120,10 +121,10 @@ function addCharacters(state, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null };
 }
 
-function addArmies(state, world) {
+function addArmies(state, rules, world) {
   const s = world.scenario;
   for (const r of s.realms) {
     addArmy(state, r.id, state.realms[r.id].capital, unitCounts(s.defaults.startArmy, r.startArmyExtra), "field");
@@ -134,6 +135,13 @@ function addArmies(state, world) {
     if (!owner.startsWith(MINOR_PREFIX)) continue;
     const units = unitCounts(garrisons[pid] ?? garrisons.default);
     if (Object.keys(units).length) addArmy(state, owner, pid, units, "garrison");
+  }
+  // Realms' free fort garrisons (D-097), after the minors' so earlier army ids stay the same.
+  for (const pid of world.provinceIds) {
+    const p = state.provinces[pid];
+    if (p.owner.startsWith(MINOR_PREFIX)) continue;
+    const units = garrisonUnits(rules, p.fortLevel);
+    if (Object.keys(units).length) addArmy(state, p.owner, pid, units, "garrison");
   }
 }
 
@@ -164,7 +172,7 @@ export function createGame(rules, world, { gameSeed, players = [] }) {
   });
   addProvinces(state, rules, world);
   addCharacters(state, world);
-  addArmies(state, world);
+  addArmies(state, rules, world);
   addWars(state, world);
   return state;
 }

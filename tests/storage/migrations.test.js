@@ -70,7 +70,7 @@ test("v3 → v4 gives every province an empty recruitment list and every army mo
   assert.ok(!("recruitment" in v3.provinces.prov_westmarch), "input unchanged");
 });
 
-test("v4 → v5 adds an empty battle list", async () => {
+test("v4 → v5 adds an empty battle list and road: null on every army", async () => {
   const { loadMapFiles } = await import("../../host/loadGame.js");
   const { buildWorld } = await import("../../engine/index.js");
   const { FIXTURE_MAPS } = await import("../helpers.js");
@@ -80,6 +80,7 @@ test("v4 → v5 adds an empty battle list", async () => {
   const v4 = structuredClone(fresh);
   v4.schemaVersion = 4;
   delete v4.battles;
-  assert.deepEqual(migrate(v4), fresh);
+  for (const a of Object.values(v4.armies)) delete a.road;
+  assert.deepEqual(migrate(v4), fresh, "battles: {}, and every army gets road: null (D-097)");
   assert.ok(!("battles" in v4), "input unchanged");
 });

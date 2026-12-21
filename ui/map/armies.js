@@ -4,10 +4,12 @@
 //
 // An army stands on its province's seat (the city dot). A moving army is drawn on the straight line
 // between the two seats of the link it is crossing, at the fraction the engine's leg gives for the
-// current game time, so it moves smoothly every frame between the engine's timestamps.
+// current game time, so it moves smoothly every frame between the engine's timestamps. An army
+// halted on a road (D-097) stands at its point on that line; armies at the same point fan out.
 // Garrisons have no marker: the fort and the province panel show them (developer's choice).
 
-import { legFraction } from "../../engine/orders/movement.js";
+import { legFraction, canonPoint } from "../../engine/roads.js";
+import { pointXY } from "./roads.js";
 
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
@@ -62,7 +64,8 @@ export function fightingArmies(view) {
 }
 
 /**
- * Battles to draw: crossed swords above the province's seat (and its army markers).
+ * Battles to draw: crossed swords above the province's seat, or above the road point of a battle
+ * on a road (and its army markers).
  * @param {Record<string, [number, number]>} seats
  * @param {{battles?: Record<string, any>}} view
  * @returns {{id: string, provinceId: string, x: number, y: number}[]}
@@ -71,7 +74,7 @@ export function battleMarkers(seats, view) {
   const out = [];
   for (const id of Object.keys(view.battles ?? {}).sort()) {
     const b = view.battles[id];
-    const at = seats[b.provinceId];
+    const at = b.road ? pointXY(seats, b.road) : seats[b.provinceId];
     if (at) out.push({ id, provinceId: b.provinceId, x: at[0], y: at[1] });
   }
   return out;
@@ -111,12 +114,14 @@ export function armyMarkers(seats, view, time) {
       out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, fighting, retreating });
       continue;
     }
-    const at = seats[a.location];
+    const road = a.road ? canonPoint(a.road) : null;
+    const at = road ? pointXY(seats, road) : seats[a.location];
     if (!at) continue;
     const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count, fighting, retreating };
     out.push(m);
-    if (!standing.has(a.location)) standing.set(a.location, []);
-    standing.get(a.location).push(m);
+    const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
+    if (!standing.has(key)) standing.set(key, []);
+    standing.get(key).push(m);
   }
   for (const group of standing.values()) {
     group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * MARKER.spacing; });
@@ -125,8 +130,9 @@ export function armyMarkers(seats, view, time) {
 }
 
 /**
- * Route line of a moving army in map units: its current position, the end of the link it is on,
- * then every province still on its path.
+ * Route line of a moving army in map units: its current position, the end of the leg it is on
+ * (a city, or a road point it will halt at), every province still on its path, then the road
+ * point at the end if it marches to one.
  * @param {Record<string, [number, number]>} seats
  * @param {any} army
  * @param {number} time
@@ -138,8 +144,9 @@ export function routeLine(seats, army, time) {
   const pa = seats[leg.a], pb = seats[leg.b];
   const f = legFraction(leg, time);
   const here = [pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f];
-  const end = leg.toFrac === 1 ? leg.b : leg.a;
-  return [here, seats[end], ...path.map((p) => seats[p])].filter(Boolean);
+  const end = leg.toFrac === 1 ? seats[leg.b] : leg.toFrac === 0 ? seats[leg.a] : pointXY(seats, { a: leg.a, b: leg.b, f: leg.toFrac });
+  const point = army.move.point ? pointXY(seats, army.move.point) : null;
+  return [here, end, ...path.map((p) => seats[p]), point].filter(Boolean);
 }
 
 /** SVG path data for a polyline. */

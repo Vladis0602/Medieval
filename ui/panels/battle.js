@@ -3,7 +3,7 @@
 // of hit points left of everything that has fought on that side; a side breaks and retreats
 // below its retreat threshold (30%). Pure function of the state, tested in Node.
 
-import { battleIn } from "../../engine/battles.js";
+import { battlesIn } from "../../engine/battles.js";
 import { wholeCompanies } from "../map/armies.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -15,8 +15,11 @@ const COLOR_RE = /^#[0-9a-f]{6}$/i;
  *   color: string, armies: number, companies: number, strength: number, breaksAt: number}[]}}
  */
 export function battleInfo(pid, { world, rules, view }) {
-  const b = battleIn(view, pid);
+  // The city's battle first, else one on this province's side of a road (D-097).
+  const all = battlesIn(view, pid).sort((x, y) => Number(Boolean(x.road)) - Number(Boolean(y.road)) || (x.id < y.id ? -1 : 1));
+  const b = all[0];
   if (!b) return null;
+  const roadTo = b.road ? (b.road.a === pid ? b.road.b : b.road.a) : null;
   const sides = ["a", "b"].map((k) => {
     const side = b.combat.sides[k];
     let hp = 0, whole = 0;
@@ -36,5 +39,8 @@ export function battleInfo(pid, { world, rules, view }) {
       breaksAt: side.retreatAt,
     };
   });
-  return { id: b.id, round: b.combat.round, nextRoundAt: b.startedAt + (b.combat.round + 1) * rules.time.combatRoundMs, sides };
+  return {
+    id: b.id, round: b.combat.round, nextRoundAt: b.startedAt + (b.combat.round + 1) * rules.time.combatRoundMs, sides,
+    roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null,
+  };
 }

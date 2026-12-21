@@ -30,7 +30,7 @@ test("a capital: owner, badges, fort with full walls, capital buildings, army an
   assert.deepEqual(p.fort, { level: 3, name: rules.fortLevels[2].name, hp: fortHp(rules, 3, "plains"), maxHp: fortHp(rules, 3, "plains"), food: 4, foodMax: 4 });
   assert.match(provincePanelHtml(p), /Food 4 \/ 4 days/);
   assert.deepEqual(p.buildings.map((b) => b.name).sort(), [buildingName("market_town"), buildingName("training_grounds")].sort());
-  assert.equal(p.armies.length, 1);
+  assert.deepEqual(p.armies.map((a) => a.role), ["field", "garrison"]); // the free garrison of a level-3 fort (D-097)
   const army = p.armies[0];
   assert.equal(army.role, "field");
   assert.equal(army.ownerName, "Kingdom of the West");

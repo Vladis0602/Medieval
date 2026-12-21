@@ -45,6 +45,9 @@ function ownerOf(world, realmId) {
   return r ? { id: r.id, name: r.name, color: r.color ?? null, minor: r.minor } : null;
 }
 
+/** The province at the far end of the road an army holds. */
+const roadOther = (a) => (a.road.a === a.location ? a.road.b : a.road.a);
+
 function armiesIn(id, { rules, view, world }) {
   return Object.values(view.armies ?? {})
     .filter((a) => a.location === id)
@@ -53,6 +56,8 @@ function armiesIn(id, { rules, view, world }) {
       owner: a.owner,
       ownerName: world.realms[a.owner]?.name ?? a.owner,
       role: a.role,
+      roadTo: a.road ? roadOther(a) : null,
+      roadToName: a.road ? world.provinces[roadOther(a)]?.name ?? roadOther(a) : null,
       commander: a.commanderId ? (view.characters?.[a.commanderId]?.name ?? "Unnamed commander") : null,
       units: Object.entries(a.units).map(([uid, count]) => ({ id: uid, name: rules.units[uid]?.name ?? label(uid), count })),
     }));
@@ -149,7 +154,7 @@ ${row("Buildings", buildings)}
 
 function troopsSection(p) {
   if (!p.armies.length && !p.lords.length) return `<section><h3>Troops here</h3><p class="muted">None seen.</p></section>`;
-  const armies = p.armies.map((a) => `<li><strong>${a.role === "garrison" ? "Garrison" : "Army"}</strong> · ${esc(a.ownerName)}
+  const armies = p.armies.map((a) => `<li><strong>${a.role === "garrison" ? "Garrison" : "Army"}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.units.map((u) => `${esc(u.name)} ${countText(u.count)}`).join(", ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
   return `<section><h3>Troops here</h3><ul class="plain cards">${armies}${lords}</ul></section>`;
@@ -162,7 +167,8 @@ function battleSection(p) {
 <br>${s.armies} ${s.armies === 1 ? "army" : "armies"} · ${s.companies} ${s.companies === 1 ? "company" : "companies"}
 <br>Strength ${num(s.strength * 100)}%${meter(pct(s.strength, 1), "strength")}<span class="muted">Breaks below ${num(s.breaksAt * 100)}%</span></li>`).join("");
   const when = b.round ? `Round ${b.round} fought · next round ${esc(formatGameTime(b.nextRoundAt))}` : `First round ${esc(formatGameTime(b.nextRoundAt))}`;
-  return `<section class="battle-section"><h3>⚔ Battle</h3><p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
+  const where = b.roadToName ? `<p class="muted">On the road to ${esc(b.roadToName)}</p>` : "";
+  return `<section class="battle-section"><h3>⚔ Battle</h3>${where}<p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
 }
 
 function bordersSection(p) {

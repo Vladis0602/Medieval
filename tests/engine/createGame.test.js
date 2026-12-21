@@ -69,12 +69,17 @@ test("rulers and commanders become characters at their capital", () => {
   assert.deepEqual([c.char_4.role, c.char_4.realmId, c.char_5.name], ["ruler", "east", "Margrave Ulrich"]);
 });
 
-test("realms start with their army at the capital; minors with their garrison", () => {
+test("realms start with their army at the capital and a free garrison per fortified province; minors with their garrison", () => {
   const a = fresh().armies;
+  const base = { commanderId: null, move: null, road: null };
   assert.deepEqual(a, {
-    army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, commanderId: null, role: "field", move: null },
-    army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, commanderId: null, role: "field", move: null },
-    army_3: { id: "army_3", owner: "minor_fenmoor", location: "prov_fenmoor", units: { levy_spearmen: 2, crossbowmen: 1 }, commanderId: null, role: "garrison", move: null },
+    army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, ...base, role: "field" },
+    army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, ...base, role: "field" },
+    army_3: { id: "army_3", owner: "minor_fenmoor", location: "prov_fenmoor", units: { levy_spearmen: 2, crossbowmen: 1 }, ...base, role: "garrison" },
+    // Realms' free garrisons (D-097): fortifications.garrisonLevies of the fort level (Highcrag has no fort).
+    army_4: { id: "army_4", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3 }, ...base, role: "garrison" },
+    army_5: { id: "army_5", owner: "west", location: "prov_greenwood", units: { levy_spearmen: 1 }, ...base, role: "garrison" },
+    army_6: { id: "army_6", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 3 }, ...base, role: "garrison" },
   });
 });
 

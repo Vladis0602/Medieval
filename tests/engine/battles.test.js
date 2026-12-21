@@ -21,10 +21,14 @@ const PLAYERS = [{ id: "p_west", realmId: "west" }, { id: "p_east", realmId: "ea
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(b));
 const eventsOf = (s, type) => s.events.filter((e) => e.type === type);
 
-/** West army_1 in Westmarch, east army_2 standing in Greenwood (moved there for the test). */
+/**
+ * West army_1 in Westmarch, east army_2 standing in Greenwood (moved there for the test). The
+ * realms' free garrisons (army_4..6, D-097) are taken out: garrison tests are in roads.test.js.
+ */
 function setup() {
   const s = structuredClone(engine.createGame({ gameSeed: 7, players: PLAYERS }));
   s.armies.army_2.location = GW;
+  for (const id of ["army_4", "army_5", "army_6"]) delete s.armies[id];
   return s;
 }
 function ok(state, player, type, payload, time = state.time, eng = engine) {
@@ -71,7 +75,7 @@ test("an army arriving where an enemy army stands starts a battle; the newcomer 
   assert.equal(started.length, 1);
   assert.equal(started[0].time, s.time);
   assert.deepEqual(started[0].payload, {
-    battleId: "battle_1", provinceId: GW,
+    battleId: "battle_1", provinceId: GW, road: null,
     attacker: { realm: "west", armies: ["army_1"] }, defender: { realm: "east", armies: ["army_2"] },
   });
   const b = s.battles.battle_1;
@@ -131,7 +135,7 @@ test("losses land on the armies (fractional companies) and the loser retreats to
   assert.equal(east.move.retreat, true);
   assert.equal(east.move.dest, IH, "Ironhold is east's nearest province from Greenwood");
   const r = eventsOf(s, "ArmyRetreated")[0].payload;
-  assert.deepEqual(r, { realm: "east", armyId: "army_2", from: GW, dest: IH, route: r.route, etaAt: r.etaAt });
+  assert.deepEqual(r, { realm: "east", armyId: "army_2", from: GW, dest: IH, route: r.route, etaAt: r.etaAt, road: null });
   const plan = findRoute(rules, world, { ...s, armies: { ...s.armies, army_2: { ...east, move: null } } }, east, [{ province: GW, at: s.time }], IH);
   assert.deepEqual(r.route, plan.path);
   s = engine.advanceTo(s, east.move.leg.endAt);

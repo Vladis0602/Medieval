@@ -391,7 +391,8 @@
   }
  },
  "fortifications": {
-  "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep.",
+  "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep: garrisonLevies companies of garrisonUnit, there from the start in every fortified realm province and filled up to the new level's count when a level is finished (D-097). It sallies out to fight beside its realm's army in the city, and falls back behind the walls if they lose.",
+  "garrisonUnit": "levy_spearmen",
   "levels": [
    {
     "level": 1,

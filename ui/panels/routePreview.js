@@ -4,10 +4,11 @@
 // (army section of the panel + line on the map), Move confirms. Shared by both layouts.
 //
 // Everything comes from the engine: whether the order would be accepted (engine.checkOrder) and
-// the route with arrival times, seasons and weather attrition (previewRoute). Supply warnings
-// join with supply in M6.
+// the route with arrival times, seasons and weather attrition (previewMove). Supply warnings
+// join with supply in M6. A target is a province, or a point on a road to stop at (D-097).
 
-import { previewRoute, routeStarts, seasonAt } from "../../engine/index.js";
+import { previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
+import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "./provinceInfo.js";
 
@@ -28,8 +29,11 @@ export function roughHours(h) {
 /**
  * @typedef {object} RoutePreview
  * @property {"Move"|"Redirect"} type
- * @property {string} provinceId
- * @property {string} provinceName
+ * @property {string} provinceId      the target province (a road point's: the side it is on)
+ * @property {string} provinceName    "Westmarch", or "the road from Westmarch to Greenwood"
+ * @property {{a: string, b: string, f: number}|null} road   a road target, or null
+ * @property {string} sideName        the target province's name
+ * @property {string} target          the Move button's data-target: a province id, or "road:" + roadKey
  * @property {string|null} blocked   the engine's reason the order would be refused
  * @property {string[]} path          provinces from where the route starts to the destination
  * @property {number|null} hours      march length from now
@@ -38,28 +42,56 @@ export function roughHours(h) {
  */
 
 /**
- * Preview of marching `armyId` to `provinceId`, or null when there is nothing to preview (not the
+ * Preview of marching `armyId` to a target, or null when there is nothing to preview (not the
  * player's army, or the army already stands there or is already going there).
  * @param {string} armyId
- * @param {string|null} provinceId
+ * @param {string|{province?: string, road?: {a: string, b: string, f: number}}|null} target  a province id, or {province} / {road}
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
  * @returns {RoutePreview|null}
  */
-export function routePreviewInfo(armyId, provinceId, { world, engine, state, playerId }) {
+export function routePreviewInfo(armyId, target, { world, engine, state, playerId }) {
+  const t = typeof target === "string" ? { province: target } : target;
   const a = state.armies?.[armyId];
   const realmId = state.players?.[playerId]?.realmId;
+  const road = t?.road ?? null;
+  const provinceId = road ? pointSide(road) : t?.province;
   if (!a || !provinceId || a.owner !== realmId || !world.provinces[provinceId]) return null;
-  if (provinceId === (a.move ? a.move.dest : a.location)) return null;
+  if (alreadyThere(a, road, provinceId)) return null;
   const now = state.time;
   const type = a.move ? "Redirect" : "Move";
   const name = (pid) => world.provinces[pid]?.name ?? pid;
-  const problem = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type, payload: { armyId, provinceId } }); // null = accepted
-  const base = { type, provinceId, provinceName: name(provinceId), blocked: problem ? problem.reason : null, path: [], hours: null, steps: [], warnings: [] };
+  const payload = { armyId, ...targetPayload(road ? { road } : { province: provinceId }) };
+  const problem = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type, payload }); // null = accepted
+  const base = {
+    type, provinceId, road, target: road ? `road:${roadKey(road)}` : provinceId,
+    provinceName: road ? `the road from ${name(road.a)} to ${name(road.b)}` : name(provinceId),
+    sideName: name(provinceId),
+    blocked: problem ? problem.reason : null, path: [], point: null, hours: null, steps: [], warnings: [],
+  };
   if (problem) return base;
-  const p = previewRoute(engine.rules, world, state, a, routeStarts(a, now), provinceId);
+  const engineTarget = road ? { province: road.a, toward: road.b, frac: road.f } : { province: provinceId };
+  const p = previewMove(engine.rules, world, state, a, now, engineTarget);
   if (!p) return { ...base, blocked: "No route" };
   const steps = p.steps.map((s) => ({ province: s.province, name: name(s.province), hours: (s.arriveAt - now) / MS_PER_HOUR }));
-  return { ...base, path: p.path, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)) };
+  if (road) steps.push({ province: provinceId, name: base.provinceName, hours: (p.arriveAt - now) / MS_PER_HOUR });
+  // Where the line on the map ends: the road point (for a city target, the last city).
+  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)) };
+}
+
+/** Is the army already at (or on its way to) the target? */
+function alreadyThere(a, road, provinceId) {
+  if (road) return (!a.move && samePoint(a.road, road)) || samePoint(goingTo(a), road);
+  if (a.move) return !goingTo(a) && a.move.dest === provinceId;
+  return !a.road && a.location === provinceId;
+}
+
+/** The road point a moving army is marching to, or null (it marches to a city). */
+function goingTo(army) {
+  const m = army.move;
+  if (!m) return null;
+  if (m.point) return m.point;
+  const leg = m.leg;
+  return !m.path.length && leg && leg.toFrac > 0 && leg.toFrac < 1 ? { a: leg.a, b: leg.b, f: leg.toFrac } : null;
 }
 
 /**
@@ -89,6 +121,11 @@ function routeWarnings(world, state, army, p, seasonNow) {
 export function routeTooltipHtml(r) {
   const verb = r.type === "Redirect" ? "Redirect" : "Move";
   if (r.blocked) return `<div class="route-tip blocked">Can't march to ${esc(r.provinceName)}: ${esc(r.blocked)}</div>`;
+  if (r.road) {
+    const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
+    return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} and hold ${esc(r.provinceName)}</strong>
+<br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${warn}</div>`;
+  }
   const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
   return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} to ${esc(r.provinceName)}</strong>
 <br>${roughHours(r.hours)} · ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}${warn}</div>`;

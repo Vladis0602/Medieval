@@ -123,7 +123,7 @@ function applyCancel(draft, order, ctx) {
  * joins the battle as a reinforcement (D-096).
  */
 function joinableArmy(draft, owner, pid) {
-  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move && !battleOf(draft, a.id)) ?? null;
+  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move && !a.road && !battleOf(draft, a.id)) ?? null;
 }
 
 /** Scheduled end of training: the company joins an army (or forms one); start the next. */
@@ -137,11 +137,11 @@ function recruitDone(draft, item, ctx) {
   if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   else {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null };
+    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, road: null };
     draft.armies[id] = army;
   }
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });
-  checkContact(draft, ctx, pid, army.id);
+  checkContact(draft, ctx, { province: pid }, army.id);
   startNext(draft, ctx, pid);
 }
 

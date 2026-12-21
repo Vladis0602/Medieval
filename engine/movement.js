@@ -7,6 +7,7 @@ import { seasonAt, severity, scaledPenalty } from "./economy.js";
 import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
+import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
 
 /**
  * Speed (km per game hour) of a unit class inside a province (maplib.speed_in). A Road removes
@@ -150,6 +151,122 @@ export function findRoute(rules, world, state, army, starts, dest) {
   const path = [];
   for (let p = dest; p !== null; p = prev.get(p)) path.unshift(p);
   return { path, arriveAt: best.get(dest) };
+}
+
+/**
+ * Where an army can start a new route from at `time`, with the time it would get there: its
+ * province if it stands in a city; both ends of its road if it is moving (turn back or go on) or
+ * halted on a road (D-097). Ends it may no longer enter are left out, except where it stands.
+ * @param {any} rules
+ * @param {any} world
+ * @param {any} state
+ * @param {any} army
+ * @param {number} time
+ * @returns {{province: string, at: number}[]}
+ */
+export function armyStarts(rules, world, state, army, time) {
+  if (army.road) {
+    const { a, b, f } = army.road;
+    const ms = roadMs(rules, world, state, army, a, b, time);
+    return [{ province: a, at: time + f * ms }, { province: b, at: time + (1 - f) * ms }]
+      .filter((s) => canEnter(state, army.owner, s.province));
+  }
+  if (!army.move) return [{ province: army.location, at: time }];
+  const { leg } = army.move;
+  const f = legFraction(leg, time);
+  const msPerFrac = (leg.endAt - leg.startAt) / Math.abs(leg.toFrac - leg.fromFrac || 1);
+  return [{ province: leg.a, at: time + f * msPerFrac }, { province: leg.b, at: time + (1 - f) * msPerFrac }]
+    .filter((s) => s.province === army.location || canEnter(state, army.owner, s.province));
+}
+
+/** Game ms for an army to walk the whole road a → b, in the season at `time`. */
+function roadMs(rules, world, state, army, a, b, time) {
+  return armyLinkHours(rules, world, state, army, a, b, seasonAt(rules.terrain, time, world.scenario.startSeason)) * MS_PER_HOUR;
+}
+
+/**
+ * The army's road and its share of the way from `p` toward `q`, if it is on that road now
+ * (halted or moving), with the ms one share of the road takes it.
+ */
+function onRoad(rules, world, state, army, p, q, time) {
+  if (army.road) {
+    const { a, b, f } = army.road;
+    if (!((a === p && b === q) || (a === q && b === p))) return null;
+    return { f: a === p ? f : 1 - f, msPerFrac: roadMs(rules, world, state, army, p, q, time) };
+  }
+  const leg = army.move?.leg;
+  if (!leg || !((leg.a === p && leg.b === q) || (leg.a === q && leg.b === p))) return null;
+  const f = legFraction(leg, time);
+  return { f: leg.a === p ? f : 1 - f, msPerFrac: (leg.endAt - leg.startAt) / Math.abs(leg.toFrac - leg.fromFrac || 1) };
+}
+
+/**
+ * A march target: a province's city, or a point on the road from `province` toward its
+ * neighbour `toward`, `frac` of the way (D-097).
+ * @typedef {{province: string, toward?: string, frac?: number}} MoveTarget
+ */
+
+/**
+ * The fastest way for an army to reach a target from where it is now. For a road point: straight
+ * along the road if the army is already on it, or through either city at its ends.
+ * @param {any} rules
+ * @param {any} world
+ * @param {any} state
+ * @param {any} army
+ * @param {number} time
+ * @param {MoveTarget} target
+ * @returns {{path: string[], arriveAt: number, startAt: number, point: {a: string, b: string, f: number}|null, direct: boolean}|null}
+ *   path: the cities to pass, from the start the route leaves from (empty when direct);
+ *   point: the last stretch from the last city onto the road (null for a city target)
+ */
+export function planMove(rules, world, state, army, time, target) {
+  const starts = armyStarts(rules, world, state, army, time);
+  const startAt = (path) => starts.find((s) => s.province === path[0]).at;
+  if (target.toward === undefined) {
+    const r = findRoute(rules, world, state, army, starts, target.province);
+    return r && { ...r, startAt: startAt(r.path), point: null, direct: false };
+  }
+  const { province: p, toward: q, frac: f } = target;
+  if (!world.provinces[p]?.neighbors.some((n) => n.id === q)) return null;
+  if (!canEnter(state, army.owner, pointSide({ a: p, b: q, f }))) return null;
+  const options = [];
+  const cur = onRoad(rules, world, state, army, p, q, time);
+  if (cur) options.push({ path: [], arriveAt: time + Math.abs(f - cur.f) * cur.msPerFrac, startAt: time, point: null, direct: true });
+  for (const [end, other, share] of [[p, q, f], [q, p, 1 - f]]) {
+    const r = findRoute(rules, world, state, army, starts, end);
+    if (!r) continue;
+    const arriveAt = r.arriveAt + share * roadMs(rules, world, state, army, end, other, r.arriveAt);
+    options.push({ path: r.path, arriveAt, startAt: startAt(r.path), point: { a: end, b: other, f: share }, direct: false });
+  }
+  let best = null;
+  for (const o of options) if (!best || o.arriveAt < best.arriveAt) best = o;
+  return best;
+}
+
+/**
+ * Route preview for any target (city or road point): the plan, and each city entered on the
+ * way with its arrival time, season and weather attrition (as previewRoute).
+ * @returns {(ReturnType<typeof planMove> & {steps: {province: string, arriveAt: number, season: string, attritionPctPerHour: number}[]})|null}
+ */
+export function previewMove(rules, world, state, army, time, target) {
+  const plan = planMove(rules, world, state, army, time, target);
+  if (!plan) return null;
+  const startSeason = world.scenario.startSeason;
+  let t = plan.startAt;
+  const steps = [];
+  for (let i = 1; i < plan.path.length; i++) {
+    const [a, b] = [plan.path[i - 1], plan.path[i]];
+    t += armyLinkHours(rules, world, state, army, a, b, seasonAt(rules.terrain, t, startSeason)) * MS_PER_HOUR;
+    const season = seasonAt(rules.terrain, t, startSeason);
+    const own = state.provinces[b].owner === army.owner;
+    steps.push({ province: b, arriveAt: t, season, attritionPctPerHour: armyAttrition(rules, world.provinces[b], season, army.units, own) });
+  }
+  return { ...plan, steps };
+}
+
+/** Is a road point too close to a city to be a road position? */
+export function nearCity(f) {
+  return f <= ROAD_EPS || f >= 1 - ROAD_EPS;
 }
 
 /**

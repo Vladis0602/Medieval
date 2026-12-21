@@ -8,9 +8,10 @@ import { provincePanelHtml } from "./provinceInfo.js";
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
- * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"Move"|"Redirect", value: string}) => void} [opts.onAction]
+ * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"Move"|"Redirect"|"Halt", value: string}) => void} [opts.onAction]
  *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
- *   a Move or Redirect button in the army section carries the target province as its value
+ *   a Move or Redirect button in the army section carries its target as its value (a province id, or "road:" + roadKey);
+ *   Halt stops the selected army
  * @param {() => void} [opts.onDeselectArmy]  the army section's ×
  * @param {boolean} [opts.debug]
  */
@@ -22,6 +23,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     if (!b || !el.contains(b)) return;
     if (b.hasAttribute("data-close")) onClose();
     else if (b.hasAttribute("data-deselect-army")) onDeselectArmy();
+    else if (b.hasAttribute("data-halt")) onAction({ type: "Halt", value: "" });
     else if (b.dataset.move) onAction({ type: b.dataset.move, value: b.dataset.target });
     else if (b.dataset.province) onPick(b.dataset.province);
     else if (b.dataset.build) onAction({ type: "Build", value: b.dataset.build });

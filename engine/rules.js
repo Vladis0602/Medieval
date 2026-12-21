@@ -83,9 +83,12 @@ export function buildRules(data) {
   }
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
+  const units = resolveUnits(raw.units, raw.terrain, raw.economy);
+  const gu = raw.buildings.fortifications?.garrisonUnit;
+  if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   return deepFreeze({
     time: buildTime(raw.time),
-    units: resolveUnits(raw.units, raw.terrain, raw.economy),
+    units,
     combat: raw.units.combat,
     terrain: raw.terrain,
     buildings: raw.buildings,
