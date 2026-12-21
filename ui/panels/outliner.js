@@ -29,7 +29,7 @@ export function outlinerInfo(ctx) {
   const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
     const s = armyStatus(a, ctx);
     return { id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
-      note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
+      note: s.etaAt === null ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const work = mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)).sort((a, b) => a.hours - b.hours);
   const capital = state.realms[realmId].capital;

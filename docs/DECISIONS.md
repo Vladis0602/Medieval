@@ -844,7 +844,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Modes:** Realms, War and peace, Terrain, Resources, Income. One button above the zoom buttons opens the list with a legend (V goes to the next one). Supply follows in M6. War and peace shows at a glance where you may attack: independents are always open, realms at peace are not.
 - **Income** counts what each province makes now (season, buildings, morale, damage) in gold with `economy.json` resourceValue. Its steps split the map's provinces into fifths.
 - **A mode only recolours provinces.** The colours change when an owner changes, and at most once a second while the game runs, so the base map still changes rarely (D-083).
-- **Zoom detail:** zoomed out, realms are named instead of provinces and roads are hidden; closer in, province names, then roads. Roads also show whenever an army is selected, because it can hold them. Independents get no name.
+- **Zoom detail:** while most of the map is in view, realms are named instead of provinces and roads are hidden; closer in, province names, then roads. Roads also show whenever an army is selected, because it can hold them. Independents get no name.
 - **Names on the map** drop the title and the ruler: "Kingdom of France" is written "France". Full names stay in the windows.
 
 ### D-111 · 🟡 · Tooltips (M5.5, 2026-12-21)

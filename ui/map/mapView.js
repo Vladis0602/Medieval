@@ -53,10 +53,11 @@ function zoomControls() {
 const ROAD_HIT_AIM = 24;
 const ROAD_HIT_TAP = 14;
 
-/** Zoomed out further than this (screen px per map unit), realms are named instead of provinces, and
- *  below the second one roads are left out unless an army is selected (D-110). */
-const REALM_NAMES_PPU = 0.95;
-const ROADS_PPU = 1.15;
+/** Realms are named instead of provinces while most of the map is in view: up to this zoom (1 = the
+ *  whole map), or this many screen px per map unit. Roads show from ROADS_PPU, or for a selected army (D-110). */
+const REALM_NAMES_ZOOM = 1.4;
+const REALM_NAMES_PPU = 0.5;
+const ROADS_PPU = 0.9;
 /** While the game runs, a map mode's colours are worked out this often (real time). */
 const FILLS_MS = 1000;
 
@@ -151,7 +152,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let nameSpots = null;
   const show = (el, on) => { const v = on ? "visible" : "hidden"; if (el.getAttribute("visibility") !== v) el.setAttribute("visibility", v); };
   function showDetail(ppu = lastPpu) {
-    const far = ppu < REALM_NAMES_PPU;
+    const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
     show(roads, ppu >= ROADS_PPU || Boolean(selectedArmy));
     show(realmNames, far);
     // Names carry their own visibility, so the group is taken out as a whole.

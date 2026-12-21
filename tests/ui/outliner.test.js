@@ -38,7 +38,7 @@ test("armies: idle at home, on the march with its time, and never someone else's
   assert.match(html, /Idle in Westmarch/);
   o = outlinerInfo(ctx(run(s, "Move", { armyId: "army_1", provinceId: GW })));
   assert.equal(o.armies[0].idle, false);
-  assert.match(o.armies[0].note, /^Marching to Greenwood · (\d+ d )?\d+ h$/);
+  assert.match(o.armies[0].note, /^To Greenwood · (\d+ d )?\d+ h$/);
 });
 
 test("work in progress: soonest first, what waits last; provinces count it", () => {
