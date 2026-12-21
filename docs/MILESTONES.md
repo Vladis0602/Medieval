@@ -99,7 +99,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [x] Battles trigger when armies meet and use the M2 combat engine (hourly rounds with seeded randomness, losses on the armies, retreat to the nearest own province, reinforcements, battle marker and panel section; D-096)
 - [x] Positions on roads (Supremacy-style): Halt, march to a point on a road and hold it, battles where hostile armies meet on a road; garrisons sally out beside their realm's army in city battles and fall back behind the walls if beaten; free fort garrisons for realms (D-097)
 - [x] Province capture (no fort or fort at 0 HP + 1 game h presence) with the **occupy / pillage / raze** choice (Blockade stance pulled forward from M7 so fortified provinces can fall; capital moves, elimination; D-098)
-- [ ] `Pillage` order (raiding the countryside): loot, production and morale penalty, building damage, slower raiders
+- [x] `Pillage` order (raiding the countryside): loot, production and morale penalty, building damage, slower raiders (a stance that stays on while marching and doesn't blockade; D-099)
 - [x] PC: right-click to move with route + ETA; mobile: select → tap target → confirm (D-094; route preview with march length and warnings on hover / in the panel, D-095; supply warnings with M6)
 - [ ] Notifications from the event log (battle won/lost, province captured, siege started, upkeep warning) (X7)
 - [ ] **Battle forecast (X1):** before confirming an attack, run the real combat code with randomness off and show the expected winner, losses, rounds and the top modifiers (terrain, charge, screening, fort). Shown in the attack confirmation on PC and mobile

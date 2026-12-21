@@ -4,7 +4,7 @@ export { buildRules, RULE_FILES } from "./rules.js";
 export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";
-export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction, productionByProvince, realmIncome, outputFactor } from "./economy.js";
+export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
@@ -17,6 +17,7 @@ export { ROAD_EPS, canonPoint, samePoint, pointSide, legFraction, trackOn, meeti
 export { hostile, fighters, fightersAt, battleOf, battleIn, battleAt, battlesIn, sideOf } from "./battles.js";
 export { garrisonUnits, garrisonOf } from "./garrisons.js";
 export { occupierOf, occupationStatus, homeCapital, nextCapital, captureLoot, captureOutcome } from "./capture.js";
+export { raiderOf, raidStatus, recentlyRaided, RAID_PENALTY } from "./raids.js";
 export { createBattle, fightRound, reinforceSide, battleSummary, battleResolvedPayload } from "./combat.js";
 export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHours, recruitCost } from "./recruitment.js";
 export { createGame } from "./game.js";

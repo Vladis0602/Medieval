@@ -49,7 +49,9 @@ export function occupierOf(state, pid) {
     !a.move && !a.road && !battleOf(state, a.id));
   if (!here.length || here.some((a) => !hostile(state, owner, a.owner))) return null;
   const byRealm = {};
-  for (const a of here) (byRealm[a.owner] ??= []).push(a);
+  // Raiding armies don't blockade or occupy (D-099).
+  for (const a of here) if (!a.raiding) (byRealm[a.owner] ??= []).push(a);
+  if (!Object.keys(byRealm).length) return null;
   const realm = Object.keys(byRealm).sort((x, y) =>
     byRealm[y].reduce((s, a) => s + companies(a), 0) - byRealm[x].reduce((s, a) => s + companies(a), 0) || (x < y ? -1 : 1))[0];
   return { realm, armies: byRealm[realm].map((a) => a.id) };

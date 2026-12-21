@@ -18,6 +18,9 @@ import { captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/ca
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 import { pointSide } from "../engine/roads.js";
 
+/** Army orders that take only the army (Halt, and the raiding stance, D-099). */
+const ARMY_ONLY = new Set(["Halt", "Pillage", "StopPillage"]);
+
 const params = new URLSearchParams(location.search);
 
 /** Read the browser environment and tag <body> with the chosen layout. */
@@ -106,17 +109,22 @@ async function start() {
   /** The panel's target for the army section: the road point tapped, or the province shown. */
   const panelTarget = () => (roadTarget ? { road: roadTarget } : selected);
   /**
-   * Move or Redirect the selected army to a target ({province} or {road}), or Halt it; a refusal
-   * is shown in the army section.
+   * Move or Redirect the selected army to a target ({province} or {road}), Halt it, or switch its
+   * raiding stance (Pillage / StopPillage, D-099); a refusal is shown in the army section.
    */
   const moveArmy = (type, target) => {
-    const payload = type === "Halt" ? { armyId: selectedArmy } : { armyId: selectedArmy, ...targetPayload(target) };
+    const payload = ARMY_ONLY.has(type) ? { armyId: selectedArmy } : { armyId: selectedArmy, ...targetPayload(target) };
     const result = host.submit(host.makeOrder(PLAYER_ID, type, payload));
     if (result.ok) roadTarget = null;
     notice = result.ok ? "" : result.reason;
     noticeIn = "army";
     refreshPanel();
     refreshTooltip();
+  };
+  /** P: switch the selected own army's raiding stance. */
+  const togglePillage = () => {
+    const a = host.getState().armies[selectedArmy];
+    if (a && a.owner === realmId) moveArmy(a.raiding ? "StopPillage" : "Pillage");
   };
   const panel = mountProvincePanel(document.getElementById("province-panel"), {
     debug,
@@ -125,7 +133,7 @@ async function start() {
     onPick: (id) => { map.select(id); map.centerOn(id); },
     onAction: ({ type, value }) => {
       if (type === "Move" || type === "Redirect") { moveArmy(type, buttonTarget(value)); return; }
-      if (type === "Halt") { moveArmy("Halt"); return; }
+      if (ARMY_ONLY.has(type)) { moveArmy(type); return; }
       if (type === "CaptureChoice") {
         const result = host.submit(host.makeOrder(PLAYER_ID, type, { provinceId: selected, option: value }));
         notice = result.ok ? "" : result.reason;
@@ -233,6 +241,7 @@ async function start() {
     if (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     if (e.key === "Escape") { if (selectedArmy) deselectArmy(); else map.select(null); }
     else if ((e.key === "h" || e.key === "H") && selectedArmy) moveArmy("Halt");
+    else if ((e.key === "p" || e.key === "P") && selectedArmy) togglePillage();
     else if (e.key === "b" || e.key === "B") jumpTo("build-section", "button[data-build]:not([disabled])");
     else if (e.key === "r" || e.key === "R") jumpTo("recruit-section", "button[data-recruit]:not([disabled])");
   });

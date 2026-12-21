@@ -98,6 +98,27 @@ export function siegeMarkers(seats, view) {
   return out;
 }
 
+/**
+ * A flame over every raided province (D-099), at its city.
+ * @param {Record<string, [number, number]>} seats
+ * @param {{provinces?: Record<string, any>}} view
+ * @returns {{id: string, realm: string, x: number, y: number}[]}
+ */
+export function raidMarkers(seats, view) {
+  const out = [];
+  for (const id of Object.keys(view.provinces ?? {}).sort()) {
+    const r = view.provinces[id].raid;
+    if (!r || !seats[id]) continue;
+    out.push({ id, realm: r.realm, x: seats[id][0], y: seats[id][1] });
+  }
+  return out;
+}
+
+/** A small flame, centred on (0, 0), about 10 px across. */
+export function flamePath() {
+  return "M0 6C-3.6 6 -5 3.4 -4.4 0.6C-3.9 -1.6 -2 -2.6 -1.6 -5.6C0.2 -4 0.6 -2.4 0.4 -0.8C1.2 -1.6 1.8 -2.8 1.8 -4C3.8 -2 5 0.6 4.4 2.8C3.9 4.8 2.2 6 0 6Z";
+}
+
 /** A small crenellated tower, centred on (0, 0), about 12 px across. */
 export function towerPath() {
   return "M-4.5 5V-2.5H-5.5V-6H-3V-4.2H-1.2V-6H1.2V-4.2H3V-6H5.5V-2.5H4.5V5Z";

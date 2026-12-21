@@ -98,3 +98,18 @@ test("v5 → v6 gives every province occupation: null, no penalties and no captu
   assert.deepEqual(migrate(v5), fresh, "D-098");
   assert.ok(!("occupation" in v5.provinces.prov_westmarch), "input unchanged");
 });
+
+test("v6 → v7 gives every army raiding: false and every province raid: null", async () => {
+  const { loadMapFiles } = await import("../../host/loadGame.js");
+  const { buildWorld } = await import("../../engine/index.js");
+  const { FIXTURE_MAPS } = await import("../helpers.js");
+  const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+  const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
+  const fresh = eng.createGame({ gameSeed: 3 });
+  const v6 = structuredClone(fresh);
+  v6.schemaVersion = 6;
+  for (const p of Object.values(v6.provinces)) delete p.raid;
+  for (const a of Object.values(v6.armies)) delete a.raiding;
+  assert.deepEqual(migrate(v6), fresh, "D-099");
+  assert.ok(!("raid" in v6.provinces.prov_westmarch), "input unchanged");
+});

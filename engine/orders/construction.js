@@ -19,6 +19,7 @@ import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
 import { fillGarrison } from "../garrisons.js";
 import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
+import { recentlyRaided } from "../raids.js";
 
 const BUILD_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" } };
 const CANCEL_SCHEMA = { provinceId: { type: "id" }, jobId: { type: "id" } };
@@ -46,6 +47,7 @@ function newJobAllowed(state, ctx, prov) {
     return reject("QueueFull", `${prov.id} already has ${prov.construction.length} constructions (1 active + ${c.queuePerProvince} waiting)`);
   }
   if (enemyArmyIn(state, prov.id, prov.owner)) return reject("ConstructionBlocked", `An enemy army is in ${prov.id}`);
+  if (recentlyRaided(prov, ctx.time)) return reject("ConstructionBlocked", `${prov.id} was raided in the last ${ctx.rules.buildings.raiding.penaltyLastsHoursAfter} h`);
   return null;
 }
 

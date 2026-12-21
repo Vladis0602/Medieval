@@ -1,15 +1,16 @@
 // Occupation and capture in the province panel (M5, GDD §7, §14, D-098): who holds the city and
-// how long until the province falls, production penalties still running, and, for a province the
-// player has just taken, the Occupy / Pillage / Raze choice with its loot and penalties.
+// how long until the province falls, a raid on its countryside (D-099), production penalties still
+// running, and, for a province the player has just taken, the Occupy / Pillage / Raze choice with
+// its loot and penalties.
 // Pure functions of the visible state; the outcome numbers come from the engine (captureOutcome),
 // never from a separate estimate.
 
-import { occupationStatus, captureOutcome } from "../../engine/index.js";
+import { occupationStatus, captureOutcome, raidStatus } from "../../engine/index.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "./provinceInfo.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
-const SOURCE = { captured: "Captured", pillage: "Pillaged", raze: "Razed" };
+const SOURCE = { captured: "Captured", pillage: "Pillaged", raze: "Razed", raid: "Raided" };
 const OPTION_TEXT = {
   occupy: "Keep the province intact.",
   pillage: "Loot it to pay for the war.",
@@ -34,6 +35,15 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     mine: status.realm === state.players[playerId]?.realmId,
   };
   const penalties = (prov.penalties ?? []).filter((p) => p.until > state.time);
+  const rs = raidStatus(rules, state, pid);
+  const raider = rs && world.realms[rs.realm];
+  const raid = rs && {
+    ...rs,
+    realmName: raider?.name ?? rs.realm,
+    color: COLOR_RE.test(raider?.color ?? "") ? raider.color : "#888888",
+    mine: rs.realm === state.players[playerId]?.realmId,
+    def: rules.buildings.raiding,
+  };
   const myRealm = state.players[playerId]?.realmId;
   const c = prov.captureChoice;
   const choice = c && c.realm === myRealm && prov.owner === myRealm && c.until > state.time
@@ -47,8 +57,8 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
       }),
     }
     : null;
-  if (!occupation && !penalties.length && !choice) return null;
-  return { occupation, penalties, choice };
+  if (!occupation && !raid && !penalties.length && !choice) return null;
+  return { occupation, raid, penalties, choice };
 }
 
 const num = (n) => Math.round(n).toLocaleString("en-US");
@@ -72,6 +82,13 @@ function occupationHtml(o) {
     : `The garrison has ${daysText(o.food)} of food left.`;
   return `<p><strong>Besieged by ${who}</strong></p>
 <p class="muted">${state} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+}
+
+function raidHtml(r) {
+  const who = `<span class="swatch" style="background:${r.color}"></span>${esc(r.realmName)}`;
+  const d = r.def;
+  return `<p><strong>Raided by ${who}</strong></p>
+<p class="muted">${r.mine ? "Your raiders have taken" : "Raiders have taken"} ${lootText(r.loot)} so far. Morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level lost about ${esc(formatGameTime(r.nextBuildingAt))}. Morale can't recover and nothing can be built until ${num(d.penaltyLastsHoursAfter)} h after the raid.</p>`;
 }
 
 function penaltiesHtml(list) {
@@ -101,19 +118,23 @@ function optionHtml(o) {
  */
 export function captureSectionHtml(c, notice = "") {
   if (!c) return "";
-  const head = c.occupation ? (c.occupation.phase === "holding" ? "⚑ Occupied" : "⛫ Siege") : c.choice ? "⚑ Captured" : "⚑ After the capture";
+  const head = c.occupation ? (c.occupation.phase === "holding" ? "⚑ Occupied" : "⛫ Siege")
+    : c.raid ? "🔥 Raid" : c.choice ? "⚑ Captured"
+      : c.penalties.every((p) => p.source === "raid") ? "🔥 After the raid" : "⚑ After the capture";
   const choice = c.choice
     ? `<h4>Choose before ${esc(formatGameTime(c.choice.until))} <span class="muted">(Occupy if you don't)</span></h4>
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 <ul class="plain cards build-list">${c.choice.options.map(optionHtml).join("")}</ul>`
     : "";
   return `<section class="capture-section" id="capture-section"><h3>${head}</h3>
-${c.occupation ? occupationHtml(c.occupation) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
+${c.occupation ? occupationHtml(c.occupation) : ""}${c.raid ? raidHtml(c.raid) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
 }
 
 /** One line for the hover tooltip, or "". */
 export function captureTooltipHtml(c) {
-  if (!c?.occupation) return "";
+  if (!c) return "";
   const o = c.occupation;
-  return `<br><strong class="fight">${o.phase === "holding" ? "⚑ Occupied" : "⛫ Besieged"} by ${esc(o.realmName)}</strong>`;
+  const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? "⚑ Occupied" : "⛫ Besieged"} by ${esc(o.realmName)}</strong>` : "";
+  const raid = c.raid ? `<br><strong class="fight">🔥 Raided by ${esc(c.raid.realmName)}</strong>` : "";
+  return occ + raid;
 }

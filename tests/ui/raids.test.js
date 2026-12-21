@@ -1,0 +1,70 @@
+// Raiding on screen (M5, D-099): the Pillage / Stop raiding switch in the army section, the raid
+// section and tooltip line in the province panel, the "after the raid" penalty, and the raid
+// markers. Pure functions; no DOM.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createEngine, buildWorld, minutes, hours } from "../../engine/index.js";
+import { loadMapFiles } from "../../host/loadGame.js";
+import { raidMarkers, flamePath } from "../../ui/map/armies.js";
+import { captureInfo, captureSectionHtml, captureTooltipHtml } from "../../ui/panels/capture.js";
+import { armyInfo, armySectionHtml } from "../../ui/panels/army.js";
+import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+
+const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+const world = buildWorld(rules, files.map, files.scenario);
+const engine = createEngine(rules, { world });
+const HC = "prov_highcrag";
+const PLAYERS = [{ id: "player_1", realmId: "west" }, { id: "player_2", realmId: "east" }];
+const seats = Object.fromEntries(files.map.provinces.map((p, i) => [p.id, [i * 100, i * 10]]));
+const ctx = (state, playerId = "player_1") => ({ world, engine, state, playerId });
+
+/** West's army_1 raiding Highcrag for an hour. */
+function raiding() {
+  let s = structuredClone(engine.createGame({ gameSeed: 5, players: PLAYERS }));
+  s.armies.army_1.location = HC;
+  delete s.armies.army_2;
+  s.provinces[HC].buildings = { farmland: 1 };
+  const r = engine.applyOrder(s, order("player_1", "Pillage", { armyId: "army_1" }), 0);
+  assert.equal(r.ok, true, r.reason);
+  return engine.advanceTo(r.state, hours(1));
+}
+
+test("army section: Pillage, then Stop raiding with a note", () => {
+  const s = structuredClone(engine.createGame({ gameSeed: 5, players: PLAYERS }));
+  const calm = armySectionHtml(armyInfo("army_1", null, ctx(s)));
+  assert.match(calm, /data-raid="Pillage"/);
+  assert.doesNotMatch(calm, /Raiding:/);
+  const html = armySectionHtml(armyInfo("army_1", null, ctx(raiding())));
+  assert.match(html, /data-raid="StopPillage"/);
+  assert.match(html, /Raiding: loots enemy provinces where it stands, doesn't besiege, marches 20% slower/);
+  assert.doesNotMatch(armySectionHtml(armyInfo("army_1", null, ctx(raiding(), "player_2"))), /data-raid/, "not for someone else's army");
+});
+
+test("province panel: the raid section and tooltip, for both sides", () => {
+  const s = raiding();
+  const mine = captureInfo(HC, ctx(s));
+  assert.equal(mine.raid.realm, "west");
+  assert.equal(mine.raid.mine, true);
+  const html = captureSectionHtml(mine);
+  assert.match(html, /🔥 Raid/);
+  assert.match(html, /Raided by .*Kingdom|Raided by/);
+  assert.match(html, /Your raiders have taken \d/);
+  assert.match(html, /Morale −10 about Day 1 · 12:00, a building level lost about Day 1 · 12:00/);
+  assert.match(html, /Raided: output −50% until/);
+  assert.match(captureSectionHtml(captureInfo(HC, ctx(s, "player_2"))), /Raiders have taken/);
+  assert.match(captureTooltipHtml(mine), /🔥 Raided by/);
+});
+
+test("after the raid: the penalty stays with its own heading; markers", () => {
+  let s = raiding();
+  assert.deepEqual(raidMarkers(seats, s), [{ id: HC, realm: "west", x: seats[HC][0], y: seats[HC][1] }]);
+  assert.match(flamePath(), /^M/);
+  s = structuredClone(s);
+  delete s.armies.army_1;
+  s = engine.advanceTo(s, hours(1) + minutes(10));
+  const c = captureInfo(HC, ctx(s));
+  assert.equal(c.raid, null);
+  assert.match(captureSectionHtml(c), /🔥 After the raid/);
+  assert.deepEqual(raidMarkers(seats, s), []);
+  assert.equal(captureTooltipHtml(c), "");
+});
