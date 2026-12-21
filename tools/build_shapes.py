@@ -4,13 +4,17 @@ Method (no GIS libraries needed: numpy + scipy + matplotlib):
   1. Rasterise the land polygons (the real coastline from tools/import_coast.py) on an equal-scale grid;
      a seat on the water's edge gets a little land around it.
   2. Each land pixel goes to the nearest seed: province seats + extraSeeds, plus offMap seeds for land outside the map.
+     Then the real regional units of map/<id>/regions_src.json (tools/import_regions.py, D-080) are applied: a unit
+     lying almost wholly in one province goes to it whole, a shared unit is split by nearest seed, and the file's
+     "assign" section overrides both.
   3. Trace the borders between regions once, split them at junctions, smooth and simplify each piece once,
      and build every province's rings from those shared pieces (neighbours share exact vertices).
   4. Report: provinces that touch on the shapes vs the neighbour list (land/pass links must touch; straits needn't).
 
-Usage (repo root):  python3 tools/build_shapes.py europe [--write] [--report-json PATH]
+Usage (repo root):  python3 tools/build_shapes.py europe [--write] [--report-json PATH] [--units-json PATH]
 Outputs: docs/maps/<id>/shapes-preview.png (raster preview) and, with --write, polygons in map.json.
 --report-json also writes the report as JSON (used by the shapes editor, tools/shapes_server.py).
+--units-json writes, for every regional unit, its province shares and where it went (to choose "assign" overrides).
 """
 import json, math, os, sys
 import numpy as np
@@ -23,6 +27,7 @@ import matplotlib.pyplot as plt
 mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe"
 WRITE = "--write" in sys.argv
 REPORT_JSON = sys.argv[sys.argv.index("--report-json") + 1] if "--report-json" in sys.argv else None
+UNITS_JSON = sys.argv[sys.argv.index("--units-json") + 1] if "--units-json" in sys.argv else None
 MAP = f"map/{mid}/map.json"
 SRC = json.load(open(f"map/{mid}/shapes_src.json", encoding="utf-8"))
 m = json.load(open(MAP, encoding="utf-8"))
@@ -44,20 +49,32 @@ PX_SCALE = 0.025 / dy
 
 def rasterize(poly):
     """Pixels whose centre lies inside the polygon (even-odd scanline fill; fast for long coastlines)."""
-    v = np.array(poly, float); w = np.roll(v, -1, axis=0)
+    out = np.zeros(LON.shape, bool)
+    r0, c0, sub = rasterize_window(poly)
+    out[r0:r0 + sub.shape[0], c0:c0 + sub.shape[1]] = sub
+    return out
+
+
+def rasterize_window(poly):
+    """Like rasterize(), on the polygon's bounding window only: (first row, first column, mask)."""
+    v = np.array(poly, float)
+    r0 = max(0, int((fr["latMax"] - v[:, 1].max()) / dy) - 1); r1 = min(len(lats), int((fr["latMax"] - v[:, 1].min()) / dy) + 2)
+    c0 = max(0, int((v[:, 0].min() - fr["lonMin"]) / dx) - 1); c1 = min(len(lons), int((v[:, 0].max() - fr["lonMin"]) / dx) + 2)
+    if r1 <= r0 or c1 <= c0: return 0, 0, np.zeros((0, 0), bool)
+    w = np.roll(v, -1, axis=0)
     rows_c = (fr["latMax"] - v[:, 1]) / dy - 0.5; rows_n = (fr["latMax"] - w[:, 1]) / dy - 0.5  # row index space
     lo = np.ceil(np.minimum(rows_c, rows_n)).astype(int); hi = np.ceil(np.maximum(rows_c, rows_n)).astype(int)  # rows [lo, hi)
-    lo = np.clip(lo, 0, len(lats)); hi = np.clip(hi, 0, len(lats))
+    lo = np.clip(lo, r0, r1); hi = np.clip(hi, r0, r1)
     n = hi - lo
     keep = n > 0
     e = np.repeat(np.nonzero(keep)[0], n[keep])
     r = np.concatenate([np.arange(a, b) for a, b in zip(lo[keep], hi[keep])]) if keep.any() else np.zeros(0, int)
     t = (r - rows_c[e]) / (rows_n[e] - rows_c[e])
     x = v[e, 0] + t * (w[e, 0] - v[e, 0])
-    col = np.clip(np.ceil((x - fr["lonMin"]) / dx - 0.5).astype(int), 0, len(lons))
-    toggle = np.zeros((len(lats), len(lons) + 1), np.int32)
-    np.add.at(toggle, (r, col), 1)
-    return (np.cumsum(toggle, axis=1)[:, :-1] % 2) == 1
+    col = np.clip(np.ceil((x - fr["lonMin"]) / dx - 0.5).astype(int), c0, c1)
+    toggle = np.zeros((r1 - r0, c1 - c0 + 1), np.int32)
+    np.add.at(toggle, (r - r0, col - c0), 1)
+    return r0, c0, (np.cumsum(toggle, axis=1)[:, :-1] % 2) == 1
 
 
 # 1. land mask
@@ -94,6 +111,60 @@ _, idx = tree.query(np.column_stack([pts[:, 0] * kx, pts[:, 1]]))
 label = owner[idx].reshape(LON.shape)
 label[~land] = -1
 
+# 2a. real regional units (tools/import_regions.py, D-080): a unit lying almost wholly in one province
+# goes to it whole, so the border follows the unit's real outline; a unit shared by provinces is split
+# between them by nearest seed (minor shares are dropped). A unit holding a seat always keeps that
+# province. map/<id>/regions_src.json "assign" overrides: code -> province id | "offmap:<area>" | [ids].
+WHOLE_SHARE = 0.65   # give the unit whole to its main province from this share up
+MIN_SHARE = 0.2      # in a split unit, provinces with less than this share lose their part
+REG_PATH = f"map/{mid}/regions_src.json"
+REG = json.load(open(REG_PATH, encoding="utf-8")) if os.path.isfile(REG_PATH) else None
+region_stats = {"units": 0, "whole": 0, "split": 0, "assigned": 0}
+unit_log = []  # per unit: code, name, shares before, decision (for --units-json)
+if REG:
+    def target_label(t):
+        if t.startswith("offmap:"): return -(void_names.index(t[7:]) + 2)
+        return pid_index[t]
+    codes = list(REG["regions"])
+    regid = np.full(label.shape, -1, np.int32)
+    for k, code in enumerate(codes):
+        for ring in REG["regions"][code]["rings"]:
+            r0, c0, sub = rasterize_window(ring)
+            win = (slice(r0, r0 + sub.shape[0]), slice(c0, c0 + sub.shape[1]))
+            regid[win][sub & land[win]] = k
+    seat_px = {}
+    for i, p in enumerate(P):
+        r = int((fr["latMax"] - p["lat"]) / dy); c = int((p["lon"] - fr["lonMin"]) / dx)
+        if 0 <= r < label.shape[0] and 0 <= c < label.shape[1] and regid[r, c] >= 0:
+            seat_px.setdefault(int(regid[r, c]), set()).add(i)
+    seed_xy = np.column_stack([seeds[:, 0] * kx, seeds[:, 1]])
+    order = np.argsort(regid.ravel(), kind="stable"); flat = regid.ravel()[order]
+    starts = np.searchsorted(flat, np.arange(len(codes) + 1))
+    lab = label.ravel()
+    for k, code in enumerate(codes):
+        pix = order[starts[k]:starts[k + 1]]
+        if not len(pix): continue
+        region_stats["units"] += 1
+        vals, counts = np.unique(lab[pix], return_counts=True)
+        share = dict(zip(vals.tolist(), (counts / counts.sum()).tolist()))
+        seated = seat_px.get(k, set())
+        forced = REG.get("assign", {}).get(code)
+        if forced is not None:
+            region_stats["assigned"] += 1
+            allowed = {target_label(t) for t in ([forced] if isinstance(forced, str) else forced)} | seated
+        else:
+            top = max(share, key=share.get)
+            allowed = {top} if share[top] >= WHOLE_SHARE else {v for v, s in share.items() if s >= MIN_SHARE}
+            allowed |= seated
+        unit_log.append((code, share, sorted(allowed), forced is not None))
+        if len(allowed) == 1:
+            lab[pix] = next(iter(allowed)); region_stats["whole"] += 1; continue
+        region_stats["split"] += 1
+        keep = np.isin(owner, list(allowed))
+        _, j = cKDTree(seed_xy[keep]).query(np.column_stack([pts[pix, 0] * kx, pts[pix, 1]]))
+        lab[pix] = owner[keep][j]
+    label = lab.reshape(label.shape)
+
 # 2b. stray fragments: a small detached piece of a region that touches other land (nearest-seed
 # artefacts, e.g. a few pixels of Zara on the Italian coast) joins the land it touches most.
 # Pieces surrounded only by sea are real islands and stay.
@@ -109,6 +180,13 @@ for region in [int(v) for v in np.unique(label) if v != -1]:
         rim = ndimage.binary_dilation(piece) & ~piece
         around = label[rim]; around = around[(around != -1) & (around != region)]
         if around.size: label[piece] = np.bincount(around - around.min()).argmax() + around.min()
+
+if UNITS_JSON:
+    lname = lambda v: P[v]["id"] if v >= 0 else ("sea" if v == -1 else "offmap:" + void_names[-v - 2])
+    json.dump([{"code": c, "name": REG["regions"][c]["name"], "country": REG["regions"][c]["country"],
+                "shares": {lname(v): round(x, 3) for v, x in sorted(sh.items(), key=lambda kv: -kv[1])},
+                "to": [lname(v) for v in al], "byHand": hand} for c, sh, al, hand in unit_log],
+              open(UNITS_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 # seats on land and owning their own pixel?
 problems = []
@@ -138,6 +216,7 @@ name = lambda i: P[i]["name"]
 missing = sorted(data_adj - shape_adj)
 extra = sorted(shape_adj - data_adj - straits)
 print(f"grid {label.shape[1]}×{label.shape[0]} px, {int(land.sum())} land px, {len(seeds)} seeds")
+if REG: print(f"regional units: {region_stats['units']} ({region_stats['whole']} whole, {region_stats['split']} split, {region_stats['assigned']} assigned by hand)")
 if seats_on_water: print("seats on the water's edge (land added around the seat):", ", ".join(seats_on_water))
 for pr in problems: print("PROBLEM:", pr)
 print(f"\nNeighbour links (land/pass) not touching on the shapes: {len(missing)}")
@@ -175,7 +254,8 @@ print(f"\nwrote docs/maps/{mid}/shapes-preview.png")
 # opposite directions, by the regions on both sides, so neighbouring provinces share exactly the
 # same vertices: no gaps or overlaps, and the renderer can find realm borders and coasts by
 # matching edges. Simplification works in pixel units (the grid is equal-scale).
-SIMPLIFY_PX = 0.8  # Douglas-Peucker tolerance in pixels (0.8 px = 0.02 deg of latitude at pixelDeg 0.025)
+SIMPLIFY_PX = 0.8         # Douglas-Peucker tolerance in pixels on coasts (0.8 px = 0.01 deg of latitude at pixelDeg 0.0125)
+INLAND_SIMPLIFY_PX = 1.6  # coarser on borders between two land regions: they need less detail than coasts
 SEA = -1
 
 
@@ -191,10 +271,10 @@ def dp(points, tol):
     return [points[0], points[-1]]
 
 
-def simplify_open(points):
+def simplify_open(points, tol=SIMPLIFY_PX):
     """Simplify an arc between two junctions. Keeps one interior point if it has any, so a ring
     made of two arcs between the same junctions never collapses to a line."""
-    out = dp(points, SIMPLIFY_PX)
+    out = dp(points, tol)
     if len(out) == 2 and len(points) > 2:
         a = np.array(points[0], float)
         k = max(range(1, len(points) - 1), key=lambda i: np.hypot(*(np.array(points[i]) - a)))
@@ -212,11 +292,11 @@ def smooth_loop(ring):
     return [((x0 + x1) / 2, (y0 + y1) / 2) for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1])]
 
 
-def simplify_loop(ring):
+def simplify_loop(ring, tol=SIMPLIFY_PX):
     """Simplify a closed ring with no junction: split at the point farthest from the start."""
     a = ring[0]
     k = max(range(len(ring)), key=lambda i: (ring[i][0] - a[0]) ** 2 + (ring[i][1] - a[1]) ** 2)
-    out = simplify_open(ring[:k + 1])[:-1] + simplify_open(ring[k:] + [ring[0]])[:-1]
+    out = simplify_open(ring[:k + 1], tol)[:-1] + simplify_open(ring[k:] + [ring[0]], tol)[:-1]
     return out if len(out) >= 3 else ring
 
 
@@ -269,18 +349,27 @@ def trace_rings(edges):
 arcs = {}  # canonical vertex tuple -> simplified list
 
 
+def right_side(a, b):
+    """Label of the pixel to the right of the directed pixel edge a -> b (corners as padded (row, col))."""
+    if a[0] == b[0]: r, c = (a[0] - 1, b[1]) if b[1] < a[1] else (a[0], a[1])   # heading west / east
+    else: r, c = (a[0], a[1] - 1) if b[0] > a[0] else (b[0], b[1])               # heading south / north
+    return int(Lp[r, c])
+
+
 def shared(seq, loop):
-    """Simplify a border piece once; the neighbour gets the same vertices reversed."""
+    """Simplify a border piece once; the neighbour gets the same vertices reversed. Coasts keep more
+    detail than borders between two land regions."""
+    tol = SIMPLIFY_PX if right_side(seq[0], seq[1]) == SEA else INLAND_SIMPLIFY_PX
     if loop:
         rots = []
         for r in (seq, seq[::-1]):
             k = r.index(min(r)); rots.append(tuple(r[k:] + r[:k]))
         key = min(rots); flipped = key != rots[0]
-        if key not in arcs: arcs[key] = simplify_loop(smooth_loop(list(key)))
+        if key not in arcs: arcs[key] = simplify_loop(smooth_loop(list(key)), tol)
         return arcs[key][::-1] if flipped else arcs[key]
     fwd, rev = tuple(seq), tuple(seq[::-1])
     key = min(fwd, rev)
-    if key not in arcs: arcs[key] = simplify_open(smooth_open(list(key)))
+    if key not in arcs: arcs[key] = simplify_open(smooth_open(list(key)), tol)
     return arcs[key] if key == fwd else arcs[key][::-1]
 
 
@@ -347,7 +436,7 @@ if WRITE:
     m["background"] = {"notes": "Generated by tools/build_shapes.py: off-map land shown for context; everything else is sea.",
                        "frame": fr, "offMap": offmap_polys}
     m["shapesGenerated"] = {"tool": "tools/build_shapes.py", "source": f"map/{mid}/shapes_src.json",
-                            "notes": "Nearest-seed shapes on the real coastline (Natural Earth, tools/import_coast.py). Refine with extraSeeds in the shapes editor."}
+                            "notes": "Real coastline (tools/import_coast.py) and real regional units (tools/import_regions.py, regions_src.json), split by nearest seed where a unit is shared. Refine with extraSeeds in the shapes editor and 'assign' in regions_src.json."}
     json.dump(m, open(MAP, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"wrote polygons into {MAP}")
 

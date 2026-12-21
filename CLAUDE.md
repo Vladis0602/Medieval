@@ -40,7 +40,7 @@ Project context and rules for Claude Code. Read this before every task.
 /bots          Bot decision logic. Produces orders like a player would.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load).
 /storage       Save/load + schema migrations.
-/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth).
+/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones.
 ```
@@ -66,7 +66,7 @@ Project context and rules for Claude Code. Read this before every task.
 - **Geography vs scenario:** `map.json` holds only what never changes between eras (terrain, resources, culture, coordinates, neighbors). Owners, forts, capitals, realms and characters belong in the scenario file.
 - After any edit to map data, run `python3 tools/validate_map.py` then `python3 tools/build_docs.py` from the repo root. Both must pass. Commit the regenerated files in `docs/maps/<mapId>/`, which must never be edited by hand.
 - Province ids (`prov_*`) are permanent once used in saves. Rename with a migration only.
-- **Province shapes** are generated: edit `map/<id>/shapes_src.json` (extra seeds, off-map seeds; the coastline is imported from Natural Earth with `python3 tools/import_coast.py <id> --write`, D-077), then run `python3 tools/build_shapes.py <id> --write`, or do both from the shapes editor (`python3 tools/shapes_server.py`, D-075). Never hand-edit `polygon` in `map.json`. The tool must report 0 mismatches between shared borders and land/pass links before committing.
+- **Province shapes** are generated: edit `map/<id>/shapes_src.json` (extra seeds, off-map seeds; the coastline is imported from Natural Earth with `python3 tools/import_coast.py <id> --write`, D-077) and the `assign` section of `map/<id>/regions_src.json` (which real regional unit goes to which province; the units are imported with `python3 tools/import_regions.py <id> --write`, D-080), then run `python3 tools/build_shapes.py <id> --write`, or do both from the shapes editor (`python3 tools/shapes_server.py`, D-075). Never hand-edit `polygon` in `map.json`. The tool must report 0 mismatches between shared borders and land/pass links before committing.
 
 ## Terrain rules
 
