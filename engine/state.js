@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /**
  * @typedef {object} Player
@@ -44,7 +44,7 @@ export const SCHEMA_VERSION = 2;
  * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
  * @property {Record<string, Player>} players
  * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources} (createGame)
- * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, buildings, morale} (createGame)
+ * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, buildings, construction, morale} (createGame; construction since v3)
  * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role} (createGame)
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId}
  * @property {Record<string, {status: "war", since: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2)

@@ -13,15 +13,16 @@
 
 import { productionTick } from "../economy.js";
 import { moraleTick } from "../morale.js";
+import { CONSTRUCTION_ORDERS, CONSTRUCTION_SCHEDULED } from "./construction.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = {};
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
  * @type {Record<string, Function>}
  */
-export const CORE_SCHEDULED = {};
+export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED };
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.

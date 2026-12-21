@@ -518,3 +518,21 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - Capitals rise to 75 with their Market Town; everyone else changes by ±1 gold per hour or less.
 - **Open (🟡):** the numbers (−15 culture, the distance rule, drift rates) are first guesses, to be judged in play and in the bot-vs-bot reports (M11).
 - **Measured:** 0.39 ms per tick on the Europe map with production and morale together.
+
+### D-086 · 🟡 · Construction: the Build, Demolish and CancelConstruction orders (M4, 2026-12-21)
+- **Orders** (`engine/orders/construction.js`; rules in `engine/buildings.js`; numbers from `buildings.json` and `terrain.json`):
+  - `Build {provinceId, building}` queues the next level of a building in one of your provinces.
+  - `Demolish {provinceId, building}` removes a building (all levels) after `construction.demolishHours` (1 h), with no refund; its slot is freed when the work ends.
+  - `CancelConstruction {provinceId, jobId}` removes a queued or active job.
+- **Queue:** each province has one list, `province.construction` (new in save version 3, migration `v2_to_v3`). The first job is active, the others wait: at most 1 active + 3 waiting. When a job ends, the next starts at once.
+- **Payment (developer's choice):** the full cost is paid when the order is accepted, even for a waiting job. Cancelling a **waiting** job refunds 100%; cancelling the **active** one refunds `cancelRefund` (75%). A level can't be cancelled while a higher level of the same building waits behind it (cancel that one first), so queued levels and their prices never go out of step.
+- **Cost and time per level:** cost = base × 1.6^(level−1) × terrain construction multiplier, rounded half-to-even like `maplib.level_cost`; time = buildHours × 1.4^(level−1) × terrain multiplier.
+- **Winter (developer's choice: exact across seasons):** work goes at 1/(1 + 0.5 × winter severity) pace during winter (continental ×1.5 time, northern ×1.75, mediterranean ×1.25) and at normal pace otherwise. The finish time is worked out once when the job starts, since the season calendar is fixed. Demolishing ignores winter and terrain.
+- **Checks, each with its own rejection code:** `UnknownBuilding`, `UnknownProvince`, `NotOwner`, `MaxLevel` (built + queued levels), `PlacementNotAllowed` (extraction terrain rule, Port needs a coast), `NoFreeSlot` (each building type uses one slot; a newly queued type reserves it; Roads and fortifications use none), `QueueFull`, `NotEnoughResources`, `DemolishPending`, `NotBuilt`, `BuildingQueued`, `UnknownJob`, `LaterLevelQueued`.
+- **Blocked construction (developer's choice: rule now, pausing later):** new jobs are refused with `ConstructionBlocked` while an army of a realm at war with the owner stands in the province. Sieges (M7) and pillage (M5) will join the same check, and will also pause work already under way.
+- **Events:** `ConstructionQueued`, `ConstructionStarted` (with `finishAt`), `BuildingCompleted`, `BuildingDemolished`, `ConstructionCancelled` (with the refund).
+- **Forts** are a separate M4 item (fortification ladder) and will use the same queue.
+- **Mirror and tests:** `maplib.slots`, `placement_ok`, `level_cost` and `level_hours` mirror the engine (`level_hours` now reads the winter multiplier from the data instead of a hard-coded 0.5). A test compares them on every Europe province × building × level. Other tests cover the finish time across season changes, payment, the queue, slots, max level, placement, every rejection, the enemy-army block, both refunds, demolish, determinism and a catch-up jump across winter.
+- **Open (🟡):**
+  - Capturing a province (M5) must decide what happens to its queue and the resources paid (lost, most likely).
+  - Whether demolishing should also be slowed by winter and terrain.

@@ -447,7 +447,9 @@ def level_hours(bid, level, p=None, winter=False):
     b = B["buildings"][bid]
     h = b["buildHours"] * B["growth"]["timeGrowth"] ** (level - 1) * (T["construction"][p["terrain"]] if p else 1.0)
     if winter and p:
-        h *= 1 + 0.5 * T["climate"]["effects"][climate(p)]["winterSeverity"]
+        w = B["construction"]["winterTimeMultiplier"]
+        sev = T["climate"]["effects"][climate(p)]["winterSeverity"] if w.get("scaleWithWinterSeverity") else 1
+        h *= 1 + (w["base"] - 1) * sev
     return round(h, 1)
 
 

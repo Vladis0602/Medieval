@@ -80,7 +80,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 **Goal:** realms produce and build. §6, §7
 - [x] Resource production per tick derived from `terrain.json` (terrain × main resource × features) with modifiers (buildings, morale, season); a test matches `tools/maplib.py` output
 - [x] Morale model: targets, drift, sources (culture, distance, buildings)
-- [ ] Order: `Build` from `buildings.json`: slots, terrain placement, cost × growth × terrain, time (incl. winter), queue (1 active + 3), cancel refund, demolish, construction blocked rules
+- [x] Order: `Build` from `buildings.json`: slots, terrain placement, cost × growth × terrain, time (incl. winter), queue (1 active + 3), cancel refund, demolish, construction blocked rules (siege and pillage checks join in M5/M7; D-086)
 - [ ] Upkeep per hour for buildings and forts; unpaid-upkeep effects
 - [ ] Strongholds and fixed VP total from the scenario
 - [ ] Fortification ladder, including fort HP and food stock

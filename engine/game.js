@@ -81,6 +81,7 @@ function addProvinces(state, rules, world) {
       fortLevel,
       fortHp: fortHp(rules, fortLevel, world.provinces[pid].terrain),
       buildings: st.capital ? { ...capitalBuildings } : {},
+      construction: [],
       morale: startMorale(world, pid, st.owner),
     };
   }
