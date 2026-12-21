@@ -8,6 +8,7 @@
 //         same province, without a commander. At least one company must stay behind.
 
 import { reject } from "./validate.js";
+import { battleOf } from "../battles.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
 const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
@@ -19,6 +20,7 @@ function ownArmy(state, ctx, id) {
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
   if (army.role !== "field") return { error: reject("NotFieldArmy", `${id} is a garrison`) };
   if (army.move) return { error: reject("ArmyMoving", `${id} is on the move`) };
+  if (battleOf(state, id)) return { error: reject("InBattle", "This army is fighting a battle") };
   return { army };
 }
 

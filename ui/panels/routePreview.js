@@ -19,8 +19,9 @@ import { esc, label } from "./provinceInfo.js";
 export function roughHours(h) {
   if (h < 1) return "under 1 h";
   if (h < 48) return `${Math.round(h)} h`;
-  const d = Math.floor(h / 24);
-  const rest = Math.round(h - d * 24);
+  const total = Math.round(h); // round first, so 167.6 h reads "7 d", not "6 d 24 h"
+  const d = Math.floor(total / 24);
+  const rest = total - d * 24;
   return rest ? `${d} d ${rest} h` : `${d} d`;
 }
 

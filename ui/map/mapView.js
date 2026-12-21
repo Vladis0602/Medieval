@@ -15,7 +15,7 @@ import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, pa
 import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
-import { armyMarkers, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, textOn } from "./armies.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, swordsPath, textOn } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -71,6 +71,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const selectMark = overlay.querySelector(".select-mark");
   const armyLayer = overlay.querySelector("g.armies");
   const routeLayer = overlay.querySelector("g.routes");
+  const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
   const mapSize = { width: model.proj.width, height: model.proj.height };
   let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
@@ -180,6 +181,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let previewEnd = null;
   const SVGNS = "http://www.w3.org/2000/svg";
   const shield = shieldPath();
+  const swords = swordsPath();
+  const battleEls = new Map();
+  const FIGHT = "#a3271f";
 
   function markerEl(m) {
     const g = document.createElementNS(SVGNS, "g");
@@ -208,15 +212,42 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const text = g.lastElementChild;
       if (text.textContent !== label) text.textContent = label;
       const sel = m.id === selectedArmy;
-      if (g.classList.contains("selected") !== sel) {
+      // Outline: gold when selected, red while fighting, ink otherwise; a retreating army is dashed.
+      const look = sel ? "sel" : m.fighting ? "fight" : m.retreating ? "retreat" : "";
+      if (g.dataset.look !== look) {
+        g.dataset.look = look;
         g.classList.toggle("selected", sel);
-        g.firstElementChild.setAttribute("stroke", sel ? "#c9a227" : "#2b2116");
-        g.firstElementChild.setAttribute("stroke-width", sel ? "3" : "1.5");
+        const outline = g.firstElementChild;
+        outline.setAttribute("stroke", sel ? "#c9a227" : m.fighting ? FIGHT : "#2b2116");
+        outline.setAttribute("stroke-width", sel ? "3" : m.fighting ? "2.5" : "1.5");
+        outline.setAttribute("stroke-dasharray", look === "retreat" ? "3 2" : "none");
         if (sel) armyLayer.append(g); // on top of the others
       }
     }
     for (const [id, g] of markerEls) if (!seen.has(id)) { g.remove(); markerEls.delete(id); }
+    drawBattles(ppu);
     drawRoutes();
+  }
+
+  /** Crossed swords over every province with a battle under way, at a fixed size on screen. */
+  function drawBattles(ppu) {
+    const seen = new Set();
+    for (const b of battleMarkers(seats, armyView)) {
+      seen.add(b.id);
+      let g = battleEls.get(b.id);
+      if (!g) {
+        g = document.createElementNS(SVGNS, "g");
+        g.setAttribute("class", "battle");
+        g.dataset.battle = b.id;
+        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="11" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/>` +
+          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${swords}" fill="none" stroke="${FIGHT}" stroke-width="2.2" stroke-linecap="round"/>`;
+        battleLayer.append(g);
+        battleEls.set(b.id, g);
+      }
+      const tf = `translate(${b.x.toFixed(2)} ${b.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
+    }
+    for (const [id, g] of battleEls) if (!seen.has(id)) { g.remove(); battleEls.delete(id); }
   }
 
   /** Route lines of the player's own moving armies; the selected one stronger. */

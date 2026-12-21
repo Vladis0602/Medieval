@@ -21,10 +21,12 @@ const WM = "prov_westmarch", GW = "prov_greenwood", FM = "prov_fenmoor", IH = "p
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(b));
 
 /** A west game, at peace with east unless `war` (the scenario starts them at war). Army army_1
- * (west) stands in Westmarch. */
+ * (west) stands in Westmarch. At war, east's army in Ironhold is removed so marches meet no
+ * battle (battles are tested in battles.test.js). */
 function setup({ war = false } = {}) {
   const s = structuredClone(engine.createGame({ gameSeed: 3, players: [{ id: "player_1", realmId: "west" }] }));
   if (!war) delete s.relations[pairKey("west", "east")];
+  else delete s.armies.army_2;
   return s;
 }
 function ok(state, type, payload, time = state.time) {

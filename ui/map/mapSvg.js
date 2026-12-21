@@ -242,5 +242,6 @@ export function buildOverlaySvg(model) {
 </g>
 <g class="routes" fill="none" stroke="${PALETTE.ink}" stroke-linecap="round" stroke-linejoin="round"></g>
 <g class="armies"></g>
+<g class="battles"></g>
 </svg>`;
 }

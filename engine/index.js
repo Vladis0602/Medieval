@@ -13,6 +13,8 @@ export { buildingUpkeep, fortUpkeep, armyUpkeep, realmUpkeep } from "./upkeep.js
 export { realmVp, vpShares } from "./victory.js";
 export { speedIn, linkHours, movers, armyLinkHours, canEnter, findRoute, weatherAttrition, previewRoute } from "./movement.js";
 export { legFraction, routeStarts } from "./orders/movement.js";
+export { hostile, fighters, battleOf, battleIn, sideOf } from "./battles.js";
+export { createBattle, fightRound, reinforceSide, battleSummary, battleResolvedPayload } from "./combat.js";
 export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHours, recruitCost } from "./recruitment.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";

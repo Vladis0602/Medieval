@@ -11,9 +11,10 @@
 //   If the next province can no longer be entered when the army gets there, it stops.
 
 import { reject } from "./validate.js";
-import { findRoute, canEnter, armyLinkHours } from "../movement.js";
-import { seasonAt } from "../economy.js";
-import { MS_PER_HOUR } from "../time.js";
+import { findRoute, canEnter } from "../movement.js";
+import { battleOf } from "../battles.js";
+import { setLeg, startStep, marchAlong } from "./march.js";
+import { checkContact } from "./battles.js";
 
 const MOVE_SCHEMA = { armyId: { type: "id" }, provinceId: { type: "id" } };
 
@@ -23,6 +24,7 @@ function ownArmy(state, ctx, id) {
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
   if (army.role !== "field") return { error: reject("NotFieldArmy", `${id} is a garrison`) };
+  if (battleOf(state, id)) return { error: reject("InBattle", "This army is fighting a battle: it can't leave until the battle ends (it retreats on its own if it breaks)") };
   return { army };
 }
 
@@ -76,24 +78,11 @@ function validateRedirect(state, order, ctx) {
   return checkDest(state, ctx, army, order.payload.provinceId);
 }
 
-/** Put the army on the link a → b (a full step, timed now) and schedule its arrival. */
-function startStep(draft, ctx, army, a, b) {
-  const season = seasonAt(ctx.rules.terrain, draft.time, ctx.world.scenario.startSeason);
-  const hours = armyLinkHours(ctx.rules, ctx.world, draft, army, a, b, season);
-  setLeg(draft, ctx, army, { a, b, fromFrac: 0, toFrac: 1, startAt: draft.time, endAt: Math.ceil(draft.time + hours * MS_PER_HOUR) });
-}
-
-function setLeg(draft, ctx, army, leg) {
-  army.move.leg = leg;
-  army.move.scheduleId = ctx.schedule(leg.endAt, "ArmyArrived", { armyId: army.id });
-}
-
 function applyMove(draft, order, ctx) {
   const army = draft.armies[order.payload.armyId];
   const dest = order.payload.provinceId;
   const route = findRoute(ctx.rules, ctx.world, draft, army, routeStarts(army, draft.time), dest);
-  army.move = { dest, path: route.path.slice(2), leg: null, scheduleId: null };
-  startStep(draft, ctx, army, route.path[0], route.path[1]);
+  marchAlong(draft, ctx, army, route.path);
   ctx.emit("ArmyMoveOrdered", { realm: army.owner, armyId: army.id, from: army.location, dest, route: route.path, etaAt: route.arriveAt });
 }
 
@@ -112,7 +101,10 @@ function applyRedirect(draft, order, ctx) {
   ctx.emit("ArmyRedirected", { realm: army.owner, armyId: army.id, dest, route: route.path, etaAt: route.arriveAt, turnedBack: end === leg.a });
 }
 
-/** Scheduled end of a leg: the army enters the province, then starts its next step or stops. */
+/**
+ * Scheduled end of a leg: the army enters the province. If it meets hostile troops there (or
+ * its own realm's battle), it stops and fights (D-096); otherwise it starts its next step or stops.
+ */
 function armyArrived(draft, item, ctx) {
   const army = draft.armies[item.payload.armyId];
   if (!army?.move || army.move.scheduleId !== item.id) return; // redirected, merged or gone
@@ -122,7 +114,14 @@ function armyArrived(draft, item, ctx) {
   const next = army.move.path.shift();
   const final = next === undefined;
   ctx.emit("ArmyArrived", { realm: army.owner, armyId: army.id, provinceId: here, final });
-  if (final) { army.move = null; return; }
+  const move = army.move;
+  army.move = null; // standing in the province while contact is checked
+  if (checkContact(draft, ctx, here, army.id)) {
+    if (!final) ctx.emit("ArmyStopped", { realm: army.owner, armyId: army.id, provinceId: here, dest: move.dest, reason: "battle" });
+    return;
+  }
+  if (final) return;
+  army.move = move;
   if (!canEnter(draft, army.owner, next)) {
     ctx.emit("ArmyMoveBlocked", { realm: army.owner, armyId: army.id, provinceId: here, blockedAt: next, dest: army.move.dest });
     army.move = null;

@@ -7,6 +7,9 @@
 
 import { fortHp } from "../../engine/combat.js";
 import { foodMaxDays } from "../../engine/forts.js";
+import { countText, wholeCompanies } from "../map/armies.js";
+import { battleInfo } from "./battle.js";
+import { formatGameTime } from "../format.js";
 
 /**
  * @typedef {object} ProvinceInfo
@@ -27,6 +30,7 @@ import { foodMaxDays } from "../../engine/forts.js";
  * @property {{id: string, name: string, level: number}[]} buildings
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
  * @property {{id: string, name: string, role: string}[]} lords   characters here who lead no army
+ * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
  * @property {{id: string, name: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
  */
 
@@ -92,6 +96,7 @@ export function provinceInfo(id, { world, rules, view }) {
       .filter(([, lvl]) => lvl > 0)
       .map(([bid, lvl]) => ({ id: bid, name: buildingDefs[bid]?.name ?? label(bid), level: lvl })),
     armies: armiesIn(id, { rules, view, world }),
+    battle: battleInfo(id, { world, rules, view }),
     lords: Object.values(view.characters ?? {})
       .filter((c) => c.location === id && !c.armyId && c.status === "free")
       .map((c) => ({ id: c.id, name: c.name ?? "Unnamed", role: c.role })),
@@ -145,9 +150,19 @@ ${row("Buildings", buildings)}
 function troopsSection(p) {
   if (!p.armies.length && !p.lords.length) return `<section><h3>Troops here</h3><p class="muted">None seen.</p></section>`;
   const armies = p.armies.map((a) => `<li><strong>${a.role === "garrison" ? "Garrison" : "Army"}</strong> · ${esc(a.ownerName)}
-<br>${a.units.map((u) => `${esc(u.name)} ×${u.count}`).join(", ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
+<br>${a.units.map((u) => `${esc(u.name)} ${countText(u.count)}`).join(", ")}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
   return `<section><h3>Troops here</h3><ul class="plain cards">${armies}${lords}</ul></section>`;
+}
+
+function battleSection(p) {
+  const b = p.battle;
+  if (!b) return "";
+  const sides = b.sides.map((s) => `<li><strong>${swatch(s.color)}${esc(s.realmName)}</strong> <span class="muted">(${s.role.toLowerCase()})</span>
+<br>${s.armies} ${s.armies === 1 ? "army" : "armies"} · ${s.companies} ${s.companies === 1 ? "company" : "companies"}
+<br>Strength ${num(s.strength * 100)}%${meter(pct(s.strength, 1), "strength")}<span class="muted">Breaks below ${num(s.breaksAt * 100)}%</span></li>`).join("");
+  const when = b.round ? `Round ${b.round} fought · next round ${esc(formatGameTime(b.nextRoundAt))}` : `First round ${esc(formatGameTime(b.nextRoundAt))}`;
+  return `<section class="battle-section"><h3>⚔ Battle</h3><p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
 }
 
 function bordersSection(p) {
@@ -174,6 +189,7 @@ ${badges ? `<p class="badges">${badges}</p>` : ""}${debug ? `<p class="muted deb
 <button type="button" class="close-btn" data-close aria-label="Close the province panel" title="Close (Esc)">×</button>
 </header>
 ${top}
+${battleSection(p)}
 ${landSection(p)}
 ${holdSection(p)}
 ${build}
@@ -194,12 +210,13 @@ export function provinceTooltipHtml(p) {
   const land = [label(p.terrain), label(p.resource), ...p.features.map(label)].map(esc).join(" · ");
   const hold = [p.morale === null ? null : `Morale ${num(p.morale)}%`, `Fort: ${p.fort ? esc(p.fort.name) : "none"}`]
     .filter(Boolean).join(" · ");
-  const units = p.armies.reduce((sum, a) => sum + a.units.reduce((s, u) => s + u.count, 0), 0);
+  const units = p.armies.reduce((sum, a) => sum + a.units.reduce((s, u) => s + wholeCompanies(u.count), 0), 0);
   const troops = units ? `Troops: ${num(units)} ${units === 1 ? "company" : "companies"}` : "No troops seen";
+  const battle = p.battle ? `<br><strong class="fight">⚔ Battle: ${p.battle.sides.map((s) => esc(s.realmName)).join(" vs ")}</strong>` : "";
   return `<strong>${esc(p.name)}</strong>${marks ? ` <span class="muted">${marks}</span>` : ""}
 <br>${owner}
 <br>${land}
 <br>${hold}
-<br>${troops}
+<br>${troops}${battle}
 <br><span class="muted">Click for details</span>`;
 }

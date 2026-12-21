@@ -8,7 +8,8 @@ import { findRoute, routeStarts } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "./provinceInfo.js";
-import { armyName, companies } from "../map/armies.js";
+import { armyName, companies, countText, strength } from "../map/armies.js";
+import { battleOf } from "../../engine/battles.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /**
@@ -29,15 +30,17 @@ export function armyInfo(armyId, provinceId, { world, engine, state, playerId })
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   let status = `In ${provName(a.location)}`;
   let etaAt = null;
+  const battle = battleOf(state, armyId);
+  if (battle) status = `Fighting a battle in ${provName(battle.provinceId)}`;
   if (a.move) {
     const r = own ? findRoute(rules, world, state, a, routeStarts(a, now), a.move.dest) : null;
     etaAt = r ? r.arriveAt : null;
-    status = `Marching to ${provName(a.move.dest)}`;
+    status = `${a.move.retreat ? "Retreating" : "Marching"} to ${provName(a.move.dest)}`;
   }
   const order = routePreviewInfo(armyId, provinceId, { world, engine, state, playerId });
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
-    companies: companies(a), units, status, etaAt, hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR, order,
+    companies: companies(a), strength: strength(a), units, status, fighting: Boolean(battle), etaAt, hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR, order,
   };
 }
 
@@ -48,7 +51,7 @@ export function armyInfo(armyId, provinceId, { world, engine, state, playerId })
  * @param {"pc"|"touch"} [input]
  */
 export function armySectionHtml(a, notice = "", input = "pc") {
-  const units = a.units.map((u) => `${esc(u.name)} ×${u.count}`).join(" · ");
+  const units = a.units.map((u) => `${esc(u.name)} ${countText(u.count)}`).join(" · ");
   // Only numbers that change rarely, so the panel (and its buttons) isn't rebuilt every few frames
   // while the game runs: the arrival time of a march, and the length of a proposed one.
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
@@ -57,15 +60,15 @@ export function armySectionHtml(a, notice = "", input = "pc") {
   const button = o ? `<li class="build-option${o.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>${verb}: ${esc(o.provinceName)}</strong>
 ${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
 <button type="button" class="act-btn" data-move="${o.type}" data-target="${esc(o.provinceId)}"${o.blocked ? " disabled" : ""} aria-label="${verb}: ${esc(o.provinceName)}">${o.type === "Redirect" ? "Redirect" : "Move"}</button></li>` : "";
-  const hint = a.own && !o
+  const hint = a.own && !o && !a.fighting
     ? `<p class="muted">${input === "touch" ? "Tap a province, then Move." : "Right-click a province to move there, or click it and press Move."}</p>`
     : "";
   return `<section class="army-section" id="army-section">
 <div class="army-head"><h3><span class="swatch" style="background:${esc(a.color)}"></span>${esc(a.name)}</h3>
 <button type="button" class="act-btn secondary" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">Deselect</button></div>
-<p class="muted">${esc(a.ownerName)} · ${a.companies} ${a.companies === 1 ? "company" : "companies"}</p>
+<p class="muted">${esc(a.ownerName)} · ${a.companies} ${a.companies === 1 ? "company" : "companies"}${a.strength < 0.995 ? ` · ${Math.round(a.strength * 100)}% strength` : ""}</p>
 <p>${units}</p>
-<p class="muted">${esc(a.status)}${eta}</p>
+<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? "⚔ " : ""}${esc(a.status)}${eta}</p>
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${button ? `<ul class="plain cards build-list">${button}</ul>` : ""}
 ${hint}

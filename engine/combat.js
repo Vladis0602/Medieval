@@ -339,3 +339,25 @@ export function fortDamagePerHour(rules, unitId, level, terrain) {
 export function hoursToBreach(rules, unitId, count, level, terrain) {
   return fortHp(rules, level, terrain) / (fortDamagePerHour(rules, unitId, level, terrain) * count);
 }
+
+/**
+ * Add companies to one side of a battle under way (reinforcements). They count from now on:
+ * the side's starting strength grows with them, so its retreat threshold stays a share of
+ * everything that has fought.
+ * @param {import("./rules.js").Rules} rules
+ * @param {object} battle   from createBattle (not changed)
+ * @param {"a"|"b"} key
+ * @param {Record<string, number>} units
+ * @returns {object} the battle with the companies added
+ */
+export function reinforceSide(rules, battle, key, units) {
+  const b = structuredClone(battle);
+  const side = b.sides[key];
+  for (const [id, n] of Object.entries(units)) {
+    if (!Number.isFinite(n) || n <= 0) continue;
+    side.units[id] = (side.units[id] ?? 0) + n;
+    side.start[id] = (side.start[id] ?? 0) + n;
+    side.hp0 += n * getUnit(rules, id).hp;
+  }
+  return b;
+}

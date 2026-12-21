@@ -69,3 +69,17 @@ test("v3 → v4 gives every province an empty recruitment list and every army mo
   assert.deepEqual(migrate(v3), fresh);
   assert.ok(!("recruitment" in v3.provinces.prov_westmarch), "input unchanged");
 });
+
+test("v4 → v5 adds an empty battle list", async () => {
+  const { loadMapFiles } = await import("../../host/loadGame.js");
+  const { buildWorld } = await import("../../engine/index.js");
+  const { FIXTURE_MAPS } = await import("../helpers.js");
+  const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+  const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
+  const fresh = eng.createGame({ gameSeed: 3 });
+  const v4 = structuredClone(fresh);
+  v4.schemaVersion = 4;
+  delete v4.battles;
+  assert.deepEqual(migrate(v4), fresh);
+  assert.ok(!("battles" in v4), "input unchanged");
+});
