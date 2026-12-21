@@ -7,15 +7,16 @@
 // (ui/map/labels.js). Terrain marks are fixed to the land: they move and zoom with it, and only
 // switch to a tile half or twice the size when they get too small or too large (mapSvg.js).
 //
-// Two layers (D-083): the base map SVG changes only when an owner changes; hover, selection, routes
+// Two layers (D-083): the base map SVG changes only when an owner or the map mode changes; hover, selection, routes
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
 import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
+import { realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath } from "./armies.js";
@@ -51,6 +52,13 @@ function zoomControls() {
 const ROAD_HIT_AIM = 24;
 const ROAD_HIT_TAP = 14;
 
+/** Zoomed out further than this (screen px per map unit), realms are named instead of provinces, and
+ *  below the second one roads are left out unless an army is selected (D-110). */
+const REALM_NAMES_PPU = 0.95;
+const ROADS_PPU = 1.15;
+/** While the game runs, a map mode's colours are worked out this often (real time). */
+const FILLS_MS = 1000;
+
 /** @typedef {{province?: string, road?: {a: string, b: string, f: number}}} Target  where an army can be sent */
 
 /**
@@ -83,6 +91,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const uses = new Map([...svg.querySelectorAll("use.province")].map((el) => [el.dataset.province, el]));
   const labelEls = [...svg.querySelectorAll("text[data-label]")];
   const labelGroup = svg.querySelector("g.labels");
+  const realmNames = svg.querySelector("g.realm-names");
+  const roads = svg.querySelector("g.roads");
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
   const seatEls = {};
   const findSeats = () => {
@@ -129,8 +139,37 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       el.setAttribute("font-size", l.fontUnits.toFixed(2));
       el.setAttribute("visibility", l.visible ? "visible" : "hidden");
     }
+    showDetail(ppu);
     drawArmies(ppu);
   }
+
+  // ---- Detail by zoom, and map modes (D-110) ----
+  let nameSpots = null;
+  const show = (el, on) => { const v = on ? "visible" : "hidden"; if (el.getAttribute("visibility") !== v) el.setAttribute("visibility", v); };
+  function showDetail(ppu = lastPpu) {
+    const far = ppu < REALM_NAMES_PPU;
+    show(roads, ppu >= ROADS_PPU || Boolean(selectedArmy));
+    show(realmNames, far);
+    // Names carry their own visibility, so the group is taken out as a whole.
+    if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
+    if (!far) return;
+    nameSpots ??= realmNameSpots(model, world, (id) => owners[id]);
+    realmNames.innerHTML = realmNameMarks(nameSpots, ppu);
+  }
+
+  /** @type {null|((state: any) => Record<string, string>)} the map mode's colours; null = realms */
+  let fillsFor = null;
+  let fillsAt = -Infinity;
+  function paint(state) {
+    fillsAt = performance.now();
+    const fills = fillsFor?.(state);
+    for (const [id, el] of uses) {
+      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner);
+      if (el.getAttribute("fill") !== next) el.setAttribute("fill", next);
+    }
+  }
+  /** Colour the provinces another way, or by realm with null. */
+  function setFills(fn) { fillsFor = fn; paint(armyView); }
 
   /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
   function setTerrainTile(next) {
@@ -491,6 +530,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function selectArmy(id) {
     selectedArmy = id;
     if (!id) setAim(null);
+    show(roads, lastPpu >= ROADS_PPU || Boolean(id));
     drawArmies();
   }
 
@@ -672,9 +712,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const owner = next.provinces[p.id]?.owner;
       if (owner === owners[p.id]) continue;
       owners = { ...owners, [p.id]: owner };
-      uses.get(p.id)?.setAttribute("fill", provinceFill(world, owner));
       changed = true;
     }
+    if (changed || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
     const caps = capitalKey(next);
     if (caps !== capitals) { // a capital moved (D-098): rare, so the seat dots are simply redrawn
       capitals = caps;
@@ -683,6 +723,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       findSeats();
     }
     if (!changed) return;
+    nameSpots = null;
+    showDetail();
     const b = ownerBorders(model, (id) => owners[id]);
     svg.querySelector(".realm-borders").setAttribute("d", b.realm);
     svg.querySelector(".internal-borders").setAttribute("d", b.internal);
@@ -703,7 +745,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   return {
-    svg, overlay, model, update, select, selectArmy, setAiming, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
+    svg, overlay, model, update, select, selectArmy, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
     selectedArmy: () => selectedArmy,
     selected: () => selected,
     hovered: () => hovered,

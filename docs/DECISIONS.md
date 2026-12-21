@@ -839,3 +839,10 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Alerts** (round icons at the top): land under attack, upkeep unpaid, capture choice, idle armies, provinces where something could be built. Pressing one goes through its cases in turn. They are only for what can be acted on now: "could build" needs an empty queue **and** something affordable that pays back in reasonable time, and an army with a standing order, on a road, raiding or in foreign land isn't idle. What already happened stays in the News.
 - **How often:** both are worked out at most every 0.4 s of real time while the game runs, and at once after an order or a selection.
 - News cards moved to the left of the list, so they never cover it.
+
+### D-110 · 🟡 · Map modes and zoom detail (M5.5, 2026-12-21)
+- **Modes:** Realms, War and peace, Terrain, Resources, Income. One button above the zoom buttons opens the list with a legend (V goes to the next one). Supply follows in M6. War and peace shows at a glance where you may attack: independents are always open, realms at peace are not.
+- **Income** counts what each province makes now (season, buildings, morale, damage) in gold with `economy.json` resourceValue. Its steps split the map's provinces into fifths.
+- **A mode only recolours provinces.** The colours change when an owner changes, and at most once a second while the game runs, so the base map still changes rarely (D-083).
+- **Zoom detail:** zoomed out, realms are named instead of provinces and roads are hidden; closer in, province names, then roads. Roads also show whenever an army is selected, because it can hold them. Independents get no name.
+- **Names on the map** drop the title and the ruler: "Kingdom of France" is written "France". Full names stay in the windows.

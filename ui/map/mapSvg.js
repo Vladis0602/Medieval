@@ -8,6 +8,7 @@
 import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
+import { layoutRealmName } from "./realmNames.js";
 import { roadLinks } from "./roads.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
@@ -188,6 +189,21 @@ function roadMarks(model) {
     .map(([k, v]) => `<path class="road road-${k}" d="${v}" stroke-dasharray="${dash[k]}" vector-effect="non-scaling-stroke"/>`).join("");
 }
 
+/**
+ * Realm names for the zoomed-out map, sized for a zoom (ui/map/realmNames.js).
+ * @param {ReturnType<typeof import("./realmNames.js").realmNameSpots>} spots
+ * @param {number} ppu
+ */
+export function realmNameMarks(spots, ppu) {
+  return spots.map((s) => {
+    const { lines, px, visible } = layoutRealmName(s.name, s.width, ppu);
+    if (!visible) return "";
+    const size = px / ppu;
+    const rows = lines.map((l, i) => `<tspan x="${s.x.toFixed(1)}" y="${(s.y + size * (0.35 + (i - (lines.length - 1) / 2) * 1.05)).toFixed(1)}">${esc(l)}</tspan>`).join("");
+    return `<text font-size="${u(size)}" stroke-width="${u((SCREEN.labelHalo + 1) / ppu)}">${rows}</text>`;
+  }).join("");
+}
+
 /** Seat dots, capitals as ringed dots (redrawn when a capital moves, D-098). */
 export function seatMarks(model, capitals, ppu) {
   const r = seatRadii(ppu);
@@ -248,6 +264,7 @@ ${defs(model, ppu)}
 <g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.28" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
+<g class="realm-names" fill="${PALETTE.ink}" text-anchor="middle" font-weight="bold" pointer-events="none" stroke="${PALETTE.parchment}" stroke-opacity="0.65" paint-order="stroke" stroke-linejoin="round" visibility="hidden"></g>
 <rect class="frame" width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="${SCREEN.frame}" vector-effect="non-scaling-stroke" pointer-events="none"/>
 </svg>`;
 }

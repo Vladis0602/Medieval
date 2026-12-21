@@ -16,6 +16,7 @@ import { mountMenu } from "./menu.js";
 import { onHotkey } from "./keys.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
+import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
@@ -233,6 +234,10 @@ async function start() {
   covered.observe(listEl);
   covered.observe(mapEl);
 
+  const modes = mountMapModes({
+    el: document.getElementById("map-modes"), controls: /** @type {HTMLElement} */ (mapEl.querySelector(".map-controls")), map,
+    ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
+  });
   // Mounted before the other hotkeys: Esc closes the menu first.
   const menu = mountMenu({ debug, onOpen: () => notices.toggleLog(false) });
 
@@ -243,6 +248,7 @@ async function start() {
       if (selection.mode) { selection.setMode(null); windows.refresh(); }
       else if (selection.army) deselectArmy();
       else if (windows.isPanelOpen()) map.select(null);
+      else modes.close();
       return;
     }
     const cmd = { m: "move", h: "halt", p: "raid" }[key];
@@ -262,7 +268,7 @@ async function start() {
     ctx: { world, rules: engine.rules, realmId }, host,
     onOpen: goTo,
   });
-  onHotkey((key) => { if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); });
+  onHotkey((key) => { if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); else if (key === "v") modes.next(); });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({

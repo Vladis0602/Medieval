@@ -8,6 +8,8 @@ const F = `fill="currentColor" stroke="none"`;
 /** Drawings by icon name. */
 export const ICONS = Object.freeze({
   // Resources
+  terrain: `<path d="M2 20L9 6l4 8 3-5 6 11z"/><path d="M7 10l2 2 2-2"/>`,
+  layers: `<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>`,
   gold: `<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7M3 11v4c0 1.7 2.7 3 6 3"/><ellipse cx="16" cy="16" rx="5" ry="2.6"/><path d="M11 16v2.5c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6V16"/>`,
   grain: `<path d="M12 22V9"/><g ${F}><path d="M12 2c2 2 2 4.500 0 6.500c-2-2-2-4.500 0-6.500zM11 13c-3.500 0-5-1.800-5-5c3.500 0 5 1.800 5 5zM13 13c3.500 0 5-1.800 5-5c-3.500 0-5 1.800-5 5zM11 19c-3.500 0-5-1.800-5-5c3.500 0 5 1.800 5 5zM13 19c3.500 0 5-1.800 5-5c-3.500 0-5 1.800-5 5z"/></g>`,
   timber: `<path d="M5 9l12-5a3.200 3.200 0 0 1 2.500 6L8 15"/><circle cx="6.200" cy="12" r="3.200"/><path d="M7 15.500l11-4.500a3.200 3.200 0 0 1 2.500 6l-11 4.500"/><circle cx="8.500" cy="18.500" r="3"/>`,

@@ -1,0 +1,61 @@
+// Map modes and realm names (M5.5, D-110).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createEngine, buildWorld } from "../../engine/index.js";
+import { loadMapFiles } from "../../host/loadGame.js";
+import { mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
+import { layoutRealmName, REALM_NAME_PX, realmNameSpots, shortRealmName } from "../../ui/map/realmNames.js";
+import { createMapModel, provinceFill, realmNameMarks } from "../../ui/map/mapSvg.js";
+import { modesHtml } from "../../ui/panels/mapModePicker.js";
+import { rules, FIXTURE_MAPS } from "../helpers.js";
+
+const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+const world = buildWorld(rules, files.map, files.scenario);
+const engine = createEngine(rules, { world });
+const WM = "prov_westmarch", FM = "prov_fenmoor";
+const fresh = () => structuredClone(engine.createGame({ gameSeed: 7, players: [{ id: "player_1", realmId: "west" }] }));
+const ctx = (state) => ({ world, rules: engine.rules, state, realmId: "west" });
+
+test("every mode colours every province, with a legend that names each colour used", () => {
+  for (const { id } of MODES) {
+    const { fills, legend } = mapMode(id, ctx(fresh()));
+    assert.equal(Object.keys(fills).length, world.provinceIds.length, id);
+    for (const c of Object.values(fills)) assert.match(c, /^#[0-9a-f]{6}$/);
+    if (id === "realms") { assert.equal(fills[WM], provinceFill(world, "west")); assert.equal(legend.length, 0); continue; }
+    for (const c of Object.values(fills)) assert.ok(legend.some((l) => l.color === c), `${id} explains ${c}`);
+  }
+});
+
+test("war mode: own, at war, at peace, independent", () => {
+  const s = fresh();
+  assert.deepEqual(["west", "east", s.provinces[FM].owner].map((o) => relationTo(o, ctx(s))), ["own", "war", "neutral"]);
+  s.relations = {};
+  assert.equal(relationTo("east", ctx(s)), "peace");
+});
+
+test("income mode uses the engine's production: lower morale, lower value", () => {
+  const s = fresh();
+  const before = outputValue(WM, ctx(s));
+  assert.ok(before > 0);
+  s.provinces[WM].morale = 10;
+  assert.ok(outputValue(WM, ctx(s)) < before);
+});
+
+test("realm names: short, over the largest piece of land, only as big as fits", () => {
+  assert.deepEqual(["Kingdom of France", "Welf Germany (Otto IV)", "Holy Roman Empire (Hohenstaufen)", "Byzantine Empire"].map(shortRealmName),
+    ["France", "Welf Germany", "Holy Roman Empire", "Byzantine Empire"]);
+  const s = fresh();
+  const spots = realmNameSpots(createMapModel(files.map), world, (id) => s.provinces[id].owner);
+  assert.deepEqual(spots.map((x) => x.realm).sort(), ["east", "west"], "independents get no name");
+  assert.ok(layoutRealmName("France", 300, 0.6).px <= REALM_NAME_PX.max);
+  assert.equal(layoutRealmName("Holy Roman Empire", 40, 0.5).visible, false);
+  assert.equal(layoutRealmName("Holy Roman Empire", 260, 0.5).lines.length, 2);
+  assert.match(realmNameMarks([{ realm: "x", name: "A <b>", x: 5, y: 5, width: 500 }], 1), /A &lt;b&gt;/);
+});
+
+test("the picker marks the mode in use and shows its legend", () => {
+  const html = modesHtml("war", mapMode("war", ctx(fresh())).legend);
+  assert.match(html, /data-mode="war" aria-pressed="true"/);
+  assert.match(html, /At war with you/);
+  assert.doesNotMatch(modesHtml("realms", []), /legend/);
+});
