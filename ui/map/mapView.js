@@ -11,7 +11,7 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { buildMapSvg, buildOverlaySvg, createMapModel, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii, terrainTile } from "./mapSvg.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii, terrainTile } from "./mapSvg.js";
 import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
@@ -174,6 +174,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let selectedArmy = null;
   const markerEls = new Map();
   const routeEls = new Map();
+  /** The proposed march being previewed (D-095): {armyId, path} or null. */
+  let proposed = null;
+  let previewEl = null;
+  let previewEnd = null;
   const SVGNS = "http://www.w3.org/2000/svg";
   const shield = shieldPath();
 
@@ -236,6 +240,49 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       el.setAttribute("stroke-opacity", sel ? "0.9" : "0.55");
     }
     for (const [id, el] of routeEls) if (!seen.has(id)) { el.remove(); routeEls.delete(id); }
+    drawPreview();
+  }
+
+  /** The previewed route: from the army's marker through every province to the destination. */
+  function drawPreview() {
+    const m = proposed && markers.find((x) => x.id === proposed.armyId);
+    if (!m || proposed.path.length < 2) {
+      previewEl?.setAttribute("visibility", "hidden");
+      previewEnd?.setAttribute("visibility", "hidden");
+      return;
+    }
+    if (!previewEl) {
+      previewEl = document.createElementNS(SVGNS, "path");
+      previewEl.setAttribute("class", "route-preview");
+      previewEl.setAttribute("vector-effect", "non-scaling-stroke");
+      previewEl.setAttribute("stroke", PALETTE.select);
+      previewEl.setAttribute("stroke-width", "3.5");
+      previewEl.setAttribute("stroke-dasharray", "2 7");
+      previewEnd = document.createElementNS(SVGNS, "circle");
+      previewEnd.setAttribute("fill", PALETTE.select);
+      previewEnd.setAttribute("stroke", PALETTE.ink);
+      previewEnd.setAttribute("vector-effect", "non-scaling-stroke");
+      routeLayer.append(previewEl, previewEnd);
+    }
+    const army = armyView.armies?.[proposed.armyId];
+    // A standing army's route starts in its own province: start the line at the marker instead.
+    const path = !army?.move && proposed.path[0] === army?.location ? proposed.path.slice(1) : proposed.path;
+    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean)]);
+    if (previewEl.getAttribute("d") !== d) previewEl.setAttribute("d", d);
+    const end = seats[proposed.path.at(-1)];
+    previewEnd.setAttribute("cx", end[0].toFixed(1));
+    previewEnd.setAttribute("cy", end[1].toFixed(1));
+    previewEnd.setAttribute("r", (5 / (lastPpu || 1)).toFixed(2));
+    previewEl.setAttribute("visibility", "visible");
+    previewEnd.setAttribute("visibility", "visible");
+  }
+
+  /** Show (or with null, hide) a proposed march on the map. Cheap when it didn't change. */
+  function setRoutePreview(next) {
+    const same = next && proposed && next.armyId === proposed.armyId && next.path.join() === proposed.path.join();
+    if (same || (!next && !proposed)) return;
+    proposed = next;
+    drawPreview();
   }
 
   function selectArmy(id) {
@@ -427,7 +474,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   return {
-    svg, overlay, model, update, select, selectArmy, provinceAtClient, armyAtClient, destroy,
+    svg, overlay, model, update, select, selectArmy, setRoutePreview, provinceAtClient, armyAtClient, destroy,
     selectedArmy: () => selectedArmy,
     selected: () => selected,
     hovered: () => hovered,

@@ -166,6 +166,10 @@ body {
   box-shadow: 0 2px 8px rgba(59, 47, 30, 0.25);
 }
 .map-tooltip[hidden] { display: none; }
+.map-tooltip .route-tip { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.map-tooltip .route-tip.blocked { color: #9b2c1f; }
+.map-tooltip .route-verb { font-family: Arial, sans-serif; font-size: 0.92rem; }
+.warn { color: #9b5a1f; }
 .map-tooltip strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; }
 
 /* Province panel (wireframe pc-main: right side panel). */

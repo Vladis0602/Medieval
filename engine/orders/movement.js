@@ -50,8 +50,14 @@ export function routeStarts(army, time) {
 
 function checkDest(state, ctx, army, pid) {
   if (!Object.hasOwn(state.provinces, pid)) return reject("UnknownProvince", `Unknown province "${pid}"`);
-  if (!canEnter(state, army.owner, pid)) return reject("CannotEnter", `Your armies can't enter ${pid}: you are at peace with its owner`);
-  if (!findRoute(ctx.rules, ctx.world, state, army, routeStarts(army, state.time), pid)) return reject("NoRoute", `No route to ${pid}`);
+  const name = ctx.world.provinces[pid]?.name ?? pid;
+  if (!canEnter(state, army.owner, pid)) {
+    const owner = state.provinces[pid].owner;
+    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${name}`);
+  }
+  if (!findRoute(ctx.rules, ctx.world, state, army, routeStarts(army, state.time), pid)) {
+    return reject("NoRoute", `No way to ${name}: every route crosses the land of a realm you are at peace with`);
+  }
   return null;
 }
 
@@ -59,7 +65,7 @@ function validateMove(state, order, ctx) {
   const { army, error } = ownArmy(state, ctx, order.payload.armyId);
   if (error) return error;
   if (army.move) return reject("AlreadyMoving", `${army.id} is already moving; redirect it instead`);
-  if (order.payload.provinceId === army.location) return reject("AlreadyThere", `${army.id} is already in ${army.location}`);
+  if (order.payload.provinceId === army.location) return reject("AlreadyThere", `${army.id} is already in ${ctx.world.provinces[army.location]?.name ?? army.location}`);
   return checkDest(state, ctx, army, order.payload.provinceId);
 }
 
