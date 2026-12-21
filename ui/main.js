@@ -13,6 +13,7 @@ import { realmEconomy, resourceBarHtml } from "./panels/resourceBar.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyInfo, armySectionHtml } from "./panels/army.js";
+import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -95,13 +96,14 @@ async function start() {
   let noticeIn = "build";
   /** The selected army (M5, D-094), shown at the top of the panel; null when none. */
   let selectedArmy = null;
-  const deselectArmy = () => { selectedArmy = null; map.selectArmy(null); if (noticeIn === "army") notice = ""; refreshPanel(); };
+  const deselectArmy = () => { selectedArmy = null; map.selectArmy(null); if (noticeIn === "army") notice = ""; refreshPanel(); refreshTooltip(); };
   /** Move or Redirect the selected army to a province; a refusal is shown in the army section. */
   const moveArmy = (type, provinceId) => {
     const result = host.submit(host.makeOrder(PLAYER_ID, type, { armyId: selectedArmy, provinceId }));
     notice = result.ok ? "" : result.reason;
     noticeIn = "army";
     refreshPanel();
+    refreshTooltip();
   };
   const panel = mountProvincePanel(document.getElementById("province-panel"), {
     debug,
@@ -142,10 +144,20 @@ async function start() {
     if (html !== resourcesHtml) { resourcesEl.innerHTML = html; resourcesHtml = html; }
   };
   let hovered = null;
-  /** Hover tooltip (mouse only): hidden over the selected province, which the panel already shows. */
+  /**
+   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, the
+   * hovered province (PC) or else the province in the panel (both layouts) gets a proposed route
+   * on the map; the tooltip then starts with its length and warnings, and right-click confirms.
+   * Without a route, the tooltip is hidden over the selected province, which the panel shows.
+   */
   const refreshTooltip = () => {
-    const info = hovered && hovered !== selected && provinceInfo(hovered, { world, rules: engine.rules, view: host.getState() });
-    if (info) tooltip.show(provinceTooltipHtml(info)); else tooltip.hide();
+    const view = host.getState();
+    const ctx = { world, engine, state: view, playerId: PLAYER_ID };
+    const hoverRoute = selectedArmy && hovered ? routePreviewInfo(selectedArmy, hovered, ctx) : null;
+    const shown = hoverRoute ?? (selectedArmy && selected ? routePreviewInfo(selectedArmy, selected, ctx) : null);
+    map.setRoutePreview(shown && !shown.blocked && shown.path.length ? { armyId: selectedArmy, path: shown.path } : null);
+    const info = hovered && (hovered !== selected || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view });
+    if (info) tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info)); else tooltip.hide();
   };
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,

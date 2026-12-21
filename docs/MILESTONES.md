@@ -99,7 +99,7 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 - [ ] Battles trigger when armies meet and use the M2 combat engine
 - [ ] Province capture (no fort or fort at 0 HP + 1 game h presence) with the **occupy / pillage / raze** choice
 - [ ] `Pillage` order (raiding the countryside): loot, production and morale penalty, building damage, slower raiders
-- [ ] PC: right-click to move with route + ETA; mobile: select → tap target → confirm (the basic orders work since D-094; still to do: the route and ETA preview before confirming)
+- [x] PC: right-click to move with route + ETA; mobile: select → tap target → confirm (D-094; route preview with march length and warnings on hover / in the panel, D-095; supply warnings with M6)
 - [ ] Notifications from the event log (battle won/lost, province captured, siege started, upkeep warning) (X7)
 - [ ] **Battle forecast (X1):** before confirming an attack, run the real combat code with randomness off and show the expected winner, losses, rounds and the top modifiers (terrain, charge, screening, fort). Shown in the attack confirmation on PC and mobile
 - [ ] Standing orders, core set (X2): *retreat to province X if attacked by a stronger army*

@@ -2,14 +2,14 @@
 // companies, where it is going and when it arrives, and a "Move here" / "Redirect here" button for
 // the province shown in the panel. Whether the order would be accepted, and why not, comes from
 // engine.checkOrder, like the Build and Recruit sections. PC side panel and mobile sheet share it.
-// The full route preview (attrition, supply) and the battle forecast come with the next M5 items.
+// The route preview (D-095) comes from routePreview.js; the battle forecast comes with a later item.
 
 import { findRoute, routeStarts } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "./provinceInfo.js";
-import { hoursText } from "./build.js";
 import { armyName, companies } from "../map/armies.js";
+import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /**
  * @param {string} armyId
@@ -34,20 +34,7 @@ export function armyInfo(armyId, provinceId, { world, engine, state, playerId })
     etaAt = r ? r.arriveAt : null;
     status = `Marching to ${provName(a.move.dest)}`;
   }
-  let order = null;
-  const target = a.move ? a.move.dest : a.location;
-  if (own && provinceId && provinceId !== target) {
-    const type = a.move ? "Redirect" : "Move";
-    const payload = { armyId, provinceId };
-    const problem = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type, payload }); // null = accepted
-    const r = problem ? null : findRoute(rules, world, state, a, routeStarts(a, now), provinceId);
-    order = {
-      type, provinceId, provinceName: provName(provinceId),
-      blocked: problem ? problem.reason : null,
-      hours: r ? (r.arriveAt - now) / MS_PER_HOUR : null,
-      etaAt: r ? r.arriveAt : null,
-    };
-  }
+  const order = routePreviewInfo(armyId, provinceId, { world, engine, state, playerId });
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), units, status, etaAt, hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR, order,
@@ -68,7 +55,7 @@ export function armySectionHtml(a, notice = "", input = "pc") {
   const o = a.order;
   const verb = o?.type === "Redirect" ? "Redirect here" : "Move here";
   const button = o ? `<li class="build-option${o.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>${verb}: ${esc(o.provinceName)}</strong>
-${o.hours !== null ? `<br><span class="muted">about ${hoursText(o.hours)}</span>` : ""}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
 <button type="button" class="act-btn" data-move="${o.type}" data-target="${esc(o.provinceId)}"${o.blocked ? " disabled" : ""} aria-label="${verb}: ${esc(o.provinceName)}">${o.type === "Redirect" ? "Redirect" : "Move"}</button></li>` : "";
   const hint = a.own && !o
     ? `<p class="muted">${input === "touch" ? "Tap a province, then Move." : "Right-click a province to move there, or click it and press Move."}</p>`
