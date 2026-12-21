@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame } from "../../host/loadGame.js";
 import { fortHp } from "../../engine/combat.js";
-import { esc, label, provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
+import { esc, label } from "../../ui/html.js";
+import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
 const { world, state } = await createGame("tiny", "duel", 7, { root: FIXTURE_MAPS, rules });

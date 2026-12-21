@@ -3,9 +3,11 @@
 // cost, manpower, training time and upkeep. Whether an order would be accepted, and why not,
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
+import { unitIcon } from "../parts/icons.js";
+import { costHtml } from "../parts/cost.js";
 import { realmRoster, recruitCost, recruitHours, armyUpkeep } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { esc, label } from "./provinceInfo.js";
+import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
 
 /** Short, player-facing text for an engine rejection. */
@@ -44,7 +46,7 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
     const cost = recruitCost(rules.units, unit);
     const rej = check({ provinceId: id, unit });
     return {
-      unit, name: u.name, cost,
+      unit, name: u.name, cost, icon: unitIcon(rules, unit, { cls: "icon-lg" }),
       hours: recruitHours(rules.units, rules.buildings, unit, prov.buildings),
       upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
       unique: Boolean(u.culture),
@@ -57,25 +59,23 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
     return {
-      jobId: j.id, name: rules.units[j.unit]?.name ?? label(j.unit), active,
+      jobId: j.id, name: rules.units[j.unit]?.name ?? label(j.unit), icon: unitIcon(rules, j.unit, { cls: "icon-lg" }), active,
       progress: active && span > 0 ? Math.min(1, (now - j.startedAt) / span) : 0,
       hoursLeft: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : null,
       refundPct: active ? rules.buildings.recruitment.cancelRefund : 1,
     };
   });
-  return { provinceId: id, queue, options, max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
+  return { provinceId: id, stock: resources, queue, options, max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
 }
 
-const num = (n) => Math.round(n).toLocaleString("en-US");
-const costText = (cost) => Object.entries(cost).map(([r, v]) => `${num(v)} ${esc(r)}`).join(" · ");
 const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${v.toFixed(1)} ${esc(r)}`).join(" + ");
 
-function optionHtml(o) {
+function optionHtml(o, stock) {
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}">
-<div class="build-text"><strong>${esc(o.name)}</strong>${o.unique ? ` <span class="badge">unique</span>` : ""}
-<br>${costText(o.cost)}
+${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>${o.unique ? ` <span class="badge">unique</span>` : ""}
+<br>${costHtml(o.cost, stock)}
 <br><span class="muted">${hoursText(o.hours)} · upkeep ${upkeepText(o.upkeep)}/h</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="act-btn" data-recruit="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Recruit ${esc(o.name)}">Recruit</button>
+<button type="button" class="btn" data-recruit="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Recruit ${esc(o.name)}">Recruit</button>
 </li>`;
 }
 
@@ -86,8 +86,8 @@ function queueHtml(r) {
       ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
       : "waiting";
     const refund = ` (${Math.round(q.refundPct * 100)}% back)`;
-    return `<li class="build-option"><div class="build-text"><strong>${esc(q.name)}</strong><br><span class="muted">${state}</span></div>
-<button type="button" class="act-btn secondary" data-cancel-recruit="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)}${refund}" title="Cancel${refund}">Cancel</button></li>`;
+    return `<li class="build-option">${q.icon}<div class="build-text"><strong>${esc(q.name)}</strong><br><span class="muted">${state}</span></div>
+<button type="button" class="btn btn-secondary" data-cancel-recruit="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)}${refund}" title="Cancel${refund}">Cancel</button></li>`;
   }).join("")}</ul>`;
 }
 
@@ -102,6 +102,6 @@ ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 <h4>In training</h4>
 ${queueHtml(r)}
 <h4>Companies</h4>
-<ul class="plain cards build-list">${r.options.map(optionHtml).join("")}</ul>
+<ul class="plain cards build-list">${r.options.map((o) => optionHtml(o, r.stock)).join("")}</ul>
 </section>`;
 }

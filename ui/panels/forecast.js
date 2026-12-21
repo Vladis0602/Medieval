@@ -3,7 +3,8 @@
 // "Move here" option (both layouts). The numbers come from engine/forecast.js, which runs the real
 // combat code with randomness off; this file only words them.
 
-import { esc, label } from "./provinceInfo.js";
+import { icon } from "../parts/icons.js";
+import { esc, label } from "../html.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { forecastBattle, battlesIn } from "../../engine/index.js";
@@ -126,15 +127,15 @@ function modifierTexts(f, { mine, unit }) {
  */
 export function forecastHtml(info, { full = false } = {}) {
   if (!info) return "";
-  const icon = info.kind === "walls" ? "🏰" : "⚔";
+  const mark = icon(info.kind === "walls" ? "castle" : "swords");
   const lines = info.lines.map((l) => `<br>${esc(l)}`).join("");
   const losses = full && info.losses
     ? [info.losses.mine && `<br><span class="muted">Your losses: ${esc(info.losses.mine)}</span>`, info.losses.theirs && `<br><span class="muted">Their losses: ${esc(info.losses.theirs)}</span>`].filter(Boolean).join("")
     : "";
   const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
-  const warn = info.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
+  const warn = info.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
   const note = info.kind === "battle" || info.kind === "join"
     ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : ""}Expected result with no luck either way.</span>`
     : "";
-  return `<div class="forecast ${info.outcome}"><strong>${icon} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
+  return `<div class="forecast ${info.outcome}"><strong>${mark} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
 }

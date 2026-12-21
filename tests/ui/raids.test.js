@@ -46,13 +46,13 @@ test("province panel: the raid section and tooltip, for both sides", () => {
   assert.equal(mine.raid.realm, "west");
   assert.equal(mine.raid.mine, true);
   const html = captureSectionHtml(mine);
-  assert.match(html, /🔥 Raid/);
+  assert.match(html, /#icon-flame"\/><\/svg> Raid/);
   assert.match(html, /Raided by .*Kingdom|Raided by/);
   assert.match(html, /Your raiders have taken \d/);
   assert.match(html, /Morale −10 about Day 1 · 12:00, a building level lost about Day 1 · 12:00/);
   assert.match(html, /Raided: output −50% until/);
   assert.match(captureSectionHtml(captureInfo(HC, ctx(s, "player_2"))), /Raiders have taken/);
-  assert.match(captureTooltipHtml(mine), /🔥 Raided by/);
+  assert.match(captureTooltipHtml(mine), /#icon-flame"\/><\/svg> Raided by/);
 });
 
 test("after the raid: the penalty stays with its own heading; markers", () => {
@@ -64,7 +64,7 @@ test("after the raid: the penalty stays with its own heading; markers", () => {
   s = engine.advanceTo(s, hours(1) + minutes(10));
   const c = captureInfo(HC, ctx(s));
   assert.equal(c.raid, null);
-  assert.match(captureSectionHtml(c), /🔥 After the raid/);
+  assert.match(captureSectionHtml(c), /#icon-flame"\/><\/svg> After the raid/);
   assert.deepEqual(raidMarkers(seats, s), []);
   assert.equal(captureTooltipHtml(c), "");
 });

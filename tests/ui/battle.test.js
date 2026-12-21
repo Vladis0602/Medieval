@@ -67,11 +67,11 @@ test("the panel and tooltip show the battle: sides, strength, round", () => {
   assert.ok(Math.abs(b.sides[0].strength - r1.a) < 1e-12 && Math.abs(b.sides[1].strength - r1.b) < 1e-12);
   const info = provinceInfo(GW, { world, rules, view: s });
   const html = provincePanelHtml(info);
-  assert.match(html, /⚔ Battle/);
+  assert.match(html, /#icon-swords"\/><\/svg> Battle/);
   assert.match(html, /Round 1 fought/);
   assert.match(html, /Kingdom of the West.*\(attacker\)/s);
-  assert.match(provinceTooltipHtml(info), /⚔ Battle: Kingdom of the West vs Duchy of the East/);
-  assert.doesNotMatch(provincePanelHtml(provinceInfo(WM, { world, rules, view: s })), /⚔ Battle/);
+  assert.match(provinceTooltipHtml(info), /#icon-swords"\/><\/svg> Battle: Kingdom of the West vs Duchy of the East/);
+  assert.doesNotMatch(provincePanelHtml(provinceInfo(WM, { world, rules, view: s })), /#icon-swords"\/><\/svg> Battle/);
 });
 
 test("the army section says the army is fighting, and Move is refused with a reason", () => {
@@ -81,7 +81,7 @@ test("the army section says the army is fighting, and Move is refused with a rea
   assert.equal(a.status, "Fighting a battle in Greenwood");
   assert.match(a.order.blocked, /fighting a battle/);
   const html = armySectionHtml(a);
-  assert.match(html, /⚔ Fighting a battle in Greenwood/);
+  assert.match(html, /#icon-swords"\/><\/svg> Fighting a battle in Greenwood/);
   assert.match(html, /data-move="Move"[^>]* disabled/);
 });
 

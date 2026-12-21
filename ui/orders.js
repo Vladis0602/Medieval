@@ -1,0 +1,59 @@
+// Orders from the panels, map and hotkeys (split from main.js, M5.5). orderFor() turns a button into
+// an order's type and payload; createOrders() sends it to the host and remembers why the last one
+// was refused, to show it in its own section. The engine decides; nothing is checked here.
+
+import { parseRoadKey, targetPayload } from "./map/roads.js";
+
+/** Army orders that take only the army (Halt, and the raiding stance, D-099). */
+const ARMY_ONLY = new Set(["Halt", "Pillage", "StopPillage", "ClearStandingOrder"]);
+
+/** A Move button's data-target: "road:" + roadKey, or a province id. */
+function buttonTarget(value) {
+  const road = value.startsWith("road:") ? parseRoadKey(value.slice(5)) : null;
+  return road ? { road } : { province: value };
+}
+
+/**
+ * @param {string} type   the order type
+ * @param {string} value  the button's value: a target, building, unit, job or capture option
+ * @param {{province: string|null, army: string|null}} selected
+ * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"}}
+ */
+export function orderFor(type, value, { province, army }) {
+  const order = (section, payload) => ({ type, payload, section });
+  if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
+  if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
+  if (type === "SetStandingOrder") return order("army", { armyId: army, kind: "RetreatIfStronger", provinceId: value });
+  if (type === "CaptureChoice") return order("capture", { provinceId: province, option: value });
+  if (type === "Recruit") return order("recruit", { provinceId: province, unit: value });
+  if (type === "CancelRecruitment") return order("recruit", { provinceId: province, jobId: value });
+  if (type === "CancelConstruction") return order("build", { provinceId: province, jobId: value });
+  return order("build", { provinceId: province, building: value }); // Build, Demolish
+}
+
+/**
+ * @param {{host: any, playerId: string, selection: any, onDone: () => void}} o
+ *   onDone: refresh the screen after an order, accepted or not
+ */
+export function createOrders({ host, playerId, selection, onDone }) {
+  let notice = { section: "", text: "" };
+  const send = ({ type, payload, section }) => {
+    const result = host.submit(host.makeOrder(playerId, type, payload));
+    notice = { section, text: result.ok ? "" : result.reason };
+    if (result.ok && section === "army" && type !== "SetStandingOrder" && type !== "ClearStandingOrder") selection.roadTarget = null;
+    onDone();
+    return result.ok;
+  };
+  return {
+    /** A panel button. */
+    button: (type, value) => send(orderFor(type, value, selection)),
+    /** March the selected army to {province} or {road}: Redirect if it is already moving. */
+    march: (target) => {
+      const a = host.getState().armies[selection.army];
+      return send({ type: a?.move ? "Redirect" : "Move", payload: { armyId: selection.army, ...targetPayload(target) }, section: "army" });
+    },
+    /** Why the last order of this section was refused, or "". */
+    notice: (section) => (notice.section === section ? notice.text : ""),
+    clearNotice: (section) => { if (!section || notice.section === section) notice = { section: "", text: "" }; },
+  };
+}

@@ -2,8 +2,10 @@
 // matters, a log behind the bell button with an unread count, and single-player auto-pause.
 // The HTML builders and the store are pure (tested in Node); mountNotifications wires the DOM.
 
+import { icon } from "../parts/icons.js";
+import { windowHead } from "../parts/window.js";
 import { patchHtml } from "../dom/patch.js";
-import { esc } from "../panels/provinceInfo.js";
+import { esc } from "../html.js";
 import { formatGameTime } from "../format.js";
 import { collectNotices } from "./rules.js";
 
@@ -40,7 +42,7 @@ export function addToLog(store, batch, size = LOG_SIZE) {
   return { items, unread: Math.min(items.length, store.unread + batch.length) };
 }
 
-const body = (n) => `<span class="notice-icon" aria-hidden="true">${esc(n.icon)}</span>`
+const body = (n) => `<span class="notice-icon">${icon(n.icon)}</span>`
   + `<span class="notice-body"><strong>${esc(n.title)}</strong> <span class="notice-text">${esc(n.text)}</span>`
   + `<span class="notice-time muted">${esc(formatGameTime(n.time))}</span></span>`;
 
@@ -54,7 +56,7 @@ export function toastHtml(n, { paused = false } = {}) {
   const note = paused ? `<span class="notice-paused">Game paused</span>` : "";
   return `<div class="toast ${n.level}" data-notice="${esc(n.id)}" role="${n.level === "urgent" ? "alert" : "status"}">`
     + `<button type="button" class="toast-open"${open}${n.provinceId ? "" : " disabled"}>${body(n)}${note}</button>`
-    + `<button type="button" class="toast-close" data-dismiss="${esc(n.id)}" aria-label="Dismiss">×</button></div>`;
+    + `<button type="button" class="toast-close" data-dismiss="${esc(n.id)}" aria-label="Dismiss">${icon("close")}</button></div>`;
 }
 
 /**
@@ -70,16 +72,15 @@ export function logHtml(store, { autoPause }) {
       ? `<button type="button" class="notice-open" data-province="${esc(n.provinceId)}">${inner}</button>`
       : `<div class="notice-open">${inner}</div>`}</li>`;
   }).join("");
-  return `<div class="overview-head"><h2 id="notice-log-title">News</h2>`
-    + `<button type="button" class="close-btn" data-close aria-label="Close the news">×</button></div>`
+  return windowHead({ titleId: "notice-log-title", title: "News", closeLabel: "Close the news" })
     + `<p class="muted log-note">Newest first, the last ${LOG_SIZE}. Auto-pause is ${autoPause ? "on" : "off"}: `
     + `${autoPause ? "the game stops when your land or armies are attacked." : "the game keeps running."}</p>`
     + (rows ? `<ul class="plain notice-list">${rows}</ul>` : `<p class="muted">Nothing has happened yet.</p>`);
 }
 
-/** The bell's text and accessible name. */
+/** The News button's count and accessible name. */
 export function bellLabel(unread) {
-  return { text: unread ? `🔔 ${unread > 99 ? "99+" : unread}` : "🔔", label: unread ? `News, ${unread} unread` : "News" };
+  return { text: unread ? (unread > 99 ? "99+" : String(unread)) : "", label: unread ? `News, ${unread} unread` : "News" };
 }
 
 /**
@@ -116,7 +117,7 @@ export function mountNotifications({ mapEl, logEl, bellBtn, pauseBtn, ctx, host,
   };
   const syncBell = () => {
     const { text, label } = bellLabel(store.unread);
-    bellBtn.textContent = text;
+    bellBtn.querySelector(".bell-count").textContent = text;
     bellBtn.setAttribute("aria-label", label);
     bellBtn.setAttribute("aria-expanded", String(!logEl.hidden));
     bellBtn.classList.toggle("has-unread", store.unread > 0);

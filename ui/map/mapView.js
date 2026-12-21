@@ -15,6 +15,7 @@ import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, pa
 import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
+import { icon } from "../parts/icons.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
@@ -36,9 +37,9 @@ function zoomControls() {
   box.className = "map-controls";
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map zoom");
-  box.innerHTML = `<button type="button" data-zoom="in" title="Zoom in (+ or mouse wheel)" aria-label="Zoom in">+</button>
-<button type="button" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">−</button>
-<button type="button" data-zoom="fit" title="Whole map (Home)" aria-label="Show the whole map">⤢</button>`;
+  box.innerHTML = `<button type="button" class="btn btn-secondary btn-icon" data-zoom="in" title="Zoom in (+ or mouse wheel)" aria-label="Zoom in">${icon("plus")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">${icon("minus")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" title="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
   return box;
 }
 

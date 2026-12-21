@@ -120,12 +120,12 @@ test("cards: urgent first, at most three; the log keeps the newest hundred", () 
   assert.equal(store.items.length, LOG_SIZE);
   assert.equal(store.items[0].id, "x119");
   assert.equal(store.unread, LOG_SIZE);
-  assert.deepEqual(bellLabel(0), { text: "🔔", label: "News" });
-  assert.equal(bellLabel(120).text, "🔔 99+");
+  assert.deepEqual(bellLabel(0), { text: "", label: "News" });
+  assert.equal(bellLabel(120).text, "99+");
 });
 
 test("card and log HTML: escaped, clickable when there is a province", () => {
-  const n = { id: "evt_9", time: hours(26), level: "urgent", pause: true, icon: "⚔", title: "Battle <at> X", text: "a & b", provinceId: HC };
+  const n = { id: "evt_9", time: hours(26), level: "urgent", pause: true, icon: "swords", title: "Battle <at> X", text: "a & b", provinceId: HC };
   const card = toastHtml(n, { paused: true });
   assert.match(card, /role="alert"/);
   assert.match(card, new RegExp(`data-province="${HC}"`));

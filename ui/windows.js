@@ -1,0 +1,96 @@
+// Keeps the panels, tooltips and resource bar in step with the game and the selection (split from
+// main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
+// changed.
+
+import { patchHtml } from "./dom/patch.js";
+import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
+import { mountProvincePanel } from "./panels/provincePanel.js";
+import { buildInfo, buildSectionHtml } from "./panels/build.js";
+import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
+import { armyInfo, armySectionHtml } from "./panels/army.js";
+import { captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
+import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
+import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
+
+/**
+ * @param {object} o
+ * @param {any} o.world
+ * @param {any} o.engine
+ * @param {any} o.host
+ * @param {string} o.playerId
+ * @param {string} o.realmId
+ * @param {boolean} o.debug
+ * @param {ReturnType<typeof import("./selection.js").createSelection>} o.selection
+ * @param {{notice: (section: string) => string}} o.orders
+ * @param {any} o.map  the mounted map (ui/map/mapView.js)
+ * @param {HTMLElement} o.mapEl
+ * @param {{onClose: () => void, onDeselectArmy: () => void, onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ */
+export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
+  const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions });
+  const tooltip = mountTooltip(mapEl);
+  const resourcesEl = document.getElementById("resources");
+  let resourcesHtml = "";
+  let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
+  const tips = mountElementTips(document.body, (key) => (key.startsWith("resource:") ? resourceTipHtml(economy.find((e) => e.id === key.slice(9))) : ""));
+  const context = () => ({ world, engine, state: host.getState(), playerId });
+
+  /** Show the selected province in the panel, or close it. */
+  function refreshPanel() {
+    const ctx = context();
+    const id = selection.province;
+    const info = id && provinceInfo(id, { world, rules: engine.rules, view: ctx.state });
+    if (!info) { panel.hide(); return; }
+    const army = selection.army && armyInfo(selection.army, selection.armyTarget(), ctx);
+    if (selection.army && !army) { selection.army = null; map.selectArmy(null); } // merged or destroyed
+    const recruit = recruitInfo(id, ctx);
+    const build = buildInfo(id, ctx);
+    const input = document.body.dataset.input === "touch" ? "touch" : "pc";
+    panel.show(info,
+      (recruit ? recruitSectionHtml(recruit, orders.notice("recruit")) : "") + (build ? buildSectionHtml(build, orders.notice("build")) : ""),
+      army ? armySectionHtml(army, orders.notice("army"), input) : "",
+      captureSectionHtml(captureInfo(id, ctx), orders.notice("capture")));
+  }
+
+  /** Stock and net per hour of the player's realm, and the open resource tooltip. */
+  function refreshResources() {
+    const view = host.getState();
+    economy = realmEconomy(world, engine.rules, view, realmId);
+    const html = resourceBarHtml(economy, { unpaid: view.realms[realmId].upkeepUnpaid });
+    if (html !== resourcesHtml) { patchHtml(resourcesEl, html); resourcesHtml = html; }
+    tips.refresh();
+  }
+
+  /**
+   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, the
+   * hovered province (PC) or else the province in the panel (both layouts) gets a proposed route
+   * on the map; the tooltip then starts with its length and warnings, and right-click confirms.
+   * Without a route, the tooltip is hidden over the selected province, which the panel shows.
+   */
+  function refreshTooltip() {
+    const ctx = context();
+    const { army, hovered } = selection;
+    const routeTo = (target) => (army && target ? routePreviewInfo(army, target, ctx) : null);
+    const hoverRoute = routeTo(selection.hoverTarget());
+    const shown = hoverRoute ?? routeTo(selection.armyTarget());
+    map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
+    const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state });
+    if (!info) { tooltip.hide(); return; }
+    tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
+  }
+
+  return {
+    isPanelOpen: () => panel.isOpen(),
+    refreshTooltip,
+    /** Everything, after an order, a selection or a new state. */
+    refresh() { refreshPanel(); refreshTooltip(); refreshResources(); },
+    /** Scroll the panel to a section and focus its first usable button (hotkeys B and R). */
+    jumpTo(sectionId, buttonSelector) {
+      const section = document.getElementById(sectionId);
+      if (!section) return;
+      section.scrollIntoView({ block: "start" });
+      /** @type {HTMLElement|null} */ (section.querySelector(buttonSelector))?.focus({ preventScroll: true });
+    },
+  };
+}

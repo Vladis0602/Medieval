@@ -47,7 +47,7 @@ test("a blockade shows the besieger, the food left and when the fort falls", () 
   assert.equal(c.occupation.mine, false);
   assert.equal(c.choice, null);
   const html = captureSectionHtml(c);
-  assert.match(html, /⛫ Siege/);
+  assert.match(html, /#icon-castle"\/><\/svg> Siege/);
   assert.match(html, /Besieged by/);
   assert.match(html, /1 day of food left/);
   assert.match(html, /Falls about Day \d+ · \d\d:\d\d/);
@@ -77,7 +77,7 @@ test("a fresh capture offers Occupy, Pillage and Raze with the engine's numbers"
   assert.deepEqual(pillage.out, captureOutcome(rules, world.provinces[HC], s.provinces[HC], "pillage"));
   assert.equal(pillage.blocked, null);
   const html = captureSectionHtml(c);
-  assert.match(html, /⚑ Captured/);
+  assert.match(html, /#icon-flag"\/><\/svg> Captured/);
   assert.match(html, /Choose before Day/);
   assert.match(html, /Captured: output −70% until/);
   for (const id of ["occupy", "pillage", "raze"]) assert.match(html, new RegExp(`data-capture="${id}"`));

@@ -65,7 +65,7 @@ test("a garrison behind walls: no battle, a blockade (or none while raiding)", (
   assert.match(info.lines[1], /will blockade/);
   const raiding = forecastInfo(forecastBattle(rules, world, s, "army_1", { province: IH }), { world, rules, raiding: true });
   assert.match(raiding.lines[1], /raiding: it won't blockade/);
-  assert.match(forecastHtml(info), /🏰/);
+  assert.match(forecastHtml(info), /#icon-castle"/);
 });
 
 test("approaching enemies are a warning; text is escaped", () => {

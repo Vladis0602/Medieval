@@ -3,12 +3,14 @@
 // order would be accepted, and why not, comes from engine.checkOrder, so the menu can never
 // disagree with the engine. PC side panel and mobile bottom sheet share this content.
 
+import { buildingIcon } from "../parts/icons.js";
+import { costHtml } from "../parts/cost.js";
 import {
   FORT_ID, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime, paybackHours,
   usedSlots, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, seasonAt,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { esc, label } from "./provinceInfo.js";
+import { esc, label } from "../html.js";
 
 /**
  * @typedef {object} BuildOption
@@ -104,7 +106,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
     return {
-      jobId: j.id, kind: j.kind, title, active,
+      jobId: j.id, kind: j.kind, building: j.building, title, active,
       progress: active && span > 0 ? Math.min(1, (now - j.startedAt) / span) : 0,
       hoursLeft: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : null,
       refundPct: active ? B.construction.cancelRefund : 1,
@@ -120,6 +122,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     provinceId: id,
     slots: { used: usedSlots(B, prov), total: provinceSlots(B, geo, state.realms[prov.owner].capital === id) },
     season: seasonAt(T, now, startSeason),
+    stock: resources,
     queue,
     options,
     built,
@@ -127,8 +130,6 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     poorInvestmentHours: B.payback.poorInvestmentHours,
   };
 }
-
-const num = (n) => Math.round(n).toLocaleString("en-US");
 
 /** Game hours as "45 min", "6.5 h" or "2 d 4 h". */
 export function hoursText(h) {
@@ -139,9 +140,7 @@ export function hoursText(h) {
   return rest ? `${d} d ${rest} h` : `${d} d`;
 }
 
-const costText = (cost) => Object.entries(cost).map(([r, v]) => `${num(v)} ${esc(r)}`).join(" · ");
-
-function optionHtml(o, poorHours) {
+function optionHtml(o, poorHours, stock) {
   const facts = [
     `${hoursText(o.hours)}${o.winter ? " (winter)" : ""}`,
     o.upkeep > 0 ? `+${o.upkeep.toFixed(1)} gold/h upkeep` : "no upkeep",
@@ -150,10 +149,10 @@ function optionHtml(o, poorHours) {
   // Infinity counts as poor too: the building adds nothing in this province.
   const slow = o.payback !== null && o.payback > poorHours;
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}">
-<div class="build-text"><strong>${esc(o.name)}</strong>${o.building === FORT_ID ? "" : ` <span class="muted">level ${o.level}</span>`}
-<br>${costText(o.cost)}
+${buildingIcon(o.building, { cls: "icon-lg" })}<div class="build-text"><strong>${esc(o.name)}</strong>${o.building === FORT_ID ? "" : ` <span class="muted">level ${o.level}</span>`}
+<br>${costHtml(o.cost, stock)}
 <br><span class="muted${slow ? " warn" : ""}">${facts}${slow ? " · poor investment" : ""}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="act-btn" data-build="${esc(o.building)}"${o.blocked ? " disabled" : ""} aria-label="Build ${esc(o.name)}${o.building === FORT_ID ? "" : ` level ${o.level}`}">Build</button>
+<button type="button" class="btn" data-build="${esc(o.building)}"${o.blocked ? " disabled" : ""} aria-label="Build ${esc(o.name)}${o.building === FORT_ID ? "" : ` level ${o.level}`}">Build</button>
 </li>`;
 }
 
@@ -164,16 +163,16 @@ function queueHtml(b) {
       ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
       : "waiting";
     const refund = q.kind === "demolish" ? "" : ` (${Math.round(q.refundPct * 100)}% back)`;
-    return `<li class="build-option"><div class="build-text"><strong>${esc(q.title)}</strong><br><span class="muted">${state}</span></div>
-<button type="button" class="act-btn secondary" data-cancel="${esc(q.jobId)}" aria-label="Cancel ${esc(q.title)}${refund}" title="Cancel${refund}">Cancel</button></li>`;
+    return `<li class="build-option">${buildingIcon(q.building, { cls: "icon-lg" })}<div class="build-text"><strong>${esc(q.title)}</strong><br><span class="muted">${state}</span></div>
+<button type="button" class="btn btn-secondary" data-cancel="${esc(q.jobId)}" aria-label="Cancel ${esc(q.title)}${refund}" title="Cancel${refund}">Cancel</button></li>`;
   }).join("");
   return `<ul class="plain cards build-list">${items}</ul>`;
 }
 
 function builtHtml(b) {
   if (!b.built.length) return "";
-  const items = b.built.map((x) => `<li class="build-option"><div class="build-text">${esc(x.name)} <span class="muted">level ${x.level}${x.level >= x.maxLevel ? " (max)" : ""}</span>${x.blocked ? `<br><span class="muted">${esc(x.blocked)}</span>` : ""}</div>
-<button type="button" class="act-btn secondary" data-demolish="${esc(x.building)}"${x.blocked ? " disabled" : ""} aria-label="Demolish ${esc(x.name)}" title="Demolish: ${hoursText(b.demolishHours)}, no refund, frees the slot">Demolish</button></li>`).join("");
+  const items = b.built.map((x) => `<li class="build-option">${buildingIcon(x.building, { cls: "icon-lg" })}<div class="build-text">${esc(x.name)} <span class="muted">level ${x.level}${x.level >= x.maxLevel ? " (max)" : ""}</span>${x.blocked ? `<br><span class="muted">${esc(x.blocked)}</span>` : ""}</div>
+<button type="button" class="btn btn-danger" data-demolish="${esc(x.building)}"${x.blocked ? " disabled" : ""} aria-label="Demolish ${esc(x.name)}" title="Demolish: ${hoursText(b.demolishHours)}, no refund, frees the slot">Demolish</button></li>`).join("");
   return `<h4>Built</h4><ul class="plain cards build-list">${items}</ul>`;
 }
 
@@ -188,7 +187,7 @@ ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 <h4>Under construction</h4>
 ${queueHtml(b)}
 <h4>Can build here</h4>
-<ul class="plain cards build-list">${b.options.map((o) => optionHtml(o, b.poorInvestmentHours)).join("")}</ul>
+<ul class="plain cards build-list">${b.options.map((o) => optionHtml(o, b.poorInvestmentHours, b.stock)).join("")}</ul>
 ${builtHtml(b)}
 </section>`;
 }

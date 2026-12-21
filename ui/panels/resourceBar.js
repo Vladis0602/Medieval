@@ -1,9 +1,10 @@
 // Resource bar (M4, GDD §21, D-090): the player's realm, its stock of every resource and the net
 // change per game hour (production − upkeep at the current morale and season). The net rate is
-// always on screen, not only in a tooltip; the title adds the breakdown for mouse users.
+// always on screen; the tooltip (hover, focus or tap) adds the name and the breakdown.
 
 import { realmIncome, realmUpkeep, RESOURCES } from "../../engine/index.js";
-import { esc } from "./provinceInfo.js";
+import { esc, label } from "../html.js";
+import { resourceIcon } from "../parts/icons.js";
 
 /**
  * Stock, income, upkeep and net per hour for one realm.
@@ -22,17 +23,24 @@ export function realmEconomy(world, rules, state, realmId) {
   }));
 }
 
-const NAMES = { gold: "Gold", grain: "Grain", timber: "Timber", iron: "Iron", horses: "Horses", manpower: "Manpower" };
 const num = (n) => Math.floor(n).toLocaleString("en-US");
 const rate = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
 
 /**
- * The bar's resource list HTML.
+ * The bar's resource list HTML: icon, stock and net per hour. Each item opens a tooltip (hover,
+ * focus or tap) with its name and breakdown.
  * @param {ReturnType<typeof realmEconomy>} econ
  * @param {{unpaid?: boolean}} [opts]
  */
 export function resourceBarHtml(econ, { unpaid = false } = {}) {
-  const items = econ.map((e) => `<li class="res${e.net < 0 ? " falling" : ""}" title="${esc(NAMES[e.id] ?? e.id)}: ${num(e.stock)} · +${e.income.toFixed(1)}/h produced, −${e.upkeep.toFixed(1)}/h upkeep">
-<span class="res-name">${esc(NAMES[e.id] ?? e.id)}</span> <span class="res-stock">${num(e.stock)}</span> <span class="res-rate">${rate(e.net)}/h</span></li>`).join("");
+  const items = econ.map((e) => `<li class="res${e.net < 0 ? " falling" : ""}" data-tip="resource:${esc(e.id)}" tabindex="0">
+${resourceIcon(e.id)}<span class="sr-only">${esc(label(e.id))}</span> <span class="res-stock">${num(e.stock)}</span> <span class="res-rate">${rate(e.net)}/h</span></li>`).join("");
   return `<ul class="res-list">${items}</ul>${unpaid ? `<span class="unpaid" role="status">Upkeep unpaid: forts decaying</span>` : ""}`;
+}
+
+/** A resource's tooltip: name, stock, and what makes up the net change. */
+export function resourceTipHtml(e) {
+  if (!e) return "";
+  const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+  return `<strong>${esc(label(e.id))}</strong><dl class="tip-rows">${row("In store", num(e.stock))}${row("Produced", `${rate(e.income)}/h`)}${row("Upkeep", `${rate(-e.upkeep)}/h`)}${row("Net", `<b class="${e.net < 0 ? "bad" : "good"}">${rate(e.net)}/h</b>`)}</dl>`;
 }

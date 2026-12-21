@@ -334,7 +334,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - "Click for details".
 
   It's built from the same `provinceInfo()` as the panel (`provinceTooltipHtml()`). Everything in it is also in the panel, so touch screens, which have no hover, lose nothing (GDD §21: nothing only on hover). The wireframe's production, levy pool and supply limit lines come with M4/M5, like in the panel.
-- **Behaviour** (`ui/pc/tooltip.js`):
+- **Behaviour** (`ui/pc/tooltip.js`, since D-105 `ui/parts/tooltip.js`):
   - it appears after 200 ms of hovering a province and then switches at once when the mouse moves to another one;
   - it follows the cursor 16 px below-right, flips left or up near the edges, and never leaves the map area (`placeTooltip`, tested in Node);
   - it hides over the sea, while dragging, when the mouse leaves the map, and over the selected province (the panel already shows it);
@@ -798,3 +798,10 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Decision:** panels still build their HTML as a string (pure, tested in Node), and `patchHtml()` in `ui/dom/patch.js` changes only the texts and attributes that differ. Buttons and list rows are matched by their `data-*` attributes, so a button never becomes one with another order under the pointer. Used by the province panel, resource bar, tooltip, News log and debug overview. **Every new panel that refreshes while the game runs must use it.** Showing another province still replaces the whole panel.
 - **Speed keys:** 1, 2, 3 pick the speed buttons from left to right (`ui/speedKeys.js`). GDD §21 says 1–4, but there are only three speeds, so 4 does nothing.
 - **Checks:** 5 tests (`tests/ui/patch.test.js`). Chromium with construction running, 90 ms presses: 10 of 10 orders on PC at x168 and x336 and in Pixel 7 emulation at x168; focus stays on its button.
+
+### D-105 · 🟡 · Visual base: one theme, own icons, one heading font (M5.5, 2026-12-21)
+- **Theme:** colours, sizes, fonts and the button types (main, secondary, danger, top bar) are defined once in `ui/theme.css`; `ui/styles.css` only does layout. New UI uses these, not one-off values.
+- **Icons:** our own line-drawn SVG set in `ui/parts/icons.js`, replacing emoji, which look different on every device. The page holds one hidden sheet of drawings; `icon(name)` points to it. A test checks that every resource, building and unit has an icon.
+- **Heading font:** Almendra (SIL Open Font License, licence file next to it in `ui/assets/fonts/`), latin and latin-ext, about 19 KB in total. Only the regular weight is stored: the bold file lacks letters such as č and š, so the browser thickens the regular one. Body text stays in the system font; map labels are unchanged.
+- **Shared parts:** costs (what you can't afford is red), window heads, tabs and tooltips. Resource tooltips open on hover, keyboard focus or tap. Tabs are first used by the province window task.
+- **Code split:** `ui/main.js` only starts the page; selection, orders, windows, clock and hotkeys have their own modules in `/ui`.

@@ -36,7 +36,8 @@ Project context and rules for Claude Code. Read this before every task.
 /map/<mapId>/  map.json (static geography: provinces, terrain, adjacency, later polygons) + scenario-<id>.json (owners, forts, realms, rulers, starts). One folder per map; a map can have many scenarios.
 /ui            Rendering and input. Reads the visible state, dispatches orders.
 /ui/dom        In-place page updates (patch.js): every panel that refreshes while the game runs uses patchHtml (D-104).
-/ui/pc         PC-specific layout pieces (side panels, hotkeys, tooltips).
+/ui/parts      Shared pieces: icons.js (the SVG icon set), cost.js, window.js (window heads, tabs), tooltip.js. Colours, sizes, fonts and button types are variables and classes in ui/theme.css: use them, no emoji icons or one-off colours (D-105).
+/ui/pc         PC-specific layout pieces (side panels, hotkeys).
 /ui/mobile     Mobile-specific layout pieces (bottom sheets, long-press).
 /bots          Bot decision logic. Produces orders like a player would.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load).

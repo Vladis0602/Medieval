@@ -1,7 +1,7 @@
 // PC hover tooltip placement: beside the cursor, flipped near the edges, never outside the map.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeTooltip } from "../../ui/pc/tooltip.js";
+import { placeTooltip } from "../../ui/parts/tooltip.js";
 
 const box = { width: 1000, height: 600 };
 const tip = { width: 200, height: 100 };

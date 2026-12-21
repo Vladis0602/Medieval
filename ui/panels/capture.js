@@ -5,9 +5,10 @@
 // Pure functions of the visible state; the outcome numbers come from the engine (captureOutcome),
 // never from a separate estimate.
 
+import { icon } from "../parts/icons.js";
 import { occupationStatus, captureOutcome, raidStatus } from "../../engine/index.js";
 import { formatGameTime } from "../format.js";
-import { esc, label } from "./provinceInfo.js";
+import { esc, label } from "../html.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const SOURCE = { captured: "Captured", pillage: "Pillaged", raze: "Razed", raid: "Raided" };
@@ -107,7 +108,7 @@ function optionHtml(o) {
   ].filter(Boolean).join(" · ");
   return `<li class="build-option"><div class="build-text"><strong>${esc(o.name)}</strong> <span class="muted">${esc(OPTION_TEXT[o.id] ?? "")}</span>
 <br><span class="muted">${facts}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="act-btn${o.id === "occupy" ? " secondary" : ""}" data-capture="${esc(o.id)}"${o.blocked ? " disabled" : ""} aria-label="${esc(o.name)} this province">${esc(o.name)}</button></li>`;
+<button type="button" class="btn${o.id === "occupy" ? "" : " btn-danger"}" data-capture="${esc(o.id)}"${o.blocked ? " disabled" : ""} aria-label="${esc(o.name)} this province">${esc(o.name)}</button></li>`;
 }
 
 /**
@@ -118,15 +119,15 @@ function optionHtml(o) {
  */
 export function captureSectionHtml(c, notice = "") {
   if (!c) return "";
-  const head = c.occupation ? (c.occupation.phase === "holding" ? "⚑ Occupied" : "⛫ Siege")
-    : c.raid ? "🔥 Raid" : c.choice ? "⚑ Captured"
-      : c.penalties.every((p) => p.source === "raid") ? "🔥 After the raid" : "⚑ After the capture";
+  const head = c.occupation ? (c.occupation.phase === "holding" ? ["flag", "Occupied"] : ["castle", "Siege"])
+    : c.raid ? ["flame", "Raid"] : c.choice ? ["flag", "Captured"]
+      : c.penalties.every((p) => p.source === "raid") ? ["flame", "After the raid"] : ["flag", "After the capture"];
   const choice = c.choice
     ? `<h4>Choose before ${esc(formatGameTime(c.choice.until))} <span class="muted">(Occupy if you don't)</span></h4>
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 <ul class="plain cards build-list">${c.choice.options.map(optionHtml).join("")}</ul>`
     : "";
-  return `<section class="capture-section" id="capture-section"><h3>${head}</h3>
+  return `<section class="capture-section" id="capture-section"><h3>${icon(head[0])} ${head[1]}</h3>
 ${c.occupation ? occupationHtml(c.occupation) : ""}${c.raid ? raidHtml(c.raid) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
 }
 
@@ -134,7 +135,7 @@ ${c.occupation ? occupationHtml(c.occupation) : ""}${c.raid ? raidHtml(c.raid) :
 export function captureTooltipHtml(c) {
   if (!c) return "";
   const o = c.occupation;
-  const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? "⚑ Occupied" : "⛫ Besieged"} by ${esc(o.realmName)}</strong>` : "";
-  const raid = c.raid ? `<br><strong class="fight">🔥 Raided by ${esc(c.raid.realmName)}</strong>` : "";
+  const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? `${icon("flag")} Occupied` : `${icon("castle")} Besieged`} by ${esc(o.realmName)}</strong>` : "";
+  const raid = c.raid ? `<br><strong class="fight">${icon("flame")} Raided by ${esc(c.raid.realmName)}</strong>` : "";
   return occ + raid;
 }

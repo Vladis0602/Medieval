@@ -6,10 +6,11 @@
 // engine.checkOrder, like the Build and Recruit sections. PC side panel and mobile sheet share it.
 // The route preview (D-095) and the battle forecast (D-101) come from routePreview.js.
 
+import { icon, unitIcon } from "../parts/icons.js";
 import { planMove, canonPoint } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
-import { esc, label } from "./provinceInfo.js";
+import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
@@ -29,7 +30,7 @@ export function armyInfo(armyId, target, { world, engine, state, playerId }) {
   const now = state.time;
   const owner = world.realms[a.owner];
   const units = Object.entries(a.units).filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ name: rules.units[id]?.name ?? label(id), count: n }));
+    .map(([id, n]) => ({ name: rules.units[id]?.name ?? label(id), count: n, icon: unitIcon(rules, id) }));
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   let status = a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
   let etaAt = null;
@@ -91,7 +92,7 @@ export function marchGoal(a) {
  * @param {"pc"|"touch"} [input]
  */
 export function armySectionHtml(a, notice = "", input = "pc") {
-  const units = a.units.map((u) => `${esc(u.name)} ${countText(u.count)}`).join(" · ");
+  const units = a.units.map((u) => `<span class="unit">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ");
   // Only numbers that change rarely, so the panel (and its buttons) isn't rebuilt every few frames
   // while the game runs: the arrival time of a march, and the length of a proposed one.
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
@@ -99,35 +100,35 @@ export function armySectionHtml(a, notice = "", input = "pc") {
   const verb = o?.type === "Redirect" ? "Redirect here" : "Move here";
   const button = o ? `<li class="build-option${o.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>${verb}: ${esc(o.provinceName)}</strong>
 ${routeDetailsHtml(o)}${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="act-btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""} aria-label="${verb}: ${esc(o.provinceName)}">${o.type === "Redirect" ? "Redirect" : "Move"}</button></li>` : "";
+<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""} aria-label="${verb}: ${esc(o.provinceName)}">${icon("move")} ${o.type === "Redirect" ? "Redirect" : "Move"}</button></li>` : "";
   const hint = a.own && !o && !a.fighting
     ? `<p class="muted">${input === "touch" ? "Tap a province or a road, then Move." : "Right-click a province or a road to move there, or click it and press Move."}</p>`
     : "";
   const halt = a.canHalt
-    ? `<button type="button" class="act-btn secondary" data-halt aria-label="Halt ${esc(a.name)}" title="Stop where it is (H)">Halt</button>`
+    ? `<button type="button" class="btn btn-secondary" data-halt aria-label="Halt ${esc(a.name)}" title="Stop where it is (H)">${icon("halt")} Halt</button>`
     : "";
   const raid = !a.canRaid ? ""
     : a.raiding
-      ? `<button type="button" class="act-btn secondary" data-raid="StopPillage" aria-label="Stop raiding with ${esc(a.name)}" title="Stop raiding (P)">Stop raiding</button>`
-      : `<button type="button" class="act-btn secondary" data-raid="Pillage" aria-label="Raid the countryside with ${esc(a.name)}" title="Raid the countryside (P)">Pillage</button>`;
+      ? `<button type="button" class="btn btn-secondary" data-raid="StopPillage" aria-label="Stop raiding with ${esc(a.name)}" title="Stop raiding (P)">${icon("flame")} Stop raiding</button>`
+      : `<button type="button" class="btn btn-secondary" data-raid="Pillage" aria-label="Raid the countryside with ${esc(a.name)}" title="Raid the countryside (P)">${icon("flame")} Pillage</button>`;
   const raidNote = a.raiding
-    ? `<p class="fight">🔥 Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>`
+    ? `<p class="fight">${icon("flame")} Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>`
     : "";
   const actions = [halt, raid].filter(Boolean).join("");
   const standing = a.standing
-    ? `<div class="army-standing"><p>🛡 Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
-<button type="button" class="act-btn secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>`
+    ? `<div class="army-standing"><p>${icon("retreat")} Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
+<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>`
     : "";
   const sh = a.standHere;
   const standOption = sh ? `<li class="build-option${sh.blocked ? " is-blocked" : ""}"><div class="build-text"><strong>Retreat here if attacked by a stronger army</strong>
 <br><span class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}When an enemy army arrives that the battle forecast says would beat it, ${esc(a.name)} marches to ${esc(sh.name)} instead of fighting.</span>${sh.blocked ? `<br><span class="blocked">${esc(sh.blocked)}</span>` : ""}</div>
-<button type="button" class="act-btn" data-standing="set" data-target="${esc(sh.provinceId)}"${sh.blocked ? " disabled" : ""} aria-label="Retreat to ${esc(sh.name)} if attacked by a stronger army">Set</button></li>` : "";
+<button type="button" class="btn" data-standing="set" data-target="${esc(sh.provinceId)}"${sh.blocked ? " disabled" : ""} aria-label="Retreat to ${esc(sh.name)} if attacked by a stronger army">Set</button></li>` : "";
   return `<section class="army-section" id="army-section">
 <div class="army-head"><h3><span class="swatch" style="background:${esc(a.color)}"></span>${esc(a.name)}</h3>
-<button type="button" class="act-btn secondary" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">Deselect</button></div>
+<button type="button" class="btn btn-secondary" data-deselect-army aria-label="Deselect ${esc(a.name)}" title="Deselect (Esc)">Deselect</button></div>
 <p class="muted">${esc(a.ownerName)} · ${a.companies} ${a.companies === 1 ? "company" : "companies"}${a.strength < 0.995 ? ` · ${Math.round(a.strength * 100)}% strength` : ""}</p>
 <p>${units}</p>
-<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? "⚔ " : ""}${esc(a.status)}${eta}</p>
+<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>
 ${raidNote}${actions ? `<div class="army-actions">${actions}</div>` : ""}
 ${standing}
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
