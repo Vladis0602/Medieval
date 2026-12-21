@@ -79,3 +79,22 @@ test("mixColor", () => {
   assert.equal(mixColor("#000000", "#ffffff", 0.5), "#808080");
   assert.equal(mixColor("#2f4f9e", "#efe3c8", 1), "#2f4f9e");
 });
+
+test("terrain marks are fixed to the land: power-of-two tiles that change only out of bounds", async () => {
+  const { terrainTile, SCREEN } = await import("../../ui/map/mapSvg.js");
+  const isPow2 = (t) => Number.isInteger(Math.log2(t));
+  for (const ppu of [0.3, 0.65, 1, 2.7, 8]) {
+    const t = terrainTile(ppu);
+    assert.ok(isPow2(t), `${t} at ppu ${ppu}`);
+    assert.ok(t * ppu >= SCREEN.terrainTileMinPx && t * ppu <= SCREEN.terrainTileMaxPx, `${t * ppu} px on screen`);
+  }
+  // Zooming in a little keeps the tile, so the marks just grow with the land…
+  const t = terrainTile(1);
+  assert.equal(terrainTile(1.3, t), t);
+  // …until the tile gets too large on screen: then it halves (the lattice nests, so marks stay put).
+  assert.equal(terrainTile(SCREEN.terrainTileMaxPx / t + 0.5, t), t / 2);
+  // During a drag or pinch the bounds are wider.
+  assert.equal(terrainTile(SCREEN.terrainTileMaxPx / t + 0.5, t, true), t);
+  const past = terrainTile(SCREEN.terrainTileGestureMaxPx / t + 0.5, t, true);
+  assert.ok(past < t && isPow2(past), "a smaller power of two: every mark already drawn stays");
+});

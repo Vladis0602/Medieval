@@ -3,10 +3,11 @@
 // element under the pointer, so it works the same for mouse and touch at any pan and zoom.
 //
 // Zooming changes the SVG viewBox. Lines keep their screen width (non-scaling strokes); markers,
-// labels and terrain marks are resized here whenever the zoom changes, and names appear once they
-// fit their province (ui/map/labels.js).
+// labels are resized here whenever the zoom changes, and names appear once they fit their province
+// (ui/map/labels.js). Terrain marks are fixed to the land: they move and zoom with it, and only
+// switch to a tile half or twice the size when they get too small or too large (mapSvg.js).
 
-import { buildMapSvg, createMapModel, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii } from "./mapSvg.js";
+import { buildMapSvg, createMapModel, ownerBorders, patternTransform, provinceFill, SCREEN, seatRadii, terrainTile } from "./mapSvg.js";
 import { clampCamera, fitCamera, panBy, pinchCamera, pxPerUnit, viewBoxOf, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { layoutLabels } from "./labels.js";
@@ -62,14 +63,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let selected = null;
   let cam = fitCamera(mapSize);
   let lastPpu = null;
+  let tile = null; // terrain tile in map units (mapSvg.js terrainTile)
+  let gesturing = false;
 
   const boxSize = () => ({ width: svg.clientWidth || 1, height: svg.clientHeight || 1 });
 
-  /** Resize markers, labels and terrain marks for a new zoom. */
+  /** Resize markers and labels for a new zoom; pick the terrain tile size. */
   function rescale(ppu) {
     const r = seatRadii(ppu);
     for (const [kind, els] of Object.entries(seats)) for (const el of els) el.setAttribute("r", r[kind].toFixed(2));
-    for (const el of patterns) el.setAttribute("patternTransform", patternTransform(ppu));
+    setTerrainTile(terrainTile(ppu, tile, gesturing));
     labelGroup.setAttribute("stroke-width", (SCREEN.labelHalo / ppu).toFixed(2));
     const layout = layoutLabels(model.labels, ppu);
     for (const el of labelEls) {
@@ -77,6 +80,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       el.setAttribute("font-size", l.fontUnits.toFixed(2));
       el.setAttribute("visibility", l.visible ? "visible" : "hidden");
     }
+  }
+
+  /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
+  function setTerrainTile(next) {
+    if (next === tile) return;
+    tile = next;
+    for (const el of patterns) el.setAttribute("patternTransform", patternTransform(tile));
   }
 
   /** Show the camera: viewBox, and the zoom-dependent sizes when the zoom changed. */
@@ -147,9 +157,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function onGesture(g) {
     if (!g) return;
     if (g.type === "tap") { select(provinceAtClient(g.x, g.y)); return; }
-    if (g.type === "end") { flush(); svg.classList.remove("dragging"); return; }
+    if (g.type === "end") {
+      flush();
+      gesturing = false;
+      if (lastPpu) setTerrainTile(terrainTile(lastPpu, tile)); // back to the normal bounds
+      svg.classList.remove("dragging");
+      return;
+    }
     if (g.begin) {
       flush();
+      gesturing = true;
       base = cam;
       svg.classList.add("dragging");
       setHover(null);

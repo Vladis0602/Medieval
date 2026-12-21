@@ -451,3 +451,10 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - Straight lines remain inside large modern units: Lower Saxony, Hesse, Saxony-Anhalt, Bavaria, Republika Srpska, the Lublin and Subcarpathian voivodeships, and the Greek regions. Rivers or more hand splits could improve them later.
   - The units are modern: a few borders (Poland–Germany since 1945, Belgium–Netherlands) are not medieval. Where that matters, `assign` fixes it.
   - The shapes editor doesn't edit `assign` yet; edit the file by hand and rebuild.
+
+### D-081 · 🟡 · Terrain marks fixed to the land (M3, 2026-12-21)
+- **Problem (seen on a real phone):** the terrain marks (trees, hill arcs, peaks…) were re-scaled on every zoom step so they kept the same size on screen. The pattern scaled around the map's corner, not around the fingers, so during a pinch the marks slid across the land: 30 different pattern scales in one pinch in Chromium's phone emulation.
+- **Now the marks belong to the land.** The pattern tile is a power of two in map units, so the marks move and zoom with the map like the borders do. The tile changes size only when it gets too small or too large on screen (14–34 px, about 22 px aimed at); during a drag or pinch the bounds widen to 8–64 px, so a pinch normally changes nothing until the fingers lift. Measured on the same pinch: one change instead of 30; panning changes nothing.
+- **A size change never moves a mark.** Each tile draws its glyph at the centre and the four corners; the half-size tile has a glyph everywhere the full-size one had, so a change only adds or removes marks in between (and resizes them).
+- **Code:** `terrainTile` and `patternTransform(tile)` in `ui/map/mapSvg.js` (tested in Node), used by `ui/map/mapView.js`.
+- **Open (🟡):** marks now vary between about 14 and 34 px on screen as you zoom, instead of a fixed 20 px. To be judged on a real phone. If panning alone still shimmers on a phone, that's the browser redrawing the pattern, a separate fix.
