@@ -143,3 +143,22 @@ test("the besieged owner sees the sally with its forecast; the besieger doesn't;
   assert.match(noticeFor(e, { world, rules, realmId: "west" }).text, /Your garrison lost \d\.\d companies, the besiegers/);
   assert.equal(noticeFor(e, { world, rules, realmId: "east" }).pause, true);
 });
+
+test("the Orders card and the march card set what the army does at a castle", () => {
+  const s = structuredClone(engine.createGame({ gameSeed: 3, players: [{ id: "p_east", realmId: "east" }] }));
+  const card = armyBarHtml(armyInfo("army_2", null, ctx(s)), { mode: "orders" });
+  const pressed = (html) => html.match(/data-siege-order="(\w+)" aria-pressed="true"/)[1];
+  assert.equal(pressed(card), "blockade");
+  assert.match(card, /Stand and fight/);
+  assert.match(card, /data-command="retreat"/);
+  const o = orderFor("SetSiegeOrder", "assault", { province: null, army: "army_2" });
+  const r = engine.applyOrder(s, order("p_east", o.type, o.payload), s.time);
+  assert.equal(r.ok, true);
+  const after = armyBarHtml(armyInfo("army_2", null, ctx(r.state)), { mode: "orders" });
+  assert.equal(pressed(after), "assault");
+  assert.match(after, /at least 70% of your strength left/);
+  assert.match(armyBarHtml(armyInfo("army_2", null, ctx(r.state))), /Standing order: storm castles when it would win/);
+  const standing = { provinceId: WM, realm: "east", owner: "west", stance: "bombard" };
+  assert.equal(noticeFor({ type: "SiegeStanceSet", payload: standing }, { world, rules, realmId: "east" }), null);
+  assert.match(noticeFor({ type: "SiegeStanceSet", payload: { ...standing, standing: true } }, { world, rules, realmId: "east" }).text, /as ordered/);
+});

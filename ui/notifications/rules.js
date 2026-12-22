@@ -225,6 +225,10 @@ const RULES = {
     if (p.realm !== me) return null;
     return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
   },
+  SiegeStanceSet(p, me, n) {
+    if (p.realm !== me || !p.standing) return null; // your own click needs no news
+    return info("trebuchet", `Siege of ${n.prov(p.provinceId)}`, "Your engines batter the walls, as ordered.");
+  },
   EngineBuilt(p, me, n) {
     if (p.realm !== me) return null;
     return info("trebuchet", `${n.unit(p.unit)} built`, `At the siege of ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);

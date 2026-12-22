@@ -5,7 +5,7 @@
 //         realm's field army in the same province; armyId is removed. If both have a commander,
 //         the target keeps its own and the other becomes free in the province.
 //   Split {armyId, units}: the listed companies leave armyId and form a new field army in the
-//         same province, without a commander. At least one company must stay behind.
+//         same province, without a commander but with the same siege order. At least one company must stay behind.
 
 import { samePoint } from "../roads.js";
 import { reject } from "./validate.js";
@@ -81,7 +81,7 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, road: from.road ? { ...from.road } : null, raiding: false, standing: null, homes: {} };
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, road: from.road ? { ...from.road } : null, raiding: false, standing: null, siegeOrder: from.siegeOrder, homes: {} };
   for (const [u, n] of Object.entries(units)) moveHomes(from, draft.armies[id], u, n);
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }

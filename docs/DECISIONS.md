@@ -997,3 +997,14 @@ GDD §14 gives the idea (one combat round, then back behind the walls); these ar
 - **Besiegers count as the defender,** so they get the terrain and river bonus, like any army attacked where it stands.
 - **Independent provinces and bots** don't sally yet: that is a decision for the bots (M11). Nobody besieges the player before then either.
 - **State:** `occupation.salliedAt`, added to schema v12, which isn't merged yet and has no saves.
+
+### D-126 · ✅ · Standing siege orders (M7, 2026-12-22)
+GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
+- **One order per army,** `army.siegeOrder`: `blockade` (default, what armies did before), `bombard` or `assault` ("Storm" on screen). Order `SetSiegeOrder {armyId, siegeOrder}`, allowed at any time, also on the march or in battle. It lasts until changed, is copied by a split, and in a merge the army that stays keeps its own. Kept apart from `army.standing` (retreat from a stronger army, D-102), so an army can have both.
+- **Bombard** starts as soon as the siege has an engine, so also when one is finished on site (D-124).
+- **Storm** doesn't attack blindly: only when the forecast (the real combat code, no luck) says the realm's armies there win with at least 70% strength left (`fortifications.stormOrder`). Until then the army bombards, or blockades without engines. It looks when the siege starts and every hour after. All the realm's armies at the siege attack together, as with the Assault button.
+- **Why 70%:** at 50%, 4 Men-at-Arms with 3 rams storm a Stone Keep at once and lose 44%; after breaching the walls first they lose 5%. A first value to tune.
+- **The player's word goes first:** choosing Blockade or Bombard at the siege becomes the order of the realm's armies there, so the standing order never undoes it. Choosing Bombard keeps an order to storm.
+- **Allies:** only the leader's armies decide the stance; each realm storms for itself (D-123).
+- **On screen:** the army bar's "Retreat to" button became **Orders**, with both standing orders. The confirm card of a march to a hostile castle offers the three choices too.
+- **State:** `siegeOrder` added to schema v12 (not merged yet, no saves). The headless fingerprint stays: that game has no armies.

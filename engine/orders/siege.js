@@ -40,8 +40,15 @@ function validateStance(state, order, ctx) {
 
 function applyStance(draft, order, ctx) {
   const { location, owner } = draft.armies[order.payload.armyId];
-  draft.provinces[location].occupation.stance = order.payload.stance;
-  ctx.emit("SiegeStanceSet", { provinceId: location, realm: owner, owner: draft.provinces[location].owner, stance: order.payload.stance });
+  const { stance } = order.payload;
+  draft.provinces[location].occupation.stance = stance;
+  // Chosen by hand: from now on that is what the realm's armies here are ordered to do (D-126).
+  // An order to storm includes bombarding, so choosing Bombard leaves it alone.
+  for (const id of siegeStatus(ctx.rules, ctx.world, draft, location).armies) {
+    const army = draft.armies[id];
+    if (army.owner === owner && !(stance === "bombard" && army.siegeOrder === "assault")) army.siegeOrder = stance;
+  }
+  ctx.emit("SiegeStanceSet", { provinceId: location, realm: owner, owner: draft.provinces[location].owner, stance });
 }
 
 function validateAssault(state, order, ctx) {

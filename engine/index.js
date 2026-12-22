@@ -7,6 +7,7 @@ export { climateZone } from "./terrain.js";
 export { forecastBattle, forecastAssault, forecastSally } from "./forecast.js";
 export { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "./siegeworks.js";
 export { garrisonRecovery } from "./garrisons.js";
+export { SIEGE_ORDER_KINDS } from "./orders/siegeorders.js";
 export { siegeStatus, nextSallyAt, SIEGE_STANCES } from "./siege.js";
 export { RESOURCES, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";

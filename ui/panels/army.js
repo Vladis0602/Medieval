@@ -59,6 +59,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     losing: own && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
     food: own && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
     siege: own && a.role === "field" && !fighting ? siegeInfo(a, ctx, assault) : null,
+    siegeOrder: a.siegeOrder, stormMinPct: Math.round(rules.buildings.fortifications.stormOrder.minStrengthLeft * 100),
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
@@ -202,6 +203,7 @@ export function marchGoal(a) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const companyText = (n) => plural(n, "company", "companies");
 const cancelBtn = `<button type="button" class="btn btn-secondary" data-army-cancel>Cancel</button>`;
+const backBtn = cancelBtn.replace("Cancel", "Back");
 
 /** Name, owner, size, and what it is doing. */
 function headHtml(a) {
@@ -246,8 +248,7 @@ function worksLine({ jobs }) {
 
 /** The siege engines being built at the siege, and the ones that can be ordered (D-124). */
 function enginesCard(a) {
-  const back = cancelBtn.replace("Cancel", "Back");
-  if (!a.siege) return { body: `<p class="blocked">This army isn't besieging a castle.</p>`, foot: back };
+  if (!a.siege) return { body: `<p class="blocked">This army isn't besieging a castle.</p>`, foot: backBtn };
   const w = a.siege.works;
   const job = (j) => {
     const refund = ` (${Math.round(j.refundPct * 100)}% back)`;
@@ -261,7 +262,7 @@ function enginesCard(a) {
     body: `<h3>Siege engines for ${esc(a.siege.name)}${w.jobs.length ? ` <span class="muted">${w.jobs.length} of ${w.max}</span>` : ""}</h3>
 ${w.jobs.length ? `<ul class="plain cards build-list">${w.jobs.map(job).join("")}</ul>` : ""}<ul class="plain cards build-list">${w.options.map(option).join("")}</ul>
 <p class="muted">Timber and time are for ${esc(w.terrain)}.${w.engineer ? " Your Siege Engineer builds faster." : ""} Finished engines join this army; unfinished ones are refunded when the siege ends.</p>`,
-    foot: back,
+    foot: backBtn,
   };
 }
 
@@ -282,7 +283,7 @@ const COMMAND_HINTS = {
   move: "Pick a province to march to. Right-click on the map does the same at once.", halt: "Stop marching.",
   split: "Send some companies off as a new army.", merge: "Join another of your armies standing here.",
   disband: "Send this army's levies home.",
-  raid: "Loot enemy provinces where the army stands instead of besieging them.", retreat: "Choose where to fall back to when a stronger army attacks.",
+  raid: "Loot enemy provinces where the army stands instead of besieging them.", orders: "What to do at a castle, and where to fall back to when a stronger army attacks.",
 };
 
 /** The row of commands. One that can't be used stays pressable: it says why. */
@@ -294,7 +295,32 @@ function commandsHtml(a, mode) {
   const on = (m) => ` aria-pressed="${mode === m}"`;
   return `<div class="army-commands" role="group" aria-label="Commands">${cmd("move", "Move", "move", "M", on("move"))}${cmd("halt", "Halt", "halt", "H")}${
     cmd("split", "Split", "split", "")}${cmd("merge", "Merge", "merge", "")}${
-    cmd("disband", "Disband", "home", "", on("disband"))}${cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("retreat", "Retreat to", "retreat", "", on("retreat"))}</div>`;
+    cmd("disband", "Disband", "home", "", on("disband"))}${cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("orders", "Orders", "flag", "", on("orders"))}</div>`;
+}
+
+/** What an army can be ordered to do at a castle (D-126). */
+const SIEGE_ORDERS = {
+  blockade: { name: "Blockade", glyph: "hand", text: () => "Starve the garrison out." },
+  bombard: { name: "Bombard", glyph: "trebuchet", text: () => "Batter the walls as soon as it has a siege engine, and starve the garrison meanwhile." },
+  assault: { name: "Storm", glyph: "swords", text: (a) => `Storm the walls once the forecast says you win with at least ${a.stormMinPct}% of your strength left. Until then bombard, or blockade without engines. All your armies there attack together.` },
+};
+
+/** The three siege orders as buttons, and what the chosen one means. */
+function siegeOrderHtml(a) {
+  return `<div class="order-choice" role="group" aria-label="What to do at a castle">${Object.entries(SIEGE_ORDERS).map(([id, o]) =>
+    `<button type="button" class="btn btn-secondary" data-siege-order="${id}" aria-pressed="${a.siegeOrder === id}"${a.siegeOrder === id ? " disabled" : ""}>${icon(o.glyph)} ${o.name}</button>`).join("")}</div>
+<p class="muted">${esc(SIEGE_ORDERS[a.siegeOrder].text(a))}</p>`;
+}
+
+/** The card of the army's standing orders: at a castle (D-126) and against a stronger army (D-102). */
+function ordersCard(a) {
+  return {
+    body: `<h3>At a castle</h3>${siegeOrderHtml(a)}
+<h3>If a stronger army attacks</h3><p class="muted">${a.standing ? `Retreat to <strong>${esc(a.standing.name)}</strong> without a fight.` : "Stand and fight."}</p>
+<div class="order-retreat"><button type="button" class="btn btn-secondary" data-command="retreat">${icon("retreat")} ${a.standing ? "Another province…" : "Retreat to…"}</button>${
+  a.standing ? `<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Stand and fight</button>` : ""}</div>`,
+    foot: backBtn,
+  };
 }
 
 /** What the army is told to do besides marching: raiding, and where to fall back. */
@@ -303,7 +329,8 @@ function standingHtml(a) {
   const fallBack = a.standing
     ? `<div class="army-note army-standing"><p>${icon("retreat")} Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
 <button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>` : "";
-  return raid + fallBack;
+  const siege = a.siegeOrder === "blockade" ? "" : `<p class="army-note muted">${icon("castle")} Standing order: ${a.siegeOrder === "assault" ? "storm castles when it would win" : "bombard castles when it has an engine"}.</p>`;
+  return raid + siege + fallBack;
 }
 
 /** The confirm card of a march: where, how long, what to expect, and the two ways to do it. */
@@ -319,7 +346,7 @@ function moveCard(a) {
 <button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon("road")} Hold the road</button></div>` : "";
   const side = o.road && !o.blocked ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
-    body: `<h3>${esc(title)}</h3>${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${routeDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>`,
+    body: `<h3>${esc(title)}</h3>${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${routeDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
     foot: `${cancelBtn}<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""}>${icon(attack ? "swords" : "move")} ${verb}</button>`,
   };
 }
@@ -400,7 +427,8 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
           : mode === "merge" ? mergeCard(a)
             : mode === "disband" ? disbandCard(a)
               : mode === "assault" ? assaultCard(a)
-                : mode === "engines" ? enginesCard(a) : null;
+                : mode === "engines" ? enginesCard(a)
+                  : mode === "orders" ? ordersCard(a) : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];

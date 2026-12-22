@@ -444,6 +444,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 **Defender options:**
 - **Before a siege (D-097):** while its realm's field army is in the city, the garrison fights beside it in the open; only if they lose does it fall back behind the walls, and the siege begins.
 - **Sally out:** the garrison attacks the besiegers for one combat round, then returns to the walls. Good against siege units that are left unguarded. The owner orders it from the province window, which shows the expected losses first, at most once per 12 game hours (D-125).
+- **Standing siege order** (X2, D-126): each army carries one, set at any time, also on the march: *Blockade* (the default), *Bombard* (as soon as the siege has an engine) or *Storm* (once the forecast says the realm's armies there win with at least 70% of their strength left; until then bombard or blockade).
 - **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.

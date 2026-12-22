@@ -481,3 +481,75 @@ test("a sally hits allied besiegers alike; the forecast is its round without luc
   }
   assert.deepEqual(ok3(s, "west", "Sally", sally).armies, out.armies, "the same again");
 });
+
+// --- Standing siege orders (D-126) ---
+const setTo = (siegeOrder) => (s) => { s.armies.army_2.siegeOrder = siegeOrder; };
+
+test("SetSiegeOrder: validated, stored, works on the march, copied by a split", () => {
+  const s = structuredClone(engine.createGame({ gameSeed: 3, players: [{ id: "p_west", realmId: "west" }, { id: "p_east", realmId: "east" }] }));
+  const set = { armyId: "army_2", siegeOrder: "assault" };
+  assert.equal(s.armies.army_2.siegeOrder, "blockade");
+  no(s, "NotOwner", "west", "SetSiegeOrder", set);
+  no(s, "UnknownArmy", "east", "SetSiegeOrder", { ...set, armyId: "army_99" });
+  no(s, "NotFieldArmy", "east", "SetSiegeOrder", { ...set, armyId: "army_6" });
+  no(s, "BadPayload", "east", "SetSiegeOrder", { ...set, siegeOrder: "sack" });
+  no(s, "AlreadySet", "east", "SetSiegeOrder", { ...set, siegeOrder: "blockade" });
+  const marching = ok(s, "east", "Move", { armyId: "army_2", provinceId: GW });
+  assert.equal(ok(marching, "east", "SetSiegeOrder", set).armies.army_2.siegeOrder, "assault");
+  const split = ok(ok(s, "east", "SetSiegeOrder", set), "east", "Split", { armyId: "army_2", units: { levy_spearmen: 1 } });
+  assert.equal(split.armies[eventsOf(split, "ArmySplit")[0].payload.newArmyId].siegeOrder, "assault");
+});
+
+test("ordered to bombard: starts with an engine, waits for one without; the player's word goes first", () => {
+  const units = { men_at_arms: 4, battering_ram: 2 };
+  let s = besieged(units, setTo("bombard"));
+  assert.equal(siegeStatus(rules, world, s, WM).stance, "bombard");
+  assert.deepEqual(eventsOf(s, "SiegeStanceSet").map((e) => e.payload.standing), [true]);
+  assert.equal(siegeStatus(rules, world, besieged(units), WM).stance, "blockade", "the default order");
+  s = ok(s, "east", "SiegeStance", { armyId: "army_2", stance: "blockade" });
+  assert.equal(s.armies.army_2.siegeOrder, "blockade");
+  assert.equal(siegeStatus(rules, world, engine.advanceTo(s, s.time + hours(2)), WM).stance, "blockade", "not undone");
+  let w = structuredClone(besieged({ men_at_arms: 4 }, setTo("bombard")));
+  assert.equal(siegeStatus(rules, world, w, WM).stance, "blockade");
+  w.armies.army_2.units.battering_ram = 1;
+  w = engine.advanceTo(w, w.time + minutes(10));
+  assert.equal(siegeStatus(rules, world, w, WM).stance, "bombard");
+});
+
+test("ordered to storm: at once when the forecast is good, else not before it is", () => {
+  const strong = besieged({ men_at_arms: 30 }, setTo("assault"));
+  assert.equal(eventsOf(strong, "BattleStarted").filter((e) => e.payload.assault).length, 1);
+  const units = { men_at_arms: 4, battering_ram: 3 };
+  const min = rules.buildings.fortifications.stormOrder.minStrengthLeft;
+  let s = besieged(units, setTo("assault"));
+  assert.equal(siegeStatus(rules, world, s, WM).stance, "bombard", "it bombards meanwhile");
+  assert.deepEqual(s.battles, {});
+  s = ok(ok(s, "east", "SiegeStance", { armyId: "army_2", stance: "blockade" }), "east", "SetSiegeOrder", { armyId: "army_2", siegeOrder: "assault" });
+  s = ok(s, "east", "SiegeStance", { armyId: "army_2", stance: "bombard" });
+  assert.equal(s.armies.army_2.siegeOrder, "assault", "Bombard by hand keeps the order to storm");
+  let before = s;
+  for (let i = 0; i < 24 * 6 && !Object.keys(s.battles).length; i++) { before = s; s = engine.advanceTo(s, s.time + minutes(10)); }
+  assert.equal(Object.values(s.battles).length, 1, "stormed in the end");
+  assert.ok(before.provinces[WM].fortHp < strong.provinces[WM].fortHp, "after some bombardment");
+  const f = forecastAssault(rules, world, s, "army_2") ?? forecastAssault(rules, world, before, "army_2");
+  assert.equal(f.winner, "attacker");
+  assert.ok(f.attacker.strengthEnd > min - 0.05);
+});
+
+test("among allies the leader's orders set the stance; each realm storms for itself", () => {
+  const both = (order2, order70) => { const s = structuredClone(joint({ men_at_arms: 4 }, { battering_ram: 2 })); s.armies.army_70.units.men_at_arms = 30; s.armies.army_2.siegeOrder = order2; s.armies.army_70.siegeOrder = order70; return engine3.advanceTo(s, s.time + hours(1)); };
+  assert.equal(siegeStatus(rules, world3, both("blockade", "bombard"), WM).stance, "blockade");
+  assert.equal(siegeStatus(rules, world3, both("bombard", "blockade"), WM).stance, "bombard");
+  const s = both("blockade", "assault");
+  const start = eventsOf(s, "BattleStarted").find((e) => e.payload.assault);
+  assert.equal(start.payload.attacker.realm, "north");
+  assert.deepEqual(start.payload.attacker.armies, ["army_70"]);
+});
+
+test("standing siege orders: deterministic, and one call equals many small steps", () => {
+  const s = besieged({ men_at_arms: 4, battering_ram: 3 }, setTo("assault"));
+  const end = s.time + hours(48);
+  let step = s;
+  while (step.time < end) step = engine.advanceTo(step, Math.min(end, step.time + minutes(17)));
+  assert.deepEqual(step, engine.advanceTo(s, end));
+});

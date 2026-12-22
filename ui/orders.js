@@ -26,6 +26,7 @@ export function orderFor(type, value, { province, army, split = {} }) {
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
   if (type === "SiegeStance") return order("army", { armyId: army, stance: value });
+  if (type === "SetSiegeOrder") return order("army", { armyId: army, siegeOrder: value });
   if (type === "BuildEngine") return order("army", { armyId: army, unit: value });
   if (type === "CancelEngine") return order("army", { armyId: army, jobId: value });
   if (type === "Split") return order("army", { armyId: army, units: { ...split } });
@@ -44,7 +45,7 @@ export function orderFor(type, value, { province, army, split = {} }) {
 }
 
 /** Orders after which their card stays open, for the next one. */
-const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine"]);
+const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder"]);
 
 /** How long "Order given" stays in the army bar (real time). */
 const DONE_MS = 4000;

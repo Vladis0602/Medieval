@@ -151,7 +151,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Defender options: Sally out (D-125), relief army ends the siege (since D-121)
 - [ ] Granary effect on food stock
 - [x] Building Rams/Trebuchets on site (terrain-based timber cost and time; Siege Engineer bonus, usable once armies have commanders in M8) (D-124)
-- [ ] Standing orders (X2): *blockade / bombard / assault on arrival*
+- [x] Standing orders (X2): *blockade / bombard / assault on arrival* (D-126)
 - [ ] UI: siege indicator on the map, panel with food left, fort HP and stance controls
 - [ ] Simulator: siege timing targets from §22
 
