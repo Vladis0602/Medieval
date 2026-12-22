@@ -9,8 +9,9 @@
 //       repair and the food doesn't refill meanwhile (engine/forts.js);
 //     - with no garrison (no fort, or it surrendered), the occupier takes the province once it
 //       has held the city for capture.holdHours.
-//   Several hostile realms at once (not hostile to each other): the one with the most companies
-//   there occupies. A battle in the city pauses the occupation; when no occupier is left it ends.
+//   Several hostile realms at once: allies occupy together (engine/siege.js, D-123), the realm that
+//   began it leads and gets the province. Realms that aren't allies don't: the side with the most
+//   companies there occupies. A battle in the city pauses the occupation; when no occupier is left it ends.
 //
 //   Capture: the province changes hands with its buildings and fort; the old owner's
 //   construction and recruitment queues are lost with no refund; the new owner has no garrison
@@ -29,7 +30,8 @@ import { greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
-import { engineDamagePerHour, batter } from "./siege.js";
+import { allied } from "./diplomacy.js";
+import { besiegers, realmsOf, engineDamagePerHour, batter } from "./siege.js";
 import { sideOf } from "./battles.js";
 import { forgetHome } from "./levies.js";
 
@@ -40,7 +42,7 @@ const DONE = 1 - 1e-9;
 const companies = (a) => Object.values(a.units).reduce((s, n) => s + n, 0);
 
 /**
- * Who occupies a province's city now.
+ * Who occupies a province's city now: the leading realm, and its and its allies' armies.
  * @param {any} state
  * @param {string} pid
  * @returns {{realm: string, armies: string[]}|"contested"|null}  "contested": a battle is fought there
@@ -55,10 +57,17 @@ export function occupierOf(state, pid) {
   // Raiding armies don't blockade or occupy (D-099).
   for (const a of here) if (!a.raiding) (byRealm[a.owner] ??= []).push(a);
   if (!Object.keys(byRealm).length) return null;
-  const realm = Object.keys(byRealm).sort((x, y) =>
-    byRealm[y].reduce((s, a) => s + companies(a), 0) - byRealm[x].reduce((s, a) => s + companies(a), 0) || (x < y ? -1 : 1))[0];
-  return { realm, armies: byRealm[realm].map((a) => a.id) };
+  const total = (list) => list.reduce((s, a) => s + companies(a), 0);
+  const lead = state.provinces[pid].occupation?.realm;
+  const [best] = Object.keys(byRealm).map((realm) => ({ realm, force: besiegers(state, pid, realm), own: total(byRealm[realm]) }))
+    .map((x) => ({ ...x, all: x.force.length === byRealm[x.realm].length ? x.own : total(x.force) }))
+    // The strongest side; within it the realm that leads already, then the biggest contingent.
+    .sort((x, y) => (sameSide(state, x.realm, y.realm) ? 0 : y.all - x.all)
+      || Number(y.realm === lead) - Number(x.realm === lead) || y.own - x.own || (x.realm < y.realm ? -1 : 1));
+  return { realm: best.realm, armies: best.force.map((a) => a.id) };
 }
+
+const sameSide = (state, a, b) => a === b || allied(state, a, b);
 
 /** The scenario capital of a realm (null for minors). */
 export function homeCapital(world, realmId) {
@@ -88,7 +97,7 @@ export function nextCapital(world, state, realmId, lost) {
  * @param {import("./rules.js").Rules} rules
  * @param {any} state
  * @param {string} pid
- * @returns {null|{realm: string, phase: "blockade"|"starving"|"holding", food: number, starvedPct: number, captureAt: number}}
+ * @returns {null|{realm: string, realms: string[], phase: "blockade"|"starving"|"holding", food: number, starvedPct: number, captureAt: number}}
  */
 export function occupationStatus(rules, state, pid) {
   const p = state.provinces[pid];
@@ -97,11 +106,13 @@ export function occupationStatus(rules, state, pid) {
   const H = MS_PER_HOUR;
   const hold = rules.buildings.capture.holdHours * H;
   const rate = rules.buildings.fortifications.starvingLossPctPerHour / 100;
-  if (o.holdSince !== null) return { realm: o.realm, phase: "holding", food: p.food, starvedPct: 0, captureAt: o.holdSince + hold };
+  const realms = [...new Set([o.realm, ...realmsOf(besiegers(state, pid, o.realm))])];
+  if (o.holdSince !== null) return { realm: o.realm, realms, phase: "holding", food: p.food, starvedPct: 0, captureAt: o.holdSince + hold };
   const lost = o.starving?.lost ?? 0;
   const starveAt = state.time + p.food * 24 * H;
   return {
     realm: o.realm,
+    realms,
     phase: o.starving ? "starving" : "blockade",
     food: p.food,
     starvedPct: lost * 100,
@@ -127,6 +138,10 @@ export function captureTick(draft, ctx) {
     if (!occ) {
       if (p.occupation) endOccupation(draft, ctx, p, "lifted");
       continue;
+    }
+    if (p.occupation && allied(draft, p.occupation.realm, occ.realm)) { // the leader left: its ally goes on
+      ctx.emit("SiegeLeaderChanged", { provinceId: pid, from: p.occupation.realm, realm: occ.realm, owner: p.owner });
+      p.occupation.realm = occ.realm;
     }
     if (!p.occupation || p.occupation.realm !== occ.realm) {
       if (p.occupation) endOccupation(draft, ctx, p, "lifted");
@@ -193,6 +208,12 @@ function starve(draft, ctx, p, garrison, tickHours) {
   for (const u of Object.keys(garrison.units)) garrison.units[u] *= (1 - o.starving.lost) / before;
 }
 
+/** For events: the allies who took part, only if there were any. */
+function alliesIn(draft, occ) {
+  const allies = realmsOf(occ.armies.map((id) => draft.armies[id])).filter((r) => r !== occ.realm);
+  return allies.length ? { allies } : {};
+}
+
 /** The occupier takes the province. */
 function capture(draft, ctx, p, occ) {
   const C = ctx.rules.buildings.capture;
@@ -214,7 +235,7 @@ function capture(draft, ctx, p, occ) {
     { source: "captured", pct: 1 - C.capturedOutputPct, until: draft.time + C.capturedOutputHours * MS_PER_HOUR }];
   p.captureChoice = { realm: occ.realm, until: draft.time + C.choiceHours * MS_PER_HOUR };
   ctx.emit("ProvinceCaptured", {
-    provinceId: p.id, from, to: occ.realm, armyIds: occ.armies,
+    provinceId: p.id, from, to: occ.realm, armyIds: occ.armies, ...alliesIn(draft, occ),
     lostConstruction: lost.construction, lostRecruitment: lost.recruitment, choiceUntil: p.captureChoice.until,
   });
   if (!isMinor(from)) loseProvince(draft, ctx, from, p.id);

@@ -104,7 +104,8 @@ export function forecastBattle(rules, world, state, armyId, place) {
 
 /**
  * Forecast of storming the castle this army besieges (order Assault, D-121), or null when it
- * besieges none. The armies are the besieger's whole force there.
+ * besieges none. The attackers are its realm's armies there; if an ally is storming the castle
+ * already, they join that assault (D-123).
  * @param {import("./rules.js").Rules} rules
  * @param {any} world
  * @param {any} state
@@ -115,7 +116,14 @@ export function forecastAssault(rules, world, state, armyId) {
   const pid = state.armies[armyId]?.location;
   const siege = pid && siegeStatus(rules, world, state, pid);
   if (!siege?.armies.includes(armyId)) return null;
-  const start = createAssault(rules, world, state, pid, siege.armies, [siege.garrison]);
+  const me = state.armies[armyId].owner;
+  const mine = siege.armies.filter((id) => state.armies[id].owner === me);
+  const current = battleAt(state, { province: pid });
+  if (current && (!current.assault || current.sides.a.armies.includes(armyId))) return null;
+  const attackers = current ? [...current.sides.a.armies, ...mine] : mine;
+  const start = current ? reinforceSide(rules, current.combat, "a", sideOf(state, mine).units)
+    : createAssault(rules, world, state, pid, mine, [siege.garrison]);
+  if (current) start.sides.a.martial = sideOf(state, attackers).martial;
   let hp = siege.hp;
   let breachedAfter = siege.breached ? 0 : null;
   const step = (b) => {
@@ -124,7 +132,7 @@ export function forecastAssault(rules, world, state, armyId) {
     if (r.breached) breachedAfter = r.combat.round;
     return r.combat;
   };
-  const sides = { a: { realm: siege.realm, armies: siege.armies }, b: { realm: state.provinces[pid].owner, armies: [siege.garrison] } };
+  const sides = { a: { realm: current?.sides.a.realm ?? me, armies: attackers }, b: { realm: state.provinces[pid].owner, armies: [siege.garrison] } };
   const f = finish(rules, start, sides, { provinceId: pid, road: null, approaching: [], kind: "assault" }, step);
   return { ...f, breachedAfter };
 }

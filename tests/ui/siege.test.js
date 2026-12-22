@@ -1,7 +1,7 @@
 // The siege in the army bar, the province window and the news (M7, D-121). No DOM.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, minutes } from "../../engine/index.js";
+import { createEngine, buildWorld, minutes, pairKey } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
@@ -68,4 +68,22 @@ test("the Troops tab says when a weakened garrison is back at full strength, not
   const held = structuredClone(besieging({ men_at_arms: 4 }));
   Object.values(held.armies).find((a) => a.role === "garrison" && a.location === WM).units.levy_spearmen = 1;
   assert.doesNotMatch(troops(held), /Recovering/);
+});
+
+test("a joint siege: the ally's bar names the leader and leaves it the stance; the province window names both", () => {
+  const w = { ...world, realms: { ...world.realms, north: { ...world.realms.east, id: "north", name: "Northern Realm" } } };
+  const s = structuredClone(besieging({ men_at_arms: 4 }));
+  s.realms.north = { ...structuredClone(s.realms.east), id: "north" };
+  s.players.p_north = { ...structuredClone(s.players.p_east), id: "p_north", realmId: "north" };
+  s.relations[pairKey("north", "east")] = { status: "alliance" };
+  s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: { battering_ram: 2 } };
+  const c = (playerId) => ({ world: w, engine: createEngine(rules, { world: w }), state: s, playerId });
+  const helper = armyBarHtml(armyInfo("army_70", null, c("p_north")));
+  assert.match(helper, /leads this siege: it picks the stance and gets the province/);
+  assert.match(button(helper, "bombard"), /disabled/);
+  assert.match(helper, /data-command="assault"/);
+  const lead = armyBarHtml(armyInfo("army_2", null, c("p_east")));
+  assert.match(lead, /Together with Northern Realm\. You lead/);
+  assert.doesNotMatch(button(lead, "bombard"), /disabled/);
+  assert.match(captureSectionHtml(captureInfo(WM, c("p_east"))), / with Northern Realm/);
 });

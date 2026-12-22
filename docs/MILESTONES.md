@@ -146,6 +146,8 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 **Goal:** castles as a process. §14
 - [x] A siege starts when an army arrives at a fortified province with no field defenders (since M5, D-098)
 - [x] Siege stances: Blockade (food countdown → starvation → surrender), Bombard (breach), Assault, with basic controls and an assault forecast in the army bar (D-121)
+- [x] Garrisons recover after a siege (D-122)
+- [x] Allied armies besiege a castle together; rules and UI ready, usable once alliances exist in M10 (D-123)
 - [ ] Defender options: Sally out, relief army ends the siege
 - [ ] Granary effect on food stock
 - [ ] Building Rams/Trebuchets on site (terrain-based timber cost and time; Siege Engineer bonus)
@@ -188,7 +190,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [ ] Diplomatic state per realm pair: war / peace / truce; alliance objects with members, founding time, `maxAllianceSize` from the scenario
 - [ ] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation
 - [ ] Trust score and all modifiers (declined call, separate peace, oath-breaking, kept contracts)
-- [ ] Alliance effects: shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint battles, relieving allied sieges
+- [ ] Alliance effects: shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint field battles, relieving allied sieges; check joint sieges in play (built in M7, D-123: only `allied()` in `engine/diplomacy.js` needs to know the alliance objects)
 - [ ] Trade: `ProposeTrade`/`AcceptTrade`/`CancelTrade` (one-off and standing contracts) **only between allies**; land route finding and sea routes between **Ports**; delivery time and carriage loss reduced by **Trading Posts**; suspension when a route is cut
 - [ ] Fair-rate calculation from map scarcity (same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them)
 - [ ] Victory: solo vs alliance thresholds, alliance minimum age, member minimum share; end screen with alliance and individual ranking

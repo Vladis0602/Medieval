@@ -447,6 +447,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 - **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
+- **Allies besiege together (D-123):** armies of allied realms at the same castle are one siege; all their siege engines bombard. The realm that began the siege (the bigger contingent, if they arrive together) leads: it picks the stance and gets the province. If it leaves, an ally still there leads on, with the hunger and wall damage so far. An assault is each realm's own choice, and an ally can join one under way. Realms that aren't allies never add up: only the stronger side besieges. In play from M10, when alliances can be made.
 - **Since M7 (D-121):** the stance belongs to the whole siege, not to one army. The garrison eats its food under every stance. Only siege engines bombard. An assault uses every besieging army of the realm; while the walls stand, its engines hit them and not the garrison, and a breach in the middle of an assault counts at once. Beaten attackers retreat; a beaten garrison is destroyed. If the garrison's field army arrives, the assault is called off and becomes a field battle in the open. Sallies and engines built on site are still to come.
 - **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
 
@@ -565,7 +566,7 @@ Europe 1200 examples:
 - **Benefits:**
   - **Shared vision.**
   - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
-  - **Joint battles:** allied armies in the same province fight together, and can relieve each other's sieges.
+  - **Joint battles:** allied armies in the same province fight together, can relieve each other's sieges, and besiege castles together (§14, D-123).
   - **Trade** (only between allies).
   - **Shared victory** (§20).
 - **Obligations:**

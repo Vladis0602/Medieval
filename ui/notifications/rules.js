@@ -94,12 +94,13 @@ const RULES = {
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
   },
   BattleResolved(p, me, n) {
-    if (p.attacker.realm !== me && p.defender.realm !== me) return null;
+    const ally = p.attacker.allies?.includes(me);
+    if (!ally && p.attacker.realm !== me && p.defender.realm !== me) return null;
     const foe = n.realm(p.attacker.realm === me ? p.defender.realm : p.attacker.realm);
     if (p.assault) {
-      const won = p.winnerRealm === me;
+      const won = p.winnerRealm === (ally ? p.attacker.realm : me);
       const where = n.prov(p.provinceId);
-      if (p.attacker.realm === me) return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
+      if (ally || p.attacker.realm === me) return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
       return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
     }
     if (p.winnerRealm === me) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
@@ -109,6 +110,10 @@ const RULES = {
   SiegeStarted(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
     if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);
+    return null;
+  },
+  SiegeLeaderChanged(p, me, n) {
+    if (p.realm === me) return news("castle", `You lead the siege of ${n.prov(p.provinceId)}`, `${n.realm(p.from)} has left. The province will be yours.`);
     return null;
   },
   OccupationStarted(p, me, n) {
@@ -142,6 +147,7 @@ const RULES = {
   },
   ProvinceCaptured(p, me, n) {
     if (p.from === me) return urgent("flag", `${n.prov(p.provinceId)} lost`, `${n.realm(p.to)} took the province.`, { pause: true });
+    if (p.allies?.includes(me)) return news("flag", `${n.prov(p.provinceId)} captured`, `Your ally ${n.realm(p.to)} led the siege and holds it.`);
     if (p.to === me) return news("flag", `${n.prov(p.provinceId)} captured`, "Choose Occupy, Pillage or Raze in its panel.");
     return null;
   },

@@ -34,6 +34,8 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     realmName: realm?.name ?? status.realm,
     color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
     mine: status.realm === state.players[playerId]?.realmId,
+    joined: status.realms.includes(state.players[playerId]?.realmId),
+    allies: status.realms.filter((r) => r !== status.realm).map((r) => world.realms[r]?.name ?? r),
     siege: siegeStatus(rules, world, state, pid),
   };
   const penalties = (prov.penalties ?? []).filter((p) => p.until > state.time);
@@ -74,7 +76,7 @@ const lootText = (loot) => {
 };
 
 function occupationHtml(o) {
-  const who = `<span class="swatch" style="background:${o.color}"></span>${esc(o.realmName)}`;
+  const who = `<span class="swatch" style="background:${o.color}"></span>${esc(o.realmName)}${o.allies.length ? ` with ${esc(o.allies.join(" and "))}` : ""}`;
   if (o.phase === "holding") {
     return `<p><strong>Occupied by ${who}</strong></p>
 <p class="muted">No garrison left. ${o.mine ? "Yours" : "Taken"} ${esc(formatGameTime(o.captureAt))} if ${o.mine ? "your army still holds" : "it still holds"} the city.</p>`;
@@ -86,7 +88,7 @@ function occupationHtml(o) {
   const walls = !w ? "" : w.breached ? " The walls are breached: they no longer protect the garrison."
     : ` Walls at ${Math.ceil((w.hp / w.fullHp) * 100)}%${w.breachAt === null ? "" : `, breached about ${esc(formatGameTime(w.breachAt))} by the bombardment`}.`;
   return `<p><strong>Besieged by ${who}</strong></p>
-<p class="muted">${state}${walls}${o.mine ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+<p class="muted">${state}${walls}${o.joined ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
 }
 
 function raidHtml(r) {

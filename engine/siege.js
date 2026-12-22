@@ -7,10 +7,15 @@
 //   Assault   a battle against the garrison with the fort's bonuses (engine/orders/battles.js).
 //             While the walls stand, engines hit them instead of the garrison; once they are breached,
 //             before or during the assault, every fort bonus is gone.
+//
+//   Allies besiege together (D-123): the armies and engines of the leading realm and its allies count as
+//   one force. The realm that began the siege leads: it picks the stance and gets the province. If it
+//   leaves, an ally there leads on. An assault is each realm's own choice; allies can join one under way.
 // Pure functions: the ticks, the orders and the forecast (engine/forecast.js) all use these.
 
 import { createBattle, fightRound, fortDamagePerHour, fortHp } from "./combat.js";
 import { sideOf } from "./battles.js";
+import { allied } from "./diplomacy.js";
 import { garrisonOf } from "./garrisons.js";
 import { MS_PER_HOUR } from "./time.js";
 
@@ -33,6 +38,20 @@ export function engineDamagePerHour(rules, units, level, terrain) {
   return sum;
 }
 
+/**
+ * The armies besieging or occupying a province's city on a realm's side: its own first, then its allies'.
+ * Raiding armies take no part (D-099).
+ * @returns {any[]}
+ */
+export function besiegers(state, pid, realm) {
+  return Object.values(state.armies)
+    .filter((a) => a.location === pid && a.role === "field" && !a.move && !a.road && !a.raiding && (a.owner === realm || allied(state, realm, a.owner)))
+    .sort((x, y) => Number(y.owner === realm) - Number(x.owner === realm)); // stable: army order within each
+}
+
+/** The realms among these armies, in order, each once. */
+export const realmsOf = (armies) => [...new Set(armies.map((a) => a.owner))];
+
 /** Walls after `hours` of battering; what rounding leaves of the last stone counts as breached. */
 export function batter(hp, perHour, hours) {
   const left = hp - perHour * hours;
@@ -45,21 +64,21 @@ export function batter(hp, perHour, hours) {
  * @param {any} world
  * @param {any} state
  * @param {string} pid
- * @returns {null|{realm: string, stance: string, armies: string[], garrison: string, fortLevel: number, hp: number, fullHp: number, breached: boolean, perHour: number, breachAt: number|null}}
- *   perHour: what the besieger's engines could do; breachAt: when they breach the walls (null unless bombarding)
+ * @returns {null|{realm: string, realms: string[], stance: string, armies: string[], garrison: string, fortLevel: number, hp: number, fullHp: number, breached: boolean, perHour: number, breachAt: number|null}}
+ *   realm: the leader; realms: all who besiege it; perHour: what the besieger's engines could do; breachAt: when they breach the walls (null unless bombarding)
  */
 export function siegeStatus(rules, world, state, pid) {
   const p = state.provinces[pid];
   const o = p?.occupation;
   const garrison = o && garrisonOf(state, pid, p.owner);
   if (!garrison || !(p.fortLevel > 0)) return null;
-  const armies = Object.values(state.armies).filter((a) => a.owner === o.realm && a.role === "field" &&
-    a.location === pid && !a.move && !a.road && !a.raiding).map((a) => a.id);
+  const force = besiegers(state, pid, o.realm);
+  const armies = force.map((a) => a.id);
   const { terrain } = world.provinces[pid];
   const perHour = engineDamagePerHour(rules, sideOf(state, armies).units, p.fortLevel, terrain);
   const breached = p.fortHp <= 0;
   return {
-    realm: o.realm, stance: o.stance, armies, garrison: garrison.id, fortLevel: p.fortLevel,
+    realm: o.realm, realms: realmsOf(force), stance: o.stance, armies, garrison: garrison.id, fortLevel: p.fortLevel,
     hp: p.fortHp, fullHp: fortHp(rules, p.fortLevel, terrain), breached, perHour,
     breachAt: o.stance === "bombard" && !breached && perHour > 0 ? state.time + (p.fortHp / perHour) * MS_PER_HOUR : null,
   };

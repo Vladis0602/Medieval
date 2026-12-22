@@ -91,8 +91,10 @@ function siegeInfo(a, ctx, assault) {
   const s = a.move ? null : siegeStatus(engine.rules, world, state, a.location);
   if (!s?.armies.includes(a.id)) return null;
   return {
+    leader: s.realm === a.owner ? "" : world.realms[s.realm]?.name ?? s.realm,
+    allies: s.realms.filter((r) => r !== a.owner).map((r) => world.realms[r]?.name ?? r),
     name: world.provinces[a.location]?.name ?? a.location, fort: fortLevelDef(engine.rules.buildings, s.fortLevel)?.name ?? "fort",
-    stance: s.stance, breached: s.breached, walls: s.hp / s.fullHp, breachAt: s.breachAt, armies: s.armies.length,
+    stance: s.stance, breached: s.breached, walls: s.hp / s.fullHp, breachAt: s.breachAt, armies: s.armies.filter((id) => state.armies[id].owner === a.owner).length,
     food: state.provinces[a.location].food, engines: s.perHour > 0,
     noBombard: s.stance === "bombard" ? "" : refusal("SiegeStance", { armyId: a.id, stance: "bombard" }, ctx)?.reason ?? "",
     forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, rules: engine.rules }) : null,
@@ -198,10 +200,11 @@ function siegeHtml(a, mode) {
   if (!s) return "";
   const food = s.food > 0 ? `food for ${daysText(s.food)}` : "the garrison is starving";
   const walls = s.breached ? "walls breached" : `walls ${Math.ceil(s.walls * 100)}%${s.breachAt === null ? "" : `, breached about ${esc(formatGameTime(s.breachAt))}`}`;
-  const btn = (id, name, glyph, why = "") => `<button type="button" class="btn btn-secondary" data-siege="${id}" aria-pressed="${s.stance === id}"${why || s.stance === id ? " disabled" : ""}>${icon(glyph)} ${name}</button>`;
-  return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>
-<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Assault…</button></div>${
-    s.noBombard && !s.breached ? `<p class="muted">${esc(s.noBombard)}.</p>` : ""}</section>`;
+  const lead = s.leader ? `${s.leader} leads this siege` : "";
+  const btn = (id, name, glyph, why = lead) => `<button type="button" class="btn btn-secondary" data-siege="${id}" aria-pressed="${s.stance === id}"${why || s.stance === id ? " disabled" : ""}>${icon(glyph)} ${name}</button>`;
+  return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>${s.allies.length ? `<p class="muted">Together with ${esc(s.allies.join(" and "))}.${lead ? ` ${esc(lead)}: it picks the stance and gets the province.` : " You lead: you get the province."}</p>` : ""}
+<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Assault…</button></div>${
+    s.noBombard && !lead && !s.breached ? `<p class="muted">${esc(s.noBombard)}.</p>` : ""}</section>`;
 }
 
 /** The confirm card of an assault: the expected result from the real combat code. */
@@ -209,8 +212,9 @@ function assaultCard(a) {
   const s = a.siege;
   if (!s) return { body: `<p class="blocked">This army isn't besieging a castle.</p>`, foot: cancelBtn };
   const who = s.armies > 1 ? `All ${s.armies} of your armies here attack.` : "The army attacks at once.";
+  const camp = s.allies.length ? " Your allies attack only if they choose to." : "";
   return {
-    body: `<h3>Storm ${esc(s.name)}</h3>${forecastHtml(s.forecast, { full: true })}<p class="muted">${who} If it breaks, it retreats to your own land and the siege ends.</p>`,
+    body: `<h3>Storm ${esc(s.name)}</h3>${forecastHtml(s.forecast, { full: true })}<p class="muted">${who}${camp} If it breaks, it retreats to your own land and the siege ends.</p>`,
     foot: `${cancelBtn}<button type="button" class="btn btn-danger" data-assault-go>${icon("swords")} Storm the walls</button>`,
   };
 }

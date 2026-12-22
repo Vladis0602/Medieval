@@ -74,15 +74,21 @@ function callOffAssault(draft, ctx, place) {
   ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(b.sides.a), defender: sideInfo(b.sides.b) });
 }
 
-/** Every besieging army storms the castle (order Assault, engine/orders/siege.js). */
-export function startAssault(draft, ctx, pid) {
+/** A realm's besieging armies storm the castle, or join their ally's assault (order Assault, engine/orders/siege.js). */
+export function startAssault(draft, ctx, pid, realm) {
   const siege = siegeStatus(ctx.rules, ctx.world, draft, pid);
+  const armies = siege.armies.filter((id) => draft.armies[id].owner === realm);
+  const current = battleAt(draft, { province: pid });
+  if (current) {
+    for (const id of armies) joinBattle(draft, ctx, current, "a", draft.armies[id]);
+    return;
+  }
   const p = draft.provinces[pid];
   const id = ctx.nextId("battle");
   const battle = {
     id, provinceId: pid, road: null, startedAt: draft.time,
-    sides: { a: { realm: siege.realm, armies: siege.armies }, b: { realm: p.owner, armies: [siege.garrison] } },
-    combat: createAssault(ctx.rules, ctx.world, draft, pid, siege.armies, [siege.garrison]),
+    sides: { a: { realm, armies }, b: { realm: p.owner, armies: [siege.garrison] } },
+    combat: createAssault(ctx.rules, ctx.world, draft, pid, armies, [siege.garrison]),
     assault: { fortLevel: p.fortLevel }, scheduleId: null,
   };
   draft.battles[id] = battle;
@@ -148,6 +154,12 @@ function scheduleRound(draft, ctx, battle) {
 
 const sideInfo = (s) => ({ realm: s.realm, armies: [...s.armies] });
 
+/** The attackers of an assault, with the allies who joined it (only named if there are any). */
+function stormers(draft, battle) {
+  const allies = [...new Set(battle.sides.a.armies.map((id) => draft.armies[id]?.owner))].filter((r) => r && r !== battle.sides.a.realm);
+  return { ...sideInfo(battle.sides.a), ...(allies.length && { allies }) };
+}
+
 /** Scheduled combat round: fight it, share the losses out to the armies, end or go on. */
 function battleRound(draft, item, ctx) {
   const battle = draft.battles[item.payload.battleId];
@@ -190,7 +202,7 @@ function endBattle(draft, ctx, battle) {
     battleId: battle.id,
     provinceId: battle.provinceId,
     road: battle.road,
-    attacker: sideInfo(battle.sides.a),
+    attacker: stormers(draft, battle),
     defender: sideInfo(battle.sides.b),
     winnerRealm: winner ? battle.sides[winner].realm : null,
     timedOut,

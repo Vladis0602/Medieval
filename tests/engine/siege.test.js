@@ -2,7 +2,7 @@
 // West owns Westmarch (capital, fort 3) and Greenwood (fort 1); east besieges Westmarch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, occupationStatus, garrisonRecovery } from "../../engine/index.js";
+import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, occupationStatus, garrisonRecovery, pairKey, occupierOf } from "../../engine/index.js";
 import { hoursToBreach, fortHp } from "../../engine/combat.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -186,4 +186,96 @@ test("determinism and catch-up: bombard, then assault, in one jump or in small s
   assert.deepEqual(a, b);
   assert.ok(eventsOf(a, "BattleResolved").length);
   assert.equal(occupationStatus(rules, a, IH), null);
+});
+
+// --- Allies (D-123). The tiny map has two realms, so a third one is added next to them. ---
+const north = { ...structuredClone(world.realms.east), id: "north", name: "Northern Realm" };
+const world3 = { ...world, realms: { ...world.realms, north }, realmIds: [...world.realmIds, "north"] };
+const engine3 = createEngine(rules, { world: world3 });
+PLAYER.north = "p_north";
+/** East (army_2) and north (army_70), both at war with west, stand before Westmarch; allies unless told. */
+function joint(east, northern, { allies = true, change = () => {} } = {}) {
+  const s = structuredClone(engine.createGame({ gameSeed: 3, players: [{ id: "p_west", realmId: "west" }, { id: "p_east", realmId: "east" }] }));
+  delete s.armies.army_1;
+  s.realms.north = { ...structuredClone(s.realms.east), id: "north", capital: null };
+  s.players.p_north = { ...structuredClone(s.players.p_east), id: "p_north", realmId: "north" };
+  s.relations[pairKey("north", "west")] = structuredClone(s.relations[pairKey("east", "west")]);
+  if (allies) s.relations[pairKey("north", "east")] = { status: "alliance" };
+  Object.assign(s.armies.army_2, { location: WM, units: east, homes: {} });
+  if (northern) s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: northern, commanderId: null };
+  change(s);
+  return engine3.advanceTo(s, minutes(10));
+}
+const send3 = (s, realm, type, payload) => engine3.applyOrder(s, order(PLAYER[realm], type, payload), s.time);
+const ok3 = (s, ...a) => { const r = send3(s, ...a); assert.ok(r.ok, `${r.code} ${r.reason}`); return r.state; };
+
+test("allies besiege together: both armies and both realms' engines count; the leader picks the stance", () => {
+  let s = joint({ men_at_arms: 5 }, { battering_ram: 4 });
+  const siege = siegeStatus(rules, world3, s, WM);
+  assert.equal(siege.realm, "east", "the bigger contingent leads when both arrive at once");
+  assert.deepEqual(siege.realms, ["east", "north"]);
+  assert.deepEqual(siege.armies, ["army_2", "army_70"]);
+  assert.equal(send3(s, "north", "SiegeStance", { armyId: "army_70", stance: "bombard" }).code, "NotSiegeLeader");
+  s = ok3(s, "east", "SiegeStance", { armyId: "army_2", stance: "bombard" }); // with north's rams
+  s = engine3.advanceTo(s, s.time + hours(2));
+  assert.ok(s.provinces[WM].fortHp < 12000 - 2 * 4 * 300);
+});
+
+test("realms that aren't allies don't add up: only the bigger one besieges", () => {
+  const s = joint({ men_at_arms: 5 }, { battering_ram: 4 }, { allies: false });
+  assert.deepEqual(siegeStatus(rules, world3, s, WM).armies, ["army_2"]);
+  assert.equal(send3(s, "north", "Assault", { armyId: "army_70" }).code, "NotBesieging");
+  assert.equal(send3(s, "east", "SiegeStance", { armyId: "army_2", stance: "bombard" }).code, "NoSiegeEngines");
+});
+
+test("the realm that began the siege leads, even beside a bigger ally; if it leaves, the ally goes on", () => {
+  let s = structuredClone(joint({ men_at_arms: 1 }, null));
+  s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: { men_at_arms: 4 }, commanderId: null };
+  s = engine3.advanceTo(s, s.time + hours(5));
+  assert.equal(s.provinces[WM].occupation.realm, "east");
+  const { since } = s.provinces[WM].occupation;
+  const food = s.provinces[WM].food;
+  s = ok3(s, "east", "Move", { armyId: "army_2", provinceId: IH });
+  s = engine3.advanceTo(s, s.time + minutes(20));
+  assert.equal(s.provinces[WM].occupation.realm, "north");
+  assert.equal(s.provinces[WM].occupation.since, since, "the same siege");
+  assert.ok(s.provinces[WM].food < food);
+  assert.equal(eventsOf(s, "OccupationEnded").length, 0);
+  assert.deepEqual(eventsOf(s, "SiegeLeaderChanged")[0].payload, { provinceId: WM, from: "east", realm: "north", owner: "west" });
+  assert.equal(occupierOf(s, WM).realm, "north");
+});
+
+test("an assault is each realm's choice; an ally can join it, and the leader gets the province", () => {
+  let s = joint({ men_at_arms: 5 }, { men_at_arms: 4 }, { change: (x) => { x.provinces[WM].fortLevel = 4; x.provinces[WM].fortHp = 16000; garrison(x).units.levy_spearmen = 4; } });
+  const alone = forecastAssault(rules, world3, s, "army_70");
+  assert.deepEqual(alone.attacker.armies, ["army_70"]);
+  s = ok3(s, "north", "Assault", { armyId: "army_70" });
+  assert.deepEqual(Object.values(s.battles)[0].sides.a, { realm: "north", armies: ["army_70"] }, "east stays in camp");
+  s = engine3.advanceTo(s, s.time + hours(1));
+  const both = forecastAssault(rules, world3, s, "army_2");
+  assert.deepEqual(both.attacker.armies, ["army_70", "army_2"]);
+  assert.ok(both.defender.strengthEnd < alone.defender.strengthEnd, "two hit harder than one");
+  s = ok3(s, "east", "Assault", { armyId: "army_2" });
+  assert.equal(Object.keys(s.battles).length, 1);
+  s = structuredClone(s);
+  s.provinces[WM].fortHp = 0;
+  Object.assign(Object.values(s.battles)[0].combat, { fortLevel: 0, breached: true });
+  s = engine3.advanceTo(s, s.time + hours(20));
+  const r = eventsOf(s, "BattleResolved")[0].payload;
+  assert.equal(r.winnerRealm, "north");
+  assert.deepEqual(r.attacker.allies, ["east"]);
+  const c = eventsOf(s, "ProvinceCaptured")[0].payload;
+  assert.equal(c.to, "east");
+  assert.deepEqual(c.allies, ["north"]);
+  assert.equal(s.provinces[WM].owner, "east");
+});
+
+test("a leader beaten in its assault retreats; its ally keeps the siege going", () => {
+  let s = joint({ levy_spearmen: 3 }, { levy_spearmen: 2 });
+  s = ok3(s, "east", "Assault", { armyId: "army_2" });
+  while (!eventsOf(s, "BattleResolved").length) s = engine3.advanceTo(s, s.time + hours(1));
+  s = engine3.advanceTo(s, s.time + minutes(20));
+  assert.equal(eventsOf(s, "BattleResolved")[0].payload.winnerRealm, "west");
+  assert.equal(s.provinces[WM].occupation.realm, "north");
+  assert.deepEqual(siegeStatus(rules, world3, s, WM).armies, ["army_70"]);
 });

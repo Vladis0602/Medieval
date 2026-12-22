@@ -29,6 +29,6 @@ export { raisedLevies, isLevied, levyPenalty } from "./raised.js";
 export { seasonAt, seasonInfo } from "./seasons.js";
 export { supplyLimit, supplyParts, forageShare, provinceSupply, supplyWeight, supplyUse, weatherAttrition, armyProvince, armyLosses } from "./supply.js";
 export { createGame } from "./game.js";
-export { pairKey, relationStatus, atWar } from "./diplomacy.js";
+export { pairKey, relationStatus, atWar, allied } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";
 export { MS_PER_MINUTE, MS_PER_HOUR, MS_PER_DAY, minutes, hours, days, isGameTime } from "./time.js";

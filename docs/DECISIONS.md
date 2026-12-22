@@ -965,3 +965,12 @@ Asked for by the developer: a garrison that repels a besieging army should recov
 - **A garrison that is gone** (surrendered, stormed) doesn't return: a captured castle still needs a finished fort level for a new one (D-098).
 - **On screen:** the Troops tab says when the garrison is at full strength again.
 - No change to the state shape.
+
+### D-123 · ✅ · Allies besiege together (M7, 2026-12-22)
+Asked for by the developer. Before, two realms at one castle never added up: only the one with the most companies besieged it.
+- **One siege:** the armies of the leading realm and its allies count as one force, and all their engines hit the walls.
+- **Leader:** the realm that began the siege; if they arrive together, the bigger contingent. It alone picks the stance and gets the province (loot, capture choice). A bigger ally arriving later doesn't take the lead, so nobody can steal a siege. If the leader leaves or is beaten, an ally still there leads on (`SiegeLeaderChanged`) without starting over.
+- **Assault:** each realm sends only its own armies, because an ally shouldn't be able to spend your troops. Allies can join an assault under way, and the forecast then shows both together.
+- **Realms that aren't allies** still don't add up, even when both are at war with the owner: only the stronger side besieges.
+- **Alliances themselves come in M10.** `relationStatus` may now be "alliance" and `allied()` is the only place that reads it, but no order or scenario can set it yet, so in play nothing changes until M10. Tests set it directly. No change to the state shape.
+- **Not included:** allies fighting a field battle side by side. A relief army fights one of the besieging realms at a time until M10's joint battles.
