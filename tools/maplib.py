@@ -172,7 +172,14 @@ def validate_scenario(m, s):
         for x in (a["a"], a["b"]):
             if x not in realms: errors.append(f"{tag}: affinity with unknown realm {x}")
         if not -3 <= a["value"] <= 3: errors.append(f"{tag}: affinity value must be -3..3")
+    taken = set(); wars = {frozenset((w["a"], w["b"])) for w in s.get("startingWars", [])}
     for al in dip.get("startingAlliances", []):
+        if len(al["members"]) < 2: errors.append(f"{tag}: starting alliance needs 2 members")
+        for x in al["members"]:
+            if x in taken: errors.append(f"{tag}: {x} is in two starting alliances")
+            taken.add(x)
+        for w in wars:
+            if w <= set(al["members"]): errors.append(f"{tag}: starting allies {' and '.join(sorted(w))} are at war")
         if len(al["members"]) > (mx or 0): errors.append(f"{tag}: starting alliance larger than maxAllianceSize")
         for x in al["members"]:
             if x not in realms: errors.append(f"{tag}: alliance with unknown realm {x}")

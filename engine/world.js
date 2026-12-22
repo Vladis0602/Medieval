@@ -260,8 +260,28 @@ function checkMinorsAndDiplomacy(s, realms, voc, err) {
     if (pairs.has(key)) err(`scenario startingWars: ${w.a} / ${w.b} listed twice`);
     pairs.add(key);
   }
-  if ((s.diplomacy?.startingAlliances ?? []).length > 0) {
-    err("scenario diplomacy.startingAlliances: alliances are not supported before M10");
+  checkAlliances(s, realms, pairs, err);
+}
+
+/** The most realms one alliance may have: the scenario's choice, else a third of the realms, at least 2 (GDD §18a). */
+const allianceLimit = (s) => s.diplomacy?.maxAllianceSize ?? Math.max(2, Math.floor((s.realms?.length ?? 0) / 3));
+
+function checkAlliances(s, realms, wars, err) {
+  const max = allianceLimit(s);
+  if (!Number.isInteger(max) || max < 2) err("scenario diplomacy.maxAllianceSize must be a whole number ≥ 2");
+  const list = s.diplomacy?.startingAlliances ?? [];
+  if (!Array.isArray(list)) return err("scenario diplomacy.startingAlliances must be a list");
+  const taken = new Set();
+  for (const x of list) {
+    const members = Array.isArray(x?.members) ? x.members : [];
+    const at = `scenario diplomacy.startingAlliances ${members.join(" + ")}`;
+    if (members.length < 2 || members.length > max) err(`${at}: needs 2 to ${max} members`);
+    for (const [i, m] of members.entries()) {
+      if (!realms[m]) err(`${at}: unknown realm ${m}`);
+      if (taken.has(m)) err(`${at}: ${m} is already in an alliance`);
+      taken.add(m);
+      for (const n of members.slice(i + 1)) if (wars.has([m, n].sort().join("|"))) err(`${at}: ${m} and ${n} start at war`);
+    }
   }
 }
 
@@ -355,6 +375,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       ...realms,
       [REBELS]: { id: REBELS, name: "Rebels", minor: true, culture: null, color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale, moraleOverrides: {} },
     },
+    maxAllianceSize: allianceLimit(s),
     vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
     scenario: structuredClone(s),
   });

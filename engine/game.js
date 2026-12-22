@@ -10,7 +10,7 @@ import { appendEvent, nextId } from "./log.js";
 import { addCharacter } from "./characters.js";
 import { fortHp } from "./combat.js";
 import { foodMaxDays } from "./forts.js";
-import { pairKey } from "./diplomacy.js";
+import { foundAlliance, pairKey } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { garrisonUnits } from "./garrisons.js";
 import { levyLimit } from "./levies.js";
@@ -145,6 +145,10 @@ function addWars(state, world) {
   }
 }
 
+function addAlliances(state, world) {
+  for (const { members } of world.scenario.diplomacy?.startingAlliances ?? []) foundAlliance(state, members, "scenario");
+}
+
 /**
  * Build the initial state of a match from a world. Deterministic: the same world, seed and
  * players always give the same state.
@@ -167,5 +171,6 @@ export function createGame(rules, world, { gameSeed, players = [] }) {
   addCharacters(state, rules, world);
   addArmies(state, rules, world);
   addWars(state, world);
+  addAlliances(state, world);
   return state;
 }

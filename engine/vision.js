@@ -22,6 +22,11 @@ const PUBLIC_EVENTS = {
   RulerDied: ["realm", "characterId", "name", "age", "cause", "until", "heir"],
   CapitalMoved: ["realm", "from", "to", "reason"],
   RealmEliminated: ["realm", "lastProvince"],
+  // Who is at war or allied with whom is common knowledge (D-138).
+  WarDeclared: ["a", "b", "cause"],
+  AllianceFormed: ["allianceId", "members", "cause"],
+  AllianceLeft: ["allianceId", "realm", "members", "cause"],
+  AllianceEnded: ["allianceId", "members"],
 };
 
 /** Provinces within `range` steps of `from`, itself included. */

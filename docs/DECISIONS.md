@@ -1122,3 +1122,12 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Hostile armies last seen at the target** are warned about in the route preview, but not counted in the forecast.
 - **A click or tap on the marker** opens that province's Troops tab: an army you can't see can't be selected.
 - **Bots** have no memory yet; M11 can give them the same function.
+
+### D-138 · 🟡 · How relations and alliances are stored (M10, 2026-12-22)
+- **State, schema v14:** `relations["a|b"]` is `{status: "war", since}` or `{status: "truce", since, until}`; a truce past its end counts as peace. `alliances[id]` is `{id, foundedAt, members: {realmId: {since}}}`. Migration v13 → v14 adds an empty `alliances`.
+- **Each member's own joining time is kept** next to the founding time. The early-win rule needs an alliance at least 4 days old so that nobody joins the leader at the last minute; with the founding time alone, a newcomer to an old alliance would get round it. The victory task decides how to use it.
+- **An alliance of one ends.** A realm without provinces leaves its alliance.
+- **Limit:** the scenario's `maxAllianceSize`, else a third of the realms, at least 2 (`world.maxAllianceSize`).
+- **Starting alliances** now work in scenarios (checked by the engine and `validate_map.py`: size, known realms, one alliance each, no war among members). Europe 1200 has none.
+- **Public:** every player knows all wars, truces and alliances (`WarDeclared`, `AllianceFormed`, `AllianceLeft`, `AllianceEnded`).
+- **Not yet:** no order makes or ends an alliance, and being allied only matters for joint sieges (D-123); the next M10 items bring the rest.

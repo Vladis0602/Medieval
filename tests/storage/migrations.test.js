@@ -184,3 +184,11 @@ test("v12 → v13: nobody is riding to an army yet, no wins count, battles carry
   assert.deepEqual(migrate(v12).characters, { char_1: { id: "char_1", name: "A", armyId: null, travel: null, captivity: null, wins: 0 } });
   for (const r of Object.values(migrate(v12).realms)) assert.deepEqual(r.deeds, []);
 });
+
+test("v13 → v14: no alliances yet, wars go on (D-138)", () => {
+  const v13 = { ...engine.createState(testSetup), schemaVersion: 13, relations: { "a|b": { status: "war", since: 5 } } };
+  delete v13.alliances;
+  const s = migrate(v13);
+  assert.deepEqual([s.alliances, s.relations], [{}, { "a|b": { status: "war", since: 5 } }]);
+  assert.ok(!("alliances" in v13), "input unchanged");
+});

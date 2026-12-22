@@ -39,6 +39,6 @@ export { supplyLimit, supplyParts, forageShare, provinceSupply, supplyWeight, su
 export { createGame } from "./game.js";
 export { updateLastSeen } from "./sightings.js";
 export { visibleState, provinceSight, armySize, armiesHidden } from "./vision.js";
-export { pairKey, relationStatus, atWar, allied } from "./diplomacy.js";
+export { pairKey, relationStatus, atWar, allied, allianceOf, alliesOf } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";
 export { MS_PER_MINUTE, MS_PER_HOUR, MS_PER_DAY, minutes, hours, days, isGameTime } from "./time.js";

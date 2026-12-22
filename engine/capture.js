@@ -31,7 +31,7 @@ import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
 import { closeYards } from "./siegeworks.js";
-import { allied } from "./diplomacy.js";
+import { allied, leaveAlliance } from "./diplomacy.js";
 import { besiegers, realmsOf, engineDamagePerHour, batter, blockadeSpeed } from "./siege.js";
 import { sideOf } from "./battles.js";
 import { armyEffects } from "./characters.js";
@@ -273,6 +273,7 @@ function loseProvince(draft, ctx, realmId, pid) {
   else {
     realm.status = "eliminated";
     ctx.emit("RealmEliminated", { realm: realmId, lastProvince: pid });
+    leaveAlliance(draft, realmId, "eliminated");
   }
 }
 

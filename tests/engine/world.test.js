@@ -78,7 +78,12 @@ const BROKEN = [
   ["unknown start building", (m, s) => { s.defaults.startBuildings.capital.wizard_tower = 1; }, "unknown building wizard_tower"],
   ["start building above max level", (m, s) => { s.defaults.startBuildings.capital.market_town = 99; }, "market_town level 99 out of range"],
   ["commander without a name", (m, s) => { delete s.realms[1].commanders[0].name; }, "commander 1: needs a name"],
-  ["starting alliances (M10)", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east"] }]; }, "not supported before M10"],
+  ["starting allies at war", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east"] }]; }, "west and east start at war"],
+  ["starting alliance too big", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east", "north"] }]; }, "needs 2 to 2 members"],
+  ["starting alliance of one", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west"] }]; }, "needs 2 to 2 members"],
+  ["starting alliance with a minor", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "minor_fenmoor"] }]; }, "unknown realm minor_fenmoor"],
+  ["a realm in two starting alliances", (m, s) => { s.startingWars = []; s.diplomacy.startingAlliances = [{ members: ["west", "east"] }, { members: ["east", "west"] }]; }, "west is already in an alliance"],
+  ["alliance limit below 2", (m, s) => { s.diplomacy.maxAllianceSize = 1; }, "maxAllianceSize must be a whole number"],
 ];
 
 for (const [what, edit, fragment] of BROKEN) {
