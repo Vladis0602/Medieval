@@ -124,3 +124,21 @@ test("the engines card: price and time here, what is missing, the queue; the ord
   const c = orderFor("CancelEngine", job, { province: null, army: "army_2" });
   assert.equal(engine.applyOrder(s, order("p_east", c.type, c.payload), s.time).ok, true);
 });
+
+test("the besieged owner sees the sally with its forecast; the besieger doesn't; news for both", () => {
+  const s = structuredClone(besieging({ battering_ram: 3, men_at_arms: 1 }));
+  s.players.p_west = { ...structuredClone(s.players.p_east), id: "p_west", realmId: "west" };
+  const west = (state) => captureSectionHtml(captureInfo(WM, { world, engine, state, playerId: "p_west" }));
+  assert.match(west(s), /data-sally>/);
+  assert.match(west(s), /One hour of fighting, then back behind the walls/);
+  assert.match(west(s), /Their losses: .*Battering Ram −/);
+  assert.doesNotMatch(captureSectionHtml(captureInfo(WM, ctx(s))), /data-sally/);
+  const o = orderFor("Sally", "", { province: WM, army: null });
+  const r = engine.applyOrder(s, order("p_west", o.type, o.payload), s.time);
+  assert.equal(r.ok, true);
+  assert.match(west(r.state), /recovering from its last sally: ready in 12 h/);
+  assert.match(west(r.state), /data-sally disabled/);
+  const e = r.state.events.find((x) => x.type === "SallyFought");
+  assert.match(noticeFor(e, { world, rules, realmId: "west" }).text, /Your garrison lost \d\.\d companies, the besiegers/);
+  assert.equal(noticeFor(e, { world, rules, realmId: "east" }).pause, true);
+});

@@ -2,7 +2,7 @@
 // West owns Westmarch (capital, fort 3) and Greenwood (fort 1); east besieges Westmarch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, occupationStatus, garrisonRecovery, pairKey, occupierOf } from "../../engine/index.js";
+import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, forecastSally, nextSallyAt, occupationStatus, garrisonRecovery, pairKey, occupierOf } from "../../engine/index.js";
 import { hoursToBreach, fortHp } from "../../engine/combat.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -406,4 +406,78 @@ test("building on site: one jump equals many small steps", () => {
   while (s.time < end) s = engine.advanceTo(s, Math.min(end, s.time + minutes(37)));
   assert.deepEqual(s, engine.advanceTo(s0, end));
   assert.equal(Math.ceil(s.armies.army_2.units.battering_ram), 2);
+});
+
+// --- Sallying out (D-125) ---
+const sally = { provinceId: WM };
+
+test("a sally is one round against everyone in the camp, and the siege goes on without a pause", () => {
+  const s = besieged({ men_at_arms: 6, battering_ram: 2 });
+  const out = ok(s, "west", "Sally", sally);
+  const e = eventsOf(out, "SallyFought")[0].payload;
+  assert.equal(e.rounds.length, 1);
+  assert.equal(e.fortLevel, 0, "in the open: no walls for either side");
+  assert.equal(e.besiegersBroke, false);
+  assert.deepEqual(out.battles, {});
+  assert.ok(garrison(out).units.levy_spearmen < 3);
+  assert.ok(out.armies.army_2.units.battering_ram < 2);
+  assert.ok(Math.abs(out.armies.army_2.units.battering_ram - e.end.b.battering_ram) < 1e-9);
+  assert.equal(out.provinces[WM].fortHp, s.provinces[WM].fortHp);
+  assert.equal(engine.advanceTo(out, out.time + hours(1)).provinces[WM].food, engine.advanceTo(s, s.time + hours(1)).provinces[WM].food);
+});
+
+test("engines left unguarded suffer far more than behind Men-at-Arms", () => {
+  const lost = (units) => units.battering_ram - ok(besieged(units), "west", "Sally", sally).armies.army_2.units.battering_ram;
+  assert.ok(lost({ battering_ram: 4 }) > 3 * lost({ battering_ram: 4, men_at_arms: 4 }));
+});
+
+test("besiegers who break retreat and lose the siege", () => {
+  let s = structuredClone(besieged({ battering_ram: 1 }));
+  garrison(s).units.levy_spearmen = 12;
+  s = ok(s, "west", "Sally", sally);
+  assert.equal(eventsOf(s, "SallyFought")[0].payload.besiegersBroke, true);
+  assert.ok(!s.armies.army_2 || s.armies.army_2.move?.retreat);
+  s = engine.advanceTo(s, s.time + minutes(20));
+  assert.equal(s.provinces[WM].occupation, null);
+});
+
+test("a garrison that dies in its sally leaves the castle open", () => {
+  let s = structuredClone(besieged({ men_at_arms: 8 }));
+  garrison(s).units.levy_spearmen = 0.05;
+  s = ok(s, "west", "Sally", sally);
+  assert.equal(garrison(s), undefined);
+  assert.equal(eventsOf(s, "ArmyDestroyed")[0].payload.reason, "sally");
+  s = engine.advanceTo(s, s.time + hours(2));
+  assert.equal(s.provinces[WM].owner, "east");
+});
+
+test("sally orders: only the owner, only besieged, not during a battle, once per 12 hours", () => {
+  const s = besieged({ men_at_arms: 6 });
+  no(s, "NotOwner", "east", "Sally", sally);
+  no(s, "NotBesieged", "west", "Sally", { provinceId: GW });
+  no(s, "UnknownProvince", "west", "Sally", { provinceId: "prov_none" });
+  no(ok(s, "east", "Assault", { armyId: "army_2" }), "BattleUnderWay", "west", "Sally", sally);
+  const out = ok(s, "west", "Sally", sally);
+  no(out, "SallyTooSoon", "west", "Sally", sally);
+  const at = nextSallyAt(rules, out.provinces[WM]);
+  assert.equal(at, out.time + hours(rules.buildings.fortifications.sallyCooldownHours));
+  no(engine.advanceTo(out, at - 1), "SallyTooSoon", "west", "Sally", sally);
+  ok(engine.advanceTo(out, at), "west", "Sally", sally);
+});
+
+test("a sally hits allied besiegers alike; the forecast is its round without luck", () => {
+  const s = joint({ men_at_arms: 3 }, { battering_ram: 2 });
+  const f = forecastSally(rules, world3, s, WM);
+  assert.deepEqual(f.defender.armies, ["army_2", "army_70"]);
+  assert.equal(f.rounds, 1);
+  const out = ok3(s, "west", "Sally", sally);
+  const e = eventsOf(out, "SallyFought")[0].payload;
+  assert.deepEqual(e.defender.realms, ["east", "north"]);
+  assert.ok(out.armies.army_2.units.men_at_arms < 3 && out.armies.army_70.units.battering_ram < 2);
+  for (const u of ["men_at_arms", "battering_ram"]) {
+    const start = f.defender.start[u];
+    const expected = start - f.defender.end[u], real = start - e.end.b[u];
+    assert.ok(real / expected > 0.85 && real / expected < 1.15, `${u}: ${real} vs ${expected}`);
+  }
+  assert.deepEqual(ok3(s, "west", "Sally", sally).armies, out.armies, "the same again");
 });

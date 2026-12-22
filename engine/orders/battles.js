@@ -14,6 +14,7 @@
 //   alone defends with the fort's bonuses (engine/siege.js). Beaten attackers retreat, a beaten garrison
 //   is destroyed. If the garrison's own field army arrives, the assault is called off and they fight
 //   the besiegers together in the open.
+//   A sally (order Sally, D-125) is one round fought at once: it never becomes a battle under way.
 //   Each round's randomness is seed(gameSeed, "<battleId>/round_<n>"), so battles are
 //   reproducible. Losses are shared out to every army of a side in proportion to its companies
 //   of each unit type, so counts become fractional (a company at 40% strength = 0.4).
@@ -23,7 +24,7 @@ import { seed } from "../rng.js";
 import { createBattle, fightRound, reinforceSide, battleResolvedPayload } from "../combat.js";
 import { findRoute, armyStarts } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
-import { createAssault, assaultRound, siegeStatus } from "../siege.js";
+import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
 import { depart } from "./march.js";
 import { withdrawBeforeBattle } from "./standing.js";
 
@@ -94,6 +95,31 @@ export function startAssault(draft, ctx, pid, realm) {
   draft.battles[id] = battle;
   scheduleRound(draft, ctx, battle);
   ctx.emit("BattleStarted", { battleId: id, provinceId: pid, road: null, assault: true, attacker: sideInfo(battle.sides.a), defender: sideInfo(battle.sides.b) });
+}
+
+/** The garrison attacks its besiegers for one round and returns behind the walls (order Sally, engine/orders/siege.js). */
+export function fightSally(draft, ctx, pid) {
+  const p = draft.provinces[pid];
+  const siege = siegeStatus(ctx.rules, ctx.world, draft, pid);
+  const id = ctx.nextId("battle");
+  const before = createSally(ctx.rules, ctx.world, draft, pid, siege);
+  const combat = fightRound(ctx.rules, before, seed(draft.gameSeed, `${id}/round_1`));
+  const sides = { a: { realm: p.owner, armies: [siege.garrison] }, b: { realm: siege.realm, armies: siege.armies } };
+  for (const k of SIDES) shareLosses(draft, sides[k].armies, before.sides[k].units, combat.sides[k].units);
+  const broke = besiegersBroke(combat);
+  p.occupation.salliedAt = draft.time;
+  ctx.emit("SallyFought", {
+    ...battleResolvedPayload(ctx.rules, combat, { battleId: id, provinceId: pid, attacker: sideInfo(sides.a), defender: { ...sideInfo(sides.b), realms: siege.realms } }),
+    besiegersBroke: broke,
+  });
+  for (const k of SIDES) {
+    for (const aid of sides[k].armies) {
+      const army = draft.armies[aid];
+      dropSpentCompanies(ctx.rules, army);
+      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, "sally");
+      else if (k === "b" && broke) retreat(draft, ctx, army, { id, provinceId: pid, road: null });
+    }
+  }
 }
 
 /** Attacker and defender among the owners present, or null if nobody is hostile. */

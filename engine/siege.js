@@ -11,6 +11,8 @@
 //   Allies besiege together (D-123): the armies and engines of the leading realm and its allies count as
 //   one force. The realm that began the siege leads: it picks the stance and gets the province. If it
 //   leaves, an ally there leads on. An assault is each realm's own choice; allies can join one under way.
+//   Sally     the garrison attacks every besieger in the open for one combat round, then returns behind
+//             the walls (D-125). It is over at once, so the siege goes on without a pause.
 // Pure functions: the ticks, the orders and the forecast (engine/forecast.js) all use these.
 
 import { createBattle, fightRound, fortDamagePerHour, fortHp } from "./combat.js";
@@ -105,6 +107,27 @@ export function createAssault(rules, world, state, pid, attackers, defenders) {
     fortLevel: breached ? 0 : p.fortLevel,
     breached,
   });
+}
+
+/** The garrison (side a) against every besieging army (side b), in the open. */
+export function createSally(rules, world, state, pid, siege) {
+  const geo = world.provinces[pid];
+  return createBattle(rules, {
+    attacker: sideOf(state, [siege.garrison]),
+    defender: sideOf(state, siege.armies),
+    terrain: geo.terrain,
+    river: geo.features.includes("river"),
+    fortLevel: 0,
+  });
+}
+
+/** Did the besiegers break in the sally's round? Then they retreat and the siege is over. */
+export const besiegersBroke = (combat) => combat.over && combat.winner !== "b";
+
+/** From when a besieged garrison may sally (again), in game ms. */
+export function nextSallyAt(rules, prov) {
+  const last = prov.occupation?.salliedAt ?? null;
+  return last === null ? 0 : last + rules.buildings.fortifications.sallyCooldownHours * MS_PER_HOUR;
 }
 
 /**

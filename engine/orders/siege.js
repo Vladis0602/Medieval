@@ -6,12 +6,16 @@
 //   Assault {armyId}: every besieging army of the realm storms the walls, or joins its ally's
 //               assault under way. Allies who don't order it stay in camp. It ends like any battle: beaten
 //               attackers retreat, a beaten garrison is destroyed (engine/orders/battles.js).
+//   Sally {provinceId}: the owner's besieged garrison attacks all besiegers in the open for one combat
+//               round and returns behind the walls (D-125), at most once per sallyCooldownHours.
 
 import { reject } from "./validate.js";
 import { ownArmy } from "./armies.js";
-import { startAssault } from "./battles.js";
+import { ownProvince } from "./recruitment.js";
+import { MS_PER_HOUR } from "../time.js";
+import { startAssault, fightSally } from "./battles.js";
 import { battleIn } from "../battles.js";
-import { SIEGE_STANCES, siegeStatus } from "../siege.js";
+import { SIEGE_STANCES, siegeStatus, nextSallyAt } from "../siege.js";
 
 /** The siege an own army takes part in, or a rejection. */
 export function siegeOf(state, order, ctx) {
@@ -52,7 +56,22 @@ function applyAssault(draft, order, ctx) {
   startAssault(draft, ctx, location, owner);
 }
 
+function validateSally(state, order, ctx) {
+  const { provinceId: pid } = order.payload;
+  const { prov, error } = ownProvince(state, ctx, pid);
+  if (error) return error;
+  const siege = siegeStatus(ctx.rules, ctx.world, state, pid);
+  if (!siege?.armies.length) return reject("NotBesieged", "No garrison of yours is under siege here");
+  if (battleIn(state, pid)) return reject("BattleUnderWay", "A battle is being fought at the castle");
+  const wait = nextSallyAt(ctx.rules, prov) - ctx.time;
+  if (wait > 0) return reject("SallyTooSoon", `The garrison is recovering from its last sally: ready in ${Math.ceil(wait / MS_PER_HOUR)} h`);
+  return null;
+}
+
+const applySally = (draft, order, ctx) => fightSally(draft, ctx, order.payload.provinceId);
+
 export const SIEGE_ORDERS = {
+  Sally: { schema: { provinceId: { type: "id" } }, validate: validateSally, apply: applySally },
   SiegeStance: { schema: { armyId: { type: "id" }, stance: { type: "enum", values: SIEGE_STANCES } }, validate: validateStance, apply: applyStance },
   Assault: { schema: { armyId: { type: "id" } }, validate: validateAssault, apply: applyAssault },
 };

@@ -107,6 +107,15 @@ const RULES = {
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
     return news("swords", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
   },
+  SallyFought(p, me, n) {
+    const where = n.prov(p.provinceId);
+    const lost = (k) => { const x = Object.entries(p.start[k]).reduce((s, [u, c]) => s + c - (p.end[k][u] ?? 0), 0); return `${x.toFixed(1)} companies`; };
+    if (p.attacker.realm === me) {
+      return news("swords", p.besiegersBroke ? `Sally breaks the siege of ${where}` : `Sally from ${where}`, `Your garrison lost ${lost("a")}, the besiegers ${lost("b")}.`);
+    }
+    if (!p.defender.realms.includes(me)) return null;
+    return urgent("swords", `${where}: the garrison sallies out`, `${p.besiegersBroke ? "The siege camp is overrun and your troops retreat" : "It is back behind its walls"}. The besiegers lost ${lost("b")}, the garrison ${lost("a")}.`, { pause: true });
+  },
   SiegeStarted(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
     if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);

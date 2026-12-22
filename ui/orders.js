@@ -32,6 +32,7 @@ export function orderFor(type, value, { province, army, split = {} }) {
   if (type === "Merge") return order("army", { armyId: value, intoArmyId: army }); // the other one joins the selected one
   if (type === "SetStandingOrder") return order("army", { armyId: army, kind: "RetreatIfStronger", provinceId: value });
   if (type === "CaptureChoice") return order("capture", { provinceId: province, option: value });
+  if (type === "Sally") return order("capture", { provinceId: province });
   if (type === "Recruit") return order("recruit", { provinceId: province, unit: value });
   if (type === "RaiseLevies") { // "levy_spearmen:3"
     const [unit, count] = value.split(":");

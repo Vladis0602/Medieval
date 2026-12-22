@@ -66,12 +66,16 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     };
   }
   const storm = f.kind === "assault";
+  const sally = f.kind === "sally";
   const mine = f.mine;
   const theirs = mine === "attacker" ? "defender" : "attacker";
   const won = f.winner === mine;
-  const outcome = f.winner === null ? "draw" : won ? "win" : "loss";
+  const lostAll = sally && companiesOf(f.attacker.end) < rules.combat.companyGoneBelow;
+  const outcome = sally ? (lostAll ? "loss" : f.besiegersBroke || f.defender.lostValue > f.attacker.lostValue ? "win" : "loss") : f.winner === null ? "draw" : won ? "win" : "loss";
   const time = roughHours(Math.max(1, f.hours));
-  const headline = f.timedOut
+  const headline = sally
+    ? (lostAll ? "Your garrison would be destroyed" : f.besiegersBroke ? "The besiegers break: the siege is over" : "One hour of fighting, then back behind the walls")
+    : f.timedOut
     ? `No side breaks in ${time}: ${mine === "attacker" ? "you fall back" : "they fall back"}`
     : outcome === "draw" ? `Both sides break after ${time}`
       : won ? `You win in about ${time}` : `You lose in about ${time}`;
@@ -138,7 +142,7 @@ export function forecastHtml(info, { full = false } = {}) {
     : "";
   const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
   const warn = info.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-  const note = ["battle", "join", "assault"].includes(info.kind)
+  const note = ["battle", "join", "assault", "sally"].includes(info.kind)
     ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : info.note ? `${esc(info.note)}. ` : ""}Expected result with no luck either way.</span>`
     : "";
   return `<div class="forecast ${info.outcome}"><strong>${mark} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;

@@ -155,7 +155,7 @@ export function captureTick(draft, ctx) {
 
 function startOccupation(draft, ctx, p, occ) {
   const garrison = garrisonOf(draft, p.id, p.owner);
-  p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade", works: [] };
+  p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade", works: [], salliedAt: null };
   if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food });
   else ctx.emit("OccupationStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies });
 }

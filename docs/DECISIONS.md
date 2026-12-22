@@ -986,3 +986,14 @@ GDD §14 set the idea and `terrain.json` the terrain multipliers; these are the 
 - **Speed (Battering Ram):** 9 h on plains, 7.2 h in forest, 12 h on the steppe; hauling one to the next province takes about 10 days.
 - **State:** schema v12 (`v11_to_v12`): `occupation.works`.
 - **Commanders** don't lead armies before M8, so until then only Men-at-Arms make a crew and the Siege Engineer bonus is tested but not seen in play.
+
+### D-125 · ✅ · Sallying out (M7, 2026-12-22)
+GDD §14 gives the idea (one combat round, then back behind the walls); these are the details it left open.
+- **Order:** `Sally {provinceId}`, by the owner of a besieged castle. The garrison attacks every besieging army, allies included, in the open; raiding armies in the countryside are left alone.
+- **Fought at once** when ordered, not over the next hour. Otherwise the siege would stand still meanwhile and a garrison could stretch its food by sallying, and an army arriving in that hour would need rules of its own.
+- **Once per 12 game hours** (`fortifications.sallyCooldownHours`), a first value to tune.
+- **The outcome:** besiegers who break (below 30% strength) retreat, which ends the siege. A garrison never retreats, it goes back behind the walls; one that is wiped out leaves the castle open.
+- **Measured (3 Levy Spearmen on plains, no luck):** against 4 unguarded rams it loses 5% of its strength and destroys 0.3 rams; with 4 Men-at-Arms on guard it loses 54% and destroys 0.1 rams. No special bonus was needed: the screening rule of the combat code already does it.
+- **Besiegers count as the defender,** so they get the terrain and river bonus, like any army attacked where it stands.
+- **Independent provinces and bots** don't sally yet: that is a decision for the bots (M11). Nobody besieges the player before then either.
+- **State:** `occupation.salliedAt`, added to schema v12, which isn't merged yet and has no saves.

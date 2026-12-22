@@ -148,7 +148,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Siege stances: Blockade (food countdown → starvation → surrender), Bombard (breach), Assault, with basic controls and an assault forecast in the army bar (D-121)
 - [x] Garrisons recover after a siege (D-122)
 - [x] Allied armies besiege a castle together; rules and UI ready, usable once alliances exist in M10 (D-123)
-- [ ] Defender options: Sally out, relief army ends the siege
+- [x] Defender options: Sally out (D-125), relief army ends the siege (since D-121)
 - [ ] Granary effect on food stock
 - [x] Building Rams/Trebuchets on site (terrain-based timber cost and time; Siege Engineer bonus, usable once armies have commanders in M8) (D-124)
 - [ ] Standing orders (X2): *blockade / bombard / assault on arrival*
