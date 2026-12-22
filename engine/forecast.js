@@ -248,7 +248,7 @@ function traitEffectsFelt(rules, start, k) {
   const has = (tag) => Object.entries(units).some(([id, n]) => n > 0 && rules.units[id].tags.includes(tag));
   const { cavalryDamagePct, levyDamagePct, fortDamagePct, ...rest } = effects;
   return {
-    ...rest, ...(morale !== 1 && { armyMoraleAdd: (morale - 1) * 100 }),
+    ...rest, ...(morale !== 1 && { armyMoraleAdd: Math.round((morale - 1) * 100) }),
     ...(cavalryDamagePct && has("Cav") && { cavalryDamagePct }), ...(levyDamagePct && has("Levy") && { levyDamagePct }),
     ...(fortDamagePct && start.fortLevel && has("Siege") && { fortDamagePct }),
   };
