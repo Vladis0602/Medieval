@@ -955,4 +955,13 @@ Asked for by the developer: an army must not live off another player's province 
 - **On screen:** the siege with Blockade, Bombard and Assault in the army bar; Assault asks first and shows the forecast (`forecastAssault`, the real combat code). Walls in the province window, news for breaches and assaults.
 - **State:** schema v11 (`v10_to_v11`): `occupation.stance`, `battle.assault`.
 - **Measured (plains, no luck, against the free garrison):** 4 Men-at-Arms fail at a Stone Keep, 8 take it and lose 23%, 12 lose 10%; after a breach 4 take it and lose 9%.
-- **Open:** whether a garrison should recover its losses after a siege (today only a finished fort level refills it).
+- **Garrison losses after a siege:** settled in D-122.
+
+### D-122 · ✅ · Garrisons recover after a siege (M7, 2026-12-22)
+Asked for by the developer: a garrison that repels a besieging army should recover over time, like the food stock.
+- **Built:** outside a siege or battle, what is left of a garrison grows back for free, one company every 12 game hours (`fortifications.garrisonRefillHoursPerCompany`), up to the fort's free garrison, or the scenario's garrison for minors ("refill their garrison slowly", GDD §5, not built until now). It works after any end of a siege, and after a field battle beside its realm's army.
+- **Pace:** a Stone Keep goes from almost nothing to full in 36 h; its food takes 24 h. Attacking again soon after a failed siege pays off. A first value to tune.
+- **Same rules as walls and food:** nothing under siege; nothing while upkeep is unpaid.
+- **A garrison that is gone** (surrendered, stormed) doesn't return: a captured castle still needs a finished fort level for a new one (D-098).
+- **On screen:** the Troops tab says when the garrison is at full strength again.
+- No change to the state shape.

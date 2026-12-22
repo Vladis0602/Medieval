@@ -5,6 +5,7 @@ import { createEngine, buildWorld, minutes } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
+import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { orderFor } from "../../ui/orders.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -56,4 +57,15 @@ test("news: a breach, and an assault that wins or fails, told from each side", (
   assert.match(say("BattleResolved", { ...sides, winnerRealm: "west" }, "west").title, /holds/);
   assert.equal(say("BattleStarted", sides, "east").pause, false);
   assert.equal(say("BattleStarted", sides, "west").pause, true);
+});
+
+test("the Troops tab says when a weakened garrison is back at full strength, not during a siege", () => {
+  const troops = (s) => provincePanelHtml(provinceInfo(WM, { world, rules, view: s }), { own: true, tab: "troops" });
+  const s = structuredClone(engine.createGame({ gameSeed: 3, players: [] }));
+  assert.doesNotMatch(troops(s), /Recovering/);
+  Object.values(s.armies).find((a) => a.role === "garrison" && a.location === WM).units.levy_spearmen = 1;
+  assert.match(troops(s), /Recovering: full strength in about (1 d|24 h)/);
+  const held = structuredClone(besieging({ men_at_arms: 4 }));
+  Object.values(held.armies).find((a) => a.role === "garrison" && a.location === WM).units.levy_spearmen = 1;
+  assert.doesNotMatch(troops(held), /Recovering/);
 });

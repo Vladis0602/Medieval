@@ -222,6 +222,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
 
 - The free garrison is separate from the levy pool and stays in the province. Every fortified realm province has it from the start of the game (levy spearmen, `buildings.json` `fortifications.garrisonUnit`), and finishing a fort level fills it up to the new level's count (D-097). It sallies out to fight beside its realm's army in the city (§10).
+- **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. A garrison that surrendered or was destroyed doesn't come back this way.
 - Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
 - Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
 - **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).

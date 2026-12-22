@@ -5,6 +5,7 @@ export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";
 export { forecastBattle, forecastAssault } from "./forecast.js";
+export { garrisonRecovery } from "./garrisons.js";
 export { siegeStatus, SIEGE_STANCES } from "./siege.js";
 export { RESOURCES, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";

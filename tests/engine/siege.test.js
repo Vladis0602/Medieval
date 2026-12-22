@@ -2,7 +2,7 @@
 // West owns Westmarch (capital, fort 3) and Greenwood (fort 1); east besieges Westmarch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, occupationStatus } from "../../engine/index.js";
+import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, occupationStatus, garrisonRecovery } from "../../engine/index.js";
 import { hoursToBreach, fortHp } from "../../engine/combat.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -95,10 +95,9 @@ test("a won assault destroys the garrison; the province falls and broken walls k
 test("a beaten assault retreats and lifts the siege; the garrison keeps its losses", () => {
   let s = besieged({ levy_spearmen: 2 });
   s = ok(s, "east", "Assault", { armyId: "army_2" });
-  s = engine.advanceTo(s, s.time + hours(30));
+  while (s.provinces[WM].occupation) s = engine.advanceTo(s, s.time + minutes(10));
   assert.equal(eventsOf(s, "BattleResolved")[0].payload.winnerRealm, "west");
   assert.ok(eventsOf(s, "ArmyRetreated").length === 1 || eventsOf(s, "ArmyDestroyed").length === 1);
-  assert.equal(s.provinces[WM].occupation, null);
   assert.ok(garrison(s).units.levy_spearmen < 3 && garrison(s).units.levy_spearmen > 1);
 });
 
@@ -112,6 +111,36 @@ test("engines breach the walls during an assault and never hit the garrison thro
   assert.equal(eventsOf(s, "WallsBreached").length, 1);
   const rams = forecastAssault(rules, world, besieged({ battering_ram: 1 }), "army_2");
   assert.ok(rams.defender.strengthEnd === 1 || rams.breachedAfter !== null, "a lone ram does nothing to the garrison");
+});
+
+test("a garrison that beat the besiegers off recovers a company per 12 hours, up to full", () => {
+  let s = besieged({ levy_spearmen: 2 });
+  s = ok(s, "east", "Assault", { armyId: "army_2" });
+  while (s.provinces[WM].occupation) s = engine.advanceTo(s, s.time + minutes(10));
+  const F = rules.buildings.fortifications;
+  const hurt = garrison(s).units.levy_spearmen;
+  const r = garrisonRecovery(rules, world, s, WM);
+  assert.ok(Math.abs(r.missing - (3 - hurt)) < 1e-9);
+  const six = engine.advanceTo(s, s.time + hours(6));
+  assert.ok(Math.abs(garrison(six).units.levy_spearmen - Math.min(3, hurt + 6 / F.garrisonRefillHoursPerCompany)) < 1e-6);
+  const later = engine.advanceTo(s, s.time + Math.ceil(hours(r.hours)) + minutes(10));
+  assert.equal(garrison(later).units.levy_spearmen, 3);
+  assert.equal(garrisonRecovery(rules, world, later, WM), null);
+  // Not while besieged or unpaid, and a garrison that is gone doesn't come back.
+  const held = structuredClone(besieged({ men_at_arms: 3 }));
+  garrison(held).units.levy_spearmen = 1;
+  assert.equal(garrison(engine.advanceTo(held, held.time + hours(6))).units.levy_spearmen, 1);
+  const gone = structuredClone(s);
+  delete gone.armies[garrison(gone).id];
+  assert.equal(garrison(engine.advanceTo(gone, gone.time + hours(24))), undefined);
+});
+
+test("a minor's garrison recovers to what the scenario gives it, unit by unit", () => {
+  const s = structuredClone(engine.createGame({ gameSeed: 3, players: [] }));
+  const g = Object.values(s.armies).find((a) => a.location === "prov_fenmoor" && a.role === "garrison");
+  const full = { ...g.units };
+  g.units = { [Object.keys(full)[0]]: 0.5 };
+  assert.deepEqual(engine.advanceTo(s, hours(24 * 7)).armies[g.id].units, full);
 });
 
 test("starvation takes a share of what is left: losses in an assault stay lost", () => {
