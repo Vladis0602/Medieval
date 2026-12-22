@@ -924,3 +924,11 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **Alert "Armies short of supplies":** only for hunger (0.5% a day or more, so a crumb over the limit doesn't nag), because the player can fix that by moving or spreading out. Weather losses alone show in the list of the realm, the army bar and the route preview.
 - **Season indicator:** the season under the clock has a tooltip (hover or tap): what it does and when the next one starts.
 - **State unchanged:** nothing is stored.
+
+### D-119 · 🟡 · Levy and winter targets in the simulator (M6, 2026-12-22)
+- **What runs:** `seasonTargets` in `balance_targets.json`, by `tools/seasonTargets.js` with the real engine: in `npm run seasons`, as a second table in `tools/simulator.html`, and in the tests, so CI fails when a change breaks them. No Python twin: these need a scenario and the running economy, and the parts they rest on (production, penalty, weather) already have parity tests.
+- **L1, levy cost 25–35%:** every realm of Europe 1200 raises every ready levy at the start of a season and keeps them for all of it; the cost is the production not made, in gold value, for the median realm. Measured: 31% Spring, 32% Summer, 30% Winter.
+- **Reading of §22:** "costs 25–35% of income" is taken as **production lost**, because §12 lists the levies' grain as a separate cost. With the grain they eat the median is 50–53% (reported next to the target, not checked). To bring that total to 25–35% instead, the penalty would have to fall to about 25% **and** the grain to half.
+- **L2, Autumn 45–65%:** new. §13 doubles the penalty at harvest, so the 25–35% can't hold there; measured 54%.
+- **W1–W4, winter week abroad:** §22's 15 / 30 / 40 / 55% with 5 points either way, continental climate, an army that is fed. Measured 15 / 29 / 40 / 57%.
+- **No numbers changed.**

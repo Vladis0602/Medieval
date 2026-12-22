@@ -61,6 +61,17 @@
     </table>
   </div>
 
+  <h2>Levies and winter</h2>
+  <p>What it costs a realm to keep every levy raised for a whole season, and what the weather does to an army abroad
+    in winter, with the real engine and the Europe 1200 scenario. Values in %.</p>
+  <div class="summary" id="season-summary">Running a game year (a few seconds)…</div>
+  <div class="scroll">
+    <table id="season-targets">
+      <thead><tr><th>Target</th><th>Result</th><th>Value</th><th>Range</th><th>What it checks</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
   <h2>Cost-efficiency matrix</h2>
   <p>Row attacks column with equal-cost armies; value = column's value destroyed ÷ row's value lost (median).
     Above 1 the attacker wins the trade. The defender gets the terrain's defender bonus.</p>
@@ -74,7 +85,9 @@
 
   <script type="module">
     import { loadRules, readJson } from "../host/loadRules.js";
+    import { loadWorld } from "../host/loadGame.js";
     import { runAllTargets, efficiencyMatrix } from "./balance.js";
+    import { runSeasonTargets } from "./seasonTargets.js";
 
     const $ = (id) => document.getElementById(id);
     const fmt = (v, d = 2) => (v === null || v === undefined ? "—" : v === Infinity ? "∞" : Number(v).toFixed(d));
@@ -109,8 +122,16 @@
       return parts.join(" · ");
     }
 
+    const spreads = (d) => Object.entries(d).map(([k, v]) => `${k}: median ${fmt(v.median, 0)} (min ${fmt(v.min, 0)}, max ${fmt(v.max, 0)})`).join(" · ");
+
     function detailList(r) {
       if (!r.detail) return null;
+      if (r.withGrain) {
+        const d = el("details");
+        d.append(el("summary", {}, "details"), el("div", { className: "detail" }, `Production lost: ${spreads(r.detail)}`),
+          el("div", { className: "detail" }, `With the grain they eat: ${spreads(r.withGrain)}`));
+        return d;
+      }
       const d = el("details");
       d.append(el("summary", {}, "details"));
       const lines = Object.entries(r.detail).map(([k, v]) =>
@@ -125,25 +146,36 @@
         const t0 = performance.now();
         const res = runAllTargets(rules, targets, { seeds: Number($("seeds").value), rng: $("rng").value });
         const ms = Math.round(performance.now() - t0);
-        const tbody = $("targets").tBodies[0];
-        tbody.replaceChildren();
-        for (const r of res) {
-          const tr = el("tr");
-          tr.append(el("td", {}, r.id));
-          const st = el("td");
-          st.append(el("span", { className: `badge ${r.status.replace(" ", "-")}` }, label[r.status]));
-          tr.append(st);
-          tr.append(el("td", { className: "num" }, fmt(r.value)));
-          tr.append(el("td", { className: "num" }, rangeText(r)));
-          const what = el("td", {}, describe(r));
-          const det = detailList(r);
-          if (det) what.append(det);
-          tr.append(what);
-          tbody.append(tr);
-        }
-        const ok = res.filter((r) => r.ok).length;
-        $("summary").textContent = `${ok}/${res.length} targets pass · ${ms} ms`;
+        showResults("targets", "summary", res, ms);
       }, 30);
+    }
+
+    function showResults(tableId, summaryId, res, ms, digits = 2) {
+      const tbody = $(tableId).tBodies[0];
+      tbody.replaceChildren();
+      for (const r of res) {
+        const tr = el("tr");
+        tr.append(el("td", {}, r.id));
+        const st = el("td");
+        st.append(el("span", { className: `badge ${r.status.replace(" ", "-")}` }, label[r.status]));
+        tr.append(st);
+        tr.append(el("td", { className: "num" }, fmt(r.value, digits)));
+        tr.append(el("td", { className: "num" }, rangeText(r)));
+        const what = el("td", {}, describe(r));
+        const det = detailList(r);
+        if (det) what.append(det);
+        tr.append(what);
+        tbody.append(tr);
+      }
+      const ok = res.filter((r) => r.ok).length;
+      $(summaryId).textContent = `${ok}/${res.length} targets pass · ${ms} ms`;
+    }
+
+    async function runSeasons() {
+      const { world } = await loadWorld("europe", "1200", { rules });
+      const t0 = performance.now();
+      const res = runSeasonTargets(rules, targets, world);
+      showResults("season-targets", "season-summary", res, Math.round(performance.now() - t0), 0);
     }
 
     function runMatrix() {
@@ -176,6 +208,7 @@
     $("terrain").addEventListener("change", runMatrix);
     runTargets();
     runMatrix();
+    setTimeout(runSeasons, 60);
   </script>
 </body>
 </html>

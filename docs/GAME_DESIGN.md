@@ -679,8 +679,10 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 ### Economy, levy & season targets
 - First professional unit affordable at the start (starting treasury ≈ 1–1.5 professional units: gold 2,000–3,500 depending on the realm).
 - First border conflict around **game day 2–3**.
-- Raising all levies for a full season costs about **25–35%** of that season's realm income.
+- Raising all levies for a full season costs about **25–35%** of what the realm would have produced that season; in Autumn, at harvest time, **45–65%**. The grain the levies eat comes on top (D-119).
 - A 20-unit army spending one winter week (7 days) in enemy territory, within supply, loses about **15% (plains), 30% (hills), 40% (steppe), 55% (mountains)** (computed in `docs/terrain-tables.md`).
+
+*The levy and winter targets are in `seasonTargets` in `balance_targets.json` and run with the real JS engine: `npm run seasons`, `tools/simulator.html` and the tests (D-119).*
 
 ### Terrain targets
 - Equal-cost Knights attacking Levy Spearmen **in forest**: efficiency ≤ 0.5. **On plains** without enough spears to stop the charge: ≥ 1.5.

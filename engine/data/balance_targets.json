@@ -380,5 +380,74 @@
    "tolerance": 0.2,
    "why": "Unique units within ±20% cost efficiency of the core unit they replace (median over the core matchups); better at their specialty, not overall"
   }
+ ],
+ "seasonTargetNotes": "In %. Run by the JS engine only (tools/seasonTargets.js): levies need a scenario, the weather needs none. Levy cost counts production not made, median over the playable realms and bots, each season on its own; the grain the levies eat comes on top and is reported (D-119).",
+ "seasonTargets": [
+  {
+   "id": "L1",
+   "type": "levy_cost",
+   "seasons": [
+    "spring",
+    "summer",
+    "winter"
+   ],
+   "min": 25,
+   "max": 35,
+   "why": "Every levy raised for a whole season: production the median realm loses"
+  },
+  {
+   "id": "L2",
+   "type": "levy_cost",
+   "seasons": [
+    "autumn"
+   ],
+   "min": 45,
+   "max": 65,
+   "why": "The same at harvest time, which must hurt clearly more"
+  },
+  {
+   "id": "W1",
+   "type": "winter_loss",
+   "terrain": "plains",
+   "climate": "continental",
+   "season": "winter",
+   "forDays": 7,
+   "min": 10,
+   "max": 20,
+   "why": "A fed army's losses over a winter week abroad: plains"
+  },
+  {
+   "id": "W2",
+   "type": "winter_loss",
+   "terrain": "hills",
+   "climate": "continental",
+   "season": "winter",
+   "forDays": 7,
+   "min": 25,
+   "max": 35,
+   "why": "A fed army's losses over a winter week abroad: hills"
+  },
+  {
+   "id": "W3",
+   "type": "winter_loss",
+   "terrain": "steppe",
+   "climate": "continental",
+   "season": "winter",
+   "forDays": 7,
+   "min": 35,
+   "max": 45,
+   "why": "A fed army's losses over a winter week abroad: steppe"
+  },
+  {
+   "id": "W4",
+   "type": "winter_loss",
+   "terrain": "mountains",
+   "climate": "continental",
+   "season": "winter",
+   "forDays": 7,
+   "min": 50,
+   "max": 60,
+   "why": "A fed army's losses over a winter week abroad: mountains"
+  }
  ]
 }
