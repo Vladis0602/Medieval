@@ -899,3 +899,19 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **Already in place and unchanged:** output (D-084), marching (D-093) and building time by season, terrain and climate.
 - **Weather attrition:** the rates by terrain and climate exist and the route preview shows them, but armies don't lose HP yet. That comes with over-supply losses in the next M6 item, because the two add up.
 - **News:** each new season is a card and a log entry, without pausing. Its text (output, marching on plains and in mountains, levies) is made from the data and gives the continental numbers.
+
+### D-117 · 🟡 · Supply limits, hunger and weather (M6, 2026-12-22)
+- **Rules** (`engine/supply.js`, applied each economy tick by `engine/orders/supply.js`, mirrored in `maplib.supply_limit`, `supply_weight`, `attrition`): as GDD §13. Limit = (terrain + river + buildings) × season × ½ outside the realm's own land (`terrain.json` `supply.hostileMultiplier`). Loss per hour = 0.05% for each company over the limit (at home too) + weather outside own land. Every company of the army loses its share; levies' homes shrink with them, so their pools regrow.
+- **Readings of the design:**
+  - A realm's field armies in a province **share** the limit, so splitting on the spot doesn't help; spreading out does. Each realm has its own share.
+  - Garrisons use no supply and lose nothing: they live off the fort's food. The "0 under blockade" rule therefore needs nothing extra until sieges (M7).
+  - A marching army is fed by the province on its side of the border.
+  - Troops in a battle are spared until it ends, because the battle keeps its own count.
+  - Independent lands count as foreign (half). Allied land follows with alliances (M10), Logistician and Winter Campaigner with commanders (M8).
+  - The climate scales the season's supply penalty like every other penalty (winter ×0.6 is ×0.4 in the north, ×0.8 in the mediterranean).
+  - The Druzhina's bonus is for weather, not hunger.
+- **An army worn down to nothing** is destroyed (`ArmyDestroyed`, reason `attrition`).
+- **State unchanged:** nothing is stored, saves stay version 9.
+- **On screen now:** the route preview warns with the loss per day in every province entered; the army bar says what an army is losing and why. The rest (province panel, hover, alerts) is the next M6 item.
+- **Measured (Europe 1200):** a small army abroad loses 15% on plains, 29% in hills, 40% on steppe and 57% in mountains over a winter week (§22: 15 / 30 / 40 / 55). Ten companies of levies abroad in summer lose 26% a week on plains and 41% in mountains.
+- **Open:** Bulgaria's starting army (6 supply) is over its hill capital's limit in Spring (4.5) and loses about 2% a day standing still. Damaged companies still never heal (open since D-096).

@@ -27,6 +27,7 @@ import { BATTLE_SCHEDULED } from "./battles.js";
 import { CAPTURE_ORDERS } from "./capture.js";
 import { RAID_ORDERS } from "./raids.js";
 import { STANDING_ORDERS } from "./standing.js";
+import { supplyTick } from "./supply.js";
 import { LEVY_ORDERS, LEVY_SCHEDULED } from "./levies.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
@@ -44,7 +45,8 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * fort repair (or unpaid decay) and food refill;
  * M5: occupations, blockades and captures (engine/capture.js) before the forts, so a blockaded
  * fort neither repairs nor refills; then raids (engine/raids.js, D-099);
- * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114); supply follows.
+ * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114);
+ * supply and weather losses come last (engine/orders/supply.js, D-117).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, raidTick, fortTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, raidTick, fortTick, supplyTick];

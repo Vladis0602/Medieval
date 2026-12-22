@@ -162,7 +162,7 @@ const RULES = {
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
   ArmyDestroyed(p, me, n) {
-    return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, `Lost ${placeOf(n, p)}.`) : null;
+    return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, p.reason === "attrition" ? `Hunger and weather wore it away ${placeOf(n, p)}.` : `Lost ${placeOf(n, p)}.`) : null;
   },
   ArmyRetreated(p, me, n) {
     return p.realm === me ? news("retreat", `${n.army(p.armyId)} retreats`, `Falling back to ${n.prov(p.dest)}.`, { provinceId: p.dest }) : null;

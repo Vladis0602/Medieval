@@ -269,6 +269,23 @@ def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b
     return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b) * lm)
 
 
+def supply_limit(p, season, buildings=None, own=True):
+    """Companies a province feeds per realm (mirrors engine/supply.js supplyLimit)."""
+    S = T["supply"]
+    base = S["base"][p["terrain"]] + (S["riverAdd"] if "river" in p.get("features", []) else 0)
+    base += sum(B["buildings"].get(b, {}).get("effects", {}).get("supplyAdd", 0) * lvl for b, lvl in (buildings or {}).items())
+    f = scaled(T["seasons"]["supply"][season], severity(p, season))
+    return base * f * (1 if own else S["hostileMultiplier"])
+
+
+def supply_weight(tags, terrain, season):
+    """Supply slots one company uses (mirrors engine/supply.js supplyWeight)."""
+    w = T["supply"]["cavalryWeight"]
+    if w["tag"] not in tags: return 1
+    if terrain in w["grazing"]["terrains"] and season in w["grazing"]["seasons"]: return w["grazing"]["weight"]
+    return (w["winter"] if season == "winter" else w["default"])["weight"]
+
+
 def attrition(p, season, unit_class, own_territory=False):
     """% HP per game hour from terrain/weather (not counting over-supply)."""
     if own_territory: return 0.0

@@ -94,7 +94,7 @@ for mdir, m, scenarios in list_maps():
 
 
 # ---------- docs/terrain-tables.md (generated from engine/data/terrain.json) ----------
-from maplib import T, production, climate, link_hours, attrition, load_json as _lj
+from maplib import T, production, climate, link_hours, attrition, supply_limit, load_json as _lj
 
 def _table(title, rows_key, data, cols, fmt=lambda v: f"{v:g}"):
     out = [f"### {title}\n", "| " + rows_key + " | " + " | ".join(c.replace("_", " ") for c in cols) + " |",
@@ -125,6 +125,9 @@ D += _table("Construction cost & time multiplier", "", {"all buildings": {k: v f
 D += _table("Levy pool (companies at 100% morale)", "", {"levies": {k: v for k, v in T["levyPool"].items() if k in TER}}, TER)
 D += ["## 3. Supply, forts & sieges\n"]
 D += _table("Supply limit (units)", "", {"base": T["supply"]["base"]}, TER)
+_flat = lambda t: {"terrain": t, "climate": "continental", "features": []}
+for _own, _name in ((True, "in the realm's own land"), (False, "outside it")):
+    D += _table(f"Supply limit by season {_name} (continental, no river or buildings)", "Terrain", {t: {s: round(supply_limit(_flat(t), s, None, _own), 1) for s in T["seasons"]["order"]} for t in TER}, T["seasons"]["order"])
 D += [f"River provinces +{T['supply']['riverAdd']}. Cavalry uses 0.5 slots when grazing (plains/steppe, spring–autumn), 1.5 slots in winter, otherwise 1.\n"]
 D += _table("Forts", "", {"fort HP ×": T["forts"]["hpMultiplier"], "ram damage ×": T["forts"]["ramDamageMultiplier"]}, TER)
 D += _table("Building siege engines on site", "", {"timber cost ×": T["siegeOnSite"]["timberCostMultiplier"], "build time ×": T["siegeOnSite"]["buildTimeMultiplier"]}, TER)

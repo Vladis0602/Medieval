@@ -7,12 +7,13 @@
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
-import { planMove, canonPoint, samePoint, leviesIn, disbandPlan } from "../../engine/index.js";
+import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyLosses, armyProvince, seasonAt } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
+import { lossText } from "./losses.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -49,6 +50,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}
     blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
     levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
+    losing: own && a.role === "field" && !fighting ? lossText(armyLosses(rules, world, state, a, armyProvince(a, now), seasonAt(rules.terrain, now, world.scenario.startSeason)), "here") : "",
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
@@ -153,8 +155,11 @@ function headHtml(a) {
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
+/** What wears the army down (D-117), above the companies so that a small phone shows it too. */
+const losingHtml = (a) => (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "");
+
 function unitsHtml(a) {
-  return `<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
+  return `${losingHtml(a)}<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
     const share = u.count / wholeCompanies(u.count);
     return `<li data-tip="unit:${esc(u.id)}">${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
   }).join("")}</ul>`;

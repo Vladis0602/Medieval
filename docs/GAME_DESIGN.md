@@ -421,9 +421,10 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 | Winter | 0.75; mountains 0.3; frozen marsh 1.1 | Grain ×0.5, iron & timber ×0.8 | Terrain attrition outside own territory; supply ×0.6; cavalry needs fodder |
 
 **Supply:**
-- Each province has a **supply limit** = terrain base (+2 river) + building bonuses (Farmland +2 per level, Market Town +1 per level, Granary +1 per level), × season modifier (§5a).
+- Each province has a **supply limit** = terrain base (+2 river) + building bonuses (Farmland +2 per level, Market Town +1 per level, Granary +1 per level), × season modifier (§5a), its winter and spring penalty scaled by climate.
 - **Own territory:** full limit. **Hostile territory:** half the limit. **Under blockade:** 0 for the besieged side.
 - Cavalry counts 0.5 when grazing (plains and steppe, spring–autumn) and 1.5 in winter.
+- **Who shares it (D-117):** all field armies a realm has in a province share its limit there; each realm has its own. Garrisons live off the fort's food and don't count. On a road, the province on the army's side of the border feeds it. An army in a battle loses nothing until it ends.
 - An army above the limit loses **0.05% HP per game hour for each unit over**. For example, 6 over = 0.3% per hour, about 40% per week.
 - **Weather attrition** (outside own territory) comes from terrain × season × climate. Over a 7-day winter: plains ~15%, hills ~30%, steppe ~40%, mountains ~55% (§5a).
 - **On the PC map:** supply limit and attrition are shown on hover; **on mobile:** in the province panel. The route preview warns before an army enters a province where it would be over supply or suffer attrition.

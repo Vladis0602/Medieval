@@ -1,10 +1,11 @@
 // Movement rules (M5, GDD §5a, §9, D-093): travel time per link for an army's slowest unit,
 // where an army may go, route finding by travel time, and the route preview (ETA, attrition).
 // Every number comes from terrain.json (movement, seasons, climate, road) and units.json (speed).
-// Mirrors tools/maplib.py speed_in, link_hours and attrition.
+// Mirrors tools/maplib.py speed_in and link_hours.
 
 import { severity, scaledPenalty } from "./economy.js";
 import { seasonAt } from "./seasons.js";
+import { armyLosses } from "./supply.js";
 import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
@@ -247,8 +248,8 @@ export function planMove(rules, world, state, army, time, target) {
 
 /**
  * Route preview for any target (city or road point): the plan, and each city entered on the
- * way with its arrival time, season and weather attrition (as previewRoute).
- * @returns {(ReturnType<typeof planMove> & {steps: {province: string, arriveAt: number, season: string, attritionPctPerHour: number}[]})|null}
+ * way with its arrival time, season and losses (as previewRoute).
+ * @returns {(ReturnType<typeof planMove> & {steps: {province: string, arriveAt: number, season: string, losses: ReturnType<typeof armyLosses>}[]})|null}
  */
 export function previewMove(rules, world, state, army, time, target) {
   const plan = planMove(rules, world, state, army, time, target);
@@ -259,9 +260,7 @@ export function previewMove(rules, world, state, army, time, target) {
   for (let i = 1; i < plan.path.length; i++) {
     const [a, b] = [plan.path[i - 1], plan.path[i]];
     t += armyLinkHours(rules, world, state, army, a, b, seasonAt(rules.terrain, t, startSeason)) * MS_PER_HOUR;
-    const season = seasonAt(rules.terrain, t, startSeason);
-    const own = state.provinces[b].owner === army.owner;
-    steps.push({ province: b, arriveAt: t, season, attritionPctPerHour: armyAttrition(rules, world.provinces[b], season, army.units, own) });
+    steps.push(marchStep(rules, world, state, army, b, t));
   }
   return { ...plan, steps };
 }
@@ -272,32 +271,16 @@ export function nearCity(f) {
 }
 
 /**
- * % HP per game hour an army's unit class loses to weather outside its own territory
- * (maplib.attrition); 0 at home. Over-supply attrition comes with supply (M6).
- * @param {any} T
- * @param {{terrain: string, climate: string}} geo
- * @param {string} season
- * @param {string} unitClass
- * @param {boolean} ownTerritory
- */
-export function weatherAttrition(T, geo, season, unitClass, ownTerritory) {
-  if (ownTerritory) return 0;
-  let a = T.seasons.attrition[geo.terrain][season] * severity(T, geo.climate, season);
-  if (season === "summer" && T.climate.summerHeatClasses.includes(unitClass)) a += T.climate.effects[geo.climate].summerHeat;
-  return a;
-}
-
-/**
  * Route preview for an army (the ETA preview of GDD §21): each step's arrival time and the
- * weather attrition the army would suffer in each province it enters, at the season it gets
- * there. Unit-specific attrition multipliers (Druzhina) apply. Supply warnings come with M6.
+ * strength the army would lose per hour in each province it enters, at the season it gets there, to
+ * weather and to going over the supply limit with its realm's armies there now (engine/supply.js).
  * @param {any} rules
  * @param {any} world
  * @param {any} state
  * @param {{owner: string, units: Record<string, number>}} army
  * @param {{province: string, at: number}[]} starts
  * @param {string} dest
- * @returns {{path: string[], arriveAt: number, steps: {province: string, arriveAt: number, season: string, attritionPctPerHour: number}[]}|null}
+ * @returns {{path: string[], arriveAt: number, steps: {province: string, arriveAt: number, season: string, losses: ReturnType<typeof armyLosses>}[]}|null}
  */
 export function previewRoute(rules, world, state, army, starts, dest) {
   const route = findRoute(rules, world, state, army, starts, dest);
@@ -309,21 +292,13 @@ export function previewRoute(rules, world, state, army, starts, dest) {
   for (let i = 1; i < route.path.length; i++) {
     const [a, b] = [route.path[i - 1], route.path[i]];
     t += armyLinkHours(rules, world, state, army, a, b, seasonAt(rules.terrain, t, startSeason)) * MS_PER_HOUR;
-    const season = seasonAt(rules.terrain, t, startSeason);
-    const own = state.provinces[b].owner === army.owner;
-    steps.push({ province: b, arriveAt: t, season, attritionPctPerHour: armyAttrition(rules, world.provinces[b], season, army.units, own) });
+    steps.push(marchStep(rules, world, state, army, b, t));
   }
   return { ...route, steps };
 }
 
-/** Worst weather attrition among an army's units in a province (unit multipliers included). */
-function armyAttrition(rules, geo, season, armyUnits, own) {
-  let worst = 0;
-  for (const [uid, n] of Object.entries(armyUnits)) {
-    const u = rules.units[uid];
-    if (!u || n <= 0) continue;
-    const mult = u.attritionMultiplier?.[geo.terrain] ?? 1;
-    worst = Math.max(worst, weatherAttrition(rules.terrain, geo, season, u.terrainClass, own) * mult);
-  }
-  return worst;
+/** One province entered on a march: when, in which season, and what the army would lose there. */
+function marchStep(rules, world, state, army, province, arriveAt) {
+  const season = seasonAt(rules.terrain, arriveAt, world.scenario.startSeason);
+  return { province, arriveAt, season, losses: armyLosses(rules, world, state, army, province, season) };
 }

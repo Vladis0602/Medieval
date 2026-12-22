@@ -166,7 +166,7 @@ function endBattle(draft, ctx, battle) {
 
 const placeOf = (battle) => ({ province: battle.provinceId, road: battle.road });
 
-function dropSpentCompanies(rules, army) {
+export function dropSpentCompanies(rules, army) {
   for (const [uid, n] of Object.entries(army.units)) {
     if (n >= rules.combat.companyGoneBelow) continue;
     delete army.units[uid];
@@ -201,7 +201,7 @@ function retreat(draft, ctx, army, battle) {
 }
 
 /** Remove an army. Its commander's fate (killed, captured) comes with commanders in M8. */
-function destroyArmy(draft, ctx, army, reason) {
+export function destroyArmy(draft, ctx, army, reason) {
   if (army.commanderId && draft.characters[army.commanderId]) {
     const c = draft.characters[army.commanderId];
     c.armyId = null;
