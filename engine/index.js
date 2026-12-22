@@ -1,6 +1,7 @@
 // Public entry point of the engine. Hosts, bots, tools and tests import from here.
 export { createEngine } from "./engine.js";
 export { buildRules, RULE_FILES } from "./rules.js";
+export { rollCharacter, traitFits } from "./characters.js";
 export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";

@@ -1016,3 +1016,13 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Three ways to take a Stone Keep** (the goal of M7) are one test: starve it, breach and storm, storm over standing walls.
 - **On the map,** the ring of the siege marker is the garrison's food, in eighths so the map layer rarely changes; it turns red while they starve. A cracked tower means breached walls. The province window shows food and walls as bars too, and the tooltip says both in words, so nothing depends on reading the ring.
 - **Performance check, end of M7** (docs/PERFORMANCE.md, scripted: Pixel 7 emulation, CPU ×4, x5000, panning for 22 s; no real phone): with three sieges on the map 7–8 ms of work per frame, of which 1.3 ms style and layout. Longest task 59 and 68 ms in two runs, both as x5000 starts, plus one of 51 ms; none without sieges. So slightly over the 50 ms budget at the debug speed, as in M5.5.
+
+### D-128 · 🟡 · Characters, names and traits (M8, 2026-12-22)
+- **Data:** `engine/data/traits.json` (the 12 traits of GDD §11 with their effects as numbers, which can't go together, and the ranges for new characters) and `engine/data/names.json` (given names and bynames for all 12 cultures). JSON like every other data file, not the `.js` file the milestone named.
+- **Generator:** `engine/characters.js`. Each character is rolled from `seed(gameSeed, "<char id>/generate")`, so the same match has the same people and nothing else shifts when one is added. What the scenario gives (martial, age, traits) is kept. A name is only used twice once a culture has run out (about 200 each).
+- **Ranges, a first guess:** age 22–50, martial 3–7 (room to grow to 10), 40% chance of a second trait. **Excluded pairs,** also new: Brave or Reckless with Cautious, Cruel with Just. Scenario characters may still have any pair.
+- **The engine now refuses** scenarios with unknown traits, more than 2, a ruler's trait on a commander, martial outside 1–10, or a generated character of a culture without names. `tools/maplib.py` reads traits and cultures from the same files.
+- **On screen:** the Troops tab lists the lords in a province with age, martial and what each trait does.
+- **Not yet:** traits and martial change nothing until commanders lead armies and the effects are applied (next M8 tasks).
+- **State:** no new fields, still schema v12: generated commanders have a name, age and traits where they had none.
+- **Open for the developer:** §11 gives a Siege Engineer −25% build time, §14 and the data −40% (built in D-124). Left at 40%.

@@ -3,10 +3,11 @@
 // realm treasuries, rulers and commanders, starting armies, minors' garrisons and starting wars.
 // Static facts (names, colours, terrain, strongholds, victory rules) stay in the world.
 //
-// No randomness is used yet; generated commanders get their name, age and traits in M8.
+// The only randomness is in commanders the scenario leaves to be generated (engine/characters.js, D-128).
 
 import { createState } from "./state.js";
 import { appendEvent, nextId } from "./log.js";
+import { addCharacter } from "./characters.js";
 import { fortHp } from "./combat.js";
 import { foodMaxDays } from "./forts.js";
 import { pairKey } from "./diplomacy.js";
@@ -102,29 +103,11 @@ function addProvinces(state, rules, world) {
   }
 }
 
-function addCharacter(state, realm, role, c) {
-  const id = nextId(state, "char");
-  state.characters[id] = {
-    id,
-    realmId: realm.id,
-    role,
-    name: c.generated ? null : c.name,
-    age: c.age ?? null,
-    martial: c.martial,
-    traits: [...(c.traits ?? [])],
-    status: "free",
-    location: realm.capital,
-    armyId: null,
-    ...(c.generated ? { generated: true } : {}),
-  };
-  return id;
-}
-
-function addCharacters(state, world) {
+function addCharacters(state, rules, world) {
   for (const r of world.scenario.realms) {
     const realm = state.realms[r.id];
-    realm.rulerId = addCharacter(state, realm, "ruler", r.ruler);
-    for (const c of r.commanders) addCharacter(state, realm, "commander", c);
+    realm.rulerId = addCharacter(rules, world, state, r.id, "ruler", r.ruler);
+    for (const c of r.commanders) addCharacter(rules, world, state, r.id, "commander", c);
   }
 }
 
@@ -180,7 +163,7 @@ export function createGame(rules, world, { gameSeed, players = [] }) {
     players: setupPlayers(world, players),
   });
   addProvinces(state, rules, world);
-  addCharacters(state, world);
+  addCharacters(state, rules, world);
   addArmies(state, rules, world);
   addWars(state, world);
   return state;

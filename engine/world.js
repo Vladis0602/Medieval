@@ -89,6 +89,10 @@ function vocabulary(rules) {
     climates: new Set(t.climate.zones.map((z) => z.id)),
     buildings: rules.data.buildings.buildings,
     units: rules.units,
+    traits: rules.data.traits.traits,
+    maxTraits: rules.data.traits.maxPerCharacter,
+    martial: rules.data.traits.martial,
+    nameCultures: new Set(keysOf(rules.data.names.cultures)),
     maxFort: rules.fortLevels.length,
     strongholdMinFortLevel: rules.buildings.victoryPoints.strongholdMinFortLevel,
   };
@@ -158,12 +162,19 @@ function checkMorale(v, tag, err) {
   if (v !== undefined && (!isNum(v) || v < 0 || v > 100)) err(`${tag}: morale must be 0–100`);
 }
 
-function checkCharacter(c, tag, err) {
+function checkCharacter(c, role, culture, voc, tag, err) {
   if (!isObj(c)) return err(`${tag}: not an object`);
   if (!c.generated && (typeof c.name !== "string" || !c.name)) err(`${tag}: needs a name (or generated: true)`);
   if (!isNum(c.martial)) err(`${tag}: martial must be a number`);
+  else if (c.martial < voc.martial.min || c.martial > voc.martial.max) err(`${tag}: martial must be ${voc.martial.min}–${voc.martial.max}`);
+  if (c.generated && !voc.nameCultures.has(c.culture ?? culture)) err(`${tag}: no names for culture ${c.culture ?? culture}`);
   if (c.age !== undefined && !isNum(c.age)) err(`${tag}: age must be a number`);
-  if (!Array.isArray(c.traits ?? [])) err(`${tag}: traits must be a list`);
+  if (!Array.isArray(c.traits ?? [])) return err(`${tag}: traits must be a list`);
+  if ((c.traits ?? []).length > voc.maxTraits) err(`${tag}: more than ${voc.maxTraits} traits`);
+  for (const t of c.traits ?? []) {
+    if (!voc.traits[t]) err(`${tag}: unknown trait ${t}`);
+    else if (voc.traits[t].rulerOnly && role !== "ruler") err(`${tag}: trait ${t} is for rulers only`);
+  }
 }
 
 function checkDefaults(d, voc, err) {
@@ -190,9 +201,9 @@ function checkRealms(s, voc, err) {
     if (r.id.startsWith(MINOR_PREFIX)) err(`${tag}: realm ids must not start with ${MINOR_PREFIX}`);
     realms[r.id] = r;
     if (typeof r.name !== "string" || !r.name) err(`${tag}: missing name`);
-    checkCharacter(r.ruler, `${tag} ruler`, err);
+    checkCharacter(r.ruler, "ruler", r.culture, voc, `${tag} ruler`, err);
     if (!Array.isArray(r.commanders)) err(`${tag}: commanders must be a list`);
-    (r.commanders ?? []).forEach((c, i) => checkCharacter(c, `${tag} commander ${i + 1}`, err));
+    (r.commanders ?? []).forEach((c, i) => checkCharacter(c, "commander", r.culture, voc, `${tag} commander ${i + 1}`, err));
     checkResources(r.startResources, voc, `${tag} startResources`, err);
     checkMorale(r.startMorale, `${tag} startMorale`, err);
     checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);

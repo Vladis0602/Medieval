@@ -14,6 +14,7 @@ import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
+import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { roughHours } from "./routePreview.js";
 import { dayPct, fedText, fmtSupply } from "./losses.js";
@@ -39,7 +40,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {{level: number, name: string, hp: number, maxHp: number, food: number, foodMax: number}|null} fort  food in days
  * @property {{id: string, name: string, level: number}[]} buildings
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
- * @property {{id: string, name: string, role: string}[]} lords   characters here who lead no army
+ * @property {ReturnType<typeof characterInfo>[]} lords   characters here who lead no army
  * @property {ReturnType<typeof garrisonRecovery>} garrison  how its garrison recovers, or null: full, gone, besieged or unpaid
  * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
  * @property {{id: string, name: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
@@ -112,7 +113,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     battle: battleInfo(id, { world, rules, view }),
     lords: Object.values(view.characters ?? {})
       .filter((c) => c.location === id && !c.armyId && c.status === "free")
-      .map((c) => ({ id: c.id, name: c.name ?? "Unnamed", role: c.role })),
+      .map((c) => characterInfo(rules, c)),
     neighbors: geo.neighbors.map((n) => {
       const o = ownerOf(world, view.provinces?.[n.id]?.owner);
       return { id: n.id, name: world.provinces[n.id].name, link: n.link, km: n.km, ownerName: o?.name ?? null, ownerColor: o?.color ?? null };
@@ -189,8 +190,9 @@ function troopsSection(p) {
   if (!p.armies.length && !p.lords.length) return `<section><p class="muted">No troops seen here.</p></section>`;
   const armies = p.armies.map((a) => `<li>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary pick-army" data-pick-army="${esc(a.id)}">Select</button>`}<strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.units.map((u) => `<span class="unit" data-tip="unit:${esc(u.id)}">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.role === "garrison" && p.garrison ? `<br><span class="muted">Recovering: full strength in about ${roughHours(p.garrison.hours)}</span>` : ""}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
-  const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
-  return `<section><ul class="plain cards">${armies}${lords}</ul></section>`;
+  const lords = p.lords.map((c) => `<li>${characterHtml(c)}</li>`).join("");
+  return `<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
+    lords ? `<h3>Lords here</h3><p class="muted">Not leading an army yet, so their skills don't count.</p><ul class="plain cards">${lords}</ul>` : ""}</section>`;
 }
 
 function battleSection(p) {

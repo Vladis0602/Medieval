@@ -1,0 +1,54 @@
+{
+ "schemaVersion": 1,
+ "notes": "Names for generated rulers and commanders (GDD §11, D-128), by culture: a given name and a byname, in the style of about 1200. Every culture a map may use needs an entry.",
+ "cultures": {
+  "western": {
+   "given": ["Aimery", "Arnaud", "Baldwin", "Bertrand", "Enguerrand", "Eudes", "Gaucher", "Geoffroy", "Gilles", "Guy", "Hugues", "Mathieu", "Raoul", "Renaud", "Robert", "Simon", "Thibaut", "Thierry"],
+   "bynames": ["de Montfort", "de Coucy", "de Châtillon", "de Garlande", "de Mello", "de Nesle", "de Roucy", "de Saint-Pol", "du Perche", "the Bold", "the Red", "the Young"]
+  },
+  "central": {
+   "given": ["Albrecht", "Berthold", "Bolko", "Conrad", "Dietrich", "Ekbert", "Friedrich", "Gebhard", "Hartmann", "Heinrich", "Hermann", "Kuno", "Lothar", "Ludolf", "Otakar", "Rudolf", "Ulrich", "Wolfram"],
+   "bynames": ["of Andechs", "of Falkenstein", "of Görz", "of Hohenberg", "of Kyburg", "of Landsberg", "of Truhendingen", "of Wettin", "of Zollern", "the Bearded", "the Iron", "the Stern"]
+  },
+  "nordic": {
+   "given": ["Asbjørn", "Birger", "Eirik", "Esbern", "Haakon", "Harald", "Ingvar", "Knud", "Magnus", "Niels", "Olaf", "Peder", "Ragnvald", "Sigurd", "Skule", "Sune", "Toke", "Ulf"],
+   "bynames": ["Ebbesen", "Eskilsen", "Haraldsen", "Jonsen", "Knudsen", "Sunesen", "Torsten's son", "the Black", "the Far-Travelled", "the Grey", "the Strong", "the Tall"]
+  },
+  "byzantine": {
+   "given": ["Alexios", "Andronikos", "Bardas", "Constantine", "David", "Demetrios", "Isaac", "John", "Leo", "Manuel", "Michael", "Nikephoros", "Petros", "Romanos", "Stephanos", "Theodoros"],
+   "bynames": ["Batatzes", "Branas", "Gabalas", "Kamytzes", "Kantakouzenos", "Kontostephanos", "Maliasenos", "Palaiologos", "Petraliphas", "Philanthropenos", "Raoul", "Tornikes"]
+  },
+  "italian": {
+   "given": ["Alberto", "Azzo", "Bonifacio", "Corrado", "Enrico", "Ezzelino", "Giacomo", "Giovanni", "Guglielmo", "Marco", "Marino", "Niccolò", "Obizzo", "Pietro", "Rinaldo", "Tommaso"],
+   "bynames": ["Badoer", "Contarini", "da Camino", "da Romano", "Falier", "Gradenigo", "Morosini", "Querini", "Tiepolo", "the Elder", "Zeno", "Ziani"]
+  },
+  "iberian": {
+   "given": ["Alfonso", "Álvaro", "Diego", "Fernán", "García", "Gonzalo", "Íñigo", "Lope", "Martín", "Nuño", "Pedro", "Ramiro", "Rodrigo", "Sancho", "Tello", "Vasco"],
+   "bynames": ["de Azagra", "de Castro", "de Guzmán", "de Haro", "de Lara", "de Meneses", "de Traba", "Fernández", "Pérez", "Ruiz", "the Lame", "the Loyal"]
+  },
+  "british": {
+   "given": ["Alan", "Edmund", "Fulk", "Gilbert", "Henry", "Hubert", "Hugh", "Miles", "Nicholas", "Ralph", "Reginald", "Richard", "Roger", "Walter", "Warin", "William"],
+   "bynames": ["Bigod", "de Clare", "de Lacy", "de Mowbray", "de Percy", "de Quincy", "de Vere", "FitzAlan", "FitzWarin", "Longsword", "the Fair", "the Marcher"]
+  },
+  "rus": {
+   "given": ["Boris", "Danylo", "Davyd", "Gleb", "Igor", "Iziaslav", "Mikhail", "Mstislav", "Oleg", "Roman", "Rostislav", "Sviatoslav", "Vasilko", "Vladimir", "Volodar", "Yaroslav"],
+   "bynames": ["Davydovich", "Glebovich", "Igorevich", "Mstislavich", "Olgovich", "Romanovich", "Rostislavich", "Vasilkovich", "Vladimirovich", "the Brave", "the Quiet", "the Wise"]
+  },
+  "middle_eastern": {
+   "given": ["Ahmad", "Ali", "Badr", "Dawud", "Faris", "Hasan", "Ibrahim", "Ismail", "Khalil", "Mahmud", "Mas'ud", "Nasr", "Sulayman", "Umar", "Yusuf", "Zayd"],
+   "bynames": ["al-Dimashqi", "al-Halabi", "al-Kurdi", "al-Mawsili", "ibn Ahmad", "ibn Ayyub", "ibn Mahmud", "ibn Munqidh", "ibn Yusuf", "the Falcon", "the Generous", "the Lion"]
+  },
+  "balkan": {
+   "given": ["Asen", "Bogdan", "Boyan", "Dobromir", "Dragan", "Hrelja", "Ivan", "Ivanko", "Kulin", "Momchil", "Radoslav", "Slav", "Stefan", "Strez", "Tihomir", "Vukan"],
+   "bynames": ["of Melnik", "of Preslav", "of Prosek", "of Ras", "of Rila", "of Skopje", "of Tarnovo", "of Vidin", "the Bald", "the Fierce", "the Shepherd", "the Swift"]
+  },
+  "baltic": {
+   "given": ["Ako", "Dabrel", "Daugirutis", "Kaupo", "Lembitu", "Mantas", "Mindaugas", "Ringaudas", "Skomantas", "Stegikis", "Svarnas", "Tautvilas", "Viestards", "Vykintas", "Vytenis", "Žvelgaitis"],
+   "bynames": ["of Gerzika", "of Koknese", "of Medininkai", "of Nalšia", "of Sakala", "of Samogitia", "of Tērvete", "of Turaida", "the Bear", "the Boar", "the Old", "the Silent"]
+  },
+  "steppe": {
+   "given": ["Aepa", "Altunopa", "Begluk", "Bonyak", "Boricius", "Kobyak", "Konchak", "Kotan", "Köten", "Kytan", "Otrok", "Seyhan", "Sharukan", "Sokal", "Tugorkan", "Yurgi"],
+   "bynames": ["of the Dnieper", "of the Don", "of the Lower Danube", "of the Terter clan", "of the Wild Steppe", "the Archer", "the Crooked", "the Grey Wolf", "the Hawk", "the Mangy", "the Rider", "the Swift"]
+  }
+ }
+}

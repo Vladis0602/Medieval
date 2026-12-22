@@ -369,9 +369,10 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 **Characters:** each realm has **1 ruler + up to 4 commanders**. The ruler can also lead an army, at a risk.
 
 - **Character data:** id, name, realm, role (ruler / commander), age, martial (1–10), traits[] (max 2), status (free / captured / dead), location.
+- **Generated characters (D-128):** a name of their culture nobody in the match has yet, age 22–50, martial 3–7, one random trait and a 40% chance of a second. Opposites never meet in one person (Brave or Reckless with Cautious, Cruel with Just).
 - **Getting commanders:** new commanders are appointed for gold with random traits. Start with 2. Each Training Grounds level 3 in the realm allows one more, up to 4.
 - **Experience:** martial +1 per 3 battles won, max 10.
-- **Martial effect:** +2% army damage per point above 5 and −2% per point below.
+- **Martial effect:** +5.2% army damage per point above 5 and −5.2% per point below (D-051, §10).
 
 **Traits (v1 list):**
 

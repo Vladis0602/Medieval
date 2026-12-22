@@ -159,9 +159,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M8 — Commanders & rulers ⬜
+### M8 — Commanders & rulers 🟡
 **Goal:** characters with consequences. §11
-- [ ] Character data, generation (names per culture), traits from `/engine/data/traits.js`
+- [x] Character data, generation (names per culture), traits from `/engine/data/traits.json` (D-128)
 - [ ] Orders: `AppointCommander`, `AssignCommander`, `Ransom`, `Release`, `Execute`
 - [ ] Martial and trait modifiers applied in combat, supply, sieges and retreat
 - [ ] Capture/kill/escape rolls when an army is destroyed; captives list

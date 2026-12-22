@@ -9,10 +9,6 @@ TERRAIN_FILE = os.path.join(_HERE, "..", "engine", "data", "terrain.json")
 LINKS = {"land", "pass", "strait"}
 TERRAIN = {"plains", "forest", "hills", "mountains", "marsh", "steppe"}  # must match terrain.json
 RESOURCES = {"gold", "grain", "timber", "iron", "horses"}
-CULTURES = {"western", "central", "nordic", "byzantine", "italian", "iberian", "british", "rus", "middle_eastern",
-            "balkan", "baltic", "steppe"}
-TRAITS = {"brave", "cautious", "cavalry_master", "siege_engineer", "logistician", "inspiring", "cruel", "defender",
-          "winter_campaigner", "reckless", "just", "ambitious"}
 UNITS = {"levy_spearmen", "levy_bowmen", "men_at_arms", "crossbowmen", "light_cavalry", "knights",
          "battering_ram", "trebuchet"}
 
@@ -23,6 +19,9 @@ def load_json(path):
 
 
 T = load_json(TERRAIN_FILE)
+_DATA = os.path.join(_HERE, "..", "engine", "data")
+CULTURES = set(load_json(os.path.join(_DATA, "names.json"))["cultures"])  # each has names for generated characters (D-128)
+TRAITS = load_json(os.path.join(_DATA, "traits.json"))["traits"]
 FEATURES = {k for k in T["features"] if k != "notes"}
 
 
@@ -151,7 +150,8 @@ def validate_scenario(m, s):
             for t in c.get("traits", []):
                 if t not in TRAITS: errors.append(f"{tag}: {rid} unknown trait {t}")
         for c in r.get("commanders", []):
-            if "just" in c.get("traits", []): errors.append(f"{tag}: {rid} 'just' is ruler-only")
+            for t in c.get("traits", []):
+                if TRAITS.get(t, {}).get("rulerOnly"): errors.append(f"{tag}: {rid} '{t}' is ruler-only")
         for pid in r.get("moraleOverrides", {}):
             if sp.get(pid, {}).get("owner") != rid: errors.append(f"{tag}: {rid} morale override on {pid} it doesn't own")
         for u in r.get("startArmyExtra", []):
