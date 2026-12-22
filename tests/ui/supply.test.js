@@ -6,7 +6,7 @@ import { createEngine, buildWorld, days, provinceSupply } from "../../engine/ind
 import { loadMapFiles } from "../../host/loadGame.js";
 import { mapMode } from "../../ui/map/mapModes.js";
 import { alertsHtml, alertsInfo } from "../../ui/panels/alerts.js";
-import { armyInfo } from "../../ui/panels/army.js";
+import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
 import { provinceInfo, provincePanelHtml, provinceTooltipHtml } from "../../ui/panels/provinceInfo.js";
 import { armyTipHtml, tipHtml } from "../../ui/panels/tips.js";
@@ -44,12 +44,27 @@ test("hover shows it too; abroad in winter the window warns of the weather", () 
 test("the supply tooltip's parts multiply to the limit", () => {
   for (const pid of world.provinceIds) for (const time of [0, WINTER]) {
     const { parts: p, limit } = provinceSupply(rules, world, fresh(time), pid, "west");
-    assert.ok(Math.abs((p.terrain + p.river + p.buildings) * p.season * p.owner - limit) < 1e-9);
+    assert.ok(Math.abs((p.terrain + p.river + p.buildings) * p.season * p.owner * p.forage - limit) < 1e-9);
     const html = tipHtml(`supply:${pid}`, ctx(fresh(time)));
     assert.match(html, new RegExp(`Feeds ${one(limit)} companies`));
     assert.doesNotMatch(html, /undefined|NaN|null/);
     assert.equal(/Not your land/.test(html), p.owner !== 1);
   }
+});
+
+test("in others' land the window says how long the food lasts, then that it is eaten bare", () => {
+  const s = fresh();
+  Object.assign(s.armies.army_1, { location: HC, units: { levy_spearmen: 0.5 } });
+  assert.match(provincePanelHtml(info(s, HC)), /Their food here lasts about \d+ days/);
+  assert.match(armyBarHtml(armyInfo("army_1", null, ctx(s), {}), {}), /The land here feeds it for about \d+ days/);
+  assert.equal(armyInfo("army_1", null, ctx(fresh()), {}).food, "", "not at home");
+  assert.doesNotMatch(provincePanelHtml(info(fresh(), W), { own: true }), /lasts/);
+  s.provinces[HC].foraged = { west: days(9) };
+  assert.match(provincePanelHtml(info(s, HC)), /eaten bare: they lose strength/);
+  assert.match(tipHtml(`supply:${HC}`, ctx(s)), /Eaten by your armies<\/dt><dd>−86%/);
+  assert.match(armyInfo("army_1", null, ctx(s), {}).losing, /the land feeds/);
+  s.armies.army_1.location = W;
+  assert.match(provincePanelHtml(info(s, HC)), /Eaten bare by your armies, recovering/);
 });
 
 test("supply mode: the player's own numbers, darker feeds more, winter lighter", () => {

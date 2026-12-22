@@ -144,10 +144,16 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
   const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
   const v8 = structuredClone(fresh);
   v8.schemaVersion = 8;
-  for (const p of Object.values(v8.provinces)) { delete p.levyPool; delete p.muster; }
+  for (const p of Object.values(v8.provinces)) { delete p.levyPool; delete p.muster; delete p.foraged; }
   for (const a of Object.values(v8.armies)) delete a.homes;
   const s = migrate(v8);
   assert.deepEqual(s, fresh);
   assert.ok(!("levyPool" in v8.provinces.prov_westmarch), "input unchanged");
   assert.ok(eng.advanceTo(s, hours(24)).provinces.prov_greenwood.levyPool > 0, "pools regrow in play");
+});
+
+test("v9 → v10 gives every province foraged: {}", () => {
+  const v9 = { ...engine.createState(testSetup), schemaVersion: 9, provinces: { prov_a: { id: "prov_a", morale: 50 } } };
+  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {} });
+  assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });

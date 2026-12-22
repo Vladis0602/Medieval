@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  createEngine, buildWorld, days, hours, pairKey, supplyLimit, supplyWeight, supplyUse, armyLosses, armyProvince, weatherAttrition, raisedLevies,
+  createEngine, buildWorld, days, hours, pairKey, supplyLimit, supplyWeight, supplyUse, armyLosses, armyProvince, weatherAttrition, raisedLevies, forageShare, provinceSupply,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -33,17 +33,17 @@ const lossOf = (s, pid = s.armies.army_1.location, season = "spring") => armyLos
 test("limit, cavalry weights and weather match maplib on every Europe province, season and owner", () => {
   const cases = [];
   for (const p of eu.map.provinces) for (const season of T.seasons.order) for (const own of [true, false]) {
-    cases.push({ p, season, own, buildings: own ? { farmland: 2, market_town: 1, granary: 3 } : {} });
+    cases.push({ p, season, own, foragedDays: cases.length % 12, buildings: own ? { farmland: 2, market_town: 1, granary: 3 } : {} });
   }
   const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
     "import json, sys", "sys.path.insert(0, 'tools')", "from maplib import supply_limit, supply_weight",
     "cases = json.load(sys.stdin)",
-    "print(json.dumps([[supply_limit(c['p'], c['season'], c['buildings'], c['own']), supply_weight(['Cav'], c['p']['terrain'], c['season']), supply_weight(['Inf'], c['p']['terrain'], c['season'])] for c in cases]))",
+    "print(json.dumps([[supply_limit(c['p'], c['season'], c['buildings'], c['own'], c['foragedDays']), supply_weight(['Cav'], c['p']['terrain'], c['season']), supply_weight(['Inf'], c['p']['terrain'], c['season'])] for c in cases]))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), input: JSON.stringify(cases), encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
   JSON.parse(py.stdout).forEach(([limit, cav, inf], i) => {
     const c = cases[i];
-    near(supplyLimit(rules, europe.provinces[c.p.id], c.season, c.buildings, c.own), limit);
+    near(supplyLimit(rules, europe.provinces[c.p.id], c.season, c.buildings, c.own, days(c.foragedDays)), limit);
     assert.equal(supplyWeight(T, rules.units.knights, c.p.terrain, c.season), cav);
     assert.equal(supplyWeight(T, rules.units.levy_spearmen, c.p.terrain, c.season), inf);
   });
@@ -139,6 +139,39 @@ test("levies lost to hunger leave their home's count, so its pool regrows; the l
   assert.equal(d.armies.army_1, undefined);
   assert.equal(d.events.find((e) => e.type === "ArmyDestroyed").payload.reason, "attrition");
   assert.equal(d.scheduled.some((x) => x.type === "ArmyArrived"), false);
+});
+
+test("others' land is eaten bare: full for fullDays, then less, nothing at emptyDays; it recovers when they leave", () => {
+  const F = S.foraging;
+  assert.deepEqual([0, F.fullDays, (F.fullDays + F.emptyDays) / 2, F.emptyDays, 99].map((d) => forageShare(T, days(d))), [1, 1, 0.5, 0, 0]);
+  const limitAt = (s, pid = HC) => provinceSupply(rules, world, s, pid, "west").limit;
+  const SUMMER = days(T.seasons.lengthDays); // no weather losses there in summer
+  const s = camp(HC, { levy_spearmen: 0.7 }, SUMMER);
+  const first = limitAt(s);
+  const fed = Math.round(provinceSupply(rules, world, s, HC, "west").fedMs);
+  assert.ok(fed > days(F.fullDays) && fed < days(F.emptyDays));
+  const before = engine.advanceTo(s, SUMMER + fed - hours(1)), after = engine.advanceTo(s, SUMMER + fed + hours(2));
+  assert.equal(before.armies.army_1.units.levy_spearmen, 0.7, "a small army is fed until then");
+  assert.ok(after.armies.army_1.units.levy_spearmen < 0.7, "and hungry afterwards: no free parking");
+  const bare = engine.advanceTo(s, SUMMER + days(F.emptyDays + 3));
+  assert.equal(bare.provinces[HC].foraged.west, days(F.emptyDays), "no more than bare");
+  assert.equal(limitAt(bare), 0);
+  assert.ok(provinceSupply(rules, world, bare, HC, "east").limit > 0, "only for the realm that ate it");
+  const gone = structuredClone(bare);
+  gone.armies.army_1.location = W;
+  const back = engine.advanceTo(gone, gone.time + days(2));
+  assert.equal(back.provinces[HC].foraged.west, days(F.emptyDays - 2 * F.recoverPerDay));
+  assert.deepEqual(engine.advanceTo(gone, gone.time + days(F.emptyDays / F.recoverPerDay)).provinces[HC].foraged, {});
+  assert.ok(first > 0);
+});
+
+test("own land is never eaten bare, and a captured province forgets what its new owner took", () => {
+  assert.deepEqual(engine.advanceTo(camp(W, { levy_spearmen: 1 }), days(5)).provinces[W].foraged, {});
+  const s = camp(HC, { levy_spearmen: 1 });
+  s.provinces[HC].foraged = { west: days(9), east: days(4) };
+  s.provinces[HC].owner = "west";
+  assert.equal(provinceSupply(rules, world, s, HC, "west").parts.forage, 1);
+  assert.deepEqual(Object.keys(engine.advanceTo(s, hours(1)).provinces[HC].foraged), ["east"]);
 });
 
 test("one jump through a hungry winter equals many steps", () => {

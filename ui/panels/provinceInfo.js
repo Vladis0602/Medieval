@@ -14,7 +14,7 @@ import { battleInfo } from "./battle.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
-import { dayPct, fmtSupply } from "./losses.js";
+import { dayPct, fedText, fmtSupply } from "./losses.js";
 import { tabsHtml, windowHead } from "../parts/window.js";
 
 /**
@@ -150,7 +150,9 @@ function supplySection(p) {
   if (!s) return "";
   const lines = [
     s.used > 0 ? `Your armies here need ${fmtSupply(s.used)}${meter(pct(s.used, s.limit), s.over > 0 ? "strength" : "morale")}` : "",
-    s.over > 0 ? `<span class="warn">${icon("warning")} Too many: they lose strength</span>` : "",
+    s.over > 0 ? `<span class="warn">${icon("warning")} ${s.parts.forage < 1 ? "The land is being eaten bare" : "Too many"}: they lose strength</span>` : "",
+    s.fedMs !== null ? `Their food here lasts ${fedText(s.fedMs)}` : "",
+    !s.own && s.used === 0 && s.parts.forage < 1 ? "Eaten bare by your armies, recovering" : "",
     s.weatherMax > 0 ? `<span class="warn">${icon("warning")} ${s.weatherMin > 0 ? "Harsh weather" : "Summer heat"}: ${s.weatherMin > 0 ? "armies here lose" : "heavy units here lose"} ${dayPct(s.weatherMin || s.weatherMax)} strength a day</span>` : "",
   ].filter(Boolean).map((l) => `<br>${l}`).join("");
   return `<section><h3>Supply</h3><p data-tip="supply:${esc(p.id)}">Feeds <strong>${fmtSupply(s.limit)}</strong> of your companies${lines}</p></section>`;

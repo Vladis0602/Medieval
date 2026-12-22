@@ -1,6 +1,6 @@
-// Applying supply and weather losses (M6, D-117); the rates are in engine/supply.js.
+// Applying supply and weather losses (M6, D-117) and foraging (D-120); the rates are in engine/supply.js.
 
-import { MS_PER_HOUR } from "../time.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "../time.js";
 import { seasonAt } from "../seasons.js";
 import { battleOf } from "../battles.js";
 import { scaleHomes } from "../levies.js";
@@ -37,5 +37,27 @@ export function supplyTick(draft, ctx) {
     if (Object.keys(army.units).length) continue;
     if (army.move?.scheduleId) ctx.cancel(army.move.scheduleId);
     destroyArmy(draft, ctx, army, "attrition");
+  }
+  forage(draft, rules, field);
+}
+
+/**
+ * The land armies stood on outside their own is eaten barer by a tick; where they are gone it
+ * recovers. province.foraged[realm] is the time foraged, in game ms (whole numbers).
+ */
+function forage(draft, rules, field) {
+  const F = rules.terrain.supply.foraging;
+  const tick = rules.time.economyTickMs;
+  const there = new Set(field.map(({ army, pid }) => `${pid}/${army.owner}`));
+  for (const { army, pid } of field) {
+    const p = draft.provinces[pid];
+    if (p.owner !== army.owner) p.foraged[army.owner] ??= 0;
+  }
+  for (const [pid, p] of Object.entries(draft.provinces)) {
+    for (const [realm, ms] of Object.entries(p.foraged)) {
+      const next = there.has(`${pid}/${realm}`) ? Math.min(F.emptyDays * MS_PER_DAY, ms + tick) : ms - tick * F.recoverPerDay;
+      if (next <= 0 || p.owner === realm) delete p.foraged[realm];
+      else p.foraged[realm] = next;
+    }
   }
 }

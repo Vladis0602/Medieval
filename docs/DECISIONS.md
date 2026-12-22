@@ -932,3 +932,14 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **L2, Autumn 45–65%:** new. §13 doubles the penalty at harvest, so the 25–35% can't hold there; measured 54%.
 - **W1–W4, winter week abroad:** §22's 15 / 30 / 40 / 55% with 5 points either way, continental climate, an army that is fed. Measured 15 / 29 / 40 / 57%.
 - **No numbers changed.**
+
+### D-120 · ✅ · No free parking: others' land runs out, allies share one limit (M6, 2026-12-22)
+Asked for by the developer: an army must not live off another player's province for free. Until now a small army stayed in enemy land without losses outside Winter.
+- **Built, enemy and independent land:** a realm's field armies get their half limit for 3 days, then less each day, nothing from day 10 (`terrain.json` `supply.foraging`). Time counts per province and realm while any of its field armies is there, whatever its size, so splitting or swapping armies doesn't help. Away, it recovers half a day per day, so hopping between two provinces wears both down.
+- **Own land** never runs out; a captured province starts fresh for its new owner. Each realm still has its own limit: an enemy army doesn't lower the owner's.
+- **Sieges:** a Stone Keep starves in under 5 days, where the added loss is at most 1 point of strength. Longer blockades (big castles, Granaries) cost clearly more: 4 companies on plains in Summer, fed for good before, lose 12% by day 10.
+- **Design only, allied land (M10):** host and guests share one limit; the host's armies are fed first, guests share the rest by need. Replaces "full limit for allies" in GDD §18a.
+- **Not chosen:** feeding armies from the bordering own province. It needs supply lines, which are harder to show and for bots to handle.
+- **On screen:** the province window and army bar say how long the food lasts, the supply tooltip shows how much is eaten. The route preview uses the land as it is now; it doesn't count recovery on the way.
+- **State:** schema v10 (`v9_to_v10`): provinces get `foraged` `{realm: game ms}`, only for realms that ate there.
+- The days are starting values to tune in play.

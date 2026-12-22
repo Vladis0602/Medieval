@@ -269,13 +269,19 @@ def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b
     return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b) * lm)
 
 
-def supply_limit(p, season, buildings=None, own=True):
+def forage_share(foraged_days=0):
+    """What foraging leaves of others' land (mirrors engine/supply.js forageShare)."""
+    F = T["supply"]["foraging"]
+    return max(0, min(1, (F["emptyDays"] - foraged_days) / (F["emptyDays"] - F["fullDays"])))
+
+
+def supply_limit(p, season, buildings=None, own=True, foraged_days=0):
     """Companies a province feeds per realm (mirrors engine/supply.js supplyLimit)."""
     S = T["supply"]
     base = S["base"][p["terrain"]] + (S["riverAdd"] if "river" in p.get("features", []) else 0)
     base += sum(B["buildings"].get(b, {}).get("effects", {}).get("supplyAdd", 0) * lvl for b, lvl in (buildings or {}).items())
     f = scaled(T["seasons"]["supply"][season], severity(p, season))
-    return base * f * (1 if own else S["hostileMultiplier"])
+    return base * f * (1 if own else S["hostileMultiplier"] * forage_share(foraged_days))
 
 
 def supply_weight(tags, terrain, season):

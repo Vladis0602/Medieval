@@ -315,6 +315,12 @@
  "supply": {
   "notes": "Supply limit in units before over-limit attrition. Seasonal and climate multipliers apply. A realm's field armies in a province share the limit; hostileMultiplier applies outside its own land (D-117).",
   "hostileMultiplier": 0.5,
+  "foraging": {
+   "notes": "Land a realm doesn't own is eaten bare by its field armies (D-120): they get their full share for fullDays, then less each day, nothing from emptyDays on. Once they are gone it recovers recoverPerDay days of foraging per game day. Each realm counts on its own.",
+   "fullDays": 3,
+   "emptyDays": 10,
+   "recoverPerDay": 0.5
+  },
   "base": {
    "plains": 8,
    "forest": 5,

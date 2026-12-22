@@ -422,7 +422,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 
 **Supply:**
 - Each province has a **supply limit** = terrain base (+2 river) + building bonuses (Farmland +2 per level, Market Town +1 per level, Granary +1 per level), × season modifier (§5a), its winter and spring penalty scaled by climate.
-- **Own territory:** full limit. **Hostile territory:** half the limit. **Under blockade:** 0 for the besieged side.
+- **Own territory:** full limit. **Hostile and independent territory:** half the limit, and it runs out (D-120): full share for 3 days, then less each day, nothing from day 10. It recovers half a day per day once the realm's armies have left. Capturing the province ends it. **Under blockade:** 0 for the besieged side.
 - Cavalry counts 0.5 when grazing (plains and steppe, spring–autumn) and 1.5 in winter.
 - **Who shares it (D-117):** all field armies a realm has in a province share its limit there; each realm has its own. Garrisons live off the fort's food and don't count. On a road, the province on the army's side of the border feeds it. An army in a battle loses nothing until it ends.
 - An army above the limit loses **0.05% HP per game hour for each unit over**. For example, 6 over = 0.3% per hour, about 40% per week.
@@ -562,7 +562,7 @@ Europe 1200 examples:
 - **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one.
 - **Benefits:**
   - **Shared vision.**
-  - **Military access:** allied territory counts as friendly. Armies get the full supply limit there and half the weather attrition.
+  - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
   - **Joint battles:** allied armies in the same province fight together, and can relieve each other's sieges.
   - **Trade** (only between allies).
   - **Shared victory** (§20).

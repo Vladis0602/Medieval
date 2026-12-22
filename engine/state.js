@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /**
  * @typedef {object} Player
@@ -44,7 +44,7 @@ export const SCHEMA_VERSION = 9;
  * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
  * @property {Record<string, Player>} players
  * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; upkeepUnpaid since v3, not on minors; status "eliminated" and capital null once a realm has no province left, D-098)
- * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098; since v7: raid null or {realm, since, loot, moraleSteps, strikes}, engine/raids.js, D-099; since v9: levyPool companies at home and muster [{id, units, startedAt, finishAt, scheduleId}], engine/levies.js, D-114)
+ * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098; since v7: raid null or {realm, since, loot, moraleSteps, strikes}, engine/raids.js, D-099; since v9: levyPool companies at home and muster [{id, units, startedAt, finishAt, scheduleId}], engine/levies.js, D-114; since v10: foraged {realmId: game ms its armies have lived off it}, engine/supply.js, D-120)
  * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role, move, road} (createGame; move since v4: null, or {dest, path, point, leg, scheduleId} while moving, engine/orders/march.js; road since v5: null, or {a, b, f} when halted on a road, D-097; raiding since v7: the Pillage stance, D-099; standing since v8: null or {type: "RetreatIfStronger", provinceId}, a standing order, D-102; homes since v9: {provinceId: {unit: companies}}, where its levies came from, D-114)
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId}
  * @property {Record<string, {status: "war", since: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2)

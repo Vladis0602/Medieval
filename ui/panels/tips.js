@@ -104,13 +104,14 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
 export function supplyTipHtml(pid, { world, engine, state, playerId }) {
   const geo = world.provinces[pid], realmId = state.players?.[playerId]?.realmId;
   if (!geo || !realmId) return "";
-  const { limit, used, season, parts, weatherMin, weatherMax } = provinceSupply(engine.rules, world, state, pid, realmId);
+  const F = engine.rules.terrain.supply.foraging;
+  const { own, limit, used, season, parts, weatherMin, weatherMax } = provinceSupply(engine.rules, world, state, pid, realmId);
   return `<strong>Feeds ${fmtSupply(limit)} companies</strong>${rows([
     [esc(label(geo.terrain)), fmtSupply(parts.terrain)], parts.river && ["River", signed(parts.river)], parts.buildings && ["Buildings", signed(parts.buildings)],
-    Math.abs(parts.season - 1) > 0.001 && [esc(label(season)), percent(parts.season - 1)], parts.owner !== 1 && ["Not your land", percent(parts.owner - 1)],
+    Math.abs(parts.season - 1) > 0.001 && [esc(label(season)), percent(parts.season - 1)], parts.owner !== 1 && ["Not your land", percent(parts.owner - 1)], parts.forage < 1 && ["Eaten by your armies", percent(parts.forage - 1)],
     used > 0 && ["<b>Your armies need</b>", `<b>${fmtSupply(used)}</b>`],
     weatherMin > 0 && ["Weather", `lose ${dayPct(weatherMin)} a day`], weatherMax > weatherMin && ["Heat, heavy units", `lose ${dayPct(weatherMax)} a day`],
-  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}`;
+  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}${own ? "" : note(`Others' land runs out: after ${F.fullDays} days it feeds less each day, after ${F.emptyDays} nothing. It recovers once you leave.`)}`;
 }
 
 /** The season: what it does, and what comes next. */

@@ -7,13 +7,13 @@
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
-import { planMove, canonPoint, samePoint, leviesIn, disbandPlan } from "../../engine/index.js";
+import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
-import { lossesNow, lossText } from "./losses.js";
+import { fedText, lossesNow, lossText } from "./losses.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -51,9 +51,16 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
     levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
     losing: own && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
+    food: own && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
+}
+
+/** How long others' land still feeds an army that stays (D-120), or "" at home or when it is hungry already. */
+function foodLeft(a, { world, engine, state }) {
+  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner);
+  return fedMs === null ? "" : `The land here feeds it for ${fedText(fedMs)}`;
 }
 
 /**
@@ -156,7 +163,7 @@ function headHtml(a) {
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */
-const losingHtml = (a) => (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "");
+const losingHtml = (a) => (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
   return `${losingHtml(a)}<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {

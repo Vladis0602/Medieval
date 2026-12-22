@@ -2,6 +2,7 @@
 // route preview, the list of the realm and the alerts; the numbers come from engine/supply.js.
 
 import { armyLosses, armyProvince, seasonAt } from "../../engine/index.js";
+import { MS_PER_DAY } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 
 /** An army that hunger costs less than this a day isn't worth an alert. */
@@ -17,6 +18,12 @@ export const dayPct = (pctPerHour) => (pctPerHour * 24 < 1 ? "under 1%" : `about
 export function lossesNow(a, { world, engine, state }) {
   if (battleOf(state, a.id)) return null;
   return armyLosses(engine.rules, world, state, a, armyProvince(a, state.time), seasonAt(engine.rules.terrain, state.time, world.scenario.startSeason));
+}
+
+/** "about 4 days" / "less than a day" that the land still feeds the armies there. */
+export function fedText(ms) {
+  const days = Math.round(ms / MS_PER_DAY);
+  return days < 1 ? "less than a day" : `about ${days} ${days === 1 ? "day" : "days"}`;
 }
 
 /** Is an army too big for the land it stands on, enough to matter? */
