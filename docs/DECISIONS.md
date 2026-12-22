@@ -1053,7 +1053,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 ### D-131 · 🟡 · Capture, ransom, release and execution (M8, 2026-12-22)
 - **When:** the army is destroyed (50% captured, 20% killed, GDD §11), or beaten and falling back (10% and 4%, my first guess). GDD §11 named only destruction, §10 also "routs". Destruction alone would almost never happen: armies break at 30% strength, and in a test of 60 battles each, an army outnumbered 2, 3 or 10 to 1 always got away. A battle nobody wins in time takes nobody.
 - **Traits:** Brave ×1.5 on both chances, Cautious −30% on capture; together never above 100%. The dice come from the battle's and the commander's id.
-- **Rulers** who would be killed are captured, and can't be executed, until succession is built (next M8 task).
+- **Rulers** are captured, killed and executed like commanders; what follows is D-132.
 - **Ransom:** the captor names a price (`Ransom` with gold), from 1 gold to twice the default of 400 × martial, or takes it back (without gold). The captive's realm pays exactly that price with the same order, and he is free at its capital at once. Nobody pays without agreeing.
 - **Independent provinces** ask the default price at once, because nobody plays them; the gold leaves the game.
 - **Release:** +5 on the morale target of all the captor's provinces for 3 days. **Execute:** −10 there for 3 days, and +10% damage in the victim's battles for 3 days, against anyone. My numbers. The same deed again starts the days anew, it doesn't add up. Trust from released captives comes with M10.
@@ -1061,3 +1061,13 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Bots (`bots/lords.js`):** the first bot behaviour, brought forward from M11. The host asks them every game hour: a standing army without a commander gets the best free one there, captives get the default price, and a ransom up to 1.25× the default is paid if 200 gold is left. Without this, no bot army would have a commander to capture and nobody would pay. Side effect: bot armies fight better than before (no −10% for lacking a commander).
 - **On screen:** a Captives section in the list of the realm (phone: the Realm tab), an alert when a decision waits, and news of every step. Executing asks twice.
 - **Data:** `captivity` in `traits.json`, `global.lords` in `bot_personalities.json`. **State:** still schema v13 (not merged): `characters[id].captivity`, `realms[id].deeds`.
+
+### D-132 · 🟡 · Ruler death, heirs, the succession crisis and revolts (M8, 2026-12-22)
+- **Age:** all characters turn a year older each match year (28 game days). Only rulers die of age: from 45 on, at the start of each season, 0.2% plus 0.2 points per further year, at most 15%. So Enrico Dandolo (93) has about a 1 in 3 chance to die in a year, and most rulers of 1200 are safe for a whole match unless they fight. My numbers.
+- **Heir:** GDD §11 left open when an heir is made up and when the best commander takes over. A ruler of 34 or more (a child of 16 born when he was 18) is followed by a made-up heir of 16–40; a younger one by his free commander with the best martial, who keeps his army and leaves his commander place free; without one, by a relative. The heir rules at once.
+- **Crisis:** −15 on the morale target of all provinces for 3 days. Another death in a crisis starts the days anew.
+- **Revolts:** once per day of the crisis, every province below 40% morale has a 20% chance. Never the capital, a province with a standing field army of its realm (the counter-move), or one under siege or with a battle. On the 1200 map a crisis endangers nearly all outer provinces of Byzantium, one of the Welfs, and nobody else's at the start.
+- **What a revolt does** was not defined. It becomes independent (owner `minor_rebels`, on every map), the garrison goes over with the strength of an ordinary independent garrison, queues and the levy pool are lost, lords there get away to the capital.
+- **Not built:** revolts outside a crisis below 30% morale (GDD §6). No milestone has them; the later "rebellions" item would.
+- **Executing a ruler** costs the captor the same as executing a commander; the victim gets the crisis on top of his revenge.
+- **Data:** `succession` in `traits.json`. **State:** no new fields; the crisis is one of the realm's `deeds` (`engine/deeds.js`), its daily checks are scheduled `RevoltCheck`s.

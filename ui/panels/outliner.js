@@ -10,13 +10,14 @@ import { esc, label } from "../html.js";
 import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
+import { crisisInfo, crisisRows } from "./succession.js";
 import { captiveHtml, captivesInfo } from "./captives.js";
 import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-export const SECTIONS = ["wars", "captives", "armies", "work", "provinces"];
+export const SECTIONS = ["crisis", "wars", "captives", "armies", "work", "provinces"];
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -42,7 +43,7 @@ export function outlinerInfo(ctx) {
     const threat = threatTo(pid, realmId, state);
     return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
   }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
-  return { wars, captives: captivesInfo(ctx), armies, work, provinces };
+  return { crisis: crisisInfo(ctx), wars, captives: captivesInfo(ctx), armies, work, provinces };
 }
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
@@ -105,6 +106,7 @@ const BUILDERS = {
     title: "Wars", empty: "At peace with every realm.",
     rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", `<span class="swatch" style="background:${w.color}"></span>`, esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
   },
+  crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
   captives: {
     title: "Captives", hideEmpty: true,
     rows: (o, v) => (o.captives ?? []).map((c) => captiveHtml(c, v)),
@@ -146,7 +148,8 @@ export function outlinerHtml(o, v = {}) {
     const rows = b.rows(o, v);
     if (b.hideEmpty && !rows.length) return "";
     const open = !foldable || (folds[id] ?? id !== "provinces");
-    const count = rows.length ? ` <span class="out-count">${rows.length}</span>` : "";
+    const n = b.count ? b.count(o) : rows.length;
+    const count = n ? ` <span class="out-count">${n}</span>` : "";
     const head = foldable
       ? `<h3><button type="button" class="out-head" data-section="${id}" aria-expanded="${open}">${icon("chevron", { cls: "chev" })}${b.title}${count}</button></h3>`
       : `<h3>${b.title}${count}</h3>`;

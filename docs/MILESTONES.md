@@ -166,7 +166,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Orders: `Ransom`, `Release`, `Execute` (with capture, D-131)
 - [x] Martial and trait modifiers applied in combat, supply, sieges and retreat; experience from battles won (D-130)
 - [x] Capture/kill/escape rolls when an army is destroyed or beaten; captives list (D-131)
-- [ ] Ruler aging and death, heir generation, succession crisis
+- [x] Ruler aging and death, heir generation, succession crisis with revolts (D-132)
 - [ ] Realm panel: ruler, commanders, captives
 - [ ] Simulator: commander matchup target (#17)
 

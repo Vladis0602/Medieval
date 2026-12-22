@@ -1,11 +1,11 @@
 // Captives (M8, GDD §11, D-131): what becomes of a commander whose army is beaten or destroyed, who
-// holds whom, and what a realm's deeds (a captive released or executed) do for a while. The orders
+// holds whom. What releasing or executing him does: engine/deeds.js. The orders
 // Ransom, Release and Execute are in engine/orders/captives.js. Numbers: traits.json captivity.
 
 import { traitEffects } from "./characters.js";
 import { realmCharacters } from "./commanders.js";
 import { seed } from "./rng.js";
-import { MS_PER_DAY } from "./time.js";
+import { rulerDies } from "./succession.js";
 
 /**
  * A commander's chances in a defeat, with his traits. Together at most 1; the rest is escaping.
@@ -41,7 +41,6 @@ export function captivesFrom(state, realmId) {
  * The commander of a beaten or destroyed army is captured, killed or gets away (at random, from the
  * battle's id). With his army gone, he gets away to the capital; otherwise he stays with it. Without
  * an enemy (hunger, winter) he always gets away.
- * Until a dead ruler has an heir (the next M8 task), a ruler who would be killed is captured.
  * @param {any} draft
  * @param {any} ctx
  * @param {any} army   still in the state
@@ -53,7 +52,7 @@ export function commanderFate(draft, ctx, army, how, foe) {
   if (!c) return;
   const roll = foe ? seed(draft.gameSeed, `${foe.id}/fate_${c.id}`).next() : 1;
   const odds = fateChances(ctx.rules, c.traits, how);
-  const captured = roll < odds.captured + (c.role === "ruler" ? odds.killed : 0);
+  const captured = roll < odds.captured;
   const killed = !captured && roll < odds.captured + odds.killed;
   if (!captured && !killed && how === "beaten") return; // he rides away with his men
   army.commanderId = null;
@@ -67,6 +66,7 @@ export function commanderFate(draft, ctx, army, how, foe) {
   } else if (killed) {
     c.status = "dead";
     ctx.emit("CommanderKilled", facts);
+    if (c.role === "ruler") rulerDies(draft, ctx, c, "battle");
   } else {
     goHome(draft, c);
     ctx.emit("CommanderEscaped", { ...facts, to: c.location });
@@ -84,23 +84,4 @@ export function freeCaptives(draft, ctx, realmId) {
     goHome(draft, c);
     ctx.emit("CommanderFreed", { realm: c.realmId, characterId: c.id, name: c.name, provinceId: c.location, by: realmId });
   }
-}
-
-/**
- * Something a realm did, or that was done to it, with effects for some days: moraleAdd on the morale
- * target of all its provinces, damagePct in its battles. The same deed again starts its days anew.
- * @param {any} draft
- * @param {import("./rules.js").Rules} rules
- * @param {string} realmId
- * @param {"released"|"executed"|"vengeance"} deed  a key of traits.json captivity
- */
-export function addDeed(draft, rules, realmId, deed) {
-  const realm = draft.realms[realmId];
-  const { days, ...effects } = rules.data.traits.captivity[deed];
-  realm.deeds = [...realm.deeds.filter((d) => d.deed !== deed && d.until > draft.time), { deed, until: draft.time + days * MS_PER_DAY, ...effects }];
-}
-
-/** The sum of an effect (moraleAdd, damagePct) of a realm's deeds now. */
-export function deedEffect(state, realmId, effect) {
-  return (state.realms[realmId]?.deeds ?? []).reduce((sum, d) => sum + (d.until > state.time ? d[effect] ?? 0 : 0), 0);
 }

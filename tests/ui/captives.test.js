@@ -40,7 +40,7 @@ test("a captive you hold: the usual price, more or less, release, and execution 
   s.characters.char_5.captivity.ransom = 2000;
   assert.match(html(s), /You ask 2,000 gold/);
   assert.equal(waits(s), false, "decided");
-  assert.doesNotMatch(html(state("char_4", "west")), /Execute…/, "a ruler");
+  assert.match(html(state("char_4", "west"), { executing: "char_4" }), /succession crisis/, "a ruler");
 });
 
 test("your own lord: pay what is asked, if you can", () => {

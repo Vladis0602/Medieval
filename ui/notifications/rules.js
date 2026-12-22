@@ -131,11 +131,22 @@ const RULES = {
     return p.by === me ? news("crown", `${p.name} is your captive`, `He is ${p.role} of ${n.realm(p.realm)}. Ransom, release or execute him in the list of your realm.`) : null;
   },
   CommanderKilled(p, me, n) {
+    if (p.role === "ruler" && p.realm === me) return null; // RulerDied tells it
     if (p.realm === me) return urgent("skull", `${p.name} killed`, `He fell ${placeOf(n, p)}.`);
     return p.by === me ? news("skull", `${p.name} killed`, `The commander of ${n.realm(p.realm)} fell ${placeOf(n, p)}.`) : null;
   },
   CommanderEscaped(p, me, n) {
     return p.realm === me ? news("crown", `${p.name} escaped`, `He got away to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
+  },
+  RulerDied(p, me, n) {
+    const how = { age: `died at the age of ${p.age}`, battle: "fell in battle", executed: "was executed" }[p.cause];
+    const heir = `${p.heir.name}, ${{ child: "his heir", commander: "his best commander", relative: "a relative" }[p.heir.was]}, takes over`;
+    if (p.realm !== me) return news("crown", `${p.name} is dead`, `The ruler of ${n.realm(p.realm)} ${how}. ${heir}.`, { provinceId: null });
+    return urgent("crown", `${p.name} is dead`, `Your ruler ${how}. ${heir}. Until the succession crisis is over, morale falls and restless provinces may revolt.`, { pause: true, provinceId: null });
+  },
+  ProvinceRevolted(p, me, n) {
+    if (p.realm === me) return urgent("warning", `${n.prov(p.provinceId)} revolts`, "It has left your realm and defends itself. Your armies can take it back.");
+    return news("warning", `${n.prov(p.provinceId)} revolts`, `It has left ${n.realm(p.realm)} and is independent.`);
   },
   RansomAsked(p, me, n) {
     if (p.realm !== me) return null;
@@ -152,6 +163,7 @@ const RULES = {
     return p.realm === me ? news("crown", `${p.name} is free`, `${n.realm(p.by)} has lost its last land. He waits at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderExecuted(p, me, n) {
+    if (p.role === "ruler") return null; // RulerDied tells it
     return p.realm === me ? urgent("skull", `${p.name} executed`, `${n.realm(p.by)} had him killed. Your armies fight harder for a while.`) : null;
   },
   CommanderFoundNoArmy(p, me, n) {

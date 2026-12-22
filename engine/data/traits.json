@@ -24,6 +24,13 @@
   "executed": { "days": 3, "moraleAdd": -10 },
   "vengeance": { "days": 3, "damagePct": 0.1 }
  },
+ "succession": {
+  "notes": "Rulers' deaths (D-132). oldAge: from fromAge on, a ruler's chance to die at the start of each season grows by chancePerYear with every year, up to max. heir: a child of at least grownAge, if the ruler was parentAge or older at its birth; no heir is made up older than maxAge. crisis: what the death does to the realm for some days (moraleAdd on every province's morale target). revolt: once per day of the crisis, each province below belowMorale breaks away with chancePerDay.",
+  "oldAge": { "fromAge": 45, "chancePerYear": 0.002, "max": 0.15 },
+  "heir": { "grownAge": 16, "parentAge": 18, "maxAge": 40 },
+  "crisis": { "days": 3, "moraleAdd": -15 },
+  "revolt": { "belowMorale": 40, "chancePerDay": 0.2 }
+ },
  "generation": {
   "notes": "New commanders: age and martial are rolled evenly between min and max (a scenario may fix them); one random trait, and a second with secondTraitChance.",
   "age": [

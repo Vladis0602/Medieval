@@ -10,6 +10,9 @@ import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
 import { provinceSupply } from "../../engine/supply.js";
+import { revoltRisk } from "../../engine/revolts.js";
+import { riskText } from "./succession.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime, wholeNumber } from "../format.js";
@@ -98,6 +101,8 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     culture: geo.culture,
     morale: dyn?.morale ?? null,
     production: dyn ? provinceProductionNow(rules, world, view, id) : null,
+    revolt: dyn && realmId && dyn.owner === realmId ? revoltRisk(rules, view, id) : null,
+    time: view?.time ?? 0,
     supply: dyn && realmId ? provinceSupply(rules, world, view, id, realmId) : null,
     fort: level > 0
       ? {
@@ -150,6 +155,12 @@ function productionSection(p) {
 }
 
 /** How many of the player's companies the land feeds, how many are here, and what the weather does. */
+function revoltSection(p) {
+  if (!p.revolt) return "";
+  const text = riskText({ chance: p.revolt.chance, hours: (p.revolt.nextAt - p.time) / MS_PER_HOUR });
+  return `<section><h3>Unrest</h3><p class="blocked">${text}</p><p class="muted">Morale is low and your realm is in a succession crisis. A field army standing in the city prevents a revolt.</p></section>`;
+}
+
 function supplySection(p) {
   const s = p.supply;
   if (!s) return "";
@@ -244,7 +255,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const below = `<p class="sub">${owner}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
-    ? `${battleSection(p)}${capture}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
+    ? `${battleSection(p)}${revoltSection(p)}${capture}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
     : tab === "troops" ? troopsSection(p) : content;
   return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, closeLabel: "Close the province window" })}
 ${keyNumbersHtml(p)}</div>

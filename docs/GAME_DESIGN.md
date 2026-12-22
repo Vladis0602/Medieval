@@ -166,7 +166,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
-- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 30% risks revolt.
+- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
   - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler.
   - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies.
 
@@ -397,8 +397,10 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - A captor can **ransom** a captive (default price = 400 gold × martial, about one Knight company for a martial-7 commander; at most twice that; bots pay up to 1.25×), **release** him (+5 morale in the captor's land for 3 days) or **execute** him (−10 morale there for 3 days; the victim's realm deals +10% damage for 3 days). A captor who loses all his land loses his captives. Independent provinces ask the default price at once (D-131).
 
 **Ruler death & succession:**
-- The ruler can die in battle, or from age-based chance each season.
-- An heir is generated (or the best commander takes over), followed by a **succession crisis** for 3 game days: −15 morale everywhere and a revolt risk in provinces below 40% morale.
+- Everyone turns a year older every match year (28 game days). From the age of 45, a ruler may die at the start of each season: 0.2% at 45 and 0.2 points more for every year (3.2% at 60), at most 15%. A ruler can also fall in battle or be executed in captivity (D-132).
+- **The heir takes over at once:** a grown child (made up, 16–40 years old) if the ruler was old enough to have one (34 or older); otherwise his best free commander, or a relative if there is none.
+- A **succession crisis** follows for 3 game days: −15 morale everywhere, and once a day each province below 40% morale has a 20% chance to **revolt**. A field army of the realm standing in the city prevents it; the capital never revolts.
+- **A revolt:** the province becomes independent, its garrison goes over to the rebels, and work under way there is lost. It can be taken back like any independent province.
 
 ## 12. Levies vs professionals ✅ (v1)
 

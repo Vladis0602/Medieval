@@ -82,6 +82,9 @@ function checkCharacters({ traits: T, names, units }) {
   const K = T.captivity;
   if (!["destroyed", "beaten"].every((k) => K?.[k]?.captured >= 0 && K[k].killed >= 0) || !(K.ransomGoldPerMartial > 0) || !(K.maxRansomMultiple >= 1) ||
     !["released", "executed", "vengeance"].every((k) => K[k]?.days > 0)) throw new Error("rules: traits.json captivity is missing or bad");
+  const U = T.succession;
+  if (!(U?.oldAge?.chancePerYear >= 0 && U.oldAge.max <= 1) || !(U.heir?.grownAge > 0 && U.heir.maxAge >= U.heir.grownAge) || !Number.isInteger(U.crisis?.days) || !(U.crisis.days > 0) ||
+    !(U.revolt?.chancePerDay >= 0)) throw new Error("rules: traits.json succession is missing or bad");
   for (const [id, t] of Object.entries(T.traits ?? {})) {
     if (typeof t.name !== "string" || !t.effects) throw new Error(`rules: traits.json ${id} needs a name and effects`);
     for (const x of t.excludes ?? []) if (!T.traits[x]) throw new Error(`rules: traits.json ${id} excludes unknown trait ${x}`);

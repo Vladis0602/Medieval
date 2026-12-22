@@ -44,7 +44,7 @@ const btn = (attrs, text, { cls = "btn-secondary", off = false } = {}) => `<butt
 function heldHtml(c, { asks = {}, executing = null }) {
   if (executing === c.id) {
     const { execute: x, vengeance: v } = c;
-    return `<p>Execute ${esc(c.name)}? Morale in your land heads ${Math.abs(x.moraleAdd)} lower for ${x.days} days, and ${esc(c.other)} deals ${Math.round(v.damagePct * 100)}% more damage for ${v.days} days.</p>
+    return `<p>Execute ${esc(c.name)}? Morale in your land heads ${Math.abs(x.moraleAdd)} lower for ${x.days} days, and ${esc(c.other)} deals ${Math.round(v.damagePct * 100)}% more damage for ${v.days} days.${c.ruler ? ` A ruler's death also throws ${esc(c.other)} into a succession crisis.` : ""}</p>
 <div class="captive-acts">${btn(`data-captive="cancel:${esc(c.id)}"`, "Cancel")}${btn(`data-captive="Execute:${esc(c.id)}"`, "Execute", { cls: "btn-danger" })}</div>`;
   }
   const price = askPrice(c, asks);
@@ -53,8 +53,8 @@ function heldHtml(c, { asks = {}, executing = null }) {
   return `<p>${c.ransom === null ? "No ransom asked yet." : `You ask ${goldText(c.ransom)}. ${esc(c.other)} hasn't paid.`}</p>
 <div class="captive-price">${btn(`${to(price - step)} aria-label="Ask less"`, icon("minus"), { off: price - step < step })}<strong>${goldText(price)}</strong>${btn(`${to(price + step)} aria-label="Ask more"`, icon("plus"), { off: price + step > c.most })}${
   btn(`data-captive="Ransom:${esc(c.id)}:${price}"`, c.ransom === null ? "Ask ransom" : "Change", { cls: "", off: price === c.ransom })}</div>
-<div class="captive-acts">${btn(`data-captive="Release:${esc(c.id)}"`, "Release")}${c.ruler ? "" : btn(`data-captive="execute:${esc(c.id)}"`, "Execute…")}</div>
-<p class="muted">Release: morale in your land heads ${c.release.moraleAdd} higher for ${c.release.days} days.${c.ruler ? " A ruler can't be executed yet." : ""}</p>`;
+<div class="captive-acts">${btn(`data-captive="Release:${esc(c.id)}"`, "Release")}${btn(`data-captive="execute:${esc(c.id)}"`, "Execute…")}</div>
+<p class="muted">Release: morale in your land heads ${c.release.moraleAdd} higher for ${c.release.days} days.</p>`;
 }
 
 function lostHtml(c) {

@@ -46,7 +46,7 @@ export function commandInfo(a, ctx, refusal) {
   });
   const D = rules.data.traits.captivity.destroyed, share = (n) => `${Math.round(n * 100)}%`;
   return {
-    risk: `If his army is destroyed he may be captured (${share(D.captured)}) or killed (${share(D.killed)}); if it is only beaten, that is rarer. Traits change it.`,
+    risk: `If his army is destroyed he may be captured (${share(D.captured)}) or killed (${share(D.killed)}); if it is only beaten, that is rarer. Traits change it. If your ruler dies, your realm falls into a succession crisis.`,
     lords, slots: commanderSlots(rules, state, a.owner), cost: rules.data.traits.appointment.cost, stock: state.realms[a.owner].resources,
     blocked: refusal("AppointCommander", {}, ctx)?.reason ?? "",
   };

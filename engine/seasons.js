@@ -33,6 +33,17 @@ export function seasonAt(terrain, time, startSeason) {
 }
 
 /**
+ * The season (seasonInfo) that began in the tick that ends at `time`, or null. The match's first
+ * season doesn't count.
+ * @returns {(ReturnType<typeof seasonInfo> & {newYear: boolean})|null}  newYear: a year of the match is over
+ */
+export function seasonBegun(rules, world, time) {
+  const now = seasonInfo(rules.terrain, time, world.scenario.startSeason);
+  if (now.startsAt === 0 || time - rules.time.economyTickMs >= now.startsAt) return null;
+  return { ...now, newYear: (now.startsAt / (now.endsAt - now.startsAt)) % rules.terrain.seasons.order.length === 0 };
+}
+
+/**
  * Economy tick system, first of the tick: logs SeasonChanged {season, previous, year} on the first
  * tick of a new season. Bare states (no world) have no calendar.
  * @param {any} draft
@@ -41,7 +52,7 @@ export function seasonAt(terrain, time, startSeason) {
 export function seasonTick(draft, { rules, world, emit }) {
   if (!world) return;
   const { startSeason } = world.scenario;
-  const now = seasonInfo(rules.terrain, draft.time, startSeason);
-  if (now.startsAt === 0 || draft.time - rules.time.economyTickMs >= now.startsAt) return;
+  const now = seasonBegun(rules, world, draft.time);
+  if (!now) return;
   emit("SeasonChanged", { season: now.season, previous: seasonAt(rules.terrain, now.startsAt - 1, startSeason), year: now.year });
 }

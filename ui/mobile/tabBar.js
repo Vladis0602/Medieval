@@ -5,7 +5,7 @@ import { patchHtml } from "../dom/patch.js";
 import { windowHead } from "../parts/window.js";
 import { goFrom, outlinerHtml, outlinerInfo } from "../panels/outliner.js";
 
-const LISTS = { realm: { title: "Your realm", sections: ["wars", "captives", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
+const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "captives", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
 
 /**
  * @param {object} o

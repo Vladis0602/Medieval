@@ -64,6 +64,13 @@ export function garrisonOf(state, pid, owner) {
   return Object.values(state.armies).find((a) => a.role === "garrison" && a.location === pid && a.owner === owner) ?? null;
 }
 
+/** An empty garrison for the province's owner. */
+export function newGarrison(draft, ctx, pid) {
+  const id = ctx.nextId("army");
+  draft.armies[id] = { id, owner: draft.provinces[pid].owner, location: pid, units: {}, commanderId: null, role: "garrison", move: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
+  return draft.armies[id];
+}
+
 /**
  * Fill a province's garrison up to its fort level's free garrison (after a fort level is
  * finished). Creates the garrison if there is none.
@@ -77,9 +84,7 @@ export function fillGarrison(draft, ctx, pid) {
   if (!Object.keys(want).length) return;
   let army = garrisonOf(draft, pid, prov.owner);
   if (!army) {
-    const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: {}, commanderId: null, role: "garrison", move: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
-    draft.armies[id] = army;
+    army = newGarrison(draft, ctx, pid);
   }
   for (const [u, n] of Object.entries(want)) army.units[u] = Math.max(army.units[u] ?? 0, n);
   ctx.emit("GarrisonFilled", { realm: prov.owner, provinceId: pid, armyId: army.id, units: { ...army.units } });

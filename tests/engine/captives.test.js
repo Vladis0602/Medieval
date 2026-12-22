@@ -26,11 +26,11 @@ function held(id = BERTRAM, by = "east", ransom = null) {
   return s;
 }
 /** Roll the fate of Bertram's army n times: how often each thing happens. */
-function fates(how, traits, { n = 2000, foe = "east", role = "commander" } = {}) {
+function fates(how, traits, { n = 2000, foe = "east" } = {}) {
   const count = { captured: 0, dead: 0, free: 0, stays: 0 };
   const base = fresh();
   for (let i = 0; i < n; i++) {
-    const s = { gameSeed: i, time: 0, realms: base.realms, characters: { c: { ...base.characters[BERTRAM], id: "c", traits, role, armyId: "a" } } };
+    const s = { gameSeed: i, time: 0, realms: base.realms, characters: { c: { ...base.characters[BERTRAM], id: "c", traits, armyId: "a" } } };
     const army = { id: "a", owner: "west", location: G, commanderId: "c" };
     commanderFate(s, { rules, world, emit() {} }, army, how, foe && { id: "battle_1", realm: foe });
     if (army.commanderId) count.stays++; else count[s.characters.c.status]++;
@@ -48,14 +48,12 @@ test("chances: 50% captured and 20% killed when the army is destroyed, far fewer
   near(brave.captured, 0.75 / 1.05); near(brave.captured + brave.killed, 1);
 });
 
-test("the dice follow the chances; hunger takes no prisoners; a ruler is captured, not killed", () => {
+test("the dice follow the chances; hunger takes no prisoners", () => {
   const f = fates("destroyed", []);
   about(f.captured, 0.5); about(f.dead, 0.2); about(f.free, 0.3);
   const b = fates("beaten", []);
   about(b.captured, K.beaten.captured); about(b.dead, K.beaten.killed); about(b.stays, 1 - K.beaten.captured - K.beaten.killed);
   assert.equal(fates("destroyed", ["brave"], { foe: null, n: 50 }).free, 1);
-  const r = fates("destroyed", [], { role: "ruler" });
-  about(r.captured, 0.7); assert.equal(r.dead, 0);
 });
 
 /** Bertram with one company attacks the whole eastern army in Ironhold's approach, in game after game. */
@@ -147,7 +145,6 @@ test("executed: dead, his place is free, the captor's land is shocked and his re
   assert.equal(sideOf(rules, s, ["army_2"], I).effects.vengeancePct, undefined);
   s.time = days(K.vengeance.days);
   assert.equal(deedEffect(s, "west", "damagePct"), 0);
-  no(held("char_1"), "RulerProtected", "east", "Execute", { characterId: "char_1" });
   no(held(), "NotCaptor", "west", "Execute", { characterId: BERTRAM });
 });
 

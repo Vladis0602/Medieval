@@ -8,7 +8,7 @@ import { MS_PER_HOUR } from "./time.js";
 import { penaltyActive } from "./economy.js";
 import { RAID_PENALTY } from "./raids.js";
 import { traitEffects } from "./characters.js";
-import { deedEffect } from "./captives.js";
+import { deedEffect } from "./deeds.js";
 import { isLevied } from "./raised.js";
 
 const EARTH_RADIUS_KM = 6371;

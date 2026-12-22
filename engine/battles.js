@@ -6,7 +6,7 @@ import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { samePoint } from "./roads.js";
 import { battleEffects, bestEffect } from "./characters.js";
-import { deedEffect } from "./captives.js";
+import { deedEffect } from "./deeds.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 

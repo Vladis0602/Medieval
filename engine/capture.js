@@ -225,18 +225,24 @@ function alliesIn(draft, occ) {
   return allies.length ? { allies } : {};
 }
 
+/** A province gets a new owner: work and training under way there are lost, and its levies. */
+export function changeHands(draft, ctx, p, to) {
+  for (const j of [...p.construction, ...p.recruitment, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
+  const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length };
+  p.construction = [];
+  p.recruitment = [];
+  p.muster = [];
+  p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)
+  forgetHome(draft, p.id);
+  p.owner = to;
+  return lost;
+}
+
 /** The occupier takes the province. */
 function capture(draft, ctx, p, occ) {
   const C = ctx.rules.buildings.capture;
   const from = p.owner;
-  for (const j of [...p.construction, ...p.recruitment, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
-  const lost = { construction: p.construction.length, recruitment: p.recruitment.length };
-  p.construction = [];
-  p.recruitment = [];
-  p.muster = [];
-  p.levyPool = 0; // its people don't serve the conqueror at once: the pool regrows (D-114)
-  forgetHome(draft, p.id);
-  p.owner = occ.realm;
+  const lost = changeHands(draft, ctx, p, occ.realm);
   // A cruel conqueror is hated at once (D-130); the morale then heals like any other.
   const mine = occ.armies.map((id) => draft.armies[id]).filter((a) => a.owner === occ.realm);
   const hated = Math.min(0, ...mine.map((a) => armyEffects(ctx.rules, draft, a).occupiedMoraleAdd ?? 0));
@@ -251,7 +257,7 @@ function capture(draft, ctx, p, occ) {
   p.captureChoice = { realm: occ.realm, until: draft.time + C.choiceHours * MS_PER_HOUR };
   ctx.emit("ProvinceCaptured", {
     provinceId: p.id, from, to: occ.realm, armyIds: occ.armies, ...alliesIn(draft, occ),
-    lostConstruction: lost.construction, lostRecruitment: lost.recruitment, choiceUntil: p.captureChoice.until,
+    ...lost, choiceUntil: p.captureChoice.until,
   });
   if (!isMinor(from)) loseProvince(draft, ctx, from, p.id);
   if (!Object.values(draft.provinces).some((x) => x.owner === from)) freeCaptives(draft, ctx, from);

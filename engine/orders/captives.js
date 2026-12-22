@@ -9,7 +9,9 @@
 // Peace doesn't free captives by itself.
 
 import { reject } from "./validate.js";
-import { addDeed, defaultRansom, goHome } from "../captives.js";
+import { defaultRansom, goHome } from "../captives.js";
+import { addDeed } from "../deeds.js";
+import { rulerDies } from "../succession.js";
 
 /** The captive an order names, if the player's realm may decide about him; asOwner: his realm may too. */
 function captive(state, order, ctx, asOwner = false) {
@@ -67,12 +69,6 @@ function applyRelease(draft, order, ctx) {
   ctx.emit("CommanderReleased", { ...about, provinceId: c.location });
 }
 
-function validateExecute(state, order, ctx) {
-  const { c, error } = captive(state, order, ctx);
-  if (error) return error;
-  return c.role === "ruler" ? reject("RulerProtected", `${c.name} is a ruler: ransom or release him`) : null;
-}
-
 function applyExecute(draft, order, ctx) {
   const c = draft.characters[order.payload.characterId];
   const about = facts(c);
@@ -80,11 +76,12 @@ function applyExecute(draft, order, ctx) {
   addDeed(draft, ctx.rules, about.by, "executed");
   addDeed(draft, ctx.rules, about.realm, "vengeance");
   ctx.emit("CommanderExecuted", about);
+  if (c.role === "ruler") rulerDies(draft, ctx, c, "executed");
 }
 
 const ONE = { characterId: { type: "id" } };
 export const CAPTIVE_ORDERS = {
   Ransom: { schema: { ...ONE, gold: { type: "integer", min: 1, optional: true } }, validate: validateRansom, apply: applyRansom },
   Release: { schema: ONE, validate: validateHeld, apply: applyRelease },
-  Execute: { schema: ONE, validate: validateExecute, apply: applyExecute },
+  Execute: { schema: ONE, validate: validateHeld, apply: applyExecute },
 };

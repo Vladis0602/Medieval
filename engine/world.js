@@ -12,6 +12,8 @@ import { climateZone } from "./terrain.js";
 
 /** Owner ids with this prefix are independent minors (D-004), not playable realms. */
 export const MINOR_PREFIX = "minor_";
+/** Owner of provinces that broke away in a revolt (D-132): a minor on every map, not in realmIds. */
+export const REBELS = `${MINOR_PREFIX}rebels`;
 
 /**
  * @typedef {object} Neighbor
@@ -294,6 +296,7 @@ function realmInfo(s, byId) {
     if (owner.startsWith(MINOR_PREFIX)) (minorProvinces[owner] ??= []).push(pid);
   }
   for (const [id, pids] of Object.entries(minorProvinces)) {
+    if (id === REBELS) throw new Error(`buildWorld: the owner id ${REBELS} is reserved`);
     realms[id] = {
       id, name: pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
       color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale,
@@ -348,7 +351,10 @@ export function buildWorld(rules, mapData, scenarioData) {
     provinceIds: mapData.provinces.map((p) => p.id),
     provinces,
     realmIds: Object.keys(realms),
-    realms,
+    realms: {
+      ...realms,
+      [REBELS]: { id: REBELS, name: "Rebels", minor: true, culture: null, color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale, moraleOverrides: {} },
+    },
     vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
     scenario: structuredClone(s),
   });
