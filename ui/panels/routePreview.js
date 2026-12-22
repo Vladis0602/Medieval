@@ -7,12 +7,13 @@
 // the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
-import { previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
+import { hostile, previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { lossText } from "./losses.js";
+import { lastSeenIn } from "./sight.js";
 
 /**
  * Rough duration for screens that update while the game runs: whole hours under two days, then
@@ -79,7 +80,9 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   if (road) steps.push({ province: provinceId, name: base.provinceName, hours: (p.arriveAt - now) / MS_PER_HOUR });
   // Where the line on the map ends: the road point (for a city target, the last city).
   const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
-  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)), forecast };
+  const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
+    .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
+  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...lost, ...routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */

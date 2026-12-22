@@ -8,6 +8,7 @@ import { loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
 import { createPlayerHost } from "../host/playerHost.js";
 import { mountMap } from "./map/mapView.js";
+import { seenArmy } from "./map/armies.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
 import { mountWindows } from "./windows.js";
@@ -229,6 +230,8 @@ async function start() {
     // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
     onTap: ({ province, army, target, road, shift }) => {
       if (ownArmy() && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
+      const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
+      if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
       if (!province && selection.army) deselectArmy(); // the sea clears both
       map.select(province);

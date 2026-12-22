@@ -178,7 +178,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 **Goal:** information is a resource. §19
 - [x] `visibleState(state, playerId)`: own provinces + neighbors + scouting vision; high-ground vision (hills/mountains with fort); forest/marsh concealment (D-135)
 - [x] Hidden army composition outside vision (small / medium / large); hidden enemy buildings (D-135, D-136)
-- [ ] Last-seen markers with a timestamp, kept 3 game days (D-135)
+- [x] Last-seen markers with a timestamp, kept 3 game days (`engine/sightings.js`, D-137)
 - [x] The UI renders **only** `visibleState`, enforced by a test that checks the UI never receives the full state (`host/playerHost.js`, D-136); bots play under the same fog
 - [x] Debug toggle to show the full map (menu, with `?debug=1`)
 

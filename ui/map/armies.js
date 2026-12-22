@@ -10,6 +10,7 @@
 
 import { legFraction, canonPoint } from "../../engine/roads.js";
 import { pointXY } from "./roads.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
 
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
@@ -145,22 +146,33 @@ export function armyName(army) {
   return n ? `Army ${n}` : army.id;
 }
 
+/** Marker ids of armies out of sight start with this. */
+export const SEEN = "seen:";
+/** The army a marker of that kind stands for, or null for an army in sight. */
+export const seenArmy = (id) => (id?.startsWith(SEEN) ? id.slice(SEEN.length) : null);
+
+/** Age on a marker: "3 h", or "2 d" from two days on. */
+export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return h < 1 ? "<1 h" : h < 48 ? `${h} h` : `${Math.floor(h / 24)} d`; };
+
 /**
  * Field armies to draw and where: standing armies at their seat, fanned out side by side (slot
  * offsets in px, applied by the view at the current zoom); moving armies on their link.
  * @param {Record<string, [number, number]>} seats  seatPoints(model)
- * @param {{armies: Record<string, any>}} view
+ * Armies lost from sight (view.lastSeen, D-137) stand where they were last seen, with `age`.
+ * @param {{armies: Record<string, any>, lastSeen?: Record<string, any>}} view
  * @param {number} time  game ms
- * @returns {{id: string, owner: string, x: number, y: number, dx: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
+ * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
  *   x, y in map units; dx = horizontal offset in screen px
  */
 export function armyMarkers(seats, view, time) {
   const out = [];
   const standing = new Map();
   const ids = Object.keys(view.armies ?? {}).sort();
+  const ghosts = Object.values(view.lastSeen ?? {}).map((s) => ({ ...s, id: SEEN + s.id, role: "field", move: s.leg && { leg: s.leg } })).sort((x, y) => (x.id < y.id ? -1 : 1));
   const inBattle = fightingArmies(view);
-  for (const id of ids) {
-    const a = view.armies[id];
+  for (const a of [...ids.map((i) => view.armies[i]), ...ghosts]) {
+    const { id } = a;
+    const age = a.at === undefined ? null : ageText(time - a.at);
     if (a.role !== "field") continue;
     const count = companies(a), text = shieldText(a);
     const fighting = inBattle.has(id);
@@ -169,14 +181,14 @@ export function armyMarkers(seats, view, time) {
       const { leg } = a.move;
       const pa = seats[leg.a], pb = seats[leg.b];
       if (!pa || !pb) continue;
-      const f = legFraction(leg, time);
-      out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, text, fighting, retreating });
+      const f = legFraction(leg, a.at ?? time);
+      out.push({ id, owner: a.owner, age, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, text, fighting, retreating });
       continue;
     }
     const road = a.road ? canonPoint(a.road) : null;
     const at = road ? pointXY(seats, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count, text, fighting, retreating };
+    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, moving: false, count, text, fighting, retreating };
     out.push(m);
     const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
     if (!standing.has(key)) standing.set(key, []);

@@ -1111,3 +1111,14 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Supply** of foreign land is shown from its terrain; its buildings may add to it.
 - **Debug:** `?debug=1` starts with the fog on, so testing shows the real game. The menu's "Full map" switch lifts it at once, without restarting. The realm overview always shows every realm.
 **Cost:** a view takes about 0.1 ms per frame on a PC.
+
+### D-137 · 🟡 · Last-seen markers (M9, 2026-12-22)
+**Confirmed by the developer (with D-135):** faded, with its age, kept 3 game days (`terrain.json` `vision.lastSeenDays`), gone as soon as you see that the army has left.
+**How it is built:** `engine/sightings.js`, `updateLastSeen(rules, world, lastSeen, before, view)`: pure, compares two views of one player. The memory is plain JSON and belongs to whoever hands out views (`host/playerHost.js` now, the server later), not to the game state: what one player remembers changes no rule, so there is no migration. Saves (M12) must store it, or the markers are lost on loading.
+**Smaller choices:**
+- **An army that marches out of sight** is marked where it crossed the border and counted in the province it entered: the province it left visibly doesn't hold it any more.
+- **No marker** for garrisons, or for an army that vanishes in a province you still see: it was destroyed or merged there.
+- **It keeps what you knew:** the companies if you had counted them, else the rough size.
+- **Hostile armies last seen at the target** are warned about in the route preview, but not counted in the forecast.
+- **A click or tap on the marker** opens that province's Troops tab: an army you can't see can't be selected.
+- **Bots** have no memory yet; M11 can give them the same function.

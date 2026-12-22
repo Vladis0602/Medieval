@@ -358,7 +358,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const color = world.realms[m.owner]?.color;
     const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
     g.innerHTML = `<path d="${shield}" fill="${fill}" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` +
-      `<text y="${(-MARKER.height * 0.42).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>`;
+      `<text y="${(-MARKER.height * 0.42).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>` +
+      (m.age === null ? "" : `<text class="age" y="7" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="bold" fill="#2b2116" stroke="#f4ecd8" stroke-width="3" paint-order="stroke"></text>`);
+    if (m.age !== null) { // last seen (D-137): faded and dashed, with its age
+      g.classList.add("last-seen");
+      g.firstElementChild.setAttribute("fill-opacity", "0.45");
+      g.firstElementChild.setAttribute("stroke-dasharray", "3 2");
+    }
     armyLayer.append(g);
     return g;
   }
@@ -375,8 +381,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const tf = `translate(${(m.x + m.dx / ppu).toFixed(2)} ${m.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
       if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
       const label = m.text;
-      const text = g.lastElementChild;
+      const text = g.children[1];
       if (text.textContent !== label) text.textContent = label;
+      if (m.age !== null) {
+        if (g.lastElementChild.textContent !== m.age) g.lastElementChild.textContent = m.age;
+        continue;
+      }
       const sel = m.id === selectedArmy;
       // Outline: gold when selected, red while fighting, ink otherwise; a retreating army is dashed.
       const look = sel ? "sel" : m.fighting ? "fight" : m.retreating ? "retreat" : "";
@@ -648,6 +658,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   });
   let tapShift = false;
   svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)); });
+  // A tap opens the sheet and lifts the map buttons above it: without this, the click a phone sends
+  // after the tap would press the button that has just arrived under the finger.
+  svg.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
   svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setHover(null); } });
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.

@@ -2,6 +2,9 @@
 // view (engine/vision.js); a state without them (the debug full map) is seen everywhere.
 
 import { armiesHidden } from "../../engine/index.js";
+import { armyName, companies } from "../map/armies.js";
+import { roughHours } from "./routePreview.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
 import { icon } from "../parts/icons.js";
 import { esc, label } from "../html.js";
 
@@ -33,3 +36,26 @@ export function sightHtml(s) {
 
 /** An army whose units can't be counted: "Medium army", or "" when they can. */
 export const roughArmy = (a) => (a.units === null ? `${label(a.size)} army` : "");
+
+/**
+ * An army the player lost sight of, in words (D-137), or null.
+ * @param {string|null} id  its army id
+ * @param {{world: any, view: any}} ctx
+ */
+export function lastSeenInfo(id, { world, view }) {
+  const s = id ? view.lastSeen?.[id] : null;
+  if (!s) return null;
+  const n = companies(s);
+  const place = world.provinces[s.province]?.name ?? s.province;
+  return {
+    id, province: s.province, name: armyName(s), owner: s.owner, ownerName: world.realms[s.owner]?.name ?? s.owner,
+    size: n === null ? roughArmy(s) : `${n} ${n === 1 ? "company" : "companies"}`,
+    place: s.leg ? `on the road to ${place}` : `in ${place}`, ago: `${roughHours((view.time - s.at) / MS_PER_HOUR)} ago`,
+  };
+}
+
+/** Every army last seen in a province. */
+export const lastSeenIn = (pid, ctx) => Object.values(ctx.view.lastSeen ?? {}).filter((s) => s.province === pid).map((s) => lastSeenInfo(s.id, ctx));
+
+/** The tooltip of such a marker. */
+export const lastSeenTipHtml = (s) => `<strong>${esc(s.name)}</strong> <span class="muted">${esc(s.ownerName)}</span><br>${esc(s.size)}, last seen ${esc(s.place)} ${esc(s.ago)}<p class="tip-note muted">It may have moved on since.</p>`;

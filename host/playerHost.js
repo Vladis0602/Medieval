@@ -2,10 +2,12 @@
 // Every state it hands out is visibleState, so the screen never holds what the player can't know;
 // the real state stays inside. Bots get the same: each decides from its own view.
 
+import { updateLastSeen } from "../engine/index.js";
 import { createLocalHost } from "./localHost.js";
 import { botOrders } from "../bots/lords.js";
 
 /**
+ * Its views also carry `lastSeen`, the armies the player lost sight of (engine/sightings.js, D-137).
  * @param {object} o
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} o.engine
  * @param {any} o.state       the starting state
@@ -18,9 +20,16 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
   let fullMap = false;
   let seen = null;
   let view = null;
+  /** The last view under fog, kept while the full map is shown. */
+  let foggy = null;
+  const look = (s) => {
+    const next = engine.visibleState(s, playerId);
+    foggy = { ...next, lastSeen: updateLastSeen(engine.rules, engine.world, foggy?.lastSeen ?? {}, foggy, next) };
+    return foggy;
+  };
   /** The player's view of a state; the same object while the game hasn't moved on. */
   const see = (s) => {
-    if (s !== seen) { seen = s; view = fullMap ? s : engine.visibleState(s, playerId); }
+    if (s !== seen) { seen = s; view = fullMap ? s : look(s); }
     return view;
   };
   return {

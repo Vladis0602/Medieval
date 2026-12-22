@@ -20,7 +20,7 @@ import { esc, label } from "../html.js";
 import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { roughHours } from "./routePreview.js";
-import { roughArmy, sightHtml, sightInfo } from "./sight.js";
+import { lastSeenIn, roughArmy, sightHtml, sightInfo } from "./sight.js";
 import { dayPct, fedText, fmtSupply } from "./losses.js";
 import { tabsHtml, windowHead } from "../parts/window.js";
 
@@ -43,6 +43,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {ReturnType<typeof provinceSupply>|null} supply  for the player's armies, now (D-117)
  * @property {{level: number, name: string, hp: number, maxHp: number, food: number, foodMax: number}|null} fort  food in days
  * @property {{id: string, name: string, level: number}[]|null} buildings  null: unknown (fog of war, D-136), like the walls' and food's numbers
+ * @property {ReturnType<typeof lastSeenIn>} lastSeen  armies the player lost sight of here (D-137)
  * @property {ReturnType<typeof sightInfo>} sight  what the player can't see here, or null
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
  * @property {ReturnType<typeof characterInfo>[]} lords   characters here who lead no army
@@ -105,6 +106,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     culture: geo.culture,
     morale: dyn?.morale ?? null,
     sight: sightInfo(id, { world, rules, view }),
+    lastSeen: lastSeenIn(id, { world, view }),
     production: known ? provinceProductionNow(rules, world, view, id) : null,
     revolt: dyn && realmId && dyn.owner === realmId ? revoltRisk(rules, view, id) : null,
     time: view?.time ?? 0,
@@ -202,12 +204,18 @@ ${row("Culture", esc(label(p.culture)))}
 </dl></section>`;
 }
 
+/** Armies that were here when the player last saw them. */
+function lastSeenSection(p) {
+  if (!p.lastSeen.length) return "";
+  return `<section><h3>Last seen</h3><ul class="plain cards">${p.lastSeen.map((s) => `<li><strong>${esc(s.name)}</strong> · ${esc(s.ownerName)}<br>${icon("eye")} ${esc(s.size)} <span class="muted">· ${esc(s.place)}, ${esc(s.ago)}</span></li>`).join("")}</ul></section>`;
+}
+
 function troopsSection(p) {
-  if (!p.armies.length && !p.lords.length) return `${sightHtml(p.sight)}<section><p class="muted">No troops seen here.</p></section>`;
+  if (!p.armies.length && !p.lords.length) return `${lastSeenSection(p)}${sightHtml(p.sight)}<section><p class="muted">No troops seen here now.</p></section>`;
   const armies = p.armies.map((a) => `<li>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary pick-army" data-pick-army="${esc(a.id)}">Select</button>`}<strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.rough ? `${icon("eye")} ${esc(a.rough)} <span class="muted">· too far away to count</span>` : a.units.map((u) => `<span class="unit" data-tip="unit:${esc(u.id)}">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.role === "garrison" && p.garrison ? `<br><span class="muted">Recovering: full strength in about ${roughHours(p.garrison.hours)}</span>` : ""}${a.commander ? `<br>Led by ${esc(a.commander)}` : a.rough ? "" : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${characterHtml(c)}</li>`).join("");
-  return `${sightHtml(p.sight)}<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
+  return `${lastSeenSection(p)}${sightHtml(p.sight)}<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
     lords ? `<h3>Lords here</h3><p class="muted">Their skills only count when they lead an army.</p><ul class="plain cards">${lords}</ul>` : ""}</section>`;
 }
 
@@ -297,6 +305,6 @@ export function provinceTooltipHtml(p, { hover = true } = {}) {
 <br>${land}
 <br>${hold}${p.supply ? `
 <br>${supplyLine(p.supply)}` : ""}
-<br>${troops}${battle}${hover ? `
+<br>${troops}${p.lastSeen.map((s) => `<br><span class="muted">Last seen ${esc(s.ago)}:</span> ${esc(s.size)} of ${esc(s.ownerName)}`).join("")}${battle}${hover ? `
 <br><span class="muted">Click for details</span>` : ""}`;
 }

@@ -559,8 +559,9 @@
   }
  },
  "vision": {
-  "notes": "Fog of war (engine/vision.js, D-135). borderRange: how many provinces beyond its own land a realm sees roughly. armySizes: what a rough look tells, by companies up to max. Scouting is a unit's `vision` in units.json.",
+  "notes": "Fog of war (engine/vision.js, D-135). borderRange: how many provinces beyond its own land a realm sees roughly. armySizes: what a rough look tells, by companies up to max. lastSeenDays: how long a player remembers an army he lost sight of (engine/sightings.js, D-137). Scouting is a unit's `vision` in units.json.",
   "borderRange": 1,
+  "lastSeenDays": 3,
   "armySizes": [
    { "size": "small", "max": 5 },
    { "size": "medium", "max": 14 },
