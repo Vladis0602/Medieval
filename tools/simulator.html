@@ -82,6 +82,16 @@
     </table>
   </div>
 
+  <h2>Commanders</h2>
+  <p>What a good commander is worth when two armies meet on an open plain, marched and fought with the real engine.</p>
+  <div class="summary" id="commander-summary">Waiting…</div>
+  <div class="scroll">
+    <table id="commander-targets">
+      <thead><tr><th>Target</th><th>Result</th><th>Value</th><th>Range</th><th>What it checks</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
   <h2>Cost-efficiency matrix</h2>
   <p>Row attacks column with equal-cost armies; value = column's value destroyed ÷ row's value lost (median).
     Above 1 the attacker wins the trade. The defender gets the terrain's defender bonus.</p>
@@ -99,6 +109,7 @@
     import { runAllTargets, efficiencyMatrix } from "./balance.js";
     import { runSeasonTargets } from "./seasonTargets.js";
     import { runSiegeTargets } from "./siegeTargets.js";
+    import { runCommanderTargets } from "./commanderTargets.js";
 
     const $ = (id) => document.getElementById(id);
     const fmt = (v, d = 2) => (v === null || v === undefined ? "—" : v === Infinity ? "∞" : Number(v).toFixed(d));
@@ -190,6 +201,11 @@
       const t1 = performance.now();
       const sieges = runSiegeTargets(rules, targets, world);
       showResults("siege-targets", "siege-summary", sieges, Math.round(performance.now() - t1), 1);
+      setTimeout(() => {
+        const t2 = performance.now();
+        const leaders = runCommanderTargets(rules, targets, world);
+        showResults("commander-targets", "commander-summary", leaders, Math.round(performance.now() - t2));
+      }, 30);
     }
 
     function runMatrix() {

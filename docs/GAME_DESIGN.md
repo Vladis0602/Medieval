@@ -673,7 +673,7 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 - **Unique units:** median within ±20% of their base unit; better at their specialty, not overall.
 - **Battle length:** median 4–6 game hours (each mirror 3–8).
 - **Forts:** a Motte-and-Bailey garrison trades ≥ 2× better than equal-cost attackers without siege engines.
-- **Commanders:** martial 8 vs 5 gives 1.15–1.3 efficiency.
+- **Commanders:** martial 8 vs 5 gives 1.15–1.3 efficiency, in the combat formulas (C1) and in a battle played in the game (C3). Between equal armies he wins at least 75% of the battles (C4), against an army a tenth bigger at most 25% (C5). *C3–C5 are `commanderTargets` in `balance_targets.json`, run by `npm run seasons`, `tools/simulator.html` and the tests (D-134).*
 - **Three targets were corrected using the reference data** (recorded in the targets file):
   - knights vs crossbows is now roughly even (CK3: crossbows counter heavy cavalry);
   - Men-at-Arms vs light cavalry may reach 1.7 (AoE2: Man-at-Arms strong vs scout cavalry);

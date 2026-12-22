@@ -168,9 +168,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Capture/kill/escape rolls when an army is destroyed or beaten; captives list (D-131)
 - [x] Ruler aging and death, heir generation, succession crisis with revolts (D-132)
 - [x] Realm panel: ruler, commanders, captives (D-133)
-- [ ] Simulator: commander matchup target (#17)
+- [x] Simulator: commander matchup target (#17: C1 in the combat formulas, C3–C5 in the real game, D-134)
 
-**Done when:** a commander can be captured in battle and ransomed back, a ruler's death triggers a succession crisis, and target #17 passes.
+**Done when:** a commander can be captured in battle and ransomed back, a ruler's death triggers a succession crisis, and target #17 (C1, C3–C5) passes.
 
 ---
 

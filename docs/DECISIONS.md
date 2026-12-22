@@ -1079,3 +1079,10 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Captives moved** out of the narrow list of the realm: its rows are links, and a ransom needs room for buttons. The succession crisis stays in the list, where the provinces at risk are links.
 - **The heir shown** comes from the function the engine uses when the ruler dies (`heirOf`). A child or relative has no name before that.
 - **Giving command** stays in the army bar, because it depends on the army.
+
+### D-134 · 🟡 · Commander targets played in the real game (M8, 2026-12-22)
+- **What "#17" is:** the number comes from an older list of targets. The matchup itself (martial 8 vs 5 gives 1.15–1.3) has been C1 since the combat simulator, but only in the combat formulas.
+- **New C3–C5** use the engine: a commander is put in charge by order, his army marches into an open plain and fights. Commanders there have no traits (C2 covers traits).
+- **C3, his worth: 1.15–1.3**, the range of C1. It compares his battle with the same one under equal commanders, because a marching attacker arrives slightly worn and an even fight gives him about 0.94, not 1.
+- **C4 and C5, my reading of "matter but don't dominate":** he wins at least 75% of battles between equal armies, and at most 25% against an army a tenth bigger. So 3 martial points are worth a little less than a tenth more troops. (Against an army a fifth bigger the check would not notice commanders three times as strong.)
+- No game number changed.
