@@ -16,7 +16,8 @@
 // but count as raised nowhere.
 
 import { MS_PER_DAY } from "./time.js";
-import { provinceProductionNow, seasonAt } from "./economy.js";
+import { provinceProductionNow } from "./economy.js";
+import { seasonAt } from "./seasons.js";
 import { isLevied, raisedLevies } from "./raised.js";
 import { enemyArmyIn } from "./orders/construction.js";
 import { MINOR_PREFIX } from "./world.js";

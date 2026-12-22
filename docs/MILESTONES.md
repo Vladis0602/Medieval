@@ -132,7 +132,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 **Goal:** the medieval dilemmas. §12, §13
 - [x] Levy pool per province, regeneration, `RaiseLevies` / `Disband` orders, 2 h muster (D-114; grain upkeep, Recruit tab, army bar and L key included)
 - [x] Production and morale penalty while levies are raised; double penalty in Autumn (D-115)
-- [ ] Season calendar (4 × 7 game days), a `SeasonChanged` event; seasonal movement, attrition and production **by terrain**, scaled by climate zone (northern / continental / mediterranean)
+- [x] Season calendar (4 × 7 game days), a `SeasonChanged` event; seasonal movement, attrition rates and production **by terrain**, scaled by climate zone (northern / continental / mediterranean) (D-116; armies start losing HP to weather with the next item)
 - [ ] Supply limit per province (terrain, river, own/hostile, season); cavalry grazing/fodder weights; over-limit attrition; weather attrition; mediterranean summer heat
 - [ ] UI: season indicator, supply shown on hover (PC) or in the panel (mobile), warning when an army is over the limit
 - [ ] Simulator additions: levy cost targets and winter attrition targets from §22

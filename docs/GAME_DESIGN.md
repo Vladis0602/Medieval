@@ -411,7 +411,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 
 ## 13. Seasons & supply ✅ (v1)
 
-**Seasons:** each lasts 7 game days; the match starts in Spring. How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
+**Seasons:** each lasts 7 game days; the match starts in the scenario's first season (Spring in Europe 1200). Each change is logged (`SeasonChanged`) and announced in the News (D-116). How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
 
 | Season | Movement (plains) | Production | Other |
 |---|---|---|---|

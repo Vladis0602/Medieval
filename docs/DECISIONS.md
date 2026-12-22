@@ -892,3 +892,10 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **Raids** loot from what the levied province still makes.
 - One function, `provinceProductionNow`, now gives a province's output to the engine, the panel, tooltips, map mode and raids.
 - **Measured (Europe 1200, every ready levy raised at the start of a season, 7 days, output in gold value):** 25–37% lost in Spring, 26–38% in Summer, 43–64% in Autumn, 23–37% in Winter; §22 aims at about 25–35%. France, Byzantium and Venice are highest because gold and grain are more of their output. With the levies' grain upkeep on top it is 39–61% outside Autumn. No numbers changed; the §22 targets become a check with the simulator task.
+
+### D-116 · 🟡 · Season calendar and SeasonChanged (M6, 2026-12-22)
+- **Calendar** (`engine/seasons.js`): the season is worked out from the game time (`terrain.json` `seasons`: 4 × 7 days) and the scenario's `startSeason`, never stored, so saves don't change. `seasonInfo` gives the season, the next one, the year and when it starts and ends.
+- **Event:** `SeasonChanged {season, previous, year}` is logged by the first system of the economy tick, on the first tick of the new season, so output of that tick already uses it. The first season of a match has no event.
+- **Already in place and unchanged:** output (D-084), marching (D-093) and building time by season, terrain and climate.
+- **Weather attrition:** the rates by terrain and climate exist and the route preview shows them, but armies don't lose HP yet. That comes with over-supply losses in the next M6 item, because the two add up.
+- **News:** each new season is a card and a log entry, without pausing. Its text (output, marching on plains and in mountains, levies) is made from the data and gives the continental numbers.

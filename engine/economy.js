@@ -11,8 +11,9 @@
 //                   grain is also multiplied by the climate's growingSeason
 //   levy penalty:   gold and grain only, while the province has levies raised (engine/raised.js)
 
-import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
+import { MS_PER_HOUR } from "./time.js";
 import { MINOR_PREFIX } from "./world.js";
+import { seasonAt } from "./seasons.js";
 import { isLevied, levyPenalty, raisedLevies } from "./raised.js";
 
 /** The resources a province produces, in a fixed order. */
@@ -35,20 +36,6 @@ export function baseProduction(terrain, prov) {
   if (has("coastal")) { out.gold += f.coastal.goldAdd; out.grain += f.coastal.grainAdd; }
   if (has("rich")) out.gold += f.rich.goldAdd;
   return out;
-}
-
-/**
- * The season at game time `time`: seasons last terrain.json seasons.lengthDays and follow
- * seasons.order, starting from the scenario's startSeason.
- * @param {any} terrain  terrain.json
- * @param {number} time  game ms
- * @param {string} [startSeason]  default: the first in seasons.order
- * @returns {string}
- */
-export function seasonAt(terrain, time, startSeason) {
-  const { order, lengthDays } = terrain.seasons;
-  const start = Math.max(0, order.indexOf(startSeason ?? order[0]));
-  return order[(start + Math.floor(time / (lengthDays * MS_PER_DAY))) % order.length];
 }
 
 /** How hard a season hits a climate zone (maplib.severity). */

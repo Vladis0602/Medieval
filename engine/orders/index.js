@@ -11,6 +11,7 @@
 // ctx = { rules, world, time, player, rng(label), emit(type, payload), schedule(at, type, payload),
 //         cancel(id), nextId(prefix) }   (emit/schedule/cancel/nextId/rng only in apply)
 
+import { seasonTick } from "../seasons.js";
 import { productionTick } from "../economy.js";
 import { moraleTick } from "../morale.js";
 import { levyTick } from "../levies.js";
@@ -46,4 +47,4 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114); supply follows.
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [productionTick, moraleTick, levyTick, upkeepTick, captureTick, raidTick, fortTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, raidTick, fortTick];

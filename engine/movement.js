@@ -3,7 +3,8 @@
 // Every number comes from terrain.json (movement, seasons, climate, road) and units.json (speed).
 // Mirrors tools/maplib.py speed_in, link_hours and attrition.
 
-import { seasonAt, severity, scaledPenalty } from "./economy.js";
+import { severity, scaledPenalty } from "./economy.js";
+import { seasonAt } from "./seasons.js";
 import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";

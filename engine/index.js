@@ -5,7 +5,7 @@ export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";
 export { forecastBattle } from "./forecast.js";
-export { RESOURCES, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
+export { RESOURCES, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm } from "./morale.js";
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
@@ -24,6 +24,7 @@ export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHo
 export { levyLimit, levyStatus, levyRegenPerDay, readyLevies, levyCost, leviesIn } from "./levies.js";
 export { disbandPlan } from "./orders/levies.js";
 export { raisedLevies, isLevied, levyPenalty } from "./raised.js";
+export { seasonAt, seasonInfo } from "./seasons.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

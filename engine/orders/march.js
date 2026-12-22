@@ -10,7 +10,7 @@
 // road are scheduled again (RoadMeet).
 
 import { armyLinkHours } from "../movement.js";
-import { seasonAt } from "../economy.js";
+import { seasonAt } from "../seasons.js";
 import { meetingsOf, motionSig, pointSide } from "../roads.js";
 import { MS_PER_HOUR } from "../time.js";
 
