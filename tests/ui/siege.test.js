@@ -1,0 +1,59 @@
+// The siege in the army bar, the province window and the news (M7, D-121). No DOM.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createEngine, buildWorld, minutes } from "../../engine/index.js";
+import { loadMapFiles } from "../../host/loadGame.js";
+import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
+import { captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
+import { noticeFor } from "../../ui/notifications/rules.js";
+import { orderFor } from "../../ui/orders.js";
+import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+
+const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
+const world = buildWorld(rules, files.map, files.scenario);
+const engine = createEngine(rules, { world });
+const WM = "prov_westmarch";
+const ctx = (state) => ({ world, engine, state, playerId: "p_east" });
+function besieging(units) {
+  const s = structuredClone(engine.createGame({ gameSeed: 3, players: [{ id: "p_east", realmId: "east" }] }));
+  delete s.armies.army_1;
+  Object.assign(s.armies.army_2, { location: WM, units, homes: {} });
+  return engine.advanceTo(s, minutes(10));
+}
+const button = (html, id) => html.match(new RegExp(`<button[^>]*data-siege="${id}"[^>]*>`))[0];
+
+test("the army bar shows the siege; Bombard says what it needs", () => {
+  const without = armyBarHtml(armyInfo("army_2", null, ctx(besieging({ men_at_arms: 4 }))));
+  assert.match(without, /Siege of Westmarch/);
+  assert.match(without, /food for 4 days, walls 100%/);
+  assert.match(button(without, "bombard"), /disabled/);
+  assert.match(without, /Bombarding needs a battering ram or a trebuchet/);
+  let s = besieging({ men_at_arms: 4, battering_ram: 2 });
+  assert.doesNotMatch(button(armyBarHtml(armyInfo("army_2", null, ctx(s))), "bombard"), /disabled/);
+  const o = orderFor("SiegeStance", "bombard", { province: null, army: "army_2" });
+  s = engine.applyOrder(s, order("p_east", o.type, o.payload), s.time).state;
+  assert.match(armyBarHtml(armyInfo("army_2", null, ctx(s))), /breached about Day/);
+  assert.match(captureSectionHtml(captureInfo(WM, ctx(s))), /Walls at 100%, breached about/);
+});
+
+test("the assault card shows the forecast, and its button gives an order the engine takes", () => {
+  const s = besieging({ men_at_arms: 8 });
+  const html = armyBarHtml(armyInfo("army_2", null, ctx(s), { assault: true }), { mode: "assault" });
+  assert.match(html, /You win in about|You lose in about/);
+  assert.match(html, /The walls cut your damage to \d+%/);
+  assert.match(html, /data-assault-go/);
+  const o = orderFor("Assault", "", { province: null, army: "army_2" });
+  assert.equal(engine.applyOrder(s, order("p_east", o.type, o.payload), s.time).ok, true);
+});
+
+test("news: a breach, and an assault that wins or fails, told from each side", () => {
+  const say = (type, payload, realmId) => noticeFor({ id: "e", type, time: 0, payload: { provinceId: WM, ...payload } }, { world, rules, realmId });
+  assert.equal(say("WallsBreached", { realm: "east", owner: "west" }, "west").pause, true);
+  assert.match(say("WallsBreached", { realm: "east", owner: "west" }, "east").title, /walls breached/);
+  const sides = { assault: true, attacker: { realm: "east" }, defender: { realm: "west" } };
+  assert.match(say("BattleResolved", { ...sides, winnerRealm: "east" }, "east").title, /stormed/);
+  assert.match(say("BattleResolved", { ...sides, winnerRealm: "west" }, "east").title, /fails/);
+  assert.match(say("BattleResolved", { ...sides, winnerRealm: "west" }, "west").title, /holds/);
+  assert.equal(say("BattleStarted", sides, "east").pause, false);
+  assert.equal(say("BattleStarted", sides, "west").pause, true);
+});

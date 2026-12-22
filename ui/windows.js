@@ -81,7 +81,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** Show the selected army in the bar, or close it. */
   function refreshArmy() {
     const { army, target, near, hold, mode, split } = selection;
-    const info = army && armyInfo(army, target, context(), { near, hold });
+    const info = army && armyInfo(army, target, context(), { near, hold, assault: mode === "assault" });
     if (army && !info) { selection.pickArmy(null); map.selectArmy(null); } // destroyed
     map.setAiming(Boolean(info) && selection.isAiming());
     if (!info) { bar.hide(); return null; }

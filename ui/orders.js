@@ -7,7 +7,7 @@ import { armyName } from "./map/armies.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
 /** Army orders that take only the army (Halt, and the raiding stance, D-099). */
-const ARMY_ONLY = new Set(["Halt", "Disband", "Pillage", "StopPillage", "ClearStandingOrder"]);
+const ARMY_ONLY = new Set(["Halt", "Disband", "Assault", "Pillage", "StopPillage", "ClearStandingOrder"]);
 
 /** A Move button's data-target: "road:" + roadKey, or a province id. */
 function buttonTarget(value) {
@@ -25,6 +25,7 @@ export function orderFor(type, value, { province, army, split = {} }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
+  if (type === "SiegeStance") return order("army", { armyId: army, stance: value });
   if (type === "Split") return order("army", { armyId: army, units: { ...split } });
   if (type === "Merge") return order("army", { armyId: value, intoArmyId: army }); // the other one joins the selected one
   if (type === "SetStandingOrder") return order("army", { armyId: army, kind: "RetreatIfStronger", provinceId: value });
@@ -53,6 +54,8 @@ export function doneText(type, payload) {
   if (type === "Merge") return `${armyName({ id: payload.armyId })} has joined.`;
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;
   if (type === "Disband") return "The levies have gone home.";
+  if (type === "SiegeStance") return payload.stance === "bombard" ? "The engines batter the walls." : "The engines hold their fire.";
+  if (type === "Assault") return "The army storms the walls.";
   if (type === "Pillage") return "The army now raids the countryside.";
   if (type === "StopPillage") return "The army has stopped raiding.";
   if (type === "SetStandingOrder") return "Standing order set.";

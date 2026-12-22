@@ -514,6 +514,10 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .command.command:hover { background: var(--parchment-hover); }
 .command[aria-disabled="true"] { opacity: 0.45; }
 .command[aria-pressed="true"] { box-shadow: inset 0 3px 0 var(--gold); background: var(--parchment-deep); }
+.army-siege { margin-bottom: 8px; font-size: var(--size-s); }
+.siege-stances { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.siege-stances .btn { min-width: 0; padding-inline: 6px; }
+.siege-stances .btn[aria-pressed="true"] { opacity: 1; background: var(--parchment-deep); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
 .army-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .army-foot .btn:not(.btn-secondary) { min-width: 9em; }
 .army-prompt { flex: 1; font-weight: 600; }

@@ -943,3 +943,16 @@ Asked for by the developer: an army must not live off another player's province 
 - **On screen:** the province window and army bar say how long the food lasts, the supply tooltip shows how much is eaten. The route preview uses the land as it is now; it doesn't count recovery on the way.
 - **State:** schema v10 (`v9_to_v10`): provinces get `foraged` `{realm: game ms}`, only for realms that ate there.
 - The days are starting values to tune in play.
+
+### D-121 · 🟡 · Siege stances: Bombard and Assault (M7, 2026-12-22)
+- **Orders:** `SiegeStance {armyId, stance}` (`blockade` or `bombard`) and `Assault {armyId}`, given through any army in the siege; they hold for the realm's whole siege. Refusals: `NotBesieging`, `SameStance`, `NoSiegeEngines`, `AlreadyBreached`, and those of every army order.
+- **Bombard:** engines wear the walls down each economy tick, at the simulator's rate. The garrison goes on eating its food. The price of a breach is the walls themselves: the captured fort keeps 25% of its HP (GDD §7).
+- **Only siege engines bombard.** GDD §14 says so, while §10 also gave a time for Men-at-Arms (~44 h). §14 is followed; the §10 figure stays as a simulator check.
+- **Assault:** a battle with the fort's bonuses, by all besieging armies of the realm. A beaten garrison is destroyed, beaten attackers retreat as after any battle. A breach, before or during the assault, removes **every** fort bonus (§14).
+- **Correction in both simulators:** engines no longer hit the garrison through standing walls (§10: "siege units hit the fort if there is one"). All 29 targets pass as before; none has engines in an assault.
+- **Relief:** the garrison's field army arriving calls the assault off (`AssaultCalledOff`) and starts a field battle in the open, garrison included.
+- **Fixed on the way:** starvation restored losses the garrison had taken in fighting, because it was worked out from its size when the food ran out. It now takes a share of what is left.
+- **On screen:** the siege with Blockade, Bombard and Assault in the army bar; Assault asks first and shows the forecast (`forecastAssault`, the real combat code). Walls in the province window, news for breaches and assaults.
+- **State:** schema v11 (`v10_to_v11`): `occupation.stance`, `battle.assault`.
+- **Measured (plains, no luck, against the free garrison):** 4 Men-at-Arms fail at a Stone Keep, 8 take it and lose 23%, 12 lose 10%; after a breach 4 take it and lose 9%.
+- **Open:** whether a garrison should recover its losses after a siege (today only a finished fort level refills it).

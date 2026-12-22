@@ -62,9 +62,10 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
       kind: "walls", outcome: "none", warnings,
       headline: "No battle: the garrison stays behind its walls",
       lines: [`${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
-        raiding ? "Your army is raiding: it won't blockade." : "Your army will blockade it until the food runs out."],
+        raiding ? "Your army is raiding: it won't blockade." : "Your army will besiege it: starve it out, bombard it or storm it."],
     };
   }
+  const storm = f.kind === "assault";
   const mine = f.mine;
   const theirs = mine === "attacker" ? "defender" : "attacker";
   const won = f.winner === mine;
@@ -90,6 +91,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     losses: { mine: losses(mine), theirs: losses(theirs) },
     modifiers: modifierTexts(f, { mine, unit }).slice(0, MAX_MODIFIERS),
     join: f.kind === "join",
+    note: storm && f.breachedAfter > 0 ? `Your engines breach the walls after ${roughHours(f.breachedAfter)}` : "",
   };
 }
 
@@ -108,7 +110,9 @@ function modifierTexts(f, { mine, unit }) {
     const your = own(m.side) ? "Your" : "Their";
     const twin = both(m);
     if (twin && m.side !== mine) continue; // said once, from the player's side
-    if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
+    if (m.kind === "walls") out.push({ w: 12, text: `The walls cut your damage to ${pct(m.value)}` });
+    else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage behind the walls` });
+    else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
     else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
@@ -134,8 +138,8 @@ export function forecastHtml(info, { full = false } = {}) {
     : "";
   const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
   const warn = info.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-  const note = info.kind === "battle" || info.kind === "join"
-    ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : ""}Expected result with no luck either way.</span>`
+  const note = ["battle", "join", "assault"].includes(info.kind)
+    ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : info.note ? `${esc(info.note)}. ` : ""}Expected result with no luck either way.</span>`
     : "";
   return `<div class="forecast ${info.outcome}"><strong>${mark} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
 }

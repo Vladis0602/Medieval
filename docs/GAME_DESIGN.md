@@ -357,7 +357,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   - Fort HP = 4,000 × level, fort armour = 20 × level (stat scale ×10); the garrison gains +10 × level to both armours.
   - **Before a breach, non-siege attackers deal ×0.57 / 0.33 / 0.19 / 0.11** at fort level 1–4. Storming walls without engines is a massacre: a garrison in a Motte-and-Bailey trades ~4.5× better than equal-cost attackers.
   - Non-siege units deal ×0.5 to a level 3 fort and ×0.25 to level 4; `COMBAT_SCALE` doesn't apply to fort damage.
-  - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h, an equal-cost Men-at-Arms force in ~44 h.
+  - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h. An equal-cost Men-at-Arms force would need ~44 h; that is a check in the simulator only, because in play only siege engines hit the walls (§14, D-121).
 - **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%.
 - **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured (§11).
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
@@ -446,7 +446,8 @@ An army arriving at a province with a fort and no defending field army starts a 
 - **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
-- **In v1 since M5 (D-098):** the Blockade stance works already; Bombard, Assault, sallies and siege engines come with M7. A blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
+- **Since M7 (D-121):** the stance belongs to the whole siege, not to one army. The garrison eats its food under every stance. Only siege engines bombard. An assault uses every besieging army of the realm; while the walls stand, its engines hit them and not the garrison, and a breach in the middle of an assault counts at once. Beaten attackers retreat; a beaten garrison is destroyed. If the garrison's field army arrives, the assault is called off and becomes a field battle in the open. Sallies and engines built on site are still to come.
+- **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
 
 **Building siege engines on site:**
 - Instead of hauling slow trebuchets across the map, a besieging army can build Rams and Trebuchets at the siege. Historically this was common.

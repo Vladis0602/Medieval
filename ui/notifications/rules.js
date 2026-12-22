@@ -87,11 +87,21 @@ const RULES = {
     const mine = p.attacker.realm === me ? "attacker" : p.defender.realm === me ? "defender" : null;
     if (!mine) return null;
     const foe = n.realm(mine === "attacker" ? p.defender.realm : p.attacker.realm);
+    if (p.assault) {
+      return mine === "attacker" ? info("swords", `Assault on ${n.prov(p.provinceId)}`, "Your army storms the walls.")
+        : urgent("swords", `${n.prov(p.provinceId)} under assault`, `${foe} storms the walls.`, { pause: true });
+    }
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
   },
   BattleResolved(p, me, n) {
     if (p.attacker.realm !== me && p.defender.realm !== me) return null;
     const foe = n.realm(p.attacker.realm === me ? p.defender.realm : p.attacker.realm);
+    if (p.assault) {
+      const won = p.winnerRealm === me;
+      const where = n.prov(p.provinceId);
+      if (p.attacker.realm === me) return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
+      return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
+    }
     if (p.winnerRealm === me) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
     return news("swords", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
@@ -110,6 +120,15 @@ const RULES = {
     if (p.owner === me) return news("castle", `${n.prov(p.provinceId)} relieved`, `${n.realm(p.realm)} no longer holds the city.`);
     if (p.realm === me) return info("castle", `${p.blockade ? "Siege" : "Occupation"} of ${n.prov(p.provinceId)} lifted`, "Your army no longer holds the city.");
     return null;
+  },
+  WallsBreached(p, me, n) {
+    if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)}: walls breached`, "The walls no longer protect the garrison.", { pause: true });
+    if (p.realm === me) return news("castle", `${n.prov(p.provinceId)}: walls breached`, "An assault no longer has to climb the walls.");
+    return null;
+  },
+  AssaultCalledOff(p, me, n) {
+    if (p.attacker.realm !== me && p.defender.realm !== me) return null;
+    return news("shield", `Assault on ${n.prov(p.provinceId)} called off`, `A relief army of ${n.realm(p.defender.realm)} has arrived.`);
   },
   GarrisonStarving(p, me, n) {
     if (p.realm === me) return urgent("castle", `${n.prov(p.provinceId)} is starving`, "The garrison's food is gone; it weakens every hour.");
@@ -162,6 +181,7 @@ const RULES = {
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
   ArmyDestroyed(p, me, n) {
+    if (p.reason === "assault") return null; // the garrison: told by the assault's result
     return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, p.reason === "attrition" ? `Hunger and weather wore it away ${placeOf(n, p)}.` : `Lost ${placeOf(n, p)}.`) : null;
   },
   ArmyRetreated(p, me, n) {

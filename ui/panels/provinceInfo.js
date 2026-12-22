@@ -197,7 +197,7 @@ function battleSection(p) {
 <br>Strength ${num(s.strength * 100)}%${meter(pct(s.strength, 1), "strength")}<span class="muted">Breaks below ${num(s.breaksAt * 100)}%</span></li>`).join("");
   const when = b.round ? `Round ${b.round} fought · next round ${esc(formatGameTime(b.nextRoundAt))}` : `First round ${esc(formatGameTime(b.nextRoundAt))}`;
   const where = b.roadToName ? `<p class="muted">On the road to ${esc(b.roadToName)}</p>` : "";
-  return `<section class="battle-section"><h3>${icon("swords")} Battle</h3>${where}<p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
+  return `<section class="battle-section"><h3>${icon("swords")} ${b.assault ? "Assault on the walls" : "Battle"}</h3>${where}<p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
 }
 
 function bordersSection(p) {

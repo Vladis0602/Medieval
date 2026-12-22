@@ -3,7 +3,7 @@
 //   A realm's field army that stands alone in a hostile province's city (no battle there, no
 //   army of the owner's side) occupies it. Each economy tick:
 //     - with a garrison in the province, the occupation is a blockade (the Blockade stance of
-//       GDD §14, pulled forward from M7): the garrison eats one day of food per game day; once
+//       GDD §14; stances: engine/siege.js): the garrison eats one day of food per game day; once
 //       the food is gone it loses fortifications.starvingLossPctPerHour of its strength per hour
 //       (of what it had when the food ran out) and surrenders when none is left. The walls don't
 //       repair and the food doesn't refill meanwhile (engine/forts.js);
@@ -29,6 +29,8 @@ import { greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
+import { engineDamagePerHour, batter } from "./siege.js";
+import { sideOf } from "./battles.js";
 import { forgetHome } from "./levies.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
@@ -137,7 +139,7 @@ export function captureTick(draft, ctx) {
 
 function startOccupation(draft, ctx, p, occ) {
   const garrison = garrisonOf(draft, p.id, p.owner);
-  p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null };
+  p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade" };
   if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food });
   else ctx.emit("OccupationStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies });
 }
@@ -154,6 +156,7 @@ function advanceOccupation(draft, ctx, p, occ) {
   const garrison = garrisonOf(draft, p.id, p.owner);
   if (garrison) {
     o.holdSince = null;
+    if (o.stance === "bombard") bombard(draft, ctx, p, occ, tickHours);
     if (p.food > 0) {
       p.food -= tickHours / 24;
       if (p.food <= 1e-9) p.food = 0; // rounding: n ticks of 1/n day empty a stock of 1 day
@@ -167,9 +170,17 @@ function advanceOccupation(draft, ctx, p, occ) {
   if (draft.time - o.holdSince >= ctx.rules.buildings.capture.holdHours * MS_PER_HOUR) capture(draft, ctx, p, occ);
 }
 
+/** The besieger's engines wear the walls down (M7, D-121). */
+function bombard(draft, ctx, p, occ, tickHours) {
+  if (p.fortHp <= 0) return;
+  p.fortHp = batter(p.fortHp, engineDamagePerHour(ctx.rules, sideOf(draft, occ.armies).units, p.fortLevel, ctx.world.provinces[p.id].terrain), tickHours);
+  if (p.fortHp === 0) ctx.emit("WallsBreached", { provinceId: p.id, realm: occ.realm, owner: p.owner });
+}
+
 function starve(draft, ctx, p, garrison, tickHours) {
   const o = p.occupation;
-  o.starving ??= { units: { ...garrison.units }, lost: 0 };
+  o.starving ??= { lost: 0 };
+  const before = 1 - o.starving.lost;
   o.starving.lost += (ctx.rules.buildings.fortifications.starvingLossPctPerHour / 100) * tickHours;
   if (o.starving.lost >= DONE) {
     delete draft.armies[garrison.id];
@@ -178,7 +189,8 @@ function starve(draft, ctx, p, garrison, tickHours) {
     o.holdSince = draft.time;
     return;
   }
-  for (const [u, n] of Object.entries(o.starving.units)) garrison.units[u] = n * (1 - o.starving.lost);
+  // A share of what is left, so that losses in an assault stay lost.
+  for (const u of Object.keys(garrison.units)) garrison.units[u] *= (1 - o.starving.lost) / before;
 }
 
 /** The occupier takes the province. */
@@ -193,6 +205,10 @@ function capture(draft, ctx, p, occ) {
   p.levyPool = 0; // its people don't serve the conqueror at once: the pool regrows (D-114)
   forgetHome(draft, p.id);
   p.owner = occ.realm;
+  if (p.fortLevel > 0) { // broken walls are patched up at once to a quarter of their strength (GDD §7)
+    const full = fortHp(ctx.rules, p.fortLevel, ctx.world.provinces[p.id].terrain);
+    p.fortHp = Math.max(p.fortHp, full * (ctx.rules.buildings.fortifications.afterCaptureByBreachHpPct / 100));
+  }
   p.occupation = null;
   p.penalties = [...p.penalties.filter((x) => x.source !== "captured"),
     { source: "captured", pct: 1 - C.capturedOutputPct, until: draft.time + C.capturedOutputHours * MS_PER_HOUR }];

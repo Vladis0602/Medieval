@@ -142,10 +142,10 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M7 — Sieges ⬜
+### M7 — Sieges 🟡
 **Goal:** castles as a process. §14
-- [ ] A siege starts when an army arrives at a fortified province with no field defenders
-- [ ] Siege stances: Blockade (food countdown → starvation → surrender), Bombard (breach), Assault
+- [x] A siege starts when an army arrives at a fortified province with no field defenders (since M5, D-098)
+- [x] Siege stances: Blockade (food countdown → starvation → surrender), Bombard (breach), Assault, with basic controls and an assault forecast in the army bar (D-121)
 - [ ] Defender options: Sally out, relief army ends the siege
 - [ ] Granary effect on food stock
 - [ ] Building Rams/Trebuchets on site (terrain-based timber cost and time; Siege Engineer bonus)

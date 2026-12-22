@@ -6,7 +6,7 @@
 // never from a separate estimate.
 
 import { icon } from "../parts/icons.js";
-import { occupationStatus, captureOutcome, raidStatus } from "../../engine/index.js";
+import { occupationStatus, captureOutcome, raidStatus, siegeStatus } from "../../engine/index.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 
@@ -34,6 +34,7 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     realmName: realm?.name ?? status.realm,
     color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
     mine: status.realm === state.players[playerId]?.realmId,
+    siege: siegeStatus(rules, world, state, pid),
   };
   const penalties = (prov.penalties ?? []).filter((p) => p.until > state.time);
   const rs = raidStatus(rules, state, pid);
@@ -64,7 +65,7 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
 
 const num = (n) => wholeNumber(Math.round(n));
 /** "1 day", "2.5 days". */
-const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
+export const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
 /** Signed change with a real minus sign: "−20", "+5". */
 const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 const lootText = (loot) => {
@@ -81,8 +82,11 @@ function occupationHtml(o) {
   const state = o.phase === "starving"
     ? `The garrison is starving: ${num(100 - o.starvedPct)}% of its strength left.`
     : `The garrison has ${daysText(o.food)} of food left.`;
+  const w = o.siege;
+  const walls = !w ? "" : w.breached ? " The walls are breached: they no longer protect the garrison."
+    : ` Walls at ${Math.ceil((w.hp / w.fullHp) * 100)}%${w.breachAt === null ? "" : `, breached about ${esc(formatGameTime(w.breachAt))} by the bombardment`}.`;
   return `<p><strong>Besieged by ${who}</strong></p>
-<p class="muted">${state} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+<p class="muted">${state}${walls}${o.mine ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
 }
 
 function raidHtml(r) {

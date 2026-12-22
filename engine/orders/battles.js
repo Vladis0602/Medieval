@@ -10,6 +10,10 @@
 //   A garrison sallies out to fight beside its realm's army in the city; if they lose, its
 //   survivors fall back behind the walls (D-097, a siege in M7). Alone behind walls it doesn't
 //   fight: taking a fort is a siege.
+//   An assault (M7, D-121) is a battle too: a besieger storms the walls (order Assault), the garrison
+//   alone defends with the fort's bonuses (engine/siege.js). Beaten attackers retreat, a beaten garrison
+//   is destroyed. If the garrison's own field army arrives, the assault is called off and they fight
+//   the besiegers together in the open.
 //   Each round's randomness is seed(gameSeed, "<battleId>/round_<n>"), so battles are
 //   reproducible. Losses are shared out to every army of a side in proportion to its companies
 //   of each unit type, so counts become fractional (a company at 40% strength = 0.4).
@@ -19,6 +23,7 @@ import { seed } from "../rng.js";
 import { createBattle, fightRound, reinforceSide, battleResolvedPayload } from "../combat.js";
 import { findRoute, armyStarts } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
+import { createAssault, assaultRound, siegeStatus } from "../siege.js";
 import { depart } from "./march.js";
 import { withdrawBeforeBattle } from "./standing.js";
 
@@ -33,6 +38,7 @@ const SIDES = ["a", "b"];
  * @returns {boolean} the newcomer is now in a battle
  */
 export function checkContact(draft, ctx, place, newcomerId = null) {
+  callOffAssault(draft, ctx, place);
   const here = fightersAt(draft, place);
   const current = battleAt(draft, place);
   if (current) {
@@ -51,6 +57,37 @@ export function checkContact(draft, ctx, place, newcomerId = null) {
     } else if (pair) startBattle(draft, ctx, place, here, pair);
   }
   return newcomerId !== null && battleOf(draft, newcomerId) !== null;
+}
+
+/** Relief: a field army of the garrison's realm in the city turns an assault into a field battle. */
+function callOffAssault(draft, ctx, place) {
+  const b = battleAt(draft, place);
+  if (!b?.assault || !fightersAt(draft, place).some((a) => a.role === "field" && a.owner === b.sides.b.realm)) return;
+  ctx.cancel(b.scheduleId);
+  delete draft.battles[b.id];
+  for (const k of SIDES) {
+    for (const id of b.sides[k].armies) {
+      dropSpentCompanies(ctx.rules, draft.armies[id]);
+      if (!Object.keys(draft.armies[id].units).length) destroyArmy(draft, ctx, draft.armies[id], "battle");
+    }
+  }
+  ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(b.sides.a), defender: sideInfo(b.sides.b) });
+}
+
+/** Every besieging army storms the castle (order Assault, engine/orders/siege.js). */
+export function startAssault(draft, ctx, pid) {
+  const siege = siegeStatus(ctx.rules, ctx.world, draft, pid);
+  const p = draft.provinces[pid];
+  const id = ctx.nextId("battle");
+  const battle = {
+    id, provinceId: pid, road: null, startedAt: draft.time,
+    sides: { a: { realm: siege.realm, armies: siege.armies }, b: { realm: p.owner, armies: [siege.garrison] } },
+    combat: createAssault(ctx.rules, ctx.world, draft, pid, siege.armies, [siege.garrison]),
+    assault: { fortLevel: p.fortLevel }, scheduleId: null,
+  };
+  draft.battles[id] = battle;
+  scheduleRound(draft, ctx, battle);
+  ctx.emit("BattleStarted", { battleId: id, provinceId: pid, road: null, assault: true, attacker: sideInfo(battle.sides.a), defender: sideInfo(battle.sides.b) });
 }
 
 /** Attacker and defender among the owners present, or null if nobody is hostile. */
@@ -90,7 +127,7 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
   const battle = {
     id, provinceId: pid, road, startedAt: draft.time,
     sides: { a: { realm: attacker, armies: ids.a }, b: { realm: defender, armies: ids.b } },
-    combat, scheduleId: null,
+    combat, assault: null, scheduleId: null,
   };
   draft.battles[id] = battle;
   scheduleRound(draft, ctx, battle);
@@ -117,7 +154,14 @@ function battleRound(draft, item, ctx) {
   if (!battle || battle.scheduleId !== item.id) return;
   const before = battle.combat;
   const n = before.round + 1;
-  battle.combat = fightRound(ctx.rules, before, seed(draft.gameSeed, `${battle.id}/round_${n}`));
+  const random = seed(draft.gameSeed, `${battle.id}/round_${n}`);
+  if (battle.assault) {
+    const p = draft.provinces[battle.provinceId];
+    const r = assaultRound(ctx.rules, before, p.fortHp, random);
+    battle.combat = r.combat;
+    p.fortHp = r.hp;
+    if (r.breached) ctx.emit("WallsBreached", { provinceId: p.id, realm: battle.sides.a.realm, owner: p.owner });
+  } else battle.combat = fightRound(ctx.rules, before, random);
   for (const k of SIDES) shareLosses(draft, battle.sides[k].armies, before.sides[k].units, battle.combat.sides[k].units);
   if (battle.combat.over || n >= ctx.rules.combat.maxRounds) endBattle(draft, ctx, battle);
   else scheduleRound(draft, ctx, battle);
@@ -142,7 +186,7 @@ function endBattle(draft, ctx, battle) {
   const timedOut = !c.over;
   const winner = timedOut ? "b" : c.winner; // a battle that drags on: the attacker falls back
   const losers = winner ? SIDES.filter((k) => k !== winner) : SIDES;
-  ctx.emit("BattleResolved", battleResolvedPayload(ctx.rules, c, {
+  const payload = battleResolvedPayload(ctx.rules, c, {
     battleId: battle.id,
     provinceId: battle.provinceId,
     road: battle.road,
@@ -150,14 +194,17 @@ function endBattle(draft, ctx, battle) {
     defender: sideInfo(battle.sides.b),
     winnerRealm: winner ? battle.sides[winner].realm : null,
     timedOut,
-  }));
+  });
+  // An assault is reported with the fort it was made on, even if its walls no longer counted.
+  ctx.emit("BattleResolved", battle.assault ? { ...payload, assault: true, fortLevel: battle.assault.fortLevel } : payload);
   delete draft.battles[battle.id];
   for (const k of SIDES) {
     for (const id of battle.sides[k].armies) {
       const army = draft.armies[id];
       if (!army) continue;
       dropSpentCompanies(ctx.rules, army);
-      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, "battle");
+      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, battle.assault && k === "b" ? "assault" : "battle");
+      else if (battle.assault && k === "b" && winner === "a") destroyArmy(draft, ctx, army, "assault");
       else if (losers.includes(k)) retreat(draft, ctx, army, battle);
     }
   }

@@ -62,7 +62,7 @@ test("a garrison behind walls: no battle, a blockade (or none while raiding)", (
   assert.equal(info.kind, "walls");
   assert.equal(info.headline, "No battle: the garrison stays behind its walls");
   assert.match(info.lines[0], /^Duchy of the East: 3 companies in the /);
-  assert.match(info.lines[1], /will blockade/);
+  assert.match(info.lines[1], /will besiege it/);
   const raiding = forecastInfo(forecastBattle(rules, world, s, "army_1", { province: IH }), { world, rules, raiding: true });
   assert.match(raiding.lines[1], /raiding: it won't blockade/);
   assert.match(forecastHtml(info), /#icon-castle"/);
