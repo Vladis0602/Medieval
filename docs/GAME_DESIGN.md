@@ -162,7 +162,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | **Manpower** | All provinces (by morale & culture) | Professional recruitment; refills levy pools |
 
 - **Base production:** derived from terrain, main resource and features (§5a, D-007, D-021). Nothing is stored per province.
-- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`
+- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`; the levy penalty hits only Gold and Grain (§12)
 - **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
@@ -402,9 +402,9 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Full at the start; each province regrows 1 company every 2 game days (×1.5 faster in Spring) for 50 manpower, up to its limit less the companies already raised. It stands still without manpower or with an enemy army in the province (D-114).
 - **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province. Whole companies only, spearmen or bowmen (these need an Archery Range there).
 - **The cost of raising levies:** while a province's levies are raised:
-  - that province's Grain and Gold production drop by **−40%**, and its morale by −10;
+  - that province's Grain and Gold production drop by **−40%** (−80% in Autumn, §13), and its morale target by −10. The first company costs as much as all of them, and mustering counts (D-115);
   - each levy company costs Grain upkeep only.
-- **Disband:** in any own province, not during a battle: every levy of the army goes straight back to its home province's pool, up to its limit. Losses come out of the pool and regenerate slowly.
+- **Disband:** in any own province, not during a battle: every levy of the army goes straight back to its home province's pool. Losses come out of the pool and regenerate slowly.
 - **Levies without a home:** the starting armies' levies, and those whose home province was captured. They serve and cost grain like the others but cause no penalty; disbanded, they join the pool of the province they are in, up to its limit. A captured province's pool starts from nothing.
 - **Professionals:** cost resources and Gold + Grain upkeep, but don't affect production and are available year-round.
 - **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.

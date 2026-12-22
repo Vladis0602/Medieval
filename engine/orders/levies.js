@@ -5,8 +5,8 @@
 //         culture's levy units; Levy Bowmen need their building there. Not while an enemy army is
 //         in the province. For the whole realm, a host sends one order per province.
 //   Disband {armyId}: every levy company of a field army standing in one of its realm's cities
-//         goes back to its home province's pool, up to its limit; those without a home join the
-//         pool of the province they are in. Professionals stay. Not during a battle.
+//         goes back to its home province's pool; those without a home join the pool of the province
+//         they are in, as far as its limit allows. Professionals stay. Not during a battle.
 
 import { reject } from "./validate.js";
 import { rosterProblem, missingBuilding } from "../recruitment.js";
@@ -14,7 +14,8 @@ import { enemyArmyIn } from "./construction.js";
 import { ownProvince, joinableArmy } from "./recruitment.js";
 import { ownArmy } from "./armies.js";
 import { checkContact } from "./battles.js";
-import { addHome, leviesIn, levyLimit, raisedLevies, readyLevies, scaleHomes } from "../levies.js";
+import { addHome, leviesIn, levyLimit, readyLevies, scaleHomes } from "../levies.js";
+import { raisedLevies } from "../raised.js";
 import { MS_PER_HOUR } from "../time.js";
 
 const RAISE_SCHEMA = { provinceId: { type: "id" }, units: { type: "counts" } };
@@ -111,8 +112,9 @@ export function disbandPlan(rules, world, state, army) {
   const raised = raisedLevies(state);
   return Object.fromEntries(Object.keys(back).sort().map((pid) => {
     const prov = state.provinces[pid];
-    const room = levyLimit(rules, world.provinces[pid], prov) - ((raised[pid] ?? 0) - (fromHome[pid] ?? 0)) - prov.levyPool;
-    return [pid, { back: back[pid], kept: Math.max(0, Math.min(back[pid], room)) }];
+    const own = fromHome[pid] ?? 0; // they left this pool, so there is room for them
+    const room = Math.max(0, levyLimit(rules, world.provinces[pid], prov) - (raised[pid] ?? 0) - prov.levyPool);
+    return [pid, { back: back[pid], kept: own + Math.min(back[pid] - own, room) }];
   }));
 }
 

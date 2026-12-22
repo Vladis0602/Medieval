@@ -875,11 +875,20 @@ Four rules the design left open, confirmed by the developer:
 - **Captured home province:** its levies serve on without a home.
 
 How it works (`engine/levies.js`, `engine/orders/levies.js`):
-- `limit = terrain base × morale% + Farmland`; the pool holds at most the limit less the companies raised from there, so a loss simply frees room that regrows. Raising needs whole companies.
+- `limit = terrain base × morale% + Farmland`; the pool regrows up to the limit less the companies raised from there, so a loss simply frees room that regrows. Raising needs whole companies.
 - `army.homes` (`{province: {unit: companies}}`) follows Merge, Split (one home after the other, so a province's levies stay together) and battle losses (every home alike).
 - The pool neither regrows nor can be raised while an enemy army is in the province. A captured province's pool and musters are lost.
 - `RaiseLevies` covers one province; "Raise all" for the realm is the UI sending one order per province.
 - Disband sends all of an army's levies home. To keep some, split them off first. Professionals can't be disbanded yet.
 - Levies cost grain from now on, the starting armies' too; a fort's free garrison stays free.
 - **State:** schema v9 (`v8_to_v9`): provinces get `levyPool` and `muster`, armies `homes`. Migrated pools start empty.
-- **Not yet:** the production and morale penalty (next M6 task), so levies are cheaper than designed until then.
+- The production and morale penalty: D-115.
+
+### D-115 · 🟡 · What raised levies cost (M6, 2026-12-22)
+- **Rule (GDD §12, §13):** while any company of a province is mustering or serving, the province makes 40% less gold and grain, and its morale target is 10 lower (also in provinces with lasting loyalty). In Autumn the output loss doubles to 80%. The first company costs as much as all of them, as the design says. Numbers: `economy.json` `levies.whileRaised`; code: `engine/raised.js`, mirrored in `tools/maplib.py` (`levy_penalty`, `morale_target`).
+- **"Raised in Autumn"** is read as "raised while it is Autumn", whenever the order was given: calling them up in Summer doesn't spare the harvest.
+- **Gold and grain only.** Morale still lowers all output a little.
+- **Getting home:** the lower morale also lowers the pool's limit, which would have cost levies just for serving. So survivors always fit back into their home pool, and a pool above its limit waits instead of shrinking. Only levies without a home are held to the limit.
+- **Raids** loot from what the levied province still makes.
+- One function, `provinceProductionNow`, now gives a province's output to the engine, the panel, tooltips, map mode and raids.
+- **Measured (Europe 1200, every ready levy raised at the start of a season, 7 days, output in gold value):** 25–37% lost in Spring, 26–38% in Summer, 43–64% in Autumn, 23–37% in Winter; §22 aims at about 25–35%. France, Byzantium and Venice are highest because gold and grain are more of their output. With the levies' grain upkeep on top it is 39–61% outside Autumn. No numbers changed; the §22 targets become a check with the simulator task.

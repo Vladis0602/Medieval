@@ -4,7 +4,8 @@
 //
 //   limit   = terrain base × morale% + levyPoolAdd × building level
 //   raised  = companies from this province mustering or alive in its realm's armies
-//   pool    = companies at home, ready to raise (province.levyPool, fractional), at most limit − raised.
+//   pool    = companies at home, ready to raise (province.levyPool, fractional). It grows up to
+//             limit − raised. A pool above that (morale has dropped since) waits: nobody leaves.
 // So a lost company frees room in the pool and is replaced slowly; one that is disbanded comes
 // straight back. The pool regrows levies.regenPerDay companies per game day (× regenSeason),
 // paid in manpower; when the realm can't pay for all, every province gets the same share. It
@@ -15,12 +16,12 @@
 // but count as raised nowhere.
 
 import { MS_PER_DAY } from "./time.js";
-import { seasonAt } from "./economy.js";
+import { provinceProductionNow, seasonAt } from "./economy.js";
+import { isLevied, raisedLevies } from "./raised.js";
 import { enemyArmyIn } from "./orders/construction.js";
 import { MINOR_PREFIX } from "./world.js";
 
 const EPS = 1e-9;
-const sum = (units) => Object.values(units).reduce((s, n) => s + n, 0);
 
 /**
  * Most levy companies a province can have, at home and raised together.
@@ -32,17 +33,6 @@ export function levyLimit(rules, geo, prov) {
   let add = 0;
   for (const [id, level] of Object.entries(prov.buildings)) add += (rules.buildings.buildings[id]?.effects?.levyPoolAdd ?? 0) * level;
   return (rules.terrain.levyPool[geo.terrain] * Math.max(0, prov.morale)) / 100 + add;
-}
-
-/** Raised companies per home province: in armies, and mustering. */
-export function raisedLevies(state) {
-  /** @type {Record<string, number>} */
-  const out = {};
-  for (const a of Object.values(state.armies)) {
-    for (const [pid, units] of Object.entries(a.homes ?? {})) out[pid] = (out[pid] ?? 0) + sum(units);
-  }
-  for (const p of Object.values(state.provinces)) for (const j of p.muster ?? []) out[p.id] = (out[p.id] ?? 0) + sum(j.units);
-  return out;
 }
 
 /** Whole companies that can be raised now from a pool. */
@@ -75,7 +65,7 @@ export function levyStatus(rules, world, state, pid) {
 }
 
 /**
- * Economy-tick system: pools regrow for manpower, and never exceed the room morale leaves them.
+ * Economy-tick system: pools regrow for manpower, up to the room morale leaves them.
  * @param {any} draft
  * @param {{rules: import("./rules.js").Rules, world: import("./world.js").World|null}} ctx
  */
@@ -90,8 +80,7 @@ export function levyTick(draft, { rules, world }) {
     const prov = draft.provinces[pid];
     if (prov.owner.startsWith(MINOR_PREFIX)) continue;
     const room = Math.max(0, levyLimit(rules, world.provinces[pid], prov) - (raised[pid] ?? 0));
-    if (prov.levyPool >= room) prov.levyPool = room;
-    else if (!enemyArmyIn(draft, pid, prov.owner)) (growing[prov.owner] ??= []).push({ prov, grow: Math.min(step, room - prov.levyPool) });
+    if (prov.levyPool < room && !enemyArmyIn(draft, pid, prov.owner)) (growing[prov.owner] ??= []).push({ prov, grow: Math.min(step, room - prov.levyPool) });
   }
   for (const [realmId, list] of Object.entries(growing)) {
     const stock = draft.realms[realmId].resources;
@@ -101,6 +90,18 @@ export function levyTick(draft, { rules, world }) {
     for (const { prov, grow } of list) prov.levyPool += grow * share;
     stock.manpower = have - due * share;
   }
+}
+
+/**
+ * What a province's raised levies cost it per game hour now, or would if some were raised: the
+ * output lost at its present morale, and the change of its morale target.
+ */
+export function levyCost(rules, world, state, pid) {
+  const without = provinceProductionNow(rules, world, state, pid, { levied: false });
+  const levied = provinceProductionNow(rules, world, state, pid, { levied: true });
+  const lost = {};
+  for (const r of Object.keys(without)) if (without[r] - levied[r] > EPS) lost[r] = without[r] - levied[r];
+  return { active: isLevied(state, pid), lost, morale: rules.data.economy.levies.whileRaised.morale };
 }
 
 /** Add companies from `pid` to an army's homes. */

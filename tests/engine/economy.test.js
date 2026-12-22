@@ -45,14 +45,14 @@ test("the full formula matches maplib.production_now: every province × season �
   const cases = [];
   for (const p of map.provinces) for (const season of T.seasons.order) for (const buildings of builds) for (const morale of [70, 35]) {
     const outputFactor = morale === 35 ? 0.21 : 1; // capture × pillage penalties (D-098)
-    cases.push({ p: { terrain: p.terrain, resource: p.resource, features: p.features ?? [], lat: p.lat, ...(p.climate ? { climate: p.climate } : {}) }, season, buildings, morale, outputFactor });
+    cases.push({ p: { terrain: p.terrain, resource: p.resource, features: p.features ?? [], lat: p.lat, ...(p.climate ? { climate: p.climate } : {}) }, season, buildings, morale, outputFactor, levied: morale === 35 });
   }
   const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
     "import json, sys",
     "sys.path.insert(0, 'tools')",
     "from maplib import production_now",
     "cases = json.load(sys.stdin)",
-    "print(json.dumps([production_now(c['p'], c['season'], c['buildings'], c['morale'], 0.0, c['outputFactor']) for c in cases]))",
+    "print(json.dumps([production_now(c['p'], c['season'], c['buildings'], c['morale'], c['levied'], c['outputFactor']) for c in cases]))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), input: JSON.stringify(cases), encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
   const expected = JSON.parse(py.stdout);
@@ -88,7 +88,7 @@ test("season factors: harvest bonus, winter penalty scaled by climate, Granary, 
   assert.equal(at("continental", "summer", { granary: 2 }).grain, at("continental", "summer").grain, "the Granary only helps in winter");
 });
 
-test("buildings add productionPct × level; morale and the levy penalty scale everything", () => {
+test("buildings add productionPct × level; morale scales everything, levies cost gold and grain", () => {
   const farm = rules.buildings.buildings.farmland.effects.productionPct.grain;
   const market = rules.buildings.buildings.market_town.effects.productionPct.gold;
   const bonus = buildingBonus(rules.buildings, { farmland: 3, market_town: 1, training_grounds: 2 });
@@ -100,8 +100,13 @@ test("buildings add productionPct × level; morale and the levy penalty scale ev
   const base = baseProduction(T, west);
   for (const r of RESOURCES) assert.ok(near(full[r], base[r] * (r === "grain" ? T.climate.effects.continental.growingSeason : 1)), r);
   const half = provinceProduction(rules, west, { season: "summer", morale: 50 });
-  const levied = provinceProduction(rules, west, { season: "summer", morale: 100, levyPenalty: 0.5 });
-  for (const r of RESOURCES) { assert.ok(near(half[r], full[r] / 2)); assert.ok(near(levied[r], full[r] / 2)); }
+  for (const r of RESOURCES) assert.ok(near(half[r], full[r] / 2));
+  const { productionPct, seasonMultiplier } = rules.data.economy.levies.whileRaised;
+  for (const season of T.seasons.order) {
+    const free = provinceProduction(rules, west, { season, morale: 100 });
+    const levied = provinceProduction(rules, west, { season, morale: 100, levied: true });
+    for (const r of RESOURCES) assert.ok(near(levied[r], free[r] * (1 - (productionPct[r] ?? 0) * (seasonMultiplier[season] ?? 1))), `${season} ${r}`);
+  }
   const farmed = provinceProduction(rules, west, { season: "summer", morale: 100, buildings: { farmland: 2 } });
   assert.ok(near(farmed.grain, full.grain * (1 + 2 * farm)));
   assert.equal(farmed.gold, full.gold);

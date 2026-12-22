@@ -674,3 +674,4 @@ body[data-layout="mobile"] .army-units strong { font-size: var(--size-s); white-
 .raise-buttons { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .raise-realm { display: flex; align-items: center; gap: 10px; padding: 4px 0 10px; }
 .raise-realm p { flex: 1; margin: 0; }
+.nowrap { white-space: nowrap; }

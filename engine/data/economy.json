@@ -19,7 +19,7 @@
   "tradingPostMaxReduction": 0.6
  },
  "levies": {
-  "notes": "Levy pools (GDD §12, D-114). Each province's pool regrows regenPerDay companies per game day, × regenSeason, for manpowerPerCompany manpower each, up to terrain base (terrain.json levyPool) × morale% + levyPoolAdd per building level, less the companies already raised.",
+  "notes": "Levy pools (GDD §12, D-114). Each province's pool regrows regenPerDay companies per game day, × regenSeason, for manpowerPerCompany manpower each, up to terrain base (terrain.json levyPool) × morale% + levyPoolAdd per building level, less the companies already raised. While any of a province's companies are raised (D-115) it loses whileRaised.productionPct of each resource listed, × seasonMultiplier, and its morale target changes by whileRaised.morale.",
   "regenPerDay": 0.5,
   "manpowerPerCompany": 50,
   "regenSeason": {
@@ -27,6 +27,16 @@
    "summer": 1,
    "autumn": 1,
    "winter": 1
+  },
+  "whileRaised": {
+   "productionPct": {
+    "gold": 0.4,
+    "grain": 0.4
+   },
+   "seasonMultiplier": {
+    "autumn": 2
+   },
+   "morale": -10
   }
  },
  "upkeepWarningShareOfGold": 0.25,

@@ -9,10 +9,11 @@
 //   season factor:  terrain.json seasons.production; a penalty (< 1) is scaled by the climate's
 //                   severity for that season, and a Granary shrinks the winter grain penalty;
 //                   grain is also multiplied by the climate's growingSeason
-//   levy penalty:   0 until levies exist (M6)
+//   levy penalty:   gold and grain only, while the province has levies raised (engine/raised.js)
 
 import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
 import { MINOR_PREFIX } from "./world.js";
+import { isLevied, levyPenalty, raisedLevies } from "./raised.js";
 
 /** The resources a province produces, in a fixed order. */
 export const RESOURCES = Object.freeze(["gold", "grain", "timber", "iron", "horses", "manpower"]);
@@ -136,16 +137,34 @@ export function penaltyActive(prov, source, time) {
  * @param {string} now.season
  * @param {Record<string, number>} [now.buildings]
  * @param {number} now.morale        0–100
- * @param {number} [now.levyPenalty] 0–1 (M6)
+ * @param {boolean} [now.levied]     levies of the province are raised (D-115)
  * @param {number} [now.outputFactor] running capture/pillage/raze penalties (outputFactor below; D-098)
  * @returns {Record<string, number>}
  */
-export function provinceProduction(rules, prov, { season, buildings = {}, morale, levyPenalty = 0, outputFactor = 1 }) {
+export function provinceProduction(rules, prov, { season, buildings = {}, morale, levied = false, outputFactor = 1 }) {
   const base = baseProduction(rules.terrain, prov);
   const bonus = buildingBonus(rules.buildings, buildings);
   const seasonal = seasonFactors(rules.terrain, rules.buildings, prov, season, buildings);
-  const scale = (Math.max(0, morale) / 100) * (1 - levyPenalty) * outputFactor;
-  return Object.fromEntries(RESOURCES.map((r) => [r, base[r] * (1 + bonus[r]) * seasonal[r] * scale]));
+  const scale = (Math.max(0, morale) / 100) * outputFactor;
+  const penalty = levied ? levyPenalty(rules, season) : {};
+  return Object.fromEntries(RESOURCES.map((r) => [r, base[r] * (1 + bonus[r]) * seasonal[r] * scale * (1 - (penalty[r] ?? 0))]));
+}
+
+/**
+ * Production per game hour of a province as it is in a state.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state
+ * @param {string} pid
+ * @param {{levied?: boolean, except?: string|null}} [opts]  levied: as if levies were raised or not;
+ *   except: leave out penalties from this source
+ */
+export function provinceProductionNow(rules, world, state, pid, { levied = isLevied(state, pid), except = null } = {}) {
+  const p = state.provinces[pid];
+  return provinceProduction(rules, world.provinces[pid], {
+    season: seasonAt(rules.terrain, state.time, world.scenario.startSeason),
+    buildings: p.buildings, morale: p.morale, levied, outputFactor: outputFactor(p, state.time, except),
+  });
 }
 
 /**
@@ -156,12 +175,9 @@ export function provinceProduction(rules, prov, { season, buildings = {}, morale
  * @returns {Record<string, Record<string, number>>}
  */
 export function productionByProvince(rules, world, state) {
-  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  const raised = raisedLevies(state);
   const out = {};
-  for (const pid of world.provinceIds) {
-    const p = state.provinces[pid];
-    out[pid] = provinceProduction(rules, world.provinces[pid], { season, buildings: p.buildings, morale: p.morale, outputFactor: outputFactor(p, state.time) });
-  }
+  for (const pid of world.provinceIds) out[pid] = provinceProductionNow(rules, world, state, pid, { levied: raised[pid] > 0 });
   return out;
 }
 

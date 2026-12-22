@@ -6,7 +6,7 @@
 import { icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
-import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyStatus, readyLevies, unitRequirement } from "../../engine/index.js";
+import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, unitRequirement } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
@@ -91,12 +91,20 @@ function levyInfo(id, { world, engine, state, playerId }) {
   const everywhere = roster.find((u) => !Object.keys(unitRequirement(rules.buildings, u).needs).length) ?? null;
   const realm = everywhere ? world.provinceIds.filter((pid) => state.provinces[pid].owner === prov.owner)
     .map((pid) => ({ pid, n: readyLevies(state.provinces[pid]) })).filter(({ pid, n }) => n > 0 && !check(pid, everywhere, n)) : [];
+  const costOf = (pid) => levyCost(rules, world, state, pid);
+  const realmLost = {};
+  for (const { pid } of realm) {
+    const c = costOf(pid);
+    if (!c.active) for (const [r, v] of Object.entries(c.lost)) realmLost[r] = (realmLost[r] ?? 0) + v;
+  }
   const muster = prov.muster.map((j) => ({
     id: j.id, text: Object.entries(j.units).map(([u, n]) => `${n} ${rules.units[u]?.name ?? label(u)}`).join(", "),
     progress: Math.min(1, (state.time - j.startedAt) / (j.finishAt - j.startedAt)), hoursLeft: Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR),
   }));
-  return { ...s, options, muster, grain: rules.data.units.economy.upkeep.levyGrainPerHour,
-    realm: { unit: everywhere, name: everywhere ? rules.units[everywhere].name : "", provinces: realm, total: realm.reduce((sum, x) => sum + x.n, 0) } };
+  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  const harvest = (rules.data.economy.levies.whileRaised.seasonMultiplier[season] ?? 1) > 1;
+  return { ...s, options, muster, cost: costOf(id), harvest, grain: rules.data.units.economy.upkeep.levyGrainPerHour,
+    realm: { unit: everywhere, name: everywhere ? rules.units[everywhere].name : "", provinces: realm, lost: realmLost, total: realm.reduce((sum, x) => sum + x.n, 0) } };
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -108,15 +116,26 @@ function levyOptionHtml(o, ready) {
 <div class="raise-buttons">${button(1, "Raise 1")}${ready > 1 ? button(ready, `All ${ready}`) : ""}</div></li>`;
 }
 
+/** "gold 2.4 and grain 1.2", with icons in place of the words. */
+const lostText = (lost) => Object.entries(lost).map(([r, v]) => `<span class="nowrap">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}</span>`).join(" and ") || "nothing";
+
+/** What raising costs the province, before and while levies are raised (D-115). */
+function levyCostHtml(l) {
+  const morale = `${Math.abs(l.cost.morale)} morale`;
+  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? "While levies are raised this province loses" : "The first company raised costs this province"} ${lostText(l.cost.lost)} per hour and ${morale}${
+    l.harvest ? ", double output loss at harvest" : ""}.${l.cost.active ? "" : " More companies add only their grain."}</p>`;
+}
+
 function leviesHtml(l, folds) {
   const next = l.paused === "enemy" ? "An enemy army is here: the pool doesn't refill." : l.nextDays === null ? "" : l.paused === "manpower" ? "Not refilling: your realm has no manpower."
     : `Next company in ${hoursText(l.nextDays * 24)}.`;
   const r = l.realm;
   const realm = r.total > 0 ? foldHtml("realm-levies", `Whole realm (${plural(r.total, "company", "companies")} ready)`, folds["realm-levies"] ?? false,
-    `<div class="raise-realm"><p class="muted">Raises every ready company as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${Math.round(r.total * l.grain)} more grain per hour.</p>
+    `<div class="raise-realm"><p class="muted">Raises every ready company as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${Math.round(r.total * l.grain)} more grain per hour. The provinces also lose ${lostText(r.lost)} per hour and morale.</p>
 <button type="button" class="btn" data-raise-realm="${esc(r.unit)}">Raise all ${r.total}</button></div>`) : "";
   return `<h3 id="levies">Levies <span class="muted">${l.ready} ready${l.raised >= 0.05 ? ` · ${Number(l.raised.toFixed(1))} raised` : ""} · limit ${Math.floor(l.limit + 1e-9)}</span></h3>
 <p class="muted">Free to raise, ${resourceIcon("grain")}${l.grain} per hour each while they serve. ${next}</p>
+${levyCostHtml(l)}
 ${l.muster.length ? `<ul class="plain cards build-list">${l.muster.map((m) => `<li class="build-option" data-muster="${esc(m.id)}">${icon("flag", { cls: "icon-lg" })}<div class="build-text"><strong>${esc(m.text)}</strong><br><span class="muted">Mustering · ${hoursText(m.hoursLeft)} left<span class="meter build"><span style="width:${(m.progress * 100).toFixed(1)}%"></span></span></span></div></li>`).join("")}</ul>` : ""}
 <ul class="plain cards build-list">${l.options.map((o) => levyOptionHtml(o, l.ready)).join("")}</ul>${realm}`;
 }

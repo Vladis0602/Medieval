@@ -2,7 +2,7 @@
 // army's levies came from, on the tiny test map (west at war with east).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, days, hours, levyLimit, levyStatus, raisedLevies, moraleTarget, rosterProblem, realmRoster, armyUpkeep } from "../../engine/index.js";
+import { createEngine, buildWorld, days, hours, levyLimit, levyStatus, raisedLevies, moraleTarget, rosterProblem, realmRoster, armyUpkeep, productionByProvince, levyCost, isLevied } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
@@ -122,9 +122,10 @@ test("without manpower pools stand still; too little is shared evenly", () => {
 });
 
 test("raised companies hold their place in the pool; lost ones regrow; an enemy in the province stops it", () => {
+  const pool = setup().provinces[W].levyPool;
   const s = engine.advanceTo(raise(setup(), W, 4), days(20));
-  const st = levyStatus(rules, world, s, W);
-  near(s.provinces[W].levyPool, st.limit - 4);
+  near(s.provinces[W].levyPool, pool - 4);
+  assert.equal(levyStatus(rules, world, s, W).nextDays, null, "no room for more");
   const lost = structuredClone(s);
   lost.armies.army_1.units.levy_spearmen -= 4;
   lost.armies.army_1.homes = {};
@@ -227,4 +228,49 @@ test("one jump equals small steps, and the input state is untouched", () => {
   for (let t = hours(5); t < days(9); t += hours(5) + 1) step = engine.advanceTo(step, t);
   assert.deepEqual(engine.advanceTo(step, days(9)), jump);
   assert.deepEqual(s, copy);
+});
+
+// ---- the price of raising levies (D-115) ----
+const cost = L.whileRaised;
+
+test("one raised company costs its province the full gold and grain penalty, others nothing, from the moment it musters", () => {
+  const s = setup();
+  const before = productionByProvince(rules, world, s);
+  const after = productionByProvince(rules, world, raise(s, W, 1));
+  for (const r of Object.keys(before[W])) near(after[W][r], before[W][r] * (1 - (cost.productionPct[r] ?? 0)));
+  assert.deepEqual(after[G], before[G]);
+  assert.deepEqual(productionByProvince(rules, world, raise(s, W, 4)), after, "more companies cost no more");
+  const c = levyCost(rules, world, s, W);
+  near(c.lost.gold, before[W].gold * cost.productionPct.gold);
+  assert.deepEqual([c.active, c.morale, Object.keys(c.lost).sort()], [false, cost.morale, ["gold", "grain"]]);
+});
+
+test("the penalty doubles in Autumn and ends when the levies are disbanded or dead", () => {
+  const s = raise(setup(), W, 2);
+  const autumn = engine.advanceTo(s, days(rules.terrain.seasons.lengthDays * 2 + 1));
+  const free = structuredClone(autumn);
+  for (const a of Object.values(free.armies)) a.homes = {};
+  const [now, normal] = [autumn, free].map((x) => productionByProvince(rules, world, x)[W]);
+  near(now.grain, normal.grain * (1 - 2 * cost.productionPct.grain));
+  near(now.gold, normal.gold * (1 - 2 * cost.productionPct.gold));
+  const home = ok(autumn, "Disband", { armyId: "army_1" });
+  near(productionByProvince(rules, world, home)[W].grain, normal.grain);
+});
+
+test("morale heads 10 lower while levies are raised and recovers after; every levy still gets home", () => {
+  const s = raise(setup(), W, 4);
+  const rest = moraleTarget(rules, world, setup(), W).target;
+  const low = structuredClone(engine.advanceTo(s, days(2)));
+  near(low.provinces[W].morale, rest + cost.morale);
+  low.armies.army_1.units.levy_spearmen = 4; // only the raised ones, without the starting levies
+  delete low.armies.army_1.units.levy_bowmen;
+  const back = ok(low, "Disband", { armyId: "army_1" });
+  assert.ok(back.provinces[W].levyPool >= 4, `${back.provinces[W].levyPool}: the lower limit costs nobody`);
+  near(engine.advanceTo(back, back.time + days(2)).provinces[W].morale, rest);
+});
+
+test("levies without a home cost no production", () => {
+  const s = setup();
+  assert.equal(isLevied(s, W), false, "the starting army's levies");
+  assert.equal(isLevied(raise(s, W, 1), W), true);
 });

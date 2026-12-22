@@ -87,7 +87,7 @@ export function buildRules(data) {
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   const L = raw.economy.levies;
-  if (!(L?.regenPerDay > 0) || !(L.manpowerPerCompany >= 0) || !L.regenSeason) throw new Error("rules: economy.json levies is missing");
+  if (!(L?.regenPerDay > 0) || !(L.manpowerPerCompany >= 0) || !L.regenSeason || !L.whileRaised?.productionPct || !L.whileRaised.seasonMultiplier || typeof L.whileRaised.morale !== "number") throw new Error("rules: economy.json levies is missing");
   return deepFreeze({
     time: buildTime(raw.time),
     units,

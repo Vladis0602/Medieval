@@ -7,7 +7,7 @@
 
 import { fortHp } from "../../engine/combat.js";
 import { foodMaxDays } from "../../engine/forts.js";
-import { outputFactor, provinceProduction, RESOURCES, seasonAt } from "../../engine/economy.js";
+import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime, wholeNumber } from "../format.js";
@@ -90,10 +90,7 @@ export function provinceInfo(id, { world, rules, view }) {
     features: geo.features,
     culture: geo.culture,
     morale: dyn?.morale ?? null,
-    production: dyn ? provinceProduction(rules, geo, {
-      season: seasonAt(rules.terrain, view.time, world.scenario.startSeason),
-      buildings: dyn.buildings, morale: dyn.morale, outputFactor: outputFactor(dyn, view.time),
-    }) : null,
+    production: dyn ? provinceProductionNow(rules, world, view, id) : null,
     fort: level > 0
       ? {
         level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: dyn.fortHp ?? 0, maxHp: fortHp(rules, level, geo.terrain),

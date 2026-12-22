@@ -2,7 +2,7 @@
 // colour and explains its colours in a legend. Pure (no DOM). A mode only recolours the base map, a
 // rare change (D-083). The colours are only for show: every fact comes from the engine and its data.
 
-import { atWar, provinceProduction, seasonAt, outputFactor } from "../../engine/index.js";
+import { atWar, provinceProductionNow } from "../../engine/index.js";
 import { label } from "../html.js";
 import { mixColor, PALETTE, provinceFill } from "./mapSvg.js";
 
@@ -33,10 +33,7 @@ export function relationTo(owner, { world, state, realmId }) {
 
 /** What a province produces per hour now, everything counted in gold (economy.json resourceValue). */
 export function outputValue(pid, { world, rules, state }) {
-  const p = state.provinces[pid];
-  const out = provinceProduction(rules, world.provinces[pid], {
-    season: seasonAt(rules.terrain, state.time, world.scenario.startSeason), buildings: p.buildings, morale: p.morale, outputFactor: outputFactor(p, state.time),
-  });
+  const out = provinceProductionNow(rules, world, state, pid);
   const value = rules.data.economy.resourceValue;
   return Object.entries(out).reduce((sum, [r, n]) => sum + n * (value[r] ?? 0), 0);
 }

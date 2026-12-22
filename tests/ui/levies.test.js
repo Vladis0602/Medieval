@@ -6,6 +6,7 @@ import { createEngine, buildWorld, hours } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
 import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
+import { tipHtml } from "../../ui/panels/tips.js";
 import { outlinerInfo } from "../../ui/panels/outliner.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { createOrders, orderFor } from "../../ui/orders.js";
@@ -30,6 +31,17 @@ test("the Recruit tab offers the ready levies and says why bowmen can't be raise
   assert.match(recruitSectionHtml(recruitInfo(W, ctx(fresh())), "", { folds: { "realm-levies": true } }), /data-raise-realm="levy_spearmen"/);
 });
 
+test("the tab says what raising costs, before and after; tooltips show it too", () => {
+  const before = recruitSectionHtml(recruitInfo(W, ctx(fresh())), "", { folds: { "realm-levies": true } });
+  assert.match(before, /The first company raised costs this province .*per hour and 10 morale\. More companies add only their grain/);
+  assert.match(before, /The provinces also lose .*per hour and morale/);
+  const s = raised();
+  assert.match(recruitSectionHtml(recruitInfo(W, ctx(s))), /While levies are raised this province loses/);
+  assert.match(tipHtml(`output:${W}:gold`, ctx(s)), /Levies raised<\/dt><dd>−40%/);
+  assert.doesNotMatch(tipHtml(`output:${W}:timber`, ctx(s)), /Levies raised/);
+  assert.match(tipHtml(`morale:${W}`, ctx(s)), /Levies raised<\/dt><dd>−10/);
+});
+
 test("mustering companies show in the tab and in the outliner", () => {
   const s = raised();
   assert.match(recruitSectionHtml(recruitInfo(W, ctx(s))), /2 Levy Spearmen<\/strong><br><span class="muted">Mustering · 2 h left/);
@@ -42,7 +54,7 @@ test("Disband asks first: who goes home, and where", () => {
   const s = engine.advanceTo(raised(), hours(2));
   const html = armyBarHtml(armyInfo("army_1", null, ctx(s)), { mode: "disband" });
   assert.match(html, /5 Levy Spearmen/);
-  assert.match(html, /Lost, because the pool is full: 3\.\d in Westmarch/); // the starting levies never came from the pool
+  assert.match(html, /Lost, because the pool is full: (3\.\d|4) in Westmarch/); // the starting levies never came from the pool
   assert.match(html, /Back to Westmarch \(2/);
   assert.match(html, /Professionals stay/);
   assert.match(html, /data-disband-go/);

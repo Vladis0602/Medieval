@@ -298,9 +298,16 @@ def season_factors(p, season, buildings=None):
     return out
 
 
-def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0, output_factor=1.0):
+def levy_penalty(season):
+    """Share of each resource a province with raised levies loses (mirrors engine/raised.js levyPenalty)."""
+    w = ECON["levies"]["whileRaised"]
+    return {r: min(1, pct * w["seasonMultiplier"].get(season, 1)) for r, pct in w["productionPct"].items()}
+
+
+def production_now(p, season, buildings=None, morale=100, levied=False, output_factor=1.0):
     """Per-game-hour production with buildings, morale and season (mirrors engine/economy.js
-    provinceProduction): base × (1 + building bonus) × morale% × season factor × (1 − levy penalty)
+    provinceProduction): base × (1 + building bonus) × morale% × season factor
+    × (1 − levy penalty; gold and grain while the province has levies raised, D-115)
     × output factor (capture, pillage and raze penalties still running, D-098)."""
     buildings = buildings or {}
     base = production_raw(p)
@@ -309,8 +316,9 @@ def production_now(p, season, buildings=None, morale=100, levy_penalty=0.0, outp
         for r, v in B["buildings"].get(b, {}).get("effects", {}).get("productionPct", {}).items():
             if r in bonus: bonus[r] += v * lvl
     sf = season_factors(p, season, buildings)
-    scale = max(0, morale) / 100 * (1 - levy_penalty) * output_factor
-    return {r: base[r] * (1 + bonus[r]) * sf[r] * scale for r in RESOURCES}
+    scale = max(0, morale) / 100 * output_factor
+    pen = levy_penalty(season) if levied else {}
+    return {r: base[r] * (1 + bonus[r]) * sf[r] * scale * (1 - pen.get(r, 0)) for r in RESOURCES}
 
 
 def morale_distance_penalty(km_):
@@ -320,9 +328,9 @@ def morale_distance_penalty(km_):
     return max(d["maxPenalty"], over / d["stepKm"] * d["penaltyPerStep"])
 
 
-def morale_target(m, s, pid, buildings=None, owner=None):
+def morale_target(m, s, pid, buildings=None, owner=None, levied=False):
     """Morale target of a province (mirrors engine/morale.js moraleTarget): realm base morale +
-    culture + distance from the capital + buildings, within min..max. Returns (target, parts)."""
+    culture + distance from the capital + buildings + raised levies, within min..max. Returns (target, parts)."""
     cfg = ECON["morale"]
     P = {p["id"]: p for p in m["provinces"]}
     p = P[pid]
@@ -347,6 +355,7 @@ def morale_target(m, s, pid, buildings=None, owner=None):
         "culture": cfg["cultureMismatch"] if culture and p["culture"] != culture else 0,
         "distance": dist,
         "buildings": sum(B["buildings"].get(b, {}).get("effects", {}).get("moraleAdd", 0) * lvl for b, lvl in buildings.items()),
+        "levies": ECON["levies"]["whileRaised"]["morale"] if levied else 0,
     }
     return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
 
