@@ -3,7 +3,7 @@
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
 /** @typedef {{province?: string, road?: RoadPoint}} Target */
-/** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|null} ArmyMode  what the army bar is busy with (D-108) */
+/** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|"commander"|null} ArmyMode  what the army bar is busy with (D-108) */
 
 export function createSelection() {
   return {
@@ -27,6 +27,10 @@ export function createSelection() {
     hoveredArmy: null,
     /** What a right-click would go to (PC only). @type {Target|null} */
     aim: null,
+    /** Ransoms being set, by captive. @type {Record<string, number>} */
+    asks: {},
+    /** The captive whose execution waits for a second press. @type {string|null} */
+    executing: null,
 
     /** Select an army, or none; what the bar was busy with is dropped. */
     pickArmy(id) { this.army = id; this.setMode(null); },

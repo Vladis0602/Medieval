@@ -5,6 +5,7 @@
 
 import { severity, scaledPenalty } from "./economy.js";
 import { seasonAt } from "./seasons.js";
+import { armyEffects } from "./characters.js";
 import { armyLosses } from "./supply.js";
 import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
@@ -20,10 +21,11 @@ import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
  * @param {number} baseSpeed
  * @param {string} season
  * @param {number} [roadLevel]
+ * @param {number} [winterShare]  how much of winter's penalty is felt (1 = all, Winter Campaigner less)
  */
-export function speedIn(T, geo, unitClass, baseSpeed, season, roadLevel = 0) {
+export function speedIn(T, geo, unitClass, baseSpeed, season, roadLevel = 0, winterShare = 1) {
   const mUnit = T.movement[unitClass][geo.terrain];
-  const mSeason = scaledPenalty(T.seasons.movement[geo.terrain][season], severity(T, geo.climate, season));
+  const mSeason = eased(scaledPenalty(T.seasons.movement[geo.terrain][season], severity(T, geo.climate, season)), season, winterShare);
   let m = mUnit * mSeason;
   if (roadLevel && m < 1) m = 1 - (1 - m) * (1 - T.construction.road.penaltyReductionPerLevel * roadLevel);
   return baseSpeed * m;
@@ -41,11 +43,17 @@ export function speedIn(T, geo, unitClass, baseSpeed, season, roadLevel = 0) {
  * @param {string} season
  * @param {number} [roadA]
  * @param {number} [roadB]
+ * @param {number} [winterShare]
  */
-export function linkHours(T, a, b, link, km, unitClass, baseSpeed, season, roadA = 0, roadB = 0) {
-  const lm = T.seasons.linkMovement[link][season];
-  return (km / 2) / (speedIn(T, a, unitClass, baseSpeed, season, roadA) * lm)
-    + (km / 2) / (speedIn(T, b, unitClass, baseSpeed, season, roadB) * lm);
+export function linkHours(T, a, b, link, km, unitClass, baseSpeed, season, roadA = 0, roadB = 0, winterShare = 1) {
+  const lm = eased(T.seasons.linkMovement[link][season], season, winterShare);
+  return (km / 2) / (speedIn(T, a, unitClass, baseSpeed, season, roadA, winterShare) * lm)
+    + (km / 2) / (speedIn(T, b, unitClass, baseSpeed, season, roadB, winterShare) * lm);
+}
+
+/** A winter multiplier below 1 with only a share of its penalty left. */
+function eased(m, season, winterShare) {
+  return season === "winter" && m < 1 && winterShare !== 1 ? 1 - (1 - m) * winterShare : m;
 }
 
 /**
@@ -84,9 +92,10 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
   if (!n) return Infinity;
   const ra = roadFor(state, a, army.owner);
   const rb = roadFor(state, b, army.owner);
+  const winterShare = 1 + (armyEffects(rules, state, army).winterPenaltyPct ?? 0);
   let worst = 0;
   for (const { cls, speed } of movers(rules.units, army.units)) {
-    worst = Math.max(worst, linkHours(rules.terrain, world.provinces[a], world.provinces[b], n.link, n.km, cls, speed, season, ra, rb));
+    worst = Math.max(worst, linkHours(rules.terrain, world.provinces[a], world.provinces[b], n.link, n.km, cls, speed, season, ra, rb, winterShare));
   }
   // Raiders march slower, laden with loot (D-099).
   return army.raiding ? worst / (1 - rules.buildings.raiding.raiderSlowedPct) : worst;

@@ -1,0 +1,143 @@
+{
+ "schemaVersion": 1,
+ "notes": "Rulers and commanders (GDD §11, D-128). A character has at most maxPerCharacter traits, never one with another it excludes; rulerOnly traits are never given to commanders. Effects: shares are changes (0.1 = +10%, -0.5 = half). How they work in play: D-130. armyMoraleAdd is added to the army's morale, 100 being normal, which multiplies its damage. The Siege Engineer's faster building is terrain.json siegeOnSite.siegeEngineerTraitTimeMultiplier.",
+ "maxPerCharacter": 2,
+ "martial": {
+  "min": 1,
+  "max": 10,
+  "winsPerPoint": 3
+ },
+ "appointment": {
+  "notes": "Appointing commanders (D-129): the price of a new one; places for commanders: startSlots, plus one per province with a building that has realmCommanderSlotAtLevel, up to maxSlots. A lord rides to a distant army at the pace of the unit rideAs.",
+  "cost": { "gold": 1000 },
+  "startSlots": 2,
+  "maxSlots": 4,
+  "rideAs": "light_cavalry"
+ },
+ "captivity": {
+  "notes": "Captives (D-131). Chances of a commander whose army is destroyed, or falls back beaten; traits change them, the rest gets away. Default ransom per point of martial; the most a captor may ask, as a multiple of it. released and executed: what the deed does to the captor's realm, vengeance: to the victim's (moraleAdd on every province's morale target, damagePct in its battles), for some days.",
+  "destroyed": { "captured": 0.5, "killed": 0.2 },
+  "beaten": { "captured": 0.1, "killed": 0.04 },
+  "ransomGoldPerMartial": 400,
+  "maxRansomMultiple": 2,
+  "released": { "days": 3, "moraleAdd": 5 },
+  "executed": { "days": 3, "moraleAdd": -10 },
+  "vengeance": { "days": 3, "damagePct": 0.1 }
+ },
+ "succession": {
+  "notes": "Rulers' deaths (D-132). oldAge: from fromAge on, a ruler's chance to die at the start of each season grows by chancePerYear with every year, up to max. heir: a child of at least grownAge, if the ruler was parentAge or older at its birth; no heir is made up older than maxAge. crisis: what the death does to the realm for some days (moraleAdd on every province's morale target). revolt: once per day of the crisis, each province below belowMorale breaks away with chancePerDay.",
+  "oldAge": { "fromAge": 45, "chancePerYear": 0.002, "max": 0.15 },
+  "heir": { "grownAge": 16, "parentAge": 18, "maxAge": 40 },
+  "crisis": { "days": 3, "moraleAdd": -15 },
+  "revolt": { "belowMorale": 40, "chancePerDay": 0.2 }
+ },
+ "generation": {
+  "notes": "New commanders: age and martial are rolled evenly between min and max (a scenario may fix them); one random trait, and a second with secondTraitChance.",
+  "age": [
+   22,
+   50
+  ],
+  "martial": [
+   3,
+   7
+  ],
+  "secondTraitChance": 0.4
+ },
+ "traits": {
+  "brave": {
+   "name": "Brave",
+   "excludes": [
+    "cautious"
+   ],
+   "effects": {
+    "meleeDamagePct": 0.1,
+    "killedOrCapturedPct": 0.5
+   }
+  },
+  "cautious": {
+   "name": "Cautious",
+   "excludes": [
+    "brave",
+    "reckless"
+   ],
+   "effects": {
+    "retreatAtHpShare": 0.45,
+    "capturedPct": -0.3
+   }
+  },
+  "cavalry_master": {
+   "name": "Cavalry Master",
+   "effects": {
+    "cavalryDamagePct": 0.15
+   }
+  },
+  "siege_engineer": {
+   "name": "Siege Engineer",
+   "effects": {
+    "fortDamagePct": 0.3
+   }
+  },
+  "logistician": {
+   "name": "Logistician",
+   "effects": {
+    "supplyLimitPct": 0.3,
+    "attritionPct": -0.5
+   }
+  },
+  "inspiring": {
+   "name": "Inspiring",
+   "effects": {
+    "armyMoraleAdd": 15,
+    "levyDamagePct": 0.1
+   }
+  },
+  "cruel": {
+   "name": "Cruel",
+   "excludes": [
+    "just"
+   ],
+   "effects": {
+    "blockadeSpeedPct": 0.3,
+    "occupiedMoraleAdd": -10
+   }
+  },
+  "defender": {
+   "name": "Defender",
+   "effects": {
+    "ownLandDamagePct": 0.2
+   }
+  },
+  "winter_campaigner": {
+   "name": "Winter Campaigner",
+   "effects": {
+    "winterPenaltyPct": -0.5
+   }
+  },
+  "reckless": {
+   "name": "Reckless",
+   "excludes": [
+    "cautious"
+   ],
+   "effects": {
+    "damagePct": 0.15,
+    "damageTakenPct": 0.15
+   }
+  },
+  "just": {
+   "name": "Just",
+   "rulerOnly": true,
+   "excludes": [
+    "cruel"
+   ],
+   "effects": {
+    "realmMoraleAdd": 5
+   }
+  },
+  "ambitious": {
+   "name": "Ambitious",
+   "effects": {
+    "winsPerMartialPoint": 2
+   }
+  }
+ }
+}

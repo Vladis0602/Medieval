@@ -3,19 +3,23 @@
 // conveniences and live here, never in the engine. Multiplayer will use a remote host with the
 // same getState / submit interface and no pause or speed control.
 
+import { MS_PER_HOUR } from "../engine/time.js";
+
 /**
  * @typedef {object} LocalHostOptions
  * @property {ReturnType<typeof import("../engine/engine.js").createEngine>} engine
  * @property {import("../engine/state.js").GameState} state  starting state
  * @property {number} [speed]      GAME_SPEED; default rules.time.gameSpeeds.singleplayerDefault
  * @property {boolean} [paused]    start paused (default false)
+ * @property {(state: any) => {playerId: string, type: string, payload: any}[]} [bots]  what the bots order now
+ *   (bots/lords.js); asked at every full thinkEveryHours of game time, so it doesn't depend on the frames
  * @property {() => number} [now]  real clock in ms (default performance.now); injectable for tests
  */
 
 /**
  * @param {LocalHostOptions} opts
  */
-export function createLocalHost({ engine, state, speed, paused = false, now = () => globalThis.performance.now() }) {
+export function createLocalHost({ engine, state, speed, paused = false, bots, now = () => globalThis.performance.now() }) {
   const mode = "singleplayer";
   const speeds = engine.rules.time.gameSpeeds;
   let current = state;
@@ -53,8 +57,27 @@ export function createLocalHost({ engine, state, speed, paused = false, now = ()
 
   /** Advance the engine to the current game time. Call this every frame or on a timer. */
   function update() {
-    current = engine.advanceTo(current, gameTime());
+    const t = gameTime();
+    for (let at = nextThink(); bots && at <= t; at = nextThink()) {
+      current = engine.advanceTo(current, at);
+      for (const [i, o] of bots(current).entries()) take({ orderId: `bot_${at}_${i}`, playerId: o.playerId, issuedAt: at, type: o.type, payload: o.payload });
+    }
+    current = engine.advanceTo(current, t);
     return current;
+  }
+
+  /** The next game time after now at which the bots think. */
+  function nextThink() {
+    const step = engine.rules.data.bots.global.thinkEveryHours * MS_PER_HOUR;
+    return (Math.floor(current.time / step) + 1) * step;
+  }
+
+  /** Give the engine an order, and remember it if it was accepted. */
+  function take(order) {
+    const result = engine.applyOrder(current, order, current.time);
+    current = result.state;
+    if (result.ok) journal.push({ time: current.time, order: structuredClone(order) });
+    return result;
   }
 
   return {
@@ -73,10 +96,7 @@ export function createLocalHost({ engine, state, speed, paused = false, now = ()
      */
     submit(order) {
       update();
-      const result = engine.applyOrder(current, order, current.time);
-      current = result.state;
-      if (result.ok) journal.push({ time: current.time, order: structuredClone(order) });
-      return result;
+      return take(order);
     },
 
     /** Build an order envelope with a fresh local id, issued now. */

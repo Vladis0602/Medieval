@@ -7,7 +7,7 @@ import { patchHtml } from "../dom/patch.js";
  * @param {HTMLElement} el  hidden while no army is selected
  * @param {object} on
  * @param {() => void} on.onDeselect
- * @param {(id: string) => void} on.onCommand   move, halt, split, merge, disband, raid, retreat, assault, engines, orders
+ * @param {(id: string) => void} on.onCommand   move, halt, split, merge, disband, raid, retreat, assault, engines, orders, commander
  * @param {() => void} on.onCancel              back to the commands
  * @param {(hold: boolean) => void} on.onHold   hold the road instead of going to the province
  * @param {(unit: string, by: number, max: number) => void} on.onSplit   one company more or fewer
@@ -27,6 +27,9 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     else if (d.splitUnit) onSplit(d.splitUnit, Number(d.by), Number(d.max));
     else if (b.hasAttribute("data-split-go")) onAction({ type: "Split", value: "" });
     else if (b.hasAttribute("data-disband-go")) onAction({ type: "Disband", value: "" });
+    else if (d.lead) onAction({ type: "AssignCommander", value: d.lead });
+    else if (d.relieve) onAction({ type: "AssignCommander", value: `${d.relieve}:off` });
+    else if (b.hasAttribute("data-appoint")) onAction({ type: "AppointCommander", value: "" });
     else if (d.siegeOrder) onAction({ type: "SetSiegeOrder", value: d.siegeOrder });
     else if (d.siege) onAction({ type: "SiegeStance", value: d.siege });
     else if (d.buildEngine) onAction({ type: "BuildEngine", value: d.buildEngine });

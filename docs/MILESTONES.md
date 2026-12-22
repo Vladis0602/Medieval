@@ -159,17 +159,18 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M8 — Commanders & rulers ⬜
+### M8 — Commanders & rulers 🟡
 **Goal:** characters with consequences. §11
-- [ ] Character data, generation (names per culture), traits from `/engine/data/traits.js`
-- [ ] Orders: `AppointCommander`, `AssignCommander`, `Ransom`, `Release`, `Execute`
-- [ ] Martial and trait modifiers applied in combat, supply, sieges and retreat
-- [ ] Capture/kill/escape rolls when an army is destroyed; captives list
-- [ ] Ruler aging and death, heir generation, succession crisis
-- [ ] Realm panel: ruler, commanders, captives
-- [ ] Simulator: commander matchup target (#17)
+- [x] Character data, generation (names per culture), traits from `/engine/data/traits.json` (D-128)
+- [x] Orders: `AppointCommander`, `AssignCommander` (D-129)
+- [x] Orders: `Ransom`, `Release`, `Execute` (with capture, D-131)
+- [x] Martial and trait modifiers applied in combat, supply, sieges and retreat; experience from battles won (D-130)
+- [x] Capture/kill/escape rolls when an army is destroyed or beaten; captives list (D-131)
+- [x] Ruler aging and death, heir generation, succession crisis with revolts (D-132)
+- [x] Realm panel: ruler, commanders, captives (D-133)
+- [x] Simulator: commander matchup target (#17: C1 in the combat formulas, C3–C5 in the real game, D-134)
 
-**Done when:** a commander can be captured in battle and ransomed back, a ruler's death triggers a succession crisis, and target #17 passes.
+**Done when:** a commander can be captured in battle and ransomed back, a ruler's death triggers a succession crisis, and target #17 (C1, C3–C5) passes.
 
 ---
 
@@ -207,7 +208,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [ ] Economy behavior: build priorities, raising and disbanding levies around harvest and winter
 - [ ] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital
 - [ ] Siege behavior: choosing stances; relieving besieged castles
-- [ ] Commanders: appointing them, paying ransoms
+- [ ] Commanders: appointing them (taking command and ransoms are in `bots/lords.js` since D-131)
 - [ ] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality
 - [ ] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py`
 - [ ] Army composition by expected battle terrain; campaign timing by season and climate; no winter passes

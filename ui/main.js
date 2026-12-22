@@ -7,6 +7,7 @@ import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
 import { createLocalHost } from "../host/localHost.js";
+import { botOrders } from "../bots/lords.js";
 import { mountMap } from "./map/mapView.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
@@ -14,6 +15,7 @@ import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
 import { onHotkey } from "./keys.js";
+import { pressCourt } from "./panels/captives.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
@@ -74,12 +76,12 @@ function mountRealmPicker(world, realmId) {
   });
 }
 
-/** The shield and name of the player's realm in the top bar; pressing it goes to the capital. */
+/** The shield and name of the player's realm in the top bar; pressing it opens the court. */
 function mountRealmButton(realm, onPress) {
   const btn = document.getElementById("btn-realm");
   if (/^#[0-9a-fA-F]{6}$/.test(realm.color ?? "")) btn.style.setProperty("--realm", realm.color);
   document.getElementById("realm-name").textContent = realm.name;
-  btn.dataset.hint = `${realm.name}: go to your capital`;
+  btn.dataset.hint = `${realm.name}: your ruler, commanders and captives (C)`;
   btn.addEventListener("click", onPress);
 }
 
@@ -89,14 +91,16 @@ const sideways = () => document.body.dataset.sheets === "side";
 /** How much of the map the windows cover: the army bar its bottom, the province window its left
  *  and the list of the realm its right on a PC. On a phone only one sheet shows: at the bottom, or at
  *  the left when it is held sideways. */
-function coveredBy(panelEl, barEl, listEl, sheetEl, mapEl) {
+function coveredBy(panelEl, courtEl, barEl, listEl, sheetEl, mapEl) {
   const m = mapEl.getBoundingClientRect();
   const rect = (el) => (el.hidden ? null : el.getBoundingClientRect());
-  const p = rect(panelEl), b = rect(barEl);
+  const b = rect(barEl);
+  let p = rect(panelEl);
   if (document.body.dataset.layout === "mobile") {
     const s = b ?? p ?? rect(sheetEl);
     return !s ? {} : sideways() ? { left: s.right - m.left } : { bottom: m.bottom - s.top };
   }
+  p ??= rect(courtEl);
   const list = listEl.getBoundingClientRect();
   const open = list.height > LIST_FOLDED_PX;
   return { ...(p && { left: p.right - m.left }), ...(b && { bottom: m.bottom - b.top }), ...(open && { right: m.right - list.left }) };
@@ -137,11 +141,12 @@ async function start() {
   const { rules, world, mapData } = await loadWorld(params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario);
   const realmId = pickRealm(world);
   const engine = createEngine(rules, { world });
-  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }) });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }), bots: (s) => botOrders(rules, s) });
   mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
   const panelEl = document.getElementById("province-panel");
+  const courtEl = document.getElementById("realm-window");
   const barEl = document.getElementById("army-bar");
   const listEl = document.getElementById("outliner");
   const sheetEl = document.getElementById("realm-sheet");
@@ -150,14 +155,14 @@ async function start() {
   const makeRoom = () => {
     mapHeight = mapEl.clientHeight;
     panelEl.classList.toggle("behind-army", isMobile() && !barEl.hidden);
-    const pad = coveredBy(panelEl, barEl, listEl, sheetEl, mapEl);
+    const pad = coveredBy(panelEl, courtEl, barEl, listEl, sheetEl, mapEl);
     map.setPadding(pad);
     // The zoom buttons stay above a phone's sheet, the alerts beside it.
     mapEl.parentElement.style.setProperty("--covered", `${isMobile() ? Math.round(pad.bottom ?? 0) : 0}px`);
     mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
   /** The phone's tabs; mounted once the windows they open exist. */
-  let tabBar = { refresh() {}, close() {} };
+  let tabBar = { refresh() {}, close() {}, openCourt(_section) {} };
   const selection = createSelection();
   const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => pickArmy(id) });
   const ownArmy = () => {
@@ -187,6 +192,8 @@ async function start() {
     if (target.province) map.reveal(target.province);
   };
   const goTo = (id) => { map.select(id); map.centerOn(id); };
+  /** The ruler, commanders and captives: a window on a PC, a page of the Realm tab on a phone. */
+  const openCourt = (section = "") => { if (isMobile()) tabBar.openCourt(section); else windows.court.toggle(true, section); };
   /** Go where a row of the list, or an alert, points. */
   const follow = (kind, id) => {
     if (kind === "army") {
@@ -195,10 +202,14 @@ async function start() {
       if (a) map.centerOn(a.location);
       return;
     }
+    if (kind === "captives") { openCourt("captives"); return; }
     if (kind === "resources") { windows.openTip(document.querySelector(`[data-tip="resource:${id}"]`)); return; }
     goTo(id);
     if (kind !== "province") windows.openTab(kind);
   };
+
+  /** A button at court that is no link: about captives, or appointing a commander. */
+  const atCourt = (b) => pressCourt(b, { selection, orders, refresh: () => windows.refresh() });
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
@@ -210,7 +221,7 @@ async function start() {
     onSelect: (id) => {
       selection.province = id;
       orders.clearNotice();
-      if (id) tabBar.close();
+      if (id) { tabBar.close(); windows.court.toggle(false); }
       if (id && isMobile() && selection.army) { selection.pickArmy(null); map.selectArmy(null); } // one sheet at a time
       windows.refresh();
       makeRoom();
@@ -238,7 +249,9 @@ async function start() {
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
-      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onLists: () => tabBar.refresh(),
+      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onPress: atCourt,
+      onCourt: (open) => { if (open && selection.province) map.select(null); makeRoom(); },
+      onLists: () => tabBar.refresh(),
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
         onDeselect: deselectArmy, onCommand: command,
@@ -250,10 +263,11 @@ async function start() {
     },
   });
 
-  mountRealmButton(world.realms[realmId], () => { const c = host.getState().realms[realmId].capital; if (c) goTo(c); });
+  mountRealmButton(world.realms[realmId], () => { if (!isMobile() && windows.court.isOpen()) windows.court.toggle(false); else openCourt(); });
   // The windows can grow, shrink or change place while they are open.
   const covered = new ResizeObserver(makeRoom);
   covered.observe(panelEl);
+  covered.observe(courtEl);
   covered.observe(barEl);
   covered.observe(listEl);
   covered.observe(mapEl);
@@ -273,6 +287,7 @@ async function start() {
       if (selection.mode) { selection.setMode(null); windows.refresh(); }
       else if (selection.army) deselectArmy();
       else if (windows.isPanelOpen()) map.select(null);
+      else if (windows.court.isOpen()) windows.court.toggle(false);
       else modes.close();
       return;
     }
@@ -295,7 +310,7 @@ async function start() {
     onOpen: goTo,
   });
   tabBar = mountTabBar({
-    bar: document.getElementById("tabbar"), sheetEl, view: () => selection, onGo: follow,
+    bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
     ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }),
     clearMap: () => { if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
     windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },
@@ -304,7 +319,7 @@ async function start() {
   mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
   mountSheet(sheetEl, { canDrag, onClose: () => tabBar.close() });
   mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
-  onHotkey((key) => { if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); else if (key === "v") modes.next(); });
+  onHotkey((key) => { if (key === "c") document.getElementById("btn-realm").click(); else if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); else if (key === "v") modes.next(); });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({

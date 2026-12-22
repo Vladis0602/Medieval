@@ -30,6 +30,9 @@ export const RULE_FILES = Object.freeze({
   terrain: "terrain.json",
   economy: "economy.json",
   buildings: "buildings.json",
+  traits: "traits.json",
+  bots: "bot_personalities.json",
+  names: "names.json",
 });
 
 function positive(value, what) {
@@ -70,6 +73,25 @@ function checkCombat(c) {
   if (!Array.isArray(c.fort?.nonSiegeDamageByLevel)) throw new Error("rules: combat.fort.nonSiegeDamageByLevel is missing");
 }
 
+function checkCharacters({ traits: T, names, units }) {
+  const A = T.appointment;
+  if (!A?.cost || !(A.startSlots >= 0) || !(A.maxSlots >= A.startSlots) || !JSON.stringify(units.units).includes(`"${A.rideAs}"`)) throw new Error("rules: traits.json appointment is missing or bad");
+  const g = T.generation;
+  const range = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] <= r[1];
+  if (!range(g?.age) || !range(g.martial) || typeof g.secondTraitChance !== "number" || !(T.maxPerCharacter > 0) || !(T.martial?.max >= T.martial?.min)) throw new Error("rules: traits.json generation is missing or bad");
+  const K = T.captivity;
+  if (!["destroyed", "beaten"].every((k) => K?.[k]?.captured >= 0 && K[k].killed >= 0) || !(K.ransomGoldPerMartial > 0) || !(K.maxRansomMultiple >= 1) ||
+    !["released", "executed", "vengeance"].every((k) => K[k]?.days > 0)) throw new Error("rules: traits.json captivity is missing or bad");
+  const U = T.succession;
+  if (!(U?.oldAge?.chancePerYear >= 0 && U.oldAge.max <= 1) || !(U.heir?.grownAge > 0 && U.heir.maxAge >= U.heir.grownAge) || !Number.isInteger(U.crisis?.days) || !(U.crisis.days > 0) ||
+    !(U.revolt?.chancePerDay >= 0)) throw new Error("rules: traits.json succession is missing or bad");
+  for (const [id, t] of Object.entries(T.traits ?? {})) {
+    if (typeof t.name !== "string" || !t.effects) throw new Error(`rules: traits.json ${id} needs a name and effects`);
+    for (const x of t.excludes ?? []) if (!T.traits[x]) throw new Error(`rules: traits.json ${id} excludes unknown trait ${x}`);
+  }
+  for (const [c, n] of Object.entries(names.cultures ?? {})) if (!n.given?.length || !n.bynames?.length) throw new Error(`rules: names.json ${c} needs given names and bynames`);
+}
+
 /**
  * Check the raw data files and derive the values the engine uses. Throws on missing or bad data.
  * @param {Record<string, any>} data  parsed JSON files keyed like RULE_FILES
@@ -83,6 +105,7 @@ export function buildRules(data) {
   }
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
+  checkCharacters(raw);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);

@@ -10,12 +10,13 @@ import { esc, label } from "../html.js";
 import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
+import { crisisInfo, crisisRows } from "./succession.js";
 import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-export const SECTIONS = ["wars", "armies", "work", "provinces"];
+export const SECTIONS = ["crisis", "wars", "armies", "work", "provinces"];
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -41,7 +42,7 @@ export function outlinerInfo(ctx) {
     const threat = threatTo(pid, realmId, state);
     return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
   }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
-  return { wars, armies, work, provinces };
+  return { crisis: crisisInfo(ctx), wars, armies, work, provinces };
 }
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
@@ -104,6 +105,7 @@ const BUILDERS = {
     title: "Wars", empty: "At peace with every realm.",
     rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", `<span class="swatch" style="background:${w.color}"></span>`, esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
   },
+  crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
   armies: {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
     rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
@@ -135,8 +137,10 @@ export function outlinerHtml(o, v = {}) {
   return sections.map((id) => {
     const b = BUILDERS[id];
     const rows = b.rows(o, v);
+    if (b.hideEmpty && !rows.length) return "";
     const open = !foldable || (folds[id] ?? id !== "provinces");
-    const count = rows.length ? ` <span class="out-count">${rows.length}</span>` : "";
+    const n = b.count ? b.count(o) : rows.length;
+    const count = n ? ` <span class="out-count">${n}</span>` : "";
     const head = foldable
       ? `<h3><button type="button" class="out-head" data-section="${id}" aria-expanded="${open}">${icon("chevron", { cls: "chev" })}${b.title}${count}</button></h3>`
       : `<h3>${b.title}${count}</h3>`;
@@ -171,7 +175,9 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
     else if (b.dataset.section) keep({ folds: { ...prefs.folds, [b.dataset.section]: b.getAttribute("aria-expanded") !== "true" } });
     else goFrom(b, onGo);
   });
-  return { refresh, toggle: () => keep({ open: !prefs.open }) };
+  return {
+    refresh, toggle: () => keep({ open: !prefs.open }),
+  };
 }
 
 /** Follow a row's data-go ("army:army_1"). */

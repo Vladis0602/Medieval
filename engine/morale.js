@@ -1,5 +1,5 @@
 // Province morale (GDD §6, D-085). The target comes from the realm's base morale, culture, distance
-// from the capital, buildings and raised levies (a scenario's moraleOverrides set a lasting base for a province
+// from the capital, buildings, raised levies, a just ruler and what became of captives (a scenario's moraleOverrides set a lasting base for a province
 // while that realm owns it, in place of base, culture and distance); each economy tick moves morale toward it. Every number comes from
 // engine/data (economy.json morale, buildings.json moraleAdd / moraleLossSlowerPct). Mirrors
 // tools/maplib.py (morale_target); a test compares the two.
@@ -7,6 +7,8 @@
 import { MS_PER_HOUR } from "./time.js";
 import { penaltyActive } from "./economy.js";
 import { RAID_PENALTY } from "./raids.js";
+import { traitEffects } from "./characters.js";
+import { deedEffect } from "./deeds.js";
 import { isLevied } from "./raised.js";
 
 const EARTH_RADIUS_KM = 6371;
@@ -44,7 +46,7 @@ function buildingSum(buildingsData, buildings, effect) {
 /**
  * @typedef {object} MoraleTarget
  * @property {number} target  within min..max
- * @property {{base: number, culture: number, distance: number, buildings: number, levies: number}} parts  what makes it up (before the clamp)
+ * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number, deeds: number}} parts  what makes it up (before the clamp)
  * @property {boolean} loyal  the scenario sets this province's base for its owner (moraleOverrides):
  *   that value stands in for base, culture and distance
  */
@@ -74,8 +76,16 @@ export function moraleTarget(rules, world, state, pid) {
     };
   parts.buildings = buildingSum(rules.buildings, p.buildings, "moraleAdd");
   parts.levies = isLevied(state, pid) ? rules.data.economy.levies.whileRaised.morale : 0;
-  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies;
+  parts.ruler = rulerMorale(rules, state, p.owner);
+  parts.deeds = deedEffect(state, p.owner, "moraleAdd");
+  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds;
   return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
+}
+
+/** What a realm's ruler does to morale in every province (Just), while he is free. */
+function rulerMorale(rules, state, realmId) {
+  const ruler = state.characters[state.realms[realmId]?.rulerId];
+  return ruler?.status === "free" ? traitEffects(rules, ruler.traits).realmMoraleAdd ?? 0 : 0;
 }
 
 /**

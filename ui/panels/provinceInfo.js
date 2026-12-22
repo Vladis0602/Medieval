@@ -10,10 +10,14 @@ import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
 import { provinceSupply } from "../../engine/supply.js";
+import { revoltRisk } from "../../engine/revolts.js";
+import { riskText } from "./succession.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
+import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { roughHours } from "./routePreview.js";
 import { dayPct, fedText, fmtSupply } from "./losses.js";
@@ -39,7 +43,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {{level: number, name: string, hp: number, maxHp: number, food: number, foodMax: number}|null} fort  food in days
  * @property {{id: string, name: string, level: number}[]} buildings
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
- * @property {{id: string, name: string, role: string}[]} lords   characters here who lead no army
+ * @property {ReturnType<typeof characterInfo>[]} lords   characters here who lead no army
  * @property {ReturnType<typeof garrisonRecovery>} garrison  how its garrison recovers, or null: full, gone, besieged or unpaid
  * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
  * @property {{id: string, name: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
@@ -97,6 +101,8 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     culture: geo.culture,
     morale: dyn?.morale ?? null,
     production: dyn ? provinceProductionNow(rules, world, view, id) : null,
+    revolt: dyn && realmId && dyn.owner === realmId ? revoltRisk(rules, view, id) : null,
+    time: view?.time ?? 0,
     supply: dyn && realmId ? provinceSupply(rules, world, view, id, realmId) : null,
     fort: level > 0
       ? {
@@ -111,8 +117,8 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     garrison: dyn && !dyn.occupation && !view.realms?.[dyn.owner]?.upkeepUnpaid ? garrisonRecovery(rules, world, view, id) : null,
     battle: battleInfo(id, { world, rules, view }),
     lords: Object.values(view.characters ?? {})
-      .filter((c) => c.location === id && !c.armyId && c.status === "free")
-      .map((c) => ({ id: c.id, name: c.name ?? "Unnamed", role: c.role })),
+      .filter((c) => c.location === id && !c.armyId && !c.travel && c.status === "free")
+      .map((c) => characterInfo(rules, c)),
     neighbors: geo.neighbors.map((n) => {
       const o = ownerOf(world, view.provinces?.[n.id]?.owner);
       return { id: n.id, name: world.provinces[n.id].name, link: n.link, km: n.km, ownerName: o?.name ?? null, ownerColor: o?.color ?? null };
@@ -149,6 +155,12 @@ function productionSection(p) {
 }
 
 /** How many of the player's companies the land feeds, how many are here, and what the weather does. */
+function revoltSection(p) {
+  if (!p.revolt) return "";
+  const text = riskText({ chance: p.revolt.chance, hours: (p.revolt.nextAt - p.time) / MS_PER_HOUR });
+  return `<section><h3>Unrest</h3><p class="blocked">${text}</p><p class="muted">Morale is low and your realm is in a succession crisis. A field army standing in the city prevents a revolt.</p></section>`;
+}
+
 function supplySection(p) {
   const s = p.supply;
   if (!s) return "";
@@ -189,8 +201,9 @@ function troopsSection(p) {
   if (!p.armies.length && !p.lords.length) return `<section><p class="muted">No troops seen here.</p></section>`;
   const armies = p.armies.map((a) => `<li>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary pick-army" data-pick-army="${esc(a.id)}">Select</button>`}<strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.units.map((u) => `<span class="unit" data-tip="unit:${esc(u.id)}">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.role === "garrison" && p.garrison ? `<br><span class="muted">Recovering: full strength in about ${roughHours(p.garrison.hours)}</span>` : ""}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
-  const lords = p.lords.map((c) => `<li>${esc(c.name)} <span class="muted">(${esc(label(c.role))})</span></li>`).join("");
-  return `<section><ul class="plain cards">${armies}${lords}</ul></section>`;
+  const lords = p.lords.map((c) => `<li>${characterHtml(c)}</li>`).join("");
+  return `<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
+    lords ? `<h3>Lords here</h3><p class="muted">Their skills only count when they lead an army.</p><ul class="plain cards">${lords}</ul>` : ""}</section>`;
 }
 
 function battleSection(p) {
@@ -242,7 +255,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const below = `<p class="sub">${owner}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
-    ? `${battleSection(p)}${capture}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
+    ? `${battleSection(p)}${revoltSection(p)}${capture}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
     : tab === "troops" ? troopsSection(p) : content;
   return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, closeLabel: "Close the province window" })}
 ${keyNumbersHtml(p)}</div>

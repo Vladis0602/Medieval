@@ -42,7 +42,7 @@ Project context and rules for Claude Code. Read this before every task.
 /bots          Bot decision logic. Produces orders like a player would.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load).
 /storage       Save/load + schema migrations.
-/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + season_sim.js (levy cost, winter loss and siege timing targets, JS only, D-119, D-127); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
+/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones, performance budget.
 ```
@@ -143,7 +143,7 @@ Project context and rules for Claude Code. Read this before every task.
 ## Running it locally (PC)
 
 From the repo root:
-- Tests: `npm test`. Headless 4-week game: `npm run headless`. Levy, season and siege targets: `npm run seasons` (run it after changing levy, season, production, fort or siege numbers).
+- Tests: `npm test`. Headless 4-week game: `npm run headless`. Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
 - Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
 - Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
 - Shapes editor: `python3 tools/shapes_server.py`, then open http://127.0.0.1:8001/tools/shapes/editor.html (needs numpy, scipy and matplotlib, like `build_shapes.py`).

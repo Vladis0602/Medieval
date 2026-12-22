@@ -405,6 +405,150 @@
   },
   {
    "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [
+     "brave",
+     "cavalry_master"
+    ],
+    [
+     "defender",
+     "inspiring"
+    ]
+   ],
+   "seed": null,
+   "eff": 0.6433066822726656,
+   "rounds": 2,
+   "lostA": 20934.53834409002,
+   "lostB": 13467.328407046454
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [
+     "brave",
+     "cavalry_master"
+    ],
+    [
+     "defender",
+     "inspiring"
+    ]
+   ],
+   "seed": 3,
+   "eff": 0.6058930014265971,
+   "rounds": 2,
+   "lostA": 21029.26537264019,
+   "lostB": 12741.48471442537
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [
+     "brave",
+     "cavalry_master"
+    ],
+    [
+     "defender",
+     "inspiring"
+    ]
+   ],
+   "seed": 42,
+   "eff": 0.628660761978238,
+   "rounds": 3,
+   "lostA": 26338.969456039034,
+   "lostB": 16558.276607955035
+  },
+  {
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "fort": 2,
+   "traits": [
+    [
+     "inspiring",
+     "reckless"
+    ],
+    [
+     "cautious"
+    ]
+   ],
+   "seed": null,
+   "eff": 0.2563192809863464,
+   "rounds": 5,
+   "lostA": 23458.79247651286,
+   "lostB": 6012.940820387688
+  },
+  {
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "fort": 2,
+   "traits": [
+    [
+     "inspiring",
+     "reckless"
+    ],
+    [
+     "cautious"
+    ]
+   ],
+   "seed": 3,
+   "eff": 0.2692484355743799,
+   "rounds": 5,
+   "lostA": 22617.195389621764,
+   "lostB": 6089.644475735738
+  },
+  {
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "fort": 2,
+   "traits": [
+    [
+     "inspiring",
+     "reckless"
+    ],
+    [
+     "cautious"
+    ]
+   ],
+   "seed": 42,
+   "eff": 0.26910063235812326,
+   "rounds": 5,
+   "lostA": 22596.47965848135,
+   "lostB": 6080.726965164799
+  },
+  {
+   "a": {
     "battering_ram": 0.5,
     "knights": 0.5
    },
@@ -688,6 +832,18 @@
    "value": 1.2394139613000477,
    "ok": true,
    "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "C2",
+   "value": 1.226609203090684,
+   "ok": true,
+   "detail": {
+    "brave": 1.1497177421202516,
+    "cavalry_master": 1.134209153355821,
+    "inspiring": 1.3035006640611169,
+    "defender": 1.3130878323000452
+   },
    "matrix": null
   },
   {
@@ -1029,6 +1185,18 @@
    "value": 1.256683039768205,
    "ok": true,
    "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "C2",
+   "value": 1.2325797628242907,
+   "ok": true,
+   "detail": {
+    "brave": 1.1653840325561622,
+    "cavalry_master": 1.1454098249354376,
+    "inspiring": 1.3203397029322237,
+    "defender": 1.2997754930924195
+   },
    "matrix": null
   },
   {

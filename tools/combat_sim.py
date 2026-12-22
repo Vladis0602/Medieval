@@ -73,7 +73,24 @@ def _share_tag(army, tag):
     return sum(x["count"] for x in army.values() if tag in x["u"]["tags"]) / tot if tot else 0
 
 
-def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fort_nonsiege=None):
+TRAITS = load(D("engine", "data", "traits.json"))["traits"]
+
+
+def trait_effects(traits):
+    """The effects of a commander's traits added up (mirrors engine/characters.js traitEffects)."""
+    out = {}
+    for t in traits:
+        for k, v in TRAITS[t]["effects"].items(): out[k] = out.get(k, 0) + v
+    return out
+
+
+def _trait_damage(u, phase, fx, own_land):
+    """Extra damage share of a unit from its commander's traits (mirrors engine/combat.js traitDamage)."""
+    return (fx.get("damagePct", 0) + (fx.get("ownLandDamagePct", 0) if own_land else 0) + (fx.get("meleeDamagePct", 0) if phase == "melee" else 0)
+            + (fx.get("cavalryDamagePct", 0) if "Cav" in u["tags"] else 0) + (fx.get("levyDamagePct", 0) if "Levy" in u["tags"] else 0))
+
+
+def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=False):
     """Damage from side att to each unit type of side deff in one phase. Returns {uid: damage}."""
     tot_def = sum(x["count"] for x in deff.values())
     if tot_def <= 0: return {}
@@ -107,12 +124,13 @@ def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fort_nonsiege=Non
             armor_key = "pierceArmor" if "Ranged" in u["tags"] else "meleeArmor"
             if atk <= 0: continue
         tmult = T["combat"][cls][terrain] * u.get("terrainDamage", {}).get(terrain, 1.0)
+        boost = 1 + _trait_damage(u, phase, fx, own_land)
         for k, d in deff.items():
             if d["count"] <= 0: continue
             t = d["u"]
             armor = t[armor_key] + def_armor_add
             hit = max(U["combat"]["minHit"], atk - armor) + sum(v for tag, v in u["bonus"].items() if tag in t["tags"])
-            out[k] += n * hit * (weight(d) / tot_w) * tmult * mult
+            out[k] += n * hit * (weight(d) / tot_w) * tmult * mult * boost
     return out
 
 
@@ -130,8 +148,8 @@ def _lost_value(side): return sum((x["start"] - x["count"]) * x["u"]["value"] fo
 SCREEN = [U["combat"].get("screen", {"weight": 1.0, "minMeleeShare": 1.1})]
 
 
-def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60):
-    """A attacks, B defends. Returns dict(eff, rounds, lostA, lostB)."""
+def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60, traits=((), ())):
+    """A attacks, B defends on its own land; traits: each commander's. Returns dict(eff, rounds, lostA, lostB)."""
     units = units or U
     cs = units["combat"]
     SCREEN[0] = cs.get("screen", {"weight": 1.0, "minMeleeShare": 1.1})
@@ -141,6 +159,8 @@ def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=No
     rng = random.Random(seed) if seed is not None else None
     r = lambda: rng.uniform(*cs["randomRange"]) if rng else 1.0
     cm = lambda m: 1 + cs["martialPctPerPointFromFive"] * (m - 5)
+    fxA, fxB = trait_effects(traits[0]), trait_effects(traits[1])
+    morale = lambda fx: 1 + fx.get("armyMoraleAdd", 0) / 100
     fortdef = 1.0
     fort_armor = 0
     if fort:
@@ -152,13 +172,13 @@ def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=No
     for rnd in range(1, max_rounds + 1):
         rounds = rnd
         for phase in ("ranged", "melee", "siege"):
-            mA = cs["combatScale"] * cm(martial[0]) * r() * wall
-            mB = cs["combatScale"] * cm(martial[1]) * r()
+            mA = cs["combatScale"] * cm(martial[0]) * r() * wall * morale(fxA) * (1 + fxB.get("damageTakenPct", 0))
+            mB = cs["combatScale"] * cm(martial[1]) * r() * morale(fxB) * (1 + fxA.get("damageTakenPct", 0))
             # Engines hit the walls, not the garrison behind them (GDD §10).
-            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor)
-            dB = _hits(B, A, phase, rnd, terrain, mB, 0)
+            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor, fxA)
+            dB = _hits(B, A, phase, rnd, terrain, mB, 0, fxB, True)
             _apply(B, dA, def_div); _apply(A, dB, 1.0)
-        if _hp(A) < cs["retreatAtHpShare"] * hpA0 or _hp(B) < cs["retreatAtHpShare"] * hpB0:
+        if _hp(A) < fxA.get("retreatAtHpShare", cs["retreatAtHpShare"]) * hpA0 or _hp(B) < fxB.get("retreatAtHpShare", cs["retreatAtHpShare"]) * hpB0:
             break
     la, lb = _lost_value(A), _lost_value(B)
     return {"eff": lb / la if la > 0 else float("inf"), "rounds": rounds, "lostA": la, "lostB": lb}
@@ -224,6 +244,13 @@ def run_all(units=None, seeds=None, skip=()):
         elif o["type"] == "commander":
             r = median_battle(o["units"], o["units"], martial=(o["martialA"], o["martialB"]), seeds=seeds, units=units)
             res.append({**o, "value": r["eff"], "ok": o["min"] <= r["eff"] <= o["max"]})
+        elif o["type"] == "trait":
+            det = {}
+            for t, spec in o["traits"].items():
+                on_a = spec["side"] == "a"
+                e = median_battle(spec["units"], spec["units"], traits=((t,), ()) if on_a else ((), (t,)), seeds=seeds, units=units)["eff"]
+                det[t] = e if on_a else 1 / e
+            res.append({**o, "value": statistics.median(det.values()), "detail": det, "ok": all(o["min"] <= v <= o["max"] for v in det.values())})
         elif o["type"] == "siege_time":
             h = siege_hours(o["engine"], o["count"], o["fortLevel"], units=units)
             res.append({**o, "value": h, "ok": o["minHours"] <= h <= o["maxHours"]})

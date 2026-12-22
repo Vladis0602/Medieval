@@ -19,12 +19,22 @@ function buttonTarget(value) {
  * @param {string} type   the order type
  * @param {string} value  the button's value: a target, building, unit, job or capture option
  * @param {{province: string|null, army: string|null, split?: Record<string, number>}} selected
- * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"}}
+ * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"|"captives"|"court"}}
  */
 export function orderFor(type, value, { province, army, split = {} }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
+  if (type === "AppointCommander") return order(value === "court" ? "court" : "army", {});
+  if (type === "AssignCommander") { // "char_3", or "char_3:off" to relieve him
+    const [characterId, off] = value.split(":");
+    return order("army", off ? { characterId } : { characterId, armyId: army });
+  }
+  if (type === "Ransom") { // "char_3:2800": the price asked, or paid
+    const [characterId, gold] = value.split(":");
+    return order("captives", { characterId, gold: Number(gold) });
+  }
+  if (type === "Release" || type === "Execute") return order("captives", { characterId: value });
   if (type === "SiegeStance") return order("army", { armyId: army, stance: value });
   if (type === "SetSiegeOrder") return order("army", { armyId: army, siegeOrder: value });
   if (type === "BuildEngine") return order("army", { armyId: army, unit: value });
@@ -45,7 +55,7 @@ export function orderFor(type, value, { province, army, split = {} }) {
 }
 
 /** Orders after which their card stays open, for the next one. */
-const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder"]);
+const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander"]);
 
 /** How long "Order given" stays in the army bar (real time). */
 const DONE_MS = 4000;
@@ -61,6 +71,8 @@ export function doneText(type, payload) {
   if (type === "Merge") return `${armyName({ id: payload.armyId })} has joined.`;
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;
   if (type === "Disband") return "The levies have gone home.";
+  if (type === "AppointCommander") return "A new commander has entered your service.";
+  if (type === "AssignCommander") return payload.armyId ? "Command given." : "He has given up his command.";
   if (type === "SiegeStance") return payload.stance === "bombard" ? "The engines batter the walls." : "The engines hold their fire.";
   if (type === "Assault") return "The army storms the walls.";
   if (type === "Pillage") return "The army now raids the countryside.";

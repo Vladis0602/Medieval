@@ -12,7 +12,7 @@
 //   and the army blockades it (D-098).
 //   Fog of war (M9) will hide enemy troops the player can't see: callers then pass visibleState.
 
-import { createBattle, fightRound, reinforceSide, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
+import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf } from "./battles.js";
 import { samePoint, pointSide } from "./roads.js";
@@ -93,8 +93,8 @@ export function forecastBattle(rules, world, state, armyId, place) {
   };
   const geo = world.provinces[pid];
   const start = createBattle(rules, {
-    attacker: sideOf(state, ids.a),
-    defender: sideOf(state, ids.b),
+    attacker: sideOf(rules, state, ids.a, pid),
+    defender: sideOf(rules, state, ids.b, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
     fortLevel: 0,
@@ -121,9 +121,8 @@ export function forecastAssault(rules, world, state, armyId) {
   const current = battleAt(state, { province: pid });
   if (current && (!current.assault || current.sides.a.armies.includes(armyId))) return null;
   const attackers = current ? [...current.sides.a.armies, ...mine] : mine;
-  const start = current ? reinforceSide(rules, current.combat, "a", sideOf(state, mine).units)
+  const start = current ? setCommand(rules, reinforceSide(rules, current.combat, "a", sideOf(rules, state, mine, pid).units), "a", sideOf(rules, state, attackers, pid))
     : createAssault(rules, world, state, pid, mine, [siege.garrison]);
-  if (current) start.sides.a.martial = sideOf(state, attackers).martial;
   let hp = siege.hp;
   let breachedAfter = siege.breached ? 0 : null;
   const step = (b) => {
@@ -155,9 +154,8 @@ export function forecastSally(rules, world, state, pid) {
 
 /** This army joining the battle under way on its realm's side. */
 function joinForecast(rules, state, battle, key, army, base) {
-  const combat = reinforceSide(rules, battle.combat, key, army.units);
   const armies = [...battle.sides[key].armies, army.id];
-  combat.sides[key].martial = sideOf(state, armies).martial;
+  const combat = setCommand(rules, reinforceSide(rules, battle.combat, key, army.units), key, sideOf(rules, state, armies, battle.provinceId));
   const sides = { ...battle.sides, [key]: { realm: battle.sides[key].realm, armies } };
   return finish(rules, combat, sides, { ...base, kind: "join", mine: key === "a" ? "attacker" : "defender" });
 }
@@ -237,9 +235,25 @@ function modifiers(rules, start) {
     const back = Object.entries(units).some(([id, n]) => n > 0 && ["Ranged", "Siege"].some((t) => rules.units[id].tags.includes(t)));
     if (back) out.push({ kind: screensBackLine(rules, units) ? "screened" : "exposed", side: ROLE[k] });
     const m = commanderMultiplier(rules.combat, start.sides[k].martial);
-    if (m !== 1) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
+    const traits = Object.entries(traitEffectsFelt(rules, start, k));
+    const { vengeancePct } = start.sides[k].effects;
+    if (vengeancePct) out.push({ kind: "vengeance", side: ROLE[k], value: vengeancePct });
+    if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
+    for (const [effect, value] of traits) out.push({ kind: "trait", side: ROLE[k], text: effect, value });
   }
   return out;
+}
+
+/** The commander's trait effects this side can feel: not a cavalry master's without cavalry. */
+function traitEffectsFelt(rules, start, k) {
+  const { effects, morale, units } = start.sides[k];
+  const has = (tag) => Object.entries(units).some(([id, n]) => n > 0 && rules.units[id].tags.includes(tag));
+  const { cavalryDamagePct, levyDamagePct, fortDamagePct, vengeancePct: _, ...rest } = effects;
+  return {
+    ...rest, ...(morale !== 1 && { armyMoraleAdd: Math.round((morale - 1) * 100) }),
+    ...(cavalryDamagePct && has("Cav") && { cavalryDamagePct }), ...(levyDamagePct && has("Levy") && { levyDamagePct }),
+    ...(fortDamagePct && start.fortLevel && has("Siege") && { fortDamagePct }),
+  };
 }
 
 /** A fortified city held only by a hostile garrison: no battle, a blockade. */

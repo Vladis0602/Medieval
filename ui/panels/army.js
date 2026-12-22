@@ -15,11 +15,13 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
-import { battleOf } from "../../engine/battles.js";
+import { battleOf, sideOf } from "../../engine/battles.js";
 import { fedText, lossesNow, lossText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
+import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
+import { refusal } from "./refusal.js";
 import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -29,9 +31,9 @@ const HOLD_SHARE = 0.45;
  * @param {string} armyId
  * @param {import("../selection.js").Target|string|null} target  where it may be sent: a province or a road point
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
- * @param {{near?: any, hold?: boolean, assault?: boolean}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle
+ * @param {{near?: any, hold?: boolean, assault?: boolean, commander?: boolean}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle; commander: who could lead it
  */
-export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false } = {}) {
+export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false, commander = false } = {}) {
   const { world, engine, state, playerId } = ctx;
   const a = state.armies?.[armyId];
   if (!a) return null;
@@ -52,6 +54,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     companies: companies(a), strength: strength(a), units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     order: hold && road ? road : straight, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
+    ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
@@ -67,7 +70,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
 
 /** How long others' land still feeds an army that stays (D-120), or "" at home or when it is hungry already. */
 function foodLeft(a, { world, engine, state }) {
-  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner);
+  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner, a);
   return fedMs === null ? "" : `The land here feeds it for ${fedText(fedMs)}`;
 }
 
@@ -99,7 +102,7 @@ function siegeInfo(a, ctx, assault) {
     allies: s.realms.filter((r) => r !== a.owner).map((r) => world.realms[r]?.name ?? r),
     name: world.provinces[a.location]?.name ?? a.location, fort: fortLevelDef(engine.rules.buildings, s.fortLevel)?.name ?? "fort",
     stance: s.stance, breached: s.breached, walls: s.hp / s.fullHp, breachAt: s.breachAt, armies: s.armies.filter((id) => state.armies[id].owner === a.owner).length,
-    food: state.provinces[a.location].food, engines: s.perHour > 0,
+    food: state.provinces[a.location].food / s.speed, engines: s.perHour > 0,
     noBombard: s.stance === "bombard" ? "" : refusal("SiegeStance", { armyId: a.id, stance: "bombard" }, ctx)?.reason ?? "",
     works: worksInfo(a, s, ctx),
     forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, rules: engine.rules }) : null,
@@ -112,6 +115,7 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
   const { terrain } = world.provinces[a.location];
   const { engineer } = siteCrew(rules, state, siege.armies.map((id) => state.armies[id]).filter((b) => b.owner === a.owner));
   const S = rules.terrain.siegeOnSite;
+  const fx = sideOf(rules, state, siege.armies, a.location).effects;
   return {
     max: S.activePerSiege + S.queuePerSiege, engineer, terrain: label(terrain).toLowerCase(), stock: state.realms[a.owner].resources,
     jobs: worksOf(state.provinces[a.location], a.owner).map((j) => ({
@@ -121,7 +125,7 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
       refundPct: j.startedAt === null ? 1 : rules.buildings.recruitment.cancelRefund,
     })),
     options: siteEngines(rules.units, world.realms[a.owner]?.culture ?? null).map((unit) => {
-      const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain);
+      const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain, fx);
       return {
         unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), cost: siteCost(rules, unit, terrain), hours: siteHours(rules, unit, terrain, engineer),
         breachHours: siege.breached || !(perHour > 0) ? null : siege.hp / perHour,
@@ -129,11 +133,6 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
       };
     }),
   };
-}
-
-/** Why the engine would refuse this order now, or null. */
-function refusal(type, payload, { engine, state, playerId }) {
-  return engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type, payload }, state.time);
 }
 
 /** The army's levy companies and where they would go if disbanded (D-114). */
@@ -164,6 +163,7 @@ function blockedCommands(a, fighting, ctx) {
   const home = refusal("Disband", { armyId: a.id }, ctx);
   if (!siegeStatus(ctx.engine.rules, ctx.world, ctx.state, a.location)?.armies.includes(a.id)) out.assault = "It isn't besieging a castle";
   else if (busy) out.assault = busy;
+  if (busy) out.commander = busy;
   out.disband = busy || (home?.reason ?? "");
   return Object.fromEntries(Object.entries(out).filter(([, why]) => why));
 }
@@ -428,12 +428,13 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
             : mode === "disband" ? disbandCard(a)
               : mode === "assault" ? assaultCard(a)
                 : mode === "engines" ? enginesCard(a)
-                  : mode === "orders" ? ordersCard(a) : null;
+                  : mode === "orders" ? ordersCard(a)
+                    : mode === "commander" && a.command ? { body: a.blocked.commander ? `<p class="blocked">${esc(a.blocked.commander)}</p>` : commandCardHtml(a.name, a.command), foot: backBtn } : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
   const below = !a.commandable ? "" : prompt
     ? `<div class="army-foot"><p class="army-prompt" role="status">${prompt[input]}</p>${cancelBtn}</div>`
     : commandsHtml(a, mode);
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
 }

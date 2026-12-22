@@ -94,7 +94,7 @@ function occupationHtml(o) {
   }
   const state = o.phase === "starving"
     ? `The garrison is starving: ${num(100 - o.starvedPct)}% of its strength left.`
-    : `The garrison has ${daysText(o.food)} of food left.`;
+    : `The garrison has ${daysText(o.foodLasts)} of food left.`;
   const w = o.siege;
   const wallPct = w ? Math.ceil((w.hp / w.fullHp) * 100) : 0;
   const walls = !w ? "" : w.breached ? " The walls are breached: they no longer protect the garrison."
@@ -174,6 +174,6 @@ export function captureTooltipHtml(c) {
   const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? `${icon("flag")} Occupied` : `${icon("castle")} Besieged`} by ${esc(o.realmName)}</strong>` : "";
   const raid = c.raid ? `<br><strong class="fight">${icon("flame")} Raided by ${esc(c.raid.realmName)}</strong>` : "";
   const w = o?.siege;
-  const facts = w ? `<br>${o.phase === "starving" ? "Garrison starving" : `Food for ${daysText(o.food)}`} · ${w.breached ? "walls breached" : `walls ${Math.ceil((w.hp / w.fullHp) * 100)}%`}` : "";
+  const facts = w ? `<br>${o.phase === "starving" ? "Garrison starving" : `Food for ${daysText(o.foodLasts)}`} · ${w.breached ? "walls breached" : `walls ${Math.ceil((w.hp / w.fullHp) * 100)}%`}` : "";
   return occ + facts + raid;
 }

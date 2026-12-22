@@ -21,7 +21,9 @@
 
 import { scaleHomes } from "../levies.js";
 import { seed } from "../rng.js";
-import { createBattle, fightRound, reinforceSide, battleResolvedPayload } from "../combat.js";
+import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayload } from "../combat.js";
+import { winBattle } from "../characters.js";
+import { commanderFate } from "../captives.js";
 import { findRoute, armyStarts } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
@@ -69,7 +71,7 @@ function callOffAssault(draft, ctx, place) {
   for (const k of SIDES) {
     for (const id of b.sides[k].armies) {
       dropSpentCompanies(ctx.rules, draft.armies[id]);
-      if (!Object.keys(draft.armies[id].units).length) destroyArmy(draft, ctx, draft.armies[id], "battle");
+      if (!Object.keys(draft.armies[id].units).length) destroyArmy(draft, ctx, draft.armies[id], "battle", foeOf(b, k));
     }
   }
   ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(b.sides.a), defender: sideInfo(b.sides.b) });
@@ -116,8 +118,8 @@ export function fightSally(draft, ctx, pid) {
     for (const aid of sides[k].armies) {
       const army = draft.armies[aid];
       dropSpentCompanies(ctx.rules, army);
-      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, "sally");
-      else if (k === "b" && broke) retreat(draft, ctx, army, { id, provinceId: pid, road: null });
+      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, "sally", foeOf({ id, sides }, k));
+      else if (k === "b" && broke) retreat(draft, ctx, army, { id, provinceId: pid, road: null }, foeOf({ id, sides }, k));
     }
   }
 }
@@ -150,8 +152,8 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
     b: here.filter((a) => a.owner === defender).map((a) => a.id),
   };
   const combat = createBattle(ctx.rules, {
-    attacker: sideOf(draft, ids.a),
-    defender: sideOf(draft, ids.b),
+    attacker: sideOf(ctx.rules, draft, ids.a, pid),
+    defender: sideOf(ctx.rules, draft, ids.b, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
     fortLevel: 0,
@@ -169,8 +171,7 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
 function joinBattle(draft, ctx, battle, key, army) {
   battle.sides[key].armies.push(army.id);
   battle.combat = reinforceSide(ctx.rules, battle.combat, key, army.units);
-  const { martial } = sideOf(draft, battle.sides[key].armies);
-  battle.combat.sides[key].martial = martial;
+  battle.combat = setCommand(ctx.rules, battle.combat, key, sideOf(ctx.rules, draft, battle.sides[key].armies, battle.provinceId));
   ctx.emit("BattleJoined", { battleId: battle.id, provinceId: battle.provinceId, realm: army.owner, armyId: army.id, side: key === "a" ? "attacker" : "defender", units: { ...army.units } });
 }
 
@@ -236,18 +237,30 @@ function endBattle(draft, ctx, battle) {
   // An assault is reported with the fort it was made on, even if its walls no longer counted.
   ctx.emit("BattleResolved", battle.assault ? { ...payload, assault: true, fortLevel: battle.assault.fortLevel } : payload);
   delete draft.battles[battle.id];
+  if (winner) learnFromVictory(draft, ctx, battle.sides[winner].armies);
   for (const k of SIDES) {
     for (const id of battle.sides[k].armies) {
       const army = draft.armies[id];
       if (!army) continue;
       dropSpentCompanies(ctx.rules, army);
-      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, battle.assault && k === "b" ? "assault" : "battle");
-      else if (battle.assault && k === "b" && winner === "a") destroyArmy(draft, ctx, army, "assault");
-      else if (losers.includes(k)) retreat(draft, ctx, army, battle);
+      if (!Object.keys(army.units).length) destroyArmy(draft, ctx, army, battle.assault && k === "b" ? "assault" : "battle", foeOf(battle, k));
+      else if (battle.assault && k === "b" && winner === "a") destroyArmy(draft, ctx, army, "assault", foeOf(battle, k));
+      else if (losers.includes(k)) retreat(draft, ctx, army, battle, foeOf(battle, k), timedOut);
     }
   }
   checkContact(draft, ctx, placeOf(battle));
 }
+
+/** Every commander on the winning side has won a battle; enough of them make him better (GDD §11). */
+function learnFromVictory(draft, ctx, armyIds) {
+  for (const id of armyIds) {
+    const c = draft.characters[draft.armies[id]?.commanderId];
+    if (c && winBattle(ctx.rules, c)) ctx.emit("CommanderImproved", { realm: c.realmId, characterId: c.id, name: c.name, armyId: id, provinceId: draft.armies[id].location, martial: c.martial });
+  }
+}
+
+/** The enemy of a side, as its commanders' fate needs it (engine/captives.js). */
+const foeOf = (battle, k) => ({ id: battle.id, realm: battle.sides[k === "a" ? "b" : "a"].realm });
 
 const placeOf = (battle) => ({ province: battle.provinceId, road: battle.road });
 
@@ -262,15 +275,16 @@ export function dropSpentCompanies(rules, army) {
 /**
  * A beaten army falls back to its realm's nearest province by marching time (from a city battle,
  * another one than the battle's). A garrison falls back behind its walls, or is routed if there
- * are none; an army with no way home is destroyed.
+ * are none; an army with no way home is destroyed. Its commander may be taken or killed on the way,
+ * unless it falls back in good order (a battle that nobody won in time).
  */
-function retreat(draft, ctx, army, battle) {
+function retreat(draft, ctx, army, battle, foe, orderly = false) {
   if (army.role !== "field") {
     if ((draft.provinces[army.location]?.fortLevel ?? 0) > 0) {
       ctx.emit("GarrisonWithdrew", { realm: army.owner, armyId: army.id, provinceId: army.location, battleId: battle.id });
       return;
     }
-    return destroyArmy(draft, ctx, army, "routed");
+    return destroyArmy(draft, ctx, army, "routed", foe);
   }
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
   let best = null;
@@ -279,21 +293,18 @@ function retreat(draft, ctx, army, battle) {
     const r = findRoute(ctx.rules, ctx.world, draft, army, starts, dest);
     if (r && (!best || r.arriveAt < best.arriveAt || (r.arriveAt === best.arriveAt && dest < best.dest))) best = { ...r, dest };
   }
-  if (!best) return destroyArmy(draft, ctx, army, "noRetreat");
+  if (!best) return destroyArmy(draft, ctx, army, "noRetreat", foe);
+  if (!orderly) commanderFate(draft, ctx, army, "beaten", foe);
   const startAt = starts.find((s) => s.province === best.path[0]).at;
   depart(draft, ctx, army, { path: best.path, arriveAt: best.arriveAt, startAt, point: null, direct: false }, { province: best.dest }, { retreat: true });
   ctx.emit("ArmyRetreated", { realm: army.owner, armyId: army.id, from: battle.provinceId, dest: best.dest, route: best.path, etaAt: best.arriveAt, road: battle.road });
 }
 
-/** Remove an army. Its commander's fate (killed, captured) comes with commanders in M8. */
-export function destroyArmy(draft, ctx, army, reason) {
-  if (army.commanderId && draft.characters[army.commanderId]) {
-    const c = draft.characters[army.commanderId];
-    c.armyId = null;
-    c.location = army.location;
-  }
+/** Remove an army. foe: the battle and the enemy who may take its commander; null for hunger and winter. */
+export function destroyArmy(draft, ctx, army, reason, foe = null) {
   delete draft.armies[army.id];
   ctx.emit("ArmyDestroyed", { realm: army.owner, armyId: army.id, provinceId: army.location, reason });
+  commanderFate(draft, ctx, army, "destroyed", foe);
 }
 
 export const BATTLE_SCHEDULED = { BattleRound: battleRound };

@@ -166,7 +166,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
-- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 30% risks revolt.
+- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
   - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler.
   - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies.
 
@@ -350,7 +350,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   4. **Siege phase:** siege units hit the fort if there is one; otherwise rams use Melee and trebuchets use Pierce against units.
 - **Damage resolution:**
   - Each attacker's damage is split across the enemy's unit types in proportion to their count. **Screening:** in melee, while ≥ 30% of a side's units are melee units, its ranged units and engines are hit with weight 0.3, because they stand behind the line. This is what makes combined arms pay off.
-  - Total damage × `COMBAT_SCALE` × the terrain combat multiplier of the unit's class × commander (±5.2% per martial point from 5; no commander −10%) × morale × random(0.9–1.1).
+  - Total damage × `COMBAT_SCALE` × the terrain combat multiplier of the unit's class × commander (±5.2% per martial point from 5; no commander −10%) × army morale (100 = normal; only an *Inspiring* commander changes it) × (1 + the shares his traits add, §11) × random(0.9–1.1).
   - The defender's terrain bonus (+river) divides incoming damage.
   - Units are tracked as continuous strength: a company at 40% HP deals 40% damage. Results therefore don't depend on army size.
   - `COMBAT_SCALE` is set so the typical battle lasts **4–6 game hours** (ranged-heavy fights 3, spear lines up to 8).
@@ -360,7 +360,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   - Non-siege units deal ×0.5 to a level 3 fort and ×0.25 to level 4; `COMBAT_SCALE` doesn't apply to fort damage.
   - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h. An equal-cost Men-at-Arms force would need ~44 h; that is a check in the simulator only, because in play only siege engines hit the walls (§14, D-121).
 - **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%.
-- **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured (§11).
+- **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured, far more often when it is destroyed (§11, D-131).
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
 
@@ -369,34 +369,38 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 **Characters:** each realm has **1 ruler + up to 4 commanders**. The ruler can also lead an army, at a risk.
 
 - **Character data:** id, name, realm, role (ruler / commander), age, martial (1–10), traits[] (max 2), status (free / captured / dead), location.
-- **Getting commanders:** new commanders are appointed for gold with random traits. Start with 2. Each Training Grounds level 3 in the realm allows one more, up to 4.
-- **Experience:** martial +1 per 3 battles won, max 10.
-- **Martial effect:** +2% army damage per point above 5 and −2% per point below.
+- **Generated characters (D-128):** a name of their culture nobody in the match has yet, age 22–50, martial 3–7, one random trait and a 40% chance of a second. Opposites never meet in one person (Brave or Reckless with Cautious, Cruel with Just).
+- **Getting commanders:** new commanders are appointed for 1,000 gold with random traits, and enter service at the capital at once (D-129). Start with 2. Each Training Grounds level 3 in the realm allows one more, up to 4.
+- **Leading an army (D-129):** the ruler or a commander takes over a standing field army in his province at once. To an army elsewhere he rides, at light cavalry pace, and takes command on arrival. An army marching or fighting keeps the commander it has.
+- **Experience (D-130):** martial +1 per 3 battles won, max 10. Every commander on the winning side counts the victory.
+- **Martial effect:** +5.2% army damage per point above 5 and −5.2% per point below (D-051, §10).
 
-**Traits (v1 list):**
+**Traits (v1 list, D-130):** in a battle the commander with the best martial leads the whole side, with his traits. Supply, winter and marching traits work for his own army only. Damage shares add up.
 
 | Trait | Effect |
 |---|---|
 | Brave | +10% melee damage; +50% chance to be killed or captured |
 | Cautious | Retreats at 45% HP; −30% chance to be captured |
 | Cavalry Master | +15% damage for Cav units |
-| Siege Engineer | +30% fort damage; −25% Ram and Trebuchet build time in his province |
+| Siege Engineer | +30% fort damage, whoever leads the siege; −25% Ram and Trebuchet build time in his province |
 | Logistician | +30% supply limit for his army; −50% attrition |
-| Inspiring | +15 army morale; levies fight at +10% |
-| Cruel | Blockades work 30% faster; −10 morale in occupied provinces |
+| Inspiring | +15 army morale (= +15% damage); levies fight at +10% |
+| Cruel | Blockades work 30% faster; −10 morale in a province he captures, once |
 | Defender | +20% damage when defending own territory |
 | Winter Campaigner | Ignores half the winter movement penalty and attrition |
 | Reckless | +15% damage dealt, +15% damage taken |
-| Just *(ruler only)* | +5 morale in all provinces |
+| Just *(ruler only)* | +5 morale target in all provinces, while he is free |
 | Ambitious | +1 martial per 2 wins; small chance to demand land (v1.5 events) |
 
 **Capture & ransom:**
-- When a commander's army is destroyed: 50% captured, 20% killed, 30% escapes to the capital (modified by traits).
-- A captor can **ransom** a captive (default price = 400 gold × martial, about one Knight company for a martial-7 commander; negotiable with bots), **release** him (gives morale) or **execute** him (morale penalty in their own realm; the victim's realm gains a war bonus).
+- When a commander's army is destroyed: 50% captured, 20% killed, 30% escapes to the capital (modified by traits). When it is beaten and falls back: 10% captured, 4% killed (D-131). Hunger and winter take no prisoners.
+- A captor can **ransom** a captive (default price = 400 gold × martial, about one Knight company for a martial-7 commander; at most twice that; bots pay up to 1.25×), **release** him (+5 morale in the captor's land for 3 days) or **execute** him (−10 morale there for 3 days; the victim's realm deals +10% damage for 3 days). A captor who loses all his land loses his captives. Independent provinces ask the default price at once (D-131).
 
 **Ruler death & succession:**
-- The ruler can die in battle, or from age-based chance each season.
-- An heir is generated (or the best commander takes over), followed by a **succession crisis** for 3 game days: −15 morale everywhere and a revolt risk in provinces below 40% morale.
+- Everyone turns a year older every match year (28 game days). From the age of 45, a ruler may die at the start of each season: 0.2% at 45 and 0.2 points more for every year (3.2% at 60), at most 15%. A ruler can also fall in battle or be executed in captivity (D-132).
+- **The heir takes over at once:** a grown child (made up, 16–40 years old) if the ruler was old enough to have one (34 or older); otherwise his best free commander, or a relative if there is none.
+- A **succession crisis** follows for 3 game days: −15 morale everywhere, and once a day each province below 40% morale has a 20% chance to **revolt**. A field army of the realm standing in the city prevents it; the capital never revolts.
+- **A revolt:** the province becomes independent, its garrison goes over to the rebels, and work under way there is lost. It can be taken back like any independent province.
 
 ## 12. Levies vs professionals ✅ (v1)
 
@@ -632,7 +636,7 @@ The single-player game is built as a client that happens to run the server engin
 
 Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
 
-**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
+**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (opens the court: ruler, heir, commanders, captives; D-133), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
 
 **PC (primary):**
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
@@ -652,7 +656,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - [ ] Build menu: only buildings allowed here; for each one the cost of the next level, time (incl. winter and terrain), upkeep, and **expected payback** (so a Farmland in the mountains is clearly a bad deal)
 - [ ] Capture choice prompt (occupy / pillage / raze) with the loot and penalties shown
 - [ ] Army panel (units, commander, stance, supply status, siege stance)
-- [ ] Realm panel (ruler, commanders, captives, Age in v1.5)
+- [x] Realm panel (ruler, commanders, captives; D-133; Age in v1.5)
 - [ ] Diplomacy panel: realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
 - [ ] Trade screen: allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
 - [ ] Event log and battle reports (v1.5)
@@ -669,7 +673,7 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 - **Unique units:** median within ±20% of their base unit; better at their specialty, not overall.
 - **Battle length:** median 4–6 game hours (each mirror 3–8).
 - **Forts:** a Motte-and-Bailey garrison trades ≥ 2× better than equal-cost attackers without siege engines.
-- **Commanders:** martial 8 vs 5 gives 1.15–1.3 efficiency.
+- **Commanders:** martial 8 vs 5 gives 1.15–1.3 efficiency, in the combat formulas (C1) and in a battle played in the game (C3). Between equal armies he wins at least 75% of the battles (C4), against an army a tenth bigger at most 25% (C5). *C3–C5 are `commanderTargets` in `balance_targets.json`, run by `npm run seasons`, `tools/simulator.html` and the tests (D-134).*
 - **Three targets were corrected using the reference data** (recorded in the targets file):
   - knights vs crossbows is now roughly even (CK3: crossbows counter heavy cavalry);
   - Men-at-Arms vs light cavalry may reach 1.7 (AoE2: Man-at-Arms strong vs scout cavalry);

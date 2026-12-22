@@ -40,6 +40,8 @@ test("target: realm base + culture + distance + buildings, within min..max", () 
     base: tiny.realms.west.baseMorale, culture: 0, distance: 0,
     buildings: Object.entries(s.provinces[capital].buildings).reduce((sum, [id, l]) => sum + (B[id].effects.moraleAdd ?? 0) * l, 0),
     levies: 0,
+    ruler: 5, // Aldric the Fair is Just
+    deeds: 0,
   });
   // A Church and more Market levels raise it; a foreign culture lowers it.
   const pid = "prov_greenwood";
@@ -119,9 +121,9 @@ test("scenario loyalty lasts: an override is the province's base for that realm,
   const market = B.market_town.effects.moraleAdd;
   const con = t(euStart, "prov_constantinople");
   assert.equal(con.loyal, true);
-  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market, levies: 0 });
+  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market, levies: 0, ruler: 0, deeds: 0 });
   const zara = t(euStart, "prov_zara");
-  assert.equal(zara.target, europe.realms.hungary.moraleOverrides.prov_zara, "culture and distance are part of the override");
+  assert.equal(zara.target - zara.parts.ruler, europe.realms.hungary.moraleOverrides.prov_zara, "culture and distance are part of the override");
   assert.equal(t(euStart, "prov_adrianople").loyal, false);
   // Held for a game day, loyal provinces stay at their override.
   const later = createEngine(rules, { world: europe }).advanceTo(euStart, hours(24));

@@ -14,6 +14,7 @@ import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 import { createChores } from "./chores.js";
 import { mountAlerts } from "./panels/alerts.js";
 import { mountOutliner } from "./panels/outliner.js";
+import { mountRealmWindow } from "./pc/realmWindow.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
 import { seasonLine } from "./panels/topBar.js";
 import { armyTipHtml, tipHtml } from "./panels/tips.js";
@@ -33,7 +34,7 @@ const OUTLINER_OPEN_PX = 1200;
  * @param {{notice: (section: string) => string, done: () => string}} o.orders
  * @param {any} o.map  the mounted map (ui/map/mapView.js)
  * @param {HTMLElement} o.mapEl
- * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, onLists: () => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, onPress: (b: HTMLElement) => boolean, onCourt: (open: boolean) => void, onLists: () => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
  */
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
@@ -45,8 +46,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
+  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court") });
   const outliner = mountOutliner(document.getElementById("outliner"), {
     ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
+  });
+  const court = mountRealmWindow(document.getElementById("realm-window"), {
+    name: world.realms[realmId].name, ctx: context, view: courtView, onGo: actions.onGo, onPress: actions.onPress, onToggle: actions.onCourt,
   });
   const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
   window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
@@ -81,7 +86,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** Show the selected army in the bar, or close it. */
   function refreshArmy() {
     const { army, target, near, hold, mode, split } = selection;
-    const info = army && armyInfo(army, target, context(), { near, hold, assault: mode === "assault" });
+    const info = army && armyInfo(army, target, context(), { near, hold, assault: mode === "assault", commander: mode === "commander" });
     if (army && !info) { selection.pickArmy(null); map.selectArmy(null); } // destroyed
     map.setAiming(Boolean(info) && selection.isAiming());
     if (!info) { bar.hide(); return null; }
@@ -139,7 +144,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     { every: 100, run: refreshPanel },
     { every: 100, run: () => refreshTooltip(refreshArmy()) },
     { every: 250, run: refreshTopBar },
-    { every: 400, run: () => { outliner.refresh(); actions.onLists(); } },
+    { every: 400, run: () => { outliner.refresh(); court.refresh(); actions.onLists(); } },
     { every: 400, run: () => alerts.refresh() },
   ]);
 
@@ -150,6 +155,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     explain(at) { held = at; refreshTooltip(); },
     openTip: tips.open,
     toggleOutliner: () => outliner.toggle(),
+    courtView,
+    /** The window of the realm (PC). */
+    court,
     /** Everything now, after an order or a selection. */
     refresh: chores.all,
     /** After the game moved on: a part of it each frame (ui/chores.js). */

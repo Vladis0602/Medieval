@@ -131,6 +131,7 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter.morale > span { background: var(--good-bar); }
 .meter.walls > span { background: var(--bronze); }
 .meter.food > span { background: var(--good-bar); }
+.trait { font-weight: 600; }
 .siege-bar { display: flex; align-items: center; gap: 8px; font-size: var(--size-s); }
 .siege-bar > span:first-child { flex: none; width: 60px; }
 .siege-bar .meter { flex: 1; }
@@ -512,6 +513,11 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .army-bar > .army-note { margin: 0; padding: 2px 14px 8px; }
 .army-note.done { color: var(--good); font-weight: 600; }
 .army-standing { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.army-leader { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.army-leader p { margin: 0; }
+.army-leader .btn, .lord-option .btn { flex: none; }
+.army-bar .army-body > .army-leader { margin: 0 0 8px; }
+.lord-option { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .army-commands { flex: none; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--border); }
 .command.command { flex-direction: column; gap: 3px; min-width: 0; min-height: 56px; padding: 6px 2px; font-size: var(--size-s); background: none; border: 0; border-left: 1px solid var(--border-soft); border-radius: 0; }
 .command:first-child { border-left: 0; }
@@ -586,6 +592,12 @@ body[data-layout="mobile"] .command span { white-space: normal; line-height: 1.1
 .out-row.danger .icon, .out-row.danger .muted { color: var(--bad); }
 .out-row .meter { flex: none; width: 36px; margin: 0; height: 5px; }
 .out-empty { margin: 0; padding: 0 12px 10px; }
+.captive { display: flex; gap: 9px; padding: 8px 12px; font-size: var(--size-s); }
+.captive + .captive { border-top: 1px solid var(--border-soft); }
+.captive > .icon { flex: none; width: 20px; height: 20px; color: var(--bronze); }
+.captive > div { flex: 1; min-width: 0; }
+.captive p { margin: 2px 0 6px; }
+.captive-price, .captive-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .alerts { position: absolute; top: 12px; left: 396px; z-index: 3; display: flex; gap: 8px; pointer-events: none; }
 .alert { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--parchment-light); border: 2px solid var(--bronze); border-radius: 50%; box-shadow: var(--shadow); cursor: pointer; pointer-events: auto; }
 .alert:hover { background: var(--parchment-hover); }
@@ -689,3 +701,22 @@ body[data-layout="mobile"] .army-units strong { font-size: var(--size-s); white-
 .raise-realm { display: flex; align-items: center; gap: 10px; padding: 4px 0 10px; }
 .raise-realm p { flex: 1; margin: 0; }
 .nowrap { white-space: nowrap; }
+
+/* ---- M8 the court (D-133): window of the realm on a PC, page of the Realm tab on a phone ---- */
+body[data-layout="mobile"] .realm-window { display: none; }
+.court p { margin: 4px 0 0; }
+.court section { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+.court section:first-child { margin-top: 0; border-top: 0; }
+.court h3 { margin: 0 0 6px; font-size: 1.15rem; }
+.court h3 .muted { font: var(--size-s) var(--font-text); }
+.courtier { display: flex; gap: 10px; padding: 8px 0; }
+.courtier > .icon { flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--bronze); }
+.courtier > div { flex: 1; min-width: 0; }
+.courtier + .courtier, .court .lord-option { border-top: 1px solid var(--border-soft); }
+.court .lord-option { padding: 8px 0; }
+.court .captive { padding: 8px 0; font-size: inherit; }
+.court .captive-price { margin-top: 6px; }
+.court .link { padding: 0; font: inherit; color: var(--ink); text-align: left; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.realm-sheet .court { padding: 0 14px 14px; }
+.realm-sheet .tabs { flex: none; }
+body[data-layout="mobile"] .court .link { min-height: var(--tap); }

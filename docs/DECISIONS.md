@@ -1016,3 +1016,73 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Three ways to take a Stone Keep** (the goal of M7) are one test: starve it, breach and storm, storm over standing walls.
 - **On the map,** the ring of the siege marker is the garrison's food, in eighths so the map layer rarely changes; it turns red while they starve. A cracked tower means breached walls. The province window shows food and walls as bars too, and the tooltip says both in words, so nothing depends on reading the ring.
 - **Performance check, end of M7** (docs/PERFORMANCE.md, scripted: Pixel 7 emulation, CPU ×4, x5000, panning for 22 s; no real phone): with three sieges on the map 7–8 ms of work per frame, of which 1.3 ms style and layout. Longest task 59 and 68 ms in two runs, both as x5000 starts, plus one of 51 ms; none without sieges. So slightly over the 50 ms budget at the debug speed, as in M5.5.
+
+### D-128 · 🟡 · Characters, names and traits (M8, 2026-12-22)
+- **Data:** `engine/data/traits.json` (the 12 traits of GDD §11 with their effects as numbers, which can't go together, and the ranges for new characters) and `engine/data/names.json` (given names and bynames for all 12 cultures). JSON like every other data file, not the `.js` file the milestone named.
+- **Generator:** `engine/characters.js`. Each character is rolled from `seed(gameSeed, "<char id>/generate")`, so the same match has the same people and nothing else shifts when one is added. What the scenario gives (martial, age, traits) is kept. A name is only used twice once a culture has run out (about 200 each).
+- **Ranges, a first guess:** age 22–50, martial 3–7 (room to grow to 10), 40% chance of a second trait. **Excluded pairs,** also new: Brave or Reckless with Cautious, Cruel with Just. Scenario characters may still have any pair.
+- **The engine now refuses** scenarios with unknown traits, more than 2, a ruler's trait on a commander, martial outside 1–10, or a generated character of a culture without names. `tools/maplib.py` reads traits and cultures from the same files.
+- **On screen:** the Troops tab lists the lords in a province with age, martial and what each trait does.
+- **Not yet:** traits and martial change nothing until commanders lead armies and the effects are applied (next M8 tasks).
+- **State:** no new fields, still schema v12: generated commanders have a name, age and traits where they had none.
+- **Open for the developer:** §11 gives a Siege Engineer −25% build time, §14 and the data −40% (built in D-124). Left at 40%.
+
+### D-129 · 🟡 · Appointing commanders and giving them armies (M8, 2026-12-22)
+- **`AppointCommander {}`:** 1,000 gold, a first guess: half the default ransom of a martial-5 commander (2,000), so a captive is worth buying back only for his place or his skill. He enters service at the capital at once, made up as in D-128.
+- **Places:** 2, plus 1 per own province with Training Grounds 3, at most 4 (GDD §11). The ruler doesn't count; a captive keeps his place, the dead don't. Losing a Training Grounds sends nobody away, but nobody new can come.
+- **`AssignCommander {characterId, armyId?}`:** in the army's province at once; elsewhere he **rides** there like one Light Cavalry company, on roads his realm's armies may use. Reason: moving at once would let the best commander appear in any battle on the map. Without `armyId` he gives up his command.
+- **On the way** he leads nobody and can't be sent elsewhere. If the army has marched on, he catches up; if it has merged, he goes to the army it joined; if it is fighting, he waits until the battle is over; if it is gone, he stays where he was going, or returns to the capital if that isn't his realm's land.
+- **Replacing** a commander leaves the old one free in the army's province. Marching and fighting armies can't change commanders.
+- **What counts now:** martial in battle (the code was there since M5), the crew for siege works, and the Siege Engineer's building speed. The other traits follow in the next task, and the card says so.
+- **On screen:** a line in the army bar with who leads and what it does, and a card with every lord and the Appoint button.
+- **Data:** `appointment` in `traits.json`. **State:** schema v13, `characters[id].travel`.
+
+### D-130 · 🟡 · What traits do in play (M8, 2026-12-22)
+- **In battle** the commander with the best martial leads the whole side, his traits with him (`sideOf`). Damage shares add up (Brave +10% and Cavalry Master +15% = +25% for knights in melee), then multiply the rest. The forecast runs on the same numbers and names the traits that matter.
+- **Defender:** in any battle on his own realm's land, attacking or not.
+- **Inspiring (my reading):** armies have no morale of their own, only the ×1 factor in the damage formula. +15 counts as 115 of a normal 100, so +15% damage. It is the strongest battle trait: 1.32× for a mixed army, 1.4× for levies alone. Turning it down needs only `armyMoraleAdd`.
+- **Cruel (my reading):** "occupied provinces" are those he captures: morale drops 10 at once and then heals. His blockade eats food and starves the garrison 30% faster, for the whole besieging force.
+- **Siege Engineer:** the best one there helps all engines, whoever leads.
+- **Logistician, Winter Campaigner:** for their own army only. Winter Campaigner halves winter's penalty on terrain, passes and straits, and winter weather losses. A lord who rides alone has it too.
+- **Just:** +5 on the morale target of every province while the ruler is free, also where a scenario fixes the loyalty.
+- **Experience:** a victory counts for each commander on the winning side whose army is still there, assaults and sallies included; the count starts again with each point of martial. Raids and starved castles don't count.
+- **Not yet:** the chances to be killed or captured (next task), and Ambitious demanding land (v1.5).
+- **New target C2:** a battle trait on troops it suits is worth 1.05–1.35× between equal armies. Measured: Cavalry Master 1.15, Brave 1.17, Defender 1.30, Inspiring 1.32.
+- **State:** still schema v13 (not merged yet): `characters[id].wins`, and `effects` on the sides of a battle.
+
+### D-131 · 🟡 · Capture, ransom, release and execution (M8, 2026-12-22)
+- **When:** the army is destroyed (50% captured, 20% killed, GDD §11), or beaten and falling back (10% and 4%, my first guess). GDD §11 named only destruction, §10 also "routs". Destruction alone would almost never happen: armies break at 30% strength, and in a test of 60 battles each, an army outnumbered 2, 3 or 10 to 1 always got away. A battle nobody wins in time takes nobody.
+- **Traits:** Brave ×1.5 on both chances, Cautious −30% on capture; together never above 100%. The dice come from the battle's and the commander's id.
+- **Rulers** are captured, killed and executed like commanders; what follows is D-132.
+- **Ransom:** the captor names a price (`Ransom` with gold), from 1 gold to twice the default of 400 × martial, or takes it back (without gold). The captive's realm pays exactly that price with the same order, and he is free at its capital at once. Nobody pays without agreeing.
+- **Independent provinces** ask the default price at once, because nobody plays them; the gold leaves the game.
+- **Release:** +5 on the morale target of all the captor's provinces for 3 days. **Execute:** −10 there for 3 days, and +10% damage in the victim's battles for 3 days, against anyone. My numbers. The same deed again starts the days anew, it doesn't add up. Trust from released captives comes with M10.
+- **A captor without land** loses his captives; they go home. Peace alone frees nobody.
+- **Bots (`bots/lords.js`):** the first bot behaviour, brought forward from M11. The host asks them every game hour: a standing army without a commander gets the best free one there, captives get the default price, and a ransom up to 1.25× the default is paid if 200 gold is left. Without this, no bot army would have a commander to capture and nobody would pay. Side effect: bot armies fight better than before (no −10% for lacking a commander).
+- **On screen:** the captives are at court (D-133; at first a section in the list of the realm), an alert when a decision waits, and news of every step. Executing asks twice.
+- **Data:** `captivity` in `traits.json`, `global.lords` in `bot_personalities.json`. **State:** still schema v13 (not merged): `characters[id].captivity`, `realms[id].deeds`.
+
+### D-132 · 🟡 · Ruler death, heirs, the succession crisis and revolts (M8, 2026-12-22)
+- **Age:** all characters turn a year older each match year (28 game days). Only rulers die of age: from 45 on, at the start of each season, 0.2% plus 0.2 points per further year, at most 15%. So Enrico Dandolo (93) has about a 1 in 3 chance to die in a year, and most rulers of 1200 are safe for a whole match unless they fight. My numbers.
+- **Heir:** GDD §11 left open when an heir is made up and when the best commander takes over. A ruler of 34 or more (a child of 16 born when he was 18) is followed by a made-up heir of 16–40; a younger one by his free commander with the best martial, who keeps his army and leaves his commander place free; without one, by a relative. The heir rules at once.
+- **Crisis:** −15 on the morale target of all provinces for 3 days. Another death in a crisis starts the days anew.
+- **Revolts:** once per day of the crisis, every province below 40% morale has a 20% chance. Never the capital, a province with a standing field army of its realm (the counter-move), or one under siege or with a battle. On the 1200 map a crisis endangers nearly all outer provinces of Byzantium, one of the Welfs, and nobody else's at the start.
+- **What a revolt does** was not defined. It becomes independent (owner `minor_rebels`, on every map), the garrison goes over with the strength of an ordinary independent garrison, queues and the levy pool are lost, lords there get away to the capital.
+- **Not built:** revolts outside a crisis below 30% morale (GDD §6). No milestone has them; the later "rebellions" item would.
+- **Executing a ruler** costs the captor the same as executing a commander; the victim gets the crisis on top of his revenge.
+- **Data:** `succession` in `traits.json`. **State:** no new fields; the crisis is one of the realm's `deeds` (`engine/deeds.js`), its daily checks are scheduled `RevoltCheck`s.
+
+### D-133 · 🟡 · The realm window: the court (M8, 2026-12-22)
+- **What it shows:** the ruler (martial, traits, where he is, who would follow him, his chance to die of age), the commanders with their places, appointing a new one, and the captives. An own lord held by others is listed with his ransom beside him.
+- **PC:** a window in the province window's place, opened by the shield in the top bar or C; the two replace each other. This is what the UI review (U2) planned for the shield; it no longer goes to the capital, which is one press away in the province list.
+- **Phone:** the Realm tab has two pages, Affairs (crisis, wars, work, provinces) and Court. The shield opens Court.
+- **Captives moved** out of the narrow list of the realm: its rows are links, and a ransom needs room for buttons. The succession crisis stays in the list, where the provinces at risk are links.
+- **The heir shown** comes from the function the engine uses when the ruler dies (`heirOf`). A child or relative has no name before that.
+- **Giving command** stays in the army bar, because it depends on the army.
+
+### D-134 · 🟡 · Commander targets played in the real game (M8, 2026-12-22)
+- **What "#17" is:** the number comes from an older list of targets. The matchup itself (martial 8 vs 5 gives 1.15–1.3) has been C1 since the combat simulator, but only in the combat formulas.
+- **New C3–C5** use the engine: a commander is put in charge by order, his army marches into an open plain and fights. Commanders there have no traits (C2 covers traits).
+- **C3, his worth: 1.15–1.3**, the range of C1. It compares his battle with the same one under equal commanders, because a marching attacker arrives slightly worn and an even fight gives him about 0.94, not 1.
+- **C4 and C5, my reading of "matter but don't dominate":** he wins at least 75% of battles between equal armies, and at most 25% against an army a tenth bigger. So 3 martial points are worth a little less than a tenth more troops. (Against an army a fifth bigger the check would not notice commanders three times as strong.)
+- No game number changed.
