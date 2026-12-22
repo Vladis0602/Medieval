@@ -63,6 +63,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.dataset.fold) { folds = { ...folds, [b.dataset.fold]: b.getAttribute("aria-expanded") !== "true" }; onView(); }
     else if (b.dataset.pickArmy) onPickArmy(b.dataset.pickArmy);
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
+    else if (b.hasAttribute("data-sally")) onAction({ type: "Sally", value: "" });
     else if (b.dataset.province) onPick(b.dataset.province);
     else if (b.dataset.build) {
       const again = e.timeStamp - lastBuild < DOUBLE_CLICK_MS;

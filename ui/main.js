@@ -5,7 +5,7 @@ import { pickLayout } from "./layout.js";
 import { esc } from "./html.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
-import { createEngine } from "../engine/index.js";
+import { createEngine, foodMaxDays } from "../engine/index.js";
 import { createLocalHost } from "../host/localHost.js";
 import { mountMap } from "./map/mapView.js";
 import { createSelection } from "./selection.js";
@@ -202,6 +202,7 @@ async function start() {
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
+    foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
     onHover: (id, army) => { selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },

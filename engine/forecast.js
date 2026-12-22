@@ -12,7 +12,8 @@
 //   and the army blockades it (D-098).
 //   Fog of war (M9) will hide enemy troops the player can't see: callers then pass visibleState.
 
-import { createBattle, fightRound, reinforceSide, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus } from "./combat.js";
+import { createBattle, fightRound, reinforceSide, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
+import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf } from "./battles.js";
 import { samePoint, pointSide } from "./roads.js";
 import { MS_PER_HOUR } from "./time.js";
@@ -30,9 +31,9 @@ import { MS_PER_HOUR } from "./time.js";
 
 /**
  * @typedef {object} Forecast
- * @property {"battle"|"join"|"walls"|"busy"} kind
+ * @property {"battle"|"join"|"walls"|"busy"|"assault"|"sally"} kind
  *   battle: a new battle; join: this army joins one under way; walls: only a garrison behind its
- *   walls, so no battle (a blockade); busy: a battle between other realms is under way there
+ *   walls, so no battle (a blockade); assault: storming the castle (forecastAssault); sally: the garrison's one round (forecastSally); busy: a battle between other realms is under way there
  * @property {string} provinceId
  * @property {{a: string, b: string, f: number}|null} road
  * @property {ForecastSide} [attacker]
@@ -101,6 +102,57 @@ export function forecastBattle(rules, world, state, armyId, place) {
   return finish(rules, start, { a: { realm: me, armies: ids.a }, b: { realm: defender, armies: ids.b } }, { ...base, kind: "battle" });
 }
 
+/**
+ * Forecast of storming the castle this army besieges (order Assault, D-121), or null when it
+ * besieges none. The attackers are its realm's armies there; if an ally is storming the castle
+ * already, they join that assault (D-123).
+ * @param {import("./rules.js").Rules} rules
+ * @param {any} world
+ * @param {any} state
+ * @param {string} armyId
+ * @returns {Forecast & {breachedAfter: number|null}|null}  breachedAfter: rounds until the walls fall (0: already down, null: they hold)
+ */
+export function forecastAssault(rules, world, state, armyId) {
+  const pid = state.armies[armyId]?.location;
+  const siege = pid && siegeStatus(rules, world, state, pid);
+  if (!siege?.armies.includes(armyId)) return null;
+  const me = state.armies[armyId].owner;
+  const mine = siege.armies.filter((id) => state.armies[id].owner === me);
+  const current = battleAt(state, { province: pid });
+  if (current && (!current.assault || current.sides.a.armies.includes(armyId))) return null;
+  const attackers = current ? [...current.sides.a.armies, ...mine] : mine;
+  const start = current ? reinforceSide(rules, current.combat, "a", sideOf(state, mine).units)
+    : createAssault(rules, world, state, pid, mine, [siege.garrison]);
+  if (current) start.sides.a.martial = sideOf(state, attackers).martial;
+  let hp = siege.hp;
+  let breachedAfter = siege.breached ? 0 : null;
+  const step = (b) => {
+    const r = assaultRound(rules, b, hp, null);
+    hp = r.hp;
+    if (r.breached) breachedAfter = r.combat.round;
+    return r.combat;
+  };
+  const sides = { a: { realm: current?.sides.a.realm ?? me, armies: attackers }, b: { realm: state.provinces[pid].owner, armies: [siege.garrison] } };
+  const f = finish(rules, start, sides, { provinceId: pid, road: null, approaching: [], kind: "assault" }, step);
+  return { ...f, breachedAfter };
+}
+
+/**
+ * Forecast of the garrison of a besieged province sallying out (order Sally, D-125): one round
+ * against every besieging army. Null when it isn't besieged.
+ * @returns {Forecast & {besiegersBroke: boolean}|null}
+ */
+export function forecastSally(rules, world, state, pid) {
+  const siege = siegeStatus(rules, world, state, pid);
+  if (!siege?.armies.length) return null;
+  const start = createSally(rules, world, state, pid, siege);
+  const sides = { a: { realm: state.provinces[pid].owner, armies: [siege.garrison] }, b: { realm: siege.realm, armies: siege.armies } };
+  let broke = false;
+  const step = (b) => { const next = fightRound(rules, b, null); broke = besiegersBroke(next); return next; };
+  const f = finish(rules, start, sides, { provinceId: pid, road: null, approaching: [], kind: "sally" }, step, 1);
+  return { ...f, winner: broke ? "attacker" : null, timedOut: false, besiegersBroke: broke };
+}
+
 /** This army joining the battle under way on its realm's side. */
 function joinForecast(rules, state, battle, key, army, base) {
   const combat = reinforceSide(rules, battle.combat, key, army.units);
@@ -115,9 +167,9 @@ function joinForecast(rules, state, battle, key, army, base) {
  * a round per combatRoundMs, at most combat.maxRounds in all; one that drags on ends with the
  * attacker falling back).
  */
-function finish(rules, start, sides, base) {
+function finish(rules, start, sides, base, step = (b) => fightRound(rules, b, null), limit = rules.combat.maxRounds) {
   let b = start;
-  while (!b.over && b.round < rules.combat.maxRounds) b = fightRound(rules, b, null);
+  while (!b.over && b.round < limit) b = step(b);
   const timedOut = !b.over;
   const winner = timedOut ? "b" : b.winner;
   const sum = battleSummary(rules, b);
@@ -161,6 +213,10 @@ function modifiers(rules, start) {
   const { terrain } = start;
   const bonus = defenderTerrainBonus(rules, terrain, start.river);
   if (bonus !== 1) out.push({ kind: "terrainDefense", side: "defender", value: bonus, text: terrain, river: Boolean(start.river) });
+  if (start.fortLevel) {
+    const { fortDef, wall } = battlefield(rules, start);
+    out.push({ kind: "walls", side: "attacker", value: wall }, { kind: "fort", side: "defender", value: fortDef });
+  }
   for (const k of ["a", "b"]) {
     for (const [id, n] of Object.entries(start.sides[k].units)) {
       if (!(n > 0)) continue;

@@ -3,7 +3,7 @@
 // On a PC it floats at the right of the map; on a phone the Realm and Armies tabs show its sections.
 
 import { patchHtml } from "../dom/patch.js";
-import { atWar, occupationStatus } from "../../engine/index.js";
+import { atWar, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { esc, label } from "../html.js";
@@ -33,7 +33,7 @@ export function outlinerInfo(ctx) {
     return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
       note: s.etaAt === null ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
-  const work = mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)).sort((a, b) => a.hours - b.hours);
+  const work = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
   const capital = state.realms[realmId].capital;
   const provinces = mine.map((pid) => {
     const p = state.provinces[pid];
@@ -63,22 +63,31 @@ function warInfo(enemy, realmId, mine, { world, engine, state }) {
   const realm = world.realms[enemy];
   const at = (list) => list.map((pid) => world.provinces[pid]?.name ?? pid).join(", ");
   const inMine = mine.filter((pid) => Object.values(state.armies).some((a) => a.owner === enemy && a.role === "field" && a.location === pid));
-  const besieging = world.provinceIds.filter((pid) => state.provinces[pid].owner === enemy && occupationStatus(engine.rules, state, pid)?.realm === realmId);
+  const besieging = world.provinceIds.filter((pid) => state.provinces[pid].owner === enemy && occupationStatus(engine.rules, state, pid)?.realms.includes(realmId));
   const note = inMine.length ? `Their army is in ${at(inMine)}` : besieging.length ? `You hold ${at(besieging)}` : "No fighting now";
   return { realm: enemy, name: realm?.name ?? enemy, color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
     note, danger: inMine.length > 0, province: inMine[0] ?? besieging[0] ?? state.realms[enemy]?.capital ?? null };
 }
 
+/** Siege engines being built at the realm's sieges (D-124); a click selects the army that waits for them. */
+function worksOfRealm(realmId, name, rules, state) {
+  return Object.values(state.provinces).flatMap((p) => worksOf(p, realmId).map((j) => {
+    const army = state.armies[j.armyId]?.owner === realmId ? j.armyId : Object.values(state.armies).find((a) => a.owner === realmId && a.location === p.id)?.id;
+    return { ...progressOf(j, state.time), id: j.id, kind: "army", go: army ? `army:${army}` : `province:${p.id}`, name: rules.units[j.unit].name, glyph: unitIcon(rules, j.unit), province: p.id, provinceName: `Siege of ${name(p.id)}` };
+  }));
+}
+
+/** How far a job is: waiting ones have no end yet. */
+function progressOf(j, now) {
+  const active = j.startedAt !== null;
+  const span = active ? j.finishAt - j.startedAt : 0;
+  return { active, hours: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : Infinity, progress: span > 0 ? Math.max(0, Math.min(1, (now - j.startedAt) / span)) : 0 };
+}
+
 /** Construction and training in a province; waiting jobs come after everything that has started. */
 function jobsIn(pid, provinceName, rules, state) {
   const p = state.provinces[pid];
-  const job = (j, kind, name, glyph) => {
-    const active = j.startedAt !== null;
-    const span = active ? j.finishAt - j.startedAt : 0;
-    return { id: j.id, kind, name, glyph, province: pid, provinceName, active,
-      hours: active ? Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR) : Infinity,
-      progress: span > 0 ? Math.max(0, Math.min(1, (state.time - j.startedAt) / span)) : 0 };
-  };
+  const job = (j, kind, name, glyph) => ({ ...progressOf(j, state.time), id: j.id, kind, go: `${kind}:${pid}`, name, glyph, province: pid, provinceName });
   const building = (j) => {
     const title = j.building === FORT_ID ? fortLevelDef(rules.buildings, j.level)?.name ?? "Fort" : `${rules.buildings.buildings[j.building]?.name ?? label(j.building)}${j.kind === "demolish" ? "" : ` ${j.level}`}`;
     return job(j, "build", j.kind === "demolish" ? `Demolish ${title}` : title, buildingIcon(j.building));
@@ -102,7 +111,7 @@ const BUILDERS = {
   },
   work: {
     title: "In progress", empty: "Nothing is being built or trained.",
-    rows: (o) => o.work.map((w) => row(`${w.kind}:${w.province}`, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
+    rows: (o) => o.work.map((w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
       { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" })),
   },
   provinces: {

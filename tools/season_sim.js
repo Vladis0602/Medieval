@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Levy cost and winter loss targets (GDD §22) in Node: node tools/season_sim.js [mapId] [scenarioId]
-// The browser version is the second table of tools/simulator.html.
+// Levy cost, winter loss and siege timing targets (GDD §22) in Node: node tools/season_sim.js [mapId] [scenarioId]
+// The browser version is the second and third tables of tools/simulator.html.
 
 import { loadRules, readJson } from "../host/loadRules.js";
 import { loadWorld } from "../host/loadGame.js";
 import { runSeasonTargets } from "./seasonTargets.js";
+import { runSiegeTargets } from "./siegeTargets.js";
 
 const [mapId = "europe", scenarioId = "1200"] = process.argv.slice(2);
 const rules = await loadRules();
@@ -18,4 +19,9 @@ for (const r of results) {
 }
 const bad = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - bad}/${results.length} season targets met`);
-process.exit(bad ? 1 : 0);
+
+const sieges = runSiegeTargets(rules, targets, world);
+for (const r of sieges) console.log(`${r.ok ? "✅" : "❌"} ${r.id}  ${r.value === null ? "never" : `${r.value.toFixed(1)} ${r.unit}`}  [${r.min}–${r.max} ${r.unit}]  ${r.why}`);
+const badSieges = sieges.filter((r) => !r.ok).length;
+console.log(`\n${sieges.length - badSieges}/${sieges.length} siege targets met`);
+process.exit(bad || badSieges ? 1 : 0);

@@ -7,14 +7,20 @@
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
-import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply } from "../../engine/index.js";
+import { engineDamagePerHour } from "../../engine/siege.js";
+import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
+import { costHtml } from "../parts/cost.js";
+import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
 import { fedText, lossesNow, lossText } from "./losses.js";
-import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
+import { daysText } from "./capture.js";
+import { forecastHtml, forecastInfo } from "./forecast.js";
+import { fortLevelDef } from "../../engine/forts.js";
+import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
 const HOLD_SHARE = 0.45;
@@ -23,9 +29,9 @@ const HOLD_SHARE = 0.45;
  * @param {string} armyId
  * @param {import("../selection.js").Target|string|null} target  where it may be sent: a province or a road point
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
- * @param {{near?: any, hold?: boolean}} [aim]  the road beside the target, and whether to hold it instead
+ * @param {{near?: any, hold?: boolean, assault?: boolean}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle
  */
-export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}) {
+export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false } = {}) {
   const { world, engine, state, playerId } = ctx;
   const a = state.armies?.[armyId];
   if (!a) return null;
@@ -52,6 +58,8 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}
     levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
     losing: own && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
     food: own && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
+    siege: own && a.role === "field" && !fighting ? siegeInfo(a, ctx, assault) : null,
+    siegeOrder: a.siegeOrder, stormMinPct: Math.round(rules.buildings.fortifications.stormOrder.minStrengthLeft * 100),
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
@@ -79,6 +87,48 @@ export function armyStatus(a, { world, engine, state, playerId }) {
   const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
     : a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
   return { text, etaAt: null, fighting: Boolean(battle) };
+}
+
+/** The siege this army takes part in, for its stance buttons (D-121), or null. */
+function siegeInfo(a, ctx, assault) {
+  const { world, engine, state } = ctx;
+  const s = a.move ? null : siegeStatus(engine.rules, world, state, a.location);
+  if (!s?.armies.includes(a.id)) return null;
+  return {
+    leader: s.realm === a.owner ? "" : world.realms[s.realm]?.name ?? s.realm,
+    allies: s.realms.filter((r) => r !== a.owner).map((r) => world.realms[r]?.name ?? r),
+    name: world.provinces[a.location]?.name ?? a.location, fort: fortLevelDef(engine.rules.buildings, s.fortLevel)?.name ?? "fort",
+    stance: s.stance, breached: s.breached, walls: s.hp / s.fullHp, breachAt: s.breachAt, armies: s.armies.filter((id) => state.armies[id].owner === a.owner).length,
+    food: state.provinces[a.location].food, engines: s.perHour > 0,
+    noBombard: s.stance === "bombard" ? "" : refusal("SiegeStance", { armyId: a.id, stance: "bombard" }, ctx)?.reason ?? "",
+    works: worksInfo(a, s, ctx),
+    forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, rules: engine.rules }) : null,
+  };
+}
+
+/** The realm's yard at the siege (D-124): engines on order, and what else it can build there. */
+function worksInfo(a, siege, { world, engine, state, playerId }) {
+  const { rules } = engine;
+  const { terrain } = world.provinces[a.location];
+  const { engineer } = siteCrew(rules, state, siege.armies.map((id) => state.armies[id]).filter((b) => b.owner === a.owner));
+  const S = rules.terrain.siegeOnSite;
+  return {
+    max: S.activePerSiege + S.queuePerSiege, engineer, terrain: label(terrain).toLowerCase(), stock: state.realms[a.owner].resources,
+    jobs: worksOf(state.provinces[a.location], a.owner).map((j) => ({
+      id: j.id, name: rules.units[j.unit].name, icon: unitIcon(rules, j.unit, { cls: "icon-lg" }), active: j.startedAt !== null,
+      hoursLeft: j.startedAt === null ? null : Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR),
+      progress: j.startedAt === null ? 0 : Math.max(0, Math.min(1, (state.time - j.startedAt) / (j.finishAt - j.startedAt))),
+      refundPct: j.startedAt === null ? 1 : rules.buildings.recruitment.cancelRefund,
+    })),
+    options: siteEngines(rules.units, world.realms[a.owner]?.culture ?? null).map((unit) => {
+      const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain);
+      return {
+        unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), cost: siteCost(rules, unit, terrain), hours: siteHours(rules, unit, terrain, engineer),
+        breachHours: siege.breached || !(perHour > 0) ? null : siege.hp / perHour,
+        blocked: refusal("BuildEngine", { armyId: a.id, unit }, { engine, state, playerId })?.reason ?? "",
+      };
+    }),
+  };
 }
 
 /** Why the engine would refuse this order now, or null. */
@@ -112,6 +162,8 @@ function blockedCommands(a, fighting, ctx) {
   out.split = busy || (companies(a) < 2 || !whole ? "One company can't be split" : refusal("Split", { armyId: a.id, units: { [whole[0]]: 1 } }, ctx)?.reason ?? "");
   out.merge = busy || (armiesTogether(a, ctx.state).length ? "" : "No other army of yours is here");
   const home = refusal("Disband", { armyId: a.id }, ctx);
+  if (!siegeStatus(ctx.engine.rules, ctx.world, ctx.state, a.location)?.armies.includes(a.id)) out.assault = "It isn't besieging a castle";
+  else if (busy) out.assault = busy;
   out.disband = busy || (home?.reason ?? "");
   return Object.fromEntries(Object.entries(out).filter(([, why]) => why));
 }
@@ -151,6 +203,7 @@ export function marchGoal(a) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const companyText = (n) => plural(n, "company", "companies");
 const cancelBtn = `<button type="button" class="btn btn-secondary" data-army-cancel>Cancel</button>`;
+const backBtn = cancelBtn.replace("Cancel", "Back");
 
 /** Name, owner, size, and what it is doing. */
 function headHtml(a) {
@@ -172,12 +225,65 @@ function unitsHtml(a) {
   }).join("")}</ul>`;
 }
 
+/** The siege: food and walls, and what the besiegers do (D-121). */
+function siegeHtml(a, mode) {
+  const s = a.siege;
+  if (!s) return "";
+  const food = s.food > 0 ? `food for ${daysText(s.food)}` : "the garrison is starving";
+  const walls = s.breached ? "walls breached" : `walls ${Math.ceil(s.walls * 100)}%${s.breachAt === null ? "" : `, breached about ${esc(formatGameTime(s.breachAt))}`}`;
+  const lead = s.leader ? `${s.leader} leads this siege` : "";
+  const btn = (id, name, glyph, why = lead) => `<button type="button" class="btn btn-secondary" data-siege="${id}" aria-pressed="${s.stance === id}"${why || s.stance === id ? " disabled" : ""}>${icon(glyph)} ${name}</button>`;
+  return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>${s.allies.length ? `<p class="muted">Together with ${esc(s.allies.join(" and "))}.${lead ? ` ${esc(lead)}: it picks the stance and gets the province.` : " You lead: you get the province."}</p>` : ""}
+<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Assault…</button><button type="button" class="btn btn-secondary" data-command="engines" aria-pressed="${mode === "engines"}">${icon("gear")} Engines…</button></div>${worksLine(s.works)}${
+    s.noBombard && !lead && !s.breached ? `<p class="muted">${esc(s.noBombard)}.</p>` : ""}</section>`;
+}
+
+/** "Building Battering Ram: 4 h left, 1 more waiting", under the stances. */
+function worksLine({ jobs }) {
+  const now = jobs.find((j) => j.active);
+  if (!now) return "";
+  const waiting = jobs.length - 1;
+  return `<p class="muted">${icon("gear")} Building ${esc(now.name)}: ${roughHours(now.hoursLeft)} left${waiting ? `, ${waiting} more waiting` : ""}.</p>`;
+}
+
+/** The siege engines being built at the siege, and the ones that can be ordered (D-124). */
+function enginesCard(a) {
+  if (!a.siege) return { body: `<p class="blocked">This army isn't besieging a castle.</p>`, foot: backBtn };
+  const w = a.siege.works;
+  const job = (j) => {
+    const refund = ` (${Math.round(j.refundPct * 100)}% back)`;
+    return `<li class="build-option" data-job="${esc(j.id)}">${j.icon}<div class="build-text"><strong>${esc(j.name)}</strong><br><span class="muted">${j.active ? `${roughHours(j.hoursLeft)} left<span class="meter build"><span style="width:${(j.progress * 100).toFixed(1)}%"></span></span>` : "waiting"}</span></div>
+<button type="button" class="btn btn-secondary" data-cancel-engine="${esc(j.id)}" aria-label="Cancel ${esc(j.name)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
+  };
+  const option = (o) => `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong><br>${costHtml(o.cost, w.stock)}
+<br><span class="muted">${roughHours(o.hours)} to build${o.breachHours === null ? "" : ` · one alone breaches these walls in ${roughHours(o.breachHours)}`}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<button type="button" class="btn" data-build-engine="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Build ${esc(o.name)}">Build</button></li>`;
+  return {
+    body: `<h3>Siege engines for ${esc(a.siege.name)}${w.jobs.length ? ` <span class="muted">${w.jobs.length} of ${w.max}</span>` : ""}</h3>
+${w.jobs.length ? `<ul class="plain cards build-list">${w.jobs.map(job).join("")}</ul>` : ""}<ul class="plain cards build-list">${w.options.map(option).join("")}</ul>
+<p class="muted">Timber and time are for ${esc(w.terrain)}.${w.engineer ? " Your Siege Engineer builds faster." : ""} Finished engines join this army; unfinished ones are refunded when the siege ends.</p>`,
+    foot: backBtn,
+  };
+}
+
+/** The confirm card of an assault: the expected result from the real combat code. */
+function assaultCard(a) {
+  const s = a.siege;
+  if (!s) return { body: `<p class="blocked">This army isn't besieging a castle.</p>`, foot: cancelBtn };
+  const who = s.armies > 1 ? `All ${s.armies} of your armies here attack.` : "The army attacks at once.";
+  const camp = s.allies.length ? " Your allies attack only if they choose to." : "";
+  return {
+    body: `<h3>Storm ${esc(s.name)}</h3>${forecastHtml(s.forecast, { full: true })}<p class="muted">${who}${camp} If it breaks, it retreats to your own land and ${s.allies.length ? "your allies carry on the siege" : "the siege ends"}.</p>`,
+    foot: `${cancelBtn}<button type="button" class="btn btn-danger" data-assault-go>${icon("swords")} Storm the walls</button>`,
+  };
+}
+
 /** What each command does, for its tooltip. */
 const COMMAND_HINTS = {
   move: "Pick a province to march to. Right-click on the map does the same at once.", halt: "Stop marching.",
   split: "Send some companies off as a new army.", merge: "Join another of your armies standing here.",
   disband: "Send this army's levies home.",
-  raid: "Loot enemy provinces where the army stands instead of besieging them.", retreat: "Choose where to fall back to when a stronger army attacks.",
+  raid: "Loot enemy provinces where the army stands instead of besieging them.", orders: "What to do at a castle, and where to fall back to when a stronger army attacks.",
 };
 
 /** The row of commands. One that can't be used stays pressable: it says why. */
@@ -189,7 +295,32 @@ function commandsHtml(a, mode) {
   const on = (m) => ` aria-pressed="${mode === m}"`;
   return `<div class="army-commands" role="group" aria-label="Commands">${cmd("move", "Move", "move", "M", on("move"))}${cmd("halt", "Halt", "halt", "H")}${
     cmd("split", "Split", "split", "")}${cmd("merge", "Merge", "merge", "")}${
-    cmd("disband", "Disband", "home", "", on("disband"))}${cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("retreat", "Retreat to", "retreat", "", on("retreat"))}</div>`;
+    cmd("disband", "Disband", "home", "", on("disband"))}${cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("orders", "Orders", "flag", "", on("orders"))}</div>`;
+}
+
+/** What an army can be ordered to do at a castle (D-126). */
+const SIEGE_ORDERS = {
+  blockade: { name: "Blockade", glyph: "hand", text: () => "Starve the garrison out." },
+  bombard: { name: "Bombard", glyph: "trebuchet", text: () => "Batter the walls as soon as it has a siege engine, and starve the garrison meanwhile." },
+  assault: { name: "Storm", glyph: "swords", text: (a) => `Storm the walls once the forecast says you win with at least ${a.stormMinPct}% of your strength left. Until then bombard, or blockade without engines. All your armies there attack together.` },
+};
+
+/** The three siege orders as buttons, and what the chosen one means. */
+function siegeOrderHtml(a) {
+  return `<div class="order-choice" role="group" aria-label="What to do at a castle">${Object.entries(SIEGE_ORDERS).map(([id, o]) =>
+    `<button type="button" class="btn btn-secondary" data-siege-order="${id}" aria-pressed="${a.siegeOrder === id}"${a.siegeOrder === id ? " disabled" : ""}>${icon(o.glyph)} ${o.name}</button>`).join("")}</div>
+<p class="muted">${esc(SIEGE_ORDERS[a.siegeOrder].text(a))}</p>`;
+}
+
+/** The card of the army's standing orders: at a castle (D-126) and against a stronger army (D-102). */
+function ordersCard(a) {
+  return {
+    body: `<h3>At a castle</h3>${siegeOrderHtml(a)}
+<h3>If a stronger army attacks</h3><p class="muted">${a.standing ? `Retreat to <strong>${esc(a.standing.name)}</strong> without a fight.` : "Stand and fight."}</p>
+<div class="order-retreat"><button type="button" class="btn btn-secondary" data-command="retreat">${icon("retreat")} ${a.standing ? "Another province…" : "Retreat to…"}</button>${
+  a.standing ? `<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Stand and fight</button>` : ""}</div>`,
+    foot: backBtn,
+  };
 }
 
 /** What the army is told to do besides marching: raiding, and where to fall back. */
@@ -198,7 +329,8 @@ function standingHtml(a) {
   const fallBack = a.standing
     ? `<div class="army-note army-standing"><p>${icon("retreat")} Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
 <button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>` : "";
-  return raid + fallBack;
+  const siege = a.siegeOrder === "blockade" ? "" : `<p class="army-note muted">${icon("castle")} Standing order: ${a.siegeOrder === "assault" ? "storm castles when it would win" : "bombard castles when it has an engine"}.</p>`;
+  return raid + siege + fallBack;
 }
 
 /** The confirm card of a march: where, how long, what to expect, and the two ways to do it. */
@@ -214,7 +346,7 @@ function moveCard(a) {
 <button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon("road")} Hold the road</button></div>` : "";
   const side = o.road && !o.blocked ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
-    body: `<h3>${esc(title)}</h3>${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${routeDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>`,
+    body: `<h3>${esc(title)}</h3>${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${routeDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
     foot: `${cancelBtn}<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""}>${icon(attack ? "swords" : "move")} ${verb}</button>`,
   };
 }
@@ -293,12 +425,15 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
       : mode === "retreat" && a.aimedAt ? retreatCard(a)
         : mode === "split" ? splitCard(a, split)
           : mode === "merge" ? mergeCard(a)
-            : mode === "disband" ? disbandCard(a) : null;
+            : mode === "disband" ? disbandCard(a)
+              : mode === "assault" ? assaultCard(a)
+                : mode === "engines" ? enginesCard(a)
+                  : mode === "orders" ? ordersCard(a) : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
   const below = !a.commandable ? "" : prompt
     ? `<div class="army-foot"><p class="army-prompt" role="status">${prompt[input]}</p>${cancelBtn}</div>`
     : commandsHtml(a, mode);
-  return `${headHtml(a)}<div class="army-body">${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
 }

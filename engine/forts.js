@@ -8,10 +8,12 @@
 //          unpaid upkeep gets no repair and loses unpaidDecayPctPerHour instead (D-087).
 //   food:  the garrison's food stock (days) refills by one day every foodRefillHoursPerDay hours,
 //          up to fort foodDays × (1 + Granary fortFoodPct × level).
-// Sieges (M7) will stop the repair and the refill, and eat the food during a blockade.
+//   garrison: what is left of it recovers, one company per garrisonRefillHoursPerCompany hours (D-122).
+// A siege stops all three (engine/capture.js).
 
 import { MS_PER_HOUR } from "./time.js";
 import { fortHp } from "./combat.js";
+import { recoverGarrison } from "./garrisons.js";
 import { MINOR_PREFIX } from "./world.js";
 import { roundHalfEven, winterTimeMultiplier } from "./buildings.js";
 
@@ -106,9 +108,10 @@ export function fortTick(draft, { rules, world }) {
     if (p.occupation) continue; // a hostile army in the city: no repair, no refill (D-098)
     const foodMax = foodMaxDays(rules.buildings, p.fortLevel, p.buildings);
     p.food = Math.min(foodMax, p.food + tickHours / F.foodRefillHoursPerDay);
+    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
+    if (!unpaid) recoverGarrison(draft, { rules, world }, pid, tickHours);
     if (p.fortLevel <= 0) continue;
     const full = fortHp(rules, p.fortLevel, world.provinces[pid].terrain);
-    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
     if (unpaid) p.fortHp = Math.max(0, p.fortHp - full * (F.unpaidDecayPctPerHour / 100) * tickHours);
     else if (p.fortHp < full) p.fortHp = Math.min(full, p.fortHp + full * (F.repairPctPerHour / 100) * tickHours);
   }

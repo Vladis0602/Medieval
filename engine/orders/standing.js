@@ -1,8 +1,9 @@
 // Standing orders (M5, GDD §23 X2, D-056, D-102): conditional orders stored on an army and checked
 // by the engine as the game runs, so a player who checks in now and then isn't punished by bad
 // timing. Core set so far: RetreatIfStronger, "retreat to province X if attacked by a stronger
-// army". More kinds (siege stance on arrival, levies around harvest and winter, recruitment pause
-// above an upkeep share) join with M6, M7 and M12.
+// army". More kinds (levies around harvest and winter, recruitment pause
+// above an upkeep share) join with M12. What an army does at a
+// castle is a standing order of its own: engine/orders/siegeorders.js (D-126).
 //
 //   RetreatIfStronger fires on contact: when hostile troops arrive and a battle would start with
 //   the army defending, and the battle forecast (engine/forecast.js: the real combat code,
@@ -21,7 +22,7 @@ export const STANDING_KINDS = Object.freeze(["RetreatIfStronger"]);
 const SET_SCHEMA = { armyId: { type: "id" }, kind: { type: "enum", values: STANDING_KINDS }, provinceId: { type: "id" } };
 const CLEAR_SCHEMA = { armyId: { type: "id" } };
 
-function ownFieldArmy(state, ctx, id) {
+export function ownFieldArmy(state, ctx, id) {
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };

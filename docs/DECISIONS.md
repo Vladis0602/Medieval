@@ -943,3 +943,76 @@ Asked for by the developer: an army must not live off another player's province 
 - **On screen:** the province window and army bar say how long the food lasts, the supply tooltip shows how much is eaten. The route preview uses the land as it is now; it doesn't count recovery on the way.
 - **State:** schema v10 (`v9_to_v10`): provinces get `foraged` `{realm: game ms}`, only for realms that ate there.
 - The days are starting values to tune in play.
+
+### D-121 · 🟡 · Siege stances: Bombard and Assault (M7, 2026-12-22)
+- **Orders:** `SiegeStance {armyId, stance}` (`blockade` or `bombard`) and `Assault {armyId}`, given through any army in the siege; they hold for the realm's whole siege. Refusals: `NotBesieging`, `SameStance`, `NoSiegeEngines`, `AlreadyBreached`, and those of every army order.
+- **Bombard:** engines wear the walls down each economy tick, at the simulator's rate. The garrison goes on eating its food. The price of a breach is the walls themselves: the captured fort keeps 25% of its HP (GDD §7).
+- **Only siege engines bombard.** GDD §14 says so, while §10 also gave a time for Men-at-Arms (~44 h). §14 is followed; the §10 figure stays as a simulator check.
+- **Assault:** a battle with the fort's bonuses, by all besieging armies of the realm. A beaten garrison is destroyed, beaten attackers retreat as after any battle. A breach, before or during the assault, removes **every** fort bonus (§14).
+- **Correction in both simulators:** engines no longer hit the garrison through standing walls (§10: "siege units hit the fort if there is one"). All 29 targets pass as before; none has engines in an assault.
+- **Relief:** the garrison's field army arriving calls the assault off (`AssaultCalledOff`) and starts a field battle in the open, garrison included.
+- **Fixed on the way:** starvation restored losses the garrison had taken in fighting, because it was worked out from its size when the food ran out. It now takes a share of what is left.
+- **On screen:** the siege with Blockade, Bombard and Assault in the army bar; Assault asks first and shows the forecast (`forecastAssault`, the real combat code). Walls in the province window, news for breaches and assaults.
+- **State:** schema v11 (`v10_to_v11`): `occupation.stance`, `battle.assault`.
+- **Measured (plains, no luck, against the free garrison):** 4 Men-at-Arms fail at a Stone Keep, 8 take it and lose 23%, 12 lose 10%; after a breach 4 take it and lose 9%.
+- **Garrison losses after a siege:** settled in D-122.
+
+### D-122 · ✅ · Garrisons recover after a siege (M7, 2026-12-22)
+Asked for by the developer: a garrison that repels a besieging army should recover over time, like the food stock.
+- **Built:** outside a siege or battle, what is left of a garrison grows back for free, one company every 12 game hours (`fortifications.garrisonRefillHoursPerCompany`), up to the fort's free garrison, or the scenario's garrison for minors ("refill their garrison slowly", GDD §5, not built until now). It works after any end of a siege, and after a field battle beside its realm's army.
+- **Pace:** a Stone Keep goes from almost nothing to full in 36 h; its food takes 24 h. Attacking again soon after a failed siege pays off. A first value to tune.
+- **Same rules as walls and food:** nothing under siege; nothing while upkeep is unpaid.
+- **A garrison that is gone** (surrendered, stormed) doesn't return: a captured castle still needs a finished fort level for a new one (D-098).
+- **On screen:** the Troops tab says when the garrison is at full strength again.
+- No change to the state shape.
+
+### D-123 · ✅ · Allies besiege together (M7, 2026-12-22)
+Asked for by the developer. Before, two realms at one castle never added up: only the one with the most companies besieged it.
+- **One siege:** the armies of the leading realm and its allies count as one force, and all their engines hit the walls.
+- **Leader:** the realm that began the siege; if they arrive together, the bigger contingent. It alone picks the stance and gets the province (loot, capture choice). A bigger ally arriving later doesn't take the lead, so nobody can steal a siege. If the leader leaves or is beaten, an ally still there leads on (`SiegeLeaderChanged`) without starting over.
+- **Assault:** each realm sends only its own armies, because an ally shouldn't be able to spend your troops. Allies can join an assault under way, and the forecast then shows both together.
+- **Realms that aren't allies** still don't add up, even when both are at war with the owner: only the stronger side besieges.
+- **Alliances themselves come in M10.** `relationStatus` may now be "alliance" and `allied()` is the only place that reads it, but no order or scenario can set it yet, so in play nothing changes until M10. Tests set it directly. No change to the state shape.
+- **Not included:** allies fighting a field battle side by side. A relief army fights one of the besieging realms at a time until M10's joint battles.
+
+### D-124 · ✅ · Siege engines built on site (M7, 2026-12-22)
+GDD §14 set the idea and `terrain.json` the terrain multipliers; these are the details it left open.
+- **Orders:** `BuildEngine {armyId, unit}` and `CancelEngine {armyId, jobId}`, through any army in the siege. The finished engine joins the army that ordered it, or another of its realm's there.
+- **Crew:** a commander, or 2 companies of Men-at-Arms (or the unique unit in their place) among the realm's armies at the siege, not in one army, so splitting an army doesn't matter. Weakened companies count. Checked when ordering, not again later.
+- **Know-how:** a Siege Workshop of the engine's level in any province of the realm. Higher levels don't speed up building on site.
+- **Queue:** one at a time per realm and siege, up to 3 waiting, like recruitment. Allies in a joint siege each have their own.
+- **Refund:** 75% of the engine being built, all of the waiting ones, both when cancelling and when the siege ends for any reason. Losing everything on leaving would only punish players who forget to cancel first.
+- **During a battle there** a finished engine waits until the fighting is over.
+- **Speed (Battering Ram):** 9 h on plains, 7.2 h in forest, 12 h on the steppe; hauling one to the next province takes about 10 days.
+- **State:** schema v12 (`v11_to_v12`): `occupation.works`.
+- **Commanders** don't lead armies before M8, so until then only Men-at-Arms make a crew and the Siege Engineer bonus is tested but not seen in play.
+
+### D-125 · ✅ · Sallying out (M7, 2026-12-22)
+GDD §14 gives the idea (one combat round, then back behind the walls); these are the details it left open.
+- **Order:** `Sally {provinceId}`, by the owner of a besieged castle. The garrison attacks every besieging army, allies included, in the open; raiding armies in the countryside are left alone.
+- **Fought at once** when ordered, not over the next hour. Otherwise the siege would stand still meanwhile and a garrison could stretch its food by sallying, and an army arriving in that hour would need rules of its own.
+- **Once per 12 game hours** (`fortifications.sallyCooldownHours`), a first value to tune.
+- **The outcome:** besiegers who break (below 30% strength) retreat, which ends the siege. A garrison never retreats, it goes back behind the walls; one that is wiped out leaves the castle open.
+- **Measured (3 Levy Spearmen on plains, no luck):** against 4 unguarded rams it loses 5% of its strength and destroys 0.3 rams; with 4 Men-at-Arms on guard it loses 54% and destroys 0.1 rams. No special bonus was needed: the screening rule of the combat code already does it.
+- **Besiegers count as the defender,** so they get the terrain and river bonus, like any army attacked where it stands.
+- **Independent provinces and bots** don't sally yet: that is a decision for the bots (M11). Nobody besieges the player before then either.
+- **State:** `occupation.salliedAt`, added to schema v12, which isn't merged yet and has no saves.
+
+### D-126 · ✅ · Standing siege orders (M7, 2026-12-22)
+GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
+- **One order per army,** `army.siegeOrder`: `blockade` (default, what armies did before), `bombard` or `assault` ("Storm" on screen). Order `SetSiegeOrder {armyId, siegeOrder}`, allowed at any time, also on the march or in battle. It lasts until changed, is copied by a split, and in a merge the army that stays keeps its own. Kept apart from `army.standing` (retreat from a stronger army, D-102), so an army can have both.
+- **Bombard** starts as soon as the siege has an engine, so also when one is finished on site (D-124).
+- **Storm** doesn't attack blindly: only when the forecast (the real combat code, no luck) says the realm's armies there win with at least 70% strength left (`fortifications.stormOrder`). Until then the army bombards, or blockades without engines. It looks when the siege starts and every hour after. All the realm's armies at the siege attack together, as with the Assault button.
+- **Why 70%:** at 50%, 4 Men-at-Arms with 3 rams storm a Stone Keep at once and lose 44%; after breaching the walls first they lose 5%. A first value to tune.
+- **The player's word goes first:** choosing Blockade or Bombard at the siege becomes the order of the realm's armies there, so the standing order never undoes it. Choosing Bombard keeps an order to storm.
+- **Allies:** only the leader's armies decide the stance; each realm storms for itself (D-123).
+- **On screen:** the army bar's "Retreat to" button became **Orders**, with both standing orders. The confirm card of a march to a hostile castle offers the three choices too.
+- **State:** `siegeOrder` added to schema v12 (not merged yet, no saves). The headless fingerprint stays: that game has no armies.
+
+### D-127 · 🟡 · Siege timing targets and siege display (M7, 2026-12-22)
+- **What runs:** `siegeTargets` in `balance_targets.json`, by `tools/siegeTargets.js`: a full castle on plains is besieged in the running engine until it falls or its walls are breached. In `npm run seasons`, in a table of `tools/simulator.html`, and in the tests. The assault target of §22 is combat target **F2** (Stone Keep, equal cost, no engines), in Python and JS, so there are now 30 combat targets.
+- **Measured:** blockade of a Stone Keep 4.9 days (B1), with a level 1 Granary 6.9 days (B2, new), 4 rams breach in 9.0 h (B3), defenders trade 11.8 times better than an equal-cost assault (F2, needs 2).
+- **B1, open for the developer:** §22 asked for 5–6 days, but §14 (4 days of food, then 5% an hour) can only give 4 days + 20 h + 1 h to capture. The rules stay as they are and the target accepts 4.5–6. To land inside 5–6 instead, starvation would have to slow down to 4% an hour (5.1 days).
+- **Three ways to take a Stone Keep** (the goal of M7) are one test: starve it, breach and storm, storm over standing walls.
+- **On the map,** the ring of the siege marker is the garrison's food, in eighths so the map layer rarely changes; it turns red while they starve. A cracked tower means breached walls. The province window shows food and walls as bars too, and the tooltip says both in words, so nothing depends on reading the ring.
+- **Performance check, end of M7** (docs/PERFORMANCE.md, scripted: Pixel 7 emulation, CPU ×4, x5000, panning for 22 s; no real phone): with three sieges on the map 7–8 ms of work per frame, of which 1.3 ms style and layout. Longest task 59 and 68 ms in two runs, both as x5000 starts, plus one of 51 ms; none without sieges. So slightly over the 50 ms budget at the debug speed, as in M5.5.

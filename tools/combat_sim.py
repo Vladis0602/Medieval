@@ -154,7 +154,8 @@ def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=No
         for phase in ("ranged", "melee", "siege"):
             mA = cs["combatScale"] * cm(martial[0]) * r() * wall
             mB = cs["combatScale"] * cm(martial[1]) * r()
-            dA = _hits(A, B, phase, rnd, terrain, mA, fort_armor)
+            # Engines hit the walls, not the garrison behind them (GDD §10).
+            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor)
             dB = _hits(B, A, phase, rnd, terrain, mB, 0)
             _apply(B, dA, def_div); _apply(A, dB, 1.0)
         if _hp(A) < cs["retreatAtHpShare"] * hpA0 or _hp(B) < cs["retreatAtHpShare"] * hpB0:

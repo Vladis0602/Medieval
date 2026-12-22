@@ -391,7 +391,7 @@
   }
  },
  "fortifications": {
-  "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep: garrisonLevies companies of garrisonUnit, there from the start in every fortified realm province and filled up to the new level's count when a level is finished (D-097). It sallies out to fight beside its realm's army in the city, and falls back behind the walls if they lose.",
+  "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep: garrisonLevies companies of garrisonUnit, there from the start in every fortified realm province and filled up to the new level's count when a level is finished (D-097). It sallies out to fight beside its realm's army in the city, and falls back behind the walls if they lose. What is left of a garrison recovers for free outside a siege, one company every garrisonRefillHoursPerCompany game hours, up to its full strength (minors: the scenario's garrison); not while upkeep is unpaid. A garrison that is gone doesn't come back this way (D-122). A besieged garrison may sally out: one combat round in the open, then again after sallyCooldownHours at the earliest (D-125). An army ordered to storm castles (stormOrder) does so once the forecast says it wins with at least minStrengthLeft of its strength; it looks every checkEveryHours of the siege (D-126).",
   "garrisonUnit": "levy_spearmen",
   "levels": [
    {
@@ -459,6 +459,12 @@
   ],
   "repairPctPerHour": 2,
   "foodRefillHoursPerDay": 6,
+  "garrisonRefillHoursPerCompany": 12,
+  "sallyCooldownHours": 12,
+  "stormOrder": {
+   "minStrengthLeft": 0.7,
+   "checkEveryHours": 1
+  },
   "afterCaptureByBreachHpPct": 25,
   "unpaidDecayPctPerHour": 1,
   "blockade": "While a hostile army blockades the province (D-098), the garrison eats one day of food per game day, and the food stock doesn't refill nor the walls repair. With no food left the garrison loses starvingLossPctPerHour of its strength (as it was when the food ran out) per game hour, and surrenders when none is left.",

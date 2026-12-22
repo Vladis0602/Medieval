@@ -40,7 +40,7 @@ export function battleInfo(pid, { world, rules, view }) {
     };
   });
   return {
-    id: b.id, round: b.combat.round, nextRoundAt: b.startedAt + (b.combat.round + 1) * rules.time.combatRoundMs, sides,
+    id: b.id, assault: Boolean(b.assault), round: b.combat.round, nextRoundAt: b.startedAt + (b.combat.round + 1) * rules.time.combatRoundMs, sides,
     roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null,
   };
 }

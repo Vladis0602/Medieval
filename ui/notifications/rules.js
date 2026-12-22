@@ -87,18 +87,42 @@ const RULES = {
     const mine = p.attacker.realm === me ? "attacker" : p.defender.realm === me ? "defender" : null;
     if (!mine) return null;
     const foe = n.realm(mine === "attacker" ? p.defender.realm : p.attacker.realm);
+    if (p.assault) {
+      return mine === "attacker" ? info("swords", `Assault on ${n.prov(p.provinceId)}`, "Your army storms the walls.")
+        : urgent("swords", `${n.prov(p.provinceId)} under assault`, `${foe} storms the walls.`, { pause: true });
+    }
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
   },
   BattleResolved(p, me, n) {
-    if (p.attacker.realm !== me && p.defender.realm !== me) return null;
+    const ally = p.attacker.allies?.includes(me);
+    if (!ally && p.attacker.realm !== me && p.defender.realm !== me) return null;
     const foe = n.realm(p.attacker.realm === me ? p.defender.realm : p.attacker.realm);
+    if (p.assault) {
+      const won = p.winnerRealm === (ally ? p.attacker.realm : me);
+      const where = n.prov(p.provinceId);
+      if (ally || p.attacker.realm === me) return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
+      return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
+    }
     if (p.winnerRealm === me) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
     return news("swords", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
   },
+  SallyFought(p, me, n) {
+    const where = n.prov(p.provinceId);
+    const lost = (k) => { const x = Object.entries(p.start[k]).reduce((s, [u, c]) => s + c - (p.end[k][u] ?? 0), 0); return `${x.toFixed(1)} companies`; };
+    if (p.attacker.realm === me) {
+      return news("swords", p.besiegersBroke ? `Sally breaks the siege of ${where}` : `Sally from ${where}`, `Your garrison lost ${lost("a")}, the besiegers ${lost("b")}.`);
+    }
+    if (!p.defender.realms.includes(me)) return null;
+    return urgent("swords", `${where}: the garrison sallies out`, `${p.besiegersBroke ? "The siege camp is overrun and your troops retreat" : "It is back behind its walls"}. The besiegers lost ${lost("b")}, the garrison ${lost("a")}.`, { pause: true });
+  },
   SiegeStarted(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
     if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);
+    return null;
+  },
+  SiegeLeaderChanged(p, me, n) {
+    if (p.realm === me) return news("castle", `You lead the siege of ${n.prov(p.provinceId)}`, `${n.realm(p.from)} has left. The province will be yours.`);
     return null;
   },
   OccupationStarted(p, me, n) {
@@ -110,6 +134,15 @@ const RULES = {
     if (p.owner === me) return news("castle", `${n.prov(p.provinceId)} relieved`, `${n.realm(p.realm)} no longer holds the city.`);
     if (p.realm === me) return info("castle", `${p.blockade ? "Siege" : "Occupation"} of ${n.prov(p.provinceId)} lifted`, "Your army no longer holds the city.");
     return null;
+  },
+  WallsBreached(p, me, n) {
+    if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)}: walls breached`, "The walls no longer protect the garrison.", { pause: true });
+    if (p.realm === me) return news("castle", `${n.prov(p.provinceId)}: walls breached`, "An assault no longer has to climb the walls.");
+    return null;
+  },
+  AssaultCalledOff(p, me, n) {
+    if (p.attacker.realm !== me && p.defender.realm !== me) return null;
+    return news("shield", `Assault on ${n.prov(p.provinceId)} called off`, `A relief army of ${n.realm(p.defender.realm)} has arrived.`);
   },
   GarrisonStarving(p, me, n) {
     if (p.realm === me) return urgent("castle", `${n.prov(p.provinceId)} is starving`, "The garrison's food is gone; it weakens every hour.");
@@ -123,6 +156,7 @@ const RULES = {
   },
   ProvinceCaptured(p, me, n) {
     if (p.from === me) return urgent("flag", `${n.prov(p.provinceId)} lost`, `${n.realm(p.to)} took the province.`, { pause: true });
+    if (p.allies?.includes(me)) return news("flag", `${n.prov(p.provinceId)} captured`, `Your ally ${n.realm(p.to)} led the siege and holds it.`);
     if (p.to === me) return news("flag", `${n.prov(p.provinceId)} captured`, "Choose Occupy, Pillage or Raze in its panel.");
     return null;
   },
@@ -162,6 +196,7 @@ const RULES = {
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
   ArmyDestroyed(p, me, n) {
+    if (p.reason === "assault") return null; // the garrison: told by the assault's result
     return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, p.reason === "attrition" ? `Hunger and weather wore it away ${placeOf(n, p)}.` : `Lost ${placeOf(n, p)}.`) : null;
   },
   ArmyRetreated(p, me, n) {
@@ -189,6 +224,18 @@ const RULES = {
   UnitRecruited(p, me, n) {
     if (p.realm !== me) return null;
     return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+  },
+  SiegeStanceSet(p, me, n) {
+    if (p.realm !== me || !p.standing) return null; // your own click needs no news
+    return info("trebuchet", `Siege of ${n.prov(p.provinceId)}`, "Your engines batter the walls, as ordered.");
+  },
+  EngineBuilt(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("trebuchet", `${n.unit(p.unit)} built`, `At the siege of ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+  },
+  EnginesAbandoned(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("trebuchet", `${n.prov(p.provinceId)}: no more engines needed`, `The siege is over for you. ${p.units.length === 1 ? "The unfinished engine was" : `${p.units.length} unfinished engines were`} refunded.`);
   },
   LeviesMustered(p, me, n) {
     if (p.realm !== me) return null;

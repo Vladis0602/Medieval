@@ -85,18 +85,24 @@ export function battleMarkers(seats, view) {
  * except while a battle is fought in its city (the swords are shown then).
  * @param {Record<string, [number, number]>} seats
  * @param {{provinces?: Record<string, any>, battles?: Record<string, any>}} view
- * @returns {{id: string, realm: string, blockade: boolean, x: number, y: number}[]}
+ * @param {(prov: any) => number} [foodMax]  a province's full food stock, in days
+ * @returns {{id: string, realm: string, blockade: boolean, food: number, breached: boolean, x: number, y: number}[]}
+ *   food: what the garrison has left, in eighths of its stock (steps, so the marker rarely changes)
  */
-export function siegeMarkers(seats, view) {
+export function siegeMarkers(seats, view, foodMax = () => 0) {
   const fought = new Set(Object.values(view.battles ?? {}).filter((b) => !b.road).map((b) => b.provinceId));
   const out = [];
   for (const id of Object.keys(view.provinces ?? {}).sort()) {
-    const o = view.provinces[id].occupation;
+    const p = view.provinces[id];
+    const o = p.occupation;
     if (!o || fought.has(id) || !seats[id]) continue;
-    out.push({ id, realm: o.realm, blockade: o.holdSince === null, x: seats[id][0], y: seats[id][1] });
+    out.push({ id, realm: o.realm, blockade: o.holdSince === null, food: foodSteps(p.food ?? 0, foodMax(p)), breached: p.fortLevel > 0 && p.fortHp <= 0, x: seats[id][0], y: seats[id][1] });
   }
   return out;
 }
+
+/** Food left in eighths of the full stock: 0 only when nothing is left. */
+const foodSteps = (food, max) => (food <= 0 ? 0 : max > 0 ? Math.min(8, Math.ceil((food / max) * 8 - 1e-9)) : 8);
 
 /**
  * A flame over every raided province (D-099), at its city.
@@ -122,6 +128,11 @@ export function flamePath() {
 /** A small crenellated tower, centred on (0, 0), about 12 px across. */
 export function towerPath() {
   return "M-4.5 5V-2.5H-5.5V-6H-3V-4.2H-1.2V-6H1.2V-4.2H3V-6H5.5V-2.5H4.5V5Z";
+}
+
+/** A crack from the top of that tower to its foot: the walls are breached. */
+export function crackPath() {
+  return "M0.8 -7L-1.2 -2.6L1.4 -0.4L-0.8 6";
 }
 
 /** "army_7" → "Army 7" (armies have no names until commanders name them, M8). */

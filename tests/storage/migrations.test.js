@@ -157,3 +157,21 @@ test("v9 → v10 gives every province foraged: {}", () => {
   assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {} });
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
+test("v10 → v11: sieges go on as blockades, battles are not assaults", () => {
+  const occupation = { realm: "east", since: 0, holdSince: null, starving: { units: { levy_spearmen: 3 }, lost: 0.2 } };
+  const v10 = { ...engine.createState(testSetup), schemaVersion: 10, provinces: { prov_a: { id: "prov_a", occupation }, prov_b: { id: "prov_b", occupation: null } }, battles: { battle_1: { id: "battle_1" } } };
+  const s = migrate(v10);
+  assert.deepEqual(s.provinces.prov_a.occupation, { ...occupation, starving: { lost: 0.2 }, stance: "blockade", works: [], salliedAt: null });
+  assert.equal(s.provinces.prov_b.occupation, null);
+  assert.equal(s.battles.battle_1.assault, null);
+  assert.ok(!("stance" in occupation), "input unchanged");
+});
+
+test("v11 → v12: a siege under way has no engines being built and no sally yet; armies blockade", () => {
+  const v11 = { ...engine.createState(testSetup), schemaVersion: 11, armies: { army_1: { id: "army_1" } }, provinces: { prov_a: { id: "prov_a", occupation: { realm: "east" } }, prov_b: { id: "prov_b", occupation: null } } };
+  const s = migrate(v11);
+  assert.deepEqual(s.provinces.prov_a.occupation, { realm: "east", works: [], salliedAt: null });
+  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade" });
+  assert.equal(s.provinces.prov_b.occupation, null);
+  assert.ok(!("works" in v11.provinces.prov_a.occupation), "input unchanged");
+});

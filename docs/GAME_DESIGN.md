@@ -222,6 +222,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
 
 - The free garrison is separate from the levy pool and stays in the province. Every fortified realm province has it from the start of the game (levy spearmen, `buildings.json` `fortifications.garrisonUnit`), and finishing a fort level fills it up to the new level's count (D-097). It sallies out to fight beside its realm's army in the city (§10).
+- **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. A garrison that surrendered or was destroyed doesn't come back this way.
 - Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
 - Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
 - **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).
@@ -281,7 +282,7 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
    - Crusader Kings III's counter cycle and terrain logic.
    - Cost and upkeep ratios informed by CK3 and Medieval II: Total War.
    - Details and figures are in `units-tables.md` §1.
-2. **Every goal is a number**, 29 targets in all:
+2. **Every goal is a number**, 30 targets in all:
    - counter strengths and terrain effects;
    - battle length, forts, commanders and siege times;
    - unique-unit fairness;
@@ -357,7 +358,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   - Fort HP = 4,000 × level, fort armour = 20 × level (stat scale ×10); the garrison gains +10 × level to both armours.
   - **Before a breach, non-siege attackers deal ×0.57 / 0.33 / 0.19 / 0.11** at fort level 1–4. Storming walls without engines is a massacre: a garrison in a Motte-and-Bailey trades ~4.5× better than equal-cost attackers.
   - Non-siege units deal ×0.5 to a level 3 fort and ×0.25 to level 4; `COMBAT_SCALE` doesn't apply to fort damage.
-  - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h, an equal-cost Men-at-Arms force in ~44 h.
+  - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h. An equal-cost Men-at-Arms force would need ~44 h; that is a check in the simulator only, because in play only siege engines hit the walls (§14, D-121).
 - **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%.
 - **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured (§11).
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
@@ -442,16 +443,20 @@ An army arriving at a province with a fort and no defending field army starts a 
 
 **Defender options:**
 - **Before a siege (D-097):** while its realm's field army is in the city, the garrison fights beside it in the open; only if they lose does it fall back behind the walls, and the siege begins.
-- **Sally out:** the garrison attacks the besiegers for one combat round, then returns to the walls. Good against siege units that are left unguarded.
+- **Sally out:** the garrison attacks the besiegers for one combat round, then returns to the walls. Good against siege units that are left unguarded. The owner orders it from the province window, which shows the expected losses first, at most once per 12 game hours (D-125).
+- **Standing siege order** (X2, D-126): each army carries one, set at any time, also on the march: *Blockade* (the default), *Bombard* (as soon as the siege has an engine) or *Storm* (once the forecast says the realm's armies there win with at least 70% of their strength left; until then bombard or blockade).
 - **Relief:** a friendly army arriving starts a field battle. If the besiegers lose, the siege ends.
 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
-- **In v1 since M5 (D-098):** the Blockade stance works already; Bombard, Assault, sallies and siege engines come with M7. A blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
+- **Allies besiege together (D-123):** armies of allied realms at the same castle are one siege; all their siege engines bombard. The realm that began the siege (the bigger contingent, if they arrive together) leads: it picks the stance and gets the province. If it leaves, an ally still there leads on, with the hunger and wall damage so far. An assault is each realm's own choice, and an ally can join one under way. Realms that aren't allies never add up: only the stronger side besieges. In play from M10, when alliances can be made.
+- **Since M7 (D-121):** the stance belongs to the whole siege, not to one army. The garrison eats its food under every stance. Only siege engines bombard. An assault uses every besieging army of the realm; while the walls stand, its engines hit them and not the garrison, and a breach in the middle of an assault counts at once. Beaten attackers retreat; a beaten garrison is destroyed. If the garrison's field army arrives, the assault is called off and becomes a field battle in the open.
+- **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
 
 **Building siege engines on site:**
 - Instead of hauling slow trebuchets across the map, a besieging army can build Rams and Trebuchets at the siege. Historically this was common.
-- It needs a commander, or 2+ Men-at-Arms in the army, **and the realm must own a Siege Workshop** of the engine's level somewhere (know-how).
+- It needs a commander, or 2+ Men-at-Arms among your armies at the siege, **and the realm must own a Siege Workshop** of the engine's level somewhere (know-how).
 - Timber cost and build time depend on terrain: cheap in forest (timber ×0.7), expensive on the steppe (×1.6, time ×2). A *Siege Engineer* commander builds 40% faster.
+- **Since M7 (D-124):** each realm builds one engine at a time at a siege, and up to 3 wait. The full price is paid when ordered. The engine joins the army that ordered it. Cancelling refunds 75% of the engine being built and all of a waiting one; the same happens when the siege ends or your last army leaves it.
 - This keeps siege engines in the game without crippling sieges far from home.
 
 **Notes:**
@@ -563,7 +568,7 @@ Europe 1200 examples:
 - **Benefits:**
   - **Shared vision.**
   - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
-  - **Joint battles:** allied armies in the same province fight together, and can relieve each other's sieges.
+  - **Joint battles:** allied armies in the same province fight together, can relieve each other's sieges, and besiege castles together (§14, D-123).
   - **Trade** (only between allies).
   - **Shared victory** (§20).
 - **Obligations:**
@@ -656,7 +661,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 ## 22. Balance targets
 
 ### Combat targets (machine-readable)
-The combat, terrain, fort, commander, siege and unique-unit targets live in **`engine/data/balance_targets.json`** (29 targets, each with its rationale and its reference-game source). Results are in `docs/units-tables.md` §5. Rules:
+The combat, terrain, fort, commander, siege and unique-unit targets live in **`engine/data/balance_targets.json`** (30 targets, each with its rationale and its reference-game source). Results are in `docs/units-tables.md` §5. Rules:
 - **Efficiency** = enemy value destroyed ÷ own value lost; equal-cost armies; median of 100 seeds; plains, no fort, full morale, no commander unless stated.
 - **Cost value** = `resourceValue` in `engine/data/economy.json`. Levies use a *balance value* (≈ 0.6 × heavy infantry, from reference ratios), only for these tests.
 - **Core counters:** spears beat cavalry ×2–3, cavalry beats archers ×1.5–3, archers beat spears ×1.5–2, crossbows beat Men-at-Arms ×1.5–2, Men-at-Arms beat levies ×1.5–2.1, knights ≈ Men-at-Arms ≈ crossbows, and a **mixed army beats single-type armies (median 1.1–1.4)**.
@@ -673,8 +678,10 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 ### Siege targets
 - 4 Battering Rams vs a Stone Keep: breach in **8–12 game h**.
 - 2 Trebuchets vs a Stone Keep: breach in **6–10 game h**.
-- Blockade of a Stone Keep with no Granary: surrender in **5–6 game days** (4 days of food + starvation).
+- Blockade of a Stone Keep with no Granary: surrender in about **5 game days** (4 days of food + 20 h of starvation; measured 4.9, accepted 4.5–6, D-127). A level 1 Granary adds 2 days.
 - An equal-cost non-siege army assaulting an unbreached Stone Keep loses at **efficiency ≤ 0.5**.
+
+*The blockade and bombardment times are in `siegeTargets` in `balance_targets.json` and are played with the real JS engine: `npm run seasons`, `tools/simulator.html` and the tests (D-127). The assault is combat target F2.*
 
 ### Economy, levy & season targets
 - First professional unit affordable at the start (starting treasury ≈ 1–1.5 professional units: gold 2,000–3,500 depending on the realm).

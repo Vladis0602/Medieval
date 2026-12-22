@@ -130,8 +130,13 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter > span { display: block; height: 100%; }
 .meter.morale > span { background: var(--good-bar); }
 .meter.walls > span { background: var(--bronze); }
+.meter.food > span { background: var(--good-bar); }
+.siege-bar { display: flex; align-items: center; gap: 8px; font-size: var(--size-s); }
+.siege-bar > span:first-child { flex: none; width: 60px; }
+.siege-bar .meter { flex: 1; }
 .meter.strength > span { background: var(--bad-bar); }
 .battle-section h3 { color: var(--bad-bar); }
+.capture-section [data-sally] { margin: 8px 0; }
 .capture-section h3 { color: var(--ink-soft); }
 
 body[data-layout="mobile"] .link-btn { min-height: 44px; }
@@ -514,6 +519,15 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .command.command:hover { background: var(--parchment-hover); }
 .command[aria-disabled="true"] { opacity: 0.45; }
 .command[aria-pressed="true"] { box-shadow: inset 0 3px 0 var(--gold); background: var(--parchment-deep); }
+.army-siege { margin-bottom: 8px; font-size: var(--size-s); }
+.order-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+.order-choice .btn { min-width: 0; padding-inline: 6px; }
+.order-choice .btn[aria-pressed="true"] { opacity: 1; background: var(--parchment-deep); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
+.order-retreat { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.siege-stances { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.siege-stances .btn { min-width: 0; padding-inline: 6px; }
+body[data-layout="mobile"] .siege-stances .btn { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px; font-size: var(--size-xs); }
+.siege-stances .btn[aria-pressed="true"] { opacity: 1; background: var(--parchment-deep); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
 .army-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .army-foot .btn:not(.btn-secondary) { min-width: 9em; }
 .army-prompt { flex: 1; font-weight: 600; }

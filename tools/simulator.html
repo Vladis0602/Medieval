@@ -72,6 +72,16 @@
     </table>
   </div>
 
+  <h2>Sieges</h2>
+  <p>How long a full castle holds out, played with the real engine from the start of the siege.</p>
+  <div class="summary" id="siege-summary">Waiting…</div>
+  <div class="scroll">
+    <table id="siege-targets">
+      <thead><tr><th>Target</th><th>Result</th><th>Value</th><th>Range</th><th>What it checks</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
   <h2>Cost-efficiency matrix</h2>
   <p>Row attacks column with equal-cost armies; value = column's value destroyed ÷ row's value lost (median).
     Above 1 the attacker wins the trade. The defender gets the terrain's defender bonus.</p>
@@ -88,6 +98,7 @@
     import { loadWorld } from "../host/loadGame.js";
     import { runAllTargets, efficiencyMatrix } from "./balance.js";
     import { runSeasonTargets } from "./seasonTargets.js";
+    import { runSiegeTargets } from "./siegeTargets.js";
 
     const $ = (id) => document.getElementById(id);
     const fmt = (v, d = 2) => (v === null || v === undefined ? "—" : v === Infinity ? "∞" : Number(v).toFixed(d));
@@ -109,7 +120,7 @@
       const hi = r.max ?? r.maxHours;
       if (r.type === "unique_vs_core") return `±${r.tolerance * 100}% of base`;
       if (lo === undefined && hi === undefined) return "";
-      return `${lo ?? "…"} – ${hi === undefined || hi >= 999 ? "…" : hi}${r.minHours !== undefined ? " h" : ""}`;
+      return `${lo ?? "…"} – ${hi === undefined || hi >= 999 ? "…" : hi}${r.minHours !== undefined ? " h" : r.unit ? ` ${r.unit}` : ""}`;
     }
 
     function describe(r) {
@@ -176,6 +187,9 @@
       const t0 = performance.now();
       const res = runSeasonTargets(rules, targets, world);
       showResults("season-targets", "season-summary", res, Math.round(performance.now() - t0), 0);
+      const t1 = performance.now();
+      const sieges = runSiegeTargets(rules, targets, world);
+      showResults("siege-targets", "siege-summary", sieges, Math.round(performance.now() - t1), 1);
     }
 
     function runMatrix() {

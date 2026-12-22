@@ -62,15 +62,20 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
       kind: "walls", outcome: "none", warnings,
       headline: "No battle: the garrison stays behind its walls",
       lines: [`${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
-        raiding ? "Your army is raiding: it won't blockade." : "Your army will blockade it until the food runs out."],
+        raiding ? "Your army is raiding: it won't blockade." : "Your army will besiege it: starve it out, bombard it or storm it."],
     };
   }
+  const storm = f.kind === "assault";
+  const sally = f.kind === "sally";
   const mine = f.mine;
   const theirs = mine === "attacker" ? "defender" : "attacker";
   const won = f.winner === mine;
-  const outcome = f.winner === null ? "draw" : won ? "win" : "loss";
+  const lostAll = sally && companiesOf(f.attacker.end) < rules.combat.companyGoneBelow;
+  const outcome = sally ? (lostAll ? "loss" : f.besiegersBroke || f.defender.lostValue > f.attacker.lostValue ? "win" : "loss") : f.winner === null ? "draw" : won ? "win" : "loss";
   const time = roughHours(Math.max(1, f.hours));
-  const headline = f.timedOut
+  const headline = sally
+    ? (lostAll ? "Your garrison would be destroyed" : f.besiegersBroke ? "The besiegers break: the siege is over" : "One hour of fighting, then back behind the walls")
+    : f.timedOut
     ? `No side breaks in ${time}: ${mine === "attacker" ? "you fall back" : "they fall back"}`
     : outcome === "draw" ? `Both sides break after ${time}`
       : won ? `You win in about ${time}` : `You lose in about ${time}`;
@@ -88,9 +93,18 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     kind: f.kind, outcome, headline, warnings,
     lines: [sideLine(mine, "You,"), sideLine(theirs, "Them,")],
     losses: { mine: losses(mine), theirs: losses(theirs) },
-    modifiers: modifierTexts(f, { mine, unit }).slice(0, MAX_MODIFIERS),
+    modifiers: modifierTexts(f, { mine, unit, rules }).slice(0, MAX_MODIFIERS),
     join: f.kind === "join",
+    note: storm && f.breachedAfter > 0 ? `Your engines breach the walls after ${roughHours(f.breachedAfter)}` : "",
   };
+}
+
+/** Who stands behind the melee line: "archers", "siege engines" or both. */
+function backLine(rules, units) {
+  const has = (test) => Object.entries(units).some(([id, n]) => n > 0 && test(rules.units[id].tags));
+  const engines = has((t) => t.includes("Siege"));
+  const archers = has((t) => t.includes("Ranged") && !t.includes("Siege"));
+  return engines ? (archers ? "archers and siege engines" : "siege engines") : "archers";
 }
 
 /**
@@ -98,7 +112,8 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
  * bonus always leads; an effect that hits both sides alike (same unit and multiplier, no
  * commander on either side) is said once.
  */
-function modifierTexts(f, { mine, unit }) {
+function modifierTexts(f, { mine, unit, rules }) {
+  const twinBack = () => { const a = backLine(rules, f.attacker.start), d = backLine(rules, f.defender.start); return a === d ? a : "archers and siege engines"; };
   const own = (side) => side === mine;
   const strength = (x) => Math.abs(Math.log(x || 1e-3));
   const where = (t) => label(t).toLowerCase();
@@ -108,12 +123,14 @@ function modifierTexts(f, { mine, unit }) {
     const your = own(m.side) ? "Your" : "Their";
     const twin = both(m);
     if (twin && m.side !== mine) continue; // said once, from the player's side
-    if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
+    if (m.kind === "walls") out.push({ w: 12, text: `The walls cut your damage to ${pct(m.value)}` });
+    else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage behind the walls` });
+    else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
     else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
-    else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? "Both sides' archers shelter behind their lines" : `${your} archers shelter behind ${own(m.side) ? "your" : "their"} line` });
-    else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? "Both sides' archers are exposed in melee" : `${your} archers are exposed in melee (too few melee troops)` });
+    else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });
+    else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? `Both sides' ${twinBack()} are exposed in melee` : `${your} ${backLine(rules, f[m.side].start)} are exposed in melee (too few melee troops)` });
     else if (m.kind === "noCommander") out.push({ w: twin ? 0.01 : strength(m.value), text: twin ? "Neither side has a commander" : `${own(m.side) ? "You have" : "They have"} no commander: ${times(m.value)} damage` });
     else if (m.kind === "commander") out.push({ w: strength(m.value), text: `${own(m.side) ? "Your" : "Their"} commander: ${times(m.value)} damage` });
   }
@@ -134,8 +151,8 @@ export function forecastHtml(info, { full = false } = {}) {
     : "";
   const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
   const warn = info.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-  const note = info.kind === "battle" || info.kind === "join"
-    ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : ""}Expected result with no luck either way.</span>`
+  const note = ["battle", "join", "assault", "sally"].includes(info.kind)
+    ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : info.note ? `${esc(info.note)}. ` : ""}Expected result with no luck either way.</span>`
     : "";
   return `<div class="forecast ${info.outcome}"><strong>${mark} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
 }

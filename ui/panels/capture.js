@@ -6,9 +6,10 @@
 // never from a separate estimate.
 
 import { icon } from "../parts/icons.js";
-import { occupationStatus, captureOutcome, raidStatus } from "../../engine/index.js";
+import { occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays } from "../../engine/index.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
+import { forecastHtml, forecastInfo } from "./forecast.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const SOURCE = { captured: "Captured", pillage: "Pillaged", raze: "Razed", raid: "Raided" };
@@ -34,6 +35,11 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     realmName: realm?.name ?? status.realm,
     color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
     mine: status.realm === state.players[playerId]?.realmId,
+    joined: status.realms.includes(state.players[playerId]?.realmId),
+    allies: status.realms.filter((r) => r !== status.realm).map((r) => world.realms[r]?.name ?? r),
+    siege: siegeStatus(rules, world, state, pid),
+    foodMax: foodMaxDays(rules.buildings, prov.fortLevel, prov.buildings),
+    sally: prov.owner === state.players[playerId]?.realmId ? sallyInfo(pid, { world, engine, state, playerId }) : null,
   };
   const penalties = (prov.penalties ?? []).filter((p) => p.until > state.time);
   const rs = raidStatus(rules, state, pid);
@@ -62,9 +68,17 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
   return { occupation, raid, penalties, choice };
 }
 
+/** The garrison's sally (D-125): what to expect and whether it can go now. Null without a garrison under siege. */
+function sallyInfo(pid, { world, engine, state, playerId }) {
+  const f = forecastSally(engine.rules, world, state, pid);
+  if (!f) return null;
+  const no = engine.checkOrder(state, { orderId: "preview", playerId, issuedAt: state.time, type: "Sally", payload: { provinceId: pid } }, state.time);
+  return { forecast: forecastInfo(f, { world, rules: engine.rules }), blocked: no?.reason ?? "" };
+}
+
 const num = (n) => wholeNumber(Math.round(n));
 /** "1 day", "2.5 days". */
-const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
+export const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
 /** Signed change with a real minus sign: "−20", "+5". */
 const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 const lootText = (loot) => {
@@ -73,7 +87,7 @@ const lootText = (loot) => {
 };
 
 function occupationHtml(o) {
-  const who = `<span class="swatch" style="background:${o.color}"></span>${esc(o.realmName)}`;
+  const who = `<span class="swatch" style="background:${o.color}"></span>${esc(o.realmName)}${o.allies.length ? ` with ${esc(o.allies.join(" and "))}` : ""}`;
   if (o.phase === "holding") {
     return `<p><strong>Occupied by ${who}</strong></p>
 <p class="muted">No garrison left. ${o.mine ? "Yours" : "Taken"} ${esc(formatGameTime(o.captureAt))} if ${o.mine ? "your army still holds" : "it still holds"} the city.</p>`;
@@ -81,8 +95,22 @@ function occupationHtml(o) {
   const state = o.phase === "starving"
     ? `The garrison is starving: ${num(100 - o.starvedPct)}% of its strength left.`
     : `The garrison has ${daysText(o.food)} of food left.`;
+  const w = o.siege;
+  const wallPct = w ? Math.ceil((w.hp / w.fullHp) * 100) : 0;
+  const walls = !w ? "" : w.breached ? " The walls are breached: they no longer protect the garrison."
+    : ` Walls at ${wallPct}%${w.breachAt === null ? "" : `, breached about ${esc(formatGameTime(w.breachAt))} by the bombardment`}.`;
+  const bar = (name, pct, kind) => `<div class="siege-bar"><span>${name}</span><span class="meter ${kind}" role="img" aria-label="${name} ${Math.round(pct)}%"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></span></div>`;
+  const bars = (o.phase === "starving" ? bar("Garrison", 100 - o.starvedPct, "strength") : bar("Food", o.foodMax > 0 ? (o.food / o.foodMax) * 100 : 0, "food")) + (w ? bar("Walls", wallPct, "walls") : "");
   return `<p><strong>Besieged by ${who}</strong></p>
-<p class="muted">${state} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+${bars}<p class="muted">${state}${walls}${o.joined ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+}
+
+function sallyHtml(s, notice) {
+  if (!s) return "";
+  return `<h4>Sally out</h4>
+<p class="muted">The garrison attacks everyone in the siege camp for one hour. Best against siege engines with few troops to guard them.</p>
+${s.blocked ? "" : forecastHtml(s.forecast, { full: true })}${s.blocked || notice ? `<p class="blocked"${notice ? ` role="alert"` : ""}>${esc(s.blocked || notice)}.</p>` : ""}
+<button type="button" class="btn btn-danger" data-sally${s.blocked ? " disabled" : ""}>${icon("swords")} Sally out</button>`;
 }
 
 function raidHtml(r) {
@@ -113,7 +141,7 @@ function optionHtml(o) {
 
 /**
  * The capture section's HTML (empty string when there is nothing to show). Choice buttons carry
- * data-capture="<option>".
+ * data-capture="<option>", the sally's data-sally.
  * @param {ReturnType<typeof captureInfo>} c
  * @param {string} [notice]
  */
@@ -128,7 +156,7 @@ ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 <ul class="plain cards build-list">${c.choice.options.map(optionHtml).join("")}</ul>`
     : "";
   return `<section class="capture-section" id="capture-section"><h3>${icon(head[0])} ${head[1]}</h3>
-${c.occupation ? occupationHtml(c.occupation) : ""}${c.raid ? raidHtml(c.raid) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
+${c.occupation ? occupationHtml(c.occupation) + sallyHtml(c.occupation.sally, notice) : ""}${c.raid ? raidHtml(c.raid) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
 }
 
 /** The most pressing thing here in a few words, for the other tabs of the window, or "". Plain text. */
@@ -145,5 +173,7 @@ export function captureTooltipHtml(c) {
   const o = c.occupation;
   const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? `${icon("flag")} Occupied` : `${icon("castle")} Besieged`} by ${esc(o.realmName)}</strong>` : "";
   const raid = c.raid ? `<br><strong class="fight">${icon("flame")} Raided by ${esc(c.raid.realmName)}</strong>` : "";
-  return occ + raid;
+  const w = o?.siege;
+  const facts = w ? `<br>${o.phase === "starving" ? "Garrison starving" : `Food for ${daysText(o.food)}`} · ${w.breached ? "walls breached" : `walls ${Math.ceil((w.hp / w.fullHp) * 100)}%`}` : "";
+  return occ + facts + raid;
 }
