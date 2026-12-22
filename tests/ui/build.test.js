@@ -6,6 +6,7 @@ import { createEngine, buildWorld, realmIncome, realmUpkeep, FORT_ID, hours } fr
 import { loadMapFiles } from "../../host/loadGame.js";
 import { buildInfo, buildSectionHtml, hoursText } from "../../ui/panels/build.js";
 import { realmEconomy, resourceBarHtml } from "../../ui/panels/resourceBar.js";
+import { seasonLine } from "../../ui/panels/topBar.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -61,12 +62,17 @@ test("the queue shows progress and refunds; built buildings can be demolished un
   assert.equal(b.options.find((o) => o.building === "lumber_camp").level, 2, "next level after the queued one");
   assert.equal(b.slots.used, 1);
   const w = buildInfo("prov_westmarch", ctx(s));
-  assert.deepEqual(w.built.map((x) => [x.building, x.level, x.blocked]), [["market_town", 1, null], ["training_grounds", 1, null]]);
+  assert.deepEqual(w.tiles.map((x) => [x.building, x.level, x.demolish.blocked]), [["market_town", 1, null], ["training_grounds", 1, null]]);
+  assert.deepEqual(b.tiles.map((x) => [x.building, x.level, x.work.active, x.demolish]), [["lumber_camp", 0, true, null]], "a tile from the moment it is ordered");
+  assert.ok(!b.fresh.some((o) => o.building === "lumber_camp"), "no longer offered as new");
   const html = buildSectionHtml(b, "Something went wrong");
   assert.match(html, /data-cancel="job_1"/);
-  assert.match(html, /data-build="lumber_camp"/);
   assert.match(html, /role="alert">Something went wrong</);
-  assert.match(buildSectionHtml(w), /data-demolish="training_grounds"/);
+  assert.equal((html.match(/data-slot="new"/g) ?? []).length, 3, "one tile per empty slot");
+  assert.doesNotMatch(html, /data-build="lumber_camp"/);
+  assert.match(buildSectionHtml(b, "", { picked: "lumber_camp" }), /data-build="lumber_camp"[^>]*aria-label="Upgrade Lumber Camp level 2"/);
+  assert.doesNotMatch(buildSectionHtml(w), /data-demolish/);
+  assert.match(buildSectionHtml(w, "", { picked: "training_grounds" }), /data-demolish="training_grounds"/);
 });
 
 test("times read naturally", () => {
@@ -88,4 +94,47 @@ test("resource bar: stock and net per hour = production − upkeep", () => {
   assert.match(html, /Gold<\/span> <span class="res-stock">1,200<\/span>/);
   assert.match(html, /Upkeep unpaid/);
   assert.doesNotMatch(resourceBarHtml(econ), /Upkeep unpaid/);
+  const rich = resourceBarHtml([{ id: "gold", stock: 12399, income: 0, upkeep: 0, net: 0 }, { id: "iron", stock: 9999, income: 0, upkeep: 0, net: 0 }]);
+  assert.match(rich, />12\.3k</);
+  assert.match(rich, />9,999</);
+});
+
+test("top bar: season and the realm's share of the victory points", () => {
+  const line = seasonLine({ world, rules, state: fresh(), realmId: "west" });
+  assert.match(line, new RegExp(`^(Spring|Summer|Autumn|Winter) · [1-9]\\d* of ${world.vpTotal} VP$`));
+});
+
+test("fort and road are tiles that use no slot; the fort can't be demolished", () => {
+  const b = buildInfo(G, ctx(fresh()));
+  assert.deepEqual(b.extras.map((x) => [x.building, x.level, x.demolish]), [[FORT_ID, 1, null], ["road", 0, null]]);
+  assert.match(buildSectionHtml(b, "", { picked: FORT_ID }), /data-build="fortifications"/);
+  assert.match(buildSectionHtml(b, "", { picked: "road" }), /data-build="road"/);
+  assert.match(buildSectionHtml(b, "", { picked: "nothing_here" }), /New buildings/, "a tile that is gone: back to the list");
+});
+
+test("new buildings: the ones that pay back first; poor investments last and folded, but never out of reach", () => {
+  const b = buildInfo(G, ctx(fresh()));
+  const poor = (o) => o.payback !== null && !(o.payback <= b.poorInvestmentHours);
+  const firstPoor = b.fresh.findIndex(poor);
+  assert.ok(firstPoor > 0 && b.fresh.slice(firstPoor).every(poor));
+  assert.equal(b.fresh[0].building, "lumber_camp");
+  const id = b.fresh[firstPoor].building;
+  const closed = buildSectionHtml(b);
+  assert.match(closed, /data-fold="poor" aria-expanded="false"/);
+  assert.doesNotMatch(closed, new RegExp(`data-build="${id}"`));
+  assert.match(buildSectionHtml(b, "", { folds: { poor: true } }), new RegExp(`data-build="${id}"`));
+});
+
+test("a reason that holds for the whole province is said once; full slots hide the list", () => {
+  const s = structuredClone(fresh());
+  const job = (i, building) => ({ id: `job_${i}`, kind: "build", building, level: 1, startedAt: null, finishAt: null, paid: {} });
+  s.provinces[G].construction = [job(1, "road"), job(2, "road"), job(3, FORT_ID), job(4, FORT_ID)];
+  const html = buildSectionHtml(buildInfo(G, ctx(s)), "", { folds: { poor: true } });
+  assert.equal((html.match(/Queue full/g) ?? []).length, 1);
+  assert.match(html, /data-build="lumber_camp" disabled/);
+  const full = structuredClone(fresh());
+  full.provinces[G].buildings = { lumber_camp: 1, church: 1, granary: 1, stables: 1 };
+  const f = buildSectionHtml(buildInfo(G, ctx(full)));
+  assert.match(f, /Every slot is taken/);
+  assert.doesNotMatch(f, /data-slot="new"|data-build=/);
 });

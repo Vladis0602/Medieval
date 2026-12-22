@@ -305,6 +305,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Open (🟡):** to be checked by feel on a real phone (the milestone's real-device check).
 
 ### D-073 · 🟡 · Province info panel (M3, 2026-12-20)
+- *Where it sits is replaced by D-106: it floats over the map.*
 - **Opens on select** (click or tap), and follows the selection; × or `Esc` closes it and clears the selection. Picking a neighbour in its Borders list selects that province and centres the map on it. It refreshes while the game runs, and only touches the DOM when its content changed.
 - **Where it sits** (wireframes `pc-main` / `mobile-main`): in the PC layout a 360 px side panel at the right, with the map shrinking beside it. In the mobile layout a bottom sheet of up to half the height, with the map shrinking above it rather than being covered, so the zoom buttons stay visible. The layout is chosen by `body[data-layout]` (`ui/layout.js`: width and input type).
 - **Contents, only what the engine knows today:**
@@ -334,7 +335,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - "Click for details".
 
   It's built from the same `provinceInfo()` as the panel (`provinceTooltipHtml()`). Everything in it is also in the panel, so touch screens, which have no hover, lose nothing (GDD §21: nothing only on hover). The wireframe's production, levy pool and supply limit lines come with M4/M5, like in the panel.
-- **Behaviour** (`ui/pc/tooltip.js`):
+- **Behaviour** (`ui/pc/tooltip.js`, since D-105 `ui/parts/tooltip.js`):
   - it appears after 200 ms of hovering a province and then switches at once when the mouse moves to another one;
   - it follows the cursor 16 px below-right, flips left or up near the edges, and never leaves the map area (`placeTooltip`, tested in Node);
   - it hides over the sea, while dragging, when the mouse leaves the map, and over the selected province (the panel already shows it);
@@ -787,3 +788,81 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - UI (`ui/panels/army.js`): with your field army selected, the panel of one of your provinces offers **"Retreat here if attacked by a stronger army"** with a Set button (the engine's `checkOrder` gives the reason when it can't be set); once set, the army section shows "🛡 Standing order: retreat to X …" with Cancel. Same on PC and in the mobile sheet (buttons 44 px). Notification (D-100): `ArmyWithdrew` is news for both sides ("Army 3 withdrew from Brunswick: a stronger army of … arrived: falling back to Westphalia, as ordered"); setting and cancelling are silent.
 - **Checks:** 7 engine tests (`tests/engine/standing.test.js`): order validation; a weaker army withdraws with no battle and no losses and the order stays; without the order, or when it would win, it fights; X out of reach falls back to the nearest province; an attacker's order doesn't stop it attacking; the garrison stays behind its walls and the city is blockaded; determinism and catch-up. 3 UI tests (`tests/ui/standing.test.js`). Europe 1200 in Node: a strengthened HRE army marching on Brunswick makes the Welf army (ordered to Westphalia) withdraw at hour 146, reach Westphalia intact, and the HRE blockades Brunswick; without the order, the battle starts as before; with the HRE army as it starts, the forecast says the Welfs win and they fight. Chromium, PC and Pixel 7 emulation: Set on Bavaria, the order shown, no Set on enemy land, Cancel; buttons 44 px on the phone; no console errors. A real-phone check is still to do.
 - **Open (🟡):** more standing orders of the core set (blockade or assault on arrival with M7; levies after the harvest and in winter with M6; pausing recruitment over an upkeep share with M12); whether an army that withdrew should also leave a road point it was holding on the enemy's side; with fog of war (M9) the forecast will only count troops the defender can see.
+
+### D-103 · ✅ · UI overhaul as its own milestone, M5.5, before M6 (2026-12-21)
+- **Decision:** a separate UI milestone between M5 and M6, numbered M5.5 so that references to M6–M16 in code and docs stay right. Asked for by Vlad; findings, measurements and recommendations are in `docs/UI_REVIEW.md`, the target layout in `docs/wireframes/ui-v2.html`.
+- **Why now:** M6–M10 each add UI (supply, sieges, commanders, diplomacy). The province panel is already four screens long, and rebuilding it later would mean redoing those parts too.
+- **Choices confirmed by Vlad (2026-12-21):** windows float over the map (replaces D-073's shrinking map); holding a road takes Shift on PC or an explicit choice on mobile (changes D-097's input, not its rules); our own SVG icon set, about 40 icons; one medieval-style heading font stored in the repo. Each is built in its M5.5 task; GDD §21 is updated at the end of the milestone.
+
+### D-104 · 🟡 · Panels are updated in place (M5.5, 2026-12-21)
+- **Problem:** panels replaced their whole HTML on every change. With something under construction that was about 13 times a second at the default speed, so the button was gone before the mouse came up: 0 of 10 clicks (90 ms press) gave an order.
+- **Decision:** panels still build their HTML as a string (pure, tested in Node), and `patchHtml()` in `ui/dom/patch.js` changes only the texts and attributes that differ. Buttons and list rows are matched by their `data-*` attributes, so a button never becomes one with another order under the pointer. Used by the province panel, resource bar, tooltip, News log and debug overview. **Every new panel that refreshes while the game runs must use it.** Showing another province still replaces the whole panel.
+- **Speed keys:** 1, 2, 3 pick the speed buttons from left to right (`ui/speedKeys.js`). GDD §21 says 1–4, but there are only three speeds, so 4 does nothing.
+- **Checks:** 5 tests (`tests/ui/patch.test.js`). Chromium with construction running, 90 ms presses: 10 of 10 orders on PC at x168 and x336 and in Pixel 7 emulation at x168; focus stays on its button.
+
+### D-105 · 🟡 · Visual base: one theme, own icons, one heading font (M5.5, 2026-12-21)
+- **Theme:** colours, sizes, fonts and the button types (main, secondary, danger, top bar) are defined once in `ui/theme.css`; `ui/styles.css` only does layout. New UI uses these, not one-off values.
+- **Icons:** our own line-drawn SVG set in `ui/parts/icons.js`, replacing emoji, which look different on every device. The page holds one hidden sheet of drawings; `icon(name)` points to it. A test checks that every resource, building and unit has an icon.
+- **Heading font:** Almendra (SIL Open Font License, licence file next to it in `ui/assets/fonts/`), latin and latin-ext, about 19 KB in total. Only the regular weight is stored: the bold file lacks letters such as č and š, so the browser thickens the regular one. Body text stays in the system font; map labels are unchanged.
+- **Shared parts:** costs (what you can't afford is red), window heads, tabs and tooltips. Resource tooltips open on hover, keyboard focus or tap. Tabs are first used by the province window task.
+- **Code split:** `ui/main.js` only starts the page; selection, orders, windows, clock and hotkeys have their own modules in `/ui`.
+
+### D-106 · 🟡 · Full-screen map, floating windows, one-row top bar (M5.5, 2026-12-21)
+- **The map fills everything under the top bar and never resizes** (replaces the place in D-073). The province window floats at the left on a PC and over the lower half on a phone; News and the menu open at the right, one at a time.
+- **Camera (`ui/map/camera.js`):** opening or closing a window moves nothing. Only when the selected province's city or name is under the window (or off screen) does the map slide, by the shortest way, 0.24 s (at once with "reduce motion"). The map can always be pulled past its edge by the window's size on the window's side, so border provinces can be uncovered; this doesn't depend on whether a window is open, or closing one would shift the map.
+- **Opening view:** centred on the player's capital with the realm's provinces in view (at most zoom 4), leaving room for the province window on a PC. Home still shows the whole map.
+- **Top bar:** realm shield and name (goes to the capital until there is a realm window), resources with the net per hour, date, season and VP, pause, two speeds, News, menu. One row from 900 px; on phones two rows, 89 px. From 10,000 a stock shows as "12.3k"; the tooltip has the full number. "Upkeep unpaid" hangs under the bar.
+- **Choosing a speed also ends a pause**, by button or key, because the buttons are now a play and a fast-forward symbol.
+- **Menu:** Playing as, auto-pause, controls (they replace the hints of the removed status bar), and a "Debug tools" switch for `?debug=1`, which phones can't easily type. x5000, Realms, tick, seed, Simulator and Headless exist only with it.
+- **Measured (Chromium):** opening the capital's window moves the map 0 px (was 180). Map share of the screen with nothing selected: 89% in Pixel 7 emulation (goal ≥ 80%, was 68%), 94% at 1440 × 900. Orders still 10 of 10 clicks. x5000 while dragging, Pixel 7, CPU ×4: 14.8 ms of main-thread work per frame (16.0 before), longest task 62 ms (71 before): still over the 50 ms budget, to be looked at in the milestone's performance check.
+
+### D-107 · 🟡 · Province window with tabs and building tiles (M5.5, 2026-12-21)
+- **Always in view:** name, owner, land, and four key numbers: morale, gold per hour (production before upkeep, the engine's `provinceProduction`), fort level with walls, VP. On a phone only the tabs stay while the sheet scrolls, and the sheet is always half the map, so the tabs don't jump.
+- **Tabs:** Overview, Build, Recruit, Troops; Build and Recruit only for the player's own provinces. The window keeps the chosen tab for the next province; one without that tab shows its Overview. B and R open their tab, arrow keys move between tabs. Only the open tab is computed.
+- **Build:** one tile per slot (built with level, in progress with a bar, empty), then fort and road, which use no slot. An arrow marks what can be upgraded now. Picking a tile shows its upgrade and Demolish; an empty one shows the new buildings, those that pay back first. Work in progress is on top, with Cancel.
+- **What is folded:** poor investments (over `payback.poorInvestmentHours`) in Build, and companies that need another building or the capital in Recruit; open from the start if nothing else is left. What is only too expensive stays in the list, with the missing part in red: folding it would move buttons every time gold comes in. A reason that holds for the whole province ("Queue full") is said once.
+- **Battle, siege, raid, capture choice** are in the Overview; the other tabs show a red strip that leads there. The selected army stays on top of every tab until it has its own bar (next task).
+- **A double-click on Build gives one order,** because the next building moves into the ordered one's place: a second Build click within 0.3 s is ignored. (The browser's own click count was tried and dropped: it also counted quick separate taps on a phone, 7 of 10 were lost.)
+
+### D-108 · 🟡 · Army bar; orders go to provinces, roads on purpose (M5.5, 2026-12-21)
+- **Army bar:** selecting an army opens its own bar (bottom centre on a PC, the bottom sheet on a phone) with its companies, what it is doing, and Move, Halt, Split, Merge, Pillage and Retreat to. The province window no longer opens by itself and no longer shows the army. On a PC both can be open; a phone shows one sheet at a time. Replaces the army section of D-094, D-097, D-099 and D-102. The Troops tab can select an army too.
+- **Target (replaces D-097's input):** right-click, or Move (M) and then a click or tap, always means the **province**. An army's marker stands for the place it is at, so an army holding a road can be attacked or joined there. Holding a road takes **Shift** on a PC (right-click orders it, a click asks first) or **"Hold the road"** in the confirm card. Shift away from any road does nothing, so a miss never becomes an attack.
+- **"Hold the road"** uses the spot picked if it is beside a road of the route, else the last road of the route, 45% along it: short of the border, so the army doesn't enter the target. The first version took any road near the tap, which on a phone meant long detours (3 d 15 h instead of 21 h).
+- **Confirming:** right-click orders at once, because the tooltip already shows the route and forecast. Move asks first, in a card with the route, warnings and the battle forecast. After an accepted order the bar says so for 4 seconds; a refusal stays until the next action.
+- **Split** takes whole companies and selects the new army. **Merge:** the other army joins the selected one, at once if there is only one, else after a choice. Both need the army to stand still (engine rule, D-092).
+- **A command that can't be used stays pressable and says why,** since a phone has no tooltip.
+- **Esc** goes back one step: the command, then the army, then the province window.
+- **No engine or save change.** Styles avoid `:has()` in the play area: it cost about 1 ms per frame while armies move.
+
+### D-109 · 🟡 · Outliner and alerts (M5.5, 2026-12-21)
+- **Outliner** ("Your realm", at the right on a PC, G hides it): Wars, Armies, In progress, Provinces. Every row goes to its place in one press; work opens the tab it belongs to. Provinces starts folded, and the whole list starts folded below 1200 px. What is open is remembered in the browser (an interface preference, not game state). On a phone it becomes the Realm and Armies tabs (mobile task).
+- **Alerts** (round icons at the top): land under attack, upkeep unpaid, capture choice, idle armies, provinces where something could be built. Pressing one goes through its cases in turn. They are only for what can be acted on now: "could build" needs an empty queue **and** something affordable that pays back in reasonable time, and an army with a standing order, on a road, raiding or in foreign land isn't idle. What already happened stays in the News.
+- **How often:** both are worked out at most every 0.4 s of real time while the game runs, and at once after an order or a selection.
+- News cards moved to the left of the list, so they never cover it.
+
+### D-110 · 🟡 · Map modes and zoom detail (M5.5, 2026-12-21)
+- **Modes:** Realms, War and peace, Terrain, Resources, Income. One button above the zoom buttons opens the list with a legend (V goes to the next one). Supply follows in M6. War and peace shows at a glance where you may attack: independents are always open, realms at peace are not.
+- **Income** counts what each province makes now (season, buildings, morale, damage) in gold with `economy.json` resourceValue. Its steps split the map's provinces into fifths.
+- **A mode only recolours provinces.** The colours change when an owner changes, and at most once a second while the game runs, so the base map still changes rarely (D-083).
+- **Zoom detail:** while most of the map is in view, realms are named instead of provinces and roads are hidden; closer in, province names, then roads. Roads also show whenever an army is selected, because it can hold them. Independents get no name.
+- **Names on the map** drop the title and the ruler: "Kingdom of France" is written "France". Full names stay in the windows.
+
+### D-111 · 🟡 · Tooltips (M5.5, 2026-12-21)
+- **One kind of tooltip** for map, armies, resources, units, buildings, key numbers and buttons. Elements carry `data-tip="<kind>:<id>"` (explained by `ui/panels/tips.js`) or `data-hint="<text>"`; the browser's own `title` is no longer used, because it looks different everywhere and never shows on a phone.
+- **What they add:** what a number is made of. Morale lists its parts and where it is heading, output its land, buildings, season and morale, units their numbers and ground, buildings their effect now and at the next level. All from the engine's own functions, never a second formula.
+- **Touch:** a long press (0.45 s) on the map or on anything with a tooltip opens the same card and does nothing else; lifting the finger is then no tap. Things that aren't buttons also open theirs on a tap.
+- **Not nested:** nested tooltips (Crusader Kings 3) stay out; they don't work on a phone and the windows already hold the detail.
+- **Beside the window, not over it:** tooltips of the province window open next to it on a PC, so they don't cover the list.
+
+### D-112 · 🟡 · Phone layout (M5.5, 2026-12-21)
+- **Bottom tabs:** Map, Realm, Armies, News, Menu. Realm and Armies open the outliner's lists (D-109) as a sheet; Map closes everything. News and Menu left the top bar, so the date and the speed buttons have the first row to themselves.
+- **Sheets** (province, realm lists, news) have three heights: head and key numbers, half, full. Drag the head; a flick goes one size further, pulling well below the smallest closes it, a tap on the head switches half and full. The head stays in place and only the content scrolls. The army bar keeps the height of its content.
+- **One sheet at a time**, as before (D-108).
+- **Held sideways** (under 900 px wide and at most 500 px high): the tabs are a strip at the left and windows open beside them at full height, because a bottom sheet would leave no map.
+- **Realm names keep clear** of the army marker at their capital (adds to D-110).
+
+### D-113 · 🟡 · Refreshing the windows while the game runs (M5.5, 2026-12-21)
+- **One part per frame:** province window and army bar at most every 0.1 s, top bar 0.25 s, lists and alerts 0.4 s, and never two in the same frame (`ui/chores.js`). Orders and selections still refresh everything at once, and when the game stops the rest catches up. The map itself moves every frame as before.
+- **Reason:** the top bar worked out the realm's income every frame, which was a quarter of all work on a slow phone.
+- "Could build" alerts look at three provinces per turn after the first look, so a large realm costs hardly more than a small one.
+- **Result** (`docs/PERFORMANCE.md`, Pixel 7 emulation, CPU ×4, x5000, dragging): work per frame 16–17 ms before, 11–13 ms after; layout and style 2.7–2.9 ms before, 2.2–2.6 ms after. The longest-task limit of 50 ms is still missed now and then: 1 to 3 tasks of 51–79 ms in 22 s, much like before, mostly when the speed is switched and when the finger lifts. At x336, the fastest speed without debug tools, at most one of 50–54 ms.

@@ -1,9 +1,10 @@
 // Battle forecast on screen (M5, GDD §23 X1, D-101): the expected result of marching into hostile
-// troops, shown with the route preview: in the PC hover tooltip and in the army section's
-// "Move here" option (both layouts). The numbers come from engine/forecast.js, which runs the real
+// troops, shown with the route preview: in the PC hover tooltip and in the army bar's
+// confirm card (both layouts). The numbers come from engine/forecast.js, which runs the real
 // combat code with randomness off; this file only words them.
 
-import { esc, label } from "./provinceInfo.js";
+import { icon } from "../parts/icons.js";
+import { esc, label } from "../html.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { forecastBattle, battlesIn } from "../../engine/index.js";
@@ -120,21 +121,21 @@ function modifierTexts(f, { mine, unit }) {
 }
 
 /**
- * The forecast block for the tooltip (short) or the army section (with losses by unit).
+ * The forecast block for the tooltip (short) or the army bar (with losses by unit).
  * @param {ReturnType<typeof forecastInfo>} info
  * @param {{full?: boolean}} [opts]
  */
 export function forecastHtml(info, { full = false } = {}) {
   if (!info) return "";
-  const icon = info.kind === "walls" ? "🏰" : "⚔";
+  const mark = icon(info.kind === "walls" ? "castle" : "swords");
   const lines = info.lines.map((l) => `<br>${esc(l)}`).join("");
   const losses = full && info.losses
     ? [info.losses.mine && `<br><span class="muted">Your losses: ${esc(info.losses.mine)}</span>`, info.losses.theirs && `<br><span class="muted">Their losses: ${esc(info.losses.theirs)}</span>`].filter(Boolean).join("")
     : "";
   const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
-  const warn = info.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
+  const warn = info.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
   const note = info.kind === "battle" || info.kind === "join"
     ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : ""}Expected result with no luck either way.</span>`
     : "";
-  return `<div class="forecast ${info.outcome}"><strong>${icon} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
+  return `<div class="forecast ${info.outcome}"><strong>${mark} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
 }

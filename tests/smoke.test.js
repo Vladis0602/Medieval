@@ -35,9 +35,11 @@ test("every map folder has a valid map.json and at least one scenario", () => {
 });
 
 test("layout is chosen by viewport width; input type is reported separately", () => {
-  assert.deepEqual(pickLayout({ width: 1440, finePointer: true }), { layout: "pc", input: "mouse" });
-  assert.deepEqual(pickLayout({ width: 980, finePointer: false }), { layout: "pc", input: "touch" }); // phone in desktop mode
-  assert.deepEqual(pickLayout({ width: 412, finePointer: false }), { layout: "mobile", input: "touch" });
+  assert.deepEqual(pickLayout({ width: 1440, finePointer: true }), { layout: "pc", input: "mouse", sheets: "bottom" });
+  assert.deepEqual(pickLayout({ width: 980, finePointer: false }), { layout: "pc", input: "touch", sheets: "bottom" }); // phone in desktop mode
+  assert.deepEqual(pickLayout({ width: 412, height: 839, finePointer: false }), { layout: "mobile", input: "touch", sheets: "bottom" });
+  assert.equal(pickLayout({ width: 863, height: 360, finePointer: false }).sheets, "side"); // a phone held sideways
+  assert.equal(pickLayout({ width: 1200, height: 450, finePointer: true }).sheets, "bottom"); // a low PC window
 });
 
 test("game time is shown as day and clock time", async () => {

@@ -1,4 +1,4 @@
-// Raiding on screen (M5, D-099): the Pillage / Stop raiding switch in the army section, the raid
+// Raiding on screen (M5, D-099): the Pillage / Stop raiding switch in the army bar, the raid
 // section and tooltip line in the province panel, the "after the raid" penalty, and the raid
 // markers. Pure functions; no DOM.
 import { test } from "node:test";
@@ -7,7 +7,7 @@ import { createEngine, buildWorld, minutes, hours } from "../../engine/index.js"
 import { loadMapFiles } from "../../host/loadGame.js";
 import { raidMarkers, flamePath } from "../../ui/map/armies.js";
 import { captureInfo, captureSectionHtml, captureTooltipHtml } from "../../ui/panels/capture.js";
-import { armyInfo, armySectionHtml } from "../../ui/panels/army.js";
+import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -29,15 +29,15 @@ function raiding() {
   return engine.advanceTo(r.state, hours(1));
 }
 
-test("army section: Pillage, then Stop raiding with a note", () => {
+test("army bar: Pillage, pressed while raiding, with a note", () => {
   const s = structuredClone(engine.createGame({ gameSeed: 5, players: PLAYERS }));
-  const calm = armySectionHtml(armyInfo("army_1", null, ctx(s)));
-  assert.match(calm, /data-raid="Pillage"/);
+  const calm = armyBarHtml(armyInfo("army_1", null, ctx(s)));
+  assert.match(calm, /data-command="raid"[^>]*aria-pressed="false"/);
   assert.doesNotMatch(calm, /Raiding:/);
-  const html = armySectionHtml(armyInfo("army_1", null, ctx(raiding())));
-  assert.match(html, /data-raid="StopPillage"/);
+  const html = armyBarHtml(armyInfo("army_1", null, ctx(raiding())));
+  assert.match(html, /data-command="raid"[^>]*aria-pressed="true"/);
   assert.match(html, /Raiding: loots enemy provinces where it stands, doesn't besiege, marches 20% slower/);
-  assert.doesNotMatch(armySectionHtml(armyInfo("army_1", null, ctx(raiding(), "player_2"))), /data-raid/, "not for someone else's army");
+  assert.doesNotMatch(armyBarHtml(armyInfo("army_1", null, ctx(raiding(), "player_2"))), /data-command/, "not for someone else's army");
 });
 
 test("province panel: the raid section and tooltip, for both sides", () => {
@@ -46,13 +46,13 @@ test("province panel: the raid section and tooltip, for both sides", () => {
   assert.equal(mine.raid.realm, "west");
   assert.equal(mine.raid.mine, true);
   const html = captureSectionHtml(mine);
-  assert.match(html, /🔥 Raid/);
+  assert.match(html, /#icon-flame"\/><\/svg> Raid/);
   assert.match(html, /Raided by .*Kingdom|Raided by/);
   assert.match(html, /Your raiders have taken \d/);
   assert.match(html, /Morale −10 about Day 1 · 12:00, a building level lost about Day 1 · 12:00/);
   assert.match(html, /Raided: output −50% until/);
   assert.match(captureSectionHtml(captureInfo(HC, ctx(s, "player_2"))), /Raiders have taken/);
-  assert.match(captureTooltipHtml(mine), /🔥 Raided by/);
+  assert.match(captureTooltipHtml(mine), /#icon-flame"\/><\/svg> Raided by/);
 });
 
 test("after the raid: the penalty stays with its own heading; markers", () => {
@@ -64,7 +64,7 @@ test("after the raid: the penalty stays with its own heading; markers", () => {
   s = engine.advanceTo(s, hours(1) + minutes(10));
   const c = captureInfo(HC, ctx(s));
   assert.equal(c.raid, null);
-  assert.match(captureSectionHtml(c), /🔥 After the raid/);
+  assert.match(captureSectionHtml(c), /#icon-flame"\/><\/svg> After the raid/);
   assert.deepEqual(raidMarkers(seats, s), []);
   assert.equal(captureTooltipHtml(c), "");
 });

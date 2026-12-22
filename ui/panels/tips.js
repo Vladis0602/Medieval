@@ -1,0 +1,130 @@
+// What the tooltips say (M5.5, U9, D-111): units, buildings, morale, a province's output and armies,
+// each with what its number is made of. Pure (no DOM); the numbers all come from the engine and its
+// data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
+// Everything a player must know is also in the windows: tooltips only explain.
+
+import { baseProduction, buildingBonus, driftMorale, moraleTarget, outputFactor, provinceProduction, RESOURCES, seasonAt, seasonFactors } from "../../engine/index.js";
+import { FORT_ID } from "../../engine/forts.js";
+import { countText } from "../map/armies.js";
+import { esc, label } from "../html.js";
+import { unitIcon } from "../parts/icons.js";
+
+const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
+const percent = (share) => `${signed(share * 100)}%`;
+const rows = (list) => `<dl class="tip-rows">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const note = (text) => (text ? `<p class="tip-note muted">${text}</p>` : "");
+/** The tags units get bonuses against, in words. */
+const AGAINST = { Cav: "cavalry", Inf: "infantry", Ranged: "ranged", Spear: "spearmen", Siege: "siege engines", Heavy: "heavy units", Levy: "levies", Fort: "forts", Building: "buildings" };
+
+/** A unit's fighting numbers, what it beats, and the ground it likes. */
+export function unitTipHtml(rules, id) {
+  const u = rules.units[id];
+  if (!u) return "";
+  const beats = Object.entries(u.bonus).filter(([, v]) => v > 0).map(([tag, v]) => `${esc(AGAINST[tag] ?? label(tag))} ${signed(v)}`);
+  const ground = Object.entries(rules.terrain.combat[u.terrainClass] ?? {});
+  const on = (test) => ground.filter(([, m]) => test(m)).map(([t, m]) => `${esc(label(t).toLowerCase())} ${percent(m - 1)}`).join(", ");
+  const good = on((m) => m > 1), bad = on((m) => m < 1);
+  return `<strong>${esc(u.name)}</strong><br><span class="muted">${esc(label(u.terrainClass))}</span>${rows([
+    ["Health", u.hp], u.melee && ["Melee", u.melee], u.pierce && ["Shooting", u.pierce], ["Armour", `${u.meleeArmor} melee, ${u.pierceArmor} arrows`],
+    u.charge && ["Charge", signed(u.charge)], ["Speed", `${u.speed} km/h`], beats.length && ["Bonus against", beats.join("<br>")],
+  ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
+}
+
+const EFFECTS = {
+  productionPct: (v, l) => Object.entries(v).map(([r, share]) => [`${esc(label(r))} output`, percent(share * l)]),
+  moraleAdd: (v, l) => [["Morale", signed(v * l)]],
+  moraleLossSlowerPct: (v, l) => [["Morale loss", `${Math.round(v * l * 100)}% slower`]],
+  supplyAdd: (v, l) => [["Supply limit", signed(v * l)]],
+  levyPoolAdd: (v, l) => [["Levy pool", signed(v * l)]],
+  fortFoodPct: (v, l) => [["Fort food", percent(v * l)]],
+  winterGrainPenaltyReductionPct: (v, l) => [["Winter grain loss", `${Math.round(v * l * 100)}% less`]],
+  movementPenaltyReductionPct: (v, l) => [["Slow terrain", `${Math.round(v * l * 100)}% less`]],
+  routeLossReductionPct: (v, l) => [["Trade loss", `${Math.round(v * l * 100)}% less`]],
+  seaRouteLossReductionPct: (v, l) => (l > 1 ? [["Sea trade loss", `${Math.round(v * (l - 1) * 100)}% less`]] : []),
+};
+
+/** What a building gives, level by level, and which units need it. */
+export function buildingTipHtml(rules, id, level = 0) {
+  const B = rules.buildings;
+  if (id === FORT_ID) {
+    const levels = B.fortifications.levels;
+    return `<strong>Fort</strong>${rows(levels.map((f) => [`${f.level === level ? "<b>" : ""}${f.level} ${esc(f.name)}${f.level === level ? "</b>" : ""}`,
+      `defence ${percent(f.defenderBonus)}, garrison ${f.garrisonLevies}, food ${f.foodDays} d`]))}${note("The garrison costs nothing and fills up by itself.")}`;
+  }
+  const b = B.buildings[id];
+  if (!b) return "";
+  const at = (l) => Object.entries(b.effects ?? {}).flatMap(([k, v]) => EFFECTS[k]?.(v, l) ?? []);
+  const first = Math.max(1, level);
+  const lines = at(first).map(([name, value], i) => {
+    const next = first < b.maxLevel && level > 0 ? at(first + 1)[i]?.[1] : null;
+    return [name, next && next !== value ? `${value} <span class="muted">→ ${next}</span>` : value];
+  });
+  const needs = Object.entries(B.unitRequirements ?? {}).filter(([, r]) => r && typeof r[id] === "number").map(([u, r]) => rules.units[u] && [`Level ${r[id]}`, esc(rules.units[u].name)]).filter(Boolean);
+  const byLevel = [...new Set(needs.map(([l]) => l))].sort().map((l) => [`${l} trains`, needs.filter(([x]) => x === l).map(([, u]) => u).join("<br>")]);
+  return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
+}
+
+/** Why a province's morale is what it is, and where it is heading. */
+export function moraleTipHtml(pid, { world, engine, state }) {
+  const p = state.provinces[pid];
+  if (!p) return "";
+  const { target, parts, loyal } = moraleTarget(engine.rules, world, state, pid);
+  const perHour = driftMorale(engine.rules, p.morale, target, p.buildings, 1) - p.morale;
+  const way = Math.abs(target - p.morale) < 0.5 ? "steady" : `${signed(perHour, 1)}/h`;
+  return `<strong>Morale ${Math.round(p.morale)}%</strong> <span class="muted">${way}</span>${rows([
+    [loyal ? "Loyal to this realm" : "Realm", signed(parts.base)], parts.culture && ["Foreign culture", signed(parts.culture)],
+    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)],
+    ["<b>Heading for</b>", `<b>${Math.round(target)}%</b>`],
+  ])}${note("Output rises and falls with morale.")}`;
+}
+
+/** How a province's output of a resource comes about. */
+export function outputTipHtml(pid, resource, { world, engine, state }) {
+  const p = state.provinces[pid], geo = world.provinces[pid];
+  if (!p || !RESOURCES.includes(resource)) return "";
+  const { terrain, buildings } = engine.rules;
+  const season = seasonAt(terrain, state.time, world.scenario.startSeason);
+  const base = baseProduction(terrain, geo)[resource];
+  const bonus = buildingBonus(buildings, p.buildings)[resource];
+  const seasonal = seasonFactors(terrain, buildings, geo, season, p.buildings)[resource];
+  const damage = outputFactor(p, state.time);
+  const now = provinceProduction(engine.rules, geo, { season, buildings: p.buildings, morale: p.morale, outputFactor: damage })[resource];
+  return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
+    ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
+    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
+  ])}${note("Before upkeep.")}`;
+}
+
+/** The fort's walls, food and what it is good for. */
+function fortTipHtml(pid, { engine, state }) {
+  return buildingTipHtml(engine.rules, FORT_ID, state.provinces[pid]?.fortLevel ?? 0);
+}
+
+/**
+ * An army on the map, as the army bar would describe it.
+ * @param {NonNullable<ReturnType<typeof import("./army.js").armyInfo>>|null} a
+ * @param {any} rules
+ */
+export function armyTipHtml(a, rules) {
+  if (!a) return "";
+  return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span><br>${esc(a.status)}${
+    rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
+    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}`;
+}
+
+/**
+ * The tooltip for a data-tip key, or "".
+ * @param {string} key  "<kind>:<id>[:<more>]"
+ * @param {{world: any, engine: any, state: any}} ctx
+ */
+export function tipHtml(key, ctx) {
+  const [kind, id, more] = key.split(":");
+  const { rules } = ctx.engine;
+  if (kind === "unit") return unitTipHtml(rules, id);
+  if (kind === "building") return buildingTipHtml(rules, id, Number(more ?? 0));
+  if (kind === "morale") return moraleTipHtml(id, ctx);
+  if (kind === "output") return outputTipHtml(id, more, ctx);
+  if (kind === "fort") return fortTipHtml(id, ctx);
+  if (kind === "vp") return `<strong>Victory points</strong>${note("What this province is worth to whoever holds it. The top bar shows your total and how many win the game.")}`;
+  return "";
+}

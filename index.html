@@ -4,42 +4,87 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Medieval — dev build</title>
+  <link rel="stylesheet" href="ui/theme.css">
   <link rel="stylesheet" href="ui/styles.css">
   <script type="module" src="ui/main.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <span class="brand" title="Medieval grand strategy · dev build (M4: economy)">⚜ Medieval</span>
+    <button type="button" id="btn-realm" class="realm-btn" data-hint="Go to your capital" aria-label="Go to your capital"><svg class="icon" aria-hidden="true"><use href="#icon-shield"/></svg><span class="realm-name" id="realm-name"></span></button>
+    <div id="resources" class="resources" aria-live="off"></div>
     <section class="clock" aria-label="Game clock">
-      <span class="clock-time" id="clock-time">Loading…</span>
+      <div class="clock-text"><span class="clock-time" id="clock-time">Loading…</span><span class="clock-season" id="clock-season"></span></div>
       <div class="clock-controls" role="group" aria-label="Game speed">
-        <button type="button" id="btn-pause" title="Pause / resume (Space)">Pause</button>
-        <button type="button" data-speed="singleplayerDefault">x168</button>
-        <button type="button" data-speed="singleplayerFast">x336</button>
-        <button type="button" data-speed="debugMax">x5000</button>
-        <button type="button" id="btn-autopause" class="autopause" aria-pressed="true">Auto-pause</button>
+        <button type="button" id="btn-pause" class="btn btn-bar btn-icon" aria-pressed="false" aria-label="Pause" data-hint="Pause / resume (Space)"><svg class="icon" aria-hidden="true"><use href="#icon-pause"/></svg></button>
+        <button type="button" class="btn btn-bar btn-icon" data-speed="singleplayerDefault" aria-label="Normal speed" data-hint="Normal speed, x168 (1)"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg></button>
+        <button type="button" class="btn btn-bar btn-icon" data-speed="singleplayerFast" aria-label="Fast" data-hint="Fast, x336 (2)"><svg class="icon" aria-hidden="true"><use href="#icon-fast"/></svg></button>
       </div>
     </section>
-    <section class="realm-bar" aria-label="Your realm">
-      <button type="button" id="btn-news" class="bell" aria-controls="notice-log" aria-expanded="false" title="News (N)">🔔</button>
-      <label class="realm-pick"><span>Playing as</span> <select id="realm-select" aria-label="Playing as"></select></label>
-      <div id="resources" class="resources" aria-live="off"></div>
-    </section>
-    <nav class="dev-links" aria-label="Dev tools">
-      <button type="button" class="link-btn" id="btn-overview" title="Realm overview (O), debug only" aria-controls="realm-overview" hidden>Realms</button>
-      <a href="tools/simulator.html">Simulator</a>
-      <a href="tools/headless.html">Headless</a>
-    </nav>
+    <button type="button" id="btn-news" class="btn btn-bar btn-icon bell" aria-label="News" aria-controls="notice-log" aria-expanded="false" data-hint="News (N)"><svg class="icon" aria-hidden="true"><use href="#icon-news"/></svg><span class="bell-count"></span></button>
+    <button type="button" id="btn-menu" class="btn btn-bar btn-icon" aria-label="Menu" aria-controls="menu" aria-expanded="false" data-hint="Menu"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></button>
   </header>
   <div class="play">
-    <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
-    <section class="notice-log" id="notice-log" aria-labelledby="notice-log-title" hidden></section>
     <main class="map-area" id="map" aria-busy="true"><p class="map-loading">Loading the map…</p></main>
-    <aside class="side-panel" id="province-panel" aria-labelledby="panel-title" hidden></aside>
+    <aside class="side-panel" data-tips-beside id="province-panel" aria-labelledby="panel-title" hidden></aside>
+    <section class="modes" id="map-modes" aria-label="Map modes" hidden></section>
+    <section class="army-bar" id="army-bar" aria-labelledby="army-title" hidden></section>
+    <nav class="alerts" id="alerts" aria-label="Needs your attention"></nav>
+    <aside class="outliner" id="outliner" aria-label="Your realm"></aside>
+    <section class="realm-sheet" id="realm-sheet" aria-labelledby="realm-sheet-title" hidden></section>
+    <section class="notice-log" id="notice-log" aria-labelledby="notice-log-title" hidden></section>
+    <section class="menu" id="menu" aria-labelledby="menu-title" hidden>
+      <header class="window-head">
+        <div class="window-title"><h2 id="menu-title">Menu</h2></div>
+        <div class="window-tools"><button type="button" class="btn btn-secondary btn-icon" data-close aria-label="Close the menu" data-hint="Close (Esc)"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+      </header>
+      <label class="menu-row"><span>Playing as <span class="muted">(restarts the game)</span></span> <select id="realm-select"></select></label>
+      <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
+      <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(restarts the game)</span></span></button>
+      <section id="menu-debug" hidden>
+        <h3>Debug tools</h3>
+        <div class="menu-tools">
+          <button type="button" class="btn btn-secondary" data-speed="debugMax" data-hint="Speed 3 (3)">x5000</button>
+          <button type="button" class="btn btn-secondary" id="btn-overview" data-hint="Realm overview (O)" aria-controls="realm-overview">Realms</button>
+          <a class="btn btn-secondary" href="tools/simulator.html">Simulator</a>
+          <a class="btn btn-secondary" href="tools/headless.html">Headless</a>
+        </div>
+        <p class="muted"><span id="clock-detail"></span><br><span id="layout-info"></span></p>
+      </section>
+      <section>
+        <h3>Controls</h3>
+        <dl class="tip-rows keys-pc">
+          <dt>Select</dt><dd>Click a province or army</dd>
+          <dt>March or attack</dt><dd>Select an army, then right-click, or M</dd>
+          <dt>Hold a road</dt><dd>Shift + right-click on it</dd>
+          <dt>Move the map</dt><dd>Drag, WASD or arrows</dd>
+          <dt>Zoom</dt><dd>Wheel, + and −</dd>
+          <dt>Whole map</dt><dd>Home</dd>
+          <dt>Map mode</dt><dd>V</dd>
+          <dt>Pause</dt><dd>Space</dd>
+          <dt>Speed</dt><dd>1, 2</dd>
+          <dt>Build, recruit</dt><dd>B, R</dd>
+          <dt>Halt, pillage</dt><dd>H, P</dd>
+          <dt>News, your realm</dt><dd>N, G</dd>
+          <dt>Close</dt><dd>Esc</dd>
+        </dl>
+        <dl class="tip-rows keys-touch">
+          <dt>Select</dt><dd>Tap a province or army</dd>
+          <dt>March or attack</dt><dd>Tap an army, Move, then the target</dd>
+          <dt>Move the map</dt><dd>Drag</dd>
+          <dt>Zoom</dt><dd>Pinch, or + and −</dd>
+          <dt>Explain something</dt><dd>Press and hold it</dd>
+          <dt>Resize a window</dt><dd>Drag its top edge</dd>
+        </dl>
+      </section>
+    </section>
+    <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
   </div>
-  <footer class="statusbar">
-    <span id="province-info" aria-live="polite">Tap or click a province</span>
-    <span class="status-detail"><span id="clock-detail"></span> · <span id="layout-info">Detecting layout…</span></span>
-  </footer>
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <button type="button" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#icon-terrain"/></svg><span>Map</span></button>
+    <button type="button" data-nav="realm"><svg class="icon" aria-hidden="true"><use href="#icon-crown"/></svg><span>Realm</span></button>
+    <button type="button" data-nav="armies"><svg class="icon" aria-hidden="true"><use href="#icon-flag"/></svg><span>Armies</span></button>
+    <button type="button" class="bell" data-nav="news"><svg class="icon" aria-hidden="true"><use href="#icon-news"/></svg><span>News</span><span class="bell-count"></span></button>
+    <button type="button" data-nav="menu"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg><span>Menu</span></button>
+  </nav>
 </body>
 </html>

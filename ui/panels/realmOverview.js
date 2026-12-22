@@ -3,8 +3,11 @@
 // The numbers come from the engine's own functions; the "next tick" column runs the real engine
 // one tick ahead (a dry run on a copy of the state), so it shows what will actually happen.
 
+import { wholeNumber } from "../format.js";
+import { windowHead } from "../parts/window.js";
+import { patchHtml } from "../dom/patch.js";
 import { realmIncome, realmUpkeep, productionByProvince, realmVp, RESOURCES } from "../../engine/index.js";
-import { esc } from "./provinceInfo.js";
+import { esc } from "../html.js";
 
 const MS_PER_HOUR = 3_600_000;
 const NAMES = { gold: "Gold", grain: "Grain", timber: "Timber", iron: "Iron", horses: "Horses", manpower: "Manpower" };
@@ -62,7 +65,7 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
   return { tickHours: rules.time.economyTickMs / MS_PER_HOUR, tickMinutes: rules.time.economyTickMs / 60_000, realms, nextTick };
 }
 
-const num = (n) => Math.floor(n).toLocaleString("en-US");
+const num = (n) => wholeNumber(Math.floor(n));
 /** Signed amount with enough decimals for small per-tick values. */
 export function signed(n) {
   const a = Math.abs(n);
@@ -90,9 +93,10 @@ export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, player
       + `<td class="${r.upkeepShare > 1 ? "falling" : ""}">${pct(r.upkeepShare)}</td><td>${r.jobs}</td></tr>`;
   }).join("");
   const detail = detailRealm ? detailHtml(o, o.realms.find((r) => r.id === detailRealm), k, unit) : "";
-  return `<div class="overview-head"><h2 id="overview-title">Realms <span class="muted">${esc(per)}</span></h2>
-<div class="overview-tools"><button type="button" class="act-btn" data-unit="${unit === "tick" ? "hour" : "tick"}">Show per ${unit === "tick" ? "hour" : "tick"}</button>
-<button type="button" class="close-btn" data-close aria-label="Close the realm overview">×</button></div></div>
+  return `${windowHead({
+    titleId: "overview-title", title: "Realms", note: per, closeLabel: "Close the realm overview",
+    tools: `<button type="button" class="btn" data-unit="${unit === "tick" ? "hour" : "tick"}">Show per ${unit === "tick" ? "hour" : "tick"}</button>`,
+  })}
 <p class="muted overview-note">Each resource: stock, then net change (production − upkeep) ${esc(per)}. Click a realm for its breakdown.</p>
 <div class="overview-scroll"><table class="overview-table">${head}${rows}</table></div>${detail}`;
 }
@@ -140,7 +144,7 @@ export function mountRealmOverview(el, {
     }
     lastAt = t;
     const next = realmOverviewHtml(realmOverview(world, engine, getState(), { detailRealm }), { unit, detailRealm, playerRealm });
-    if (next !== html) { el.innerHTML = next; html = next; }
+    if (next !== html) { patchHtml(el, next); html = next; }
   };
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
@@ -153,7 +157,7 @@ export function mountRealmOverview(el, {
     /** Show or hide (no argument: switch). */
     toggle(show = el.hidden) {
       el.hidden = !show;
-      if (show) render(true); else html = "";
+      if (show) render(true); else { el.innerHTML = ""; html = ""; }
     },
     isOpen: () => !el.hidden,
     refresh: () => render(false),

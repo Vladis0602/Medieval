@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- Mockup of the target layout for M5.5 (docs/UI_REVIEW.md). The map is real; everything else is static and its
+     numbers are examples. Not part of the game. ?screen=province (default) | army. Serve over http. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medieval — UI v2 mockup</title>
+<link rel="stylesheet" href="../../ui/styles.css">
+<style>
+:root { --line:#8a6d3b; --good:#2f6b3c; --bad:#a3271f; --gold:#c9a227; --head:Georgia,"Times New Roman",serif; --text:"Segoe UI",Roboto,Arial,sans-serif; }
+body { display:block; font-family:var(--text); font-size:14px; }
+.map-area { position:absolute; inset:0; }
+.map-controls { display:none; }
+button { font:inherit; color:inherit; cursor:pointer; }
+svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-4px; flex:none; }
+.ui { position:absolute; z-index:5; }
+.dark { background:var(--bar); color:var(--bar-text); }
+.card { background:var(--parchment-light); border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 16px rgba(40,28,12,.35); }
+.top { top:0; left:0; right:0; height:52px; display:flex; align-items:center; gap:20px; padding:0 12px; border-bottom:2px solid var(--line); }
+.crest { display:flex; align-items:center; gap:8px; font:bold 16px var(--head); background:none; border:0; padding:0; white-space:nowrap; }
+.shield { width:28px; height:33px; background:#2f4f9e; color:#f3e9d2; border:2px solid var(--gold); border-radius:3px 3px 14px 14px; display:grid; place-items:center; }
+.res { display:flex; gap:16px; font-variant-numeric:tabular-nums; }
+.res div { display:flex; align-items:center; gap:5px; white-space:nowrap; } .res b { font-size:15px; } .res small { color:#a8d4a0; } .res .low small { color:#f0a08a; }
+.res svg { color:var(--gold); }
+.time { margin-left:auto; display:flex; align-items:center; gap:10px; white-space:nowrap; }
+.time b { font-family:var(--head); } .time small { color:#cdbb94; display:block; }
+.spd { display:flex; } .spd button { width:36px; height:36px; border:1px solid var(--line); background:#5a4a32; margin-left:-1px; } .spd .on { background:var(--gold); color:#2b2116; }
+.icon { width:36px; height:36px; border:1px solid var(--line); border-radius:6px; background:#5a4a32; }
+.alerts { top:62px; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
+.alerts button { width:42px; height:42px; border-radius:50%; border:2px solid var(--gold); background:var(--bar); color:var(--bar-text); position:relative; }
+.alerts .bad { border-color:#d2523f; background:#6d1d17; }
+.alerts i { position:absolute; right:-5px; bottom:-5px; min-width:18px; border-radius:9px; background:var(--gold); color:#2b2116; font:bold 11px/18px var(--text); }
+.win { top:62px; left:10px; width:372px; bottom:10px; overflow:auto; }
+.win header { padding:12px 14px 10px; display:flex; gap:10px; align-items:center; }
+.win h2 { margin:0; font:bold 21px/1.1 var(--head); } .sub { color:var(--ink-soft); }
+.x { margin-left:auto; width:36px; height:36px; border:1px solid var(--border); border-radius:6px; background:none; font-size:20px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); border-block:1px solid var(--border); background:#efe5cd; }
+.stats div { padding:8px 4px; text-align:center; } .stats b { display:block; font-size:16px; } .stats small { color:var(--ink-soft); } .stats div+div { border-left:1px solid var(--border); }
+.tabs { display:flex; } .tabs button { flex:1; height:44px; border:0; border-bottom:3px solid var(--border); background:none; } .tabs .on { font-weight:bold; border-color:var(--gold); background:#fffaf0; }
+.pad { padding:12px 14px; } h4 { margin:0 0 8px; font-size:13px; color:var(--ink-soft); font-weight:600; }
+.slots { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.slot { height:74px; border:1px solid var(--line); border-radius:6px; background:#f1e4c4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:11px; padding:0 2px; position:relative; text-align:center; line-height:1.15; }
+.slot svg { width:24px; height:24px; } .slot.free { border-style:dashed; background:none; color:#7a6a50; } .slot.sel { outline:3px solid var(--gold); }
+.slot u { position:absolute; left:6px; right:6px; bottom:5px; height:4px; background:linear-gradient(90deg,#2f4f7e 62%,#d9cba9 62%); border-radius:2px; }
+.pick { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #e3d8c0; } .pick>svg { width:26px; height:26px; } .pick div { flex:1; }
+.cost { display:flex; gap:10px; font-variant-numeric:tabular-nums; } .cost svg { width:15px; height:15px; vertical-align:-3px; } .cost .bad { color:var(--bad); font-weight:bold; }
+.go { height:40px; padding:0 14px; border:1px solid var(--line); border-radius:6px; background:#5a4a32; color:var(--bar-text); } .go:disabled { opacity:.45; }
+.good { color:var(--good); } .badt { color:var(--bad); }
+.out { top:62px; right:10px; width:236px; } .out section+section { border-top:1px solid var(--border); }
+.out h3 { margin:0; padding:8px 10px 4px; font:bold 14px var(--head); display:flex; justify-content:space-between; }
+.out button { display:flex; width:100%; min-height:40px; gap:8px; align-items:center; padding:4px 10px; border:0; background:none; text-align:left; } .out button:hover { background:#fffaf0; } .out span { flex:1; min-width:0; } .out small { display:block; color:var(--ink-soft); }
+.out .sel { background:#efe0b4; }
+.modes { right:10px; bottom:10px; display:flex; gap:6px; } .modes button { width:44px; height:44px; border:1px solid var(--line); border-radius:6px; background:var(--parchment-light); } .modes .on { background:var(--gold); }
+.ui.army { left:50%; bottom:10px; transform:translateX(-50%); width:660px; max-width:calc(100% - 20px); }
+.army .r { display:flex; align-items:center; gap:12px; padding:10px 14px; } .army h3 { margin:0; font:bold 17px var(--head); }
+.units { display:flex; gap:8px; } .units div { width:52px; height:56px; border:1px solid var(--border); border-radius:5px; background:#f1e4c4; text-align:center; padding-top:5px; font-weight:bold; } .units u { display:block; height:4px; margin:4px 6px 0; background:var(--good); }
+.cmds { display:flex; gap:6px; padding:8px 14px 12px; } .cmds button { flex:1; min-height:50px; border:1px solid var(--line); border-radius:6px; background:#5a4a32; color:var(--bar-text); font-size:12px; } .cmds svg { display:block; margin:0 auto 2px; } .cmds .on { background:var(--gold); color:#2b2116; }
+.tip { left:max(500px,42%); top:46%; width:290px; padding:10px 12px; } .tip b { font-family:var(--head); font-size:16px; } .odds { display:flex; height:10px; border-radius:5px; overflow:hidden; margin:8px 0 4px; } .odds i { background:#2f4f9e; flex:64; } .odds i+i { background:#8a5a2b; flex:36; }
+.nav, .strip { display:none; }
+.tag { right:264px; top:62px; padding:2px 8px; background:#fff8; border-radius:4px; font-size:11px; }
+body[data-screen=province] .ui.army, body[data-screen=province] .tip, body[data-screen=army] .win { display:none; }
+/* Stands in for camera padding: the real camera must keep the selection clear of open windows. */
+@media (min-width:900px) { body[data-screen=province] { background:var(--sea); } body[data-screen=province] .map-area { left:300px; } }
+@media (max-width:1500px) { .res { gap:12px; } }
+@media (max-width:899px) {
+  .top { height:48px; gap:8px; padding:0 8px; } .top .res, .crest span, .time small, .time .icon { display:none; } .spd button { width:44px; height:44px; }
+  .strip { display:block; top:48px; left:0; right:0; padding:7px 8px; } .strip .res { display:flex; gap:0; justify-content:space-between; font-size:12px; } .strip .res div { gap:3px; } .strip .res b { font-size:13px; } .strip small { display:none; }
+  .alerts { top:92px; left:8px; transform:none; } .alerts button { width:44px; height:44px; }
+  .out { display:none; } .tag { right:6px; top:92px; }
+  .modes { bottom:calc(46% + 66px); } .modes button:not(.on) { display:none; } body[data-screen=army] .modes { bottom:360px; }
+  .win { top:auto; left:0; right:0; width:auto; height:46%; bottom:56px; border-radius:16px 16px 0 0; } .win header { padding-top:16px; }
+  .win::before { content:""; position:absolute; left:50%; top:6px; width:44px; height:4px; margin-left:-22px; background:var(--border); border-radius:2px; } .x { width:44px; height:44px; } .go { height:44px; }
+  .ui.army { left:0; bottom:56px; transform:none; width:auto; right:0; max-width:none; border-radius:16px 16px 0 0; } .army .r { flex-wrap:wrap; gap:8px; } .cmds { padding:4px 8px 10px; }
+  .tip { left:8px; right:8px; width:auto; top:auto; bottom:235px; }
+  .nav { display:flex; left:0; right:0; bottom:0; height:56px; border-top:2px solid var(--line); } .nav button { flex:1; border:0; background:none; font-size:11px; } .nav svg { display:block; margin:0 auto 2px; } .nav .on { color:var(--gold); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 9.5h4M9.5 14.5h5"/></symbol>
+<symbol id="grain" viewBox="0 0 24 24"><path d="M12 21V8M12 8q-4-2-2-5l2-1 2 1q2 3-2 5M12 14q-5 0-5-5 5 0 5 5 0-5 5-5 0 5-5 5M12 19q-5 0-5-5 5 0 5 5 0-5 5-5 0 5-5 5"/></symbol>
+<symbol id="timber" viewBox="0 0 24 24"><path d="M12 3l6 8h-3l4 6H5l4-6H6zM12 17v4"/></symbol>
+<symbol id="iron" viewBox="0 0 24 24"><path d="M3 8h13q1 4 5 4-1 3-7 3v3h2v2H8v-2h2v-3Q4 14 3 8"/></symbol>
+<symbol id="horse" viewBox="0 0 24 24"><path d="M7 21q-1-6 3-9l-4 1-2-3 6-5 1-2 2 2q7 2 6 16"/></symbol>
+<symbol id="men" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21q0-8 8-8t8 8"/></symbol>
+<symbol id="swords" viewBox="0 0 24 24"><path d="M4 4l13 13M20 4L7 17M14 20l6-6M4 14l6 6M17 17l3 3M7 17l-3 3"/></symbol>
+<symbol id="tower" viewBox="0 0 24 24"><path d="M6 21V9H4V4h3v2h3V4h4v2h3V4h3v5h-2v12zM10 21v-5h4v5"/></symbol>
+<symbol id="hammer" viewBox="0 0 24 24"><path d="M4 20l9-9M10 6l4-3 7 7-3 4z"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M6 21V3h12l-3 4 3 4H6"/></symbol>
+<symbol id="market" viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5zM5 9v11h14V9M10 20v-6h4v6"/></symbol>
+<symbol id="bow" viewBox="0 0 24 24"><path d="M6 3q14 9 0 18zM3 12h18M18 9l3 3-3 3"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M4 19q0-9 14-10M13 4l6 5-6 5"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+<symbol id="split" viewBox="0 0 24 24"><path d="M12 21v-7L5 6M12 14l7-8M5 11V6h5M19 11V6h-5"/></symbol>
+<symbol id="merge" viewBox="0 0 24 24"><path d="M5 4l7 8 7-8M12 12v9M8 17l4 4 4-4"/></symbol>
+<symbol id="fire" viewBox="0 0 24 24"><path d="M12 21q-7 0-7-7 0-5 5-11 0 5 3 6 1-2 1-3 5 4 5 8 0 7-7 7"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 19Q20 9 6 9M11 4L5 9l6 5"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol>
+<symbol id="news" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</defs></svg>
+<main class="map-area" id="map"></main>
+
+<header class="ui dark top">
+  <button class="crest"><i class="shield">⚜</i><span>France</span></button>
+  <div class="res" id="res"></div>
+  <div class="time"><div><b>Day 12 · 14:20</b><small>Spring · 11 of 137 VP</small></div>
+    <div class="spd"><button title="Pause (Space)">❚❚</button><button class="on" title="Speed 1 (1)">▶</button><button title="Speed 2 (2)">▶▶</button></div>
+    <button class="icon" title="News (N)"><svg class="i"><use href="#news"/></svg></button><button class="icon" title="Menu"><svg class="i"><use href="#menu"/></svg></button></div>
+</header>
+<div class="ui dark strip"><div class="res" id="res2"></div></div>
+<nav class="ui alerts" aria-label="Needs attention">
+  <button class="bad" title="Your land is attacked"><svg class="i"><use href="#swords"/></svg><i>1</i></button>
+  <button title="Provinces with nothing being built"><svg class="i"><use href="#hammer"/></svg><i>3</i></button>
+  <button title="Idle armies"><svg class="i"><use href="#flag"/></svg><i>1</i></button>
+</nav>
+<div class="ui tag">Mockup: example numbers</div>
+
+<section class="ui card win">
+  <header><i class="shield">⚜</i><div><h2>Île-de-France</h2><div class="sub">Capital · Stronghold · Plains, river</div></div><button class="x" aria-label="Close">×</button></header>
+  <div class="stats"><div><b class="good">75%</b><small>Morale</small></div><div><b>+6.4</b><small>Gold / h</small></div><div><b>Keep 3</b><small>Walls 100%</small></div><div><b>8</b><small>VP</small></div></div>
+  <div class="tabs"><button>Overview</button><button class="on">Build</button><button>Recruit</button><button>Troops</button></div>
+  <div class="pad"><h4>Building slots, 4 of 8 used</h4>
+    <div class="slots">
+      <button class="slot"><svg class="i"><use href="#market"/></svg>Market 1</button><button class="slot"><svg class="i"><use href="#swords"/></svg>Training 1</button>
+      <button class="slot"><svg class="i"><use href="#bow"/></svg>Archery 1</button><button class="slot"><svg class="i"><use href="#grain"/></svg>Farmland<u></u></button>
+      <button class="slot free sel"><svg class="i"><use href="#plus"/></svg>Build</button><button class="slot free"><svg class="i"><use href="#plus"/></svg>Build</button><button class="slot free"><svg class="i"><use href="#plus"/></svg>Build</button><button class="slot free"><svg class="i"><use href="#plus"/></svg>Build</button>
+    </div></div>
+  <div class="pad" style="padding-top:0" id="picks"></div>
+</section>
+
+<aside class="ui card out" aria-label="Outliner">
+  <section><h3>Wars <span class="badt" style="flex:none">1</span></h3><button><svg class="i badt"><use href="#swords"/></svg><span>Welf Germany<small>Invading Flanders</small></span></button></section>
+  <section><h3>Armies</h3><button class="sel"><svg class="i"><use href="#flag"/></svg><span>Royal Army · 5<small>Idle in Île-de-France</small></span></button><button><svg class="i"><use href="#move"/></svg><span>Army of Flanders · 3<small>To Brabant, 14 h</small></span></button></section>
+  <section><h3>In progress</h3><button><svg class="i"><use href="#hammer"/></svg><span>Farmland<small>Île-de-France, 2 h</small></span></button><button><svg class="i"><use href="#bow"/></svg><span>Crossbowmen<small>Burgundy, 4 h</small></span></button></section>
+</aside>
+
+<div class="ui card tip"><b>Attack Brabant</b><div class="sub">Arrives Day 13 · 04:20 (14 h) · Welf Germany, at war</div><div class="odds"><i></i><i></i></div><div class="good"><strong>You should win</strong>, losing about 22%</div><div class="sub">They hold a palisade and 2 companies.</div></div>
+<section class="ui card army">
+  <div class="r"><i class="shield">⚜</i><div style="flex:1"><h3>Royal Army</h3><div class="sub">5 companies · 100% strength · Idle in Île-de-France</div></div>
+    <div class="units"><div title="Levy Spearmen"><svg class="i"><use href="#men"/></svg><br>2<u></u></div><div title="Levy Bowmen"><svg class="i"><use href="#bow"/></svg><br>1<u></u></div><div title="Men-at-Arms"><svg class="i"><use href="#swords"/></svg><br>1<u></u></div><div title="Knights"><svg class="i"><use href="#horse"/></svg><br>1<u></u></div></div></div>
+  <div class="cmds"><button class="on"><svg class="i"><use href="#move"/></svg>Move</button><button><svg class="i"><use href="#stop"/></svg>Halt</button><button><svg class="i"><use href="#split"/></svg>Split</button><button><svg class="i"><use href="#merge"/></svg>Merge</button><button><svg class="i"><use href="#fire"/></svg>Raid</button><button><svg class="i"><use href="#back"/></svg>Retreat to</button></div>
+</section>
+
+<div class="ui modes" aria-label="Map modes"><button class="on" title="Realms"><svg class="i"><use href="#flag"/></svg></button><button title="War and peace"><svg class="i"><use href="#swords"/></svg></button><button title="Terrain"><svg class="i"><use href="#timber"/></svg></button><button title="Economy"><svg class="i"><use href="#gold"/></svg></button></div>
+<nav class="ui dark nav"><button class="on"><svg class="i"><use href="#chart"/></svg>Map</button><button><svg class="i"><use href="#tower"/></svg>Realm</button><button><svg class="i"><use href="#flag"/></svg>Armies</button><button><svg class="i"><use href="#news"/></svg>News</button><button><svg class="i"><use href="#menu"/></svg>Menu</button></nav>
+
+<script type="module">
+import { createGame } from "../../host/loadGame.js";
+import { mountMap } from "../../ui/map/mapView.js";
+const icon = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
+const res = [["gold", "2,864", "+15.9"], ["grain", "783", "+11.1"], ["timber", "558", "+3.5"], ["iron", "284", "+2.1"], ["horse", "70", "−0.4"], ["men", "108", "+6.5"]]
+  .map(([i, n, r]) => `<div class="${r[0] === "−" ? "low" : ""}">${icon(i)}<b>${n}</b><small>${r}</small></div>`).join("");
+for (const id of ["res", "res2"]) document.getElementById(id).innerHTML = res;
+document.getElementById("picks").innerHTML = "<h4>Best for this province</h4>" + [
+  ["hammer", "Granary", "More siege food", [["gold", 50], ["timber", 40]], "6 h"],
+  ["flag", "Church", "Raises morale", [["gold", 70], ["timber", 30]], "8 h"],
+  ["market", "Trading Post", "Pays back in 22 days", [["gold", 90], ["timber", 40]], "6 h"],
+].map(([i, n, why, c, t]) => `<div class="pick">${icon(i)}<div><strong>${n}</strong> <span class="sub">${why}</span><div class="cost">${c.map(([r, v]) => `<span>${icon(r)} ${v}</span>`).join("")}<span class="sub">${t}</span></div></div><button class="go">Build</button></div>`).join("");
+const army = new URLSearchParams(location.search).get("screen") === "army";
+document.body.dataset.screen = army ? "army" : "province";
+const { world, mapData, state } = await createGame("europe", "1200", 1, { players: [{ id: "player_1", realmId: "france" }] });
+const map = mountMap(document.getElementById("map"), { mapData, world, view: state, playerRealm: "france" });
+map.setCamera({ ...map.camera(), zoom: innerWidth < 900 ? 3.4 : 2.9 });
+map.centerOn(innerWidth < 900 ? "prov_paris" : army ? "prov_rhineland" : "prov_burgundy");
+if (innerWidth < 900) { const c = map.camera(); map.setCamera({ ...c, cy: c.cy + (army ? 0 : 25) }); }
+if (army) { map.selectArmy("army_1"); map.setRoutePreview({ armyId: "army_1", path: ["prov_paris", "prov_flanders", "prov_brabant"], point: null }); } else map.select("prov_paris");
+</script>
+</body>
+</html>

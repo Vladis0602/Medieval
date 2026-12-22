@@ -109,6 +109,25 @@ Design choices: D-066. Headless run: `node tools/headless.js` (Node) and `tools/
 
 ---
 
+### M5.5 — UI overhaul 🟨
+**Goal:** the game looks and handles like a grand strategy game, before more systems are added to the UI. §21, `docs/UI_REVIEW.md` (D-103)
+No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1 and B1 point to the review.
+- [x] **Fix clicks and focus (B1):** panels update numbers and bars in place and never replace a button being pressed; speed keys (B5; three speeds, so 1–3). Regression test for the update logic (`ui/dom/patch.js`, D-104)
+- [x] **Base (U10):** style variables, fonts, button types, SVG icon set (resources, units, buildings, orders), shared window, tab and tooltip parts; split `ui/main.js` into selection, orders, windows and clock (D-105)
+- [x] **Frame (U1, U2):** full-screen map with floating windows, camera padding, start on the capital; one-row top bar with season and VP; dev items behind `?debug=1`; no status bar (B4) (D-106)
+- [x] **Province window (U3):** key numbers, tabs, building slots as tiles, folded unavailable items (D-107)
+- [x] **Army bar and orders (U4, U5):** own bar with commands; Merge and Split; provinces are the default target, road holding on purpose; order confirmation (B2, B3, B6) (D-108)
+- [x] **Outliner and alerts (U6, U7):** wars, armies, work in progress; alerts for what needs the player now (D-109)
+- [x] **Map modes and zoom detail (U8):** realms, war and peace, terrain, economy; realm names zoomed out, roads only when useful (D-110)
+- [x] **Tooltips (U9):** army, resource, unit and building tooltips with breakdowns; long-press on touch (D-111)
+- [x] **Mobile (U11):** two-row top bar, bottom tabs, draggable sheet, landscape layout (D-112)
+- [x] Update GDD §21 and the old wireframes to match; performance check (D-083): less work per frame, the 50 ms task limit is still missed now and then at x5000 (D-113)
+- [ ] Real-phone check (Vlad): pan, pinch, sheets, long press
+
+**Done when:** the "Measures of success" in `docs/UI_REVIEW.md` are met in both layouts, and a new player can build, recruit, merge, march and capture without scrolling to find a command.
+
+---
+
 ### M6 — Levies, seasons & supply ⬜
 **Goal:** the medieval dilemmas. §12, §13
 - [ ] Levy pool per province, regeneration, `RaiseLevies` / `Disband` orders, 2 h muster

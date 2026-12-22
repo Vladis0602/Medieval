@@ -1,0 +1,166 @@
+/* The look of the interface (M5.5, D-105): colours, fonts, spacing, and the shared parts (buttons,
+   icons, window headers, tabs, costs, tooltips). Layout lives in styles.css. Use the variables;
+   don't write new colours in styles.css. The map's own colours are in ui/map/mapSvg.js. */
+
+/* Headings: Almendra, by Ana Sanfelippo (SIL Open Font License, ui/assets/fonts/almendra-OFL.txt).
+   Only the regular weight is shipped: the bold file has no č or š. The browser makes it bold. */
+@font-face {
+  font-family: "Almendra";
+  src: url("assets/fonts/almendra-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Almendra";
+  src: url("assets/fonts/almendra-latin-ext-400-normal.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF;
+}
+
+:root {
+  /* Surfaces */
+  --parchment: #efe3c8;
+  --parchment-light: #f6f1e6;
+  --parchment-hover: #fffaf0;
+  --parchment-deep: #f1e4c4;
+  --sea: #b8c9c2;
+  --bar: #3b2f1e;
+  --bar-raised: #5a4a32;
+  /* Text */
+  --ink: #3b2f1e;
+  --ink-soft: #5a4a32;
+  --ink-muted: #6d5e45;
+  --bar-text: #f3e9d2;
+  --bar-soft: #cdbb94;
+  --link: #2f4f7e;
+  /* Lines */
+  --border: #b8a88a;
+  --border-soft: #e3d8c0;
+  --bronze: #8a6d3b;
+  --gold: #c9a227;
+  /* Meaning */
+  --good: #2f6b3c;
+  --good-bar: #3d8a4f;
+  --good-on-bar: #a8d4a0;
+  --warn: #8f520d;
+  --bad: #8b1e1e;
+  --bad-bar: #a3271f;
+  --bad-on-bar: #f0a08a;
+  --progress: #2f4f7e;
+  /* Type */
+  --font-head: "Almendra", Georgia, serif;
+  --font-text: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --size-xs: 0.78rem;
+  --size-s: 0.86rem;
+  --size-m: 0.94rem;
+  --size-l: 1.15rem;
+  --size-xl: 1.6rem;
+  /* Space and shape */
+  --gap-s: 6px;
+  --gap-m: 12px;
+  --radius: 6px;
+  --shadow: 0 4px 16px rgba(40, 28, 12, 0.3);
+  --tap: 36px; /* control height; 44 px on the mobile layout */
+}
+body[data-layout="mobile"] { --tap: 44px; }
+
+h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15; }
+.muted { color: var(--ink-muted); }
+.good { color: var(--good); }
+.warn { color: var(--warn); }
+.bad, .blocked, .fight { color: var(--bad); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Icons take the size and colour of the text they sit in. */
+.icon {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  vertical-align: -0.24em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-lg { width: 28px; height: 28px; stroke-width: 1.5; color: var(--ink-soft); }
+
+/* Buttons: main (dark), secondary (outlined), danger (red outline), and on the dark top bar. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 12px;
+  font: 600 var(--size-s)/1 var(--font-text);
+  white-space: nowrap;
+  color: var(--bar-text);
+  background: var(--bar-raised);
+  border: 1px solid var(--bar);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.btn:hover { background: #6d5a3d; }
+.btn:active { transform: translateY(1px); }
+.btn-secondary { color: var(--ink); background: var(--parchment-light); border-color: var(--bronze); }
+.btn-secondary:hover { background: var(--parchment-hover); }
+.btn-danger { color: var(--bad); background: var(--parchment-light); border-color: var(--bad); }
+.btn-danger:hover { color: #fff; background: var(--bad); }
+.btn-bar { border-color: var(--bronze); }
+.btn-bar[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--gold); }
+.btn-icon { width: var(--tap); padding: 0; font-size: 1rem; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn:disabled:hover { color: var(--bar-text); background: var(--bar-raised); }
+.btn-secondary:disabled:hover, .btn-danger:disabled:hover { color: inherit; background: var(--parchment-light); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+
+/* Window header and tabs (ui/parts/window.js). */
+.window-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-m); }
+.window-title { min-width: 0; }
+.window-title h2 { margin: 0; font-size: var(--size-xl); }
+.window-title h2 .muted { font: var(--size-s) var(--font-text); }
+.window-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.tabs { display: flex; }
+.tab {
+  flex: 1;
+  min-height: 44px;
+  font: var(--size-m) var(--font-text);
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid var(--border);
+  cursor: pointer;
+}
+.tab:hover { background: var(--parchment-hover); }
+.tab[aria-selected="true"] { font-weight: 600; border-color: var(--gold); }
+
+/* Prices (ui/parts/cost.js). */
+.cost { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+.cost-item { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; position: relative; }
+.cost-item .icon { color: var(--bronze); }
+.cost-item.short, .cost-item.short .icon { color: var(--bad); font-weight: 600; }
+
+/* Tooltips (ui/parts/tooltip.js): over the map, and beside things on the page. */
+.map-tooltip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6; /* over the province window */
+  max-width: 320px;
+  padding: 8px 12px;
+  pointer-events: none;
+  font: var(--size-s)/1.45 var(--font-text);
+  color: var(--ink);
+  background: var(--parchment-light);
+  border: 1px solid var(--bronze);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.map-tooltip[hidden] { display: none; }
+.map-tooltip > strong:first-child { font-family: var(--font-head); font-size: var(--size-l); }
+.element-tip { position: fixed; z-index: 40; }
+.tip-note { margin: 6px 0 0; }
+.tip-rows { display: grid; grid-template-columns: auto auto; gap: 2px 20px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.tip-rows dt { color: var(--ink-soft); }
+.tip-rows dd { margin: 0; text-align: right; }

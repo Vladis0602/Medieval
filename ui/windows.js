@@ -1,0 +1,165 @@
+// Keeps the panels, tooltips and resource bar in step with the game and the selection (split from
+// main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
+// changed.
+
+import { patchHtml } from "./dom/patch.js";
+import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
+import { mountProvincePanel } from "./panels/provincePanel.js";
+import { buildInfo, buildSectionHtml } from "./panels/build.js";
+import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
+import { armyBarHtml, armyInfo } from "./panels/army.js";
+import { mountArmyBar } from "./panels/armyBar.js";
+import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
+import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { createChores } from "./chores.js";
+import { mountAlerts } from "./panels/alerts.js";
+import { mountOutliner } from "./panels/outliner.js";
+import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
+import { seasonLine } from "./panels/topBar.js";
+import { armyTipHtml, tipHtml } from "./panels/tips.js";
+import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
+
+/** Narrower than this, the list of the realm starts folded. */
+const OUTLINER_OPEN_PX = 1200;
+/**
+ * @param {object} o
+ * @param {any} o.world
+ * @param {any} o.engine
+ * @param {any} o.host
+ * @param {string} o.playerId
+ * @param {string} o.realmId
+ * @param {boolean} o.debug
+ * @param {ReturnType<typeof import("./selection.js").createSelection>} o.selection
+ * @param {{notice: (section: string) => string, done: () => string}} o.orders
+ * @param {any} o.map  the mounted map (ui/map/mapView.js)
+ * @param {HTMLElement} o.mapEl
+ * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, onLists: () => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ */
+export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
+  const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
+  const bar = mountArmyBar(document.getElementById("army-bar"), actions.bar);
+  const tooltip = mountTooltip(mapEl);
+  const resourcesEl = document.getElementById("resources");
+  const seasonEl = document.getElementById("clock-season");
+  let resourcesHtml = "";
+  let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
+  const tips = mountElementTips(document.body, (key) => tipFor(key));
+  const context = () => ({ world, engine, state: host.getState(), playerId });
+  const outliner = mountOutliner(document.getElementById("outliner"), {
+    ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
+  });
+  const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
+  window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
+
+  /** The content of an element's tooltip, by its data-tip ("resource:gold"). */
+  function tipFor(key) {
+    const [kind, id] = key.split(":");
+    if (kind === "resource") return resourceTipHtml(economy.find((e) => e.id === id));
+    if (kind === "alert") return alerts.tip(id);
+    return tipHtml(key, context());
+  }
+
+  /** Show the selected province in the panel, or close it. */
+  function refreshPanel() {
+    const ctx = context();
+    const id = selection.province;
+    const info = id && provinceInfo(id, { world, rules: engine.rules, view: ctx.state });
+    if (!info) { panel.hide(); return; }
+    const own = info.owner?.id === realmId;
+    const tab = panel.tabFor(own);
+    const view = panel.view(id);
+    const content = tab === "build" ? buildSectionHtml(buildInfo(id, ctx), orders.notice("build"), view)
+      : tab === "recruit" ? recruitSectionHtml(recruitInfo(id, ctx), orders.notice("recruit"), view) : "";
+    const capture = captureInfo(id, ctx);
+    panel.show(info, {
+      own, tab, content,
+      capture: captureSectionHtml(capture, orders.notice("capture")),
+      alert: captureAlert(capture),
+    });
+  }
+
+  /** Show the selected army in the bar, or close it. */
+  function refreshArmy() {
+    const { army, target, near, hold, mode, split } = selection;
+    const info = army && armyInfo(army, target, context(), { near, hold });
+    if (army && !info) { selection.pickArmy(null); map.selectArmy(null); } // destroyed
+    map.setAiming(Boolean(info) && selection.isAiming());
+    if (!info) { bar.hide(); return null; }
+    bar.show(army, armyBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    return info;
+  }
+
+  /** The top bar: season and VP, stock and net per hour of the player's realm, and the open resource tooltip. */
+  function refreshTopBar() {
+    const view = host.getState();
+    const line = seasonLine({ world, rules: engine.rules, state: view, realmId });
+    if (seasonEl.textContent !== line) seasonEl.textContent = line;
+    economy = realmEconomy(world, engine.rules, view, realmId);
+    const html = resourceBarHtml(economy, { unpaid: view.realms[realmId].upkeepUnpaid });
+    if (html !== resourcesHtml) { patchHtml(resourcesEl, html); resourcesHtml = html; }
+    tips.refresh();
+  }
+
+  /**
+   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, what the
+   * mouse is over (PC) or else the target in the army bar (both layouts) gets a proposed route on
+   * the map; the tooltip then starts with its length and warnings, and right-click confirms.
+   * Without a route, the tooltip is hidden over the selected province, which the window shows.
+   */
+  /** What a long press shows: the army there, or the province. */
+  function tileTip(at, ctx) {
+    if (at.army && ctx.state.armies[at.army]) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
+    const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state });
+    return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
+  }
+
+  /** @type {{province: string|null, army: string|null, x: number, y: number}|null} */
+  let held = null;
+  function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
+    const ctx = context();
+    const { army, hovered, aim, mode } = selection;
+    const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
+    const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
+    map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
+    if (held) { // a long press on a touch screen: stays until the next touch
+      const html = tileTip(held, ctx);
+      if (html) tooltip.showAt(html, held.x, held.y); else held = null;
+      return;
+    }
+    if (selection.hoveredArmy && !hoverRoute) {
+      tooltip.show(armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
+      return;
+    }
+    const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state });
+    if (!info) { tooltip.hide(); return; }
+    tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
+  }
+
+  const chores = createChores([
+    { every: 100, run: refreshPanel },
+    { every: 100, run: () => refreshTooltip(refreshArmy()) },
+    { every: 250, run: refreshTopBar },
+    { every: 400, run: () => { outliner.refresh(); actions.onLists(); } },
+    { every: 400, run: () => alerts.refresh() },
+  ]);
+
+  return {
+    isPanelOpen: () => panel.isOpen(),
+    refreshTooltip: () => refreshTooltip(),
+    /** Long press on the map: explain what is there until the next touch. */
+    explain(at) { held = at; refreshTooltip(); },
+    openTip: tips.open,
+    toggleOutliner: () => outliner.toggle(),
+    /** Everything now, after an order or a selection. */
+    refresh: chores.all,
+    /** After the game moved on: a part of it each frame (ui/chores.js). */
+    tick: chores.tick,
+    /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R), or the tab. */
+    openTab(tab, buttonSelector = "") {
+      if (host.getState().provinces[selection.province]?.owner !== realmId) return;
+      panel.openTab(tab);
+      const button = (buttonSelector ? document.querySelector(`#tab-body ${buttonSelector}`) : null) ?? document.getElementById(`tab-${tab}`);
+      /** @type {HTMLElement|null} */ (button)?.focus({ preventScroll: true });
+    },
+  };
+}

@@ -35,7 +35,9 @@ Project context and rules for Claude Code. Read this before every task.
 /engine/events Event card definitions (JSON) and the event resolver (v1.5).
 /map/<mapId>/  map.json (static geography: provinces, terrain, adjacency, later polygons) + scenario-<id>.json (owners, forts, realms, rulers, starts). One folder per map; a map can have many scenarios.
 /ui            Rendering and input. Reads the visible state, dispatches orders.
-/ui/pc         PC-specific layout pieces (side panels, hotkeys, tooltips).
+/ui/dom        In-place page updates (patch.js): every panel that refreshes while the game runs uses patchHtml (D-104).
+/ui/parts      Shared pieces: icons.js (the SVG icon set), cost.js, window.js (window heads, tabs), tooltip.js. Colours, sizes, fonts and button types are variables and classes in ui/theme.css: use them, no emoji icons or one-off colours (D-105).
+/ui/pc         PC-specific layout pieces (side panels, hotkeys).
 /ui/mobile     Mobile-specific layout pieces (bottom sheets, long-press).
 /bots          Bot decision logic. Produces orders like a player would.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load).
@@ -154,15 +156,16 @@ Workflow: work on a branch, open a pull request, wait for the green CI tick, mer
 - Balance simulator: https://vladis0602.github.io/Medieval/tools/simulator.html
 - Headless test: https://vladis0602.github.io/Medieval/tools/headless.html
 - Shapes editor: https://vladis0602.github.io/Medieval/tools/shapes/editor.html (view and Copy JSON only; saving and rebuilding need the local helper, see above)
+- UI v2 mockup (M5.5): https://vladis0602.github.io/Medieval/docs/wireframes/ui-v2.html (`?screen=army` for the army view; example numbers)
 
 Add new dev pages here as they appear.
 
 ## Debug tools (build early)
 
 - `?debug=1`: tick counter, province ids, full map without fog, supply limits shown, and the realm overview (Realms button or O: every realm's stocks and income per tick, with a breakdown).
-- Speed control up to x5000 game speed.
+- With it, the menu also has the x5000 speed (key 3), tick, seed, Simulator and Headless. The menu's "Debug tools" switch turns `?debug=1` on and off.
 - `?seed=123` for reproducible games.
-- `?realm=hungary` (or the "Playing as" picker in the top bar) to play another realm until the new-game screen (M12).
+- `?realm=hungary` (or the "Playing as" picker in the menu) to play another realm until the new-game screen (M12).
 - Event log viewer (raw JSON).
 
 ## Out of scope for v1

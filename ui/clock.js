@@ -1,0 +1,55 @@
+// The game clock on screen: the frame loop, pause and the speed buttons (split from main.js, M5.5).
+
+import { formatGameTime } from "./format.js";
+import { isTyping } from "./keys.js";
+import { speedIndex } from "./speedKeys.js";
+
+/**
+ * @param {{host: any, engine: any, gameSeed: number|string, onState: (state: any) => void}} o
+ *   onState runs at most once per frame, only when the state changed
+ */
+export function startClock({ host, engine, gameSeed, onState }) {
+  const speeds = engine.rules.time.gameSpeeds;
+  const timeEl = document.getElementById("clock-time");
+  const detailEl = document.getElementById("clock-detail");
+  const pauseBtn = document.getElementById("btn-pause");
+  const speedBtns = /** @type {HTMLElement[]} */ ([...document.querySelectorAll("[data-speed]")]);
+  let last = null;
+  let shownPaused = null;
+  const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+
+  function render() {
+    const s = host.update();
+    if (s !== last) { onState(s); last = s; }
+    setText(timeEl, formatGameTime(s.time));
+    setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`); // only with ?debug=1
+    if (host.isPaused() !== shownPaused) {
+      shownPaused = host.isPaused();
+      pauseBtn.setAttribute("aria-pressed", String(shownPaused));
+      document.body.classList.toggle("is-paused", shownPaused);
+    }
+    for (const b of speedBtns) b.setAttribute("aria-pressed", String(!host.isPaused() && speeds[b.dataset.speed] === host.getSpeed()));
+    requestAnimationFrame(render);
+  }
+
+  const togglePause = () => (host.isPaused() ? host.resume() : host.pause());
+  /** Run at a speed; this also ends a pause, like the play button of any player. */
+  const run = (b) => { host.setSpeed(speeds[b.dataset.speed]); host.resume(); };
+  pauseBtn.addEventListener("click", togglePause);
+  for (const b of speedBtns) b.addEventListener("click", () => run(b));
+  window.addEventListener("keydown", (e) => {
+    if (isTyping(e.target)) return;
+    // Space pauses anywhere except in text fields; it must not also "press" a focused button.
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (!e.repeat) togglePause();
+      return;
+    }
+    const i = speedIndex(e, speedBtns.length); // 1, 2 (and 3 with ?debug=1): the speed buttons, in order
+    if (i !== null) run(speedBtns[i]);
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space" && !isTyping(e.target)) e.preventDefault();
+  });
+  render();
+}

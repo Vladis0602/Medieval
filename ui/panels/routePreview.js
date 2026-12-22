@@ -1,17 +1,18 @@
 // Route preview for a march (M5, GDD §21, D-095): before the player confirms a Move or Redirect,
 // show the route, how long it takes and what to watch out for. PC: hovering a province with an
 // own army selected (tooltip + line on the map), right-click confirms. Mobile: tapping the target
-// (army section of the panel + line on the map), Move confirms. Shared by both layouts.
+// (the army bar's confirm card + line on the map), Move confirms. Shared by both layouts.
 //
 // Everything comes from the engine: whether the order would be accepted (engine.checkOrder) and
 // the route with arrival times, seasons and weather attrition (previewMove). Supply warnings
 // join with supply in M6. A target is a province, or a point on a road to stop at (D-097).
 
+import { icon } from "../parts/icons.js";
 import { previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { esc, label } from "./provinceInfo.js";
+import { esc, label } from "../html.js";
 
 /**
  * Rough duration for screens that update while the game runs: whole hours under two days, then
@@ -125,22 +126,22 @@ export function routeTooltipHtml(r) {
   const verb = r.type === "Redirect" ? "Redirect" : "Move";
   if (r.blocked) return `<div class="route-tip blocked">Can't march to ${esc(r.provinceName)}: ${esc(r.blocked)}</div>`;
   if (r.road) {
-    const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
+    const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
     return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} and hold ${esc(r.provinceName)}</strong>
 <br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${warn}${forecastHtml(r.forecast)}</div>`;
   }
-  const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
+  const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
   return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} to ${esc(r.provinceName)}</strong>
 <br>${roughHours(r.hours)} · ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}${warn}${forecastHtml(r.forecast)}</div>`;
 }
 
 /**
- * The route block inside the army section's Move / Redirect option (both layouts).
+ * The route block in the army bar's confirm card (both layouts).
  * @param {RoutePreview} r
  */
 export function routeDetailsHtml(r) {
   if (r.blocked || !r.steps.length) return "";
   const via = r.steps.slice(0, -1).map((s) => `${esc(s.name)} (${roughHours(s.hours)})`).join(" → ");
-  const warn = r.warnings.map((w) => `<br><span class="warn">⚠ ${esc(w)}</span>`).join("");
-  return `<br><span class="muted">${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
+  const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
+  return `<br><span class="muted">Arrives in ${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
 }

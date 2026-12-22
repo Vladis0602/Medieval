@@ -1,10 +1,10 @@
-// Standing orders on screen (M5, D-102): the "Retreat here if attacked by a stronger army" option
-// in the army section, the order with Cancel once set, and the ArmyWithdrew notification. No DOM.
+// Standing orders on screen (M5, D-102): the "Retreat to" card
+// in the army bar, the order with Cancel once set, and the ArmyWithdrew notification. No DOM.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { armyInfo, armySectionHtml } from "../../ui/panels/army.js";
+import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
@@ -16,28 +16,30 @@ const PLAYERS = [{ id: "player_1", realmId: "west" }, { id: "player_2", realmId:
 const ctx = (state, playerId = "player_1") => ({ world, engine, state, playerId });
 const fresh = () => structuredClone(engine.createGame({ gameSeed: 5, players: PLAYERS }));
 
-test("army section: Set for a province of your own, nothing for enemy land or someone else's army", () => {
+const card = (army, target, c) => armyBarHtml(armyInfo(army, target, c), { mode: "retreat" });
+
+test("Retreat to: Set for a province of your own, a reason for enemy land, nothing for someone else's army", () => {
   const s = fresh();
-  const html = armySectionHtml(armyInfo("army_1", GW, ctx(s)));
-  assert.match(html, /Retreat here if attacked by a stronger army/);
-  assert.match(html, new RegExp(`data-standing="set" data-target="${GW}"`));
-  assert.doesNotMatch(html, /Standing order:/);
-  assert.doesNotMatch(armySectionHtml(armyInfo("army_1", IH, ctx(s))), /data-standing/, "enemy province");
-  assert.doesNotMatch(armySectionHtml(armyInfo("army_1", { road: { a: WM, b: GW, f: 0.5 } }, ctx(s))), /data-standing/, "a road point");
-  assert.doesNotMatch(armySectionHtml(armyInfo("army_1", GW, ctx(s, "player_2"))), /data-standing/, "someone else's army");
-  assert.doesNotMatch(armySectionHtml(armyInfo("army_4", GW, ctx(s))), /data-standing/, "a garrison");
+  const html = card("army_1", GW, ctx(s));
+  assert.match(html, /Retreat to Greenwood if attacked by a stronger army/);
+  assert.match(html, new RegExp(`data-standing="set" data-target="${GW}">`));
+  assert.doesNotMatch(html, /Replaces the order/);
+  const enemy = card("army_1", IH, ctx(s));
+  assert.match(enemy, /data-standing="set"[^>]* disabled/);
+  assert.match(enemy, /class="blocked"/);
+  assert.match(card("army_1", { road: { a: WM, b: GW, f: 0.5 } }, ctx(s)), /Pick a province, not a road/);
+  assert.doesNotMatch(card("army_1", GW, ctx(s, "player_2")), /data-standing/, "someone else's army");
+  assert.doesNotMatch(card("army_4", GW, ctx(s)), /data-standing/, "a garrison");
 });
 
-test("once set: the order with Cancel; the same province offers nothing, another one replaces it", () => {
+test("once set: the bar shows the order with Cancel, and another province replaces it", () => {
   const r = engine.applyOrder(fresh(), order("player_1", "SetStandingOrder", { armyId: "army_1", kind: "RetreatIfStronger", provinceId: GW }), 0);
   assert.equal(r.ok, true, r.reason);
-  const same = armySectionHtml(armyInfo("army_1", GW, ctx(r.state)));
-  assert.match(same, /Standing order: retreat to <strong>Greenwood<\/strong> if attacked by a stronger army/);
-  assert.match(same, /data-standing="clear"/);
-  assert.doesNotMatch(same, /data-standing="set"/);
-  const other = armySectionHtml(armyInfo("army_1", WM, ctx(r.state)));
-  assert.match(other, /data-standing="set" data-target="prov_westmarch"/);
-  assert.match(other, /Replaces the order to fall back to Greenwood/);
+  const bar = armyBarHtml(armyInfo("army_1", null, ctx(r.state)));
+  assert.match(bar, /Standing order: retreat to <strong>Greenwood<\/strong> if attacked by a stronger army/);
+  assert.match(bar, /data-standing="clear"/);
+  assert.match(card("army_1", GW, ctx(r.state)), /data-standing="set"[^>]* disabled/, "already set");
+  assert.match(card("army_1", WM, ctx(r.state)), /Replaces the order to fall back to Greenwood/);
 });
 
 test("ArmyWithdrew: news for both sides, says where it went and if X was out of reach", () => {

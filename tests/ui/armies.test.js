@@ -1,12 +1,12 @@
 // Army markers (M5, D-094): positions on the overlay, fan-out, routes, hit-testing, and the army
-// section of the province panel. Pure functions; no DOM.
+// bar. Pure functions; no DOM.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, pairKey } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { armyMarkers, armyName, companies, linePath, MARKER, markerAt, routeLine, seatPoints, textOn } from "../../ui/map/armies.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
-import { armyInfo, armySectionHtml } from "../../ui/panels/army.js";
+import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -79,7 +79,7 @@ test("names, counts and readable text colour", () => {
   assert.equal(textOn("#2f4f9e"), "#ffffff");
 });
 
-test("army section: status, and a Move button for the province in the panel with the engine's verdict", () => {
+test("army bar: status, and a Move button for the province in the panel with the engine's verdict", () => {
   const s = fresh();
   delete s.relations[pairKey("west", "east")]; // at peace: east's land is closed
   const ctx = { world, engine, state: s, playerId: "player_1" };
@@ -91,12 +91,14 @@ test("army section: status, and a Move button for the province in the panel with
   assert.equal(go.order.type, "Move");
   assert.equal(go.order.blocked, null);
   assert.ok(go.order.hours > 0);
-  const html = armySectionHtml(go);
+  const html = armyBarHtml(go, { mode: "move" });
   assert.match(html, /data-move="Move" data-target="prov_greenwood"/);
+  assert.match(html, /<h3>Move to Greenwood<\/h3>/);
   assert.doesNotMatch(html, /disabled/);
+  assert.doesNotMatch(armyBarHtml(go), /data-move/, "only once a target is being picked");
   const shut = armyInfo("army_1", IH, ctx);
   assert.ok(shut.order.blocked, "peace closes east's land");
-  assert.match(armySectionHtml(shut), /disabled/);
+  assert.match(armyBarHtml(shut, { mode: "move" }), / disabled/);
   // Someone else's army: no orders.
   assert.equal(armyInfo("army_2", WM, ctx).order, null);
   assert.equal(armyInfo("army_99", WM, ctx), null);
@@ -109,7 +111,7 @@ test("a marching army shows its destination and arrival, and offers Redirect", (
   assert.match(a.status, /^Marching to /);
   assert.ok(a.etaAt > 0);
   assert.equal(a.order.type, "Redirect");
-  assert.match(armySectionHtml(a), /data-move="Redirect"/);
+  assert.match(armyBarHtml(a, { mode: "move" }), /data-move="Redirect"/);
   assert.equal(armyInfo("army_1", FM, { world, engine, state: s, playerId: "player_1" }).order, null, "already going there");
 });
 

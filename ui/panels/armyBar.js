@@ -1,0 +1,49 @@
+// Puts the army bar on the page (D-108): at the bottom of the map on a PC, at the bottom of the
+// screen on a phone (styles.css). The content comes from army.js; what was pressed goes to main.js.
+
+import { patchHtml } from "../dom/patch.js";
+
+/**
+ * @param {HTMLElement} el  hidden while no army is selected
+ * @param {object} on
+ * @param {() => void} on.onDeselect
+ * @param {(id: string) => void} on.onCommand   move, halt, split, merge, raid, retreat
+ * @param {() => void} on.onCancel              back to the commands
+ * @param {(hold: boolean) => void} on.onHold   hold the road instead of going to the province
+ * @param {(unit: string, by: number, max: number) => void} on.onSplit   one company more or fewer
+ * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
+ */
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction }) {
+  let html = "";
+  let shown = "";
+  el.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b || !el.contains(b)) return;
+    const d = b.dataset;
+    if (d.command) onCommand(d.command);
+    else if (b.hasAttribute("data-deselect-army")) onDeselect();
+    else if (b.hasAttribute("data-army-cancel")) onCancel();
+    else if (d.hold) onHold(d.hold === "1");
+    else if (d.splitUnit) onSplit(d.splitUnit, Number(d.by), Number(d.max));
+    else if (b.hasAttribute("data-split-go")) onAction({ type: "Split", value: "" });
+    else if (d.merge) onAction({ type: "Merge", value: d.merge });
+    else if (d.move) onAction({ type: d.move, value: d.target ?? "" });
+    else if (d.standing) onAction({ type: d.standing === "set" ? "SetStandingOrder" : "ClearStandingOrder", value: d.target ?? "" });
+  });
+  return {
+    /** Show an army, or refresh it in place (ui/dom/patch.js). */
+    show(armyId, next) {
+      if (armyId !== shown) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
+      html = next;
+      shown = armyId;
+      el.hidden = false;
+    },
+    hide() {
+      if (el.hidden) return;
+      el.hidden = true;
+      el.innerHTML = "";
+      html = shown = "";
+    },
+    isOpen: () => !el.hidden,
+  };
+}

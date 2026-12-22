@@ -7,14 +7,18 @@
 // (ui/map/labels.js). Terrain marks are fixed to the land: they move and zoom with it, and only
 // switch to a tile half or twice the size when they get too small or too large (mapSvg.js).
 //
-// Two layers (D-083): the base map SVG changes only when an owner changes; hover, selection, routes
+// Two layers (D-083): the base map SVG changes only when an owner or the map mode changes; hover, selection, routes
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
-import { clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, screenToMap, wheelFactor, zoomAt } from "./camera.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
+import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
+import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
+import { realmNameSpots } from "./realmNames.js";
+import { icon } from "../parts/icons.js";
+import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
@@ -23,6 +27,8 @@ const KEY_PAN_PX_PER_S = 700;
 const ZOOM_STEP = 1.5;
 /** Redraw this long after the last wheel step; until then the picture is only moved. */
 const WHEEL_REDRAW_MS = 150;
+/** How long the map takes to slide to a province or out from under a window. */
+const GLIDE_MS = 240;
 
 const PAN_KEYS = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
@@ -36,15 +42,26 @@ function zoomControls() {
   box.className = "map-controls";
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map zoom");
-  box.innerHTML = `<button type="button" data-zoom="in" title="Zoom in (+ or mouse wheel)" aria-label="Zoom in">+</button>
-<button type="button" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">−</button>
-<button type="button" data-zoom="fit" title="Whole map (Home)" aria-label="Show the whole map">⤢</button>`;
+  box.innerHTML = `<button type="button" class="btn btn-secondary btn-icon" data-zoom="in" data-hint="Zoom in (+ or mouse wheel)" aria-label="Zoom in">${icon("plus")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="out" data-hint="Zoom out (−)" aria-label="Zoom out">${icon("minus")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" data-hint="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
   return box;
 }
 
-/** Hit distance from a road line in screen px: mouse, and touch (larger, D-018). */
-const ROAD_HIT_MOUSE = 7;
-const ROAD_HIT_TOUCH = 14;
+/** How far from a road line, in screen px, Shift still aims at it (PC), and how near a tap must be
+ *  for "Hold the road" to mean the spot tapped (D-108). */
+const ROAD_HIT_AIM = 24;
+const ROAD_HIT_TAP = 14;
+
+/** Realms are named instead of provinces while most of the map is in view: up to this zoom (1 = the
+ *  whole map), or this many screen px per map unit. Roads show from ROADS_PPU, or for a selected army (D-110). */
+const REALM_NAMES_ZOOM = 1.4;
+const REALM_NAMES_PPU = 0.5;
+const ROADS_PPU = 0.9;
+/** While the game runs, a map mode's colours are worked out this often (real time). */
+const FILLS_MS = 1000;
+
+/** @typedef {{province?: string, road?: {a: string, b: string, f: number}}} Target  where an army can be sent */
 
 /**
  * @param {HTMLElement} container  the map fills it
@@ -54,16 +71,20 @@ const ROAD_HIT_TOUCH = 14;
  * @param {any} opts.view          the state the player may see (visibleState from M9)
  * @param {boolean} [opts.debug]   show province ids
  * @param {boolean} [opts.keyboard]  WASD / arrows pan, + / − / Home zoom (default true)
- * @param {(id: string|null) => void} [opts.onHover]   mouse only; touch has no hover
- * @param {(id: string|null) => void} [opts.onSelect]  click or tap; null = sea / off-map
- * @param {(armyId: string) => void} [opts.onSelectArmy]  click or tap on an army marker
- * @param {(target: {province?: string, road?: {a: string, b: string, f: number}}) => void} [opts.onCommand]
- *   right-click (PC) on a province, or on a road while an army is selected (D-097)
- * @param {(road: {a: string, b: string, f: number}|null) => void} [opts.onHoverRoad]  mouse over a road, army selected
- * @param {(road: {a: string, b: string, f: number}) => void} [opts.onTapRoad]  click or tap on a road, army selected
- * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies
+ * @param {(id: string|null, army: string|null) => void} [opts.onHover]   the province and army marker under the mouse
+ * @param {(at: {province: string|null, army: string|null, x: number, y: number}) => void} [opts.onHold]   a long press on a touch screen
+ * @param {(id: string|null) => void} [opts.onSelect]  the province marked as selected, by select()
+ * @param {(tap: {province: string|null, army: string|null, target: Target|null, road: Target["road"]|null, shift: boolean}) => void} [opts.onTap]
+ *   click or tap: the province there (null = sea / off-map), the army marker, and with an army selected
+ *   what it would be sent to and the road close by
+ * @param {(target: Target|null) => void} [opts.onCommand]  right-click (PC) with an army selected; null = nothing to aim at there
+ * @param {(target: Target|null) => void} [opts.onAim]      what a right-click would go to, while an army is selected
+ * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
+ * @param {() => import("./camera.js").Pad} [opts.room]  how far the map may be pulled past its edges, so that no
+ *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
+ * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onSelect = () => {}, onSelectArmy = () => {}, onCommand = () => {}, onHoverRoad = () => {}, onTapRoad = () => {}, playerRealm = null }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -73,6 +94,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const uses = new Map([...svg.querySelectorAll("use.province")].map((el) => [el.dataset.province, el]));
   const labelEls = [...svg.querySelectorAll("text[data-label]")];
   const labelGroup = svg.querySelector("g.labels");
+  const realmNames = svg.querySelector("g.realm-names");
+  const roads = svg.querySelector("g.roads");
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
   const seatEls = {};
   const findSeats = () => {
@@ -98,12 +121,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let lastPpu = null;
   let tile = null; // terrain tile in map units (mapSvg.js terrainTile)
   let gesturing = false;
+  /** @type {import("./camera.js").Pad} */
+  let pad = {}; // what the open windows cover (setPadding)
 
   let drawn = null; // the camera the SVG was last drawn for
   let margin = 0; // px drawn past each edge of the visible box (overscanPx)
 
   /** The visible map box (CSS px); the SVG element itself is larger by `margin` on each side. */
-  const boxSize = () => ({ width: container.clientWidth || 1, height: container.clientHeight || 1 });
+  /** The box's size, kept: reading it from the page in the middle of a frame forces a layout. */
+  let box = null;
+  const boxSize = () => (box ??= { width: container.clientWidth || 1, height: container.clientHeight || 1 });
 
   /** Resize markers and labels for a new zoom; pick the terrain tile size. */
   function rescale(ppu) {
@@ -117,8 +144,37 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       el.setAttribute("font-size", l.fontUnits.toFixed(2));
       el.setAttribute("visibility", l.visible ? "visible" : "hidden");
     }
+    showDetail(ppu);
     drawArmies(ppu);
   }
+
+  // ---- Detail by zoom, and map modes (D-110) ----
+  let nameSpots = null;
+  const show = (el, on) => { const v = on ? "visible" : "hidden"; if (el.getAttribute("visibility") !== v) el.setAttribute("visibility", v); };
+  function showDetail(ppu = lastPpu) {
+    const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
+    show(roads, ppu >= ROADS_PPU || Boolean(selectedArmy));
+    show(realmNames, far);
+    // Names carry their own visibility, so the group is taken out as a whole.
+    if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
+    if (!far) return;
+    nameSpots ??= realmNameSpots(model, world, (id) => owners[id], (r) => armyView.realms?.[r]?.capital);
+    realmNames.innerHTML = realmNameMarks(nameSpots, ppu);
+  }
+
+  /** @type {null|((state: any) => Record<string, string>)} the map mode's colours; null = realms */
+  let fillsFor = null;
+  let fillsAt = -Infinity;
+  function paint(state) {
+    fillsAt = performance.now();
+    const fills = fillsFor?.(state);
+    for (const [id, el] of uses) {
+      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner);
+      if (el.getAttribute("fill") !== next) el.setAttribute("fill", next);
+    }
+  }
+  /** Colour the provinces another way, or by realm with null. */
+  function setFills(fn) { fillsFor = fn; paint(armyView); }
 
   /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
   function setTerrainTile(next) {
@@ -130,7 +186,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Draw the camera: viewBox (with the overscan margin), and the zoom-dependent sizes. */
   function apply(next) {
     const box = boxSize();
-    cam = clampCamera(next, mapSize, box);
+    cam = clampCamera(next, mapSize, box, room());
     const m = overscanPx(box);
     if (m !== margin || svg.style.width !== `${box.width + 2 * m}px` || svg.style.height !== `${box.height + 2 * m}px`) {
       margin = m;
@@ -149,12 +205,62 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
    */
   function preview(next) {
     const box = boxSize();
-    const c = clampCamera(next, mapSize, box);
+    const c = clampCamera(next, mapSize, box, room());
     const t = drawn && gestureTransform(drawn, c, mapSize, box, margin);
     if (!t || !t.ok) { apply(c); return; }
     cam = c;
     const tf = `translate(${t.tx.toFixed(2)}px, ${t.ty.toFixed(2)}px) scale(${t.scale.toFixed(5)})`;
     for (const el of layers) el.style.transform = tf;
+  }
+
+  // ---- Floating windows and glides (D-106) ----
+  let glideFrame = 0;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const stopGlide = () => { cancelAnimationFrame(glideFrame); glideFrame = 0; };
+
+  /** Slide the map to a camera: moves the picture already drawn, and redraws once at the end. */
+  function glideTo(target) {
+    stopGlide();
+    const from = cam;
+    if (Math.hypot(target.cx - from.cx, target.cy - from.cy) * (lastPpu || 1) < 1) return;
+    if (calm.matches || document.hidden) { apply(target); return; }
+    let t0 = null;
+    const step = (t) => {
+      t0 ??= t;
+      const k = Math.min(1, (t - t0) / GLIDE_MS);
+      const e = 1 - (1 - k) ** 3;
+      if (k === 1) { glideFrame = 0; apply(target); return; }
+      preview({ zoom: target.zoom, cx: from.cx + (target.cx - from.cx) * e, cy: from.cy + (target.cy - from.cy) * e });
+      glideFrame = requestAnimationFrame(step);
+    };
+    glideFrame = requestAnimationFrame(step);
+  }
+
+  /** Tell the map what the open windows cover. The map itself stays where it is. */
+  const setPadding = (next) => { pad = next; };
+
+  /** Slide a province out from under a window; nothing moves when it is already in the open. */
+  function reveal(id) {
+    const area = provinceArea(id);
+    if (area) glideTo(revealCamera(cam, mapSize, boxSize(), { spots: [seats[id], labelXY(id)], area }, pad));
+  }
+
+  const labelXY = (id) => model.proj.toXY(model.labels[id].at[0], model.labels[id].at[1]);
+  /** A province's bounding box in map units, or null. */
+  function provinceArea(id) {
+    const p = model.provinces.find((q) => q.id === id);
+    if (!p) return null;
+    const [w, s, e, n] = bbox(p.polygon);
+    const [x0, y0] = model.proj.toXY(w, n), [x1, y1] = model.proj.toXY(e, s);
+    return /** @type {[number, number, number, number]} */ ([x0, y0, x1, y1]);
+  }
+
+  /** The opening view: the player's capital, or the whole map. */
+  function openingCamera() {
+    const capital = view.realms?.[playerRealm]?.capital;
+    if (!seats[capital]) return cam;
+    const own = Object.keys(seats).filter((id) => view.provinces[id]?.owner === playerRealm);
+    return startCamera(mapSize, boxSize(), seats[capital], own.map((id) => seats[id]), openingPad);
   }
 
   /** A client point (pointer events) in the visible box's px. */
@@ -186,19 +292,39 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return markerAt(markers, toScreen, sx, sy, coarse.matches ? MARKER.hitTouch : MARKER.hitMouse);
   }
 
-  /** Road point under a screen point while an army is selected (D-097), or null. */
-  function roadAtClient(clientX, clientY) {
-    if (!selectedArmy) return null;
+  /** Road point near a screen point, or null. */
+  function roadAtClient(clientX, clientY, radius) {
     const [sx, sy] = toBox(clientX, clientY);
-    return roadAt(links, seats, toScreen, sx, sy, coarse.matches ? ROAD_HIT_TOUCH : ROAD_HIT_MOUSE);
+    return roadAt(links, seats, toScreen, sx, sy, radius);
   }
-  let hoveredRoad = null;
-  function setHoverRoad(road) {
-    const same = road && hoveredRoad && road.a === hoveredRoad.a && road.b === hoveredRoad.b && road.f === hoveredRoad.f;
-    if (same || (!road && !hoveredRoad)) return;
-    hoveredRoad = road;
-    onHoverRoad(road);
+
+  /**
+   * What the selected army is sent to from a screen point (D-108): the province there; the place of
+   * another army when its marker is under the pointer; with Shift only the road close by.
+   * @returns {Target|null}
+   */
+  function aimAt(clientX, clientY, shift = false) {
+    if (!selectedArmy) return null;
+    if (shift) {
+      const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
+      return road && { road };
+    }
+    const other = armyView.armies[armyAtClient(clientX, clientY)];
+    if (other && other.id !== selectedArmy) return other.road ? { road: other.road } : { province: other.location };
+    const id = provinceAtClient(clientX, clientY);
+    return id && { province: id };
   }
+  /** @type {Target|null} */
+  let aim = null;
+  let mouse = null; // the last mouse position over the map, for Shift pressed while it rests
+  function setAim(next) {
+    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.province ?? "");
+    if (key(next) === key(aim)) return;
+    aim = next;
+    svg.classList.toggle("over-road", Boolean(next?.road));
+    onAim(next);
+  }
+  const onShift = (e) => { if (e.key === "Shift" && mouse && !gestures.active()) setAim(aimAt(mouse[0], mouse[1], e.type === "keydown")); };
 
   // ---- Army markers and routes (overlay) ----
   let armyView = view;
@@ -408,20 +534,26 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   function selectArmy(id) {
     selectedArmy = id;
-    if (!id) setHoverRoad(null);
+    if (!id) setAim(null);
+    show(roads, lastPpu >= ROADS_PPU || Boolean(id));
     drawArmies();
   }
+
+  /** Crosshair while the army bar waits for a target. */
+  const setAiming = (on) => { svg.classList.toggle("aiming", on); };
 
   function mark(el, id) {
     if (id) { el.setAttribute("href", `#shape-${id}`); el.setAttribute("visibility", "visible"); }
     else el.setAttribute("visibility", "hidden");
   }
 
-  function setHover(id) {
-    if (id === hovered) return;
+  let hoveredArmy = null;
+  function setHover(id, army = null) {
+    if (id === hovered && army === hoveredArmy) return;
+    if (id !== hovered) mark(hoverMark, id);
     hovered = id;
-    mark(hoverMark, id);
-    onHover(id);
+    hoveredArmy = army;
+    onHover(id, army);
   }
 
   function select(id) {
@@ -452,10 +584,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const toLocal = ([x, y]) => toBox(x, y);
   function onGesture(g) {
     if (!g) return;
+    if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
-      const army = armyAtClient(g.x, g.y);
-      const road = army ? null : roadAtClient(g.x, g.y);
-      if (army) onSelectArmy(army); else if (road) onTapRoad(road); else select(provinceAtClient(g.x, g.y));
+      onTap({
+        province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
+        target: aimAt(g.x, g.y, tapShift), road: selectedArmy ? roadAtClient(g.x, g.y, ROAD_HIT_TAP) : null,
+      });
       return;
     }
     if (g.type === "end") {
@@ -472,12 +606,24 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       svg.classList.add("dragging");
       setHover(null);
     }
-    if (g.type === "pan") schedule(panBy(base, mapSize, boxSize(), g.to[0] - g.from[0], g.to[1] - g.from[1]));
-    else schedule(pinchCamera(base, mapSize, boxSize(), [toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])]));
+    if (g.type === "pan") schedule(panBy(base, mapSize, boxSize(), g.to[0] - g.from[0], g.to[1] - g.from[1], room()));
+    else schedule(pinchCamera(base, mapSize, boxSize(), [toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])], room()));
+  }
+  /** A finger that stays put asks what is there; lifting it then is no tap. */
+  let holdTimer = 0;
+  function hold(e) {
+    clearTimeout(holdTimer);
+    if (e.pointerType === "mouse") return;
+    holdTimer = setTimeout(() => {
+      if (gestures.mode() !== "press") return;
+      gestures.reset();
+      onHold({ province: provinceAtClient(e.clientX, e.clientY), army: armyAtClient(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
+    }, LONG_PRESS_MS);
   }
   svg.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
+    hold(e);
     try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   svg.addEventListener("pointermove", (e) => {
@@ -487,23 +633,20 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     }
     if (e.pointerType === "mouse") {
       const army = armyAtClient(e.clientX, e.clientY);
-      const road = army ? null : roadAtClient(e.clientX, e.clientY);
-      setHoverRoad(road);
-      setHover(provinceAtClient(e.clientX, e.clientY));
+      mouse = [e.clientX, e.clientY];
+      setAim(aimAt(e.clientX, e.clientY, e.shiftKey));
+      setHover(provinceAtClient(e.clientX, e.clientY), army);
       svg.classList.toggle("over-army", !!army);
-      svg.classList.toggle("over-road", !!road);
     }
   });
-  svg.addEventListener("pointerup", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)));
+  let tapShift = false;
+  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)); });
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
-  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { setHoverRoad(null); setHover(null); } });
+  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setHover(null); } });
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    const road = roadAtClient(e.clientX, e.clientY);
-    if (road) { onCommand({ road }); return; }
-    const id = provinceAtClient(e.clientX, e.clientY);
-    if (id) onCommand({ province: id });
+    if (selectedArmy && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
@@ -512,21 +655,24 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     e.preventDefault();
     if (gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
     const [sx, sy] = toBox(e.clientX, e.clientY);
-    preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy));
+    stopGlide();
+    preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy, room()));
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(() => apply(cam), WHEEL_REDRAW_MS); // a trackpad sends many small steps
     setHover(provinceAtClient(e.clientX, e.clientY)); // near the edges the view is clamped, so the map can shift under the cursor
   }, { passive: false });
 
-  const zoomBy = (f) => apply(zoomAt(cam, mapSize, boxSize(), f));
-  /** Centre the view on a province (its label point), keeping the zoom. */
-  const centerOn = (id) => {
-    const l = model.labels[id];
-    if (!l) return;
-    const [x, y] = model.proj.toXY(l.at[0], l.at[1]);
-    apply({ ...cam, cx: x, cy: y });
+  /** Zoom around the middle of the part no window covers. */
+  const zoomBy = (f) => {
+    stopGlide();
+    const box = boxSize();
+    apply(zoomAt(cam, mapSize, box, f, (box.width + (pad.left ?? 0) - (pad.right ?? 0)) / 2, (box.height + (pad.top ?? 0) - (pad.bottom ?? 0)) / 2, room()));
   };
-  const fit = () => apply(fitCamera(mapSize));
+  /** Slide the view to centre a province (its label point) in the open, keeping the zoom. */
+  const centerOn = (id) => {
+    if (model.labels[id]) glideTo(centerCamera(cam, mapSize, boxSize(), labelXY(id), pad));
+  };
+  const fit = () => { stopGlide(); apply(fitCamera(mapSize)); };
   container.querySelector(".map-controls").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-zoom]");
     if (!b) return;
@@ -543,7 +689,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     let dx = 0, dy = 0;
     for (const k of held) { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; }
     const len = Math.hypot(dx, dy);
-    if (len) preview(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt));
+    if (len) preview(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt, room()));
     keyFrame = held.size ? requestAnimationFrame(keyLoop) : 0;
     if (!keyFrame) { keyLast = 0; apply(cam); }
   }
@@ -552,6 +698,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (PAN_KEYS[e.code]) {
       e.preventDefault();
       held.add(e.code);
+      stopGlide();
       if (!keyFrame) keyFrame = requestAnimationFrame(keyLoop);
     } else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); zoomBy(ZOOM_STEP); }
     else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / ZOOM_STEP); }
@@ -563,12 +710,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
   }
+  window.addEventListener("keydown", onShift);
+  window.addEventListener("keyup", onShift);
   window.addEventListener("blur", onBlur);
 
   // Keep the same view when the window or layout changes size.
-  const resize = new ResizeObserver(() => apply(cam));
+  const resize = new ResizeObserver(() => { box = null; apply(cam); });
   resize.observe(container);
-  apply(cam);
+  apply(openingCamera());
 
   /**
    * Redraw what changed in a new view: province colours and realm borders. Cheap when nothing changed.
@@ -582,9 +731,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const owner = next.provinces[p.id]?.owner;
       if (owner === owners[p.id]) continue;
       owners = { ...owners, [p.id]: owner };
-      uses.get(p.id)?.setAttribute("fill", provinceFill(world, owner));
       changed = true;
     }
+    if (changed || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
     const caps = capitalKey(next);
     if (caps !== capitals) { // a capital moved (D-098): rare, so the seat dots are simply redrawn
       capitals = caps;
@@ -593,6 +742,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       findSeats();
     }
     if (!changed) return;
+    nameSpots = null;
+    showDetail();
     const b = ownerBorders(model, (id) => owners[id]);
     svg.querySelector(".realm-borders").setAttribute("d", b.realm);
     svg.querySelector(".internal-borders").setAttribute("d", b.internal);
@@ -603,21 +754,26 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     resize.disconnect();
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("keydown", onShift);
+    window.removeEventListener("keyup", onShift);
     window.removeEventListener("blur", onBlur);
     if (keyFrame) cancelAnimationFrame(keyFrame);
     if (frame) cancelAnimationFrame(frame);
+    stopGlide();
     clearTimeout(wheelTimer);
   }
 
   return {
-    svg, overlay, model, update, select, selectArmy, setRoutePreview, provinceAtClient, armyAtClient, roadAtClient, destroy,
+    svg, overlay, model, update, select, selectArmy, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
     selectedArmy: () => selectedArmy,
     selected: () => selected,
     hovered: () => hovered,
     camera: () => cam,
-    setCamera: (c) => apply(c),
+    setCamera: (c) => { stopGlide(); apply(c); },
     zoomBy,
     fit,
     centerOn,
+    reveal,
+    setPadding,
   };
 }
