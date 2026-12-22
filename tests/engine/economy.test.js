@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import {
+import { levyLimit,
   createEngine, buildWorld, climateZone, baseProduction, seasonAt, seasonFactors, buildingBonus, provinceProduction,
   realmIncome, realmUpkeep, moraleTarget, RESOURCES, days, hours,
 } from "../../engine/index.js";
@@ -111,6 +111,7 @@ test("buildings add productionPct × level; morale and the levy penalty scale ev
 function settled() {
   const s = structuredClone(fresh());
   for (const pid of world.provinceIds) s.provinces[pid].morale = moraleTarget(rules, world, s, pid).target;
+  for (const p of Object.values(s.provinces)) p.levyPool = levyLimit(rules, world.provinces[p.id], p); // full: takes no manpower
   return s;
 }
 

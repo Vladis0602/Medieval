@@ -81,7 +81,8 @@ function jobsIn(pid, provinceName, rules, state) {
     const title = j.building === FORT_ID ? fortLevelDef(rules.buildings, j.level)?.name ?? "Fort" : `${rules.buildings.buildings[j.building]?.name ?? label(j.building)}${j.kind === "demolish" ? "" : ` ${j.level}`}`;
     return job(j, "build", j.kind === "demolish" ? `Demolish ${title}` : title, buildingIcon(j.building));
   };
-  return [...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
+  const mustering = (p.muster ?? []).map((j) => job(j, "recruit", "Levies mustering", icon("flag")));
+  return [...mustering, ...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
 }
 
 const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>

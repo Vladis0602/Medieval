@@ -10,12 +10,13 @@
 import { samePoint } from "../roads.js";
 import { reject } from "./validate.js";
 import { battleOf } from "../battles.js";
+import { mergeHomes, moveHomes } from "../levies.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
 const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
 
 /** The order's own field army, or a rejection. */
-function ownArmy(state, ctx, id) {
+export function ownArmy(state, ctx, id) {
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
@@ -44,6 +45,7 @@ function applyMerge(draft, order, ctx) {
   const from = draft.armies[armyId];
   const into = draft.armies[intoArmyId];
   for (const [u, n] of Object.entries(from.units)) into.units[u] = (into.units[u] ?? 0) + n;
+  mergeHomes(into, from);
   let freed = null;
   if (from.commanderId) {
     const c = draft.characters[from.commanderId];
@@ -79,7 +81,8 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, road: from.road ? { ...from.road } : null, raiding: false, standing: null };
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, road: from.road ? { ...from.road } : null, raiding: false, standing: null, homes: {} };
+  for (const [u, n] of Object.entries(units)) moveHomes(from, draft.armies[id], u, n);
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }
 

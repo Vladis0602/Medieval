@@ -21,6 +21,8 @@ export { occupierOf, occupationStatus, homeCapital, nextCapital, captureLoot, ca
 export { raiderOf, raidStatus, recentlyRaided, RAID_PENALTY } from "./raids.js";
 export { createBattle, fightRound, reinforceSide, battleSummary, battleResolvedPayload, simulateBattle } from "./combat.js";
 export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHours, recruitCost } from "./recruitment.js";
+export { levyLimit, levyStatus, levyRegenPerDay, readyLevies, raisedLevies, leviesIn } from "./levies.js";
+export { disbandPlan } from "./orders/levies.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

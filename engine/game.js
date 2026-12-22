@@ -12,6 +12,7 @@ import { foodMaxDays } from "./forts.js";
 import { pairKey } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { garrisonUnits } from "./garrisons.js";
+import { levyLimit } from "./levies.js";
 
 /**
  * @typedef {object} PlayerSetup
@@ -93,7 +94,10 @@ function addProvinces(state, rules, world) {
       penalties: [],
       captureChoice: null,
       raid: null,
+      levyPool: 0,
+      muster: [],
     };
+    state.provinces[pid].levyPool = levyLimit(rules, world.provinces[pid], state.provinces[pid]); // full at the start
   }
 }
 
@@ -125,7 +129,7 @@ function addCharacters(state, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null, raiding: false, standing: null };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, road: null, raiding: false, standing: null, homes: {} };
 }
 
 function addArmies(state, rules, world) {

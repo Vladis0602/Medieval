@@ -10,6 +10,7 @@ import { v4ToV5 } from "./v4_to_v5.js";
 import { v5ToV6 } from "./v5_to_v6.js";
 import { v6ToV7 } from "./v6_to_v7.js";
 import { v7ToV8 } from "./v7_to_v8.js";
+import { v8ToV9 } from "./v8_to_v9.js";
 
 /** @type {Record<number, (state: any) => any>} */
 export const MIGRATIONS = {
@@ -20,6 +21,7 @@ export const MIGRATIONS = {
   5: v5ToV6,
   6: v6ToV7,
   7: v7ToV8,
+  8: v8ToV9,
 };
 
 /**

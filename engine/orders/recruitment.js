@@ -26,7 +26,7 @@ const ROSTER_REASONS = {
 };
 
 /** Province of the order's realm, or a rejection. */
-function ownProvince(state, ctx, pid) {
+export function ownProvince(state, ctx, pid) {
   if (!Object.hasOwn(state.provinces, pid)) return { error: reject("UnknownProvince", `Unknown province "${pid}"`) };
   const prov = state.provinces[pid];
   if (prov.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${pid} does not belong to your realm`) };
@@ -122,7 +122,7 @@ function applyCancel(draft, order, ctx) {
  * province and not fighting. A company finished during a battle forms its own army, which then
  * joins the battle as a reinforcement (D-096).
  */
-function joinableArmy(draft, owner, pid) {
+export function joinableArmy(draft, owner, pid) {
   return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move && !a.road && !battleOf(draft, a.id)) ?? null;
 }
 
@@ -137,7 +137,7 @@ function recruitDone(draft, item, ctx) {
   if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   else {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, road: null, raiding: false, standing: null };
+    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, road: null, raiding: false, standing: null, homes: {} };
     draft.armies[id] = army;
   }
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });

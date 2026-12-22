@@ -399,12 +399,13 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 
 ## 12. Levies vs professionals ✅ (v1)
 
-- **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Pools regenerate slowly from Manpower.
-- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province.
+- **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Full at the start; each province regrows 1 company every 2 game days (×1.5 faster in Spring) for 50 manpower, up to its limit less the companies already raised. It stands still without manpower or with an enemy army in the province (D-114).
+- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province. Whole companies only, spearmen or bowmen (these need an Archery Range there).
 - **The cost of raising levies:** while a province's levies are raised:
   - that province's Grain and Gold production drop by **−40%**, and its morale by −10;
   - each levy company costs Grain upkeep only.
-- **Disband:** surviving levies return to the pool. Losses come out of the pool and regenerate slowly.
+- **Disband:** in any own province, not during a battle: every levy of the army goes straight back to its home province's pool, up to its limit. Losses come out of the pool and regenerate slowly.
+- **Levies without a home:** the starting armies' levies, and those whose home province was captured. They serve and cost grain like the others but cause no penalty; disbanded, they join the pool of the province they are in, up to its limit. A captured province's pool starts from nothing.
 - **Professionals:** cost resources and Gold + Grain upkeep, but don't affect production and are available year-round.
 - **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.
 
@@ -631,7 +632,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
-- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = raise levies comes with M6.
+- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.

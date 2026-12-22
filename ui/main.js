@@ -238,7 +238,7 @@ async function start() {
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
       onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onLists: () => tabBar.refresh(),
-      onAction: ({ type, value }) => orders.button(type, value),
+      onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
         onDeselect: deselectArmy, onCommand: command,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
@@ -266,7 +266,7 @@ async function start() {
   const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); } });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
-  // halts, P raids; B opens the window's Build tab and R Recruit (GDD §21).
+  // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   onHotkey((key) => {
     if (key === "escape") {
       if (selection.mode) { selection.setMode(null); windows.refresh(); }
@@ -280,6 +280,7 @@ async function start() {
     if (!windows.isPanelOpen()) return;
     if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
     else if (key === "r") windows.openTab("recruit", "button[data-recruit]:not([disabled])");
+    else if (key === "l") windows.openTab("recruit", "button[data-raise]:not([disabled])");
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;

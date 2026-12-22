@@ -167,6 +167,11 @@ const RULES = {
     if (p.realm !== me) return null;
     return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
   },
+  LeviesMustered(p, me, n) {
+    if (p.realm !== me) return null;
+    const count = Object.values(p.units).reduce((s, x) => s + x, 0);
+    return info("flag", `${n.prov(p.provinceId)}: levies raised`, `${count} ${count === 1 ? "company" : "companies"} joined ${n.army(p.armyId)}.`);
+  },
 };
 
 const fmtDays = (d) => { const v = Math.round((d ?? 0) * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };

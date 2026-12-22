@@ -14,6 +14,7 @@
 //   reproducible. Losses are shared out to every army of a side in proportion to its companies
 //   of each unit type, so counts become fractional (a company at 40% strength = 0.4).
 
+import { scaleHomes } from "../levies.js";
 import { seed } from "../rng.js";
 import { createBattle, fightRound, reinforceSide, battleResolvedPayload } from "../combat.js";
 import { findRoute, armyStarts } from "../movement.js";
@@ -129,7 +130,9 @@ function shareLosses(draft, armyIds, before, after) {
     const ratio = after[uid] / was;
     for (const id of armyIds) {
       const army = draft.armies[id];
-      if (army?.units[uid]) army.units[uid] *= ratio;
+      if (!army?.units[uid]) continue;
+      army.units[uid] *= ratio;
+      scaleHomes(army, uid, ratio);
     }
   }
 }
@@ -164,7 +167,11 @@ function endBattle(draft, ctx, battle) {
 const placeOf = (battle) => ({ province: battle.provinceId, road: battle.road });
 
 function dropSpentCompanies(rules, army) {
-  for (const [uid, n] of Object.entries(army.units)) if (n < rules.combat.companyGoneBelow) delete army.units[uid];
+  for (const [uid, n] of Object.entries(army.units)) {
+    if (n >= rules.combat.companyGoneBelow) continue;
+    delete army.units[uid];
+    scaleHomes(army, uid, 0);
+  }
 }
 
 /**

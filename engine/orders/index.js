@@ -13,6 +13,7 @@
 
 import { productionTick } from "../economy.js";
 import { moraleTick } from "../morale.js";
+import { levyTick } from "../levies.js";
 import { upkeepTick } from "../upkeep.js";
 import { fortTick } from "../forts.js";
 import { captureTick } from "../capture.js";
@@ -25,15 +26,16 @@ import { BATTLE_SCHEDULED } from "./battles.js";
 import { CAPTURE_ORDERS } from "./capture.js";
 import { RAID_ORDERS } from "./raids.js";
 import { STANDING_ORDERS } from "./standing.js";
+import { LEVY_ORDERS, LEVY_SCHEDULED } from "./levies.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
  * @type {Record<string, Function>}
  */
-export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED };
+export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED };
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
@@ -41,7 +43,7 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * fort repair (or unpaid decay) and food refill;
  * M5: occupations, blockades and captures (engine/capture.js) before the forts, so a blockaded
  * fort neither repairs nor refills; then raids (engine/raids.js, D-099);
- * M6 adds levies and supply.
+ * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114); supply follows.
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [productionTick, moraleTick, upkeepTick, captureTick, raidTick, fortTick];
+export const CORE_TICK_SYSTEMS = [productionTick, moraleTick, levyTick, upkeepTick, captureTick, raidTick, fortTick];

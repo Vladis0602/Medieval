@@ -866,3 +866,20 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Reason:** the top bar worked out the realm's income every frame, which was a quarter of all work on a slow phone.
 - "Could build" alerts look at three provinces per turn after the first look, so a large realm costs hardly more than a small one.
 - **Result** (`docs/PERFORMANCE.md`, Pixel 7 emulation, CPU ×4, x5000, dragging): work per frame 16–17 ms before, 11–13 ms after; layout and style 2.7–2.9 ms before, 2.2–2.6 ms after. The longest-task limit of 50 ms is still missed now and then: 1 to 3 tasks of 51–79 ms in 22 s, much like before, mostly when the speed is switched and when the finger lifts. At x336, the fastest speed without debug tools, at most one of 50–54 ms.
+
+### D-114 · ✅ · Levy pools (M6, 2026-12-22)
+Four rules the design left open, confirmed by the developer:
+- **Regrowth:** 1 company every 2 game days per province for 50 manpower, ×1.5 in Spring (`economy.json` `levies`). If a realm can't pay for all its pools, every one gets the same share. At 1 company a day France would need 200 manpower a day and earns about 154.
+- **Disband:** in any own province, not in battle; survivors are back in their home pools at once.
+- **Starting armies' levies** have no home: 1 grain per hour each, no production penalty. Otherwise every capital would start at −40%.
+- **Captured home province:** its levies serve on without a home.
+
+How it works (`engine/levies.js`, `engine/orders/levies.js`):
+- `limit = terrain base × morale% + Farmland`; the pool holds at most the limit less the companies raised from there, so a loss simply frees room that regrows. Raising needs whole companies.
+- `army.homes` (`{province: {unit: companies}}`) follows Merge, Split (one home after the other, so a province's levies stay together) and battle losses (every home alike).
+- The pool neither regrows nor can be raised while an enemy army is in the province. A captured province's pool and musters are lost.
+- `RaiseLevies` covers one province; "Raise all" for the realm is the UI sending one order per province.
+- Disband sends all of an army's levies home. To keep some, split them off first. Professionals can't be disbanded yet.
+- Levies cost grain from now on, the starting armies' too; a fort's free garrison stays free.
+- **State:** schema v9 (`v8_to_v9`): provinces get `levyPool` and `muster`, armies `homes`. Migrated pools start empty.
+- **Not yet:** the production and morale penalty (next M6 task), so levies are cheaper than designed until then.

@@ -1,6 +1,6 @@
 // Upkeep (M4, GDD §7, §9, D-087): every economy tick a realm pays for its buildings, forts and
 // professional companies. Numbers come from buildings.json (building and fort upkeep, unpaid fort
-// decay) and units.json (economy.upkeep). Raised levies' grain upkeep joins in M6.
+// decay) and units.json (economy.upkeep). Levy companies cost grain only (D-114).
 //
 // Paying: each resource is paid as far as the stock allows; stocks never go below 0. If anything
 // is short, the realm is "unpaid" (realm.upkeepUnpaid) until a tick is paid in full. While
@@ -44,21 +44,28 @@ export function fortUpkeep(buildingsData, level) {
 }
 
 /**
- * Upkeep per hour of an army's professional companies: value × professionalPctOfValuePerHour,
- * split goldShare / grainShare. Levies cost nothing until they are raised levies (M6).
+ * Upkeep per hour of an army: professional companies value × professionalPctOfValuePerHour, split
+ * goldShare / grainShare; levy companies levyGrainPerHour each. A fort's free levy garrison costs nothing.
  * @param {import("./rules.js").Rules} rules
- * @param {{units: Record<string, number>}} army
+ * @param {{units: Record<string, number>, role?: string}} army
  * @returns {Record<string, number>}
  */
 export function armyUpkeep(rules, army) {
   const up = rules.data.units.economy.upkeep;
   let value = 0;
+  let levies = 0;
   for (const [uid, count] of Object.entries(army.units)) {
     const u = rules.units[uid];
     if (u && u.kind === "pro") value += u.value * count;
+    else if (u && army.role !== "garrison") levies += count;
   }
   const perHour = value * up.professionalPctOfValuePerHour;
-  return perHour > 0 ? { gold: perHour * up.goldShare, grain: perHour * up.grainShare } : {};
+  /** @type {Record<string, number>} */
+  const out = {};
+  if (perHour > 0) out.gold = perHour * up.goldShare;
+  const grain = perHour * up.grainShare + levies * up.levyGrainPerHour;
+  if (grain > 0) out.grain = grain;
+  return out;
 }
 
 /**

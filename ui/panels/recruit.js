@@ -3,10 +3,10 @@
 // cost, manpower, training time and upkeep. Whether an order would be accepted, and why not,
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
-import { resourceIcon, unitIcon } from "../parts/icons.js";
+import { icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
-import { realmRoster, recruitCost, recruitHours, armyUpkeep } from "../../engine/index.js";
+import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyStatus, readyLevies, unitRequirement } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
@@ -70,7 +70,55 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
       refundPct: active ? rules.buildings.recruitment.cancelRefund : 1,
     };
   });
-  return { provinceId: id, stock: resources, queue, options, max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
+  return { provinceId: id, stock: resources, queue, options, levies: levyInfo(id, { world, engine, state, playerId }), max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
+}
+
+/**
+ * The levies part of the tab (D-114): the pool, who is mustering, what can be raised here, and what
+ * the whole realm could raise at once.
+ */
+function levyInfo(id, { world, engine, state, playerId }) {
+  const { rules } = engine;
+  const prov = state.provinces[id];
+  const s = levyStatus(rules, world, state, id);
+  const check = (pid, unit, n) => engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "RaiseLevies", payload: { provinceId: pid, units: { [unit]: n } } });
+  const roster = realmRoster(rules.units, world.realms[prov.owner].culture, "levy");
+  const options = roster.map((unit) => {
+    const rej = check(id, unit, 1);
+    return { unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), hours: rules.units[unit].musterHours,
+      blocked: !rej ? null : rej.code === "NotEnoughLevies" ? "No company ready" : blockedText(rej, {}, {}) };
+  });
+  const everywhere = roster.find((u) => !Object.keys(unitRequirement(rules.buildings, u).needs).length) ?? null;
+  const realm = everywhere ? world.provinceIds.filter((pid) => state.provinces[pid].owner === prov.owner)
+    .map((pid) => ({ pid, n: readyLevies(state.provinces[pid]) })).filter(({ pid, n }) => n > 0 && !check(pid, everywhere, n)) : [];
+  const muster = prov.muster.map((j) => ({
+    id: j.id, text: Object.entries(j.units).map(([u, n]) => `${n} ${rules.units[u]?.name ?? label(u)}`).join(", "),
+    progress: Math.min(1, (state.time - j.startedAt) / (j.finishAt - j.startedAt)), hoursLeft: Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR),
+  }));
+  return { ...s, options, muster, grain: rules.data.units.economy.upkeep.levyGrainPerHour,
+    realm: { unit: everywhere, name: everywhere ? rules.units[everywhere].name : "", provinces: realm, total: realm.reduce((sum, x) => sum + x.n, 0) } };
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function levyOptionHtml(o, ready) {
+  const button = (n, text) => `<button type="button" class="btn${n === 1 ? " btn-secondary" : ""}" data-raise="${esc(o.unit)}" data-count="${n}"${o.blocked ? " disabled" : ""} aria-label="Raise ${n} ${esc(o.name)}">${text}</button>`;
+  return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>
+<br><span class="muted">Musters in ${hoursText(o.hours)}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<div class="raise-buttons">${button(1, "Raise 1")}${ready > 1 ? button(ready, `All ${ready}`) : ""}</div></li>`;
+}
+
+function leviesHtml(l, folds) {
+  const next = l.paused === "enemy" ? "An enemy army is here: the pool doesn't refill." : l.nextDays === null ? "" : l.paused === "manpower" ? "Not refilling: your realm has no manpower."
+    : `Next company in ${hoursText(l.nextDays * 24)}.`;
+  const r = l.realm;
+  const realm = r.total > 0 ? foldHtml("realm-levies", `Whole realm (${plural(r.total, "company", "companies")} ready)`, folds["realm-levies"] ?? false,
+    `<div class="raise-realm"><p class="muted">Raises every ready company as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${Math.round(r.total * l.grain)} more grain per hour.</p>
+<button type="button" class="btn" data-raise-realm="${esc(r.unit)}">Raise all ${r.total}</button></div>`) : "";
+  return `<h3 id="levies">Levies <span class="muted">${l.ready} ready${l.raised >= 0.05 ? ` · ${Number(l.raised.toFixed(1))} raised` : ""} · limit ${Math.floor(l.limit + 1e-9)}</span></h3>
+<p class="muted">Free to raise, ${resourceIcon("grain")}${l.grain} per hour each while they serve. ${next}</p>
+${l.muster.length ? `<ul class="plain cards build-list">${l.muster.map((m) => `<li class="build-option" data-muster="${esc(m.id)}">${icon("flag", { cls: "icon-lg" })}<div class="build-text"><strong>${esc(m.text)}</strong><br><span class="muted">Mustering · ${hoursText(m.hoursLeft)} left<span class="meter build"><span style="width:${(m.progress * 100).toFixed(1)}%"></span></span></span></div></li>`).join("")}</ul>` : ""}
+<ul class="plain cards build-list">${l.options.map((o) => levyOptionHtml(o, l.ready)).join("")}</ul>${realm}`;
 }
 
 const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}`).join(" ");
@@ -97,7 +145,8 @@ function queueHtml(r) {
 }
 
 /**
- * The Recruit tab's HTML. Buttons carry data-recruit, data-cancel-recruit or data-fold.
+ * The Recruit tab's HTML. Buttons carry data-recruit, data-cancel-recruit, data-raise (with
+ * data-count), data-raise-realm or data-fold.
  * @param {NonNullable<ReturnType<typeof recruitInfo>>} r
  * @param {string} [notice]  the last recruit order's problem, if any
  * @param {{folds?: Record<string, boolean>}} [view]
@@ -108,6 +157,7 @@ export function recruitSectionHtml(r, notice = "", { folds = {} } = {}) {
   const open = r.options.filter((o) => !o.locked);
   return `<section class="build" id="recruit-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(r)}
+${leviesHtml(r.levies, folds)}
 <h3>Companies</h3>
 ${open.length ? list(open) : `<p class="muted">Nothing can be trained here yet. The Build tab has what the companies below need.</p>`}
 ${locked.length ? foldHtml("locked", `Not available here yet (${locked.length})`, folds.locked ?? !open.length, list(locked)) : ""}

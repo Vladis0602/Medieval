@@ -7,7 +7,7 @@ import { patchHtml } from "../dom/patch.js";
  * @param {HTMLElement} el  hidden while no army is selected
  * @param {object} on
  * @param {() => void} on.onDeselect
- * @param {(id: string) => void} on.onCommand   move, halt, split, merge, raid, retreat
+ * @param {(id: string) => void} on.onCommand   move, halt, split, merge, disband, raid, retreat
  * @param {() => void} on.onCancel              back to the commands
  * @param {(hold: boolean) => void} on.onHold   hold the road instead of going to the province
  * @param {(unit: string, by: number, max: number) => void} on.onSplit   one company more or fewer
@@ -26,6 +26,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     else if (d.hold) onHold(d.hold === "1");
     else if (d.splitUnit) onSplit(d.splitUnit, Number(d.by), Number(d.max));
     else if (b.hasAttribute("data-split-go")) onAction({ type: "Split", value: "" });
+    else if (b.hasAttribute("data-disband-go")) onAction({ type: "Disband", value: "" });
     else if (d.merge) onAction({ type: "Merge", value: d.merge });
     else if (d.move) onAction({ type: d.move, value: d.target ?? "" });
     else if (d.standing) onAction({ type: d.standing === "set" ? "SetStandingOrder" : "ClearStandingOrder", value: d.target ?? "" });

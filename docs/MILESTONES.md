@@ -128,9 +128,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M6 — Levies, seasons & supply ⬜
+### M6 — Levies, seasons & supply 🟨
 **Goal:** the medieval dilemmas. §12, §13
-- [ ] Levy pool per province, regeneration, `RaiseLevies` / `Disband` orders, 2 h muster
+- [x] Levy pool per province, regeneration, `RaiseLevies` / `Disband` orders, 2 h muster (D-114; grain upkeep, Recruit tab, army bar and L key included)
 - [ ] Production and morale penalty while levies are raised; double penalty in Autumn
 - [ ] Season calendar (4 × 7 game days), a `SeasonChanged` event; seasonal movement, attrition and production **by terrain**, scaled by climate zone (northern / continental / mediterranean)
 - [ ] Supply limit per province (terrain, river, own/hostile, season); cavalry grazing/fodder weights; over-limit attrition; weather attrition; mediterranean summer heat
