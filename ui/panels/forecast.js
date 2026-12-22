@@ -108,6 +108,13 @@ function backLine(rules, units) {
   return engines ? (archers ? "archers and siege engines" : "siege engines") : "archers";
 }
 
+/** One line per commander, always among the first: what he adds and the traits that matter here. */
+const LEADER_WEIGHT = 9.5;
+function commanderText(f, m, your) {
+  const traits = f.modifiers.filter((o) => o.kind === "trait" && o.side === m.side).map((o) => EFFECTS[o.text](o.value));
+  return `${your} commander: ${[m.value !== 1 && `${times(m.value)} damage`, ...traits].filter(Boolean).join(", ") || "average skill"}`;
+}
+
 /**
  * The modifiers in words, from the player's side; strongest effects first. The defender's terrain
  * bonus always leads; an effect that hits both sides alike (same unit and multiplier, no
@@ -133,8 +140,7 @@ function modifierTexts(f, { mine, unit, rules }) {
     else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });
     else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? `Both sides' ${twinBack()} are exposed in melee` : `${your} ${backLine(rules, f[m.side].start)} are exposed in melee (too few melee troops)` });
     else if (m.kind === "noCommander") out.push({ w: twin ? 0.01 : strength(m.value), text: twin ? "Neither side has a commander" : `${own(m.side) ? "You have" : "They have"} no commander: ${times(m.value)} damage` });
-    else if (m.kind === "trait") out.push({ w: Math.max(0.12, Math.min(0.3, Math.abs(m.value))), text: `${your} commander: ${EFFECTS[m.text](m.value)}` });
-    else if (m.kind === "commander") out.push({ w: strength(m.value), text: `${own(m.side) ? "Your" : "Their"} commander: ${times(m.value)} damage` });
+    else if (m.kind === "commander") out.push({ w: LEADER_WEIGHT, text: commanderText(f, m, your) });
   }
   return out.sort((a, b) => b.w - a.w).map((x) => x.text);
 }

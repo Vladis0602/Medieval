@@ -8,6 +8,7 @@ import { sideOf } from "../../engine/battles.js";
 import { simulateBattle } from "../../engine/combat.js";
 import { winBattle } from "../../engine/characters.js";
 import { loadMapFiles } from "../../host/loadGame.js";
+import { forecastInfo } from "../../ui/panels/forecast.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -87,6 +88,8 @@ test("the forecast counts the traits and names them", () => {
   const plain = f([]), brave = f(["brave", "cavalry_master"]);
   assert.ok(brave.attacker.strengthEnd > plain.attacker.strengthEnd);
   assert.deepEqual(brave.modifiers.filter((m) => m.kind === "trait").map((m) => [m.side, m.text, m.value]), [["attacker", "meleeDamagePct", 0.1], ["attacker", "cavalryDamagePct", 0.15]]);
+  const words = forecastInfo(brave, { world, rules }).modifiers;
+  assert.ok(words.includes("Your commander: +10% melee damage, +15% cavalry damage"), words.join(" | "));
 });
 
 test("Logistician: more supply and half the losses, for his own army", () => {

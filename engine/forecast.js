@@ -235,8 +235,9 @@ function modifiers(rules, start) {
     const back = Object.entries(units).some(([id, n]) => n > 0 && ["Ranged", "Siege"].some((t) => rules.units[id].tags.includes(t)));
     if (back) out.push({ kind: screensBackLine(rules, units) ? "screened" : "exposed", side: ROLE[k] });
     const m = commanderMultiplier(rules.combat, start.sides[k].martial);
-    if (m !== 1) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
-    for (const [effect, value] of Object.entries(traitEffectsFelt(rules, start, k))) out.push({ kind: "trait", side: ROLE[k], text: effect, value });
+    const traits = Object.entries(traitEffectsFelt(rules, start, k));
+    if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
+    for (const [effect, value] of traits) out.push({ kind: "trait", side: ROLE[k], text: effect, value });
   }
   return out;
 }
