@@ -72,7 +72,9 @@ function checkCombat(c) {
   if (!Array.isArray(c.fort?.nonSiegeDamageByLevel)) throw new Error("rules: combat.fort.nonSiegeDamageByLevel is missing");
 }
 
-function checkCharacters({ traits: T, names }) {
+function checkCharacters({ traits: T, names, units }) {
+  const A = T.appointment;
+  if (!A?.cost || !(A.startSlots >= 0) || !(A.maxSlots >= A.startSlots) || !JSON.stringify(units.units).includes(`"${A.rideAs}"`)) throw new Error("rules: traits.json appointment is missing or bad");
   const g = T.generation;
   const range = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] <= r[1];
   if (!range(g?.age) || !range(g.martial) || typeof g.secondTraitChance !== "number" || !(T.maxPerCharacter > 0) || !(T.martial?.max >= T.martial?.min)) throw new Error("rules: traits.json generation is missing or bad");

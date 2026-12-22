@@ -116,6 +116,16 @@ const RULES = {
     if (!p.defender.realms.includes(me)) return null;
     return urgent("swords", `${where}: the garrison sallies out`, `${p.besiegersBroke ? "The siege camp is overrun and your troops retreat" : "It is back behind its walls"}. The besiegers lost ${lost("b")}, the garrison ${lost("a")}.`, { pause: true });
   },
+  CommanderAppointed(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("crown", `${p.name} enters your service`, `Martial ${p.martial}, ${p.traits.map((t) => n.rules.data.traits.traits[t]?.name ?? t).join(" and ")}. He waits at ${n.prov(p.provinceId)}.`);
+  },
+  CommanderAssigned(p, me, n) {
+    return p.realm === me ? info("crown", `${p.name} takes command`, `He leads ${n.army(p.armyId)} at ${n.prov(p.provinceId)}.`) : null;
+  },
+  CommanderFoundNoArmy(p, me, n) {
+    return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. He waits at ${n.prov(p.provinceId)}.`) : null;
+  },
   SiegeStarted(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
     if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);

@@ -20,6 +20,7 @@ import { fedText, lossesNow, lossText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
+import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
 import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -29,9 +30,9 @@ const HOLD_SHARE = 0.45;
  * @param {string} armyId
  * @param {import("../selection.js").Target|string|null} target  where it may be sent: a province or a road point
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
- * @param {{near?: any, hold?: boolean, assault?: boolean}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle
+ * @param {{near?: any, hold?: boolean, assault?: boolean, commander?: boolean}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle; commander: who could lead it
  */
-export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false } = {}) {
+export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false, commander = false } = {}) {
   const { world, engine, state, playerId } = ctx;
   const a = state.armies?.[armyId];
   if (!a) return null;
@@ -52,6 +53,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     companies: companies(a), strength: strength(a), units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     order: hold && road ? road : straight, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
+    ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
@@ -164,6 +166,7 @@ function blockedCommands(a, fighting, ctx) {
   const home = refusal("Disband", { armyId: a.id }, ctx);
   if (!siegeStatus(ctx.engine.rules, ctx.world, ctx.state, a.location)?.armies.includes(a.id)) out.assault = "It isn't besieging a castle";
   else if (busy) out.assault = busy;
+  if (busy) out.commander = busy;
   out.disband = busy || (home?.reason ?? "");
   return Object.fromEntries(Object.entries(out).filter(([, why]) => why));
 }
@@ -428,12 +431,13 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
             : mode === "disband" ? disbandCard(a)
               : mode === "assault" ? assaultCard(a)
                 : mode === "engines" ? enginesCard(a)
-                  : mode === "orders" ? ordersCard(a) : null;
+                  : mode === "orders" ? ordersCard(a)
+                    : mode === "commander" && a.command ? { body: a.blocked.commander ? `<p class="blocked">${esc(a.blocked.commander)}</p>` : commandCardHtml(a.name, a.command), foot: backBtn } : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
   const below = !a.commandable ? "" : prompt
     ? `<div class="army-foot"><p class="army-prompt" role="status">${prompt[input]}</p>${cancelBtn}</div>`
     : commandsHtml(a, mode);
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
 }

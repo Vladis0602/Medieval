@@ -10,6 +10,7 @@
 import { samePoint } from "../roads.js";
 import { reject } from "./validate.js";
 import { battleOf } from "../battles.js";
+import { followMerge } from "./commanders.js";
 import { mergeHomes, moveHomes } from "../levies.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
@@ -58,6 +59,7 @@ function applyMerge(draft, order, ctx) {
       freed = c.id;
     }
   }
+  followMerge(draft, armyId, intoArmyId);
   delete draft.armies[armyId];
   ctx.emit("ArmiesMerged", { realm: into.owner, provinceId: into.location, armyId, intoArmyId, units: { ...into.units }, freedCommander: freed });
 }

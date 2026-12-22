@@ -112,7 +112,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     garrison: dyn && !dyn.occupation && !view.realms?.[dyn.owner]?.upkeepUnpaid ? garrisonRecovery(rules, world, view, id) : null,
     battle: battleInfo(id, { world, rules, view }),
     lords: Object.values(view.characters ?? {})
-      .filter((c) => c.location === id && !c.armyId && c.status === "free")
+      .filter((c) => c.location === id && !c.armyId && !c.travel && c.status === "free")
       .map((c) => characterInfo(rules, c)),
     neighbors: geo.neighbors.map((n) => {
       const o = ownerOf(world, view.provinces?.[n.id]?.owner);
@@ -192,7 +192,7 @@ function troopsSection(p) {
 <br>${a.units.map((u) => `<span class="unit" data-tip="unit:${esc(u.id)}">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.role === "garrison" && p.garrison ? `<br><span class="muted">Recovering: full strength in about ${roughHours(p.garrison.hours)}</span>` : ""}${a.commander ? `<br>Led by ${esc(a.commander)}` : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${characterHtml(c)}</li>`).join("");
   return `<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
-    lords ? `<h3>Lords here</h3><p class="muted">Not leading an army yet, so their skills don't count.</p><ul class="plain cards">${lords}</ul>` : ""}</section>`;
+    lords ? `<h3>Lords here</h3><p class="muted">Their skills only count when they lead an army.</p><ul class="plain cards">${lords}</ul>` : ""}</section>`;
 }
 
 function battleSection(p) {

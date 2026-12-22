@@ -91,6 +91,7 @@ export function addCharacter(rules, world, state, realmId, role, given) {
     status: "free",
     location: state.realms[realmId].capital,
     armyId: null,
+    travel: null,
     ...(given.generated ? { generated: true } : {}),
   };
   return id;

@@ -7,6 +7,13 @@
   "max": 10,
   "winsPerPoint": 3
  },
+ "appointment": {
+  "notes": "Appointing commanders (D-129): the price of a new one; places for commanders: startSlots, plus one per province with a building that has realmCommanderSlotAtLevel, up to maxSlots. A lord rides to a distant army at the pace of the unit rideAs.",
+  "cost": { "gold": 1000 },
+  "startSlots": 2,
+  "maxSlots": 4,
+  "rideAs": "light_cavalry"
+ },
  "generation": {
   "notes": "New commanders: age and martial are rolled evenly between min and max (a scenario may fix them); one random trait, and a second with secondTraitChance.",
   "age": [

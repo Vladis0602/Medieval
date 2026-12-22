@@ -60,13 +60,13 @@ test("rulers and commanders become characters at their capital", () => {
   assert.deepEqual(Object.keys(c), ["char_1", "char_2", "char_3", "char_4", "char_5"]);
   assert.deepEqual(c.char_1, {
     id: "char_1", realmId: "west", role: "ruler", name: "Aldric the Fair", age: 40, martial: 6, traits: ["just"],
-    status: "free", location: "prov_westmarch", armyId: null,
+    status: "free", location: "prov_westmarch", armyId: null, travel: null,
   });
   assert.deepEqual([c.char_2.role, c.char_2.name, c.char_2.traits], ["commander", "Sir Bertram", ["brave", "cavalry_master"]]);
   // Generated commanders keep the scenario's martial; name, age and traits are rolled (D-128).
   assert.deepEqual(c.char_3, {
     id: "char_3", realmId: "west", role: "commander", name: "Hugues de Nesle", age: 38, martial: 5, traits: ["cautious"],
-    status: "free", location: "prov_westmarch", armyId: null, generated: true,
+    status: "free", location: "prov_westmarch", armyId: null, travel: null, generated: true,
   });
   assert.deepEqual([c.char_4.role, c.char_4.realmId, c.char_5.name], ["ruler", "east", "Margrave Ulrich"]);
 });

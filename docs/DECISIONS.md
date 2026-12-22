@@ -1026,3 +1026,13 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Not yet:** traits and martial change nothing until commanders lead armies and the effects are applied (next M8 tasks).
 - **State:** no new fields, still schema v12: generated commanders have a name, age and traits where they had none.
 - **Open for the developer:** §11 gives a Siege Engineer −25% build time, §14 and the data −40% (built in D-124). Left at 40%.
+
+### D-129 · 🟡 · Appointing commanders and giving them armies (M8, 2026-12-22)
+- **`AppointCommander {}`:** 1,000 gold, a first guess: half the default ransom of a martial-5 commander (2,000), so a captive is worth buying back only for his place or his skill. He enters service at the capital at once, made up as in D-128.
+- **Places:** 2, plus 1 per own province with Training Grounds 3, at most 4 (GDD §11). The ruler doesn't count; a captive keeps his place, the dead don't. Losing a Training Grounds sends nobody away, but nobody new can come.
+- **`AssignCommander {characterId, armyId?}`:** in the army's province at once; elsewhere he **rides** there like one Light Cavalry company, on roads his realm's armies may use. Reason: moving at once would let the best commander appear in any battle on the map. Without `armyId` he gives up his command.
+- **On the way** he leads nobody and can't be sent elsewhere. If the army has marched on, he catches up; if it has merged, he goes to the army it joined; if it is fighting, he waits until the battle is over; if it is gone, he stays where he was going, or returns to the capital if that isn't his realm's land.
+- **Replacing** a commander leaves the old one free in the army's province. Marching and fighting armies can't change commanders.
+- **What counts now:** martial in battle (the code was there since M5), the crew for siege works, and the Siege Engineer's building speed. The other traits follow in the next task, and the card says so.
+- **On screen:** a line in the army bar with who leads and what it does, and a card with every lord and the Appoint button.
+- **Data:** `appointment` in `traits.json`. **State:** schema v13, `characters[id].travel`.

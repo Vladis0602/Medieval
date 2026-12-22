@@ -2,6 +2,7 @@
 export { createEngine } from "./engine.js";
 export { buildRules, RULE_FILES } from "./rules.js";
 export { rollCharacter, traitFits } from "./characters.js";
+export { commanderSlots, lordProvince, realmCharacters, rideTo } from "./commanders.js";
 export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX } from "./world.js";
 export { climateZone } from "./terrain.js";
