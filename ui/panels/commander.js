@@ -29,17 +29,25 @@ export function leaderInfo(a, { engine, state }) {
   };
 }
 
+/** Where a lord is and what he does there: "Leads 1st Army in Flanders". */
+export function whereabouts(c, { world, state }) {
+  if (c.status === "captured") return `Held by ${world.realms[c.captivity.realm]?.name ?? c.captivity.realm}`;
+  if (c.travel) return `Riding to ${armyName({ id: c.travel.armyId })}`;
+  const pid = lordProvince(state, c);
+  const place = world.provinces[pid]?.name ?? pid;
+  return c.armyId ? `Leads ${armyName({ id: c.armyId })} in ${place}` : `In ${place}`;
+}
+
 /** Everyone who could lead the army, and what a new commander costs. */
 export function commandInfo(a, ctx, refusal) {
   const { world, engine, state } = ctx;
   const { rules } = engine;
-  const place = (pid) => world.provinces[pid]?.name ?? pid;
   const lords = realmCharacters(state, a.owner).map((c) => {
     const leads = c.armyId === a.id;
     const ride = leads || c.travel || c.status !== "free" ? null : rideTo(rules, world, state, c, a);
     return {
       ...characterInfo(rules, c), leads, effect: martialText(rules, c.martial),
-      where: c.status === "captured" ? `Held by ${world.realms[c.captivity.realm]?.name ?? c.captivity.realm}` : c.travel ? `Riding to ${armyName({ id: c.travel.armyId })}` : c.armyId && !leads ? `Leads ${armyName({ id: c.armyId })} in ${place(lordProvince(state, c))}` : `In ${place(lordProvince(state, c))}`,
+      where: whereabouts(c, ctx),
       rideHours: ride && !ride.here ? (ride.arriveAt - state.time) / MS_PER_HOUR : null,
       blocked: refusal("AssignCommander", leads ? { characterId: c.id } : { characterId: c.id, armyId: a.id }, ctx)?.reason ?? "",
     };

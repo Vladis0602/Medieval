@@ -56,20 +56,27 @@ export function rulerDies(draft, ctx, ruler, cause) {
   });
 }
 
-/** Who rules now: a grown child, else the best free commander, else a relative. */
+/**
+ * Who would rule if this ruler died now: a grown child, else the best free commander, else a relative.
+ * @returns {{was: "child"|"commander"|"relative", character: any}}  character: only a commander is someone yet
+ */
+export function heirOf(rules, state, ruler) {
+  const { grownAge, parentAge } = rules.data.traits.succession.heir;
+  if (ruler.age >= parentAge + grownAge) return { was: "child", character: null };
+  const best = realmCharacters(state, ruler.realmId).filter((c) => c.role === "commander" && c.status === "free").sort((a, b) => b.martial - a.martial)[0];
+  return best ? { was: "commander", character: best } : { was: "relative", character: null };
+}
+
 function crownHeir(draft, ctx, ruler) {
-  const { grownAge, maxAge, parentAge } = ctx.rules.data.traits.succession.heir;
-  const hasChild = ruler.age >= parentAge + grownAge;
-  if (!hasChild) {
-    const best = realmCharacters(draft, ruler.realmId).filter((c) => c.role === "commander" && c.status === "free").sort((a, b) => b.martial - a.martial)[0];
-    if (best) {
-      best.role = "ruler";
-      return { heir: best, was: "commander" };
-    }
+  const { was, character } = heirOf(ctx.rules, draft, ruler);
+  if (character) {
+    character.role = "ruler";
+    return { heir: character, was };
   }
-  const oldest = hasChild ? Math.min(maxAge, ruler.age - parentAge) : maxAge;
+  const { grownAge, maxAge, parentAge } = ctx.rules.data.traits.succession.heir;
+  const oldest = was === "child" ? Math.min(maxAge, ruler.age - parentAge) : maxAge;
   const age = seed(draft.gameSeed, `${ruler.id}/heir`).int(grownAge, oldest);
   const heir = draft.characters[addCharacter(ctx.rules, ctx.world, draft, ruler.realmId, "ruler", { generated: true, age })];
   heir.location ??= ruler.location; // a realm without land
-  return { heir, was: hasChild ? "child" : "relative" };
+  return { heir, was };
 }

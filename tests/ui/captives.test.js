@@ -1,10 +1,10 @@
-// Captives in the list of the realm (M8, D-131): wording, prices, alerts, presses.
+// Captives at court (M8, D-131): wording, prices, alerts, presses.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
-import { pressCaptive } from "../../ui/panels/captives.js";
+import { courtHtml, courtInfo } from "../../ui/panels/court.js";
+import { pressCourt } from "../../ui/panels/captives.js";
 import { alertsInfo } from "../../ui/panels/alerts.js";
 import { orderFor } from "../../ui/orders.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -18,11 +18,11 @@ function state(id, by, ransom = null) {
   return s;
 }
 const ctx = (s) => ({ world, engine, state: s, playerId: "player_1" });
-const html = (s, v = {}) => outlinerHtml(outlinerInfo(ctx(s)), { sections: ["captives"], ...v });
+const html = (s, v = {}) => courtHtml(courtInfo(ctx(s)), v);
 const waits = (s) => alertsInfo(ctx(s)).some((a) => a.id === "captives");
 
-test("no captives: no section, no alert", () => {
-  assert.equal(html(state()), "");
+test("no captives: the court says so, no alert", () => {
+  assert.match(html(state()), /You hold nobody/);
   assert.equal(waits(state()), false);
 });
 
@@ -57,12 +57,12 @@ test("your own lord: pay what is asked, if you can", () => {
 test("presses: prices and the question stay in the interface, the rest are orders", () => {
   const selection = { asks: {}, executing: null };
   const sent = [];
-  const press = (captive) => pressCaptive({ dataset: { captive } }, { selection, orders: { button: (t, v) => sent.push(orderFor(t, v, { province: null, army: null })) }, refresh() {} });
+  const press = (captive) => pressCourt({ dataset: { captive }, hasAttribute: () => false }, { selection, orders: { button: (t, v) => sent.push(orderFor(t, v, { province: null, army: null })) }, refresh() {} });
   press("price:char_5:2500"); press("execute:char_5");
   assert.deepEqual([selection.asks.char_5, selection.executing, sent.length], [2500, "char_5", 0]);
   press("cancel:char_5");
   assert.equal(selection.executing, null);
   press("Ransom:char_5:2500"); press("Release:char_5"); press("Execute:char_5");
   assert.deepEqual(sent.map((o) => [o.type, o.payload]), [["Ransom", { characterId: "char_5", gold: 2500 }], ["Release", { characterId: "char_5" }], ["Execute", { characterId: "char_5" }]]);
-  assert.equal(pressCaptive({ dataset: {} }, {}), false);
+  assert.equal(pressCourt({ dataset: {}, hasAttribute: () => false }, {}), false);
 });

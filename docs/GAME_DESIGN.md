@@ -636,7 +636,7 @@ The single-player game is built as a client that happens to run the server engin
 
 Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
 
-**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
+**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (opens the court: ruler, heir, commanders, captives; D-133), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
 
 **PC (primary):**
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
@@ -656,7 +656,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - [ ] Build menu: only buildings allowed here; for each one the cost of the next level, time (incl. winter and terrain), upkeep, and **expected payback** (so a Farmland in the mountains is clearly a bad deal)
 - [ ] Capture choice prompt (occupy / pillage / raze) with the loot and penalties shown
 - [ ] Army panel (units, commander, stance, supply status, siege stance)
-- [ ] Realm panel (ruler, commanders, captives, Age in v1.5)
+- [x] Realm panel (ruler, commanders, captives; D-133; Age in v1.5)
 - [ ] Diplomacy panel: realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
 - [ ] Trade screen: allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
 - [ ] Event log and battle reports (v1.5)

@@ -1,11 +1,16 @@
-// The phone layout's bottom tabs (M5.5, U11, D-112): Map, Realm, Armies, News and Menu. Realm and
-// Armies open a sheet with the lists of the outliner; News and Menu open their own windows.
+// The phone layout's bottom tabs (M5.5, U11, D-112): Map, Realm, Armies, News and Menu. Realm
+// has two pages, the lists of the outliner and the court (D-133); Armies opens its list; News and Menu open their own windows.
 
 import { patchHtml } from "../dom/patch.js";
 import { windowHead } from "../parts/window.js";
+import { courtHtml, courtInfo } from "../panels/court.js";
 import { goFrom, outlinerHtml, outlinerInfo } from "../panels/outliner.js";
 
-const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "captives", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
+const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
+
+const PAGES = [{ id: "affairs", name: "Affairs" }, { id: "court", name: "Court" }];
+const pagesHtml = (page) => `<div class="tabs" role="tablist" aria-label="Your realm">${PAGES.map((p) =>
+  `<button type="button" class="tab" role="tab" data-page="${p.id}" aria-selected="${p.id === page}">${p.name}</button>`).join("")}</div>`;
 
 /**
  * @param {object} o
@@ -14,19 +19,21 @@ const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "capt
  * @param {() => any} o.ctx
  * @param {() => {army: string|null, province: string|null}} o.view
  * @param {(kind: string, id: string) => void} o.onGo
- * @param {(b: HTMLElement) => boolean} [o.onPress]  a button of a list that is no link (captives); true if handled
+ * @param {(b: HTMLElement) => boolean} [o.onPress]  a button at court that is no link; true if handled
  * @param {() => void} o.clearMap    close the province sheet and the army bar
  * @param {{news: {el: HTMLElement, toggle: (show?: boolean) => void}, menu: {el: HTMLElement, toggle: (show?: boolean) => void}}} o.windows
  */
 export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => false, clearMap, windows }) {
   /** @type {null|"realm"|"armies"} */
   let list = null;
+  let page = "affairs";
   let html = "";
 
   function refresh() {
     if (!list) return;
     const { title, sections } = LISTS[list];
-    const next = `${windowHead({ titleId: "realm-sheet-title", title, closeLabel: "Close the list" })}<div class="sheet-body">${outlinerHtml(outlinerInfo(ctx()), { ...view(), sections, foldable: false })}</div>`;
+    const next = `${windowHead({ titleId: "realm-sheet-title", title, closeLabel: "Close the list" })}${list === "realm" ? pagesHtml(page) : ""}<div class="sheet-body">${
+      list === "realm" && page === "court" ? courtHtml(courtInfo(ctx()), view()) : outlinerHtml(outlinerInfo(ctx()), { ...view(), sections, foldable: false })}</div>`;
     if (next === html) return;
     html = next;
     patchHtml(sheetEl, next);
@@ -44,6 +51,12 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => fal
     sync();
   }
 
+  function turnTo(next) {
+    page = next;
+    refresh();
+    sheetEl.querySelector(".sheet-body").scrollTop = 0;
+  }
+
   bar.addEventListener("click", (e) => {
     const to = /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest("button"))?.dataset.nav;
     if (!to) return;
@@ -56,17 +69,25 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => fal
   sheetEl.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-close")) show(null); else if (!onPress(b)) goFrom(b, onGo);
+    if (b.hasAttribute("data-close")) show(null);
+    else if (b.dataset.page) turnTo(b.dataset.page);
+    else if (!onPress(b)) goFrom(b, onGo);
   });
   // News and Menu also open and close by themselves.
   const watch = new MutationObserver(sync);
   for (const w of [windows.news, windows.menu]) watch.observe(w.el, { attributes: true, attributeFilter: ["hidden"] });
   sync();
-  return { refresh, open: (id, section) => {
+  return {
+    refresh,
+    /** The court, at one of its sections ("captives"). */
+    openCourt(section = "") {
       windows.news.toggle(false);
       windows.menu.toggle(false);
       clearMap();
-      show(id);
-      sheetEl.querySelector(`#out-${section}`)?.scrollIntoView({ block: "start" });
-    }, close: () => { if (list) show(null); } };
+      show("realm");
+      turnTo("court");
+      if (section) sheetEl.querySelector(`#court-${section}`)?.scrollIntoView({ block: "start" });
+    },
+    close: () => { if (list) show(null); },
+  };
 }

@@ -1059,7 +1059,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Release:** +5 on the morale target of all the captor's provinces for 3 days. **Execute:** −10 there for 3 days, and +10% damage in the victim's battles for 3 days, against anyone. My numbers. The same deed again starts the days anew, it doesn't add up. Trust from released captives comes with M10.
 - **A captor without land** loses his captives; they go home. Peace alone frees nobody.
 - **Bots (`bots/lords.js`):** the first bot behaviour, brought forward from M11. The host asks them every game hour: a standing army without a commander gets the best free one there, captives get the default price, and a ransom up to 1.25× the default is paid if 200 gold is left. Without this, no bot army would have a commander to capture and nobody would pay. Side effect: bot armies fight better than before (no −10% for lacking a commander).
-- **On screen:** a Captives section in the list of the realm (phone: the Realm tab), an alert when a decision waits, and news of every step. Executing asks twice.
+- **On screen:** the captives are at court (D-133; at first a section in the list of the realm), an alert when a decision waits, and news of every step. Executing asks twice.
 - **Data:** `captivity` in `traits.json`, `global.lords` in `bot_personalities.json`. **State:** still schema v13 (not merged): `characters[id].captivity`, `realms[id].deeds`.
 
 ### D-132 · 🟡 · Ruler death, heirs, the succession crisis and revolts (M8, 2026-12-22)
@@ -1071,3 +1071,11 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Not built:** revolts outside a crisis below 30% morale (GDD §6). No milestone has them; the later "rebellions" item would.
 - **Executing a ruler** costs the captor the same as executing a commander; the victim gets the crisis on top of his revenge.
 - **Data:** `succession` in `traits.json`. **State:** no new fields; the crisis is one of the realm's `deeds` (`engine/deeds.js`), its daily checks are scheduled `RevoltCheck`s.
+
+### D-133 · 🟡 · The realm window: the court (M8, 2026-12-22)
+- **What it shows:** the ruler (martial, traits, where he is, who would follow him, his chance to die of age), the commanders with their places, appointing a new one, and the captives. An own lord held by others is listed with his ransom beside him.
+- **PC:** a window in the province window's place, opened by the shield in the top bar or C; the two replace each other. This is what the UI review (U2) planned for the shield; it no longer goes to the capital, which is one press away in the province list.
+- **Phone:** the Realm tab has two pages, Affairs (crisis, wars, work, provinces) and Court. The shield opens Court.
+- **Captives moved** out of the narrow list of the realm: its rows are links, and a ransom needs room for buttons. The succession crisis stays in the list, where the provinces at risk are links.
+- **The heir shown** comes from the function the engine uses when the ruler dies (`heirOf`). A child or relative has no name before that.
+- **Giving command** stays in the army bar, because it depends on the army.

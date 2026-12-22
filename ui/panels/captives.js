@@ -1,5 +1,5 @@
-// Captives on screen (M8, D-131): a section in the list of the realm (PC: the outliner; phone: the
-// Realm tab) with the captives you hold and your own lords held by others, and what can be done.
+// Captives on screen (M8, D-131): the captives you hold and what can be done with them, and the
+// ransom of your own lords held by others. Both are shown at court (ui/panels/court.js).
 // captivesInfo() and captiveHtml() are pure; what the player is choosing lives in the selection.
 
 import { captivesFrom, captivesHeldBy, defaultRansom } from "../../engine/index.js";
@@ -57,7 +57,8 @@ function heldHtml(c, { asks = {}, executing = null }) {
 <p class="muted">Release: morale in your land heads ${c.release.moraleAdd} higher for ${c.release.days} days.</p>`;
 }
 
-function lostHtml(c) {
+/** What an own lord's captor asks, and the button that pays it. */
+export function paymentHtml(c) {
   if (c.ransom === null) return `<p>${esc(c.other)} asks no ransom for now.</p>`;
   return `<div class="captive-price"><strong>${goldText(c.ransom)}</strong>${btn(`data-captive="Ransom:${esc(c.id)}:${c.ransom}"`, "Pay ransom", { cls: "", off: c.short })}</div>${c.short ? `<p class="blocked">Not enough gold</p>` : ""}`;
 }
@@ -69,16 +70,17 @@ function lostHtml(c) {
  */
 export function captiveHtml(c, v) {
   return `<li class="captive" data-key="${esc(c.id)}">${icon(c.role === "ruler" ? "crown" : "helm")}<div><strong>${esc(c.name)}</strong> <span class="muted">martial ${c.martial}</span>
-<p class="muted">${c.held ? `${label(c.role)} of ${esc(c.other)}, your captive` : `Your ${c.role}, held by ${esc(c.other)}`}</p>${c.held ? heldHtml(c, v) : lostHtml(c)}</div></li>`;
+<p class="muted">${c.held ? `${label(c.role)} of ${esc(c.other)}, your captive` : `Your ${c.role}, held by ${esc(c.other)}`}</p>${c.held ? heldHtml(c, v) : paymentHtml(c)}</div></li>`;
 }
 
 /**
- * Follow a press in the captives' section.
+ * Follow a press at court: about a captive, or appointing a commander.
  * @param {HTMLElement} button
  * @param {{selection: any, orders: {button: (type: string, value: string) => void}, refresh: () => void}} o
  * @returns {boolean} it was one of these buttons
  */
-export function pressCaptive(button, { selection, orders, refresh }) {
+export function pressCourt(button, { selection, orders, refresh }) {
+  if (button.hasAttribute("data-court-appoint")) { orders.button("AppointCommander", "court"); return true; }
   const value = button.dataset.captive;
   if (!value) return false;
   const [what, id, gold] = value.split(":");

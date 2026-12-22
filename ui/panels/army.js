@@ -21,6 +21,7 @@ import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
+import { refusal } from "./refusal.js";
 import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -132,11 +133,6 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
       };
     }),
   };
-}
-
-/** Why the engine would refuse this order now, or null. */
-function refusal(type, payload, { engine, state, playerId }) {
-  return engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type, payload }, state.time);
 }
 
 /** The army's levy companies and where they would go if disbanded (D-114). */

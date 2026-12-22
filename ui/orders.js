@@ -19,13 +19,13 @@ function buttonTarget(value) {
  * @param {string} type   the order type
  * @param {string} value  the button's value: a target, building, unit, job or capture option
  * @param {{province: string|null, army: string|null, split?: Record<string, number>}} selected
- * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"|"captives"}}
+ * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"|"captives"|"court"}}
  */
 export function orderFor(type, value, { province, army, split = {} }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
-  if (type === "AppointCommander") return order("army", {});
+  if (type === "AppointCommander") return order(value === "court" ? "court" : "army", {});
   if (type === "AssignCommander") { // "char_3", or "char_3:off" to relieve him
     const [characterId, off] = value.split(":");
     return order("army", off ? { characterId } : { characterId, armyId: army });

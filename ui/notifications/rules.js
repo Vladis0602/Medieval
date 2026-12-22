@@ -128,7 +128,7 @@ const RULES = {
   },
   CommanderCaptured(p, me, n) {
     if (p.realm === me) return urgent("crown", `${p.name} captured`, `${n.realm(p.by)} took him ${placeOf(n, p)}.${p.ransom ? ` They ask ${p.ransom} gold.` : ""}`, { pause: true });
-    return p.by === me ? news("crown", `${p.name} is your captive`, `He is ${p.role} of ${n.realm(p.realm)}. Ransom, release or execute him in the list of your realm.`) : null;
+    return p.by === me ? news("crown", `${p.name} is your captive`, `He is ${p.role} of ${n.realm(p.realm)}. Ransom, release or execute him at your court.`) : null;
   },
   CommanderKilled(p, me, n) {
     if (p.role === "ruler" && p.realm === me) return null; // RulerDied tells it
@@ -150,7 +150,7 @@ const RULES = {
   },
   RansomAsked(p, me, n) {
     if (p.realm !== me) return null;
-    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer lets him go for gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it in the list of your realm.`);
+    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer lets him go for gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it at your court.`);
   },
   CommanderRansomed(p, me, n) {
     if (p.realm === me) return news("crown", `${p.name} is free`, `You paid ${p.gold} gold. He waits at ${n.prov(p.provinceId)}.`);

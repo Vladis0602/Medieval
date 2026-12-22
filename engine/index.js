@@ -3,7 +3,7 @@ export { createEngine } from "./engine.js";
 export { buildRules, RULE_FILES } from "./rules.js";
 export { fateChances, defaultRansom, captivesHeldBy, captivesFrom } from "./captives.js";
 export { deedEffect, crisisOf } from "./deeds.js";
-export { deathChance } from "./succession.js";
+export { deathChance, heirOf } from "./succession.js";
 export { revoltRisk } from "./revolts.js";
 export { rollCharacter, traitFits, traitEffects, battleEffects } from "./characters.js";
 export { commanderSlots, lordProvince, realmCharacters, rideTo } from "./commanders.js";

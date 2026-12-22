@@ -167,7 +167,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Martial and trait modifiers applied in combat, supply, sieges and retreat; experience from battles won (D-130)
 - [x] Capture/kill/escape rolls when an army is destroyed or beaten; captives list (D-131)
 - [x] Ruler aging and death, heir generation, succession crisis with revolts (D-132)
-- [ ] Realm panel: ruler, commanders, captives
+- [x] Realm panel: ruler, commanders, captives (D-133)
 - [ ] Simulator: commander matchup target (#17)
 
 **Done when:** a commander can be captured in battle and ransomed back, a ruler's death triggers a succession crisis, and target #17 passes.
