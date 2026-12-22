@@ -1086,3 +1086,17 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **C3, his worth: 1.15–1.3**, the range of C1. It compares his battle with the same one under equal commanders, because a marching attacker arrives slightly worn and an even fight gives him about 0.94, not 1.
 - **C4 and C5, my reading of "matter but don't dominate":** he wins at least 75% of battles between equal armies, and at most 25% against an army a tenth bigger. So 3 martial points are worth a little less than a tenth more troops. (Against an army a fifth bigger the check would not notice commanders three times as strong.)
 - No game number changed.
+
+### D-135 · 🟡 · Fog of war: what a realm sees (M9, 2026-12-22)
+**Confirmed by the developer:** two levels of detail (rough from the border, full only with an army there or scouting cavalry next to it), owner and fort level always known, and last-seen markers kept for 3 game days. This settles the milestone text, where armies outside vision were both invisible and shown as small, medium or large.
+**How it is built:** `engine/vision.js`, `engine.visibleState(state, playerId)`: a pure view that shares the state's objects. Unknown facts are `null`, armies out of sight are missing, and `sight` says how well each province is seen. The state itself doesn't change, so no migration. Numbers are in `terrain.json` `vision`.
+**Smaller choices:**
+- **Buildings, morale, food, walls and garrisons need a full look**, not just the border. Planning a siege therefore calls for a scout.
+- **An army without cavalry sees only the province it is in**, not the ones around it. Any light cavalry in it is enough to scout.
+- **Own land hides nothing**, forest or not: the people there report.
+- **Sizes:** small up to 5 companies (the starting armies of most realms), medium up to 14, large above.
+- **Even in full view a realm's plans stay secret:** recruitment, levy pool, standing orders and an army's route beyond the road it is on.
+- **Lords:** name, age, martial and traits are common knowledge; where they are is not.
+- **Events:** a player gets those his realm takes part in, plus world news without details (conquests, revolts, dead rulers, moved capitals, fallen realms, seasons).
+- **Allies' shared vision** comes with alliances (M10).
+**Not yet:** the game screen and the bots still read the full state; the next M9 tasks switch them over.

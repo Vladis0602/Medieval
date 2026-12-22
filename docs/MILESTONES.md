@@ -174,11 +174,11 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M9 — Fog of war ⬜
+### M9 — Fog of war 🟡
 **Goal:** information is a resource. §19
-- [ ] `visibleState(state, playerId)`: own provinces + neighbors + scouting vision; high-ground vision (hills/mountains with fort); forest/marsh concealment
-- [ ] Hidden army composition outside vision (small / medium / large); hidden enemy buildings
-- [ ] Last-seen markers with a timestamp
+- [x] `visibleState(state, playerId)`: own provinces + neighbors + scouting vision; high-ground vision (hills/mountains with fort); forest/marsh concealment (D-135)
+- [x] Hidden army composition outside vision (small / medium / large); hidden enemy buildings (in `visibleState`, D-135; the UI shows it with the next tasks)
+- [ ] Last-seen markers with a timestamp, kept 3 game days (D-135)
 - [ ] The UI renders **only** `visibleState`, enforced by a test that checks the UI never receives the full state
 - [ ] Debug toggle to show the full map
 

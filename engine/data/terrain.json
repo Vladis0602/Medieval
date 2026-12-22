@@ -559,6 +559,13 @@
   }
  },
  "vision": {
+  "notes": "Fog of war (engine/vision.js, D-135). borderRange: how many provinces beyond its own land a realm sees roughly. armySizes: what a rough look tells, by companies up to max. Scouting is a unit's `vision` in units.json.",
+  "borderRange": 1,
+  "armySizes": [
+   { "size": "small", "max": 5 },
+   { "size": "medium", "max": 14 },
+   { "size": "large" }
+  ],
   "highGround": {
    "terrains": [
     "hills",
@@ -573,7 +580,7 @@
     "forest",
     "marsh"
    ],
-   "notes": "Armies inside are only visible to enemies who have an army in the same province or Light Cavalry / horse archers in a neighbouring province."
+   "notes": "Other realms see armies inside only with an army in the same province, scouting cavalry (Light Cavalry, Jinetes, Cuman Horse Archers) in a neighbouring one, or if the land is their own."
   }
  },
  "levyPool": {
