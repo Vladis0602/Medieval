@@ -93,10 +93,18 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     kind: f.kind, outcome, headline, warnings,
     lines: [sideLine(mine, "You,"), sideLine(theirs, "Them,")],
     losses: { mine: losses(mine), theirs: losses(theirs) },
-    modifiers: modifierTexts(f, { mine, unit }).slice(0, MAX_MODIFIERS),
+    modifiers: modifierTexts(f, { mine, unit, rules }).slice(0, MAX_MODIFIERS),
     join: f.kind === "join",
     note: storm && f.breachedAfter > 0 ? `Your engines breach the walls after ${roughHours(f.breachedAfter)}` : "",
   };
+}
+
+/** Who stands behind the melee line: "archers", "siege engines" or both. */
+function backLine(rules, units) {
+  const has = (test) => Object.entries(units).some(([id, n]) => n > 0 && test(rules.units[id].tags));
+  const engines = has((t) => t.includes("Siege"));
+  const archers = has((t) => t.includes("Ranged") && !t.includes("Siege"));
+  return engines ? (archers ? "archers and siege engines" : "siege engines") : "archers";
 }
 
 /**
@@ -104,7 +112,8 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
  * bonus always leads; an effect that hits both sides alike (same unit and multiplier, no
  * commander on either side) is said once.
  */
-function modifierTexts(f, { mine, unit }) {
+function modifierTexts(f, { mine, unit, rules }) {
+  const twinBack = () => { const a = backLine(rules, f.attacker.start), d = backLine(rules, f.defender.start); return a === d ? a : "archers and siege engines"; };
   const own = (side) => side === mine;
   const strength = (x) => Math.abs(Math.log(x || 1e-3));
   const where = (t) => label(t).toLowerCase();
@@ -120,8 +129,8 @@ function modifierTexts(f, { mine, unit }) {
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
     else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
-    else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? "Both sides' archers shelter behind their lines" : `${your} archers shelter behind ${own(m.side) ? "your" : "their"} line` });
-    else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? "Both sides' archers are exposed in melee" : `${your} archers are exposed in melee (too few melee troops)` });
+    else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });
+    else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? `Both sides' ${twinBack()} are exposed in melee` : `${your} ${backLine(rules, f[m.side].start)} are exposed in melee (too few melee troops)` });
     else if (m.kind === "noCommander") out.push({ w: twin ? 0.01 : strength(m.value), text: twin ? "Neither side has a commander" : `${own(m.side) ? "You have" : "They have"} no commander: ${times(m.value)} damage` });
     else if (m.kind === "commander") out.push({ w: strength(m.value), text: `${own(m.side) ? "Your" : "Their"} commander: ${times(m.value)} damage` });
   }

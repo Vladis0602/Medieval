@@ -132,6 +132,7 @@ test("the besieged owner sees the sally with its forecast; the besieger doesn't;
   assert.match(west(s), /data-sally>/);
   assert.match(west(s), /One hour of fighting, then back behind the walls/);
   assert.match(west(s), /Their losses: .*Battering Ram −/);
+  assert.match(west(s), /Their siege engines are exposed in melee/);
   assert.doesNotMatch(captureSectionHtml(captureInfo(WM, ctx(s))), /data-sally/);
   const o = orderFor("Sally", "", { province: WM, army: null });
   const r = engine.applyOrder(s, order("p_west", o.type, o.payload), s.time);

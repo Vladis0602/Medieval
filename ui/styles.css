@@ -132,6 +132,7 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter.walls > span { background: var(--bronze); }
 .meter.strength > span { background: var(--bad-bar); }
 .battle-section h3 { color: var(--bad-bar); }
+.capture-section [data-sally] { margin: 8px 0; }
 .capture-section h3 { color: var(--ink-soft); }
 
 body[data-layout="mobile"] .link-btn { min-height: 44px; }
