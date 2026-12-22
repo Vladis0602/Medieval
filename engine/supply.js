@@ -12,20 +12,34 @@
 
 import { severity, scaledPenalty } from "./economy.js";
 import { legFraction, pointSide } from "./roads.js";
+import { seasonAt } from "./seasons.js";
 
 /**
- * How many companies a province feeds per realm.
+ * What makes up a province's supply limit for a realm: companies from terrain, river and buildings,
+ * then the season's and the owner's multipliers.
  * @param {import("./rules.js").Rules} rules
  * @param {{terrain: string, climate: string, features?: string[]}} geo
  * @param {string} season
  * @param {Record<string, number>} buildings  building id → level
  * @param {boolean} own  the armies' realm owns the province
  */
-export function supplyLimit(rules, geo, season, buildings, own) {
+export function supplyParts(rules, geo, season, buildings, own) {
   const T = rules.terrain;
-  let base = T.supply.base[geo.terrain] + (geo.features?.includes("river") ? T.supply.riverAdd : 0);
-  for (const [id, level] of Object.entries(buildings)) base += (rules.buildings.buildings[id]?.effects?.supplyAdd ?? 0) * level;
-  return base * scaledPenalty(T.seasons.supply[season], severity(T, geo.climate, season)) * (own ? 1 : T.supply.hostileMultiplier);
+  let built = 0;
+  for (const [id, level] of Object.entries(buildings)) built += (rules.buildings.buildings[id]?.effects?.supplyAdd ?? 0) * level;
+  return {
+    terrain: T.supply.base[geo.terrain],
+    river: geo.features?.includes("river") ? T.supply.riverAdd : 0,
+    buildings: built,
+    season: scaledPenalty(T.seasons.supply[season], severity(T, geo.climate, season)),
+    owner: own ? 1 : T.supply.hostileMultiplier,
+  };
+}
+
+/** How many companies a province feeds per realm (supplyParts put together). */
+export function supplyLimit(rules, geo, season, buildings, own) {
+  const p = supplyParts(rules, geo, season, buildings, own);
+  return (p.terrain + p.river + p.buildings) * p.season * p.owner;
 }
 
 /** Supply slots one company uses. */
@@ -95,4 +109,23 @@ export function armyLosses(rules, world, state, army, pid, season, used) {
     companies += n;
   }
   return { limit, used, over, overPct, byUnit, pctPerHour: companies ? sum / companies : 0 };
+}
+
+/**
+ * A province's supply for one realm now: the limit, what its field armies there use, and the
+ * weather's toll (% HP per game hour) on the least and the most affected unit class.
+ */
+export function provinceSupply(rules, world, state, pid, realmId) {
+  const geo = world.provinces[pid];
+  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  const { buildings, owner } = state.provinces[pid];
+  const own = owner === realmId;
+  let used = 0;
+  for (const a of Object.values(state.armies)) {
+    if (a.owner === realmId && a.role === "field" && armyProvince(a, state.time) === pid) used += supplyUse(rules, a.units, geo.terrain, season);
+  }
+  const weather = rules.terrain.unitClasses.order.map((c) => weatherAttrition(rules.terrain, geo, season, c.class, own));
+  const limit = supplyLimit(rules, geo, season, buildings, own);
+  return { own, season, limit, used, over: Math.max(0, used - limit), parts: supplyParts(rules, geo, season, buildings, own),
+    weatherMin: Math.min(...weather), weatherMax: Math.max(...weather) };
 }

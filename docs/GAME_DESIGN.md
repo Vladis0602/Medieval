@@ -427,7 +427,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Who shares it (D-117):** all field armies a realm has in a province share its limit there; each realm has its own. Garrisons live off the fort's food and don't count. On a road, the province on the army's side of the border feeds it. An army in a battle loses nothing until it ends.
 - An army above the limit loses **0.05% HP per game hour for each unit over**. For example, 6 over = 0.3% per hour, about 40% per week.
 - **Weather attrition** (outside own territory) comes from terrain × season × climate. Over a 7-day winter: plains ~15%, hills ~30%, steppe ~40%, mountains ~55% (§5a).
-- **On the PC map:** supply limit and attrition are shown on hover; **on mobile:** in the province panel. The route preview warns before an army enters a province where it would be over supply or suffer attrition.
+- **On screen (D-118):** the supply limit and what your armies use are shown on hover (PC) or long press, and in the province window in both layouts; a Supply map mode colours the whole map. An alert and the list of the realm point out armies short of supplies. The season's tooltip (hover or tap) says what it does and when the next one starts. The route preview warns before an army enters a province where it would be over supply or suffer attrition.
 - **Effect:** huge armies become impractical, armies must split, and timing a campaign around terrain and season matters.
 
 ## 14. Sieges as a process ✅ (v1)
@@ -627,7 +627,7 @@ The single-player game is built as a client that happens to run the server engin
 
 Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
 
-**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income (supply from M6). Zoomed out, the map names realms; closer in, provinces, then roads.
+**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
 
 **PC (primary):**
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).

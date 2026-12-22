@@ -7,13 +7,13 @@
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
-import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyLosses, armyProvince, seasonAt } from "../../engine/index.js";
+import { planMove, canonPoint, samePoint, leviesIn, disbandPlan } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
-import { lossText } from "./losses.js";
+import { lossesNow, lossText } from "./losses.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -50,7 +50,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}
     blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
     levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
-    losing: own && a.role === "field" && !fighting ? lossText(armyLosses(rules, world, state, a, armyProvince(a, now), seasonAt(rules.terrain, now, world.scenario.startSeason)), "here") : "",
+    losing: own && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };

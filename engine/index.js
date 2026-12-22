@@ -25,7 +25,7 @@ export { levyLimit, levyStatus, levyRegenPerDay, readyLevies, levyCost, leviesIn
 export { disbandPlan } from "./orders/levies.js";
 export { raisedLevies, isLevied, levyPenalty } from "./raised.js";
 export { seasonAt, seasonInfo } from "./seasons.js";
-export { supplyLimit, supplyWeight, supplyUse, weatherAttrition, armyProvince, armyLosses } from "./supply.js";
+export { supplyLimit, supplyParts, provinceSupply, supplyWeight, supplyUse, weatherAttrition, armyProvince, armyLosses } from "./supply.js";
 export { createGame } from "./game.js";
 export { pairKey, relationStatus, atWar } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

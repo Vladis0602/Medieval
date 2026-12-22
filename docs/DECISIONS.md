@@ -915,3 +915,12 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **On screen now:** the route preview warns with the loss per day in every province entered; the army bar says what an army is losing and why. The rest (province panel, hover, alerts) is the next M6 item.
 - **Measured (Europe 1200):** a small army abroad loses 15% on plains, 29% in hills, 40% on steppe and 57% in mountains over a winter week (§22: 15 / 30 / 40 / 55). Ten companies of levies abroad in summer lose 26% a week on plains and 41% in mountains.
 - **Open:** Bulgaria's starting army (6 supply) is over its hill capital's limit in Spring (4.5) and loses about 2% a day standing still. Damaged companies still never heal (open since D-096).
+
+### D-118 · 🟡 · Supply and season on screen (M6, 2026-12-22)
+- **One source:** `provinceSupply(rules, world, state, pid, realmId)` in `engine/supply.js` gives a province's limit for a realm, what its field armies there use, the parts of the limit (`supplyParts`, which `supplyLimit` is now made of) and the weather's toll. The window, tooltips and map mode all read it.
+- **Province window:** a Supply section in the Overview, in both layouts: companies fed, companies here, a warning when that is too many, and what the weather costs there. Its tooltip lists the parts. The province's hover and long-press card has one line.
+- **Numbers are for the player's armies:** half outside own land, so the map mode shows where the player can go, not what the owner has.
+- **Map mode Supply** (promised in D-110): fixed steps of 2, 4, 6 and 9 companies, the same all year, so the map visibly pales in winter.
+- **Alert "Armies short of supplies":** only for hunger (0.5% a day or more, so a crumb over the limit doesn't nag), because the player can fix that by moving or spreading out. Weather losses alone show in the list of the realm, the army bar and the route preview.
+- **Season indicator:** the season under the clock has a tooltip (hover or tap): what it does and when the next one starts.
+- **State unchanged:** nothing is stored.
