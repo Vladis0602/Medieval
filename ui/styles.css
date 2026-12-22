@@ -130,6 +130,10 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter > span { display: block; height: 100%; }
 .meter.morale > span { background: var(--good-bar); }
 .meter.walls > span { background: var(--bronze); }
+.meter.food > span { background: var(--good-bar); }
+.siege-bar { display: flex; align-items: center; gap: 8px; font-size: var(--size-s); }
+.siege-bar > span:first-child { flex: none; width: 60px; }
+.siege-bar .meter { flex: 1; }
 .meter.strength > span { background: var(--bad-bar); }
 .battle-section h3 { color: var(--bad-bar); }
 .capture-section [data-sally] { margin: 8px 0; }

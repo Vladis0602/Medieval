@@ -1008,3 +1008,11 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Allies:** only the leader's armies decide the stance; each realm storms for itself (D-123).
 - **On screen:** the army bar's "Retreat to" button became **Orders**, with both standing orders. The confirm card of a march to a hostile castle offers the three choices too.
 - **State:** `siegeOrder` added to schema v12 (not merged yet, no saves). The headless fingerprint stays: that game has no armies.
+
+### D-127 · 🟡 · Siege timing targets and siege display (M7, 2026-12-22)
+- **What runs:** `siegeTargets` in `balance_targets.json`, by `tools/siegeTargets.js`: a full castle on plains is besieged in the running engine until it falls or its walls are breached. In `npm run seasons`, in a table of `tools/simulator.html`, and in the tests. The assault target of §22 is combat target **F2** (Stone Keep, equal cost, no engines), in Python and JS, so there are now 30 combat targets.
+- **Measured:** blockade of a Stone Keep 4.9 days (B1), with a level 1 Granary 6.9 days (B2, new), 4 rams breach in 9.0 h (B3), defenders trade 11.8 times better than an equal-cost assault (F2, needs 2).
+- **B1, open for the developer:** §22 asked for 5–6 days, but §14 (4 days of food, then 5% an hour) can only give 4 days + 20 h + 1 h to capture. The rules stay as they are and the target accepts 4.5–6. To land inside 5–6 instead, starvation would have to slow down to 4% an hour (5.1 days).
+- **Three ways to take a Stone Keep** (the goal of M7) are one test: starve it, breach and storm, storm over standing walls.
+- **On the map,** the ring of the siege marker is the garrison's food, in eighths so the map layer rarely changes; it turns red while they starve. A cracked tower means breached walls. The province window shows food and walls as bars too, and the tooltip says both in words, so nothing depends on reading the ring.
+- **Performance check, end of M7** (docs/PERFORMANCE.md, scripted: Pixel 7 emulation, CPU ×4, x5000, panning for 22 s; no real phone): with three sieges on the map 7–8 ms of work per frame, of which 1.3 ms style and layout. Longest task 59 and 68 ms in two runs, both as x5000 starts, plus one of 51 ms; none without sieges. So slightly over the 50 ms budget at the debug speed, as in M5.5.

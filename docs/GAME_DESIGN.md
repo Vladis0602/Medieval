@@ -282,7 +282,7 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
    - Crusader Kings III's counter cycle and terrain logic.
    - Cost and upkeep ratios informed by CK3 and Medieval II: Total War.
    - Details and figures are in `units-tables.md` §1.
-2. **Every goal is a number**, 29 targets in all:
+2. **Every goal is a number**, 30 targets in all:
    - counter strengths and terrain effects;
    - battle length, forts, commanders and siege times;
    - unique-unit fairness;
@@ -661,7 +661,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 ## 22. Balance targets
 
 ### Combat targets (machine-readable)
-The combat, terrain, fort, commander, siege and unique-unit targets live in **`engine/data/balance_targets.json`** (29 targets, each with its rationale and its reference-game source). Results are in `docs/units-tables.md` §5. Rules:
+The combat, terrain, fort, commander, siege and unique-unit targets live in **`engine/data/balance_targets.json`** (30 targets, each with its rationale and its reference-game source). Results are in `docs/units-tables.md` §5. Rules:
 - **Efficiency** = enemy value destroyed ÷ own value lost; equal-cost armies; median of 100 seeds; plains, no fort, full morale, no commander unless stated.
 - **Cost value** = `resourceValue` in `engine/data/economy.json`. Levies use a *balance value* (≈ 0.6 × heavy infantry, from reference ratios), only for these tests.
 - **Core counters:** spears beat cavalry ×2–3, cavalry beats archers ×1.5–3, archers beat spears ×1.5–2, crossbows beat Men-at-Arms ×1.5–2, Men-at-Arms beat levies ×1.5–2.1, knights ≈ Men-at-Arms ≈ crossbows, and a **mixed army beats single-type armies (median 1.1–1.4)**.
@@ -678,8 +678,10 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 ### Siege targets
 - 4 Battering Rams vs a Stone Keep: breach in **8–12 game h**.
 - 2 Trebuchets vs a Stone Keep: breach in **6–10 game h**.
-- Blockade of a Stone Keep with no Granary: surrender in **5–6 game days** (4 days of food + starvation).
+- Blockade of a Stone Keep with no Granary: surrender in about **5 game days** (4 days of food + 20 h of starvation; measured 4.9, accepted 4.5–6, D-127). A level 1 Granary adds 2 days.
 - An equal-cost non-siege army assaulting an unbreached Stone Keep loses at **efficiency ≤ 0.5**.
+
+*The blockade and bombardment times are in `siegeTargets` in `balance_targets.json` and are played with the real JS engine: `npm run seasons`, `tools/simulator.html` and the tests (D-127). The assault is combat target F2.*
 
 ### Economy, levy & season targets
 - First professional unit affordable at the start (starting treasury ≈ 1–1.5 professional units: gold 2,000–3,500 depending on the realm).

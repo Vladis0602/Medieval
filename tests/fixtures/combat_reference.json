@@ -677,6 +677,13 @@
    "matrix": null
   },
   {
+   "id": "F2",
+   "value": 11.820071738368059,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
    "id": "C1",
    "value": 1.2394139613000477,
    "ok": true,
@@ -1006,6 +1013,13 @@
   {
    "id": "F1",
    "value": 4.547917523178403,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "F2",
+   "value": 11.766444367130505,
    "ok": true,
    "detail": null,
    "matrix": null

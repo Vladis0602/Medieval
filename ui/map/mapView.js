@@ -20,7 +20,7 @@ import { realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
-import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath } from "./armies.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -84,7 +84,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -342,6 +342,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const battleEls = new Map();
   const siegeEls = new Map();
   const tower = towerPath();
+  const crack = crackPath();
   const raidEls = new Map();
   const flame = flamePath();
   const RAID_DX = 15; // screen px right of the city dot, level with it: clear of the shields and towers above
@@ -413,12 +414,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     drawSieges(ppu);
   }
 
-  /** A tower in the occupier's colour over every occupied city (D-098): solid ring for a
-   *  blockade, dashed while the city is held with no garrison left. */
+  /** A tower in the occupier's colour over every occupied city (D-098). At a siege its ring is the
+   *  garrison's food: it empties, then turns red while they starve; a cracked tower means breached
+   *  walls (D-127). Dashed while the city is held with no garrison left. */
   function drawSieges(ppu) {
     const seen = new Set();
-    for (const s of siegeMarkers(seats, armyView)) {
-      const key = `${s.id}|${s.realm}|${s.blockade ? "b" : "h"}`;
+    for (const s of siegeMarkers(seats, armyView, foodMax)) {
+      const key = `${s.id}|${s.realm}|${s.blockade ? `b${s.food}` : "h"}|${s.breached}`;
       seen.add(key);
       let g = siegeEls.get(key);
       if (!g) {
@@ -427,8 +429,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
         g = document.createElementNS(SVGNS, "g");
         g.setAttribute("class", "siege");
         g.dataset.siege = s.id;
-        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="10" fill="#f4ecd8" stroke="${fill}" stroke-width="2.5"${s.blockade ? "" : ` stroke-dasharray="4 3"`}/>` +
-          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${tower}" fill="${fill}" stroke="#2b2116" stroke-width="1"/>`;
+        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="10" fill="#f4ecd8" stroke="${!s.blockade ? fill : s.food ? "#b8a888" : FIGHT}" stroke-width="${s.blockade && s.food ? 3.5 : 2.5}"${s.blockade ? "" : ` stroke-dasharray="4 3"`}/>` +
+          (s.blockade && s.food ? `<circle cy="${BATTLE_MARK_Y}" r="10" fill="none" stroke="${fill}" stroke-width="3.5" pathLength="8" stroke-dasharray="${s.food} 8" transform="rotate(-90 0 ${BATTLE_MARK_Y})"/>` : "") +
+          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${tower}" fill="${fill}" stroke="#2b2116" stroke-width="1"/>` +
+          (s.breached ? `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${crack}" fill="none" stroke="#2b2116" stroke-width="3.6"/><path transform="translate(0 ${BATTLE_MARK_Y})" d="${crack}" fill="none" stroke="#f4ecd8" stroke-width="2"/>` : "");
         battleLayer.append(g);
         siegeEls.set(key, g);
       }

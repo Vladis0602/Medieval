@@ -334,6 +334,20 @@
    "why": "Defender in a Motte-and-Bailey ≥ 2× efficient vs an equal-cost assault without siege"
   },
   {
+   "id": "F2",
+   "type": "fort_assault",
+   "fortLevel": 3,
+   "a": {
+    "men_at_arms": 1
+   },
+   "b": {
+    "levy_spearmen": 1
+   },
+   "min": 2.0,
+   "invert": true,
+   "why": "The same against an unbreached Stone Keep: the attacker's efficiency is 0.5 or less"
+  },
+  {
    "id": "C1",
    "type": "commander",
    "martialA": 8,
@@ -448,6 +462,46 @@
    "min": 50,
    "max": 60,
    "why": "A fed army's losses over a winter week abroad: mountains"
+  }
+ ],
+ "siegeTargetNotes": "Run by the JS engine only (tools/siegeTargets.js): a siege of a full castle, from its start to the capture (days) or the breach (hours), with a besieger big enough to stay (D-127).",
+ "siegeTargets": [
+  {
+   "id": "B1",
+   "type": "blockade_days",
+   "fortLevel": 3,
+   "units": {
+    "men_at_arms": 8
+   },
+   "min": 4.5,
+   "max": 6,
+   "why": "Starving out a Stone Keep with no Granary: 4 days of food, then the starvation"
+  },
+  {
+   "id": "B2",
+   "type": "blockade_days",
+   "fortLevel": 3,
+   "buildings": {
+    "granary": 1
+   },
+   "units": {
+    "men_at_arms": 8
+   },
+   "min": 6.5,
+   "max": 8,
+   "why": "The same with a level 1 Granary: worth about 2 more days"
+  },
+  {
+   "id": "B3",
+   "type": "bombard_hours",
+   "fortLevel": 3,
+   "units": {
+    "battering_ram": 4,
+    "men_at_arms": 4
+   },
+   "min": 8,
+   "max": 12,
+   "why": "4 Battering Rams breach a Stone Keep, ordered to bombard on arrival"
   }
  ]
 }

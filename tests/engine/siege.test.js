@@ -553,3 +553,23 @@ test("standing siege orders: deterministic, and one call equals many small steps
   while (step.time < end) step = engine.advanceTo(step, Math.min(end, step.time + minutes(17)));
   assert.deepEqual(step, engine.advanceTo(s, end));
 });
+
+test("a Stone Keep can be taken three ways: starved, breached and stormed, or stormed over its walls", () => {
+  assert.equal(besieged({ men_at_arms: 4 }).provinces[WM].fortLevel, 3);
+  const taken = (units, siegeOrder, act = (s) => s) => {
+    const s = engine.advanceTo(act(besieged(units, (x) => { x.armies.army_2.siegeOrder = siegeOrder; })), hours(24 * 7));
+    assert.equal(s.provinces[WM].owner, "east");
+    return { s, hours: eventsOf(s, "ProvinceCaptured")[0].time / hours(1), kept: s.armies.army_2.units.men_at_arms / units.men_at_arms };
+  };
+  const starved = taken({ men_at_arms: 6 }, "blockade");
+  const breached = taken({ men_at_arms: 6, battering_ram: 3 }, "bombard", (s) => {
+    const at = siegeStatus(rules, world, s, WM).breachAt;
+    return ok(engine.advanceTo(s, Math.ceil(at) + hours(1)), "east", "Assault", { armyId: "army_2" });
+  });
+  const stormed = taken({ men_at_arms: 6 }, "blockade", (s) => ok(s, "east", "Assault", { armyId: "army_2" }));
+  assert.equal(eventsOf(starved.s, "BattleStarted").length, 0);
+  assert.equal(eventsOf(breached.s, "WallsBreached").length, 1);
+  assert.equal(eventsOf(stormed.s, "WallsBreached").length, 0);
+  assert.ok(breached.hours < starved.hours && stormed.hours < starved.hours, "starving takes longest");
+  assert.ok(stormed.kept < breached.kept - 0.15, "standing walls cost the most lives");
+});

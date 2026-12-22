@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, minutes, hours, captureOutcome } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { siegeMarkers, towerPath } from "../../ui/map/armies.js";
+import { siegeMarkers, towerPath, crackPath } from "../../ui/map/armies.js";
 import { captureInfo, captureSectionHtml, captureTooltipHtml } from "../../ui/panels/capture.js";
 import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -50,6 +50,9 @@ test("a blockade shows the besieger, the food left and when the fort falls", () 
   assert.match(html, /#icon-castle"\/><\/svg> Siege/);
   assert.match(html, /Besieged by/);
   assert.match(html, /1 day of food left/);
+  assert.match(html, /Food 9\d%|Food 100%/);
+  assert.match(html, /aria-label="Walls 100%"/);
+  assert.match(captureTooltipHtml(c), /Food for 1 day · walls 100%/);
   assert.match(html, /Falls about Day \d+ · \d\d:\d\d/);
   assert.match(captureTooltipHtml(c), /Besieged by/);
   assert.equal(captureInfo(GW, ctx(s, "player_2")).occupation.mine, true);
@@ -60,9 +63,12 @@ test("a blockade shows the besieger, the food left and when the fort falls", () 
 
 test("siege markers: one tower per occupied city, none while a battle is fought there", () => {
   const s = blockaded();
-  assert.deepEqual(siegeMarkers(seats, s), [{ id: GW, realm: "east", blockade: true, x: seats[GW][0], y: seats[GW][1] }]);
+  assert.deepEqual(siegeMarkers(seats, s, () => 1), [{ id: GW, realm: "east", blockade: true, food: 8, breached: false, x: seats[GW][0], y: seats[GW][1] }]);
   const fighting = { ...s, battles: { battle_9: { id: "battle_9", provinceId: GW, road: null } } };
   assert.deepEqual(siegeMarkers(seats, fighting), []);
+  const at = (food, fortHp) => { const m = siegeMarkers(seats, { ...s, provinces: { [GW]: { ...s.provinces[GW], food, fortHp } } }, () => 4)[0]; return [m.food, m.breached]; };
+  assert.deepEqual([at(4, 9), at(2, 9), at(0.01, 0), at(0, 0)], [[8, false], [4, false], [1, true], [0, true]], "the ring shows the food left, the tower the walls");
+  assert.match(crackPath(), /^M[-\d. L]+$/);
   assert.match(towerPath(), /^M[-\d. VHZ]+$/);
   assert.deepEqual(siegeMarkers(seats, fresh()), []);
 });
