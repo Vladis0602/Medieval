@@ -5,6 +5,7 @@
 import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { samePoint } from "./roads.js";
+import { battleEffects, bestEffect } from "./characters.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 
@@ -83,20 +84,26 @@ export function battleIn(state, pid) {
 }
 
 /**
- * Combat side of a group of armies: their companies added up, and the best martial among their
- * commanders (null = no commander, which fights at a penalty).
+ * Combat side of a group of armies: their companies added up, led by the commander with the best
+ * martial (the first of equals): his martial and his traits count for the whole side (D-130).
+ * No commander fights at a penalty. The best siege engineer's hand is felt whoever leads.
+ * @param {import("./rules.js").Rules} rules
  * @param {any} state
  * @param {string[]} armyIds
- * @returns {{units: Record<string, number>, martial: number|null}}
+ * @param {string} pid  where they fight, for effects on own land
+ * @returns {import("./combat.js").SideSetup & {units: Record<string, number>, martial: number|null}}
  */
-export function sideOf(state, armyIds) {
+export function sideOf(rules, state, armyIds, pid) {
   const units = {};
-  let martial = null;
-  for (const id of armyIds) {
-    const army = state.armies[id];
+  let lead = null;
+  const armies = armyIds.map((id) => state.armies[id]);
+  for (const army of armies) {
     for (const [u, n] of Object.entries(army.units)) units[u] = (units[u] ?? 0) + n;
-    const m = army.commanderId ? state.characters[army.commanderId]?.martial : null;
-    if (Number.isFinite(m) && (martial === null || m > martial)) martial = m;
+    const c = army.commanderId ? state.characters[army.commanderId] : null;
+    if (c && (!lead || c.martial > lead.martial)) lead = c;
   }
-  return { units, martial };
+  const side = { units, martial: lead?.martial ?? null, ...battleEffects(rules, lead?.traits ?? [], state.provinces[pid]?.owner === lead?.realmId) };
+  const fort = bestEffect(rules, state, armies, "fortDamagePct");
+  if (fort) side.effects.fortDamagePct = fort;
+  return side;
 }

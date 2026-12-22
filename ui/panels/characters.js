@@ -1,13 +1,14 @@
 // Rulers and commanders in words (M8, GDD §11, D-128): who they are and what their traits do. The
 // numbers come from traits.json and terrain.json. Pure functions, no DOM.
 
+import { traitEffects } from "../../engine/index.js";
 import { esc, label } from "../html.js";
 
 const pct = (n) => `${n < 0 ? "−" : "+"}${Math.round(Math.abs(n) * 100)}%`;
 const signed = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 
 /** How each effect in traits.json reads. */
-const EFFECTS = {
+export const EFFECTS = {
   meleeDamagePct: (v) => `${pct(v)} melee damage`,
   killedOrCapturedPct: (v) => `${pct(v)} risk of being killed or captured`,
   retreatAtHpShare: (v) => `retreats at ${Math.round(v * 100)}% strength`,
@@ -16,10 +17,10 @@ const EFFECTS = {
   fortDamagePct: (v) => `${pct(v)} damage to walls`,
   supplyLimitPct: (v) => `${pct(v)} supply for his army`,
   attritionPct: (v) => `${pct(v)} losses to hunger and weather`,
-  armyMoraleAdd: (v) => `${signed(v)} army morale`,
+  armyMoraleAdd: (v) => `${signed(v)} army morale (${pct(v / 100)} damage)`,
   levyDamagePct: (v) => `${pct(v)} levy damage`,
   blockadeSpeedPct: (v) => `blockades ${Math.round(v * 100)}% faster`,
-  occupiedMoraleAdd: (v) => `${signed(v)} morale in occupied provinces`,
+  occupiedMoraleAdd: (v) => `${signed(v)} morale in provinces he captures`,
   ownLandDamagePct: (v) => `${pct(v)} damage when defending own land`,
   winterPenaltyPct: (v) => `${pct(v)} winter slowdown and losses`,
   damagePct: (v) => `${pct(v)} damage`,
@@ -45,6 +46,7 @@ export function traitText(rules, id) {
 export function characterInfo(rules, c) {
   return {
     id: c.id, name: c.name ?? "Unnamed", role: c.role, age: c.age, martial: c.martial,
+    winsToGo: c.martial < rules.data.traits.martial.max ? (traitEffects(rules, c.traits).winsPerMartialPoint ?? rules.data.traits.martial.winsPerPoint) - (c.wins ?? 0) : null,
     traits: c.traits.map((t) => ({ id: t, name: rules.data.traits.traits[t]?.name ?? label(t), text: traitText(rules, t) })),
   };
 }

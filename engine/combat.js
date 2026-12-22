@@ -11,6 +11,7 @@ const PHASES = ["ranged", "melee", "siege"];
  * @property {Record<string, number>} units  company counts by unit id (continuous; 0.4 = a company at 40%)
  * @property {number|null} [martial]  commander's martial; null or missing = no commander
  * @property {number} [morale]        0–1 damage multiplier (default 1)
+ * @property {Record<string, number>} [effects]  what the commander's traits do in battle (engine/characters.js battleEffects)
  * @property {number} [retreatAt]     HP share below which this side retreats (default from data)
  */
 
@@ -48,8 +49,16 @@ function makeSide(rules, setup) {
     units,
     start: { ...units },
     hp0: sideHp(rules, units),
+    ...commandOf(rules, setup),
+  };
+}
+
+/** What a side's commander brings: martial, morale, the traits' effects and when he retreats. */
+function commandOf(rules, setup) {
+  return {
     martial: setup.martial ?? null,
     morale: setup.morale ?? 1,
+    effects: { ...setup.effects },
     retreatAt: setup.retreatAt ?? rules.combat.retreatAtHpShare,
   };
 }
@@ -81,6 +90,12 @@ export function commanderMultiplier(combat, martial) {
   return 1 + combat.martialPctPerPointFromFive * (martial - 5);
 }
 
+/** Extra damage of a unit in a phase from its commander's traits, as a share (0.1 = +10%); they add up. */
+function traitDamage(u, phase, fx) {
+  return (fx.damagePct ?? 0) + (fx.ownLandDamagePct ?? 0) + (phase === "melee" ? fx.meleeDamagePct ?? 0 : 0) +
+    (u.tags.includes("Cav") ? fx.cavalryDamagePct ?? 0 : 0) + (u.tags.includes("Levy") ? fx.levyDamagePct ?? 0 : 0);
+}
+
 /** Attack value and armour type a unit uses in a phase, or null if it doesn't fight in it. */
 function attackFor(u, phase, round, chargeOk, terrain, rules) {
   const ranged = u.tags.includes("Ranged");
@@ -104,7 +119,7 @@ function attackFor(u, phase, round, chargeOk, terrain, rules) {
  * Damage dealt by one side to each unit type of the other in one phase (before the defender divisor).
  * Damage is split by count; screening lowers the weight of ranged units and engines in melee.
  */
-function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
+function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx) {
   const out = {};
   let totDef = 0;
   for (const n of Object.values(def)) totDef += n;
@@ -122,6 +137,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
     const a = attackFor(u, phase, round, chargeOk, terrain, rules);
     if (!a) continue;
     const tmult = terrainMultiplier(rules, aid, terrain);
+    const boost = 1 + traitDamage(u, phase, fx);
     for (const [did, dn] of Object.entries(def)) {
       if (dn <= 0) continue;
       const t = getUnit(rules, did);
@@ -129,7 +145,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd) {
       let bonus = 0;
       for (const [tag, v] of Object.entries(u.bonus)) if (t.tags.includes(tag)) bonus += v;
       const hit = Math.max(rules.combat.minHit, a.atk - armor) + bonus;
-      out[did] += n * hit * (weight(did) / totW) * tmult * mult;
+      out[did] += n * hit * (weight(did) / totW) * tmult * mult * boost;
     }
   }
   return out;
@@ -250,11 +266,11 @@ export function fightRound(rules, battle, random) {
   const chargeA = round === 1 && shareWithTag(rules, B.units, "Spear") < c.spearChargeNegationShare;
   const chargeB = round === 1 && shareWithTag(rules, A.units, "Spear") < c.spearChargeNegationShare;
   for (const phase of PHASES) {
-    const mA = c.combatScale * cmA * r() * wall * A.morale;
-    const mB = c.combatScale * cmB * r() * B.morale;
+    const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (B.effects.damageTakenPct ?? 0));
+    const mB = c.combatScale * cmB * r() * B.morale * (1 + (A.effects.damageTakenPct ?? 0));
     // While the walls stand, the attacker's engines hit them (engine/siege.js), not the garrison (GDD §10).
-    const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor);
-    const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0);
+    const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects);
+    const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0, B.effects);
     dealt.a += applyDamage(rules, B.units, dA, defDiv);
     dealt.b += applyDamage(rules, A.units, dB, 1.0);
   }
@@ -395,4 +411,15 @@ export function reinforceSide(rules, battle, key, units) {
     side.hp0 += n * getUnit(rules, id).hp;
   }
   return b;
+}
+
+/**
+ * Give a side of a battle under way another commander (a better one has joined).
+ * @param {import("./rules.js").Rules} rules
+ * @param {object} battle   not changed
+ * @param {"a"|"b"} key
+ * @param {SideSetup} setup  its units don't count
+ */
+export function setCommand(rules, battle, key, setup) {
+  return { ...battle, sides: { ...battle.sides, [key]: { ...battle.sides[key], ...commandOf(rules, setup) } } };
 }

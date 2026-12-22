@@ -22,6 +22,8 @@ BATTLES = [
     {"a": {"huscarls": 1}, "b": {"crossbowmen": 0.5, "men_at_arms": 0.5}, "fort": 4, "terrain": "hills"},
     {"a": {"men_at_arms": 0.5, "levy_spearmen": 0.5}, "b": {"men_at_arms": 0.5, "levy_spearmen": 0.5}, "martial": [8, 5]},
     {"a": {"light_cavalry": 1}, "b": {"trebuchet": 1}},
+    {"a": {"knights": 0.5, "levy_bowmen": 0.5}, "b": {"men_at_arms": 0.5, "levy_spearmen": 0.5}, "traits": [["brave", "cavalry_master"], ["defender", "inspiring"]]},
+    {"a": {"men_at_arms": 1}, "b": {"levy_spearmen": 1}, "fort": 2, "traits": [["inspiring", "reckless"], ["cautious"]]},
     {"a": {"battering_ram": 0.5, "knights": 0.5}, "b": {"cuman_horse_archers": 1}, "terrain": "steppe"},
 ]
 
@@ -47,7 +49,7 @@ def summary(res):
 def main():
     battles = []
     for spec in BATTLES:
-        kw = {k: (tuple(v) if k == "martial" else v) for k, v in spec.items() if k not in ("a", "b")}
+        kw = {k: (tuple(v) if k in ("martial", "traits") else v) for k, v in spec.items() if k not in ("a", "b")}
         for seed in (None, 3, 42):
             r = cs.battle(spec["a"], spec["b"], seed=seed, **kw)
             battles.append({**spec, "seed": seed, **r})

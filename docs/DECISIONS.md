@@ -1036,3 +1036,16 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **What counts now:** martial in battle (the code was there since M5), the crew for siege works, and the Siege Engineer's building speed. The other traits follow in the next task, and the card says so.
 - **On screen:** a line in the army bar with who leads and what it does, and a card with every lord and the Appoint button.
 - **Data:** `appointment` in `traits.json`. **State:** schema v13, `characters[id].travel`.
+
+### D-130 · 🟡 · What traits do in play (M8, 2026-12-22)
+- **In battle** the commander with the best martial leads the whole side, his traits with him (`sideOf`). Damage shares add up (Brave +10% and Cavalry Master +15% = +25% for knights in melee), then multiply the rest. The forecast runs on the same numbers and names the traits that matter.
+- **Defender:** in any battle on his own realm's land, attacking or not.
+- **Inspiring (my reading):** armies have no morale of their own, only the ×1 factor in the damage formula. +15 counts as 115 of a normal 100, so +15% damage. It is the strongest battle trait: 1.32× for a mixed army, 1.4× for levies alone. Turning it down needs only `armyMoraleAdd`.
+- **Cruel (my reading):** "occupied provinces" are those he captures: morale drops 10 at once and then heals. His blockade eats food and starves the garrison 30% faster, for the whole besieging force.
+- **Siege Engineer:** the best one there helps all engines, whoever leads.
+- **Logistician, Winter Campaigner:** for their own army only. Winter Campaigner halves winter's penalty on terrain, passes and straits, and winter weather losses. A lord who rides alone has it too.
+- **Just:** +5 on the morale target of every province while the ruler is free, also where a scenario fixes the loyalty.
+- **Experience:** a victory counts for each commander on the winning side whose army is still there, assaults and sallies included; the count starts again with each point of martial. Raids and starved castles don't count.
+- **Not yet:** the chances to be killed or captured (next task), and Ambitious demanding land (v1.5).
+- **New target C2:** a battle trait on troops it suits is worth 1.05–1.35× between equal armies. Measured: Cavalry Master 1.15, Brave 1.17, Defender 1.30, Inspiring 1.32.
+- **State:** still schema v13 (not merged yet): `characters[id].wins`, and `effects` on the sides of a battle.

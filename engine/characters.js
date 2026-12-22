@@ -2,7 +2,8 @@
 // from the names of a culture and the traits in traits.json. A generated character is rolled from
 // its own id, so the same match always has the same people.
 //
-// What martial and traits do in play is applied where armies are led (later M8 tasks).
+// What traits do (D-130) is read here, from traits.json: battleEffects and leadersOf for battles and
+// sieges (engine/battles.js sideOf), armyEffects for the one army a commander leads (supply, marching).
 
 import { nextId } from "./log.js";
 import { seed } from "./rng.js";
@@ -92,7 +93,60 @@ export function addCharacter(rules, world, state, realmId, role, given) {
     location: state.realms[realmId].capital,
     armyId: null,
     travel: null,
+    wins: 0,
     ...(given.generated ? { generated: true } : {}),
   };
   return id;
+}
+
+/**
+ * The effects of some traits added up.
+ * @param {import("./rules.js").Rules} rules
+ * @param {string[]} [traits]
+ * @returns {Record<string, number>}
+ */
+export function traitEffects(rules, traits = []) {
+  const out = {};
+  for (const t of traits) {
+    for (const [k, v] of Object.entries(rules.data.traits.traits[t]?.effects ?? {})) out[k] = (out[k] ?? 0) + v;
+  }
+  return out;
+}
+
+/** What an army's own commander's traits do; {} without one. */
+export function armyEffects(rules, state, army) {
+  const c = army.commanderId ? state.characters[army.commanderId] : null;
+  return c ? traitEffects(rules, c.traits) : {};
+}
+
+const BATTLE_EFFECTS = ["damagePct", "damageTakenPct", "meleeDamagePct", "cavalryDamagePct", "levyDamagePct"];
+
+/**
+ * What traits do to the side of a battle, as the combat engine takes it (engine/combat.js SideSetup).
+ * @param {import("./rules.js").Rules} rules
+ * @param {string[]} traits
+ * @param {boolean} ownLand  the battle is in the commander's own realm
+ * @returns {{effects: Record<string, number>, morale: number, retreatAt?: number}}
+ */
+export function battleEffects(rules, traits, ownLand) {
+  const all = traitEffects(rules, traits);
+  const effects = {};
+  for (const k of ownLand ? [...BATTLE_EFFECTS, "ownLandDamagePct"] : BATTLE_EFFECTS) if (all[k]) effects[k] = all[k];
+  return { effects, morale: 1 + (all.armyMoraleAdd ?? 0) / 100, ...(all.retreatAtHpShare && { retreatAt: all.retreatAtHpShare }) };
+}
+
+/** The strongest effect of a kind among the commanders of some armies (siege work, blockades), or 0. */
+export function bestEffect(rules, state, armies, effect) {
+  return Math.max(0, ...armies.map((a) => armyEffects(rules, state, a)[effect] ?? 0));
+}
+
+/** The battles a commander has won count toward his next point of martial. */
+export function winBattle(rules, c) {
+  const { max, winsPerPoint } = rules.data.traits.martial;
+  if (c.martial >= max) return false;
+  c.wins += 1;
+  if (c.wins < (traitEffects(rules, c.traits).winsPerMartialPoint ?? winsPerPoint)) return false;
+  c.wins = 0;
+  c.martial += 1;
+  return true;
 }

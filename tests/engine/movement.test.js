@@ -52,15 +52,15 @@ test("speed, link time and weather attrition match tools/maplib.py on the Europe
     const cls = classes[i % classes.length];
     const n = p.neighbors[i % p.neighbors.length];
     const b = provs.find((q) => q.id === n.id);
-    cases.push({ p, b, link: n.link, km: n.km, cls, speed: 3 + (i % 5), season, roadA: i % 3, roadB: (i + 1) % 3, own: i % 7 === 0 });
+    cases.push({ p, b, link: n.link, km: n.km, cls, speed: 3 + (i % 5), season, roadA: i % 3, roadB: (i + 1) % 3, winter: i % 2 ? 0.5 : 1, own: i % 7 === 0 });
   });
   const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
     "import json, sys",
     "sys.path.insert(0, 'tools')",
     "from maplib import speed_in, link_hours, attrition",
     "cases = json.load(sys.stdin)",
-    "print(json.dumps([[speed_in(c['p'], c['cls'], c['speed'], c['season'], c['roadA']),",
-    "  link_hours(c['p'], c['b'], c['link'], c['km'], c['cls'], c['speed'], c['season'], c['roadA'], c['roadB']),",
+    "print(json.dumps([[speed_in(c['p'], c['cls'], c['speed'], c['season'], c['roadA'], c['winter']),",
+    "  link_hours(c['p'], c['b'], c['link'], c['km'], c['cls'], c['speed'], c['season'], c['roadA'], c['roadB'], c['winter']),",
     "  attrition(c['p'], c['season'], c['cls'], c['own'])] for c in cases]))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), input: JSON.stringify(cases), encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
@@ -69,8 +69,8 @@ test("speed, link time and weather attrition match tools/maplib.py on the Europe
     const a = { ...c.p, climate: climateZone(T, c.p) };
     const b = { ...c.b, climate: climateZone(T, c.b) };
     const [speed, lh, attr] = expected[i];
-    assert.ok(near(speedIn(T, a, c.cls, c.speed, c.season, c.roadA), speed), `case ${i} speed`);
-    assert.ok(near(linkHours(T, a, b, c.link, c.km, c.cls, c.speed, c.season, c.roadA, c.roadB), lh), `case ${i} link hours`);
+    assert.ok(near(speedIn(T, a, c.cls, c.speed, c.season, c.roadA, c.winter), speed), `case ${i} speed`);
+    assert.ok(near(linkHours(T, a, b, c.link, c.km, c.cls, c.speed, c.season, c.roadA, c.roadB, c.winter), lh), `case ${i} link hours`);
     assert.equal(Math.round(weatherAttrition(T, a, c.season, c.cls, c.own) * 100) / 100, attr, `case ${i} attrition`);
   });
 });

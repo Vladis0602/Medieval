@@ -350,7 +350,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   4. **Siege phase:** siege units hit the fort if there is one; otherwise rams use Melee and trebuchets use Pierce against units.
 - **Damage resolution:**
   - Each attacker's damage is split across the enemy's unit types in proportion to their count. **Screening:** in melee, while ≥ 30% of a side's units are melee units, its ranged units and engines are hit with weight 0.3, because they stand behind the line. This is what makes combined arms pay off.
-  - Total damage × `COMBAT_SCALE` × the terrain combat multiplier of the unit's class × commander (±5.2% per martial point from 5; no commander −10%) × morale × random(0.9–1.1).
+  - Total damage × `COMBAT_SCALE` × the terrain combat multiplier of the unit's class × commander (±5.2% per martial point from 5; no commander −10%) × army morale (100 = normal; only an *Inspiring* commander changes it) × (1 + the shares his traits add, §11) × random(0.9–1.1).
   - The defender's terrain bonus (+river) divides incoming damage.
   - Units are tracked as continuous strength: a company at 40% HP deals 40% damage. Results therefore don't depend on army size.
   - `COMBAT_SCALE` is set so the typical battle lasts **4–6 game hours** (ranged-heavy fights 3, spear lines up to 8).
@@ -372,24 +372,24 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Generated characters (D-128):** a name of their culture nobody in the match has yet, age 22–50, martial 3–7, one random trait and a 40% chance of a second. Opposites never meet in one person (Brave or Reckless with Cautious, Cruel with Just).
 - **Getting commanders:** new commanders are appointed for 1,000 gold with random traits, and enter service at the capital at once (D-129). Start with 2. Each Training Grounds level 3 in the realm allows one more, up to 4.
 - **Leading an army (D-129):** the ruler or a commander takes over a standing field army in his province at once. To an army elsewhere he rides, at light cavalry pace, and takes command on arrival. An army marching or fighting keeps the commander it has.
-- **Experience:** martial +1 per 3 battles won, max 10.
+- **Experience (D-130):** martial +1 per 3 battles won, max 10. Every commander on the winning side counts the victory.
 - **Martial effect:** +5.2% army damage per point above 5 and −5.2% per point below (D-051, §10).
 
-**Traits (v1 list):**
+**Traits (v1 list, D-130):** in a battle the commander with the best martial leads the whole side, with his traits. Supply, winter and marching traits work for his own army only. Damage shares add up.
 
 | Trait | Effect |
 |---|---|
 | Brave | +10% melee damage; +50% chance to be killed or captured |
 | Cautious | Retreats at 45% HP; −30% chance to be captured |
 | Cavalry Master | +15% damage for Cav units |
-| Siege Engineer | +30% fort damage; −25% Ram and Trebuchet build time in his province |
+| Siege Engineer | +30% fort damage, whoever leads the siege; −25% Ram and Trebuchet build time in his province |
 | Logistician | +30% supply limit for his army; −50% attrition |
-| Inspiring | +15 army morale; levies fight at +10% |
-| Cruel | Blockades work 30% faster; −10 morale in occupied provinces |
+| Inspiring | +15 army morale (= +15% damage); levies fight at +10% |
+| Cruel | Blockades work 30% faster; −10 morale in a province he captures, once |
 | Defender | +20% damage when defending own territory |
 | Winter Campaigner | Ignores half the winter movement penalty and attrition |
 | Reckless | +15% damage dealt, +15% damage taken |
-| Just *(ruler only)* | +5 morale in all provinces |
+| Just *(ruler only)* | +5 morale target in all provinces, while he is free |
 | Ambitious | +1 martial per 2 wins; small chance to demand land (v1.5 events) |
 
 **Capture & ransom:**

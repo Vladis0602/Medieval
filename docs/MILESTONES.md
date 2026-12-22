@@ -164,7 +164,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Character data, generation (names per culture), traits from `/engine/data/traits.json` (D-128)
 - [x] Orders: `AppointCommander`, `AssignCommander` (D-129)
 - [ ] Orders: `Ransom`, `Release`, `Execute` (with capture)
-- [ ] Martial and trait modifiers applied in combat, supply, sieges and retreat
+- [x] Martial and trait modifiers applied in combat, supply, sieges and retreat; experience from battles won (D-130)
 - [ ] Capture/kill/escape rolls when an army is destroyed; captives list
 - [ ] Ruler aging and death, heir generation, succession crisis
 - [ ] Realm panel: ruler, commanders, captives

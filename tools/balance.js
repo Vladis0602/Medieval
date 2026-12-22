@@ -7,6 +7,7 @@
 // seeds, same balance).
 
 import { simulateBattle, battleSummary, hoursToBreach } from "../engine/combat.js";
+import { battleEffects } from "../engine/characters.js";
 import { seed as engineSeed } from "../engine/rng.js";
 import { PyRandom } from "./pyrandom.js";
 
@@ -39,11 +40,11 @@ function randomSource(seedValue, rngKind) {
  * One equal-cost battle: A attacks, B defends.
  * @returns {{eff: number, rounds: number, lostA: number, lostB: number, winner: string|null}}
  */
-export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, martial = [5, 5], seed = null, budget, rng = "python" } = {}) {
+export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, martial = [5, 5], seed = null, budget, rng = "python", traits = [[], []] } = {}) {
   const total = budget ?? targets.budget;
   const result = simulateBattle(rules, {
-    attacker: { units: makeArmy(rules, a, total), martial: martial[0] },
-    defender: { units: makeArmy(rules, b, total), martial: martial[1] },
+    attacker: { units: makeArmy(rules, a, total), martial: martial[0], ...battleEffects(rules, traits[0], false) },
+    defender: { units: makeArmy(rules, b, total), martial: martial[1], ...battleEffects(rules, traits[1], true) }, // on its own land
     terrain,
     fortLevel: fort,
   }, { randomForRound: randomSource(seed, rng) });
@@ -103,6 +104,14 @@ function runOther(rules, targets, o, mb, opts) {
     case "commander": {
       const v = mb(o.units, o.units, { martial: [o.martialA, o.martialB] }).eff;
       return { value: v, ok: o.min <= v && v <= o.max };
+    }
+    case "trait": {
+      const det = {};
+      for (const [t, { side, units }] of Object.entries(o.traits)) {
+        const { eff } = mb(units, units, { traits: side === "a" ? [[t], []] : [[], [t]] });
+        det[t] = side === "a" ? eff : 1 / eff;
+      }
+      return { value: median(Object.values(det)), detail: det, ok: Object.values(det).every((v) => o.min <= v && v <= o.max) };
     }
     case "siege_time": {
       const h = hoursToBreach(rules, o.engine, o.count, o.fortLevel, "plains");

@@ -17,6 +17,7 @@
 
 import { createBattle, fightRound, fortDamagePerHour, fortHp } from "./combat.js";
 import { sideOf } from "./battles.js";
+import { bestEffect } from "./characters.js";
 import { allied } from "./diplomacy.js";
 import { garrisonOf } from "./garrisons.js";
 import { MS_PER_HOUR } from "./time.js";
@@ -30,14 +31,20 @@ export const SIEGE_STANCES = Object.freeze(["blockade", "bombard"]);
  * @param {Record<string, number>} units
  * @param {number} level
  * @param {string} terrain
+ * @param {Record<string, number>} [effects]  of the commanders there (sideOf): a Siege Engineer's engines hit harder
  */
-export function engineDamagePerHour(rules, units, level, terrain) {
+export function engineDamagePerHour(rules, units, level, terrain, effects = {}) {
   if (level <= 0) return 0;
   let sum = 0;
   for (const [id, n] of Object.entries(units)) {
     if (n > 0 && rules.units[id].tags.includes("Siege")) sum += n * fortDamagePerHour(rules, id, level, terrain);
   }
-  return sum;
+  return sum * (1 + (effects.fortDamagePct ?? 0));
+}
+
+/** How much faster than a day per day a blockade eats the garrison's food and strength (Cruel). */
+export function blockadeSpeed(rules, state, armies) {
+  return 1 + bestEffect(rules, state, armies, "blockadeSpeedPct");
 }
 
 /**
@@ -66,8 +73,8 @@ export function batter(hp, perHour, hours) {
  * @param {any} world
  * @param {any} state
  * @param {string} pid
- * @returns {null|{realm: string, realms: string[], stance: string, armies: string[], garrison: string, fortLevel: number, hp: number, fullHp: number, breached: boolean, perHour: number, breachAt: number|null}}
- *   realm: the leader; realms: all who besiege it; perHour: what the besieger's engines could do; breachAt: when they breach the walls (null unless bombarding)
+ * @returns {null|{realm: string, realms: string[], stance: string, armies: string[], garrison: string, fortLevel: number, hp: number, fullHp: number, breached: boolean, perHour: number, speed: number, breachAt: number|null}}
+ *   realm: the leader; realms: all who besiege it; perHour: what the besieger's engines could do; speed: how fast food and garrison dwindle (1 = normal); breachAt: when they breach the walls (null unless bombarding)
  */
 export function siegeStatus(rules, world, state, pid) {
   const p = state.provinces[pid];
@@ -77,11 +84,12 @@ export function siegeStatus(rules, world, state, pid) {
   const force = besiegers(state, pid, o.realm);
   const armies = force.map((a) => a.id);
   const { terrain } = world.provinces[pid];
-  const perHour = engineDamagePerHour(rules, sideOf(state, armies).units, p.fortLevel, terrain);
+  const side = sideOf(rules, state, armies, pid);
+  const perHour = engineDamagePerHour(rules, side.units, p.fortLevel, terrain, side.effects);
   const breached = p.fortHp <= 0;
   return {
     realm: o.realm, realms: realmsOf(force), stance: o.stance, armies, garrison: garrison.id, fortLevel: p.fortLevel,
-    hp: p.fortHp, fullHp: fortHp(rules, p.fortLevel, terrain), breached, perHour,
+    hp: p.fortHp, fullHp: fortHp(rules, p.fortLevel, terrain), breached, perHour, speed: blockadeSpeed(rules, state, force),
     breachAt: o.stance === "bombard" && !breached && perHour > 0 ? state.time + (p.fortHp / perHour) * MS_PER_HOUR : null,
   };
 }
@@ -100,8 +108,8 @@ export function createAssault(rules, world, state, pid, attackers, defenders) {
   const p = state.provinces[pid];
   const breached = p.fortHp <= 0;
   return createBattle(rules, {
-    attacker: sideOf(state, attackers),
-    defender: sideOf(state, defenders),
+    attacker: sideOf(rules, state, attackers, pid),
+    defender: sideOf(rules, state, defenders, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
     fortLevel: breached ? 0 : p.fortLevel,
@@ -113,8 +121,8 @@ export function createAssault(rules, world, state, pid, attackers, defenders) {
 export function createSally(rules, world, state, pid, siege) {
   const geo = world.provinces[pid];
   return createBattle(rules, {
-    attacker: sideOf(state, [siege.garrison]),
-    defender: sideOf(state, siege.armies),
+    attacker: sideOf(rules, state, [siege.garrison], pid),
+    defender: sideOf(rules, state, siege.armies, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
     fortLevel: 0,
@@ -142,7 +150,7 @@ export function assaultRound(rules, combat, hp, random) {
   const level = combat.fortLevel;
   const next = fightRound(rules, combat, random);
   if (!level) return { combat: next, hp, breached: false };
-  const left = batter(hp, engineDamagePerHour(rules, combat.sides.a.units, level, combat.terrain), rules.time.combatRoundMs / MS_PER_HOUR);
+  const left = batter(hp, engineDamagePerHour(rules, combat.sides.a.units, level, combat.terrain, combat.sides.a.effects), rules.time.combatRoundMs / MS_PER_HOUR);
   if (left > 0) return { combat: next, hp: left, breached: false };
   return { combat: { ...next, fortLevel: 0, breached: true }, hp: 0, breached: true };
 }

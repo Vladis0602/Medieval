@@ -69,11 +69,11 @@ export function commandCardHtml(name, c) {
     const btn = l.leads
       ? `<button type="button" class="btn btn-secondary" data-relieve="${esc(l.id)}"${l.blocked ? " disabled" : ""} aria-label="Relieve ${esc(l.name)}">Relieve</button>`
       : `<button type="button" class="btn" data-lead="${esc(l.id)}"${l.blocked ? " disabled" : ""} aria-label="${l.rideHours === null ? "Give command to" : "Send for"} ${esc(l.name)}">${l.rideHours === null ? "Give command" : "Send for"}</button>`;
-    return `<li class="lord-option"><div class="build-text">${characterHtml(l)}<br>${l.leads ? "<strong>Leads this army</strong>" : where} <span class="muted">· ${l.effect}</span>${why}</div>${btn}</li>`;
+    return `<li class="lord-option"><div class="build-text">${characterHtml(l)}<br>${l.leads ? "<strong>Leads this army</strong>" : where} <span class="muted">· ${l.effect}${l.winsToGo ? ` · martial ${l.martial + 1} after ${l.winsToGo} more ${l.winsToGo === 1 ? "victory" : "victories"}` : ""}</span>${why}</div>${btn}</li>`;
   };
   return `<h3>Who leads ${esc(name)}?</h3><ul class="plain cards build-list">${c.lords.map(row).join("")}</ul>
 <h3>New commander <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
 <div class="lord-option"><div class="build-text">${costHtml(c.cost, c.stock)}<br><span class="muted">Someone new, with random skills, enters your service at your capital.</span>${c.blocked ? `<br><span class="blocked">${esc(c.blocked)}</span>` : ""}</div>
 <button type="button" class="btn" data-appoint${c.blocked ? " disabled" : ""}>Appoint</button></div>
-<p class="muted">For now only martial and the Siege Engineer's building speed count. The other traits take effect in a later update.</p>`;
+<p class="muted">In a battle the best commander there leads the whole side. The risks of capture and death count once commanders can be captured, in a later update.</p>`;
 }

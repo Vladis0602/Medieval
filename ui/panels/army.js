@@ -15,7 +15,7 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
-import { battleOf } from "../../engine/battles.js";
+import { battleOf, sideOf } from "../../engine/battles.js";
 import { fedText, lossesNow, lossText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
@@ -69,7 +69,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
 
 /** How long others' land still feeds an army that stays (D-120), or "" at home or when it is hungry already. */
 function foodLeft(a, { world, engine, state }) {
-  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner);
+  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner, a);
   return fedMs === null ? "" : `The land here feeds it for ${fedText(fedMs)}`;
 }
 
@@ -101,7 +101,7 @@ function siegeInfo(a, ctx, assault) {
     allies: s.realms.filter((r) => r !== a.owner).map((r) => world.realms[r]?.name ?? r),
     name: world.provinces[a.location]?.name ?? a.location, fort: fortLevelDef(engine.rules.buildings, s.fortLevel)?.name ?? "fort",
     stance: s.stance, breached: s.breached, walls: s.hp / s.fullHp, breachAt: s.breachAt, armies: s.armies.filter((id) => state.armies[id].owner === a.owner).length,
-    food: state.provinces[a.location].food, engines: s.perHour > 0,
+    food: state.provinces[a.location].food / s.speed, engines: s.perHour > 0,
     noBombard: s.stance === "bombard" ? "" : refusal("SiegeStance", { armyId: a.id, stance: "bombard" }, ctx)?.reason ?? "",
     works: worksInfo(a, s, ctx),
     forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, rules: engine.rules }) : null,
@@ -114,6 +114,7 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
   const { terrain } = world.provinces[a.location];
   const { engineer } = siteCrew(rules, state, siege.armies.map((id) => state.armies[id]).filter((b) => b.owner === a.owner));
   const S = rules.terrain.siegeOnSite;
+  const fx = sideOf(rules, state, siege.armies, a.location).effects;
   return {
     max: S.activePerSiege + S.queuePerSiege, engineer, terrain: label(terrain).toLowerCase(), stock: state.realms[a.owner].resources,
     jobs: worksOf(state.provinces[a.location], a.owner).map((j) => ({
@@ -123,7 +124,7 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
       refundPct: j.startedAt === null ? 1 : rules.buildings.recruitment.cancelRefund,
     })),
     options: siteEngines(rules.units, world.realms[a.owner]?.culture ?? null).map((unit) => {
-      const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain);
+      const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain, fx);
       return {
         unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), cost: siteCost(rules, unit, terrain), hours: siteHours(rules, unit, terrain, engineer),
         breachHours: siege.breached || !(perHour > 0) ? null : siege.hp / perHour,

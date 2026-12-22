@@ -254,19 +254,24 @@ def scaled(mult, sev):
     return max(0.1, 1 - (1 - mult) * sev)
 
 
-def speed_in(p, unit_class, base_speed, season, road_level=0):
+def eased(m, season, winter_share):
+    """A winter multiplier with only a share of its penalty left (Winter Campaigner, mirrors engine/movement.js)."""
+    return 1 - (1 - m) * winter_share if season == "winter" and m < 1 and winter_share != 1 else m
+
+
+def speed_in(p, unit_class, base_speed, season, road_level=0, winter_share=1):
     m_unit = T["movement"][unit_class][p["terrain"]]
-    m_season = scaled(T["seasons"]["movement"][p["terrain"]][season], severity(p, season))
+    m_season = eased(scaled(T["seasons"]["movement"][p["terrain"]][season], severity(p, season)), season, winter_share)
     m = m_unit * m_season
     if road_level and m < 1:
         m = 1 - (1 - m) * (1 - T["construction"]["road"]["penaltyReductionPerLevel"] * road_level)
     return base_speed * m
 
 
-def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0):
+def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0, winter_share=1):
     """Hours to cross a link: half its km in each province (mirrors engine/movement.js linkHours)."""
-    lm = T["seasons"]["linkMovement"][link][season]
-    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b) * lm)
+    lm = eased(T["seasons"]["linkMovement"][link][season], season, winter_share)
+    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a, winter_share) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b, winter_share) * lm)
 
 
 def forage_share(foraged_days=0):
@@ -379,6 +384,7 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False):
         "distance": dist,
         "buildings": sum(B["buildings"].get(b, {}).get("effects", {}).get("moraleAdd", 0) * lvl for b, lvl in buildings.items()),
         "levies": ECON["levies"]["whileRaised"]["morale"] if levied else 0,
+        "ruler": sum(TRAITS[t]["effects"].get("realmMoraleAdd", 0) for t in realm["ruler"].get("traits", [])) if realm else 0,
     }
     return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
 

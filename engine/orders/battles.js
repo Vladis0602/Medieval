@@ -21,7 +21,8 @@
 
 import { scaleHomes } from "../levies.js";
 import { seed } from "../rng.js";
-import { createBattle, fightRound, reinforceSide, battleResolvedPayload } from "../combat.js";
+import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayload } from "../combat.js";
+import { winBattle } from "../characters.js";
 import { findRoute, armyStarts } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
@@ -150,8 +151,8 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
     b: here.filter((a) => a.owner === defender).map((a) => a.id),
   };
   const combat = createBattle(ctx.rules, {
-    attacker: sideOf(draft, ids.a),
-    defender: sideOf(draft, ids.b),
+    attacker: sideOf(ctx.rules, draft, ids.a, pid),
+    defender: sideOf(ctx.rules, draft, ids.b, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
     fortLevel: 0,
@@ -169,8 +170,7 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
 function joinBattle(draft, ctx, battle, key, army) {
   battle.sides[key].armies.push(army.id);
   battle.combat = reinforceSide(ctx.rules, battle.combat, key, army.units);
-  const { martial } = sideOf(draft, battle.sides[key].armies);
-  battle.combat.sides[key].martial = martial;
+  battle.combat = setCommand(ctx.rules, battle.combat, key, sideOf(ctx.rules, draft, battle.sides[key].armies, battle.provinceId));
   ctx.emit("BattleJoined", { battleId: battle.id, provinceId: battle.provinceId, realm: army.owner, armyId: army.id, side: key === "a" ? "attacker" : "defender", units: { ...army.units } });
 }
 
@@ -236,6 +236,7 @@ function endBattle(draft, ctx, battle) {
   // An assault is reported with the fort it was made on, even if its walls no longer counted.
   ctx.emit("BattleResolved", battle.assault ? { ...payload, assault: true, fortLevel: battle.assault.fortLevel } : payload);
   delete draft.battles[battle.id];
+  if (winner) learnFromVictory(draft, ctx, battle.sides[winner].armies);
   for (const k of SIDES) {
     for (const id of battle.sides[k].armies) {
       const army = draft.armies[id];
@@ -247,6 +248,14 @@ function endBattle(draft, ctx, battle) {
     }
   }
   checkContact(draft, ctx, placeOf(battle));
+}
+
+/** Every commander on the winning side has won a battle; enough of them make him better (GDD §11). */
+function learnFromVictory(draft, ctx, armyIds) {
+  for (const id of armyIds) {
+    const c = draft.characters[draft.armies[id]?.commanderId];
+    if (c && winBattle(ctx.rules, c)) ctx.emit("CommanderImproved", { realm: c.realmId, characterId: c.id, name: c.name, armyId: id, provinceId: draft.armies[id].location, martial: c.martial });
+  }
 }
 
 const placeOf = (battle) => ({ province: battle.provinceId, road: battle.road });

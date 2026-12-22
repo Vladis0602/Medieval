@@ -5,6 +5,7 @@
 
 import { icon } from "../parts/icons.js";
 import { esc, label } from "../html.js";
+import { EFFECTS } from "./characters.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { forecastBattle, battlesIn } from "../../engine/index.js";
@@ -21,7 +22,7 @@ export function cachedForecast(rules, world, state, armyId, place) {
   const pid = place.province;
   const near = Object.values(state.armies)
     .filter((a) => a.id === armyId || a.location === pid || a.move?.dest === pid || a.road?.a === pid || a.road?.b === pid || a.move?.point?.a === pid || a.move?.point?.b === pid)
-    .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.raiding, a.commanderId, a.road, a.move ? [a.move.dest, a.move.point] : null]);
+    .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.raiding, a.commanderId, state.characters[a.commanderId]?.martial, a.road, a.move ? [a.move.dest, a.move.point] : null]);
   const battles = battlesIn(state, pid).map((b) => [b.id, b.combat.round, b.sides]);
   const p = state.provinces[pid];
   const key = JSON.stringify([armyId, place, near, battles, p?.owner, p?.fortLevel, state.relations]);
@@ -132,6 +133,7 @@ function modifierTexts(f, { mine, unit, rules }) {
     else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });
     else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? `Both sides' ${twinBack()} are exposed in melee` : `${your} ${backLine(rules, f[m.side].start)} are exposed in melee (too few melee troops)` });
     else if (m.kind === "noCommander") out.push({ w: twin ? 0.01 : strength(m.value), text: twin ? "Neither side has a commander" : `${own(m.side) ? "You have" : "They have"} no commander: ${times(m.value)} damage` });
+    else if (m.kind === "trait") out.push({ w: Math.max(0.12, Math.min(0.3, Math.abs(m.value))), text: `${your} commander: ${EFFECTS[m.text](m.value)}` });
     else if (m.kind === "commander") out.push({ w: strength(m.value), text: `${own(m.side) ? "Your" : "Their"} commander: ${times(m.value)} damage` });
   }
   return out.sort((a, b) => b.w - a.w).map((x) => x.text);

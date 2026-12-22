@@ -31,7 +31,7 @@ test("single battles match the reference battle by battle", () => {
   assert.ok(ref.battles.length >= 30);
   for (const r of ref.battles) {
     const what = `${JSON.stringify(r.a)} vs ${JSON.stringify(r.b)} seed ${r.seed}`;
-    const js = battle(rules, targets, r.a, r.b, { terrain: r.terrain, fort: r.fort, martial: r.martial, seed: r.seed });
+    const js = battle(rules, targets, r.a, r.b, { terrain: r.terrain, fort: r.fort, martial: r.martial, traits: r.traits, seed: r.seed });
     assert.equal(js.rounds, r.rounds, `${what}: rounds`);
     same(js.lostA, r.lostA, `${what}: lostA`);
     same(js.lostB, r.lostB, `${what}: lostB`);

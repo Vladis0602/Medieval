@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "notes": "Rulers and commanders (GDD §11, D-128). A character has at most maxPerCharacter traits, never one with another it excludes; rulerOnly traits are never given to commanders. Effects: shares are changes (0.1 = +10%, -0.5 = half). They are applied where commanders lead armies, a later M8 task. The Siege Engineer's faster building is terrain.json siegeOnSite.siegeEngineerTraitTimeMultiplier.",
+ "notes": "Rulers and commanders (GDD §11, D-128). A character has at most maxPerCharacter traits, never one with another it excludes; rulerOnly traits are never given to commanders. Effects: shares are changes (0.1 = +10%, -0.5 = half). How they work in play: D-130. armyMoraleAdd is added to the army's morale, 100 being normal, which multiplies its damage. The Siege Engineer's faster building is terrain.json siegeOnSite.siegeEngineerTraitTimeMultiplier.",
  "maxPerCharacter": 2,
  "martial": {
   "min": 1,

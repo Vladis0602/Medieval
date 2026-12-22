@@ -361,6 +361,19 @@
    "why": "Commanders matter but don't dominate"
   },
   {
+   "id": "C2",
+   "type": "trait",
+   "traits": {
+    "brave": { "side": "a", "units": { "men_at_arms": 0.5, "levy_spearmen": 0.5 } },
+    "cavalry_master": { "side": "a", "units": { "knights": 0.5, "men_at_arms": 0.5 } },
+    "inspiring": { "side": "a", "units": { "men_at_arms": 0.5, "levy_spearmen": 0.5 } },
+    "defender": { "side": "b", "units": { "men_at_arms": 0.5, "levy_spearmen": 0.5 } }
+   },
+   "min": 1.05,
+   "max": 1.35,
+   "why": "A battle trait is felt but doesn't decide: equal armies, both commanders martial 5, one with the trait, on troops it suits (D-130)"
+  },
+  {
    "id": "S1",
    "type": "siege_time",
    "fortLevel": 3,

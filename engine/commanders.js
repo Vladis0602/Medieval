@@ -45,7 +45,7 @@ export function rideTo(rules, world, state, c, army) {
   const from = lordProvince(state, c);
   if (from === to) return { here: true, to, arriveAt: state.time };
   const old = c.armyId ? state.armies[c.armyId] : null;
-  const rider = { owner: c.realmId, units: { [rules.data.traits.appointment.rideAs]: 1 }, location: from, move: null, road: old?.road ?? null };
+  const rider = { owner: c.realmId, commanderId: c.id, units: { [rules.data.traits.appointment.rideAs]: 1 }, location: from, move: null, road: old?.road ?? null };
   const route = findRoute(rules, world, state, rider, armyStarts(rules, world, state, rider, state.time), to);
   return route && { here: false, to, arriveAt: Math.ceil(route.arriveAt) };
 }

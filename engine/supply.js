@@ -8,10 +8,13 @@
 //             it can graze and more in winter
 //   loss    = weather (terrain × season × climate, outside own land only)
 //             + overLimitAttrition for each company over the limit (at home too), % HP per game hour
+// A commander's traits work on his own army only (D-130): Logistician raises the limit and lowers all
+// losses, Winter Campaigner lowers what winter weather takes.
 // Garrisons live off their fort's food: they use no supply and lose nothing here. An army on a road
 // is in the province on its side of the border.
 
 import { severity, scaledPenalty } from "./economy.js";
+import { armyEffects } from "./characters.js";
 import { legFraction, pointSide } from "./roads.js";
 import { seasonAt } from "./seasons.js";
 import { MS_PER_DAY } from "./time.js";
@@ -105,7 +108,10 @@ export function armyLosses(rules, world, state, army, pid, season, used) {
   const geo = world.provinces[pid];
   const { owner, buildings, foraged } = state.provinces[pid];
   const own = owner === army.owner;
-  const limit = supplyLimit(rules, geo, season, buildings, own, foraged[army.owner]);
+  const fx = armyEffects(rules, state, army);
+  const limit = supplyLimit(rules, geo, season, buildings, own, foraged[army.owner]) * (1 + (fx.supplyLimitPct ?? 0));
+  const hardy = 1 + (fx.attritionPct ?? 0);
+  const winter = season === "winter" ? 1 + (fx.winterPenaltyPct ?? 0) : 1;
   if (used === undefined) {
     used = supplyUse(rules, army.units, geo.terrain, season);
     for (const a of Object.values(state.armies)) {
@@ -113,14 +119,14 @@ export function armyLosses(rules, world, state, army, pid, season, used) {
     }
   }
   const over = Math.max(0, used - limit);
-  const overPct = over * rules.terrain.supply.overLimitAttrition.perUnitOverPerHour;
+  const overPct = over * rules.terrain.supply.overLimitAttrition.perUnitOverPerHour * hardy;
   const byUnit = {};
   let sum = 0;
   let companies = 0;
   for (const [id, n] of Object.entries(army.units)) {
     const u = rules.units[id];
     if (!u || n <= 0) continue;
-    byUnit[id] = overPct + weatherAttrition(rules.terrain, geo, season, u.terrainClass, own) * (u.attritionMultiplier?.[geo.terrain] ?? 1);
+    byUnit[id] = overPct + weatherAttrition(rules.terrain, geo, season, u.terrainClass, own) * (u.attritionMultiplier?.[geo.terrain] ?? 1) * winter * hardy;
     sum += byUnit[id] * n;
     companies += n;
   }
@@ -131,9 +137,9 @@ export function armyLosses(rules, world, state, army, pid, season, used) {
  * A province's supply for one realm now: the limit, what its field armies there use, and the
  * weather's toll (% HP per game hour) on the least and the most affected unit class. `fedMs`: how
  * long the land still feeds the armies there now if they stay (this season); null at home, without
- * armies there, or when it already doesn't.
+ * armies there, or when it already doesn't. With `army`, the limit is the one that army's commander makes of it.
  */
-export function provinceSupply(rules, world, state, pid, realmId) {
+export function provinceSupply(rules, world, state, pid, realmId, army = null) {
   const geo = world.provinces[pid];
   const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
   const { buildings, owner, foraged } = state.provinces[pid];
@@ -145,7 +151,7 @@ export function provinceSupply(rules, world, state, pid, realmId) {
   const weather = rules.terrain.unitClasses.order.map((c) => weatherAttrition(rules.terrain, geo, season, c.class, own));
   const eaten = foraged[realmId] ?? 0;
   const parts = supplyParts(rules, geo, season, buildings, own, eaten);
-  const limit = supplyLimit(rules, geo, season, buildings, own, eaten);
+  const limit = supplyLimit(rules, geo, season, buildings, own, eaten) * (1 + (army ? armyEffects(rules, state, army).supplyLimitPct ?? 0 : 0));
   return { own, season, limit, used, over: Math.max(0, used - limit), parts, fedMs: own || used === 0 || used > limit ? null : fedFor(rules.terrain, used / (limit / parts.forage), eaten),
     weatherMin: Math.min(...weather), weatherMax: Math.max(...weather) };
 }

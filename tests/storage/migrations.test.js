@@ -176,7 +176,8 @@ test("v11 → v12: a siege under way has no engines being built and no sally yet
   assert.ok(!("works" in v11.provinces.prov_a.occupation), "input unchanged");
 });
 
-test("v12 → v13: nobody is riding to an army yet (D-129)", () => {
-  const v12 = { ...engine.createState(testSetup), schemaVersion: 12, characters: { char_1: { id: "char_1", name: "A", armyId: null } } };
-  assert.deepEqual(migrate(v12).characters, { char_1: { id: "char_1", name: "A", armyId: null, travel: null } });
+test("v12 → v13: nobody is riding to an army yet, no wins count, battles carry on (D-129, D-130)", () => {
+  const v12 = { ...engine.createState(testSetup), schemaVersion: 12, characters: { char_1: { id: "char_1", name: "A", armyId: null } }, battles: { b: { id: "b", combat: { round: 1, sides: { a: { martial: 5 }, b: { martial: null } } } } } };
+  assert.deepEqual(migrate(v12).battles.b.combat.sides, { a: { martial: 5, effects: {} }, b: { martial: null, effects: {} } });
+  assert.deepEqual(migrate(v12).characters, { char_1: { id: "char_1", name: "A", armyId: null, travel: null, wins: 0 } });
 });

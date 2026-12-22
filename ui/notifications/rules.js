@@ -123,6 +123,9 @@ const RULES = {
   CommanderAssigned(p, me, n) {
     return p.realm === me ? info("crown", `${p.name} takes command`, `He leads ${n.army(p.armyId)} at ${n.prov(p.provinceId)}.`) : null;
   },
+  CommanderImproved(p, me, n) {
+    return p.realm === me ? news("crown", `${p.name} grows in skill`, `His victories raise his martial to ${p.martial}.`) : null;
+  },
   CommanderFoundNoArmy(p, me, n) {
     return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. He waits at ${n.prov(p.provinceId)}.`) : null;
   },

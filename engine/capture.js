@@ -32,8 +32,9 @@ import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
 import { closeYards } from "./siegeworks.js";
 import { allied } from "./diplomacy.js";
-import { besiegers, realmsOf, engineDamagePerHour, batter } from "./siege.js";
+import { besiegers, realmsOf, engineDamagePerHour, batter, blockadeSpeed } from "./siege.js";
 import { sideOf } from "./battles.js";
+import { armyEffects } from "./characters.js";
 import { forgetHome } from "./levies.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
@@ -94,11 +95,11 @@ export function nextCapital(world, state, realmId, lost) {
 }
 
 /**
- * Where an occupation stands, with estimates for the panel. Null if nobody occupies the province.
+ * Where an occupation stands, with estimates for the panel (foodLasts: days until the food is gone). Null if nobody occupies the province.
  * @param {import("./rules.js").Rules} rules
  * @param {any} state
  * @param {string} pid
- * @returns {null|{realm: string, realms: string[], phase: "blockade"|"starving"|"holding", food: number, starvedPct: number, captureAt: number}}
+ * @returns {null|{realm: string, realms: string[], phase: "blockade"|"starving"|"holding", food: number, foodLasts: number, starvedPct: number, captureAt: number}}
  */
 export function occupationStatus(rules, state, pid) {
   const p = state.provinces[pid];
@@ -107,17 +108,20 @@ export function occupationStatus(rules, state, pid) {
   const H = MS_PER_HOUR;
   const hold = rules.buildings.capture.holdHours * H;
   const rate = rules.buildings.fortifications.starvingLossPctPerHour / 100;
-  const realms = [...new Set([o.realm, ...realmsOf(besiegers(state, pid, o.realm))])];
-  if (o.holdSince !== null) return { realm: o.realm, realms, phase: "holding", food: p.food, starvedPct: 0, captureAt: o.holdSince + hold };
+  const force = besiegers(state, pid, o.realm);
+  const realms = [...new Set([o.realm, ...realmsOf(force)])];
+  const speed = blockadeSpeed(rules, state, force);
+  if (o.holdSince !== null) return { realm: o.realm, realms, phase: "holding", food: p.food, foodLasts: p.food, starvedPct: 0, captureAt: o.holdSince + hold };
   const lost = o.starving?.lost ?? 0;
-  const starveAt = state.time + p.food * 24 * H;
+  const starveAt = state.time + (p.food / speed) * 24 * H;
   return {
     realm: o.realm,
     realms,
     phase: o.starving ? "starving" : "blockade",
     food: p.food,
+    foodLasts: p.food / speed,
     starvedPct: lost * 100,
-    captureAt: starveAt + ((1 - lost) / rate) * H + hold,
+    captureAt: starveAt + ((1 - lost) / (rate * speed)) * H + hold,
   };
 }
 
@@ -156,7 +160,7 @@ export function captureTick(draft, ctx) {
 function startOccupation(draft, ctx, p, occ) {
   const garrison = garrisonOf(draft, p.id, p.owner);
   p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade", works: [], salliedAt: null };
-  if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food });
+  if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food / blockadeSpeed(ctx.rules, draft, occ.armies.map((id) => draft.armies[id])) });
   else ctx.emit("OccupationStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies });
 }
 
@@ -174,15 +178,16 @@ function advanceOccupation(draft, ctx, p, occ) {
   const there = new Set(occ.armies.map((id) => draft.armies[id].owner));
   closeYards(draft, ctx, p, (r) => !garrison || !there.has(r)); // no siege left, or the realm has gone
   if (garrison) {
+    const eaten = tickHours * blockadeSpeed(ctx.rules, draft, occ.armies.map((id) => draft.armies[id]));
     o.holdSince = null;
     if (o.stance === "bombard") bombard(draft, ctx, p, occ, tickHours);
     if (p.food > 0) {
-      p.food -= tickHours / 24;
+      p.food -= eaten / 24;
       if (p.food <= 1e-9) p.food = 0; // rounding: n ticks of 1/n day empty a stock of 1 day
       if (p.food === 0) ctx.emit("GarrisonStarving", { provinceId: p.id, realm: p.owner, armyId: garrison.id, besieger: o.realm });
       return;
     }
-    starve(draft, ctx, p, garrison, tickHours);
+    starve(draft, ctx, p, garrison, eaten);
     return;
   }
   if (o.holdSince === null) o.holdSince = draft.time;
@@ -192,7 +197,8 @@ function advanceOccupation(draft, ctx, p, occ) {
 /** The besieger's engines wear the walls down (M7, D-121). */
 function bombard(draft, ctx, p, occ, tickHours) {
   if (p.fortHp <= 0) return;
-  p.fortHp = batter(p.fortHp, engineDamagePerHour(ctx.rules, sideOf(draft, occ.armies).units, p.fortLevel, ctx.world.provinces[p.id].terrain), tickHours);
+  const side = sideOf(ctx.rules, draft, occ.armies, p.id);
+  p.fortHp = batter(p.fortHp, engineDamagePerHour(ctx.rules, side.units, p.fortLevel, ctx.world.provinces[p.id].terrain, side.effects), tickHours);
   if (p.fortHp === 0) ctx.emit("WallsBreached", { provinceId: p.id, realm: occ.realm, owner: p.owner });
 }
 
@@ -230,6 +236,10 @@ function capture(draft, ctx, p, occ) {
   p.levyPool = 0; // its people don't serve the conqueror at once: the pool regrows (D-114)
   forgetHome(draft, p.id);
   p.owner = occ.realm;
+  // A cruel conqueror is hated at once (D-130); the morale then heals like any other.
+  const mine = occ.armies.map((id) => draft.armies[id]).filter((a) => a.owner === occ.realm);
+  const hated = Math.min(0, ...mine.map((a) => armyEffects(ctx.rules, draft, a).occupiedMoraleAdd ?? 0));
+  p.morale = Math.max(Math.min(p.morale, ctx.rules.data.economy.morale.min), p.morale + hated);
   if (p.fortLevel > 0) { // broken walls are patched up at once to a quarter of their strength (GDD §7)
     const full = fortHp(ctx.rules, p.fortLevel, ctx.world.provinces[p.id].terrain);
     p.fortHp = Math.max(p.fortHp, full * (ctx.rules.buildings.fortifications.afterCaptureByBreachHpPct / 100));

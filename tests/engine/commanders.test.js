@@ -27,7 +27,7 @@ function away() {
 test("the army standing with him gets a commander at once; the old one is free", () => {
   let s = ok(fresh(), "AssignCommander", { characterId: BERTRAM, armyId: "army_1" });
   assert.deepEqual([s.armies.army_1.commanderId, s.characters[BERTRAM].armyId, s.characters[BERTRAM].travel], [BERTRAM, "army_1", null]);
-  assert.equal(sideOf(s, ["army_1"]).martial, 7);
+  assert.equal(sideOf(rules, s, ["army_1"], W).martial, 7);
   s = ok(s, "AssignCommander", { characterId: RULER, armyId: "army_1" });
   assert.equal(s.armies.army_1.commanderId, RULER);
   assert.deepEqual([s.characters[BERTRAM].armyId, s.characters[BERTRAM].location], [null, W]);
