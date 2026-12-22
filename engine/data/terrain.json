@@ -586,7 +586,11 @@
   "steppe": 5
  },
  "siegeOnSite": {
-  "notes": "An army besieging a fort can build Battering Rams and Trebuchets on site instead of hauling them. Cost and time scale with how much timber the local terrain offers. Requires a commander, or 2+ Men-at-Arms in the army.",
+  "notes": "An army besieging a fort can build Battering Rams and Trebuchets on site instead of hauling them. Cost and time scale with how much timber the local terrain offers. Requires a commander, or 2+ Men-at-Arms in the army, and a Siege Workshop of the engine's level anywhere in the realm (D-124). Per realm and siege: one engine is built at a time (activePerSiege) and up to queuePerSiege wait. Paid when ordered; cancelling, or the end of the siege, refunds like recruitment (buildings.json).",
+  "activePerSiege": 1,
+  "queuePerSiege": 3,
+  "crewUnit": "men_at_arms",
+  "crewCompanies": 2,
   "timberCostMultiplier": {
    "plains": 1.2,
    "forest": 0.7,

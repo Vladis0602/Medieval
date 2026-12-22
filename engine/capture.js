@@ -30,6 +30,7 @@ import { greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
+import { closeYards } from "./siegeworks.js";
 import { allied } from "./diplomacy.js";
 import { besiegers, realmsOf, engineDamagePerHour, batter } from "./siege.js";
 import { sideOf } from "./battles.js";
@@ -154,13 +155,14 @@ export function captureTick(draft, ctx) {
 
 function startOccupation(draft, ctx, p, occ) {
   const garrison = garrisonOf(draft, p.id, p.owner);
-  p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade" };
+  p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade", works: [] };
   if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food });
   else ctx.emit("OccupationStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies });
 }
 
 function endOccupation(draft, ctx, p, reason) {
   const o = p.occupation;
+  closeYards(draft, ctx, p);
   p.occupation = null;
   ctx.emit("OccupationEnded", { provinceId: p.id, realm: o.realm, owner: p.owner, reason, blockade: o.holdSince === null });
 }
@@ -169,6 +171,8 @@ function advanceOccupation(draft, ctx, p, occ) {
   const o = p.occupation;
   const tickHours = ctx.rules.time.economyTickMs / MS_PER_HOUR;
   const garrison = garrisonOf(draft, p.id, p.owner);
+  const there = new Set(occ.armies.map((id) => draft.armies[id].owner));
+  closeYards(draft, ctx, p, (r) => !garrison || !there.has(r)); // no siege left, or the realm has gone
   if (garrison) {
     o.holdSince = null;
     if (o.stance === "bombard") bombard(draft, ctx, p, occ, tickHours);

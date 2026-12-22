@@ -216,6 +216,14 @@ const RULES = {
     if (p.realm !== me) return null;
     return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
   },
+  EngineBuilt(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("trebuchet", `${n.unit(p.unit)} built`, `At the siege of ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+  },
+  EnginesAbandoned(p, me, n) {
+    if (p.realm !== me) return null;
+    return info("trebuchet", `${n.prov(p.provinceId)}: no more engines needed`, `The siege is over for you. ${p.units.length === 1 ? "The unfinished engine was" : `${p.units.length} unfinished engines were`} refunded.`);
+  },
   LeviesMustered(p, me, n) {
     if (p.realm !== me) return null;
     const count = Object.values(p.units).reduce((s, x) => s + x, 0);

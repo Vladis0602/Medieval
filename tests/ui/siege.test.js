@@ -7,6 +7,7 @@ import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
 import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
+import { outlinerInfo, outlinerHtml } from "../../ui/panels/outliner.js";
 import { orderFor } from "../../ui/orders.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
@@ -100,4 +101,26 @@ test("the assault card says who carries on if the assault fails", () => {
   };
   assert.match(src(true), /your allies carry on the siege/);
   assert.match(src(false), /the siege ends/);
+});
+
+test("the engines card: price and time here, what is missing, the queue; the order it gives is accepted", () => {
+  const card = (s) => armyBarHtml(armyInfo("army_2", null, ctx(s)), { mode: "engines" });
+  let s = structuredClone(besieging({ men_at_arms: 3 }));
+  assert.match(card(s), /Needs Siege Workshop 1 in any of your provinces/);
+  assert.match(card(s), /data-build-engine="battering_ram" disabled/);
+  s.provinces.prov_ironhold.buildings.siege_workshop = 1;
+  Object.assign(s.realms.east.resources, { gold: 9000, timber: 9000, manpower: 900 });
+  assert.doesNotMatch(card(s), /data-build-engine="battering_ram" disabled/);
+  assert.match(card(s), /one alone breaches these walls in/);
+  for (let i = 0; i < 2; i++) {
+    const o = orderFor("BuildEngine", "battering_ram", { province: null, army: "army_2" });
+    s = engine.applyOrder(s, order("p_east", o.type, o.payload), s.time).state;
+  }
+  assert.match(card(s), /2 of 4/);
+  assert.match(card(s), /Cancel Battering Ram \(75% back\)[^]*Cancel Battering Ram \(100% back\)/);
+  assert.match(armyBarHtml(armyInfo("army_2", null, ctx(s))), /Building Battering Ram: \d+ h left, 1 more waiting/);
+  assert.match(outlinerHtml(outlinerInfo(ctx(s)), { army: null, province: null }), /data-go="army:army_2"[^>]*data-job="eng_1"/);
+  const job = s.provinces[WM].occupation.works[1].id;
+  const c = orderFor("CancelEngine", job, { province: null, army: "army_2" });
+  assert.equal(engine.applyOrder(s, order("p_east", c.type, c.payload), s.time).ok, true);
 });

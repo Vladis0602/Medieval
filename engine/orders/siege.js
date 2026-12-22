@@ -14,7 +14,7 @@ import { battleIn } from "../battles.js";
 import { SIEGE_STANCES, siegeStatus } from "../siege.js";
 
 /** The siege an own army takes part in, or a rejection. */
-function siegeOf(state, order, ctx) {
+export function siegeOf(state, order, ctx) {
   const { army, error } = ownArmy(state, ctx, order.payload.armyId);
   if (error) return { error };
   const siege = siegeStatus(ctx.rules, ctx.world, state, army.location);

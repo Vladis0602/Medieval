@@ -974,3 +974,15 @@ Asked for by the developer. Before, two realms at one castle never added up: onl
 - **Realms that aren't allies** still don't add up, even when both are at war with the owner: only the stronger side besieges.
 - **Alliances themselves come in M10.** `relationStatus` may now be "alliance" and `allied()` is the only place that reads it, but no order or scenario can set it yet, so in play nothing changes until M10. Tests set it directly. No change to the state shape.
 - **Not included:** allies fighting a field battle side by side. A relief army fights one of the besieging realms at a time until M10's joint battles.
+
+### D-124 · ✅ · Siege engines built on site (M7, 2026-12-22)
+GDD §14 set the idea and `terrain.json` the terrain multipliers; these are the details it left open.
+- **Orders:** `BuildEngine {armyId, unit}` and `CancelEngine {armyId, jobId}`, through any army in the siege. The finished engine joins the army that ordered it, or another of its realm's there.
+- **Crew:** a commander, or 2 companies of Men-at-Arms (or the unique unit in their place) among the realm's armies at the siege, not in one army, so splitting an army doesn't matter. Weakened companies count. Checked when ordering, not again later.
+- **Know-how:** a Siege Workshop of the engine's level in any province of the realm. Higher levels don't speed up building on site.
+- **Queue:** one at a time per realm and siege, up to 3 waiting, like recruitment. Allies in a joint siege each have their own.
+- **Refund:** 75% of the engine being built, all of the waiting ones, both when cancelling and when the siege ends for any reason. Losing everything on leaving would only punish players who forget to cancel first.
+- **During a battle there** a finished engine waits until the fighting is over.
+- **Speed (Battering Ram):** 9 h on plains, 7.2 h in forest, 12 h on the steppe; hauling one to the next province takes about 10 days.
+- **State:** schema v12 (`v11_to_v12`): `occupation.works`.
+- **Commanders** don't lead armies before M8, so until then only Men-at-Arms make a crew and the Siege Engineer bonus is tested but not seen in play.

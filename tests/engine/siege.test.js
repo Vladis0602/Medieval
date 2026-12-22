@@ -279,3 +279,131 @@ test("a leader beaten in its assault retreats; its ally keeps the siege going", 
   assert.equal(s.provinces[WM].occupation.realm, "north");
   assert.deepEqual(siegeStatus(rules, world3, s, WM).armies, ["army_70"]);
 });
+
+// --- Siege engines built on site (D-124) ---
+/** East besieges Westmarch, rich, with a Siege Workshop of this level at home. */
+const yard = (units, level = 2, change = () => {}) => besieged(units, (s) => {
+  s.provinces[IH].buildings.siege_workshop = level;
+  Object.assign(s.realms.east.resources, { gold: 20000, timber: 20000, iron: 5000, manpower: 2000 });
+  change(s);
+});
+const build = { armyId: "army_2", unit: "battering_ram" };
+const SITE = rules.terrain.siegeOnSite;
+const ramMs = hours(rules.units.battering_ram.buildHours * SITE.buildTimeMultiplier[TERRAIN]);
+
+test("a ram built on site costs timber and time by terrain, joins the army, and can bombard", () => {
+  let s = yard({ men_at_arms: 3 });
+  const before = { ...s.realms.east.resources };
+  s = ok(s, "east", "BuildEngine", build);
+  const { cost, manpower } = rules.units.battering_ram;
+  assert.equal(before.timber - s.realms.east.resources.timber, Math.round(cost.timber * SITE.timberCostMultiplier[TERRAIN]));
+  assert.equal(before.gold - s.realms.east.resources.gold, cost.gold);
+  assert.equal(before.manpower - s.realms.east.resources.manpower, manpower);
+  const start = s.time;
+  assert.equal(engine.advanceTo(s, start + ramMs - 1).armies.army_2.units.battering_ram, undefined);
+  s = engine.advanceTo(s, start + ramMs);
+  assert.equal(s.armies.army_2.units.battering_ram, 1);
+  assert.deepEqual(s.provinces[WM].occupation.works, []);
+  assert.equal(eventsOf(s, "EngineBuilt")[0].payload.armyId, "army_2");
+  ok(s, "east", "SiegeStance", { armyId: "army_2", stance: "bombard" });
+});
+
+test("building on site is refused without a siege, know-how, a crew, room, money or paid upkeep", () => {
+  const s = yard({ men_at_arms: 3 });
+  no(s, "NotSiegeEngine", "east", "BuildEngine", { armyId: "army_2", unit: "knights" });
+  no(s, "NotSiegeEngine", "east", "BuildEngine", { armyId: "army_2", unit: "constructor" });
+  no(s, "NotOwner", "west", "BuildEngine", build);
+  no(yard({ men_at_arms: 3 }, 0), "BuildingRequired", "east", "BuildEngine", build);
+  no(yard({ men_at_arms: 3 }, 1), "BuildingRequired", "east", "BuildEngine", { armyId: "army_2", unit: "trebuchet" });
+  ok(yard({ men_at_arms: 3 }, 2), "east", "BuildEngine", { armyId: "army_2", unit: "trebuchet" });
+  no(yard({ men_at_arms: 1, levy_spearmen: 5 }), "NoEngineers", "east", "BuildEngine", build);
+  ok(yard({ huscarls: 2 }), "east", "BuildEngine", build); // in place of Men-at-Arms
+  no(yard({ men_at_arms: 3 }, 2, (x) => { x.realms.east.resources.timber = 100; }), "NotEnoughResources", "east", "BuildEngine", build);
+  const unpaid = structuredClone(s);
+  unpaid.realms.east.upkeepUnpaid = true;
+  no(unpaid, "RecruitingStopped", "east", "BuildEngine", build);
+  let full = s;
+  for (let i = 0; i < 4; i++) full = ok(full, "east", "BuildEngine", build);
+  no(full, "QueueFull", "east", "BuildEngine", build);
+  no(engine.createGame({ gameSeed: 3, players: [{ id: "p_east", realmId: "east" }] }), "NotBesieging", "east", "BuildEngine", build);
+});
+
+test("a commander is crew enough, and a Siege Engineer builds faster", () => {
+  const led = (traits) => yard({ levy_spearmen: 5 }, 2, (x) => {
+    x.characters.char_test = { id: "char_test", realmId: "east", role: "commander", name: "T", martial: 5, traits, status: "active", armyId: "army_2" };
+    x.armies.army_2.commanderId = "char_test";
+  });
+  const time = (s) => { const t = ok(s, "east", "BuildEngine", build); return t.provinces[WM].occupation.works[0].finishAt - t.time; };
+  assert.equal(time(led([])), ramMs);
+  assert.equal(time(led(["siege_engineer"])), Math.round(ramMs * SITE.siegeEngineerTraitTimeMultiplier));
+});
+
+test("engines queue one after another; cancelling refunds all of a waiting one, a share of the one being built", () => {
+  let s = yard({ men_at_arms: 3 });
+  const gold = s.realms.east.resources.gold;
+  for (let i = 0; i < 3; i++) s = ok(s, "east", "BuildEngine", build);
+  const [a, b, c] = s.provinces[WM].occupation.works;
+  assert.ok(a.startedAt !== null && b.startedAt === null);
+  no(s, "UnknownJob", "east", "CancelEngine", { armyId: "army_2", jobId: "eng_99" });
+  s = ok(s, "east", "CancelEngine", { armyId: "army_2", jobId: c.id });
+  assert.equal(s.realms.east.resources.gold, gold - 2 * 900);
+  s = ok(s, "east", "CancelEngine", { armyId: "army_2", jobId: a.id });
+  assert.equal(s.realms.east.resources.gold, gold - 900 - 900 * (1 - rules.buildings.recruitment.cancelRefund));
+  assert.equal(s.provinces[WM].occupation.works[0].startedAt, s.time, "the next one starts at once");
+  assert.equal(engine.advanceTo(s, s.time + ramMs).armies.army_2.units.battering_ram, 1);
+});
+
+test("engines on order are refunded when the besiegers leave or the castle falls", () => {
+  let s = ok(ok(yard({ men_at_arms: 3 }), "east", "BuildEngine", build), "east", "BuildEngine", build);
+  const left = engine.advanceTo(ok(s, "east", "Move", { armyId: "army_2", provinceId: IH }), s.time + minutes(20));
+  const e = eventsOf(left, "EnginesAbandoned")[0].payload;
+  assert.deepEqual(e.units, ["battering_ram", "battering_ram"]);
+  assert.equal(e.refund.gold, 900 + 900 * 0.75);
+  assert.ok(!left.scheduled.some((x) => x.type === "EngineDone"));
+  s = structuredClone(s);
+  delete s.armies[garrison(s).id];
+  s = engine.advanceTo(s, s.time + minutes(10));
+  assert.deepEqual(s.provinces[WM].occupation.works, []);
+  assert.equal(eventsOf(s, "EnginesAbandoned").length, 1);
+  s = engine.advanceTo(s, s.time + ramMs);
+  assert.equal(s.provinces[WM].owner, "east");
+  assert.equal(s.armies.army_2.units.battering_ram, undefined);
+});
+
+test("an engine finished during an assault waits until the fighting is over", () => {
+  let s = ok(yard({ men_at_arms: 8 }), "east", "BuildEngine", build);
+  s = engine.advanceTo(s, s.time + ramMs - minutes(5));
+  s = ok(s, "east", "Assault", { armyId: "army_2" });
+  s = engine.advanceTo(s, s.time + minutes(5));
+  assert.equal(Object.keys(s.battles).length, 1);
+  assert.equal(s.provinces[WM].occupation.works.length, 1);
+  assert.equal(s.armies.army_2.units.battering_ram, undefined);
+  while (Object.keys(s.battles).length) s = engine.advanceTo(s, s.time + minutes(10));
+  s = engine.advanceTo(s, s.time + hours(1));
+  assert.ok(eventsOf(s, "EngineBuilt").length + eventsOf(s, "EnginesAbandoned").length === 1, "built or refunded, never lost");
+});
+
+test("allies each have their own yard at a joint siege; one leaving is refunded alone", () => {
+  let s = joint({ men_at_arms: 3 }, { men_at_arms: 2 }, { change: (x) => {
+    x.provinces[IH].buildings.siege_workshop = 1;
+    x.provinces[GW].owner = "north"; x.provinces[GW].buildings.siege_workshop = 1;
+    for (const r of ["east", "north"]) Object.assign(x.realms[r].resources, { gold: 9000, timber: 9000, manpower: 900 });
+  } });
+  s = ok3(ok3(s, "east", "BuildEngine", build), "north", "BuildEngine", { armyId: "army_70", unit: "battering_ram" });
+  const works = s.provinces[WM].occupation.works;
+  assert.ok(works.every((j) => j.startedAt === s.time), "both build at once");
+  assert.equal(send3(s, "north", "CancelEngine", { armyId: "army_70", jobId: works[0].id }).code, "UnknownJob");
+  s = ok3(s, "north", "Move", { armyId: "army_70", provinceId: GW });
+  s = engine3.advanceTo(s, s.time + minutes(20));
+  assert.deepEqual(s.provinces[WM].occupation.works.map((j) => j.realm), ["east"]);
+  assert.equal(eventsOf(s, "EnginesAbandoned")[0].payload.realm, "north");
+});
+
+test("building on site: one jump equals many small steps", () => {
+  const s0 = ok(ok(yard({ men_at_arms: 4 }), "east", "BuildEngine", build), "east", "BuildEngine", build);
+  const end = s0.time + 2 * ramMs + hours(1);
+  let s = s0;
+  while (s.time < end) s = engine.advanceTo(s, Math.min(end, s.time + minutes(37)));
+  assert.deepEqual(s, engine.advanceTo(s0, end));
+  assert.equal(Math.ceil(s.armies.army_2.units.battering_ram), 2);
+});

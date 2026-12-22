@@ -150,7 +150,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Allied armies besiege a castle together; rules and UI ready, usable once alliances exist in M10 (D-123)
 - [ ] Defender options: Sally out, relief army ends the siege
 - [ ] Granary effect on food stock
-- [ ] Building Rams/Trebuchets on site (terrain-based timber cost and time; Siege Engineer bonus)
+- [x] Building Rams/Trebuchets on site (terrain-based timber cost and time; Siege Engineer bonus, usable once armies have commanders in M8) (D-124)
 - [ ] Standing orders (X2): *blockade / bombard / assault on arrival*
 - [ ] UI: siege indicator on the map, panel with food left, fort HP and stance controls
 - [ ] Simulator: siege timing targets from §22

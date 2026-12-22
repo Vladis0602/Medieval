@@ -26,6 +26,8 @@ export function orderFor(type, value, { province, army, split = {} }) {
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
   if (type === "SiegeStance") return order("army", { armyId: army, stance: value });
+  if (type === "BuildEngine") return order("army", { armyId: army, unit: value });
+  if (type === "CancelEngine") return order("army", { armyId: army, jobId: value });
   if (type === "Split") return order("army", { armyId: army, units: { ...split } });
   if (type === "Merge") return order("army", { armyId: value, intoArmyId: army }); // the other one joins the selected one
   if (type === "SetStandingOrder") return order("army", { armyId: army, kind: "RetreatIfStronger", provinceId: value });
@@ -39,6 +41,9 @@ export function orderFor(type, value, { province, army, split = {} }) {
   if (type === "CancelConstruction") return order("build", { provinceId: province, jobId: value });
   return order("build", { provinceId: province, building: value }); // Build, Demolish
 }
+
+/** Orders after which their card stays open, for the next one. */
+const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine"]);
 
 /** How long "Order given" stays in the army bar (real time). */
 const DONE_MS = 4000;
@@ -80,7 +85,7 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
     const result = host.submit(host.makeOrder(playerId, type, payload));
     notice = { section, text: result.ok ? "" : result.reason };
     if (section === "army") {
-      if (result.ok) selection.setMode(null);
+      if (result.ok && !KEEPS_CARD.has(type)) selection.setMode(null);
       const made = result.ok && type === "Split" && result.state.events.findLast((e) => e.type === "ArmySplit");
       if (made) onNewArmy(made.payload.newArmyId);
       say(result.ok ? doneText(type, payload) : "");

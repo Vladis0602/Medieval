@@ -7,6 +7,9 @@
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
+import { engineDamagePerHour } from "../../engine/siege.js";
+import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
+import { costHtml } from "../parts/cost.js";
 import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
@@ -17,7 +20,7 @@ import { fedText, lossesNow, lossText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
-import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
+import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
 const HOLD_SHARE = 0.45;
@@ -97,7 +100,33 @@ function siegeInfo(a, ctx, assault) {
     stance: s.stance, breached: s.breached, walls: s.hp / s.fullHp, breachAt: s.breachAt, armies: s.armies.filter((id) => state.armies[id].owner === a.owner).length,
     food: state.provinces[a.location].food, engines: s.perHour > 0,
     noBombard: s.stance === "bombard" ? "" : refusal("SiegeStance", { armyId: a.id, stance: "bombard" }, ctx)?.reason ?? "",
+    works: worksInfo(a, s, ctx),
     forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, rules: engine.rules }) : null,
+  };
+}
+
+/** The realm's yard at the siege (D-124): engines on order, and what else it can build there. */
+function worksInfo(a, siege, { world, engine, state, playerId }) {
+  const { rules } = engine;
+  const { terrain } = world.provinces[a.location];
+  const { engineer } = siteCrew(rules, state, siege.armies.map((id) => state.armies[id]).filter((b) => b.owner === a.owner));
+  const S = rules.terrain.siegeOnSite;
+  return {
+    max: S.activePerSiege + S.queuePerSiege, engineer, terrain: label(terrain).toLowerCase(), stock: state.realms[a.owner].resources,
+    jobs: worksOf(state.provinces[a.location], a.owner).map((j) => ({
+      id: j.id, name: rules.units[j.unit].name, icon: unitIcon(rules, j.unit, { cls: "icon-lg" }), active: j.startedAt !== null,
+      hoursLeft: j.startedAt === null ? null : Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR),
+      progress: j.startedAt === null ? 0 : Math.max(0, Math.min(1, (state.time - j.startedAt) / (j.finishAt - j.startedAt))),
+      refundPct: j.startedAt === null ? 1 : rules.buildings.recruitment.cancelRefund,
+    })),
+    options: siteEngines(rules.units, world.realms[a.owner]?.culture ?? null).map((unit) => {
+      const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain);
+      return {
+        unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), cost: siteCost(rules, unit, terrain), hours: siteHours(rules, unit, terrain, engineer),
+        breachHours: siege.breached || !(perHour > 0) ? null : siege.hp / perHour,
+        blocked: refusal("BuildEngine", { armyId: a.id, unit }, { engine, state, playerId })?.reason ?? "",
+      };
+    }),
   };
 }
 
@@ -203,8 +232,37 @@ function siegeHtml(a, mode) {
   const lead = s.leader ? `${s.leader} leads this siege` : "";
   const btn = (id, name, glyph, why = lead) => `<button type="button" class="btn btn-secondary" data-siege="${id}" aria-pressed="${s.stance === id}"${why || s.stance === id ? " disabled" : ""}>${icon(glyph)} ${name}</button>`;
   return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>${s.allies.length ? `<p class="muted">Together with ${esc(s.allies.join(" and "))}.${lead ? ` ${esc(lead)}: it picks the stance and gets the province.` : " You lead: you get the province."}</p>` : ""}
-<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Assault…</button></div>${
+<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Assault…</button><button type="button" class="btn btn-secondary" data-command="engines" aria-pressed="${mode === "engines"}">${icon("gear")} Engines…</button></div>${worksLine(s.works)}${
     s.noBombard && !lead && !s.breached ? `<p class="muted">${esc(s.noBombard)}.</p>` : ""}</section>`;
+}
+
+/** "Building Battering Ram: 4 h left, 1 more waiting", under the stances. */
+function worksLine({ jobs }) {
+  const now = jobs.find((j) => j.active);
+  if (!now) return "";
+  const waiting = jobs.length - 1;
+  return `<p class="muted">${icon("gear")} Building ${esc(now.name)}: ${roughHours(now.hoursLeft)} left${waiting ? `, ${waiting} more waiting` : ""}.</p>`;
+}
+
+/** The siege engines being built at the siege, and the ones that can be ordered (D-124). */
+function enginesCard(a) {
+  const back = cancelBtn.replace("Cancel", "Back");
+  if (!a.siege) return { body: `<p class="blocked">This army isn't besieging a castle.</p>`, foot: back };
+  const w = a.siege.works;
+  const job = (j) => {
+    const refund = ` (${Math.round(j.refundPct * 100)}% back)`;
+    return `<li class="build-option" data-job="${esc(j.id)}">${j.icon}<div class="build-text"><strong>${esc(j.name)}</strong><br><span class="muted">${j.active ? `${roughHours(j.hoursLeft)} left<span class="meter build"><span style="width:${(j.progress * 100).toFixed(1)}%"></span></span>` : "waiting"}</span></div>
+<button type="button" class="btn btn-secondary" data-cancel-engine="${esc(j.id)}" aria-label="Cancel ${esc(j.name)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
+  };
+  const option = (o) => `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong><br>${costHtml(o.cost, w.stock)}
+<br><span class="muted">${roughHours(o.hours)} to build${o.breachHours === null ? "" : ` · one alone breaches these walls in ${roughHours(o.breachHours)}`}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<button type="button" class="btn" data-build-engine="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Build ${esc(o.name)}">Build</button></li>`;
+  return {
+    body: `<h3>Siege engines for ${esc(a.siege.name)}${w.jobs.length ? ` <span class="muted">${w.jobs.length} of ${w.max}</span>` : ""}</h3>
+${w.jobs.length ? `<ul class="plain cards build-list">${w.jobs.map(job).join("")}</ul>` : ""}<ul class="plain cards build-list">${w.options.map(option).join("")}</ul>
+<p class="muted">Timber and time are for ${esc(w.terrain)}.${w.engineer ? " Your Siege Engineer builds faster." : ""} Finished engines join this army; unfinished ones are refunded when the siege ends.</p>`,
+    foot: back,
+  };
 }
 
 /** The confirm card of an assault: the expected result from the real combat code. */
@@ -341,7 +399,8 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
         : mode === "split" ? splitCard(a, split)
           : mode === "merge" ? mergeCard(a)
             : mode === "disband" ? disbandCard(a)
-              : mode === "assault" ? assaultCard(a) : null;
+              : mode === "assault" ? assaultCard(a)
+                : mode === "engines" ? enginesCard(a) : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
