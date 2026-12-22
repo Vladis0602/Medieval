@@ -33,6 +33,7 @@ export const RULE_FILES = Object.freeze({
   traits: "traits.json",
   bots: "bot_personalities.json",
   names: "names.json",
+  diplomacy: "diplomacy.json",
 });
 
 function positive(value, what) {
@@ -92,6 +93,10 @@ function checkCharacters({ traits: T, names, units }) {
   for (const [c, n] of Object.entries(names.cultures ?? {})) if (!n.given?.length || !n.bynames?.length) throw new Error(`rules: names.json ${c} needs given names and bynames`);
 }
 
+function checkDiplomacy(d) {
+  for (const k of ["truceHours", "leaveNoticeHours", "newAllianceAfterHours", "proposalHours", "callHours", "expelVoteHours", "freshWarHours"]) positive(d[k], `diplomacy.${k}`);
+}
+
 /**
  * Check the raw data files and derive the values the engine uses. Throws on missing or bad data.
  * @param {Record<string, any>} data  parsed JSON files keyed like RULE_FILES
@@ -106,6 +111,7 @@ export function buildRules(data) {
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
   checkCharacters(raw);
+  checkDiplomacy(raw.diplomacy);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);

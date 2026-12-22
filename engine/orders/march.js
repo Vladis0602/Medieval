@@ -3,13 +3,13 @@
 // (engine/orders/battles.js). Each step's time is fixed when the army starts it, from the season
 // and roads at that moment; the scheduled ArmyArrived ends the step.
 //
-// army.move = {dest, path, point, leg, scheduleId, retreat?}: `leg` is the stretch of road it is
+// army.move = {dest, path, point, leg, scheduleId, retreat?, passage?}: `leg` is the stretch of road it is
 // on now, `path` the cities to enter after it, and `point` (road targets only) the last stretch
 // from the last city onto the road, {a, b, f}. A leg that ends between two cities halts the army
 // there (army.road). Whenever an army's motion changes, the meetings with hostile armies on its
 // road are scheduled again (RoadMeet).
 
-import { armyLinkHours } from "../movement.js";
+import { armyLinkHours, goesHome } from "../movement.js";
 import { seasonAt } from "../seasons.js";
 import { meetingsOf, motionSig, pointSide } from "../roads.js";
 import { MS_PER_HOUR } from "../time.js";
@@ -45,8 +45,10 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   const now = draft.time;
   const here = position(army, now);
   if (army.move?.scheduleId) ctx.cancel(army.move.scheduleId);
+  // A way home out of closed land may cross any land (engine/movement.js homeward, D-139).
+  const passage = goesHome(draft, army, targetProvince(target)) ? { passage: true } : {};
   army.road = null;
-  army.move = { dest: targetProvince(target), path: [], point: null, leg: null, scheduleId: null, ...extra };
+  army.move = { dest: targetProvince(target), path: [], point: null, leg: null, scheduleId: null, ...passage, ...extra };
   if (plan.direct) {
     // Already on the target's road: walk straight along it to the point.
     const goal = here.a === target.province ? target.frac : 1 - target.frac;
@@ -95,9 +97,10 @@ export function position(army, time) {
   return { city: false, a: leg.a, b: leg.b, f: leg.fromFrac + (leg.toFrac - leg.fromFrac) * k };
 }
 
-/** Schedule this army's meetings with hostile armies on its road (D-097). */
-export function scheduleMeetings(draft, ctx, army) {
+/** Schedule this army's meetings with hostile armies on its road (D-097); `only`: with some of them. */
+export function scheduleMeetings(draft, ctx, army, only = () => true) {
   for (const m of meetingsOf(draft, army, draft.time)) {
+    if (!only(m.other)) continue;
     ctx.schedule(Math.ceil(m.at), "RoadMeet", {
       x: army.id, y: m.other.id, sx: motionSig(army), sy: motionSig(m.other), point: m.point,
     });

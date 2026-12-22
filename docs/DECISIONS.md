@@ -1131,3 +1131,18 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Starting alliances** now work in scenarios (checked by the engine and `validate_map.py`: size, known realms, one alliance each, no war among members). Europe 1200 has none.
 - **Public:** every player knows all wars, truces and alliances (`WarDeclared`, `AllianceFormed`, `AllianceLeft`, `AllianceEnded`).
 - **Not yet:** no order makes or ends an alliance, and being allied only matters for joint sieges (D-123); the next M10 items bring the rest.
+
+### D-139 · 🟡 · Diplomacy orders (M10, 2026-12-22)
+All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomacy.js`, what they do on the map in `engine/orders/warpeace.js`. The GDD left these open:
+- **War starts at once,** with no warning time. Armies of the two realms that already stand together fight, the declarer attacking; armies marching toward each other meet.
+- **Peace sends armies home.** Battles between the two sides stop without a winner, and every army in the other's land, or about to enter it, marches to its nearest own province. It may cross any land, even of realms at peace with it (it could be stuck otherwise), but can't halt there. The same way out is open to an army whose surroundings change hands.
+- **Peace for the alliance** ends all wars between the proposer's and the accepter's alliances, so one member can end an ally's war. Simple, as the GDD words it; if it feels unfair, each ally could be asked.
+- **Separate peace** is marked when an ally stays at war with the same enemy; **oath-breaking** when notice is given while an ally defends in a war younger than 24 h. Both are only recorded in events until trust exists (next item).
+- **Offers and calls** lapse after 24 h; an unanswered call counts as declined. `DeclineProposal` (not in the GDD's list) refuses an offer or takes it back.
+- **Calls:** a defensive call goes out by itself on a declaration of war. Accepting it is defence: the attacker's allies aren't called. Joining an attack is an attack: the victim's allies are.
+- **Inviting:** any member may; no vote. Two alliances can't merge.
+- **After leaving or being expelled:** a truce of 72 h with each former ally, and 24 h without new allies (the old ones may take the realm back). A realm left alone when its alliance ends may ally at once.
+- **Expelling** needs more than half of all members, so it is impossible among two.
+- **Secret:** offers and calls are seen only by the two realms concerned, notices and votes by the alliance. Wars, peace and alliances are public.
+- **State, schema v15:** `proposals`, `calls`, `attacker` on wars, notice and votes on alliance members, `leftAlliance` on realms.
+- **Not yet:** no buttons (the UI item), and bots don't answer offers until M11.

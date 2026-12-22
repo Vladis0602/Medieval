@@ -14,6 +14,7 @@
 import { reject } from "./validate.js";
 import { canEnter, planMove } from "../movement.js";
 import { battleOf } from "../battles.js";
+import { armyProvince } from "../supply.js";
 import { ROAD_EPS, legFraction, samePoint, pointSide, canonPoint, motionSig } from "../roads.js";
 import { depart, startNext, targetProvince, scheduleMeetings } from "./march.js";
 import { checkContact } from "./battles.js";
@@ -126,6 +127,7 @@ function validateHalt(state, order, ctx) {
   const { army, error } = ownArmy(state, ctx, order.payload.armyId);
   if (error) return error;
   if (!army.move) return reject("NotMoving", `${army.id} is not moving`);
+  if (!canEnter(state, army.owner, armyProvince(army, state.time))) return reject("ClosedLand", "This army is crossing land you are at peace with: it can't stop here");
   return null;
 }
 
@@ -189,7 +191,7 @@ function armyArrived(draft, item, ctx) {
   army.move = move;
   const next = move.path[0] ?? move.point.b;
   const nextSide = move.path.length ? next : pointSide(move.point);
-  if (!canEnter(draft, army.owner, nextSide)) {
+  if (!move.passage && !canEnter(draft, army.owner, nextSide)) {
     ctx.emit("ArmyMoveBlocked", { realm: army.owner, armyId: army.id, provinceId: here, blockedAt: nextSide, dest: move.dest });
     army.move = null;
     return;

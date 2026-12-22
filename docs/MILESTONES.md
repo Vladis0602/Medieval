@@ -189,7 +189,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 ### M10 — Diplomacy, alliances & trade 🟡
 **Goal:** alliances are the natural way to play. §18a, §20
 - [x] Diplomatic state per realm pair: war / peace / truce; alliance objects with members, founding time, `maxAllianceSize` from the scenario (`engine/diplomacy.js`, D-138)
-- [ ] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation
+- [x] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `DeclineProposal`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation (`engine/orders/diplomacy.js`, `diplomacy.json`, D-139)
 - [ ] Trust score and all modifiers (declined call, separate peace, oath-breaking, kept contracts)
 - [ ] Alliance effects: shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint field battles, relieving allied sieges; check joint sieges in play (built in M7, D-123: only `allied()` in `engine/diplomacy.js` needs to know the alliance objects)
 - [ ] Trade: `ProposeTrade`/`AcceptTrade`/`CancelTrade` (one-off and standing contracts) **only between allies**; land route finding and sea routes between **Ports**; delivery time and carriage loss reduced by **Trading Posts**; suspension when a route is cut

@@ -23,8 +23,10 @@ const PUBLIC_EVENTS = {
   CapitalMoved: ["realm", "from", "to", "reason"],
   RealmEliminated: ["realm", "lastProvince"],
   // Who is at war or allied with whom is common knowledge (D-138).
-  WarDeclared: ["a", "b", "cause"],
+  WarDeclared: ["a", "b", "cause", "caller"],
   AllianceFormed: ["allianceId", "members", "cause"],
+  PeaceMade: ["a", "b", "until", "separate"],
+  AllianceJoined: ["allianceId", "realm", "members"],
   AllianceLeft: ["allianceId", "realm", "members", "cause"],
   AllianceEnded: ["allianceId", "members"],
 };
@@ -167,6 +169,9 @@ export function visibleState(rules, world, state, playerId) {
     appliedOrders: Object.fromEntries(Object.entries(state.appliedOrders).filter(([k]) => k.startsWith(`${playerId}/`))),
     realms: mapOf(state.realms, (r) => (r.id === me ? r : { ...r, resources: null, upkeepUnpaid: null })),
     provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me))),
+    alliances: mapOf(state.alliances, (x) => (Object.hasOwn(x.members, me) ? x : { ...x, members: mapOf(x.members, (m) => ({ ...m, leavesAt: null, scheduleId: null, expelVotes: {} })) })),
+    proposals: mapOf(state.proposals, (o) => (o.from === me || o.to === me ? o : null)),
+    calls: mapOf(state.calls, (c) => (c.from === me || c.to === me ? c : null)),
     armies,
     characters: mapOf(state.characters, (c) => visibleCharacter(c, armies, sight, me)),
     battles: mapOf(state.battles, (b) => {

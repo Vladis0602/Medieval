@@ -6,7 +6,7 @@
 import { severity, scaledPenalty } from "./economy.js";
 import { seasonAt } from "./seasons.js";
 import { armyEffects } from "./characters.js";
-import { armyLosses } from "./supply.js";
+import { armyLosses, armyProvince } from "./supply.js";
 import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
@@ -115,10 +115,21 @@ export function canEnter(state, realmId, pid) {
 }
 
 /**
+ * Is an army where it may not be, e.g. in a former enemy's land after peace (D-139), or on its way
+ * home from there? It can't stay: it may only leave, or go home, and may cross any land to get there.
+ */
+export function homeward(state, army) {
+  return Boolean(army.move?.passage) || !canEnter(state, army.owner, armyProvince(army, state.time));
+}
+
+/** Would a march to `dest` be such a way home? */
+export const goesHome = (state, army, dest) => state.provinces[dest]?.owner === army.owner && homeward(state, army);
+
+/**
  * Fastest route by travel time (Dijkstra), with each link timed in the season the army would
  * start it. Starts are {province, at}: one for a standing army, two for an army redirected
  * mid-link (back to where it came from, or on to where it was going). Every province after the
- * start must be enterable. Ties go to the lower province id, so routes are deterministic.
+ * start must be enterable, except on a way home out of closed land. Ties go to the lower province id, so routes are deterministic.
  * @param {any} rules
  * @param {any} world
  * @param {any} state
@@ -129,6 +140,7 @@ export function canEnter(state, realmId, pid) {
  */
 export function findRoute(rules, world, state, army, starts, dest) {
   if (!world.provinces[dest] || !canEnter(state, army.owner, dest)) return null;
+  const home = goesHome(state, army, dest);
   const startSeason = world.scenario.startSeason;
   const best = new Map();
   const prev = new Map();
@@ -150,7 +162,7 @@ export function findRoute(rules, world, state, army, starts, dest) {
     const t = best.get(cur);
     const season = seasonAt(rules.terrain, t, startSeason);
     for (const n of world.provinces[cur].neighbors) {
-      if (done.has(n.id) || !canEnter(state, army.owner, n.id)) continue;
+      if (done.has(n.id) || (!home && !canEnter(state, army.owner, n.id))) continue;
       const at = t + armyLinkHours(rules, world, state, army, cur, n.id, season) * MS_PER_HOUR;
       if (!best.has(n.id) || at < best.get(n.id)) {
         best.set(n.id, at);
@@ -177,18 +189,33 @@ export function findRoute(rules, world, state, army, starts, dest) {
  * @returns {{province: string, at: number}[]}
  */
 export function armyStarts(rules, world, state, army, time) {
+  const home = homeward(state, army);
   if (army.road) {
     const { a, b, f } = army.road;
     const ms = roadMs(rules, world, state, army, a, b, time);
     return [{ province: a, at: time + f * ms }, { province: b, at: time + (1 - f) * ms }]
-      .filter((s) => canEnter(state, army.owner, s.province));
+      .filter((s) => home || canEnter(state, army.owner, s.province));
   }
   if (!army.move) return [{ province: army.location, at: time }];
   const { leg } = army.move;
   const f = legFraction(leg, time);
   const msPerFrac = (leg.endAt - leg.startAt) / Math.abs(leg.toFrac - leg.fromFrac || 1);
   return [{ province: leg.a, at: time + f * msPerFrac }, { province: leg.b, at: time + (1 - f) * msPerFrac }]
-    .filter((s) => s.province === army.location || canEnter(state, army.owner, s.province));
+    .filter((s) => home || s.province === army.location || canEnter(state, army.owner, s.province));
+}
+
+/**
+ * The way to an army's nearest own province by marching time, except `skip`, or null.
+ * @returns {{path: string[], arriveAt: number, startAt: number, dest: string}|null}
+ */
+export function nearestHome(rules, world, state, army, starts, skip = null) {
+  let best = null;
+  for (const [dest, p] of Object.entries(state.provinces)) {
+    if (p.owner !== army.owner || dest === skip) continue;
+    const r = findRoute(rules, world, state, army, starts, dest);
+    if (r && (!best || r.arriveAt < best.arriveAt || (r.arriveAt === best.arriveAt && dest < best.dest))) best = { ...r, dest };
+  }
+  return best && { ...best, startAt: starts.find((s) => s.province === best.path[0]).at };
 }
 
 /** Game ms for an army to walk the whole road a → b, in the season at `time`. */

@@ -1,10 +1,11 @@
 // Diplomatic relations between realms (M10, GDD §18a, D-138). Peace is the default and is not stored.
-//   state.relations["a|b"]  {status: "war", since} or {status: "truce", since, until}. A truce is a
+//   state.relations["a|b"]  {status: "war", since, attacker} (null: from the scenario) or {status: "truce", since, until}. A truce is a
 //                           peace that can't be broken before `until`; after that it counts as peace.
-//   state.alliances[id]     {id, foundedAt, members: {realmId: {since}}}. A realm is in one at most.
+//   state.alliances[id]     {id, foundedAt, members: {realmId: {since, leavesAt, scheduleId, expelVotes}}}. A realm
+//                           is in one at most.
 // Everything that asks who is at war or allied goes through this file.
 
-import { appendEvent, nextId } from "./log.js";
+import { appendEvent, cancelScheduled, nextId } from "./log.js";
 
 /**
  * Key of a realm pair in state.relations: the two ids sorted and joined by "|".
@@ -63,6 +64,8 @@ export function allied(state, a, b) {
   return a !== b && Object.hasOwn(allianceOf(state, a)?.members ?? {}, b);
 }
 
+const newMember = (time) => ({ since: time, leavesAt: null, scheduleId: null, expelVotes: {} });
+
 /**
  * Found an alliance. The caller has checked that its members may (size, one alliance each, no war
  * among them).
@@ -73,23 +76,35 @@ export function allied(state, a, b) {
 export function foundAlliance(draft, realmIds, cause) {
   const members = [...realmIds].sort();
   const id = nextId(draft, "alliance");
-  draft.alliances[id] = { id, foundedAt: draft.time, members: Object.fromEntries(members.map((r) => [r, { since: draft.time }])) };
+  draft.alliances[id] = { id, foundedAt: draft.time, members: Object.fromEntries(members.map((r) => [r, newMember(draft.time)])) };
   appendEvent(draft, "AllianceFormed", { allianceId: id, members, cause });
+}
+
+/** A realm joins an alliance. The caller has checked that it may. */
+export function joinAlliance(draft, allianceId, realmId) {
+  const { members } = draft.alliances[allianceId];
+  members[realmId] = newMember(draft.time);
+  appendEvent(draft, "AllianceJoined", { allianceId, realm: realmId, members: Object.keys(members).sort() });
 }
 
 /**
  * Take a realm out of its alliance, if it has one. An alliance of one is no alliance: it ends.
  * @param {any} draft
  * @param {string} realmId
- * @param {string} cause  "eliminated" | …
+ * @param {string} cause  "left" | "expelled" | "eliminated"
+ * @param {number} [truceMs]  a truce of this length with each former ally
  */
-export function leaveAlliance(draft, realmId, cause) {
+export function leaveAlliance(draft, realmId, cause, truceMs = 0) {
   const alliance = allianceOf(draft, realmId);
   if (!alliance) return;
+  if (alliance.members[realmId].scheduleId) cancelScheduled(draft, alliance.members[realmId].scheduleId);
   delete alliance.members[realmId];
+  for (const m of Object.values(alliance.members)) delete m.expelVotes[realmId];
   const members = Object.keys(alliance.members);
   appendEvent(draft, "AllianceLeft", { allianceId: alliance.id, realm: realmId, members, cause });
+  if (truceMs) for (const m of members) draft.relations[pairKey(realmId, m)] = { status: "truce", since: draft.time, until: draft.time + truceMs };
   if (members.length > 1) return;
+  if (alliance.members[members[0]].scheduleId) cancelScheduled(draft, alliance.members[members[0]].scheduleId);
   delete draft.alliances[alliance.id];
   appendEvent(draft, "AllianceEnded", { allianceId: alliance.id, members });
 }

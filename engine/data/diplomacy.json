@@ -1,0 +1,20 @@
+{
+ "schemaVersion": 1,
+ "notes": "Diplomacy (GDD §18a, D-139). Hours are game hours. The alliance size limit is the scenario's (diplomacy.maxAllianceSize).",
+ "truceHours": 72,
+ "leaveNoticeHours": 24,
+ "newAllianceAfterHours": 24,
+ "proposalHours": 24,
+ "callHours": 24,
+ "expelVoteHours": 24,
+ "freshWarHours": 24,
+ "descriptions": {
+  "truceHours": "After peace, or after two realms stop being allies: neither may declare war on the other.",
+  "leaveNoticeHours": "From LeaveAlliance until the realm is out.",
+  "newAllianceAfterHours": "After leaving or being expelled: no alliance with anyone but the former allies.",
+  "proposalHours": "An offer of peace or alliance lapses after this.",
+  "callHours": "A call to arms not answered in this time counts as declined.",
+  "expelVoteHours": "How long a vote to expel a member counts.",
+  "freshWarHours": "Giving notice while an ally is defending in a war younger than this is oath-breaking."
+ }
+}

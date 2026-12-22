@@ -24,7 +24,7 @@ import { seed } from "../rng.js";
 import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayload } from "../combat.js";
 import { winBattle } from "../characters.js";
 import { commanderFate } from "../captives.js";
-import { findRoute, armyStarts } from "../movement.js";
+import { armyStarts, nearestHome } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
 import { depart } from "./march.js";
@@ -66,6 +66,12 @@ export function checkContact(draft, ctx, place, newcomerId = null) {
 function callOffAssault(draft, ctx, place) {
   const b = battleAt(draft, place);
   if (!b?.assault || !fightersAt(draft, place).some((a) => a.role === "field" && a.owner === b.sides.b.realm)) return;
+  breakOff(draft, ctx, b);
+  ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(b.sides.a), defender: sideInfo(b.sides.b) });
+}
+
+/** A battle under way just stops: nobody won, and everyone keeps what he has left. */
+function breakOff(draft, ctx, b) {
   ctx.cancel(b.scheduleId);
   delete draft.battles[b.id];
   for (const k of SIDES) {
@@ -74,7 +80,12 @@ function callOffAssault(draft, ctx, place) {
       if (!Object.keys(draft.armies[id].units).length) destroyArmy(draft, ctx, draft.armies[id], "battle", foeOf(b, k));
     }
   }
-  ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(b.sides.a), defender: sideInfo(b.sides.b) });
+}
+
+/** Stop a battle whose sides are no longer enemies (peace, D-139). The armies stay where they are. */
+export function stopBattle(draft, ctx, b, reason) {
+  breakOff(draft, ctx, b);
+  ctx.emit("BattleCalledOff", { battleId: b.id, provinceId: b.provinceId, road: b.road, attacker: stormers(draft, b), defender: sideInfo(b.sides.b), reason });
 }
 
 /** A realm's besieging armies storm the castle, or join their ally's assault (order Assault, engine/orders/siege.js). */
@@ -287,16 +298,10 @@ function retreat(draft, ctx, army, battle, foe, orderly = false) {
     return destroyArmy(draft, ctx, army, "routed", foe);
   }
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
-  let best = null;
-  for (const [dest, p] of Object.entries(draft.provinces)) {
-    if (p.owner !== army.owner || (!battle.road && dest === battle.provinceId)) continue;
-    const r = findRoute(ctx.rules, ctx.world, draft, army, starts, dest);
-    if (r && (!best || r.arriveAt < best.arriveAt || (r.arriveAt === best.arriveAt && dest < best.dest))) best = { ...r, dest };
-  }
+  const best = nearestHome(ctx.rules, ctx.world, draft, army, starts, battle.road ? null : battle.provinceId);
   if (!best) return destroyArmy(draft, ctx, army, "noRetreat", foe);
   if (!orderly) commanderFate(draft, ctx, army, "beaten", foe);
-  const startAt = starts.find((s) => s.province === best.path[0]).at;
-  depart(draft, ctx, army, { path: best.path, arriveAt: best.arriveAt, startAt, point: null, direct: false }, { province: best.dest }, { retreat: true });
+  depart(draft, ctx, army, { path: best.path, arriveAt: best.arriveAt, startAt: best.startAt, point: null, direct: false }, { province: best.dest }, { retreat: true });
   ctx.emit("ArmyRetreated", { realm: army.owner, armyId: army.id, from: battle.provinceId, dest: best.dest, route: best.path, etaAt: best.arriveAt, road: battle.road });
 }
 

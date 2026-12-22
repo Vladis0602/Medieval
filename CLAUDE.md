@@ -31,7 +31,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 ```
 /engine        Pure game rules. No DOM, no window, no storage, no Date.now(), no Math.random().
-/engine/data   Static definitions: units.json, balance_targets.json, terrain.json, buildings.json, economy.json, bot_personalities.json, time.json, traits.
+/engine/data   Static definitions: diplomacy.json, units.json, balance_targets.json, terrain.json, buildings.json, economy.json, bot_personalities.json, time.json, traits.
 /engine/events Event card definitions (JSON) and the event resolver (v1.5).
 /map/<mapId>/  map.json (static geography: provinces, terrain, adjacency, later polygons) + scenario-<id>.json (owners, forts, realms, rulers, starts). One folder per map; a map can have many scenarios.
 /ui            Rendering and input. Reads the visible state, dispatches orders.

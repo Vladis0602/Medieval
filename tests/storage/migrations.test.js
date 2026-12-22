@@ -31,7 +31,7 @@ test("v1 → v2 adds relations (everyone at peace) and the engine accepts the re
   assert.deepEqual(s.relations, {});
   assert.equal(old.schemaVersion, 1, "input unchanged");
   const now = engine.createState(testSetup);
-  for (const r of Object.values(now.realms)) r.deeds = []; // v13 (createGame gives them)
+  for (const r of Object.values(now.realms)) Object.assign(r, { deeds: [], leftAlliance: null }); // v13, v15 (createGame gives them)
   assert.deepEqual(s, now, "same as a fresh state");
   assert.equal(engine.advanceTo(s, hours(1)).tick, 6);
   assert.throws(() => engine.advanceTo(old, hours(1)), /migrate it first/);
@@ -189,6 +189,15 @@ test("v13 → v14: no alliances yet, wars go on (D-138)", () => {
   const v13 = { ...engine.createState(testSetup), schemaVersion: 13, relations: { "a|b": { status: "war", since: 5 } } };
   delete v13.alliances;
   const s = migrate(v13);
-  assert.deepEqual([s.alliances, s.relations], [{}, { "a|b": { status: "war", since: 5 } }]);
+  assert.deepEqual([s.alliances, s.relations], [{}, { "a|b": { status: "war", since: 5, attacker: null } }]);
   assert.ok(!("alliances" in v13), "input unchanged");
+});
+
+test("v14 → v15: no offers or calls, nobody is leaving an alliance (D-139)", () => {
+  const v14 = { ...engine.createState(testSetup), schemaVersion: 14, alliances: { alliance_1: { id: "alliance_1", foundedAt: 1, members: { a: { since: 1 } } } }, relations: { "a|b": { status: "truce", since: 5, until: 9 } } };
+  const s = migrate(v14);
+  assert.deepEqual([s.proposals, s.calls, s.relations], [{}, {}, v14.relations]);
+  assert.deepEqual(s.alliances.alliance_1.members.a, { since: 1, leavesAt: null, scheduleId: null, expelVotes: {} });
+  for (const r of Object.values(s.realms)) assert.equal(r.leftAlliance, null);
+  assert.deepEqual(v14.alliances.alliance_1.members.a, { since: 1 }, "input unchanged");
 });

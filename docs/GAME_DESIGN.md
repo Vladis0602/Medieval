@@ -574,7 +574,7 @@ Europe 1200 examples:
 
 ### Alliances
 - **Size limit:** `maxAllianceSize` per scenario (default max(2, ⌊major realms ÷ 3⌋); **3 on Europe 1200**). A realm can be in only one alliance.
-- **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one.
+- **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one. Any member may invite a realm that is in no alliance, and such a realm may ask any member; nobody may join who is at war with a member. Offers lapse after 24 game hours (D-139).
 - **Benefits:**
   - **Shared vision.**
   - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
@@ -582,11 +582,11 @@ Europe 1200 examples:
   - **Trade** (only between allies).
   - **Shared victory** (§20).
 - **Obligations:**
-  - When war is declared on a member, the others receive a **defensive call to arms**. Joining puts them at war with the attacker. Declining costs **−15 trust**.
-  - **Offensive** calls may be declined freely; accepting one gives +5 trust.
-- **Peace:** any member may propose peace for the whole alliance. A **separate peace** costs −10 trust.
+  - When war is declared on a member, the others receive a **defensive call to arms**. Joining puts them at war with the attacker. Declining, or not answering within 24 game hours, costs **−15 trust**. An ally who has a truce with the attacker isn't called (D-139).
+  - **Offensive** calls may be declined freely; accepting one gives +5 trust. Whoever joins an attack is an attacker too: the enemy's allies are called to arms against him.
+- **Peace:** any member may propose peace for the whole alliance; if it is accepted, all wars between the two sides end. Peace stops battles, sieges and raids at once, and armies in the other's land march home; they may cross any land on the way but can't stop in it (D-139). A **separate peace** costs −10 trust.
 - **Leaving:** `LeaveAlliance` takes effect after **24 game hours**. Leaving while an ally is in a defensive war started less than 24 h ago is **oath-breaking**: −30 trust and −10 morale in all your provinces for 2 game days.
-- **Expelling:** members can expel a member by majority (2 of 3).
+- **Expelling:** members can expel a member by majority (2 of 3); a vote counts for 24 game hours.
 - **Truce:** after an alliance ends or peace is signed, the parties cannot declare war on each other for **72 game hours**.
 
 ### Trust
