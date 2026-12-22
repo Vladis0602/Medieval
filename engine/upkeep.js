@@ -69,7 +69,8 @@ export function armyUpkeep(rules, army) {
 }
 
 /**
- * Upkeep per hour of every realm (minors pay none), split by source.
+ * Upkeep per hour of every realm (minors pay none), split by source. In a player's view only his
+ * own realm is there (D-136).
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {import("./state.js").GameState} state
@@ -79,7 +80,7 @@ export function realmUpkeep(rules, world, state) {
   /** @type {ReturnType<typeof realmUpkeep>} */
   const out = {};
   for (const realmId of world.realmIds) {
-    if (!world.realms[realmId].minor) out[realmId] = { buildings: {}, forts: {}, armies: {}, total: {} };
+    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, total: {} };
   }
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];

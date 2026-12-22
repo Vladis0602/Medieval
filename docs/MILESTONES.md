@@ -174,21 +174,21 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M9 — Fog of war ⬜
+### M9 — Fog of war 🟡
 **Goal:** information is a resource. §19
-- [ ] `visibleState(state, playerId)`: own provinces + neighbors + scouting vision; high-ground vision (hills/mountains with fort); forest/marsh concealment
-- [ ] Hidden army composition outside vision (small / medium / large); hidden enemy buildings
-- [ ] Last-seen markers with a timestamp
-- [ ] The UI renders **only** `visibleState`, enforced by a test that checks the UI never receives the full state
-- [ ] Debug toggle to show the full map
+- [x] `visibleState(state, playerId)`: own provinces + neighbors + scouting vision; high-ground vision (hills/mountains with fort); forest/marsh concealment (D-135)
+- [x] Hidden army composition outside vision (small / medium / large); hidden enemy buildings (D-135, D-136)
+- [x] Last-seen markers with a timestamp, kept 3 game days (`engine/sightings.js`, D-137)
+- [x] The UI renders **only** `visibleState`, enforced by a test that checks the UI never receives the full state (`host/playerHost.js`, D-136); bots play under the same fog
+- [x] Debug toggle to show the full map (menu, with `?debug=1`)
 
 **Done when:** you can't see enemy armies outside your vision, scouts reveal them, and the enforcement test passes.
 
 ---
 
-### M10 — Diplomacy, alliances & trade ⬜
+### M10 — Diplomacy, alliances & trade 🟡
 **Goal:** alliances are the natural way to play. §18a, §20
-- [ ] Diplomatic state per realm pair: war / peace / truce; alliance objects with members, founding time, `maxAllianceSize` from the scenario
+- [x] Diplomatic state per realm pair: war / peace / truce; alliance objects with members, founding time, `maxAllianceSize` from the scenario (`engine/diplomacy.js`, D-138)
 - [ ] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation
 - [ ] Trust score and all modifiers (declined call, separate peace, oath-breaking, kept contracts)
 - [ ] Alliance effects: shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint field battles, relieving allied sieges; check joint sieges in play (built in M7, D-123: only `allied()` in `engine/diplomacy.js` needs to know the alliance objects)

@@ -1,0 +1,54 @@
+// What the game screen talks to (M9, GDD §5a, D-136): the local host seen through one player's eyes.
+// Every state it hands out is visibleState, so the screen never holds what the player can't know;
+// the real state stays inside. Bots get the same: each decides from its own view.
+
+import { updateLastSeen } from "../engine/index.js";
+import { createLocalHost } from "./localHost.js";
+import { botOrders } from "../bots/lords.js";
+
+/**
+ * Its views also carry `lastSeen`, the armies the player lost sight of (engine/sightings.js, D-137).
+ * @param {object} o
+ * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} o.engine
+ * @param {any} o.state       the starting state
+ * @param {string} o.playerId
+ * @param {boolean} [o.debug] adds fullState and setFullMap (?debug=1); without it there is no way to the real state
+ * @param {() => number} [o.now]
+ */
+export function createPlayerHost({ engine, state, playerId, debug = false, ...options }) {
+  const host = createLocalHost({ engine, state, bots: (s) => botOrders(engine.rules, s, engine.visibleState), ...options });
+  let fullMap = false;
+  let seen = null;
+  let view = null;
+  /** The last view under fog, kept while the full map is shown. */
+  let foggy = null;
+  const look = (s) => {
+    const next = engine.visibleState(s, playerId);
+    foggy = { ...next, lastSeen: updateLastSeen(engine.rules, engine.world, foggy?.lastSeen ?? {}, foggy, next) };
+    return foggy;
+  };
+  /** The player's view of a state; the same object while the game hasn't moved on. */
+  const see = (s) => {
+    if (s !== seen) { seen = s; view = fullMap ? s : look(s); }
+    return view;
+  };
+  return {
+    mode: host.mode,
+    getState: () => see(host.getState()),
+    update: () => see(host.update()),
+    /** Orders are checked against the real state; the answer shows only the player's view. */
+    submit: (order) => { const r = host.submit(order); return { ...r, state: see(r.state) }; },
+    makeOrder: host.makeOrder,
+    gameTime: host.gameTime,
+    getSpeed: host.getSpeed,
+    setSpeed: host.setSpeed,
+    isPaused: host.isPaused,
+    pause: host.pause,
+    resume: host.resume,
+    ...(debug && {
+      fullState: host.getState,
+      setFullMap(on) { fullMap = on; seen = null; },
+      isFullMap: () => fullMap,
+    }),
+  };
+}

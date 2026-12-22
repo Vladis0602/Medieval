@@ -21,3 +21,8 @@ export function order(playerId, type, payload = {}, issuedAt = 0) {
 
 /** Folder of the test maps (the 5-province "tiny" map lives here). */
 export const FIXTURE_MAPS = new URL("./fixtures/maps/", import.meta.url);
+
+/** Make realms allies in a (writable) state, without the orders that lead there. */
+export function ally(state, ...realmIds) {
+  state.alliances.alliance_test = { id: "alliance_test", foundedAt: state.time, members: Object.fromEntries(realmIds.map((r) => [r, { since: state.time }])) };
+}

@@ -60,6 +60,7 @@ export const ICONS = Object.freeze({
   play: `<path d="M6 3.500l14 8.500-14 8.500z" ${F}/>`,
   fast: `<path d="M3 4.500l9 7.500-9 7.500zM12 4.500l9 7.500-9 7.500z" ${F}/>`,
   news: `<path d="M6 3h12v18l-2-1.500L14 21l-2-1.500L10 21l-2-1.500L6 21zM9 8h6M9 12h6M9 16h3"/>`,
+  eye: `<path d="M2.500 12C5 7.500 8.300 5.500 12 5.500S19 7.500 21.500 12C19 16.500 15.700 18.500 12 18.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/>`,
   menu: `<path d="M4 6h16M4 12h16M4 18h16"/>`,
   close: `<path d="M5 5l14 14M19 5L5 19"/>`,
   chevron: `<path d="M8 4l8 8-8 8"/>`,

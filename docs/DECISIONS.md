@@ -1086,3 +1086,48 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **C3, his worth: 1.15–1.3**, the range of C1. It compares his battle with the same one under equal commanders, because a marching attacker arrives slightly worn and an even fight gives him about 0.94, not 1.
 - **C4 and C5, my reading of "matter but don't dominate":** he wins at least 75% of battles between equal armies, and at most 25% against an army a tenth bigger. So 3 martial points are worth a little less than a tenth more troops. (Against an army a fifth bigger the check would not notice commanders three times as strong.)
 - No game number changed.
+
+### D-135 · 🟡 · Fog of war: what a realm sees (M9, 2026-12-22)
+**Confirmed by the developer:** two levels of detail (rough from the border, full only with an army there or scouting cavalry next to it), owner and fort level always known, and last-seen markers kept for 3 game days. This settles the milestone text, where armies outside vision were both invisible and shown as small, medium or large.
+**How it is built:** `engine/vision.js`, `engine.visibleState(state, playerId)`: a pure view that shares the state's objects. Unknown facts are `null`, armies out of sight are missing, and `sight` says how well each province is seen. The state itself doesn't change, so no migration. Numbers are in `terrain.json` `vision`.
+**Smaller choices:**
+- **Buildings, morale, food, walls and garrisons need a full look**, not just the border. Planning a siege therefore calls for a scout.
+- **An army without cavalry sees only the province it is in**, not the ones around it. Any light cavalry in it is enough to scout.
+- **Own land hides nothing**, forest or not: the people there report.
+- **Sizes:** small up to 5 companies (the starting armies of most realms), medium up to 14, large above.
+- **Even in full view a realm's plans stay secret:** recruitment, levy pool, standing orders and an army's route beyond the road it is on.
+- **Lords:** name, age, martial and traits are common knowledge; where they are is not.
+- **Events:** a player gets those his realm takes part in, plus world news without details (conquests, revolts, dead rulers, moved capitals, fallen realms, seasons).
+- **Allies' shared vision** comes with alliances (M10).
+**Screen and bots:** switched over in D-136.
+
+### D-136 · 🟡 · The game screen plays under fog of war (M9, 2026-12-22)
+**How it is built:** `host/playerHost.js` wraps the local host and hands out only `visibleState`: `getState`, `update` and the answers to orders. The UI has no other source; `tests/host/playerHost.test.js` enforces it (what the host returns, and that no UI file reaches for the real state). Orders are still checked against the real state. Bots decide from their own view too, so they play under the same fog.
+**Smaller choices:**
+- **Unknown is said, never guessed:** hidden numbers read "?" or "Unknown", with how to find out.
+- **Army shields show dots instead of a number** for an army seen roughly: one small, two medium, three large.
+- **Forecast:** no numbers against troops that can't be counted. It says how big the army looks, that a castle's garrison is unknown, or that an army may be waiting out of sight.
+- **Map:** provinces out of sight are darker in the Realms map mode; the other modes keep their legend's colours. The Income mode marks provinces with unknown output.
+- **Supply** of foreign land is shown from its terrain; its buildings may add to it.
+- **Debug:** `?debug=1` starts with the fog on, so testing shows the real game. The menu's "Full map" switch lifts it at once, without restarting. The realm overview always shows every realm.
+**Cost:** a view takes about 0.1 ms per frame on a PC.
+
+### D-137 · 🟡 · Last-seen markers (M9, 2026-12-22)
+**Confirmed by the developer (with D-135):** faded, with its age, kept 3 game days (`terrain.json` `vision.lastSeenDays`), gone as soon as you see that the army has left.
+**How it is built:** `engine/sightings.js`, `updateLastSeen(rules, world, lastSeen, before, view)`: pure, compares two views of one player. The memory is plain JSON and belongs to whoever hands out views (`host/playerHost.js` now, the server later), not to the game state: what one player remembers changes no rule, so there is no migration. Saves (M12) must store it, or the markers are lost on loading.
+**Smaller choices:**
+- **An army that marches out of sight** is marked where it crossed the border and counted in the province it entered: the province it left visibly doesn't hold it any more.
+- **No marker** for garrisons, or for an army that vanishes in a province you still see: it was destroyed or merged there.
+- **It keeps what you knew:** the companies if you had counted them, else the rough size.
+- **Hostile armies last seen at the target** are warned about in the route preview, but not counted in the forecast.
+- **A click or tap on the marker** opens that province's Troops tab: an army you can't see can't be selected.
+- **Bots** have no memory yet; M11 can give them the same function.
+
+### D-138 · 🟡 · How relations and alliances are stored (M10, 2026-12-22)
+- **State, schema v14:** `relations["a|b"]` is `{status: "war", since}` or `{status: "truce", since, until}`; a truce past its end counts as peace. `alliances[id]` is `{id, foundedAt, members: {realmId: {since}}}`. Migration v13 → v14 adds an empty `alliances`.
+- **Each member's own joining time is kept** next to the founding time. The early-win rule needs an alliance at least 4 days old so that nobody joins the leader at the last minute; with the founding time alone, a newcomer to an old alliance would get round it. The victory task decides how to use it.
+- **An alliance of one ends.** A realm without provinces leaves its alliance.
+- **Limit:** the scenario's `maxAllianceSize`, else a third of the realms, at least 2 (`world.maxAllianceSize`).
+- **Starting alliances** now work in scenarios (checked by the engine and `validate_map.py`: size, known realms, one alliance each, no war among members). Europe 1200 has none.
+- **Public:** every player knows all wars, truces and alliances (`WarDeclared`, `AllianceFormed`, `AllianceLeft`, `AllianceEnded`).
+- **Not yet:** no order makes or ends an alliance, and being allied only matters for joint sieges (D-123); the next M10 items bring the rest.

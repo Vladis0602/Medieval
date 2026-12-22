@@ -2,6 +2,7 @@
 // input state is never changed. Internally each call works on one private copy ("draft") that
 // handlers may change freely. The engine never reads the clock: time is always passed in.
 
+import { visibleState as visibleStateRaw } from "./vision.js";
 import { seed } from "./rng.js";
 import { isGameTime } from "./time.js";
 import { createState as createStateRaw, SCHEMA_VERSION } from "./state.js";
@@ -189,6 +190,15 @@ export function createEngine(rules, extensions = {}) {
     },
     advanceTo,
     applyOrder,
+    /**
+     * What a player may know of the state (engine/vision.js): the UI and bots read only this.
+     * @param {import("./state.js").GameState} state
+     * @param {string} playerId
+     */
+    visibleState(state, playerId) {
+      if (!world) throw new Error("engine: visibleState needs an engine created with a world");
+      return visibleStateRaw(rules, world, state, playerId);
+    },
     /**
      * Would this order be accepted now? Runs every check of applyOrder without applying it, so
      * screens can grey out a button with the engine's own reason. `state` must already be at

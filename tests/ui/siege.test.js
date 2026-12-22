@@ -1,7 +1,7 @@
 // The siege in the army bar, the province window and the news (M7, D-121). No DOM.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, minutes, pairKey } from "../../engine/index.js";
+import { createEngine, buildWorld, minutes } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
@@ -9,7 +9,7 @@ import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { outlinerInfo, outlinerHtml } from "../../ui/panels/outliner.js";
 import { orderFor } from "../../ui/orders.js";
-import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const world = buildWorld(rules, files.map, files.scenario);
@@ -76,7 +76,7 @@ test("a joint siege: the ally's bar names the leader and leaves it the stance; t
   const s = structuredClone(besieging({ men_at_arms: 4 }));
   s.realms.north = { ...structuredClone(s.realms.east), id: "north" };
   s.players.p_north = { ...structuredClone(s.players.p_east), id: "p_north", realmId: "north" };
-  s.relations[pairKey("north", "east")] = { status: "alliance" };
+  ally(s, "north", "east");
   s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: { battering_ram: 2 } };
   const c = (playerId) => ({ world: w, engine: createEngine(rules, { world: w }), state: s, playerId });
   const helper = armyBarHtml(armyInfo("army_70", null, c("p_north")));
@@ -94,7 +94,7 @@ test("the assault card says who carries on if the assault fails", () => {
     const s = structuredClone(besieging({ men_at_arms: 4 }));
     const w = { ...world, realms: { ...world.realms, north: { ...world.realms.east, id: "north", name: "Northern Realm" } } };
     if (allies) {
-      s.relations[pairKey("north", "east")] = { status: "alliance" };
+      ally(s, "north", "east");
       s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: { men_at_arms: 2 } };
     }
     return armyBarHtml(armyInfo("army_2", null, { world: w, engine: createEngine(rules, { world: w }), state: s, playerId: "p_east" }), { mode: "assault" });

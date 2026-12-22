@@ -1,0 +1,179 @@
+// Fog of war (M9, GDD §5a, §19, D-135): what one player may know of the state. A pure view: it never
+// changes the state and shares its objects, so callers must not change it either.
+//
+// Each province is seen on one of these levels:
+//   "own"   the realm's own land
+//   "full"  one of its armies is there, or one that scouts (units.json `vision`) is that near
+//   "rough" near its own land: only that armies are there, and how big
+//   "none"  out of sight
+// Forest and marsh hide armies from a rough look. Known everywhere: owner, fort level, who is at
+// war with whom, and who rules and serves the realms. Numbers: terrain.json `vision`.
+
+import { armyProvince } from "./supply.js";
+
+/** @typedef {"own"|"full"|"rough"|"none"} Sight */
+
+/** News that travels to every realm, with the only facts of it that do. */
+const PUBLIC_EVENTS = {
+  GameStarted: [],
+  SeasonChanged: ["season", "previous", "year"],
+  ProvinceCaptured: ["provinceId", "from", "to"],
+  ProvinceRevolted: ["provinceId", "realm", "to"],
+  RulerDied: ["realm", "characterId", "name", "age", "cause", "until", "heir"],
+  CapitalMoved: ["realm", "from", "to", "reason"],
+  RealmEliminated: ["realm", "lastProvince"],
+  // Who is at war or allied with whom is common knowledge (D-138).
+  WarDeclared: ["a", "b", "cause"],
+  AllianceFormed: ["allianceId", "members", "cause"],
+  AllianceLeft: ["allianceId", "realm", "members", "cause"],
+  AllianceEnded: ["allianceId", "members"],
+};
+
+/** Provinces within `range` steps of `from`, itself included. */
+function within(world, from, range) {
+  const seen = new Set([from]);
+  let edge = [from];
+  for (let i = 0; i < range; i++) {
+    edge = edge.flatMap((id) => world.provinces[id].neighbors.map((n) => n.id)).filter((id) => !seen.has(id) && seen.add(id));
+  }
+  return seen;
+}
+
+/** How far an army scouts: its best unit's `vision` (0 without any). */
+function scoutRange(rules, army) {
+  return Math.max(0, ...Object.entries(army.units).filter(([, n]) => n > 0).map(([id]) => rules.units[id]?.vision ?? 0));
+}
+
+/**
+ * How well a realm sees each province now.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state
+ * @param {string} realmId
+ * @returns {Record<string, Sight>}
+ */
+export function provinceSight(rules, world, state, realmId) {
+  const { borderRange, highGround } = rules.terrain.vision;
+  const own = world.provinceIds.filter((id) => state.provinces[id].owner === realmId);
+  /** @type {Record<string, Sight>} */
+  const sight = Object.fromEntries(world.provinceIds.map((id) => [id, "none"]));
+  for (const pid of own) {
+    const high = highGround.terrains.includes(world.provinces[pid].terrain) && state.provinces[pid].fortLevel >= highGround.requiresFortLevel;
+    for (const id of within(world, pid, borderRange + (high ? highGround.extraRange : 0))) sight[id] = "rough";
+  }
+  for (const a of Object.values(state.armies)) {
+    if (a.owner !== realmId) continue;
+    for (const id of within(world, armyProvince(a, state.time), scoutRange(rules, a))) sight[id] = "full";
+  }
+  for (const pid of own) sight[pid] = "own";
+  return sight;
+}
+
+/**
+ * Could there be armies in a province that this view doesn't show: out of sight, or under cover?
+ * @param {any} view  visibleState; a state without `sight` hides nothing
+ */
+export function armiesHidden(rules, world, view, pid) {
+  const level = view.sight?.[pid];
+  return level === "none" || (level === "rough" && rules.terrain.vision.concealment.terrains.includes(world.provinces[pid].terrain));
+}
+
+/** What a rough look tells of an army's size. */
+export function armySize(rules, units) {
+  const companies = Object.values(units).reduce((s, n) => s + n, 0);
+  return rules.terrain.vision.armySizes.find((x) => x.max === undefined || companies <= x.max).size;
+}
+
+/** Only the stretch of road an army is on: where it goes after that is its realm's secret. */
+function visibleMove({ leg }) {
+  return { dest: leg.toFrac >= leg.fromFrac ? leg.b : leg.a, path: [], point: null, leg, scheduleId: null };
+}
+
+function visibleArmy(rules, a, full) {
+  const { id, owner, location, role, road } = a;
+  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, standing: null, siegeOrder: null, homes: {} };
+  if (full) return { ...out, units: a.units, commanderId: a.commanderId, raiding: a.raiding };
+  return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null };
+}
+
+/** Another realm's province: with a rough look only who besieges it, out of sight only owner and fort level. */
+function visibleProvince(p, sight, realmId) {
+  const own = p.foraged[realmId];
+  const base = { ...p, recruitment: null, muster: null, levyPool: null, captureChoice: null, foraged: own === undefined ? {} : { [realmId]: own } };
+  if (sight === "full") return base;
+  const siege = sight === "rough" && p.occupation ? { realm: p.occupation.realm, since: p.occupation.since } : null;
+  return { ...base, fortHp: null, food: null, buildings: null, construction: null, morale: null, penalties: null, raid: null, occupation: siege };
+}
+
+/** Another realm's lord: who he is, but not where, unless he is seen or one realm holds the other's. */
+function visibleCharacter(c, armies, sight, realmId) {
+  if (c.realmId === realmId || c.captivity?.realm === realmId) return c;
+  const seen = c.armyId ? armies[c.armyId]?.commanderId === c.id : !c.travel && !c.captivity && sight[c.location] === "full";
+  return { ...c, wins: null, travel: null, captivity: null, ...(!seen && { location: null, armyId: null }) };
+}
+
+/** Is a realm part of what happened? */
+function takesPart(p, realmId) {
+  const is = (x) => x === realmId;
+  const side = (s) => Boolean(s) && (is(s.realm) || Boolean(s.realms?.includes(realmId)) || Boolean(s.allies?.includes(realmId)));
+  return is(p.realm) || is(p.owner) || is(p.from) || is(p.to) || is(p.by) || is(p.besieger) || Boolean(p.allies?.includes(realmId)) || side(p.attacker) || side(p.defender);
+}
+
+function visibleEvents(events, realmId) {
+  const out = [];
+  for (const e of events) {
+    if (takesPart(e.payload, realmId)) out.push(e);
+    else if (Object.hasOwn(PUBLIC_EVENTS, e.type)) {
+      out.push({ ...e, payload: Object.fromEntries(PUBLIC_EVENTS[e.type].filter((k) => k in e.payload).map((k) => [k, e.payload[k]])) });
+    }
+  }
+  return out;
+}
+
+/**
+ * The state as one player may see it. What he can't know is null (an army's `units`, a province's
+ * `buildings`, …) and armies out of sight are missing. Adds `viewer` (his realm) and `sight`.
+ * It is for reading only: it can't be advanced (nothing is scheduled) or saved.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state
+ * @param {string} playerId
+ */
+export function visibleState(rules, world, state, playerId) {
+  const player = Object.hasOwn(state.players, playerId) ? state.players[playerId] : null;
+  if (!player) throw new Error(`visibleState: unknown player "${playerId}"`);
+  const me = player.realmId;
+  const sight = provinceSight(rules, world, state, me);
+  const hides = (pid) => rules.terrain.vision.concealment.terrains.includes(world.provinces[pid].terrain);
+  const mapOf = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([id, x]) => [id, fn(x)]).filter(([, x]) => x));
+  const mine = (b) => Object.values(b.sides).some((s) => s.armies.some((id) => state.armies[id]?.owner === me));
+  const met = new Set(Object.values(state.battles).filter(mine).flatMap((b) => Object.values(b.sides).flatMap((s) => s.armies)));
+
+  const armies = mapOf(state.armies, (a) => {
+    if (a.owner === me) return a;
+    const pid = armyProvince(a, state.time);
+    const level = met.has(a.id) ? "full" : sight[pid];
+    if (level === "own" || level === "full") return visibleArmy(rules, a, true);
+    // A castle's garrison is not seen from outside: its fort level is known anyway.
+    return level === "rough" && !hides(pid) && a.role !== "garrison" ? visibleArmy(rules, a, false) : null;
+  });
+  return {
+    ...state,
+    viewer: me,
+    sight,
+    gameSeed: null,
+    nextIds: {},
+    scheduled: [],
+    appliedOrders: Object.fromEntries(Object.entries(state.appliedOrders).filter(([k]) => k.startsWith(`${playerId}/`))),
+    realms: mapOf(state.realms, (r) => (r.id === me ? r : { ...r, resources: null, upkeepUnpaid: null })),
+    provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me))),
+    armies,
+    characters: mapOf(state.characters, (c) => visibleCharacter(c, armies, sight, me)),
+    battles: mapOf(state.battles, (b) => {
+      const level = sight[b.provinceId];
+      if (mine(b) || level === "own" || level === "full") return b;
+      return level === "rough" && !hides(b.provinceId) ? { ...b, combat: null, scheduleId: null } : null;
+    }),
+    events: visibleEvents(state.events, me),
+  };
+}

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createEngine, buildWorld, hours, minutes, siegeStatus, forecastAssault, forecastSally, nextSallyAt, occupationStatus, garrisonRecovery, pairKey, occupierOf } from "../../engine/index.js";
 import { hoursToBreach, fortHp } from "../../engine/combat.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const world = buildWorld(rules, files.map, files.scenario);
@@ -200,7 +200,7 @@ function joint(east, northern, { allies = true, change = () => {} } = {}) {
   s.realms.north = { ...structuredClone(s.realms.east), id: "north", capital: null };
   s.players.p_north = { ...structuredClone(s.players.p_east), id: "p_north", realmId: "north" };
   s.relations[pairKey("north", "west")] = structuredClone(s.relations[pairKey("east", "west")]);
-  if (allies) s.relations[pairKey("north", "east")] = { status: "alliance" };
+  if (allies) ally(s, "north", "east");
   Object.assign(s.armies.army_2, { location: WM, units: east, homes: {} });
   if (northern) s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: northern, commanderId: null };
   change(s);

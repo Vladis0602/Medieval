@@ -31,7 +31,7 @@ import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
 import { closeYards } from "./siegeworks.js";
-import { allied } from "./diplomacy.js";
+import { allied, leaveAlliance } from "./diplomacy.js";
 import { besiegers, realmsOf, engineDamagePerHour, batter, blockadeSpeed } from "./siege.js";
 import { sideOf } from "./battles.js";
 import { armyEffects } from "./characters.js";
@@ -105,7 +105,7 @@ export function nextCapital(world, state, realmId, lost) {
 export function occupationStatus(rules, state, pid) {
   const p = state.provinces[pid];
   const o = p.occupation;
-  if (!o) return null;
+  if (!o || o.holdSince === undefined) return null; // or seen only from a distance (engine/vision.js)
   const H = MS_PER_HOUR;
   const hold = rules.buildings.capture.holdHours * H;
   const rate = rules.buildings.fortifications.starvingLossPctPerHour / 100;
@@ -273,6 +273,7 @@ function loseProvince(draft, ctx, realmId, pid) {
   else {
     realm.status = "eliminated";
     ctx.emit("RealmEliminated", { realm: realmId, lastProvince: pid });
+    leaveAlliance(draft, realmId, "eliminated");
   }
 }
 

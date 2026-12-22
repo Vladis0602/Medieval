@@ -139,9 +139,15 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Over the limit:** 0.05% HP per hour for each unit over.
 - **Fort strength by terrain:** fort HP ×1.5 in mountains and ×1.25 in hills and marsh (Venice's lagoon); ×0.8 on the steppe. Rams deal ×0.5 on mountain slopes and in marsh; trebuchets are unaffected.
 - **Siege engines can be built on site** (§14). Cheap where there is forest, expensive on the open steppe.
-- **Vision:**
+- **Vision (fog of war, D-135):** each province is seen on one of four levels.
+  - **Own land:** everything, including enemy armies in it.
+  - **Full:** one of your armies is there, or scouting cavalry (Light Cavalry, Jinetes, Cuman Horse Archers) is in a neighbouring province. You see exact units, commander, buildings, morale, food, walls and garrison, but not its realm's plans (recruitment, levy pool, where an army marches next).
+  - **Rough:** provinces bordering your land. You see that an army is there and whether it is small (up to 5 companies), medium (up to 14) or large, and who besieges the castle.
+  - **Out of sight:** no armies. An army you lose sight of leaves a faded "last seen" marker with its age where you last saw it, for 3 game days or until you see that it isn't there any more (D-137).
+  - **Always known:** owner, fort level, wars, and who rules and serves each realm (not where they are).
+  - **On screen (D-136):** provinces out of sight are darker, an army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
   - Owned hill and mountain provinces with a fort see one province further.
-  - Armies in forest or marsh are hidden unless the enemy is in the same province or has scouting cavalry next to it.
+  - Armies in forest or marsh can't be seen roughly: only with an army in the same province, scouting cavalry next to it, or if the land is your own.
 
 ### Roads
 Each Road level removes 40% of the terrain and season movement penalty inside the province (level 2 = 80%). Roads are how a realm tames its own mountains and marshes, and why invaders are slower than defenders.

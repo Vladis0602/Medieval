@@ -22,6 +22,7 @@ import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
 import { refusal } from "./refusal.js";
+import { roughArmy } from "./sight.js";
 import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -42,7 +43,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const now = state.time;
   const owner = world.realms[a.owner];
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
-  const units = Object.entries(a.units).filter(([, n]) => n > 0)
+  const units = Object.entries(a.units ?? {}).filter(([, n]) => n > 0)
     .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, icon: unitIcon(rules, id) }));
   const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
@@ -51,7 +52,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const pid = goal?.province ?? null;
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
-    companies: companies(a), strength: strength(a), units, status, fighting, etaAt,
+    companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     order: hold && road ? road : straight, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
@@ -85,7 +86,7 @@ export function armyStatus(a, { world, engine, state, playerId }) {
     const goal = marchGoal(a);
     const r = a.owner === state.players?.[playerId]?.realmId ? planMove(engine.rules, world, state, a, state.time, goal) : null;
     const where = goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
-    return { text: `${a.move.retreat ? "Retreating" : "Marching"} to ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
+    return { text: `${a.move.retreat ? "Retreating to" : r || !state.sight ? "Marching to" : "On the road to"} ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
   }
   const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
     : a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
@@ -139,7 +140,8 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
 function leviesOf(a, { world, engine, state }) {
   const units = Object.entries(leviesIn(engine.rules, a)).map(([id, n]) => ({ id, name: engine.rules.units[id].name, count: n, icon: unitIcon(engine.rules, id) }));
   if (!units.length) return null;
-  const homes = Object.entries(disbandPlan(engine.rules, world, state, a)).map(([pid, h]) => ({ name: world.provinces[pid]?.name ?? pid, kept: h.kept, lost: h.back - h.kept }));
+  const home = state.provinces[a.location].owner === a.owner; // elsewhere they can't be disbanded
+  const homes = !home ? [] : Object.entries(disbandPlan(engine.rules, world, state, a)).map(([pid, h]) => ({ name: world.provinces[pid]?.name ?? pid, kept: h.kept, lost: h.back - h.kept }));
   return { units, homes, all: units.length === Object.keys(a.units).length };
 }
 
@@ -208,7 +210,7 @@ const backBtn = cancelBtn.replace("Cancel", "Back");
 /** Name, owner, size, and what it is doing. */
 function headHtml(a) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
-  const facts = [a.own ? "" : esc(a.ownerName), companyText(a.companies), a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
+  const facts = [a.own ? "" : esc(a.ownerName), a.rough || companyText(a.companies), a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${icon("shield")}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p></div>
@@ -219,6 +221,7 @@ function headHtml(a) {
 const losingHtml = (a) => (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
+  if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count: only an army there, or light cavalry next to it, sees its companies.</p>`;
   return `${losingHtml(a)}<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
     const share = u.count / wholeCompanies(u.count);
     return `<li data-tip="unit:${esc(u.id)}">${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;

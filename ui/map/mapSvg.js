@@ -2,8 +2,7 @@
 // coasts and terrain hints. Pure (returns strings), so it is tested in Node; ui/map/mapView.js
 // puts it on the page and handles input.
 //
-// The map reads ownership from a *view* of the game state. Today that is the full state; from M9
-// it will be visibleState(state, playerId), and nothing here needs to change.
+// The map reads ownership from the player's view of the game state (visibleState, D-136).
 
 import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
@@ -19,6 +18,8 @@ export const PALETTE = Object.freeze({
   offMap: "#e0d4b6",
   ink: "#3b2f1e",
   neutral: "#b9ae95", // minors and realms without a colour
+  fog: "#6f6a5e", // over provinces out of sight
+  fogShare: 0.42,
   tintShare: 0.5, // how much of the realm colour shows over the parchment
   select: "#c9a227",
   hover: "#fffaf0",
@@ -114,9 +115,10 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
  * @param {import("../../engine/world.js").World} world
  * @param {string} owner
  */
-export function provinceFill(world, owner) {
+export function provinceFill(world, owner, unseen = false) {
   const c = world.realms[owner]?.color;
-  return mixColor(HEX.test(c ?? "") ? c : PALETTE.neutral, PALETTE.parchment, PALETTE.tintShare);
+  const fill = mixColor(HEX.test(c ?? "") ? c : PALETTE.neutral, PALETTE.parchment, PALETTE.tintShare);
+  return unseen ? mixColor(PALETTE.fog, fill, PALETTE.fogShare) : fill;
 }
 
 /**

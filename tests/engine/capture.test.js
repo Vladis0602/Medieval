@@ -11,7 +11,7 @@ import {
   occupationStatus, levelCost, FORT_ID,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const H = hours(1);
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -251,10 +251,12 @@ test("a realm with no province left is eliminated", () => {
   delete s.armies.army_2;
   delete s.armies.army_6;
   s.armies.army_1.location = HC;
+  ally(s, "east", "north");
   s = until(s, "RealmEliminated");
   assert.deepEqual(eventsOf(s, "RealmEliminated")[0].payload, { realm: "east", lastProvince: HC });
   assert.equal(s.realms.east.status, "eliminated");
   assert.equal(s.realms.east.capital, null);
+  assert.deepEqual(s.alliances, {}, "a fallen realm leaves its alliance (D-138)");
 });
 
 test("a minor's province is taken like any other once its garrison is gone", () => {

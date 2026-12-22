@@ -170,17 +170,19 @@ export function productionByProvince(rules, world, state) {
 
 /**
  * Income per game hour of each major realm (sum over the provinces it owns). Minors don't bank
- * production: they never build or recruit (GDD §5, D-004).
+ * production: they never build or recruit (GDD §5, D-004). In a player's view only his own realm
+ * is there: he can't add up another's (D-136).
  * @returns {Record<string, Record<string, number>>}
  */
 export function realmIncome(rules, world, state) {
   const out = {};
-  const byProvince = productionByProvince(rules, world, state);
+  const raised = raisedLevies(state);
   for (const pid of world.provinceIds) {
     const owner = state.provinces[pid].owner;
-    if (owner.startsWith(MINOR_PREFIX)) continue;
+    if (owner.startsWith(MINOR_PREFIX) || (state.viewer && owner !== state.viewer)) continue;
+    const now = provinceProductionNow(rules, world, state, pid, { levied: raised[pid] > 0 });
     const sum = (out[owner] ??= Object.fromEntries(RESOURCES.map((r) => [r, 0])));
-    for (const r of RESOURCES) sum[r] += byProvince[pid][r];
+    for (const r of RESOURCES) sum[r] += now[r];
   }
   return out;
 }

@@ -43,7 +43,7 @@ export function forageShare(T, foraged = 0) {
 export function supplyParts(rules, geo, season, buildings, own, foraged = 0) {
   const T = rules.terrain;
   let built = 0;
-  for (const [id, level] of Object.entries(buildings)) built += (rules.buildings.buildings[id]?.effects?.supplyAdd ?? 0) * level;
+  for (const [id, level] of Object.entries(buildings ?? {})) built += (rules.buildings.buildings[id]?.effects?.supplyAdd ?? 0) * level;
   return {
     terrain: T.supply.base[geo.terrain],
     river: geo.features?.includes("river") ? T.supply.riverAdd : 0,

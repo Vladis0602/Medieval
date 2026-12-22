@@ -59,6 +59,7 @@ export function mountMapModes({ el, controls, map, ctx }) {
   return {
     /** The next mode (hotkey V); the window opens to show what the colours mean. */
     next() { el.hidden = false; set(MODES[(MODES.findIndex((m) => m.id === mode) + 1) % MODES.length].id); },
+    refresh: () => set(mode),
     isOpen: () => !el.hidden,
     close: () => toggle(false),
   };

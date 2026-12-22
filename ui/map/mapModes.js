@@ -34,11 +34,11 @@ export function relationTo(owner, { world, state, realmId }) {
   return world.realms[owner]?.minor ? "neutral" : "peace";
 }
 
-/** What a province produces per hour now, everything counted in gold (economy.json resourceValue). */
+/** What a province produces per hour now, everything counted in gold (economy.json resourceValue); null when out of sight. */
 export function outputValue(pid, { world, rules, state }) {
-  const out = provinceProductionNow(rules, world, state, pid);
+  const out = state.provinces[pid].buildings === null ? null : provinceProductionNow(rules, world, state, pid);
   const value = rules.data.economy.resourceValue;
-  return Object.entries(out).reduce((sum, [r, n]) => sum + n * (value[r] ?? 0), 0);
+  return !out ? null : Object.entries(out).reduce((sum, [r, n]) => sum + n * (value[r] ?? 0), 0);
 }
 
 /** Steps of the income scale: fixed for the map, from what its provinces produce now, rounded to 1. */
@@ -71,12 +71,16 @@ export function mapMode(mode, ctx) {
   }
   if (mode === "economy" || mode === "supply") {
     const values = each((pid) => (mode === "supply" ? provinceSupply(ctx.rules, world, state, pid, ctx.realmId).limit : outputValue(pid, ctx)));
-    const steps = mode === "supply" ? SUPPLY_STEPS : incomeSteps(Object.values(values));
+    const steps = mode === "supply" ? SUPPLY_STEPS : incomeSteps(Object.values(values).filter((v) => v !== null));
     const step = (v) => steps.filter((s) => v >= s).length;
     return {
-      fills: each((pid) => SCALE[step(values[pid])]),
-      legend: [0, ...steps].map((from, i) => ({ color: SCALE[i], text: i < steps.length ? `${from} to ${steps[i]}` : `${from} and more` })),
+      fills: each((pid) => (values[pid] === null ? UNKNOWN : SCALE[step(values[pid])])),
+      legend: [
+        ...[0, ...steps].map((from, i) => ({ color: SCALE[i], text: i < steps.length ? `${from} to ${steps[i]}` : `${from} and more` })),
+        ...(Object.values(values).includes(null) ? [{ color: UNKNOWN, text: "Unknown until you scout it" }] : []),
+      ],
     };
   }
-  return { fills: each((pid) => provinceFill(world, state.provinces[pid].owner)), legend: [] };
+  const dark = (pid) => state.sight?.[pid] === "none";
+  return { fills: each((pid) => provinceFill(world, state.provinces[pid].owner, dark(pid))), legend: ids.some(dark) ? [{ color: provinceFill(world, null, true), text: "Darker: out of sight, armies there are hidden" }] : [] };
 }

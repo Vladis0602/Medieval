@@ -166,6 +166,8 @@ export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, o
   syncPause();
 
   return {
+    /** Leave out what the log holds now: the debug full map shows more, or fewer, events. */
+    skip() { cursor = host.getState().events.length; },
     /** Read the events added since the last call; cheap when there are none. */
     refresh() {
       const out = collectNotices(host.getState(), cursor, ctx);

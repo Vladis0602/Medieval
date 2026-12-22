@@ -2,6 +2,8 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
+import { seenArmy } from "./map/armies.js";
+import { lastSeenInfo, lastSeenTipHtml } from "./panels/sight.js";
 import { patchHtml } from "./dom/patch.js";
 import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
 import { mountProvincePanel } from "./panels/provincePanel.js";
@@ -113,6 +115,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
    */
   /** What a long press shows: the army there, or the province. */
   function tileTip(at, ctx) {
+    const lost = lastSeenInfo(seenArmy(at.army), { world, view: ctx.state });
+    if (lost) return lastSeenTipHtml(lost);
     if (at.army && ctx.state.armies[at.army]) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
     const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state, realmId });
     return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
@@ -132,7 +136,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       return;
     }
     if (selection.hoveredArmy && !hoverRoute) {
-      tooltip.show(armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
+      const lost = lastSeenInfo(seenArmy(selection.hoveredArmy), { world, view: ctx.state });
+      tooltip.show(lost ? lastSeenTipHtml(lost) : armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
       return;
     }
     const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
@@ -162,6 +167,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     refresh: chores.all,
     /** After the game moved on: a part of it each frame (ui/chores.js). */
     tick: chores.tick,
+    /** Show a tab of whatever province is open. */
+    showTab: (tab) => panel.openTab(tab),
     /** Open a tab of the player's own province and focus its first usable order (hotkeys B and R), or the tab. */
     openTab(tab, buttonSelector = "") {
       if (host.getState().provinces[selection.province]?.owner !== realmId) return;

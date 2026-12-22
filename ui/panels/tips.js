@@ -71,10 +71,13 @@ export function buildingTipHtml(rules, id, level = 0) {
 const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis" };
 const deedRows = (state, owner) => (state.realms[owner]?.deeds ?? []).filter((d) => d.moraleAdd && d.until > state.time).map((d) => [DEEDS[d.deed] ?? label(d.deed), signed(d.moraleAdd)]);
 
+/** For what the fog of war hides (D-136). */
+const UNKNOWN_TIP = note("Unknown: it needs an army of yours in the province, or light cavalry next to it.");
+
 /** Why a province's morale is what it is, and where it is heading. */
 export function moraleTipHtml(pid, { world, engine, state }) {
   const p = state.provinces[pid];
-  if (!p) return "";
+  if (!p || p.morale === null) return p ? UNKNOWN_TIP : "";
   const { target, parts, loyal } = moraleTarget(engine.rules, world, state, pid);
   const perHour = driftMorale(engine.rules, p.morale, target, p.buildings, 1) - p.morale;
   const way = Math.abs(target - p.morale) < 0.5 ? "steady" : `${signed(perHour, 1)}/h`;
@@ -89,6 +92,7 @@ export function moraleTipHtml(pid, { world, engine, state }) {
 export function outputTipHtml(pid, resource, { world, engine, state }) {
   const p = state.provinces[pid], geo = world.provinces[pid];
   if (!p || !RESOURCES.includes(resource)) return "";
+  if (p.buildings === null) return UNKNOWN_TIP;
   const { terrain, buildings } = engine.rules;
   const season = seasonAt(terrain, state.time, world.scenario.startSeason);
   const base = baseProduction(terrain, geo)[resource];
@@ -114,7 +118,7 @@ export function supplyTipHtml(pid, { world, engine, state, playerId }) {
     Math.abs(parts.season - 1) > 0.001 && [esc(label(season)), percent(parts.season - 1)], parts.owner !== 1 && ["Not your land", percent(parts.owner - 1)], parts.forage < 1 && ["Eaten by your armies", percent(parts.forage - 1)],
     used > 0 && ["<b>Your armies need</b>", `<b>${fmtSupply(used)}</b>`],
     weatherMin > 0 && ["Weather", `lose ${dayPct(weatherMin)} a day`], weatherMax > weatherMin && ["Heat, heavy units", `lose ${dayPct(weatherMax)} a day`],
-  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}${own ? "" : note(`Others' land runs out: after ${F.fullDays} days it feeds less each day, after ${F.emptyDays} nothing. It recovers once you leave.`)}`;
+  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}${state.provinces[pid].buildings === null ? note("Its buildings are unknown and may add to this.") : ""}${own ? "" : note(`Others' land runs out: after ${F.fullDays} days it feeds less each day, after ${F.emptyDays} nothing. It recovers once you leave.`)}`;
 }
 
 /** The season: what it does, and what comes next. */
@@ -136,7 +140,7 @@ function fortTipHtml(pid, { engine, state }) {
 export function armyTipHtml(a, rules) {
   if (!a) return "";
   return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span><br>${esc(a.status)}${
-    rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
+    a.rough ? note(`${a.rough}. Too far away to count its companies.`) : rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
     a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}`;
 }
 

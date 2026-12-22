@@ -41,6 +41,7 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     foodMax: foodMaxDays(rules.buildings, prov.fortLevel, prov.buildings),
     sally: prov.owner === state.players[playerId]?.realmId ? sallyInfo(pid, { world, engine, state, playerId }) : null,
   };
+  const siegeSeen = !status && prov.occupation ? world.realms[prov.occupation.realm]?.name ?? prov.occupation.realm : null; // from a distance (D-136)
   const penalties = (prov.penalties ?? []).filter((p) => p.until > state.time);
   const rs = raidStatus(rules, state, pid);
   const raider = rs && world.realms[rs.realm];
@@ -64,8 +65,8 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
       }),
     }
     : null;
-  if (!occupation && !raid && !penalties.length && !choice) return null;
-  return { occupation, raid, penalties, choice };
+  if (!occupation && !siegeSeen && !raid && !penalties.length && !choice) return null;
+  return { occupation, siegeSeen, raid, penalties, choice };
 }
 
 /** The garrison's sally (D-125): what to expect and whether it can go now. Null without a garrison under siege. */
@@ -164,6 +165,7 @@ export function captureAlert(c) {
   if (!c) return "";
   if (c.choice) return "Occupy, pillage or raze: your choice";
   if (c.occupation) return `${c.occupation.phase === "holding" ? "Occupied" : "Besieged"} by ${c.occupation.realmName}`;
+  if (c.siegeSeen) return `Besieged by ${c.siegeSeen}`;
   return c.raid ? `Raided by ${c.raid.realmName}` : "";
 }
 
@@ -172,8 +174,9 @@ export function captureTooltipHtml(c) {
   if (!c) return "";
   const o = c.occupation;
   const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? `${icon("flag")} Occupied` : `${icon("castle")} Besieged`} by ${esc(o.realmName)}</strong>` : "";
+  const far = c.siegeSeen ? `<br><strong class="fight">${icon("castle")} Besieged by ${esc(c.siegeSeen)}</strong>` : "";
   const raid = c.raid ? `<br><strong class="fight">${icon("flame")} Raided by ${esc(c.raid.realmName)}</strong>` : "";
   const w = o?.siege;
   const facts = w ? `<br>${o.phase === "starving" ? "Garrison starving" : `Food for ${daysText(o.foodLasts)}`} · ${w.breached ? "walls breached" : `walls ${Math.ceil((w.hp / w.fullHp) * 100)}%`}` : "";
-  return occ + facts + raid;
+  return occ + facts + far + raid;
 }
