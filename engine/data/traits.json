@@ -14,6 +14,16 @@
   "maxSlots": 4,
   "rideAs": "light_cavalry"
  },
+ "captivity": {
+  "notes": "Captives (D-131). Chances of a commander whose army is destroyed, or falls back beaten; traits change them, the rest gets away. Default ransom per point of martial; the most a captor may ask, as a multiple of it. released and executed: what the deed does to the captor's realm, vengeance: to the victim's (moraleAdd on every province's morale target, damagePct in its battles), for some days.",
+  "destroyed": { "captured": 0.5, "killed": 0.2 },
+  "beaten": { "captured": 0.1, "killed": 0.04 },
+  "ransomGoldPerMartial": 400,
+  "maxRansomMultiple": 2,
+  "released": { "days": 3, "moraleAdd": 5 },
+  "executed": { "days": 3, "moraleAdd": -10 },
+  "vengeance": { "days": 3, "damagePct": 0.1 }
+ },
  "generation": {
   "notes": "New commanders: age and martial are rolled evenly between min and max (a scenario may fix them); one random trait, and a second with secondTraitChance.",
   "age": [

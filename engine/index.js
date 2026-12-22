@@ -1,6 +1,7 @@
 // Public entry point of the engine. Hosts, bots, tools and tests import from here.
 export { createEngine } from "./engine.js";
 export { buildRules, RULE_FILES } from "./rules.js";
+export { fateChances, defaultRansom, captivesHeldBy, captivesFrom, deedEffect } from "./captives.js";
 export { rollCharacter, traitFits, traitEffects, battleEffects } from "./characters.js";
 export { commanderSlots, lordProvince, realmCharacters, rideTo } from "./commanders.js";
 export { SCHEMA_VERSION, isId } from "./state.js";

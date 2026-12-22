@@ -39,12 +39,14 @@ export function commandInfo(a, ctx, refusal) {
     const ride = leads || c.travel || c.status !== "free" ? null : rideTo(rules, world, state, c, a);
     return {
       ...characterInfo(rules, c), leads, effect: martialText(rules, c.martial),
-      where: c.travel ? `Riding to ${armyName({ id: c.travel.armyId })}` : c.armyId && !leads ? `Leads ${armyName({ id: c.armyId })} in ${place(lordProvince(state, c))}` : `In ${place(lordProvince(state, c))}`,
+      where: c.status === "captured" ? `Held by ${world.realms[c.captivity.realm]?.name ?? c.captivity.realm}` : c.travel ? `Riding to ${armyName({ id: c.travel.armyId })}` : c.armyId && !leads ? `Leads ${armyName({ id: c.armyId })} in ${place(lordProvince(state, c))}` : `In ${place(lordProvince(state, c))}`,
       rideHours: ride && !ride.here ? (ride.arriveAt - state.time) / MS_PER_HOUR : null,
       blocked: refusal("AssignCommander", leads ? { characterId: c.id } : { characterId: c.id, armyId: a.id }, ctx)?.reason ?? "",
     };
   });
+  const D = rules.data.traits.captivity.destroyed, share = (n) => `${Math.round(n * 100)}%`;
   return {
+    risk: `If his army is destroyed he may be captured (${share(D.captured)}) or killed (${share(D.killed)}); if it is only beaten, that is rarer. Traits change it.`,
     lords, slots: commanderSlots(rules, state, a.owner), cost: rules.data.traits.appointment.cost, stock: state.realms[a.owner].resources,
     blocked: refusal("AppointCommander", {}, ctx)?.reason ?? "",
   };
@@ -75,5 +77,5 @@ export function commandCardHtml(name, c) {
 <h3>New commander <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
 <div class="lord-option"><div class="build-text">${costHtml(c.cost, c.stock)}<br><span class="muted">Someone new, with random skills, enters your service at your capital.</span>${c.blocked ? `<br><span class="blocked">${esc(c.blocked)}</span>` : ""}</div>
 <button type="button" class="btn" data-appoint${c.blocked ? " disabled" : ""}>Appoint</button></div>
-<p class="muted">In a battle the best commander there leads the whole side. The risks of capture and death count once commanders can be captured, in a later update.</p>`;
+<p class="muted">In a battle the best commander there leads the whole side. ${esc(c.risk)}</p>`;
 }

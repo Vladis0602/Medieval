@@ -54,7 +54,7 @@ function setupPlayers(world, players) {
 function realmStates(world) {
   const s = world.scenario;
   return world.realmIds.map((id) => {
-    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {} };
+    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [] };
     const r = s.realms.find((x) => x.id === id);
     return {
       id,
@@ -63,6 +63,7 @@ function realmStates(world) {
       rulerId: null, // set once the characters exist
       resources: { ...s.defaults.startResources, ...r.startResources },
       upkeepUnpaid: false,
+      deeds: [],
     };
   });
 }

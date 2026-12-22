@@ -75,6 +75,12 @@
   }
  },
  "global": {
+  "thinkEveryHours": 1,
+  "lords": {
+   "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards.",
+   "maxRansomMultiple": 1.25,
+   "keepGold": 200
+  },
   "leaderThresholdShare": 0.35,
   "notes": "When any realm or alliance holds more than this share of all VP, every other bot raises alliance willingness with the others and hostility to the leader, scaled by its balanceOfPower."
  }

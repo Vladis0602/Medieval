@@ -236,6 +236,8 @@ function modifiers(rules, start) {
     if (back) out.push({ kind: screensBackLine(rules, units) ? "screened" : "exposed", side: ROLE[k] });
     const m = commanderMultiplier(rules.combat, start.sides[k].martial);
     const traits = Object.entries(traitEffectsFelt(rules, start, k));
+    const { vengeancePct } = start.sides[k].effects;
+    if (vengeancePct) out.push({ kind: "vengeance", side: ROLE[k], value: vengeancePct });
     if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
     for (const [effect, value] of traits) out.push({ kind: "trait", side: ROLE[k], text: effect, value });
   }
@@ -246,7 +248,7 @@ function modifiers(rules, start) {
 function traitEffectsFelt(rules, start, k) {
   const { effects, morale, units } = start.sides[k];
   const has = (tag) => Object.entries(units).some(([id, n]) => n > 0 && rules.units[id].tags.includes(tag));
-  const { cavalryDamagePct, levyDamagePct, fortDamagePct, ...rest } = effects;
+  const { cavalryDamagePct, levyDamagePct, fortDamagePct, vengeancePct: _, ...rest } = effects;
   return {
     ...rest, ...(morale !== 1 && { armyMoraleAdd: Math.round((morale - 1) * 100) }),
     ...(cavalryDamagePct && has("Cav") && { cavalryDamagePct }), ...(levyDamagePct && has("Levy") && { levyDamagePct }),

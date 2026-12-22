@@ -6,6 +6,7 @@ import { atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { samePoint } from "./roads.js";
 import { battleEffects, bestEffect } from "./characters.js";
+import { deedEffect } from "./captives.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 
@@ -86,6 +87,7 @@ export function battleIn(state, pid) {
 /**
  * Combat side of a group of armies: their companies added up, led by the commander with the best
  * martial (the first of equals): his martial and his traits count for the whole side (D-130).
+ * A realm whose captive was executed fights harder for a while (D-131).
  * No commander fights at a penalty. The best siege engineer's hand is felt whoever leads.
  * @param {import("./rules.js").Rules} rules
  * @param {any} state
@@ -105,5 +107,7 @@ export function sideOf(rules, state, armyIds, pid) {
   const side = { units, martial: lead?.martial ?? null, ...battleEffects(rules, lead?.traits ?? [], state.provinces[pid]?.owner === lead?.realmId) };
   const fort = bestEffect(rules, state, armies, "fortDamagePct");
   if (fort) side.effects.fortDamagePct = fort;
+  const anger = armies.length ? deedEffect(state, armies[0].owner, "damagePct") : 0;
+  if (anger) side.effects.vengeancePct = anger;
   return side;
 }

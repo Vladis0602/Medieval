@@ -33,7 +33,7 @@ const OUTLINER_OPEN_PX = 1200;
  * @param {{notice: (section: string) => string, done: () => string}} o.orders
  * @param {any} o.map  the mounted map (ui/map/mapView.js)
  * @param {HTMLElement} o.mapEl
- * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, onLists: () => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
+ * @param {{onClose: () => void, onPickArmy: (id: string) => void, onGo: (kind: string, id: string) => void, onPress: (b: HTMLElement) => boolean, onLists: () => void, bar: Parameters<typeof mountArmyBar>[1], onPick: (id: string) => void, onAction: (a: {type: string, value: string}) => void}} o.actions
  */
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
@@ -45,8 +45,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
+  const listView = () => ({ ...selection, captiveNotice: orders.notice("captives") });
   const outliner = mountOutliner(document.getElementById("outliner"), {
-    ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
+    ctx: context, view: listView, onGo: actions.onGo, onPress: actions.onPress, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
   });
   const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
   window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
@@ -150,6 +151,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     explain(at) { held = at; refreshTooltip(); },
     openTip: tips.open,
     toggleOutliner: () => outliner.toggle(),
+    listView,
+    /** The list of the realm at a section (PC). */
+    openList: (id) => outliner.show(id),
     /** Everything now, after an order or a selection. */
     refresh: chores.all,
     /** After the game moved on: a part of it each frame (ui/chores.js). */

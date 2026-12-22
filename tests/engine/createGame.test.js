@@ -47,12 +47,12 @@ test("realms get their capital, ruler and treasury; minors are realms without an
   assert.deepEqual(Object.keys(s.realms), ["west", "east", "minor_fenmoor"]);
   assert.deepEqual(s.realms.west, {
     id: "west", status: "active", capital: "prov_westmarch", rulerId: "char_1",
-    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false,
+    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false, deeds: [],
   });
   assert.equal(s.realms.east.capital, "prov_ironhold");
   assert.equal(s.realms.east.rulerId, "char_4");
   assert.deepEqual(s.realms.east.resources, files.scenario.defaults.startResources);
-  assert.deepEqual(s.realms.minor_fenmoor, { id: "minor_fenmoor", status: "active", capital: null, rulerId: null, resources: {} });
+  assert.deepEqual(s.realms.minor_fenmoor, { id: "minor_fenmoor", status: "active", capital: null, rulerId: null, resources: {}, deeds: [] });
 });
 
 test("rulers and commanders become characters at their capital", () => {
@@ -60,13 +60,13 @@ test("rulers and commanders become characters at their capital", () => {
   assert.deepEqual(Object.keys(c), ["char_1", "char_2", "char_3", "char_4", "char_5"]);
   assert.deepEqual(c.char_1, {
     id: "char_1", realmId: "west", role: "ruler", name: "Aldric the Fair", age: 40, martial: 6, traits: ["just"],
-    status: "free", location: "prov_westmarch", armyId: null, travel: null, wins: 0,
+    status: "free", location: "prov_westmarch", armyId: null, travel: null, captivity: null, wins: 0,
   });
   assert.deepEqual([c.char_2.role, c.char_2.name, c.char_2.traits], ["commander", "Sir Bertram", ["brave", "cavalry_master"]]);
   // Generated commanders keep the scenario's martial; name, age and traits are rolled (D-128).
   assert.deepEqual(c.char_3, {
     id: "char_3", realmId: "west", role: "commander", name: "Hugues de Nesle", age: 38, martial: 5, traits: ["cautious"],
-    status: "free", location: "prov_westmarch", armyId: null, travel: null, wins: 0, generated: true,
+    status: "free", location: "prov_westmarch", armyId: null, travel: null, captivity: null, wins: 0, generated: true,
   });
   assert.deepEqual([c.char_4.role, c.char_4.realmId, c.char_5.name], ["ruler", "east", "Margrave Ulrich"]);
 });

@@ -19,7 +19,7 @@ function buttonTarget(value) {
  * @param {string} type   the order type
  * @param {string} value  the button's value: a target, building, unit, job or capture option
  * @param {{province: string|null, army: string|null, split?: Record<string, number>}} selected
- * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"}}
+ * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"|"captives"}}
  */
 export function orderFor(type, value, { province, army, split = {} }) {
   const order = (section, payload) => ({ type, payload, section });
@@ -30,6 +30,11 @@ export function orderFor(type, value, { province, army, split = {} }) {
     const [characterId, off] = value.split(":");
     return order("army", off ? { characterId } : { characterId, armyId: army });
   }
+  if (type === "Ransom") { // "char_3:2800": the price asked, or paid
+    const [characterId, gold] = value.split(":");
+    return order("captives", { characterId, gold: Number(gold) });
+  }
+  if (type === "Release" || type === "Execute") return order("captives", { characterId: value });
   if (type === "SiegeStance") return order("army", { armyId: army, stance: value });
   if (type === "SetSiegeOrder") return order("army", { armyId: army, siegeOrder: value });
   if (type === "BuildEngine") return order("army", { armyId: army, unit: value });

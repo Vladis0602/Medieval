@@ -32,10 +32,11 @@ import { SIEGE_ORDER_ORDERS, siegeOrderTick } from "./siegeorders.js";
 import { SIEGE_ORDERS } from "./siege.js";
 import { SIEGEWORK_ORDERS, SIEGEWORK_SCHEDULED } from "./siegeworks.js";
 import { COMMANDER_ORDERS, COMMANDER_SCHEDULED } from "./commanders.js";
+import { CAPTIVE_ORDERS } from "./captives.js";
 import { LEVY_ORDERS, LEVY_SCHEDULED } from "./levies.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.

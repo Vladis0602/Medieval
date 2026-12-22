@@ -29,8 +29,9 @@ export function commanderSlots(rules, state, realmId) {
   return { used, limit: Math.min(limit, maxSlots), max: maxSlots };
 }
 
-/** The province a lord is in: his army's, or his own. */
+/** The province a lord is in: his army's, or his own; a captive's is his captor's capital. */
 export function lordProvince(state, c) {
+  if (c.status === "captured") return state.realms[c.captivity.realm]?.capital ?? c.location; // the captor keeps him close
   const army = c.armyId ? state.armies[c.armyId] : null;
   return army ? armyProvince(army, state.time) : c.location;
 }

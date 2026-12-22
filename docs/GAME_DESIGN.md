@@ -360,7 +360,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   - Non-siege units deal ×0.5 to a level 3 fort and ×0.25 to level 4; `COMBAT_SCALE` doesn't apply to fort damage.
   - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h. An equal-cost Men-at-Arms force would need ~44 h; that is a check in the simulator only, because in play only siege engines hit the walls (§14, D-121).
 - **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%.
-- **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured (§11).
+- **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured, far more often when it is destroyed (§11, D-131).
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
 
@@ -393,8 +393,8 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 | Ambitious | +1 martial per 2 wins; small chance to demand land (v1.5 events) |
 
 **Capture & ransom:**
-- When a commander's army is destroyed: 50% captured, 20% killed, 30% escapes to the capital (modified by traits).
-- A captor can **ransom** a captive (default price = 400 gold × martial, about one Knight company for a martial-7 commander; negotiable with bots), **release** him (gives morale) or **execute** him (morale penalty in their own realm; the victim's realm gains a war bonus).
+- When a commander's army is destroyed: 50% captured, 20% killed, 30% escapes to the capital (modified by traits). When it is beaten and falls back: 10% captured, 4% killed (D-131). Hunger and winter take no prisoners.
+- A captor can **ransom** a captive (default price = 400 gold × martial, about one Knight company for a martial-7 commander; at most twice that; bots pay up to 1.25×), **release** him (+5 morale in the captor's land for 3 days) or **execute** him (−10 morale there for 3 days; the victim's realm deals +10% damage for 3 days). A captor who loses all his land loses his captives. Independent provinces ask the default price at once (D-131).
 
 **Ruler death & succession:**
 - The ruler can die in battle, or from age-based chance each season.

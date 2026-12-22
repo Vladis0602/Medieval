@@ -31,6 +31,7 @@ export const RULE_FILES = Object.freeze({
   economy: "economy.json",
   buildings: "buildings.json",
   traits: "traits.json",
+  bots: "bot_personalities.json",
   names: "names.json",
 });
 
@@ -78,6 +79,9 @@ function checkCharacters({ traits: T, names, units }) {
   const g = T.generation;
   const range = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] <= r[1];
   if (!range(g?.age) || !range(g.martial) || typeof g.secondTraitChance !== "number" || !(T.maxPerCharacter > 0) || !(T.martial?.max >= T.martial?.min)) throw new Error("rules: traits.json generation is missing or bad");
+  const K = T.captivity;
+  if (!["destroyed", "beaten"].every((k) => K?.[k]?.captured >= 0 && K[k].killed >= 0) || !(K.ransomGoldPerMartial > 0) || !(K.maxRansomMultiple >= 1) ||
+    !["released", "executed", "vengeance"].every((k) => K[k]?.days > 0)) throw new Error("rules: traits.json captivity is missing or bad");
   for (const [id, t] of Object.entries(T.traits ?? {})) {
     if (typeof t.name !== "string" || !t.effects) throw new Error(`rules: traits.json ${id} needs a name and effects`);
     for (const x of t.excludes ?? []) if (!T.traits[x]) throw new Error(`rules: traits.json ${id} excludes unknown trait ${x}`);

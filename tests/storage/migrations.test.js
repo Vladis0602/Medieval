@@ -30,7 +30,9 @@ test("v1 → v2 adds relations (everyone at peace) and the engine accepts the re
   assert.equal(s.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(s.relations, {});
   assert.equal(old.schemaVersion, 1, "input unchanged");
-  assert.deepEqual(s, engine.createState(testSetup), "same as a fresh v2 state");
+  const now = engine.createState(testSetup);
+  for (const r of Object.values(now.realms)) r.deeds = []; // v13 (createGame gives them)
+  assert.deepEqual(s, now, "same as a fresh state");
   assert.equal(engine.advanceTo(s, hours(1)).tick, 6);
   assert.throws(() => engine.advanceTo(old, hours(1)), /migrate it first/);
 });
@@ -179,5 +181,6 @@ test("v11 → v12: a siege under way has no engines being built and no sally yet
 test("v12 → v13: nobody is riding to an army yet, no wins count, battles carry on (D-129, D-130)", () => {
   const v12 = { ...engine.createState(testSetup), schemaVersion: 12, characters: { char_1: { id: "char_1", name: "A", armyId: null } }, battles: { b: { id: "b", combat: { round: 1, sides: { a: { martial: 5 }, b: { martial: null } } } } } };
   assert.deepEqual(migrate(v12).battles.b.combat.sides, { a: { martial: 5, effects: {} }, b: { martial: null, effects: {} } });
-  assert.deepEqual(migrate(v12).characters, { char_1: { id: "char_1", name: "A", armyId: null, travel: null, wins: 0 } });
+  assert.deepEqual(migrate(v12).characters, { char_1: { id: "char_1", name: "A", armyId: null, travel: null, captivity: null, wins: 0 } });
+  for (const r of Object.values(migrate(v12).realms)) assert.deepEqual(r.deeds, []);
 });

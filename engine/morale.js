@@ -1,5 +1,5 @@
 // Province morale (GDD §6, D-085). The target comes from the realm's base morale, culture, distance
-// from the capital, buildings, raised levies and a just ruler (a scenario's moraleOverrides set a lasting base for a province
+// from the capital, buildings, raised levies, a just ruler and what became of captives (a scenario's moraleOverrides set a lasting base for a province
 // while that realm owns it, in place of base, culture and distance); each economy tick moves morale toward it. Every number comes from
 // engine/data (economy.json morale, buildings.json moraleAdd / moraleLossSlowerPct). Mirrors
 // tools/maplib.py (morale_target); a test compares the two.
@@ -8,6 +8,7 @@ import { MS_PER_HOUR } from "./time.js";
 import { penaltyActive } from "./economy.js";
 import { RAID_PENALTY } from "./raids.js";
 import { traitEffects } from "./characters.js";
+import { deedEffect } from "./captives.js";
 import { isLevied } from "./raised.js";
 
 const EARTH_RADIUS_KM = 6371;
@@ -45,7 +46,7 @@ function buildingSum(buildingsData, buildings, effect) {
 /**
  * @typedef {object} MoraleTarget
  * @property {number} target  within min..max
- * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number}} parts  what makes it up (before the clamp)
+ * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number, deeds: number}} parts  what makes it up (before the clamp)
  * @property {boolean} loyal  the scenario sets this province's base for its owner (moraleOverrides):
  *   that value stands in for base, culture and distance
  */
@@ -76,7 +77,8 @@ export function moraleTarget(rules, world, state, pid) {
   parts.buildings = buildingSum(rules.buildings, p.buildings, "moraleAdd");
   parts.levies = isLevied(state, pid) ? rules.data.economy.levies.whileRaised.morale : 0;
   parts.ruler = rulerMorale(rules, state, p.owner);
-  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler;
+  parts.deeds = deedEffect(state, p.owner, "moraleAdd");
+  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds;
   return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
 }
 

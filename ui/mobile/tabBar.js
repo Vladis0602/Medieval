@@ -5,7 +5,7 @@ import { patchHtml } from "../dom/patch.js";
 import { windowHead } from "../parts/window.js";
 import { goFrom, outlinerHtml, outlinerInfo } from "../panels/outliner.js";
 
-const LISTS = { realm: { title: "Your realm", sections: ["wars", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
+const LISTS = { realm: { title: "Your realm", sections: ["wars", "captives", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
 
 /**
  * @param {object} o
@@ -14,10 +14,11 @@ const LISTS = { realm: { title: "Your realm", sections: ["wars", "work", "provin
  * @param {() => any} o.ctx
  * @param {() => {army: string|null, province: string|null}} o.view
  * @param {(kind: string, id: string) => void} o.onGo
+ * @param {(b: HTMLElement) => boolean} [o.onPress]  a button of a list that is no link (captives); true if handled
  * @param {() => void} o.clearMap    close the province sheet and the army bar
  * @param {{news: {el: HTMLElement, toggle: (show?: boolean) => void}, menu: {el: HTMLElement, toggle: (show?: boolean) => void}}} o.windows
  */
-export function mountTabBar({ bar, sheetEl, ctx, view, onGo, clearMap, windows }) {
+export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => false, clearMap, windows }) {
   /** @type {null|"realm"|"armies"} */
   let list = null;
   let html = "";
@@ -55,11 +56,17 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, clearMap, windows }
   sheetEl.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-close")) show(null); else goFrom(b, onGo);
+    if (b.hasAttribute("data-close")) show(null); else if (!onPress(b)) goFrom(b, onGo);
   });
   // News and Menu also open and close by themselves.
   const watch = new MutationObserver(sync);
   for (const w of [windows.news, windows.menu]) watch.observe(w.el, { attributes: true, attributeFilter: ["hidden"] });
   sync();
-  return { refresh, close: () => { if (list) show(null); } };
+  return { refresh, open: (id, section) => {
+      windows.news.toggle(false);
+      windows.menu.toggle(false);
+      clearMap();
+      show(id);
+      sheetEl.querySelector(`#out-${section}`)?.scrollIntoView({ block: "start" });
+    }, close: () => { if (list) show(null); } };
 }

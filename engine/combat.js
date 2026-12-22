@@ -92,7 +92,7 @@ export function commanderMultiplier(combat, martial) {
 
 /** Extra damage of a unit in a phase from its commander's traits, as a share (0.1 = +10%); they add up. */
 function traitDamage(u, phase, fx) {
-  return (fx.damagePct ?? 0) + (fx.ownLandDamagePct ?? 0) + (phase === "melee" ? fx.meleeDamagePct ?? 0 : 0) +
+  return (fx.damagePct ?? 0) + (fx.vengeancePct ?? 0) + (fx.ownLandDamagePct ?? 0) + (phase === "melee" ? fx.meleeDamagePct ?? 0 : 0) +
     (u.tags.includes("Cav") ? fx.cavalryDamagePct ?? 0 : 0) + (u.tags.includes("Levy") ? fx.levyDamagePct ?? 0 : 0);
 }
 

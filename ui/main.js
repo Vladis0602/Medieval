@@ -7,6 +7,7 @@ import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
 import { createLocalHost } from "../host/localHost.js";
+import { botOrders } from "../bots/lords.js";
 import { mountMap } from "./map/mapView.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
@@ -14,6 +15,7 @@ import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
 import { onHotkey } from "./keys.js";
+import { pressCaptive } from "./panels/captives.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
@@ -137,7 +139,7 @@ async function start() {
   const { rules, world, mapData } = await loadWorld(params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario);
   const realmId = pickRealm(world);
   const engine = createEngine(rules, { world });
-  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }) });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }), bots: (s) => botOrders(rules, s) });
   mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
@@ -157,7 +159,7 @@ async function start() {
     mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
   /** The phone's tabs; mounted once the windows they open exist. */
-  let tabBar = { refresh() {}, close() {} };
+  let tabBar = { refresh() {}, close() {}, open(_id, _section) {} };
   const selection = createSelection();
   const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => pickArmy(id) });
   const ownArmy = () => {
@@ -195,10 +197,14 @@ async function start() {
       if (a) map.centerOn(a.location);
       return;
     }
+    if (kind === "captives") { if (isMobile()) tabBar.open("realm", "captives"); else windows.openList("captives"); return; }
     if (kind === "resources") { windows.openTip(document.querySelector(`[data-tip="resource:${id}"]`)); return; }
     goTo(id);
     if (kind !== "province") windows.openTab(kind);
   };
+
+  /** A button in the list of the realm that is no link: about captives. */
+  const pressList = (b) => pressCaptive(b, { selection, orders, refresh: () => windows.refresh() });
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
@@ -238,7 +244,7 @@ async function start() {
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
-      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onLists: () => tabBar.refresh(),
+      onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onPress: pressList, onLists: () => tabBar.refresh(),
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
         onDeselect: deselectArmy, onCommand: command,
@@ -295,7 +301,7 @@ async function start() {
     onOpen: goTo,
   });
   tabBar = mountTabBar({
-    bar: document.getElementById("tabbar"), sheetEl, view: () => selection, onGo: follow,
+    bar: document.getElementById("tabbar"), sheetEl, view: () => windows.listView(), onGo: follow, onPress: pressList,
     ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }),
     clearMap: () => { if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
     windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },

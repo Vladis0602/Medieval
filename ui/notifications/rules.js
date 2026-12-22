@@ -126,6 +126,34 @@ const RULES = {
   CommanderImproved(p, me, n) {
     return p.realm === me ? news("crown", `${p.name} grows in skill`, `His victories raise his martial to ${p.martial}.`) : null;
   },
+  CommanderCaptured(p, me, n) {
+    if (p.realm === me) return urgent("crown", `${p.name} captured`, `${n.realm(p.by)} took him ${placeOf(n, p)}.${p.ransom ? ` They ask ${p.ransom} gold.` : ""}`, { pause: true });
+    return p.by === me ? news("crown", `${p.name} is your captive`, `He is ${p.role} of ${n.realm(p.realm)}. Ransom, release or execute him in the list of your realm.`) : null;
+  },
+  CommanderKilled(p, me, n) {
+    if (p.realm === me) return urgent("skull", `${p.name} killed`, `He fell ${placeOf(n, p)}.`);
+    return p.by === me ? news("skull", `${p.name} killed`, `The commander of ${n.realm(p.realm)} fell ${placeOf(n, p)}.`) : null;
+  },
+  CommanderEscaped(p, me, n) {
+    return p.realm === me ? news("crown", `${p.name} escaped`, `He got away to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
+  },
+  RansomAsked(p, me, n) {
+    if (p.realm !== me) return null;
+    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer lets him go for gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it in the list of your realm.`);
+  },
+  CommanderRansomed(p, me, n) {
+    if (p.realm === me) return news("crown", `${p.name} is free`, `You paid ${p.gold} gold. He waits at ${n.prov(p.provinceId)}.`);
+    return p.by === me ? news("gold", `Ransom paid for ${p.name}`, `${n.realm(p.realm)} paid ${p.gold} gold.`) : null;
+  },
+  CommanderReleased(p, me, n) {
+    return p.realm === me ? news("crown", `${p.name} released`, `${n.realm(p.by)} let him go. He waits at ${n.prov(p.provinceId)}.`) : null;
+  },
+  CommanderFreed(p, me, n) {
+    return p.realm === me ? news("crown", `${p.name} is free`, `${n.realm(p.by)} has lost its last land. He waits at ${n.prov(p.provinceId)}.`) : null;
+  },
+  CommanderExecuted(p, me, n) {
+    return p.realm === me ? urgent("skull", `${p.name} executed`, `${n.realm(p.by)} had him killed. Your armies fight harder for a while.`) : null;
+  },
   CommanderFoundNoArmy(p, me, n) {
     return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. He waits at ${n.prov(p.provinceId)}.`) : null;
   },

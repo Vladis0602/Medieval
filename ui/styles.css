@@ -592,6 +592,12 @@ body[data-layout="mobile"] .command span { white-space: normal; line-height: 1.1
 .out-row.danger .icon, .out-row.danger .muted { color: var(--bad); }
 .out-row .meter { flex: none; width: 36px; margin: 0; height: 5px; }
 .out-empty { margin: 0; padding: 0 12px 10px; }
+.captive { display: flex; gap: 9px; padding: 8px 12px; font-size: var(--size-s); }
+.captive + .captive { border-top: 1px solid var(--border-soft); }
+.captive > .icon { flex: none; width: 20px; height: 20px; color: var(--bronze); }
+.captive > div { flex: 1; min-width: 0; }
+.captive p { margin: 2px 0 6px; }
+.captive-price, .captive-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .alerts { position: absolute; top: 12px; left: 396px; z-index: 3; display: flex; gap: 8px; pointer-events: none; }
 .alert { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--parchment-light); border: 2px solid var(--bronze); border-radius: 50%; box-shadow: var(--shadow); cursor: pointer; pointer-events: auto; }
 .alert:hover { background: var(--parchment-hover); }

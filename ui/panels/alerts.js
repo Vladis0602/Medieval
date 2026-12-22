@@ -7,6 +7,7 @@ import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { armyName } from "../map/armies.js";
 import { armyStatus } from "./army.js";
+import { captivesInfo, captiveWaits } from "./captives.js";
 import { buildInfo, isPoor } from "./build.js";
 import { isHungry, lossesNow } from "./losses.js";
 import { isIdle, threatTo } from "./outliner.js";
@@ -41,6 +42,7 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
     { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: mine.filter((pid) => threatTo(pid, realmId, state)).map(place("overview")) },
     { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: starving ? [{ kind: "resources", id: "gold", name: "" }] : [] },
     { id: "choice", glyph: "flag", urgent: true, title: "Captured: occupy, pillage or raze", cases: choice.map(place("overview")) },
+    { id: "captives", glyph: "crown", urgent: false, title: "Captives: a ransom to pay or a decision to make", cases: captivesInfo(ctx).filter(captiveWaits).map((c) => ({ kind: "captives", id: c.id, name: c.name })) },
     { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies: they lose strength", cases: hungry.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
     { id: "idle", glyph: "halt", urgent: false, title: "Idle armies", cases: idle.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
     { id: "build", glyph: "build", urgent: false, title: "Provinces where you could build", cases: mine.filter((pid) => !state.provinces[pid].construction.length && buildable(pid)).map(place("build")) },

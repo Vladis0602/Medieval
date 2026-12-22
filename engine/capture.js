@@ -35,6 +35,7 @@ import { allied } from "./diplomacy.js";
 import { besiegers, realmsOf, engineDamagePerHour, batter, blockadeSpeed } from "./siege.js";
 import { sideOf } from "./battles.js";
 import { armyEffects } from "./characters.js";
+import { freeCaptives } from "./captives.js";
 import { forgetHome } from "./levies.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
@@ -253,6 +254,7 @@ function capture(draft, ctx, p, occ) {
     lostConstruction: lost.construction, lostRecruitment: lost.recruitment, choiceUntil: p.captureChoice.until,
   });
   if (!isMinor(from)) loseProvince(draft, ctx, from, p.id);
+  if (!Object.values(draft.provinces).some((x) => x.owner === from)) freeCaptives(draft, ctx, from);
   gainProvince(draft, ctx, occ.realm, p.id);
 }
 
