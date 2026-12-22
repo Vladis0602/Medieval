@@ -87,3 +87,17 @@ test("a joint siege: the ally's bar names the leader and leaves it the stance; t
   assert.doesNotMatch(button(lead, "bombard"), /disabled/);
   assert.match(captureSectionHtml(captureInfo(WM, c("p_east"))), / with Northern Realm/);
 });
+
+test("the assault card says who carries on if the assault fails", () => {
+  const src = (allies) => {
+    const s = structuredClone(besieging({ men_at_arms: 4 }));
+    const w = { ...world, realms: { ...world.realms, north: { ...world.realms.east, id: "north", name: "Northern Realm" } } };
+    if (allies) {
+      s.relations[pairKey("north", "east")] = { status: "alliance" };
+      s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: { men_at_arms: 2 } };
+    }
+    return armyBarHtml(armyInfo("army_2", null, { world: w, engine: createEngine(rules, { world: w }), state: s, playerId: "p_east" }), { mode: "assault" });
+  };
+  assert.match(src(true), /your allies carry on the siege/);
+  assert.match(src(false), /the siege ends/);
+});

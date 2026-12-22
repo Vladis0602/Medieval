@@ -214,7 +214,7 @@ function assaultCard(a) {
   const who = s.armies > 1 ? `All ${s.armies} of your armies here attack.` : "The army attacks at once.";
   const camp = s.allies.length ? " Your allies attack only if they choose to." : "";
   return {
-    body: `<h3>Storm ${esc(s.name)}</h3>${forecastHtml(s.forecast, { full: true })}<p class="muted">${who}${camp} If it breaks, it retreats to your own land and the siege ends.</p>`,
+    body: `<h3>Storm ${esc(s.name)}</h3>${forecastHtml(s.forecast, { full: true })}<p class="muted">${who}${camp} If it breaks, it retreats to your own land and ${s.allies.length ? "your allies carry on the siege" : "the siege ends"}.</p>`,
     foot: `${cancelBtn}<button type="button" class="btn btn-danger" data-assault-go>${icon("swords")} Storm the walls</button>`,
   };
 }
