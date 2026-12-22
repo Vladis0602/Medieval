@@ -40,14 +40,18 @@ export function seatPoints(model) {
  */
 export const wholeCompanies = (n) => Math.ceil(n - 1e-6);
 
-/** Companies in an army, damaged ones included. */
-export const companies = (army) => Object.values(army.units).reduce((s, n) => s + wholeCompanies(n), 0);
+/** Companies in an army, damaged ones included; null when it is too far away to count (M9). */
+export const companies = (army) => army.units === null ? null : Object.values(army.units).reduce((s, n) => s + wholeCompanies(n), 0);
 
 /** An army's strength as a share of full strength (1 = undamaged). */
 export function strength(army) {
   const whole = companies(army);
   return whole ? Object.values(army.units).reduce((s, n) => s + n, 0) / whole : 0;
 }
+
+/** What stands on an army's shield: its companies, or one to three dots for a small, medium or large army. */
+const SIZE_DOTS = { small: "•", medium: "••", large: "•••" };
+export const shieldText = (army) => (army.units === null ? SIZE_DOTS[army.size] ?? "?" : String(companies(army)));
 
 /** "×3", or "×3 (64%)" for damaged companies. */
 export function countText(n) {
@@ -86,8 +90,8 @@ export function battleMarkers(seats, view) {
  * @param {Record<string, [number, number]>} seats
  * @param {{provinces?: Record<string, any>, battles?: Record<string, any>}} view
  * @param {(prov: any) => number} [foodMax]  a province's full food stock, in days
- * @returns {{id: string, realm: string, blockade: boolean, food: number, breached: boolean, x: number, y: number}[]}
- *   food: what the garrison has left, in eighths of its stock (steps, so the marker rarely changes)
+ * @returns {{id: string, realm: string, blockade: boolean, food: number|null, breached: boolean, x: number, y: number}[]}
+ *   food: null when seen only from a distance; else what the garrison has left, in eighths of its stock (steps, so the marker rarely changes)
  */
 export function siegeMarkers(seats, view, foodMax = () => 0) {
   const fought = new Set(Object.values(view.battles ?? {}).filter((b) => !b.road).map((b) => b.provinceId));
@@ -96,7 +100,7 @@ export function siegeMarkers(seats, view, foodMax = () => 0) {
     const p = view.provinces[id];
     const o = p.occupation;
     if (!o || fought.has(id) || !seats[id]) continue;
-    out.push({ id, realm: o.realm, blockade: o.holdSince === null, food: foodSteps(p.food ?? 0, foodMax(p)), breached: p.fortLevel > 0 && p.fortHp <= 0, x: seats[id][0], y: seats[id][1] });
+    out.push({ id, realm: o.realm, blockade: o.holdSince === null || o.holdSince === undefined, food: p.food === null ? null : foodSteps(p.food ?? 0, foodMax(p)), breached: p.fortLevel > 0 && p.fortHp !== null && p.fortHp <= 0, x: seats[id][0], y: seats[id][1] });
   }
   return out;
 }
@@ -147,7 +151,7 @@ export function armyName(army) {
  * @param {Record<string, [number, number]>} seats  seatPoints(model)
  * @param {{armies: Record<string, any>}} view
  * @param {number} time  game ms
- * @returns {{id: string, owner: string, x: number, y: number, dx: number, moving: boolean, count: number, fighting: boolean, retreating: boolean}[]}
+ * @returns {{id: string, owner: string, x: number, y: number, dx: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
  *   x, y in map units; dx = horizontal offset in screen px
  */
 export function armyMarkers(seats, view, time) {
@@ -158,7 +162,7 @@ export function armyMarkers(seats, view, time) {
   for (const id of ids) {
     const a = view.armies[id];
     if (a.role !== "field") continue;
-    const count = companies(a);
+    const count = companies(a), text = shieldText(a);
     const fighting = inBattle.has(id);
     const retreating = Boolean(a.move?.retreat);
     if (a.move?.leg) {
@@ -166,13 +170,13 @@ export function armyMarkers(seats, view, time) {
       const pa = seats[leg.a], pb = seats[leg.b];
       if (!pa || !pb) continue;
       const f = legFraction(leg, time);
-      out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, fighting, retreating });
+      out.push({ id, owner: a.owner, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, text, fighting, retreating });
       continue;
     }
     const road = a.road ? canonPoint(a.road) : null;
     const at = road ? pointXY(seats, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count, fighting, retreating };
+    const m = { id, owner: a.owner, x: at[0], y: at[1], dx: 0, moving: false, count, text, fighting, retreating };
     out.push(m);
     const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
     if (!standing.has(key)) standing.set(key, []);

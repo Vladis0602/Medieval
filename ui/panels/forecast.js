@@ -22,10 +22,10 @@ export function cachedForecast(rules, world, state, armyId, place) {
   const pid = place.province;
   const near = Object.values(state.armies)
     .filter((a) => a.id === armyId || a.location === pid || a.move?.dest === pid || a.road?.a === pid || a.road?.b === pid || a.move?.point?.a === pid || a.move?.point?.b === pid)
-    .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.raiding, a.commanderId, state.characters[a.commanderId]?.martial, state.realms[a.owner]?.deeds?.length, a.road, a.move ? [a.move.dest, a.move.point] : null]);
-  const battles = battlesIn(state, pid).map((b) => [b.id, b.combat.round, b.sides]);
+    .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.size, a.raiding, a.commanderId, state.characters[a.commanderId]?.martial, state.realms[a.owner]?.deeds?.length, a.road, a.move ? [a.move.dest, a.move.point] : null]);
+  const battles = battlesIn(state, pid).map((b) => [b.id, b.combat?.round, b.sides]);
   const p = state.provinces[pid];
-  const key = JSON.stringify([armyId, place, near, battles, p?.owner, p?.fortLevel, state.relations]);
+  const key = JSON.stringify([armyId, place, near, battles, p?.owner, p?.fortLevel, state.sight?.[pid], state.relations]);
   const hit = cache.get(key);
   if (hit) return hit.value;
   const value = forecastBattle(rules, world, state, armyId, place);
@@ -57,12 +57,21 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
   if (f.kind === "busy") {
     return { kind: "busy", headline: `Battle under way there: ${f.busyRealms.map(realm).join(" against ")}`, lines: ["Your army won't take part."], warnings, outcome: "none" };
   }
+  if (f.hidden) warnings.unshift("You can't see that province: an army may be waiting there");
+  if (f.kind === "unknown") {
+    const seen = f.seen.map((a) => `${label(a.size)} army of ${realm(a.realm)}`);
+    return {
+      kind: "unknown", outcome: "none", warnings,
+      headline: seen.length ? "Battle: their strength is unknown" : "You don't know who waits there",
+      lines: [...(seen.length ? [`${seen.join(", ")}.`] : []), "Scout it for a forecast: move light cavalry next to it."],
+    };
+  }
   if (f.kind === "walls") {
     const fort = fortLevelDef(rules.buildings, f.walls.fortLevel)?.name ?? `fort ${f.walls.fortLevel}`;
     return {
       kind: "walls", outcome: "none", warnings,
       headline: "No battle: the garrison stays behind its walls",
-      lines: [`${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
+      lines: [f.walls.companies === null ? `${realm(f.walls.realm)}: ${fort}, garrison unknown until you scout it.` : `${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
         raiding ? "Your army is raiding: it won't blockade." : "Your army will besiege it: starve it out, bombard it or storm it."],
     };
   }
@@ -153,7 +162,7 @@ function modifierTexts(f, { mine, unit, rules }) {
  */
 export function forecastHtml(info, { full = false } = {}) {
   if (!info) return "";
-  const mark = icon(info.kind === "walls" ? "castle" : "swords");
+  const mark = icon({ walls: "castle", unknown: "eye" }[info.kind] ?? "swords");
   const lines = info.lines.map((l) => `<br>${esc(l)}`).join("");
   const losses = full && info.losses
     ? [info.losses.mine && `<br><span class="muted">Your losses: ${esc(info.losses.mine)}</span>`, info.losses.theirs && `<br><span class="muted">Their losses: ${esc(info.losses.theirs)}</span>`].filter(Boolean).join("")

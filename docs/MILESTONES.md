@@ -177,10 +177,10 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 ### M9 — Fog of war 🟡
 **Goal:** information is a resource. §19
 - [x] `visibleState(state, playerId)`: own provinces + neighbors + scouting vision; high-ground vision (hills/mountains with fort); forest/marsh concealment (D-135)
-- [x] Hidden army composition outside vision (small / medium / large); hidden enemy buildings (in `visibleState`, D-135; the UI shows it with the next tasks)
+- [x] Hidden army composition outside vision (small / medium / large); hidden enemy buildings (D-135, D-136)
 - [ ] Last-seen markers with a timestamp, kept 3 game days (D-135)
-- [ ] The UI renders **only** `visibleState`, enforced by a test that checks the UI never receives the full state
-- [ ] Debug toggle to show the full map
+- [x] The UI renders **only** `visibleState`, enforced by a test that checks the UI never receives the full state (`host/playerHost.js`, D-136); bots play under the same fog
+- [x] Debug toggle to show the full map (menu, with `?debug=1`)
 
 **Done when:** you can't see enemy armies outside your vision, scouts reveal them, and the enforcement test passes.
 

@@ -8,7 +8,7 @@ import { battleOf } from "../engine/battles.js";
 
 /**
  * @param {import("../engine/rules.js").Rules} rules
- * @param {any} state  (visibleState from M9 on)
+ * @param {any} state  what the realm may see (visibleState)
  * @param {string} realmId
  * @returns {{type: string, payload: any}[]}
  */
@@ -43,10 +43,11 @@ function commands(state, realmId) {
 }
 
 /**
- * Every bot's orders now, for the host.
+ * Every bot's orders now, for the host. Bots play under the same fog as players (GDD §18): `see`
+ * gives what one player may know of the state.
  * @returns {{playerId: string, type: string, payload: any}[]}
  */
-export function botOrders(rules, state) {
+export function botOrders(rules, state, see) {
   return Object.values(state.players).filter((p) => p.kind === "bot" && state.realms[p.realmId].status === "active")
-    .flatMap((p) => lordOrders(rules, state, p.realmId).map((o) => ({ playerId: p.id, ...o })));
+    .flatMap((p) => lordOrders(rules, see(state, p.id), p.realmId).map((o) => ({ playerId: p.id, ...o })));
 }

@@ -1099,4 +1099,15 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Lords:** name, age, martial and traits are common knowledge; where they are is not.
 - **Events:** a player gets those his realm takes part in, plus world news without details (conquests, revolts, dead rulers, moved capitals, fallen realms, seasons).
 - **Allies' shared vision** comes with alliances (M10).
-**Not yet:** the game screen and the bots still read the full state; the next M9 tasks switch them over.
+**Screen and bots:** switched over in D-136.
+
+### D-136 · 🟡 · The game screen plays under fog of war (M9, 2026-12-22)
+**How it is built:** `host/playerHost.js` wraps the local host and hands out only `visibleState`: `getState`, `update` and the answers to orders. The UI has no other source; `tests/host/playerHost.test.js` enforces it (what the host returns, and that no UI file reaches for the real state). Orders are still checked against the real state. Bots decide from their own view too, so they play under the same fog.
+**Smaller choices:**
+- **Unknown is said, never guessed:** hidden numbers read "?" or "Unknown", with how to find out.
+- **Army shields show dots instead of a number** for an army seen roughly: one small, two medium, three large.
+- **Forecast:** no numbers against troops that can't be counted. It says how big the army looks, that a castle's garrison is unknown, or that an army may be waiting out of sight.
+- **Map:** provinces out of sight are darker in the Realms map mode; the other modes keep their legend's colours. The Income mode marks provinces with unknown output.
+- **Supply** of foreign land is shown from its terrain; its buildings may add to it.
+- **Debug:** `?debug=1` starts with the fog on, so testing shows the real game. The menu's "Full map" switch lifts it at once, without restarting. The realm overview always shows every realm.
+**Cost:** a view takes about 0.1 ms per frame on a PC.

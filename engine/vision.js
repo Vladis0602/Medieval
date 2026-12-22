@@ -64,6 +64,15 @@ export function provinceSight(rules, world, state, realmId) {
   return sight;
 }
 
+/**
+ * Could there be armies in a province that this view doesn't show: out of sight, or under cover?
+ * @param {any} view  visibleState; a state without `sight` hides nothing
+ */
+export function armiesHidden(rules, world, view, pid) {
+  const level = view.sight?.[pid];
+  return level === "none" || (level === "rough" && rules.terrain.vision.concealment.terrains.includes(world.provinces[pid].terrain));
+}
+
 /** What a rough look tells of an army's size. */
 export function armySize(rules, units) {
   const companies = Object.values(units).reduce((s, n) => s + n, 0);

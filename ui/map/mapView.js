@@ -169,10 +169,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     fillsAt = performance.now();
     const fills = fillsFor?.(state);
     for (const [id, el] of uses) {
-      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner);
+      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner, state.sight?.[id] === "none");
       if (el.getAttribute("fill") !== next) el.setAttribute("fill", next);
     }
   }
+  /** The provinces out of sight, drawn dimmed: it changes only when an army enters a province. */
+  const darkKey = (state) => (state.sight ? model.provinces.filter((p) => state.sight[p.id] === "none").map((p) => p.id).join() : "");
+  let unseen = null;
   /** Colour the provinces another way, or by realm with null. */
   function setFills(fn) { fillsFor = fn; paint(armyView); }
 
@@ -371,7 +374,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (!g) { g = markerEl(m); markerEls.set(m.id, g); }
       const tf = `translate(${(m.x + m.dx / ppu).toFixed(2)} ${m.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
       if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
-      const label = String(m.count);
+      const label = m.text;
       const text = g.lastElementChild;
       if (text.textContent !== label) text.textContent = label;
       const sel = m.id === selectedArmy;
@@ -429,7 +432,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
         g = document.createElementNS(SVGNS, "g");
         g.setAttribute("class", "siege");
         g.dataset.siege = s.id;
-        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="10" fill="#f4ecd8" stroke="${!s.blockade ? fill : s.food ? "#b8a888" : FIGHT}" stroke-width="${s.blockade && s.food ? 3.5 : 2.5}"${s.blockade ? "" : ` stroke-dasharray="4 3"`}/>` +
+        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="10" fill="#f4ecd8" stroke="${!s.blockade || s.food === null ? fill : s.food ? "#b8a888" : FIGHT}" stroke-width="${s.blockade && s.food ? 3.5 : 2.5}"${s.blockade ? "" : ` stroke-dasharray="4 3"`}/>` +
           (s.blockade && s.food ? `<circle cy="${BATTLE_MARK_Y}" r="10" fill="none" stroke="${fill}" stroke-width="3.5" pathLength="8" stroke-dasharray="${s.food} 8" transform="rotate(-90 0 ${BATTLE_MARK_Y})"/>` : "") +
           `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${tower}" fill="${fill}" stroke="#2b2116" stroke-width="1"/>` +
           (s.breached ? `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${crack}" fill="none" stroke="#2b2116" stroke-width="3.6"/><path transform="translate(0 ${BATTLE_MARK_Y})" d="${crack}" fill="none" stroke="#f4ecd8" stroke-width="2"/>` : "");
@@ -730,6 +733,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function update(next) {
     armyView = next;
     drawArmies();
+    const dark = darkKey(next);
+    const seen = dark !== unseen;
+    unseen = dark;
     let changed = false;
     for (const p of model.provinces) {
       const owner = next.provinces[p.id]?.owner;
@@ -737,7 +743,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       owners = { ...owners, [p.id]: owner };
       changed = true;
     }
-    if (changed || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
+    if (changed || seen || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
     const caps = capitalKey(next);
     if (caps !== capitals) { // a capital moved (D-098): rare, so the seat dots are simply redrawn
       capitals = caps;

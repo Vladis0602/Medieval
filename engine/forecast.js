@@ -12,6 +12,7 @@
 //   and the army blockades it (D-098).
 //   Fog of war (M9) will hide enemy troops the player can't see: callers then pass visibleState.
 
+import { armiesHidden } from "./vision.js";
 import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf } from "./battles.js";
@@ -31,7 +32,7 @@ import { MS_PER_HOUR } from "./time.js";
 
 /**
  * @typedef {object} Forecast
- * @property {"battle"|"join"|"walls"|"busy"|"assault"|"sally"} kind
+ * @property {"battle"|"join"|"walls"|"busy"|"unknown"|"assault"|"sally"} kind
  *   battle: a new battle; join: this army joins one under way; walls: only a garrison behind its
  *   walls, so no battle (a blockade); assault: storming the castle (forecastAssault); sally: the garrison's one round (forecastSally); busy: a battle between other realms is under way there
  * @property {string} provinceId
@@ -45,7 +46,9 @@ import { MS_PER_HOUR } from "./time.js";
  * @property {number} [rounds]     rounds still to fight
  * @property {number} [hours]
  * @property {Modifier[]} [modifiers]
- * @property {{realm: string, companies: number, fortLevel: number}} [walls]
+ * @property {{realm: string, companies: number|null, fortLevel: number}} [walls]  companies: null when the garrison can't be seen
+ * @property {{realm: string, size: string}[]} [seen]  unknown: the hostile armies seen there, by rough size
+ * @property {boolean} [hidden]  there may be armies the player can't see (fog of war, D-136)
  * @property {string[]} [busyRealms]
  * @property {{armyId: string, realm: string}[]} approaching  hostile armies marching to the target
  */
@@ -84,7 +87,9 @@ export function forecastBattle(rules, world, state, armyId, place) {
 
   const here = fightersAt(state, at).filter((a) => a.id !== armyId);
   const foes = [...new Set(here.map((a) => a.owner))].filter((o) => hostile(state, me, o));
-  if (!foes.length) return wallsOnly(state, at, me, base);
+  const vague = here.filter((a) => foes.includes(a.owner) && a.units === null);
+  if (vague.length) return { ...base, kind: "unknown", seen: vague.map((a) => ({ realm: a.owner, size: a.size })), hidden: false };
+  if (!foes.length) return unseen(rules, world, state, at, me, base) ?? wallsOnly(state, at, me, base);
   const provOwner = state.provinces[pid].owner;
   const defender = foes.includes(provOwner) ? provOwner : foes[0];
   const ids = {
@@ -254,6 +259,18 @@ function traitEffectsFelt(rules, start, k) {
     ...(cavalryDamagePct && has("Cav") && { cavalryDamagePct }), ...(levyDamagePct && has("Levy") && { levyDamagePct }),
     ...(fortDamagePct && start.fortLevel && has("Siege") && { fortDamagePct }),
   };
+}
+
+/** Marching where the player can't see who waits: at best the fort level is known. Null when he sees it. */
+function unseen(rules, world, state, at, me, base) {
+  const level = state.sight?.[at.province];
+  if (level !== "rough" && level !== "none") return null;
+  const p = state.provinces[at.province];
+  if (!hostile(state, me, p.owner)) return null;
+  const hidden = armiesHidden(rules, world, state, at.province);
+  if (at.road) return hidden ? { ...base, kind: "unknown", seen: [], hidden } : null;
+  if (p.fortLevel > 0) return { ...base, kind: "walls", walls: { realm: p.owner, companies: null, fortLevel: p.fortLevel }, hidden };
+  return { ...base, kind: "unknown", seen: [], hidden };
 }
 
 /** A fortified city held only by a hostile garrison: no battle, a blockade. */

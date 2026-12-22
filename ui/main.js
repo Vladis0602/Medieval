@@ -6,8 +6,7 @@ import { esc } from "./html.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
-import { createLocalHost } from "../host/localHost.js";
-import { botOrders } from "../bots/lords.js";
+import { createPlayerHost } from "../host/playerHost.js";
 import { mountMap } from "./map/mapView.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
@@ -141,7 +140,7 @@ async function start() {
   const { rules, world, mapData } = await loadWorld(params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario);
   const realmId = pickRealm(world);
   const engine = createEngine(rules, { world });
-  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }), bots: (s) => botOrders(rules, s) });
+  const host = createPlayerHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }), playerId: PLAYER_ID, debug });
   mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
@@ -213,7 +212,7 @@ async function start() {
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
-    foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings),
+    foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
     onHover: (id, army) => { selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
@@ -309,6 +308,7 @@ async function start() {
     ctx: { world, rules: engine.rules, realmId }, host,
     onOpen: goTo,
   });
+  if (debug) mountFullMap(host, () => { notices.skip(); map.update(host.getState()); windows.refresh(); modes.refresh(); });
   tabBar = mountTabBar({
     bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
     ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }),
@@ -328,11 +328,21 @@ async function start() {
   });
 }
 
+/** The debug switch that lifts the fog of war (D-136). */
+function mountFullMap(host, onChange) {
+  const btn = document.getElementById("btn-full-map");
+  btn.addEventListener("click", () => {
+    host.setFullMap(!host.isFullMap());
+    btn.setAttribute("aria-pressed", String(host.isFullMap()));
+    onChange();
+  });
+}
+
 /** The debug realm overview: its button in the menu, the O hotkey and Esc. */
 function mountOverview(world, engine, host, realmId) {
   const el = document.getElementById("realm-overview");
   const btn = document.getElementById("btn-overview");
-  const overview = mountRealmOverview(el, { world, engine, getState: () => host.getState(), playerRealm: realmId });
+  const overview = mountRealmOverview(el, { world, engine, getState: host.fullState, playerRealm: realmId });
   const sync = () => btn.setAttribute("aria-expanded", String(overview.isOpen()));
   btn.addEventListener("click", () => { overview.toggle(); sync(); });
   el.addEventListener("click", sync);

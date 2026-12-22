@@ -16,7 +16,7 @@ const hold = (s, id, by, ransom) => Object.assign(s.characters[id], { status: "c
 test("a standing army without a commander gets the best one there, not the ruler", () => {
   const s = fresh();
   assert.deepEqual(lordOrders(rules, s, "west"), [{ type: "AssignCommander", payload: { characterId: "char_2", armyId: "army_1" } }]);
-  assert.deepEqual(botOrders(rules, s).map((o) => [o.playerId, o.payload.characterId]), [["bot_east", "char_5"]], "only for bots");
+  assert.deepEqual(botOrders(rules, s, engine.visibleState).map((o) => [o.playerId, o.payload.characterId]), [["bot_east", "char_5"]], "only for bots");
   s.armies.army_1.commanderId = "char_3";
   assert.deepEqual(lordOrders(rules, s, "west"), []);
 });
@@ -38,7 +38,7 @@ test("the host asks the bots every game hour, the same whatever the frame rate, 
     hold(s, "char_5", "west", 500);
     s.realms.east.resources.gold = 5000;
     const clock = { ms: 0 };
-    const host = createLocalHost({ engine, state: s, speed: 1000, now: () => clock.ms, bots: (x) => botOrders(rules, x) });
+    const host = createLocalHost({ engine, state: s, speed: 1000, now: () => clock.ms, bots: (x) => botOrders(rules, x, engine.visibleState) });
     for (let i = 1; i <= frames; i++) { clock.ms = (hours(5) / 1000) * (i / frames); host.update(); }
     return { host, start: s };
   };

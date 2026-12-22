@@ -387,7 +387,7 @@ label.menu-row { flex-wrap: wrap; }
 .switch { cursor: pointer; }
 .switch::after { content: "Off"; flex: none; padding: 4px 12px; border: 1px solid var(--border); border-radius: 14px; font-size: var(--size-s); color: var(--ink-soft); }
 .switch[aria-pressed="true"]::after { content: "On"; font-weight: 600; color: #2b2116; background: var(--gold); border-color: var(--gold); }
-.menu-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.menu-tools { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .menu-tools .btn { text-decoration: none; }
 .menu-tools .btn[aria-pressed="true"] { background: var(--gold); }
 .menu .tip-rows dt { white-space: nowrap; }
@@ -720,3 +720,7 @@ body[data-layout="mobile"] .realm-window { display: none; }
 .realm-sheet .court { padding: 0 14px 14px; }
 .realm-sheet .tabs { flex: none; }
 body[data-layout="mobile"] .court .link { min-height: var(--tap); }
+
+/* What the fog of war hides in a province (M9, D-136). */
+.sight-note { border-left: 3px solid var(--ink-muted); padding-left: 10px; }
+.sight-note p { margin: 0 0 4px; }

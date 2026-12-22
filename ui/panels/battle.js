@@ -8,6 +8,24 @@ import { wholeCompanies } from "../map/armies.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 
+/** Who fights on a side. */
+function sideHead(b, k, world) {
+  const realm = world.realms[b.sides[k].realm];
+  return {
+    role: k === "a" ? "Attacker" : "Defender",
+    realm: b.sides[k].realm,
+    realmName: realm?.name ?? b.sides[k].realm,
+    color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
+    armies: b.sides[k].armies.length,
+  };
+}
+
+/** The road a battle is fought on, or nulls for one in the city. */
+function onRoad(b, pid, world) {
+  const roadTo = b.road ? (b.road.a === pid ? b.road.b : b.road.a) : null;
+  return { roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null };
+}
+
 /**
  * @param {string} pid
  * @param {{world: any, rules: any, view: any}} ctx
@@ -19,7 +37,7 @@ export function battleInfo(pid, { world, rules, view }) {
   const all = battlesIn(view, pid).sort((x, y) => Number(Boolean(x.road)) - Number(Boolean(y.road)) || (x.id < y.id ? -1 : 1));
   const b = all[0];
   if (!b) return null;
-  const roadTo = b.road ? (b.road.a === pid ? b.road.b : b.road.a) : null;
+  if (!b.combat) return { id: b.id, assault: Boolean(b.assault), round: null, nextRoundAt: null, sides: ["a", "b"].map((k) => ({ ...sideHead(b, k, world), companies: null, strength: null, breaksAt: null })), ...onRoad(b, pid, world) }; // seen from a distance
   const sides = ["a", "b"].map((k) => {
     const side = b.combat.sides[k];
     let hp = 0, whole = 0;
@@ -27,13 +45,8 @@ export function battleInfo(pid, { world, rules, view }) {
       hp += n * (rules.units[uid]?.hp ?? 0);
       whole += n > rules.combat.companyGoneBelow ? wholeCompanies(n) : 0;
     }
-    const realm = world.realms[b.sides[k].realm];
     return {
-      role: k === "a" ? "Attacker" : "Defender",
-      realm: b.sides[k].realm,
-      realmName: realm?.name ?? b.sides[k].realm,
-      color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
-      armies: b.sides[k].armies.length,
+      ...sideHead(b, k, world),
       companies: whole,
       strength: side.hp0 > 0 ? hp / side.hp0 : 0,
       breaksAt: side.retreatAt,
@@ -41,6 +54,6 @@ export function battleInfo(pid, { world, rules, view }) {
   });
   return {
     id: b.id, assault: Boolean(b.assault), round: b.combat.round, nextRoundAt: b.startedAt + (b.combat.round + 1) * rules.time.combatRoundMs, sides,
-    roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null,
+    ...onRoad(b, pid, world),
   };
 }

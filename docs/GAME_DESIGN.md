@@ -145,6 +145,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
   - **Rough:** provinces bordering your land. You see that an army is there and whether it is small (up to 5 companies), medium (up to 14) or large, and who besieges the castle.
   - **Out of sight:** no armies. An army you lose sight of leaves a "last seen" marker for 3 game days.
   - **Always known:** owner, fort level, wars, and who rules and serves each realm (not where they are).
+  - **On screen (D-136):** provinces out of sight are darker, an army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
   - Owned hill and mountain provinces with a fort see one province further.
   - Armies in forest or marsh can't be seen roughly: only with an army in the same province, scouting cavalry next to it, or if the land is your own.
 

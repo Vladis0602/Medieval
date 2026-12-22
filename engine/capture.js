@@ -105,7 +105,7 @@ export function nextCapital(world, state, realmId, lost) {
 export function occupationStatus(rules, state, pid) {
   const p = state.provinces[pid];
   const o = p.occupation;
-  if (!o) return null;
+  if (!o || o.holdSince === undefined) return null; // or seen only from a distance (engine/vision.js)
   const H = MS_PER_HOUR;
   const hold = rules.buildings.capture.holdHours * H;
   const rate = rules.buildings.fortifications.starvingLossPctPerHour / 100;
