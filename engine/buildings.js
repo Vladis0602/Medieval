@@ -3,8 +3,9 @@
 // terrain.json. The Python mirrors are tools/maplib.py `slots`, `placement_ok`, `level_cost` and
 // `level_hours` (tests/engine/buildings.test.js compares them).
 
-import { seasonAt, baseProduction } from "./economy.js";
-import { MS_PER_HOUR, MS_PER_DAY } from "./time.js";
+import { baseProduction } from "./economy.js";
+import { seasonInfo } from "./seasons.js";
+import { MS_PER_HOUR } from "./time.js";
 
 /**
  * True if a building uses no slot (buildings.json slots.exempt lists ids or categories).
@@ -109,12 +110,11 @@ export function winterTimeMultiplier(buildingsData, terrain, climate) {
  * @returns {number} game ms (integer, > start when workHours > 0)
  */
 export function finishTime(terrain, start, workHours, winterMult, startSeason) {
-  const seasonMs = terrain.seasons.lengthDays * MS_PER_DAY;
   let t = start;
   let left = workHours * MS_PER_HOUR; // work still to do, in ms at the normal pace
   for (;;) {
-    const rate = seasonAt(terrain, t, startSeason) === "winter" ? 1 / winterMult : 1;
-    const end = (Math.floor(t / seasonMs) + 1) * seasonMs;
+    const { season, endsAt: end } = seasonInfo(terrain, t, startSeason);
+    const rate = season === "winter" ? 1 / winterMult : 1;
     const capacity = (end - t) * rate;
     if (left <= capacity) return Math.ceil(t + left / rate);
     left -= capacity;

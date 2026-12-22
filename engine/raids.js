@@ -20,7 +20,7 @@
 
 import { MS_PER_HOUR } from "./time.js";
 import { hostile, battleOf } from "./battles.js";
-import { RESOURCES, outputFactor, provinceProduction, seasonAt, penaltyActive } from "./economy.js";
+import { RESOURCES, provinceProductionNow, penaltyActive } from "./economy.js";
 
 export const RAID_PENALTY = "raid";
 
@@ -107,10 +107,7 @@ function raidOnce(draft, ctx, p) {
   const raid = p.raid;
   const tickHours = rules.time.economyTickMs / H;
   // Loot: what the province would produce now without the raid penalty, times the raiders' share.
-  const season = seasonAt(rules.terrain, draft.time, world.scenario.startSeason);
-  const prod = provinceProduction(rules, world.provinces[p.id], {
-    season, buildings: p.buildings, morale: p.morale, outputFactor: outputFactor(p, draft.time, RAID_PENALTY),
-  });
+  const prod = provinceProductionNow(rules, world, draft, p.id, { except: RAID_PENALTY });
   const stock = draft.realms[raid.realm]?.resources;
   for (const res of RESOURCES) {
     const v = prod[res] * R.lootPctOfProductionPerHour * tickHours;

@@ -16,7 +16,7 @@ const DOUBLE_CLICK_MS = 300;
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
- * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"CaptureChoice", value: string}) => void} [opts.onAction]
+ * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"RaiseLevies"|"RaiseRealm"|"CaptureChoice", value: string}) => void} [opts.onAction]
  *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
  * @param {(id: string) => void} [opts.onPickArmy]  Select on an army in the Troops tab
  * @param {() => void} [opts.onView]  another tab, tile or fold: show the window again
@@ -72,6 +72,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
     else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
     else if (b.dataset.recruit) onAction({ type: "Recruit", value: b.dataset.recruit });
+    else if (b.dataset.raise) onAction({ type: "RaiseLevies", value: `${b.dataset.raise}:${b.dataset.count}` });
+    else if (b.dataset.raiseRealm) onAction({ type: "RaiseRealm", value: b.dataset.raiseRealm });
     else if (b.dataset.cancelRecruit) onAction({ type: "CancelRecruitment", value: b.dataset.cancelRecruit });
   });
 

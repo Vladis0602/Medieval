@@ -201,10 +201,14 @@ test("armies of the two realms arriving later join their side as reinforcements"
   s = ok(s, "p_west", "Move", { armyId: "army_k", provinceId: GW }, sendAt);
   s = until(s, "BattleJoined");
   const joined = eventsOf(s, "BattleJoined")[0].payload;
-  assert.deepEqual(joined, { battleId: "battle_1", provinceId: GW, realm: "west", armyId: "army_k", side: "attacker", units: { knights: 2 } });
+  assert.deepEqual(joined, { battleId: "battle_1", provinceId: GW, realm: "west", armyId: "army_k", side: "attacker", units: joined.units });
+  assert.deepEqual(joined.units, s.armies.army_k.units);
+  assert.ok(joined.units.knights > 1.8 && joined.units.knights < 2, "Greenwood can't feed them all (D-117)");
   const b = s.battles.battle_1;
   assert.deepEqual(b.sides.a.armies, ["army_1", "army_k"]);
-  assert.equal(b.combat.sides.a.start.knights, 1 + 2, "the knights count towards the side from now on");
+  const first = eventsOf(s, "BattleStarted")[0];
+  assert.ok(first);
+  assert.ok(b.combat.sides.a.start.knights > joined.units.knights + 0.9, "the knights count towards the side from now on");
   assert.equal(eventsOf(s, "ArmyStopped").length, 0, "the knights were going to Greenwood anyway");
 });
 

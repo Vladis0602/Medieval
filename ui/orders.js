@@ -2,11 +2,12 @@
 // an order's type and payload; createOrders() sends it to the host and remembers why the last one
 // was refused, to show it in its own section. The engine decides; nothing is checked here.
 
+import { readyLevies } from "../engine/index.js";
 import { armyName } from "./map/armies.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
 /** Army orders that take only the army (Halt, and the raiding stance, D-099). */
-const ARMY_ONLY = new Set(["Halt", "Pillage", "StopPillage", "ClearStandingOrder"]);
+const ARMY_ONLY = new Set(["Halt", "Disband", "Pillage", "StopPillage", "ClearStandingOrder"]);
 
 /** A Move button's data-target: "road:" + roadKey, or a province id. */
 function buttonTarget(value) {
@@ -29,6 +30,10 @@ export function orderFor(type, value, { province, army, split = {} }) {
   if (type === "SetStandingOrder") return order("army", { armyId: army, kind: "RetreatIfStronger", provinceId: value });
   if (type === "CaptureChoice") return order("capture", { provinceId: province, option: value });
   if (type === "Recruit") return order("recruit", { provinceId: province, unit: value });
+  if (type === "RaiseLevies") { // "levy_spearmen:3"
+    const [unit, count] = value.split(":");
+    return order("recruit", { provinceId: province, units: { [unit]: Number(count) } });
+  }
   if (type === "CancelRecruitment") return order("recruit", { provinceId: province, jobId: value });
   if (type === "CancelConstruction") return order("build", { provinceId: province, jobId: value });
   return order("build", { provinceId: province, building: value }); // Build, Demolish
@@ -47,6 +52,7 @@ export function doneText(type, payload) {
   if (type === "Halt") return "The army has halted.";
   if (type === "Merge") return `${armyName({ id: payload.armyId })} has joined.`;
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;
+  if (type === "Disband") return "The levies have gone home.";
   if (type === "Pillage") return "The army now raids the countryside.";
   if (type === "StopPillage") return "The army has stopped raiding.";
   if (type === "SetStandingOrder") return "Standing order set.";
@@ -82,6 +88,20 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
   return {
     /** A panel button. */
     button: (type, value) => send(orderFor(type, value, selection)),
+    /** Raise every ready levy company of the realm as `unit`: one order per province (D-114). */
+    raiseRealm: (unit) => {
+      const s = host.getState();
+      const realmId = s.players[playerId].realmId;
+      let refused = "";
+      for (const p of Object.values(s.provinces)) {
+        const n = p.owner === realmId ? readyLevies(p) : 0;
+        if (n < 1) continue;
+        const result = host.submit(host.makeOrder(playerId, "RaiseLevies", { provinceId: p.id, units: { [unit]: n } }));
+        if (!result.ok && result.code !== "EnemyPresent") refused = result.reason; // besieged provinces are left out
+      }
+      notice = { section: "recruit", text: refused };
+      onDone();
+    },
     /** March the selected army to {province} or {road}: Redirect if it is already moving. */
     march: (target) => {
       const a = host.getState().armies[selection.army];

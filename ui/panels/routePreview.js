@@ -4,8 +4,7 @@
 // (the army bar's confirm card + line on the map), Move confirms. Shared by both layouts.
 //
 // Everything comes from the engine: whether the order would be accepted (engine.checkOrder) and
-// the route with arrival times, seasons and weather attrition (previewMove). Supply warnings
-// join with supply in M6. A target is a province, or a point on a road to stop at (D-097).
+// the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
 import { previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
@@ -13,6 +12,7 @@ import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
+import { lossText } from "./losses.js";
 
 /**
  * Rough duration for screens that update while the game runs: whole hours under two days, then
@@ -99,17 +99,14 @@ function goingTo(army) {
 }
 
 /**
- * What to watch out for on a route: weather attrition outside the realm's land, a season change
- * on the way, and leaving the realm's own land. Supply comes with M6.
+ * What to watch out for on a route: strength lost to hunger and weather in each province
+ * entered, a season change on the way, and leaving the realm's own land.
  */
 function routeWarnings(world, state, army, p, seasonNow) {
   const out = [];
-  const worst = new Map();
   for (const s of p.steps) {
-    if (s.attritionPctPerHour > (worst.get(s.province)?.attritionPctPerHour ?? 0)) worst.set(s.province, s);
-  }
-  for (const s of worst.values()) {
-    out.push(`Loses ${s.attritionPctPerHour.toFixed(1)}% strength per hour in ${world.provinces[s.province]?.name ?? s.province} (${s.season})`);
+    const loss = lossText(s.losses, `in ${world.provinces[s.province]?.name ?? s.province} (${s.season})`);
+    if (loss) out.push(loss);
   }
   const seasons = [...new Set(p.steps.map((s) => s.season))];
   for (const s of seasons) if (s !== seasonNow) out.push(`${label(s)} begins on the way: marching speeds change`);

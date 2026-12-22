@@ -313,7 +313,14 @@
   }
  },
  "supply": {
-  "notes": "Supply limit in units before over-limit attrition. Seasonal and climate multipliers apply. Hostile territory halves it.",
+  "notes": "Supply limit in units before over-limit attrition. Seasonal and climate multipliers apply. A realm's field armies in a province share the limit; hostileMultiplier applies outside its own land (D-117).",
+  "hostileMultiplier": 0.5,
+  "foraging": {
+   "notes": "Land a realm doesn't own is eaten bare by its field armies (D-120): they get their full share for fullDays, then less each day, nothing from emptyDays on. Once they are gone it recovers recoverPerDay days of foraging per game day. Each realm counts on its own.",
+   "fullDays": 3,
+   "emptyDays": 10,
+   "recoverPerDay": 0.5
+  },
   "base": {
    "plains": 8,
    "forest": 5,
@@ -324,6 +331,7 @@
   },
   "riverAdd": 2,
   "cavalryWeight": {
+   "tag": "Cav",
    "notes": "How many supply slots one cavalry unit uses. Horses graze on open land in the warm seasons and need fodder in winter.",
    "grazing": {
     "terrains": [
@@ -515,7 +523,7 @@
     "growingSeason": 1.1
    }
   },
-  "severityRule": "A seasonal penalty p (1 − movement multiplier, or the attrition %, or 1 − the grain multiplier) is scaled by severity: penalty × severity. A bonus (multiplier > 1) is not scaled. summerHeat = extra % HP per game hour in summer for heavy_infantry and heavy_cavalry outside own territory. growingSeason multiplies yearly grain.",
+  "severityRule": "A seasonal penalty p (1 − movement multiplier, the attrition %, 1 − the grain multiplier, or 1 − the supply multiplier) is scaled by severity: penalty × severity. A bonus (multiplier > 1) is not scaled. summerHeat = extra % HP per game hour in summer for heavy_infantry and heavy_cavalry outside own territory. growingSeason multiplies yearly grain.",
   "summerHeatClasses": ["heavy_infantry", "heavy_cavalry"]
  },
  "forts": {

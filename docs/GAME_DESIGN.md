@@ -162,7 +162,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | **Manpower** | All provinces (by morale & culture) | Professional recruitment; refills levy pools |
 
 - **Base production:** derived from terrain, main resource and features (§5a, D-007, D-021). Nothing is stored per province.
-- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`
+- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`; the levy penalty hits only Gold and Grain (§12)
 - **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
@@ -399,18 +399,19 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 
 ## 12. Levies vs professionals ✅ (v1)
 
-- **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Pools regenerate slowly from Manpower.
-- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province.
+- **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Full at the start; each province regrows 1 company every 2 game days (×1.5 faster in Spring) for 50 manpower, up to its limit less the companies already raised. It stands still without manpower or with an enemy army in the province (D-114).
+- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province. Whole companies only, spearmen or bowmen (these need an Archery Range there).
 - **The cost of raising levies:** while a province's levies are raised:
-  - that province's Grain and Gold production drop by **−40%**, and its morale by −10;
+  - that province's Grain and Gold production drop by **−40%** (−80% in Autumn, §13), and its morale target by −10. The first company costs as much as all of them, and mustering counts (D-115);
   - each levy company costs Grain upkeep only.
-- **Disband:** surviving levies return to the pool. Losses come out of the pool and regenerate slowly.
+- **Disband:** in any own province, not during a battle: every levy of the army goes straight back to its home province's pool. Losses come out of the pool and regenerate slowly.
+- **Levies without a home:** the starting armies' levies, and those whose home province was captured. They serve and cost grain like the others but cause no penalty; disbanded, they join the pool of the province they are in, up to its limit. A captured province's pool starts from nothing.
 - **Professionals:** cost resources and Gold + Grain upkeep, but don't affect production and are available year-round.
 - **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.
 
 ## 13. Seasons & supply ✅ (v1)
 
-**Seasons:** each lasts 7 game days; the match starts in Spring. How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
+**Seasons:** each lasts 7 game days; the match starts in the scenario's first season (Spring in Europe 1200). Each change is logged (`SeasonChanged`) and announced in the News (D-116). How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
 
 | Season | Movement (plains) | Production | Other |
 |---|---|---|---|
@@ -420,12 +421,13 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 | Winter | 0.75; mountains 0.3; frozen marsh 1.1 | Grain ×0.5, iron & timber ×0.8 | Terrain attrition outside own territory; supply ×0.6; cavalry needs fodder |
 
 **Supply:**
-- Each province has a **supply limit** = terrain base (+2 river) + building bonuses (Farmland +2 per level, Market Town +1 per level, Granary +1 per level), × season modifier (§5a).
-- **Own territory:** full limit. **Hostile territory:** half the limit. **Under blockade:** 0 for the besieged side.
+- Each province has a **supply limit** = terrain base (+2 river) + building bonuses (Farmland +2 per level, Market Town +1 per level, Granary +1 per level), × season modifier (§5a), its winter and spring penalty scaled by climate.
+- **Own territory:** full limit. **Hostile and independent territory:** half the limit, and it runs out (D-120): full share for 3 days, then less each day, nothing from day 10. It recovers half a day per day once the realm's armies have left. Capturing the province ends it. **Under blockade:** 0 for the besieged side.
 - Cavalry counts 0.5 when grazing (plains and steppe, spring–autumn) and 1.5 in winter.
+- **Who shares it (D-117):** all field armies a realm has in a province share its limit there; each realm has its own. Garrisons live off the fort's food and don't count. On a road, the province on the army's side of the border feeds it. An army in a battle loses nothing until it ends.
 - An army above the limit loses **0.05% HP per game hour for each unit over**. For example, 6 over = 0.3% per hour, about 40% per week.
 - **Weather attrition** (outside own territory) comes from terrain × season × climate. Over a 7-day winter: plains ~15%, hills ~30%, steppe ~40%, mountains ~55% (§5a).
-- **On the PC map:** supply limit and attrition are shown on hover; **on mobile:** in the province panel. The route preview warns before an army enters a province where it would be over supply or suffer attrition.
+- **On screen (D-118):** the supply limit and what your armies use are shown on hover (PC) or long press, and in the province window in both layouts; a Supply map mode colours the whole map. An alert and the list of the realm point out armies short of supplies. The season's tooltip (hover or tap) says what it does and when the next one starts. The route preview warns before an army enters a province where it would be over supply or suffer attrition.
 - **Effect:** huge armies become impractical, armies must split, and timing a campaign around terrain and season matters.
 
 ## 14. Sieges as a process ✅ (v1)
@@ -560,7 +562,7 @@ Europe 1200 examples:
 - **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one.
 - **Benefits:**
   - **Shared vision.**
-  - **Military access:** allied territory counts as friendly. Armies get the full supply limit there and half the weather attrition.
+  - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
   - **Joint battles:** allied armies in the same province fight together, and can relieve each other's sieges.
   - **Trade** (only between allies).
   - **Shared victory** (§20).
@@ -625,13 +627,13 @@ The single-player game is built as a client that happens to run the server engin
 
 Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
 
-**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income (supply from M6). Zoomed out, the map names realms; closer in, provinces, then roads.
+**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (goes to the capital), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
 
 **PC (primary):**
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
-- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = raise levies comes with M6.
+- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
@@ -677,8 +679,10 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 ### Economy, levy & season targets
 - First professional unit affordable at the start (starting treasury ≈ 1–1.5 professional units: gold 2,000–3,500 depending on the realm).
 - First border conflict around **game day 2–3**.
-- Raising all levies for a full season costs about **25–35%** of that season's realm income.
+- Raising all levies for a full season costs about **25–35%** of what the realm would have produced that season; in Autumn, at harvest time, **45–65%**. The grain the levies eat comes on top (D-119).
 - A 20-unit army spending one winter week (7 days) in enemy territory, within supply, loses about **15% (plains), 30% (hills), 40% (steppe), 55% (mountains)** (computed in `docs/terrain-tables.md`).
+
+*The levy and winter targets are in `seasonTargets` in `balance_targets.json` and run with the real JS engine: `npm run seasons`, `tools/simulator.html` and the tests (D-119).*
 
 ### Terrain targets
 - Equal-cost Knights attacking Levy Spearmen **in forest**: efficiency ≤ 0.5. **On plains** without enough spears to stop the charge: ≥ 1.5.

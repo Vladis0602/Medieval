@@ -5,16 +5,17 @@
 /**
  * The realm's roster: unit ids it may recruit anywhere (buildings aside). Core professionals,
  * plus its own culture's professional uniques; a unique that "replaces" a core unit removes that
- * unit from the roster (France recruits Chevaliers, not Knights). Levies (M6) are not included.
+ * unit from the roster (France recruits Chevaliers, not Knights). With kind "levy": the levies it raises.
  * @param {Record<string, any>} units   rules.units (resolved)
  * @param {string|null} culture        the realm's culture
+ * @param {"pro"|"levy"} [kind]
  * @returns {string[]}
  */
-export function realmRoster(units, culture) {
+export function realmRoster(units, culture, kind = "pro") {
   const own = Object.values(units).filter((u) => u.culture && u.culture === culture);
   const replaced = new Set(own.map((u) => u.replaces).filter(Boolean));
   return Object.values(units)
-    .filter((u) => u.kind === "pro")
+    .filter((u) => u.kind === kind)
     .filter((u) => (u.culture ? u.culture === culture : !replaced.has(u.id)))
     .map((u) => u.id);
 }
@@ -24,12 +25,13 @@ export function realmRoster(units, culture) {
  * @param {Record<string, any>} units
  * @param {string} unitId
  * @param {string|null} culture
- * @returns {"UnknownUnit"|"LevyUnit"|"WrongCulture"|"ReplacedByUnique"|null}
+ * @param {"pro"|"levy"} [kind]  recruited (pro) or raised (levy)
+ * @returns {"UnknownUnit"|"LevyUnit"|"NotLevy"|"WrongCulture"|"ReplacedByUnique"|null}
  */
-export function rosterProblem(units, unitId, culture) {
+export function rosterProblem(units, unitId, culture, kind = "pro") {
   const u = Object.hasOwn(units, unitId) ? units[unitId] : null;
   if (!u) return "UnknownUnit";
-  if (u.kind !== "pro") return "LevyUnit";
+  if (u.kind !== kind) return kind === "pro" ? "LevyUnit" : "NotLevy";
   if (u.culture && u.culture !== culture) return "WrongCulture";
   if (!u.culture && Object.values(units).some((x) => x.culture === culture && x.replaces === unitId)) return "ReplacedByUnique";
   return null;

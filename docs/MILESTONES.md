@@ -128,14 +128,15 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M6 — Levies, seasons & supply ⬜
+### M6 — Levies, seasons & supply 🟨
 **Goal:** the medieval dilemmas. §12, §13
-- [ ] Levy pool per province, regeneration, `RaiseLevies` / `Disband` orders, 2 h muster
-- [ ] Production and morale penalty while levies are raised; double penalty in Autumn
-- [ ] Season calendar (4 × 7 game days), a `SeasonChanged` event; seasonal movement, attrition and production **by terrain**, scaled by climate zone (northern / continental / mediterranean)
-- [ ] Supply limit per province (terrain, river, own/hostile, season); cavalry grazing/fodder weights; over-limit attrition; weather attrition; mediterranean summer heat
-- [ ] UI: season indicator, supply shown on hover (PC) or in the panel (mobile), warning when an army is over the limit
-- [ ] Simulator additions: levy cost targets and winter attrition targets from §22
+- [x] Levy pool per province, regeneration, `RaiseLevies` / `Disband` orders, 2 h muster (D-114; grain upkeep, Recruit tab, army bar and L key included)
+- [x] Production and morale penalty while levies are raised; double penalty in Autumn (D-115)
+- [x] Season calendar (4 × 7 game days), a `SeasonChanged` event; seasonal movement, attrition rates and production **by terrain**, scaled by climate zone (northern / continental / mediterranean) (D-116; armies start losing HP to weather with the next item)
+- [x] Supply limit per province (terrain, river, own/hostile, season); cavalry grazing/fodder weights; over-limit attrition; weather attrition; mediterranean summer heat (D-117; a line in the army bar and the route preview included)
+- [x] UI: season indicator, supply shown on hover (PC) or in the panel (mobile), warning when an army is over the limit (D-118; a Supply map mode included)
+- [x] Foraging: others' land feeds an army for a while, then runs out, so nobody can live off it for free (D-120)
+- [x] Simulator additions: levy cost targets and winter attrition targets from §22 (D-119: all 6 pass, no numbers changed)
 
 **Done when:** a full in-game year plays out with seasons, raising levies visibly hurts income, an oversized army bleeds HP in winter, and the §22 levy/season targets pass.
 
@@ -187,7 +188,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [ ] Diplomatic state per realm pair: war / peace / truce; alliance objects with members, founding time, `maxAllianceSize` from the scenario
 - [ ] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation
 - [ ] Trust score and all modifiers (declined call, separate peace, oath-breaking, kept contracts)
-- [ ] Alliance effects: shared vision (in `visibleState`), military access, friendly supply and attrition, joint battles, relieving allied sieges
+- [ ] Alliance effects: shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint battles, relieving allied sieges
 - [ ] Trade: `ProposeTrade`/`AcceptTrade`/`CancelTrade` (one-off and standing contracts) **only between allies**; land route finding and sea routes between **Ports**; delivery time and carriage loss reduced by **Trading Posts**; suspension when a route is cut
 - [ ] Fair-rate calculation from map scarcity (same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them)
 - [ ] Victory: solo vs alliance thresholds, alliance minimum age, member minimum share; end screen with alliance and individual ranking

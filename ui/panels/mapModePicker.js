@@ -7,7 +7,7 @@ import { icon } from "../parts/icons.js";
 import { MODES, mapMode } from "../map/mapModes.js";
 
 /** Titles over the legend that need one. */
-const LEGEND_TITLES = { economy: "Output per hour, in gold", resources: "Main resource" };
+const LEGEND_TITLES = { economy: "Output per hour, in gold", resources: "Main resource", supply: "Your companies each province can feed now" };
 
 /**
  * @param {string} mode

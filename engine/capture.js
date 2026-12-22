@@ -29,6 +29,7 @@ import { greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost } from "./buildings.js";
+import { forgetHome } from "./levies.js";
 
 const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 const DONE = 1 - 1e-9;
@@ -184,10 +185,13 @@ function starve(draft, ctx, p, garrison, tickHours) {
 function capture(draft, ctx, p, occ) {
   const C = ctx.rules.buildings.capture;
   const from = p.owner;
-  for (const j of [...p.construction, ...p.recruitment]) if (j.scheduleId) ctx.cancel(j.scheduleId);
+  for (const j of [...p.construction, ...p.recruitment, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
   const lost = { construction: p.construction.length, recruitment: p.recruitment.length };
   p.construction = [];
   p.recruitment = [];
+  p.muster = [];
+  p.levyPool = 0; // its people don't serve the conqueror at once: the pool regrows (D-114)
+  forgetHome(draft, p.id);
   p.owner = occ.realm;
   p.occupation = null;
   p.penalties = [...p.penalties.filter((x) => x.source !== "captured"),

@@ -866,3 +866,80 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Reason:** the top bar worked out the realm's income every frame, which was a quarter of all work on a slow phone.
 - "Could build" alerts look at three provinces per turn after the first look, so a large realm costs hardly more than a small one.
 - **Result** (`docs/PERFORMANCE.md`, Pixel 7 emulation, CPU ×4, x5000, dragging): work per frame 16–17 ms before, 11–13 ms after; layout and style 2.7–2.9 ms before, 2.2–2.6 ms after. The longest-task limit of 50 ms is still missed now and then: 1 to 3 tasks of 51–79 ms in 22 s, much like before, mostly when the speed is switched and when the finger lifts. At x336, the fastest speed without debug tools, at most one of 50–54 ms.
+
+### D-114 · ✅ · Levy pools (M6, 2026-12-22)
+Four rules the design left open, confirmed by the developer:
+- **Regrowth:** 1 company every 2 game days per province for 50 manpower, ×1.5 in Spring (`economy.json` `levies`). If a realm can't pay for all its pools, every one gets the same share. At 1 company a day France would need 200 manpower a day and earns about 154.
+- **Disband:** in any own province, not in battle; survivors are back in their home pools at once.
+- **Starting armies' levies** have no home: 1 grain per hour each, no production penalty. Otherwise every capital would start at −40%.
+- **Captured home province:** its levies serve on without a home.
+
+How it works (`engine/levies.js`, `engine/orders/levies.js`):
+- `limit = terrain base × morale% + Farmland`; the pool regrows up to the limit less the companies raised from there, so a loss simply frees room that regrows. Raising needs whole companies.
+- `army.homes` (`{province: {unit: companies}}`) follows Merge, Split (one home after the other, so a province's levies stay together) and battle losses (every home alike).
+- The pool neither regrows nor can be raised while an enemy army is in the province. A captured province's pool and musters are lost.
+- `RaiseLevies` covers one province; "Raise all" for the realm is the UI sending one order per province.
+- Disband sends all of an army's levies home. To keep some, split them off first. Professionals can't be disbanded yet.
+- Levies cost grain from now on, the starting armies' too; a fort's free garrison stays free.
+- **State:** schema v9 (`v8_to_v9`): provinces get `levyPool` and `muster`, armies `homes`. Migrated pools start empty.
+- The production and morale penalty: D-115.
+
+### D-115 · 🟡 · What raised levies cost (M6, 2026-12-22)
+- **Rule (GDD §12, §13):** while any company of a province is mustering or serving, the province makes 40% less gold and grain, and its morale target is 10 lower (also in provinces with lasting loyalty). In Autumn the output loss doubles to 80%. The first company costs as much as all of them, as the design says. Numbers: `economy.json` `levies.whileRaised`; code: `engine/raised.js`, mirrored in `tools/maplib.py` (`levy_penalty`, `morale_target`).
+- **"Raised in Autumn"** is read as "raised while it is Autumn", whenever the order was given: calling them up in Summer doesn't spare the harvest.
+- **Gold and grain only.** Morale still lowers all output a little.
+- **Getting home:** the lower morale also lowers the pool's limit, which would have cost levies just for serving. So survivors always fit back into their home pool, and a pool above its limit waits instead of shrinking. Only levies without a home are held to the limit.
+- **Raids** loot from what the levied province still makes.
+- One function, `provinceProductionNow`, now gives a province's output to the engine, the panel, tooltips, map mode and raids.
+- **Measured (Europe 1200, every ready levy raised at the start of a season, 7 days, output in gold value):** 25–37% lost in Spring, 26–38% in Summer, 43–64% in Autumn, 23–37% in Winter; §22 aims at about 25–35%. France, Byzantium and Venice are highest because gold and grain are more of their output. With the levies' grain upkeep on top it is 39–61% outside Autumn. No numbers changed; the §22 targets become a check with the simulator task.
+
+### D-116 · 🟡 · Season calendar and SeasonChanged (M6, 2026-12-22)
+- **Calendar** (`engine/seasons.js`): the season is worked out from the game time (`terrain.json` `seasons`: 4 × 7 days) and the scenario's `startSeason`, never stored, so saves don't change. `seasonInfo` gives the season, the next one, the year and when it starts and ends.
+- **Event:** `SeasonChanged {season, previous, year}` is logged by the first system of the economy tick, on the first tick of the new season, so output of that tick already uses it. The first season of a match has no event.
+- **Already in place and unchanged:** output (D-084), marching (D-093) and building time by season, terrain and climate.
+- **Weather attrition:** the rates by terrain and climate exist and the route preview shows them, but armies don't lose HP yet. That comes with over-supply losses in the next M6 item, because the two add up.
+- **News:** each new season is a card and a log entry, without pausing. Its text (output, marching on plains and in mountains, levies) is made from the data and gives the continental numbers.
+
+### D-117 · 🟡 · Supply limits, hunger and weather (M6, 2026-12-22)
+- **Rules** (`engine/supply.js`, applied each economy tick by `engine/orders/supply.js`, mirrored in `maplib.supply_limit`, `supply_weight`, `attrition`): as GDD §13. Limit = (terrain + river + buildings) × season × ½ outside the realm's own land (`terrain.json` `supply.hostileMultiplier`). Loss per hour = 0.05% for each company over the limit (at home too) + weather outside own land. Every company of the army loses its share; levies' homes shrink with them, so their pools regrow.
+- **Readings of the design:**
+  - A realm's field armies in a province **share** the limit, so splitting on the spot doesn't help; spreading out does. Each realm has its own share.
+  - Garrisons use no supply and lose nothing: they live off the fort's food. The "0 under blockade" rule therefore needs nothing extra until sieges (M7).
+  - A marching army is fed by the province on its side of the border.
+  - Troops in a battle are spared until it ends, because the battle keeps its own count.
+  - Independent lands count as foreign (half). Allied land follows with alliances (M10), Logistician and Winter Campaigner with commanders (M8).
+  - The climate scales the season's supply penalty like every other penalty (winter ×0.6 is ×0.4 in the north, ×0.8 in the mediterranean).
+  - The Druzhina's bonus is for weather, not hunger.
+- **An army worn down to nothing** is destroyed (`ArmyDestroyed`, reason `attrition`).
+- **State unchanged:** nothing is stored, saves stay version 9.
+- **On screen now:** the route preview warns with the loss per day in every province entered; the army bar says what an army is losing and why. The rest (province panel, hover, alerts) is the next M6 item.
+- **Measured (Europe 1200):** a small army abroad loses 15% on plains, 29% in hills, 40% on steppe and 57% in mountains over a winter week (§22: 15 / 30 / 40 / 55). Ten companies of levies abroad in summer lose 26% a week on plains and 41% in mountains.
+- **Open:** Bulgaria's starting army (6 supply) is over its hill capital's limit in Spring (4.5) and loses about 2% a day standing still. Damaged companies still never heal (open since D-096).
+
+### D-118 · 🟡 · Supply and season on screen (M6, 2026-12-22)
+- **One source:** `provinceSupply(rules, world, state, pid, realmId)` in `engine/supply.js` gives a province's limit for a realm, what its field armies there use, the parts of the limit (`supplyParts`, which `supplyLimit` is now made of) and the weather's toll. The window, tooltips and map mode all read it.
+- **Province window:** a Supply section in the Overview, in both layouts: companies fed, companies here, a warning when that is too many, and what the weather costs there. Its tooltip lists the parts. The province's hover and long-press card has one line.
+- **Numbers are for the player's armies:** half outside own land, so the map mode shows where the player can go, not what the owner has.
+- **Map mode Supply** (promised in D-110): fixed steps of 2, 4, 6 and 9 companies, the same all year, so the map visibly pales in winter.
+- **Alert "Armies short of supplies":** only for hunger (0.5% a day or more, so a crumb over the limit doesn't nag), because the player can fix that by moving or spreading out. Weather losses alone show in the list of the realm, the army bar and the route preview.
+- **Season indicator:** the season under the clock has a tooltip (hover or tap): what it does and when the next one starts.
+- **State unchanged:** nothing is stored.
+
+### D-119 · 🟡 · Levy and winter targets in the simulator (M6, 2026-12-22)
+- **What runs:** `seasonTargets` in `balance_targets.json`, by `tools/seasonTargets.js` with the real engine: in `npm run seasons`, as a second table in `tools/simulator.html`, and in the tests, so CI fails when a change breaks them. No Python twin: these need a scenario and the running economy, and the parts they rest on (production, penalty, weather) already have parity tests.
+- **L1, levy cost 25–35%:** every realm of Europe 1200 raises every ready levy at the start of a season and keeps them for all of it; the cost is the production not made, in gold value, for the median realm. Measured: 31% Spring, 32% Summer, 30% Winter.
+- **Reading of §22:** "costs 25–35% of income" is taken as **production lost**, because §12 lists the levies' grain as a separate cost. With the grain they eat the median is 50–53% (reported next to the target, not checked). To bring that total to 25–35% instead, the penalty would have to fall to about 25% **and** the grain to half.
+- **L2, Autumn 45–65%:** new. §13 doubles the penalty at harvest, so the 25–35% can't hold there; measured 54%.
+- **W1–W4, winter week abroad:** §22's 15 / 30 / 40 / 55% with 5 points either way, continental climate, an army that is fed. Measured 15 / 29 / 40 / 57%.
+- **No numbers changed.**
+
+### D-120 · ✅ · No free parking: others' land runs out, allies share one limit (M6, 2026-12-22)
+Asked for by the developer: an army must not live off another player's province for free. Until now a small army stayed in enemy land without losses outside Winter.
+- **Built, enemy and independent land:** a realm's field armies get their half limit for 3 days, then less each day, nothing from day 10 (`terrain.json` `supply.foraging`). Time counts per province and realm while any of its field armies is there, whatever its size, so splitting or swapping armies doesn't help. Away, it recovers half a day per day, so hopping between two provinces wears both down.
+- **Own land** never runs out; a captured province starts fresh for its new owner. Each realm still has its own limit: an enemy army doesn't lower the owner's.
+- **Sieges:** a Stone Keep starves in under 5 days, where the added loss is at most 1 point of strength. Longer blockades (big castles, Granaries) cost clearly more: 4 companies on plains in Summer, fed for good before, lose 12% by day 10.
+- **Design only, allied land (M10):** host and guests share one limit; the host's armies are fed first, guests share the rest by need. Replaces "full limit for allies" in GDD §18a.
+- **Not chosen:** feeding armies from the bordering own province. It needs supply lines, which are harder to show and for bots to handle.
+- **On screen:** the province window and army bar say how long the food lasts, the supply tooltip shows how much is eaten. The route preview uses the land as it is now; it doesn't count recovery on the way.
+- **State:** schema v10 (`v9_to_v10`): provinces get `foraged` `{realm: game ms}`, only for realms that ate there.
+- The days are starting values to tune in play.

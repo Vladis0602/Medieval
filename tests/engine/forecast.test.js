@@ -52,8 +52,11 @@ test("the forecast is the real battle the engine starts, fought with randomness 
   assert.equal(f.winner, real.over ? (real.winner === "a" ? "attacker" : real.winner === "b" ? "defender" : null) : "defender");
   assert.equal(f.hours, f.rounds);
   const resolved = t.events.find((e) => e.type === "BattleResolved");
-  assert.deepEqual(resolved.payload.start.a, f.attacker.start, "same companies as the real battle");
-  assert.deepEqual(resolved.payload.start.b, f.defender.start);
+  // Hunger thins both armies during the march (D-117): just before contact the forecast is exact.
+  const last = engine.advanceTo(ok(s, "p_west", "Move", { armyId: "army_1", provinceId: GW }), started.time - 1);
+  const g = forecastBattle(rules, world, last, "army_1", { province: GW });
+  assert.deepEqual(resolved.payload.start.a, g.attacker.start, "same companies as the real battle");
+  assert.deepEqual(resolved.payload.start.b, g.defender.start);
 });
 
 test("terrain, charge, screening and commanders are named", () => {

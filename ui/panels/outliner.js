@@ -10,6 +10,7 @@ import { esc, label } from "../html.js";
 import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
+import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -28,7 +29,8 @@ export function outlinerInfo(ctx) {
     .map((r) => warInfo(r, realmId, mine, ctx));
   const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
     const s = armyStatus(a, ctx);
-    return { id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
+    const loss = lossesNow(a, ctx);
+    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
       note: s.etaAt === null ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const work = mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)).sort((a, b) => a.hours - b.hours);
@@ -81,7 +83,8 @@ function jobsIn(pid, provinceName, rules, state) {
     const title = j.building === FORT_ID ? fortLevelDef(rules.buildings, j.level)?.name ?? "Fort" : `${rules.buildings.buildings[j.building]?.name ?? label(j.building)}${j.kind === "demolish" ? "" : ` ${j.level}`}`;
     return job(j, "build", j.kind === "demolish" ? `Demolish ${title}` : title, buildingIcon(j.building));
   };
-  return [...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
+  const mustering = (p.muster ?? []).map((j) => job(j, "recruit", "Levies mustering", icon("flag")));
+  return [...mustering, ...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
 }
 
 const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>
@@ -94,7 +97,7 @@ const BUILDERS = {
   },
   armies: {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
-    rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}`,
+    rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
       { cls: a.fighting ? "danger" : "", extra: ` aria-pressed="${a.id === v.army}"` })),
   },
   work: {

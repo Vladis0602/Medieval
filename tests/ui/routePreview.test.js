@@ -59,8 +59,9 @@ test("warnings: weather attrition outside your land and a season change on the w
   const r = routePreviewInfo("army_1", HC, ctx(s));
   assert.ok(r.warnings.some((w) => /^Winter begins on the way/.test(w)), r.warnings.join(" | "));
   const p = previewRoute(rules, world, s, s.armies.army_1, routeStarts(s.armies.army_1, s.time), HC);
-  const bites = p.steps.filter((x) => x.attritionPctPerHour > 0);
+  const bites = p.steps.filter((x) => x.losses.pctPerHour > 0);
   assert.equal(r.warnings.filter((w) => w.startsWith("Loses ")).length, new Set(bites.map((x) => x.province)).size);
+  assert.ok(bites.length);
   for (const b of bites) assert.ok(r.warnings.some((w) => w.includes(world.provinces[b.province].name) && w.startsWith("Loses ")));
 });
 

@@ -1,18 +1,19 @@
 // The army bar's content (D-108): who the selected army belongs to, its companies, where it is (a
 // city, or holding a road) or going and when it arrives, and its commands: Move, Halt, Split,
-// Merge, Pillage (D-099) and Retreat to (the standing order, D-102). Picking a target, companies or
+// Merge, Disband (its levies, D-114), Pillage (D-099) and Retreat to (the standing order, D-102). Picking a target, companies or
 // an army to join replaces the companies and commands until it is confirmed or cancelled.
 // Pure: armyInfo() gathers the facts, armyBarHtml() words them; armyBar.js puts them on the page.
 // Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
 import { icon, unitIcon } from "../parts/icons.js";
-import { planMove, canonPoint, samePoint } from "../../engine/index.js";
+import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf } from "../../engine/battles.js";
+import { fedText, lossesNow, lossText } from "./losses.js";
 import { routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
@@ -48,9 +49,18 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false } = {}
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
+    levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
+    losing: own && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
+    food: own && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
+}
+
+/** How long others' land still feeds an army that stays (D-120), or "" at home or when it is hungry already. */
+function foodLeft(a, { world, engine, state }) {
+  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner);
+  return fedMs === null ? "" : `The land here feeds it for ${fedText(fedMs)}`;
 }
 
 /**
@@ -76,6 +86,14 @@ function refusal(type, payload, { engine, state, playerId }) {
   return engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type, payload }, state.time);
 }
 
+/** The army's levy companies and where they would go if disbanded (D-114). */
+function leviesOf(a, { world, engine, state }) {
+  const units = Object.entries(leviesIn(engine.rules, a)).map(([id, n]) => ({ id, name: engine.rules.units[id].name, count: n, icon: unitIcon(engine.rules, id) }));
+  if (!units.length) return null;
+  const homes = Object.entries(disbandPlan(engine.rules, world, state, a)).map(([pid, h]) => ({ name: world.provinces[pid]?.name ?? pid, kept: h.kept, lost: h.back - h.kept }));
+  return { units, homes, all: units.length === Object.keys(a.units).length };
+}
+
 /** The player's other field armies standing in the same place. */
 function armiesTogether(a, state) {
   if (a.move) return [];
@@ -93,6 +111,8 @@ function blockedCommands(a, fighting, ctx) {
   const whole = Object.entries(a.units).find(([, n]) => n >= 1);
   out.split = busy || (companies(a) < 2 || !whole ? "One company can't be split" : refusal("Split", { armyId: a.id, units: { [whole[0]]: 1 } }, ctx)?.reason ?? "");
   out.merge = busy || (armiesTogether(a, ctx.state).length ? "" : "No other army of yours is here");
+  const home = refusal("Disband", { armyId: a.id }, ctx);
+  out.disband = busy || (home?.reason ?? "");
   return Object.fromEntries(Object.entries(out).filter(([, why]) => why));
 }
 
@@ -142,8 +162,11 @@ function headHtml(a) {
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
+/** What wears the army down (D-117), above the companies so that a small phone shows it too. */
+const losingHtml = (a) => (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
+
 function unitsHtml(a) {
-  return `<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
+  return `${losingHtml(a)}<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
     const share = u.count / wholeCompanies(u.count);
     return `<li data-tip="unit:${esc(u.id)}">${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
   }).join("")}</ul>`;
@@ -153,6 +176,7 @@ function unitsHtml(a) {
 const COMMAND_HINTS = {
   move: "Pick a province to march to. Right-click on the map does the same at once.", halt: "Stop marching.",
   split: "Send some companies off as a new army.", merge: "Join another of your armies standing here.",
+  disband: "Send this army's levies home.",
   raid: "Loot enemy provinces where the army stands instead of besieging them.", retreat: "Choose where to fall back to when a stronger army attacks.",
 };
 
@@ -165,7 +189,7 @@ function commandsHtml(a, mode) {
   const on = (m) => ` aria-pressed="${mode === m}"`;
   return `<div class="army-commands" role="group" aria-label="Commands">${cmd("move", "Move", "move", "M", on("move"))}${cmd("halt", "Halt", "halt", "H")}${
     cmd("split", "Split", "split", "")}${cmd("merge", "Merge", "merge", "")}${
-    cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("retreat", "Retreat to", "retreat", "", on("retreat"))}</div>`;
+    cmd("disband", "Disband", "home", "", on("disband"))}${cmd("raid", a.raiding ? "Stop raid" : "Pillage", "flame", "P", ` aria-pressed="${a.raiding}"`)}${cmd("retreat", "Retreat to", "retreat", "", on("retreat"))}</div>`;
 }
 
 /** What the army is told to do besides marching: raiding, and where to fall back. */
@@ -232,6 +256,21 @@ function mergeCard(a) {
   };
 }
 
+/** The confirm card of Disband: which levies go home, and where. */
+function disbandCard(a) {
+  const l = a.levies;
+  if (!l || a.blocked.disband) return { body: `<p class="blocked">${esc(a.blocked.disband ?? "This army has no levies")}</p>`, foot: cancelBtn };
+  const n = (x) => Number(x.toFixed(1));
+  const home = l.homes.filter((h) => h.kept >= 0.05);
+  const lost = l.homes.filter((h) => h.lost >= 0.05);
+  return {
+    body: `<h3>Send the levies home</h3><p>${l.units.map((u) => `${n(u.count)} ${esc(u.name)}`).join(", ")}</p>
+${lost.length ? `<p class="blocked">Lost, because the pool is full: ${lost.map((h) => `${n(h.lost)} in ${esc(h.name)}`).join(", ")}.</p>` : ""}
+<p class="muted">${home.length ? `Back to ${home.map((h) => `${esc(h.name)} (${n(h.kept)})`).join(", ")}, ready to be raised again.` : ""}${l.all ? ` ${esc(a.name)} will be gone.` : " Professionals stay."}</p>`,
+    foot: `${cancelBtn}<button type="button" class="btn" data-disband-go>${icon("home")} Disband levies</button>`,
+  };
+}
+
 /** What the bar asks for while it waits for a click on the map. */
 const PROMPTS = {
   move: { pc: "Click where to march. Right-click marches at once.", touch: "Tap where to march." },
@@ -253,7 +292,8 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
     : mode === "move" && a.aimedAt ? moveCard(a)
       : mode === "retreat" && a.aimedAt ? retreatCard(a)
         : mode === "split" ? splitCard(a, split)
-          : mode === "merge" ? mergeCard(a) : null;
+          : mode === "merge" ? mergeCard(a)
+            : mode === "disband" ? disbandCard(a) : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];

@@ -3,7 +3,7 @@
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
 /** @typedef {{province?: string, road?: RoadPoint}} Target */
-/** @typedef {"move"|"retreat"|"split"|"merge"|null} ArmyMode  what the army bar is busy with (D-108) */
+/** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|null} ArmyMode  what the army bar is busy with (D-108) */
 
 export function createSelection() {
   return {

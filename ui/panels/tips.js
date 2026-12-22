@@ -3,10 +3,14 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
-import { baseProduction, buildingBonus, driftMorale, moraleTarget, outputFactor, provinceProduction, RESOURCES, seasonAt, seasonFactors } from "../../engine/index.js";
+import { baseProduction, buildingBonus, driftMorale, moraleTarget, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { countText } from "../map/armies.js";
 import { esc, label } from "../html.js";
+import { seasonText } from "../notifications/rules.js";
+import { dayPct, fmtSupply } from "./losses.js";
+import { roughHours } from "./routePreview.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
 import { unitIcon } from "../parts/icons.js";
 
 const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
@@ -73,7 +77,7 @@ export function moraleTipHtml(pid, { world, engine, state }) {
   const way = Math.abs(target - p.morale) < 0.5 ? "steady" : `${signed(perHour, 1)}/h`;
   return `<strong>Morale ${Math.round(p.morale)}%</strong> <span class="muted">${way}</span>${rows([
     [loyal ? "Loyal to this realm" : "Realm", signed(parts.base)], parts.culture && ["Foreign culture", signed(parts.culture)],
-    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)],
+    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.levies && ["Levies raised", signed(parts.levies)],
     ["<b>Heading for</b>", `<b>${Math.round(target)}%</b>`],
   ])}${note("Output rises and falls with morale.")}`;
 }
@@ -88,11 +92,32 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
   const bonus = buildingBonus(buildings, p.buildings)[resource];
   const seasonal = seasonFactors(terrain, buildings, geo, season, p.buildings)[resource];
   const damage = outputFactor(p, state.time);
-  const now = provinceProduction(engine.rules, geo, { season, buildings: p.buildings, morale: p.morale, outputFactor: damage })[resource];
+  const now = provinceProductionNow(engine.rules, world, state, pid)[resource];
+  const levies = isLevied(state, pid) ? levyPenalty(engine.rules, season)[resource] ?? 0 : 0;
   return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
     ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
-    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
+    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
   ])}${note("Before upkeep.")}`;
+}
+
+/** How many of the player's companies a province feeds, and why. */
+export function supplyTipHtml(pid, { world, engine, state, playerId }) {
+  const geo = world.provinces[pid], realmId = state.players?.[playerId]?.realmId;
+  if (!geo || !realmId) return "";
+  const F = engine.rules.terrain.supply.foraging;
+  const { own, limit, used, season, parts, weatherMin, weatherMax } = provinceSupply(engine.rules, world, state, pid, realmId);
+  return `<strong>Feeds ${fmtSupply(limit)} companies</strong>${rows([
+    [esc(label(geo.terrain)), fmtSupply(parts.terrain)], parts.river && ["River", signed(parts.river)], parts.buildings && ["Buildings", signed(parts.buildings)],
+    Math.abs(parts.season - 1) > 0.001 && [esc(label(season)), percent(parts.season - 1)], parts.owner !== 1 && ["Not your land", percent(parts.owner - 1)], parts.forage < 1 && ["Eaten by your armies", percent(parts.forage - 1)],
+    used > 0 && ["<b>Your armies need</b>", `<b>${fmtSupply(used)}</b>`],
+    weatherMin > 0 && ["Weather", `lose ${dayPct(weatherMin)} a day`], weatherMax > weatherMin && ["Heat, heavy units", `lose ${dayPct(weatherMax)} a day`],
+  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}${own ? "" : note(`Others' land runs out: after ${F.fullDays} days it feeds less each day, after ${F.emptyDays} nothing. It recovers once you leave.`)}`;
+}
+
+/** The season: what it does, and what comes next. */
+export function seasonTipHtml({ world, engine, state }) {
+  const s = seasonInfo(engine.rules.terrain, state.time, world.scenario.startSeason);
+  return `<strong>${esc(label(s.season))}</strong> <span class="muted">${esc(label(s.next))} in ${roughHours((s.endsAt - state.time) / MS_PER_HOUR)}</span><br>${esc(seasonText(engine.rules, s.season))}`;
 }
 
 /** The fort's walls, food and what it is good for. */
@@ -109,13 +134,13 @@ export function armyTipHtml(a, rules) {
   if (!a) return "";
   return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span><br>${esc(a.status)}${
     rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
-    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}`;
+    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}`;
 }
 
 /**
  * The tooltip for a data-tip key, or "".
  * @param {string} key  "<kind>:<id>[:<more>]"
- * @param {{world: any, engine: any, state: any}} ctx
+ * @param {{world: any, engine: any, state: any, playerId?: string}} ctx
  */
 export function tipHtml(key, ctx) {
   const [kind, id, more] = key.split(":");
@@ -124,6 +149,8 @@ export function tipHtml(key, ctx) {
   if (kind === "building") return buildingTipHtml(rules, id, Number(more ?? 0));
   if (kind === "morale") return moraleTipHtml(id, ctx);
   if (kind === "output") return outputTipHtml(id, more, ctx);
+  if (kind === "supply") return supplyTipHtml(id, ctx);
+  if (kind === "season") return seasonTipHtml(ctx);
   if (kind === "fort") return fortTipHtml(id, ctx);
   if (kind === "vp") return `<strong>Victory points</strong>${note("What this province is worth to whoever holds it. The top bar shows your total and how many win the game.")}`;
   return "";

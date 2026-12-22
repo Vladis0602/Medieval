@@ -29,6 +29,7 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
     id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"), food: 4,
     buildings: { market_town: 1, training_grounds: 1 }, construction: [], recruitment: [], morale: 70,
     occupation: null, penalties: [], captureChoice: null, raid: null,
+    levyPool: rules.terrain.levyPool.plains * 70 / 100, muster: [], foraged: {}, // full at the start (D-114)
   });
   assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
   assert.deepEqual(p.prov_greenwood.buildings, {});
@@ -72,7 +73,7 @@ test("rulers and commanders become characters at their capital", () => {
 
 test("realms start with their army at the capital and a free garrison per fortified province; minors with their garrison", () => {
   const a = fresh().armies;
-  const base = { commanderId: null, move: null, road: null, raiding: false, standing: null };
+  const base = { commanderId: null, move: null, road: null, raiding: false, standing: null, homes: {} };
   assert.deepEqual(a, {
     army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, ...base, role: "field" },
     army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, ...base, role: "field" },
@@ -132,8 +133,8 @@ test("createGame is deterministic and does not touch the world", () => {
 test("the engine runs the new game, and refuses a state from another map", () => {
   const later = engine.advanceTo(fresh(), days(2));
   assert.equal(later.tick, (days(2) / rules.time.economyTickMs));
-  const noMorale = (provs) => Object.fromEntries(Object.entries(provs).map(([id, { morale, ...rest }]) => [id, rest]));
-  assert.deepEqual(noMorale(later.provinces), noMorale(fresh().provinces), "only morale drifts (M4)");
+  const noMorale = (provs) => Object.fromEntries(Object.entries(provs).map(([id, { morale, levyPool, ...rest }]) => [id, rest]));
+  assert.deepEqual(noMorale(later.provinces), noMorale(fresh().provinces), "only morale and the levy pools drift (M4, M6)");
 
   const other = createEngine(rules).createState({
     gameSeed: 1, mapId: "elsewhere", scenarioId: "duel", realms: [{ id: "west" }], players: [],

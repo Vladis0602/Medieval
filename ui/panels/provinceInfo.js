@@ -7,12 +7,14 @@
 
 import { fortHp } from "../../engine/combat.js";
 import { foodMaxDays } from "../../engine/forts.js";
-import { outputFactor, provinceProduction, RESOURCES, seasonAt } from "../../engine/economy.js";
+import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
+import { provinceSupply } from "../../engine/supply.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
+import { dayPct, fedText, fmtSupply } from "./losses.js";
 import { tabsHtml, windowHead } from "../parts/window.js";
 
 /**
@@ -31,6 +33,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {string} culture
  * @property {number|null} morale    0–100
  * @property {Record<string, number>|null} production  per game hour now (morale, season, buildings, penalties), before upkeep
+ * @property {ReturnType<typeof provinceSupply>|null} supply  for the player's armies, now (D-117)
  * @property {{level: number, name: string, hp: number, maxHp: number, food: number, foodMax: number}|null} fort  food in days
  * @property {{id: string, name: string, level: number}[]} buildings
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
@@ -65,11 +68,11 @@ function armiesIn(id, { rules, view, world }) {
 /**
  * Everything the panel shows about a province, or null for an unknown id.
  * @param {string} id
- * @param {{world: import("../../engine/world.js").World, rules: import("../../engine/rules.js").Rules, view: any}} ctx
- *   `view` is the state the player may see (visibleState from M9).
+ * @param {{world: import("../../engine/world.js").World, rules: import("../../engine/rules.js").Rules, view: any, realmId?: string|null}} ctx
+ *   `view` is the state the player may see (visibleState from M9); `realmId` the player's realm, for its supply.
  * @returns {ProvinceInfo|null}
  */
-export function provinceInfo(id, { world, rules, view }) {
+export function provinceInfo(id, { world, rules, view, realmId = null }) {
   const geo = world.provinces[id];
   if (!geo) return null;
   const dyn = view.provinces?.[id] ?? null;
@@ -90,10 +93,8 @@ export function provinceInfo(id, { world, rules, view }) {
     features: geo.features,
     culture: geo.culture,
     morale: dyn?.morale ?? null,
-    production: dyn ? provinceProduction(rules, geo, {
-      season: seasonAt(rules.terrain, view.time, world.scenario.startSeason),
-      buildings: dyn.buildings, morale: dyn.morale, outputFactor: outputFactor(dyn, view.time),
-    }) : null,
+    production: dyn ? provinceProductionNow(rules, world, view, id) : null,
+    supply: dyn && realmId ? provinceSupply(rules, world, view, id, realmId) : null,
     fort: level > 0
       ? {
         level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: dyn.fortHp ?? 0, maxHp: fortHp(rules, level, geo.terrain),
@@ -141,6 +142,20 @@ function productionSection(p) {
   if (!p.production) return "";
   return `<section><h3>Produces per hour</h3><ul class="plain yields">${RESOURCES.map((r) =>
     `<li data-tip="output:${esc(p.id)}:${r}">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${perHour(p.production[r] ?? 0)}</li>`).join("")}</ul></section>`;
+}
+
+/** How many of the player's companies the land feeds, how many are here, and what the weather does. */
+function supplySection(p) {
+  const s = p.supply;
+  if (!s) return "";
+  const lines = [
+    s.used > 0 ? `Your armies here need ${fmtSupply(s.used)}${meter(pct(s.used, s.limit), s.over > 0 ? "strength" : "morale")}` : "",
+    s.over > 0 ? `<span class="warn">${icon("warning")} ${s.parts.forage < 1 ? "The land is being eaten bare" : "Too many"}: they lose strength</span>` : "",
+    s.fedMs !== null ? `Their food here lasts ${fedText(s.fedMs)}` : "",
+    !s.own && s.used === 0 && s.parts.forage < 1 ? "Eaten bare by your armies, recovering" : "",
+    s.weatherMax > 0 ? `<span class="warn">${icon("warning")} ${s.weatherMin > 0 ? "Harsh weather" : "Summer heat"}: ${s.weatherMin > 0 ? "armies here lose" : "heavy units here lose"} ${dayPct(s.weatherMin || s.weatherMax)} strength a day</span>` : "",
+  ].filter(Boolean).map((l) => `<br>${l}`).join("");
+  return `<section><h3>Supply</h3><p data-tip="supply:${esc(p.id)}">Feeds <strong>${fmtSupply(s.limit)}</strong> of your companies${lines}</p></section>`;
 }
 
 function holdSection(p) {
@@ -223,7 +238,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const below = `<p class="sub">${owner}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
-    ? `${battleSection(p)}${capture}${productionSection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
+    ? `${battleSection(p)}${capture}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
     : tab === "troops" ? troopsSection(p) : content;
   return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, closeLabel: "Close the province window" })}
 ${keyNumbersHtml(p)}</div>
@@ -231,6 +246,12 @@ ${tabsHtml(provinceTabs(p, own), tab, "Province")}
 <div class="tab-body" id="tab-body" role="tabpanel" aria-labelledby="tab-${esc(tab)}">
 ${urgent && tab !== "overview" ? `<button type="button" class="alert-strip" data-tab="overview">${icon("warning")} ${esc(urgent)}</button>` : ""}
 ${body}</div>`;
+}
+
+/** "Supply: feeds 9.9, your armies need 4.5", red when that is too many. */
+function supplyLine(s) {
+  const text = `Supply: feeds ${fmtSupply(s.limit)}${s.used > 0 ? `, your armies need ${fmtSupply(s.used)}` : ""}`;
+  return s.over > 0 ? `<span class="warn">${text}</span>` : text;
 }
 
 /**
@@ -251,7 +272,8 @@ export function provinceTooltipHtml(p, { hover = true } = {}) {
   return `<strong>${esc(p.name)}</strong>${marks ? ` <span class="muted">${marks}</span>` : ""}
 <br>${owner}
 <br>${land}
-<br>${hold}
+<br>${hold}${p.supply ? `
+<br>${supplyLine(p.supply)}` : ""}
 <br>${troops}${battle}${hover ? `
 <br><span class="muted">Click for details</span>` : ""}`;
 }

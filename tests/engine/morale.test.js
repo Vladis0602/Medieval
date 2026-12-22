@@ -39,6 +39,7 @@ test("target: realm base + culture + distance + buildings, within min..max", () 
   assert.deepEqual(t(capital).parts, {
     base: tiny.realms.west.baseMorale, culture: 0, distance: 0,
     buildings: Object.entries(s.provinces[capital].buildings).reduce((sum, [id, l]) => sum + (B[id].effects.moraleAdd ?? 0) * l, 0),
+    levies: 0,
   });
   // A Church and more Market levels raise it; a foreign culture lowers it.
   const pid = "prov_greenwood";
@@ -96,15 +97,19 @@ test("moraleTarget matches maplib.morale_target on every Europe province at the 
     "sys.path.insert(0, 'tools')",
     "from maplib import morale_target, load_json",
     "m = load_json('map/europe/map.json'); s = load_json('map/europe/scenario-1200.json')",
-    "print(json.dumps({p['id']: morale_target(m, s, p['id']) for p in m['provinces']}))",
+    "print(json.dumps({p['id']: [morale_target(m, s, p['id'], levied=l) for l in (False, True)] for p in m['provinces']}))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
   const expected = JSON.parse(py.stdout);
+  const levied = structuredClone(euStart);
+  for (const p of Object.values(levied.provinces)) p.muster = [{ id: "mus_1", units: { levy_spearmen: 1 } }];
   for (const pid of europe.provinceIds) {
-    const js = moraleTarget(rules, europe, euStart, pid);
-    const [target, parts] = expected[pid];
-    assert.ok(near(js.target, target), `${pid} target ${js.target} vs ${target}`);
-    for (const k of Object.keys(parts)) assert.ok(near(js.parts[k], parts[k]), `${pid} ${k}`);
+    for (const [i, state] of [euStart, levied].entries()) {
+      const js = moraleTarget(rules, europe, state, pid);
+      const [target, parts] = expected[pid][i];
+      assert.ok(near(js.target, target), `${pid} target ${js.target} vs ${target}`);
+      for (const k of Object.keys(parts)) assert.ok(near(js.parts[k], parts[k]), `${pid} ${k}`);
+    }
   }
   assert.equal(Object.keys(expected).length, europe.provinceIds.length);
 });
@@ -114,7 +119,7 @@ test("scenario loyalty lasts: an override is the province's base for that realm,
   const market = B.market_town.effects.moraleAdd;
   const con = t(euStart, "prov_constantinople");
   assert.equal(con.loyal, true);
-  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market });
+  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market, levies: 0 });
   const zara = t(euStart, "prov_zara");
   assert.equal(zara.target, europe.realms.hungary.moraleOverrides.prov_zara, "culture and distance are part of the override");
   assert.equal(t(euStart, "prov_adrianople").loyal, false);

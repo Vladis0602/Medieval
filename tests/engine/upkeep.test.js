@@ -26,12 +26,13 @@ test("building and fort upkeep per hour come from buildings.json", () => {
   assert.deepEqual([0, 1, 2, 3, 4].map((l) => fortUpkeep(B, l).gold ?? 0), [0, 0.2, 0.5, 1.2, 3.0]);
 });
 
-test("army upkeep: professionals pay 0.3% of their value per hour, 70% gold / 30% grain; levies are free", () => {
+test("army upkeep: professionals pay 0.3% of their value per hour, 70% gold / 30% grain; levies 1 grain each", () => {
   const knights = rules.units.knights.value;
   const u = armyUpkeep(rules, { units: { knights: 2, levy_spearmen: 5 } });
   assert.ok(near(u.gold, 2 * knights * UP.professionalPctOfValuePerHour * UP.goldShare));
-  assert.ok(near(u.grain, 2 * knights * UP.professionalPctOfValuePerHour * UP.grainShare));
-  assert.deepEqual(armyUpkeep(rules, { units: { levy_spearmen: 3, levy_bowmen: 1 } }), {});
+  assert.ok(near(u.grain, 2 * knights * UP.professionalPctOfValuePerHour * UP.grainShare + 5 * UP.levyGrainPerHour));
+  assert.deepEqual(armyUpkeep(rules, { units: { levy_spearmen: 3, levy_bowmen: 1 } }), { grain: 4 * UP.levyGrainPerHour });
+  assert.deepEqual(armyUpkeep(rules, { units: { levy_spearmen: 3 }, role: "garrison" }), {}, "a fort's free garrison costs nothing");
 });
 
 test("realm upkeep adds buildings, forts and armies; minors pay none", () => {

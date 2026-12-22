@@ -11,6 +11,7 @@
 // hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
 
 import { armyName } from "../map/armies.js";
+import { label } from "../html.js";
 
 /**
  * @typedef {object} Notice
@@ -33,13 +34,32 @@ function namers({ world, rules }) {
   const building = (id) => (id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
   const army = (id) => armyName({ id });
-  return { prov, realm, building, unit, army };
+  return { prov, realm, building, unit, army, rules };
 }
 
 const lootText = (loot) => {
   const parts = Object.entries(loot ?? {}).filter(([, v]) => v >= 0.5).map(([r, v]) => `${Math.round(v).toLocaleString("en-US")} ${r}`);
   return parts.length ? parts.join(", ") : "nothing";
 };
+/**
+ * What a season does to a realm, from the data: marching, output and levies. Continental numbers:
+ * the climate makes penalties harder in the north and milder in the south.
+ */
+export function seasonText(rules, season) {
+  const { movement, production } = rules.terrain.seasons;
+  const { regenSeason, whileRaised } = rules.data.economy.levies;
+  const change = (f) => `${f > 1 ? "+" : "−"}${Math.round(Math.abs(f - 1) * 100)}%`;
+  const list = (parts) => parts.filter(([, f]) => (f ?? 1) !== 1).map(([name, f]) => `${name} ${change(f)}`).join(", ");
+  const output = list(Object.entries(production[season] ?? {}));
+  const march = list([["plains", movement.plains[season]], ["mountains", movement.mountains[season]]]);
+  const harvest = whileRaised.seasonMultiplier[season] ?? 1;
+  return [
+    output ? `Output: ${output}.` : "Normal output.",
+    march ? `Marching speed: ${march}.` : "Marching at full speed.",
+    harvest > 1 && `Raised levies cost their provinces ${harvest === 2 ? "twice" : `${harvest} times`} as much.`,
+    (regenSeason[season] ?? 1) > 1 && "Levy pools refill faster.",
+  ].filter(Boolean).join(" ");
+}
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
@@ -122,6 +142,9 @@ const RULES = {
     if (p.realm === me) return info("flame", `Raid on ${n.prov(p.provinceId)} over`, `Loot: ${lootText(p.loot)}.`);
     return null;
   },
+  SeasonChanged(p, me, n) {
+    return news("clock", `${label(p.season)} begins`, seasonText(n.rules, p.season));
+  },
   UpkeepUnpaid(p, me) {
     return p.realm === me ? urgent("gold", "Upkeep unpaid", "Forts decay and no troops can be recruited until it is paid.", { provinceId: null }) : null;
   },
@@ -139,7 +162,7 @@ const RULES = {
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
   ArmyDestroyed(p, me, n) {
-    return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, `Lost ${placeOf(n, p)}.`) : null;
+    return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, p.reason === "attrition" ? `Hunger and weather wore it away ${placeOf(n, p)}.` : `Lost ${placeOf(n, p)}.`) : null;
   },
   ArmyRetreated(p, me, n) {
     return p.realm === me ? news("retreat", `${n.army(p.armyId)} retreats`, `Falling back to ${n.prov(p.dest)}.`, { provinceId: p.dest }) : null;
@@ -166,6 +189,11 @@ const RULES = {
   UnitRecruited(p, me, n) {
     if (p.realm !== me) return null;
     return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+  },
+  LeviesMustered(p, me, n) {
+    if (p.realm !== me) return null;
+    const count = Object.values(p.units).reduce((s, x) => s + x, 0);
+    return info("flag", `${n.prov(p.provinceId)}: levies raised`, `${count} ${count === 1 ? "company" : "companies"} joined ${n.army(p.armyId)}.`);
   },
 };
 

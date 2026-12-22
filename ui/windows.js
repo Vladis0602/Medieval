@@ -63,7 +63,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   function refreshPanel() {
     const ctx = context();
     const id = selection.province;
-    const info = id && provinceInfo(id, { world, rules: engine.rules, view: ctx.state });
+    const info = id && provinceInfo(id, { world, rules: engine.rules, view: ctx.state, realmId });
     if (!info) { panel.hide(); return; }
     const own = info.owner?.id === realmId;
     const tab = panel.tabFor(own);
@@ -109,7 +109,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** What a long press shows: the army there, or the province. */
   function tileTip(at, ctx) {
     if (at.army && ctx.state.armies[at.army]) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
-    const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state });
+    const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state, realmId });
     return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
   }
 
@@ -130,7 +130,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       tooltip.show(armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
       return;
     }
-    const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state });
+    const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
     if (!info) { tooltip.hide(); return; }
     tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
   }

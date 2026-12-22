@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   createEngine, buildWorld, climateZone, speedIn, linkHours, weatherAttrition, findRoute, previewRoute,
-  canEnter, armyLinkHours, legFraction, routeStarts, seasonAt, hours, days, pairKey,
+  canEnter, armyLosses, armyLinkHours, legFraction, routeStarts, seasonAt, hours, days, pairKey,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -129,15 +129,13 @@ test("routes take the fastest total time, avoid realms at peace and are determin
   assert.deepEqual(findRoute(rules, world, war, army, start, HC), r);
 });
 
-test("the route preview gives each step's arrival, season and weather attrition (none at home)", () => {
+test("the route preview gives each step's arrival, season and losses to hunger and weather", () => {
   const war = setup({ war: true });
   const p = previewRoute(rules, world, war, westArmy(war), [{ province: WM, at: 0 }], HC);
   assert.equal(p.steps.length, p.path.length - 1);
   assert.ok(near(p.steps.at(-1).arriveAt, p.arriveAt));
   for (const step of p.steps) {
-    const own = war.provinces[step.province].owner === "west";
-    if (own) assert.equal(step.attritionPctPerHour, 0);
-    else assert.ok(step.attritionPctPerHour >= 0);
+    assert.deepEqual(step.losses, armyLosses(rules, world, war, westArmy(war), step.province, step.season));
     assert.equal(step.season, seasonAt(T, step.arriveAt, world.scenario.startSeason));
   }
 });

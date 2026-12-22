@@ -95,6 +95,16 @@ test("upkeep and world news; order echoes are silent", () => {
   }
 });
 
+test("a new season is news for every realm, does not pause, and says what it does", () => {
+  const at = (season) => noticeFor(ev("SeasonChanged", { season, previous: "spring", year: 1 }), west);
+  const autumn = at("autumn");
+  assert.deepEqual([autumn.level, autumn.pause, autumn.provinceId, autumn.title], ["news", false, null, "Autumn begins"]);
+  assert.match(autumn.text, /Output: grain \+50%\..*Raised levies cost their provinces twice as much/);
+  assert.match(at("winter").text, /grain −50%, iron −20%, timber −20%\. Marching speed: plains −25%, mountains −70%/);
+  assert.equal(at("summer").text, "Normal output. Marching at full speed.");
+  assert.match(at("spring").text, /Levy pools refill faster/);
+});
+
 test("the cursor reads each event once; a shorter log (new game) starts over", () => {
   let s = structuredClone(engine.createGame({ gameSeed: 5, players: PLAYERS }));
   const start = s.events.length;

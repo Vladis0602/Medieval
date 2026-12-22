@@ -2,7 +2,7 @@
 // colour and explains its colours in a legend. Pure (no DOM). A mode only recolours the base map, a
 // rare change (D-083). The colours are only for show: every fact comes from the engine and its data.
 
-import { atWar, provinceProduction, seasonAt, outputFactor } from "../../engine/index.js";
+import { atWar, provinceProductionNow, provinceSupply } from "../../engine/index.js";
 import { label } from "../html.js";
 import { mixColor, PALETTE, provinceFill } from "./mapSvg.js";
 
@@ -14,6 +14,7 @@ export const MODES = [
   { id: "terrain", name: "Terrain", icon: "terrain" },
   { id: "resources", name: "Resources", icon: "horses" },
   { id: "economy", name: "Income", icon: "gold" },
+  { id: "supply", name: "Supply", icon: "granary" },
 ];
 
 const RELATION_COLORS = { own: "#4f74b0", war: "#b8402f", neutral: "#d9b765", peace: "#e4dcc6" };
@@ -21,6 +22,8 @@ const TERRAIN_COLORS = { plains: "#d9cf93", forest: "#7f9f6b", hills: "#c2a274",
 const RESOURCE_COLORS = { gold: "#e0b83c", grain: "#d9cf93", timber: "#7f9f6b", iron: "#8b97a6", horses: "#b98a5e", manpower: "#c78f8f" };
 /** Light to dark, for less to more. */
 const SCALE = ["#efe6cf", "#d6dcb4", "#a9c295", "#74a077", "#47795a"];
+/** Steps of the supply scale (companies fed), the same all year so that the seasons show. */
+const SUPPLY_STEPS = [2, 4, 6, 9];
 /** A terrain or resource without its own colour. */
 const UNKNOWN = mixColor(PALETTE.neutral, PALETTE.parchment, 0.5);
 
@@ -33,10 +36,7 @@ export function relationTo(owner, { world, state, realmId }) {
 
 /** What a province produces per hour now, everything counted in gold (economy.json resourceValue). */
 export function outputValue(pid, { world, rules, state }) {
-  const p = state.provinces[pid];
-  const out = provinceProduction(rules, world.provinces[pid], {
-    season: seasonAt(rules.terrain, state.time, world.scenario.startSeason), buildings: p.buildings, morale: p.morale, outputFactor: outputFactor(p, state.time),
-  });
+  const out = provinceProductionNow(rules, world, state, pid);
   const value = rules.data.economy.resourceValue;
   return Object.entries(out).reduce((sum, [r, n]) => sum + n * (value[r] ?? 0), 0);
 }
@@ -69,9 +69,9 @@ export function mapMode(mode, ctx) {
     const used = [...new Set(ids.map((pid) => world.provinces[pid][key]))].sort();
     return { fills: each((pid) => color(world.provinces[pid][key])), legend: used.map((k) => ({ color: color(k), text: label(k) })) };
   }
-  if (mode === "economy") {
-    const values = each((pid) => outputValue(pid, ctx));
-    const steps = incomeSteps(Object.values(values));
+  if (mode === "economy" || mode === "supply") {
+    const values = each((pid) => (mode === "supply" ? provinceSupply(ctx.rules, world, state, pid, ctx.realmId).limit : outputValue(pid, ctx)));
+    const steps = mode === "supply" ? SUPPLY_STEPS : incomeSteps(Object.values(values));
     const step = (v) => steps.filter((s) => v >= s).length;
     return {
       fills: each((pid) => SCALE[step(values[pid])]),
