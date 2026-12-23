@@ -239,7 +239,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 ### M12 — Full game loop & v1 release 🟨
 **Goal:** a complete, shareable game. §2, §20
 - [x] New game screen: choose map & scenario (lists everything in `/map`), then realm, difficulty, speed (`ui/newGame.js`, `ui/setup.js`, `map/index.json`, `engine/data/difficulty.json`, D-163)
-- [ ] Victory and defeat conditions + end screen with stats
+- [x] Victory and defeat conditions + end screen with stats (`engine/record.js`, `ui/panels/record.js`, D-165)
 - [x] Save/load to IndexedDB with `schemaVersion` + migration test (`storage/saves.js`, `storage/store.js`, `ui/saves.js`, D-164)
 - [ ] Tutorial hints for the first game (levies, supply, sieges)
 - [x] **Evening format (X3):** single-player speeds x168 / x336 as presets on the new-game screen (D-163)

@@ -651,7 +651,8 @@ The single-player game is built as a client that happens to run the server engin
 - **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms. Ties go to the side with more provinces.
 - When somebody has won, the match stands still. The ranking and the ways to win can be seen at any time from the menu.
 - The higher alliance threshold and the 4-day rule stop last-minute "everyone joins the leader" wins. The size limit (3) keeps at least three power blocs possible on a 9-realm map.
-- **Lose:** lose your capital and fall below 3 provinces.
+- **Lose:** a realm falls with its last province (D-165). If its capital falls while it holds others, one of them becomes the capital. With an army still in the field it can take a province and rise again. The match goes on without it.
+- **Afterwards:** the end screen shows the victory points of every realm over the year and what the player's own realm did.
 
 ## 21. UI / UX — PC first, mobile second
 

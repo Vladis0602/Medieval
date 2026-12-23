@@ -332,6 +332,8 @@ async function start() {
     }, sure),
     onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); },
   });
+  // Away from the page the game waits: it would have to catch up on hours at once (D-165).
+  document.addEventListener("visibilitychange", () => { if (document.hidden) host.pause(); });
   const saver = createSaver({ host, onNews: menu.news });
 
   const steward = mountSteward({

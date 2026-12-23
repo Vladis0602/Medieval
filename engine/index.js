@@ -39,6 +39,7 @@ export { supplyLimit, supplyParts, forageShare, provinceSupply, supplyWeight, su
 export { heldBySteward } from "./orders/steward.js";
 export { createGame } from "./game.js";
 export { updateLastSeen } from "./sightings.js";
+export { vpHistory, realmRecord } from "./record.js";
 export { tradeRoute, openToTrade, fairValues, fairPrice, dealFairness } from "./trade.js";
 export { trustToward, affinity } from "./trust.js";
 export { landProfile, realmProfile } from "./profile.js";

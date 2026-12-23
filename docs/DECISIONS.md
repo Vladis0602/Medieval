@@ -1407,3 +1407,10 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **"New game" no longer asks twice** (D-163): the match is saved first. The debug switch loads the same match again instead of starting over.
 - **Refused, with the reason:** a save of a newer version, of another map, or of a map whose provinces or realms have changed.
 - **Old saves:** `tests/fixtures/saves/v<N>.json` holds one real save per schema version from v17 on; a test loads and plays each. A version that isn't merged yet may still be replaced. A test fails if the current version has none.
+
+### D-165 · ✅ · Losing, the end screen, and pausing when away (M12, 2026-12-23)
+- **When a realm has lost (the user's choice):** with its last province, as the engine already did (D-098). GDD §20 said "lose your capital and fall below 3 provinces"; it is corrected. Turned down because realms that start small would fall after one defeat.
+- **When the player's realm falls** the victory window opens by itself, with the statistics so far. The match goes on: he can watch, start a new game, or with an army still in the field take a province and rise again.
+- **Statistics** (`engine/record.js`): victory points over the year for every realm, and what the player's own realm did. Both are worked out from the event log, so the state and the saves don't change. Changes of owner are public news, so the chart gives nothing away; other realms' deeds stay unknown, also after the end. In a shared battle the losses of the whole side count.
+- **The chart** can be opened during the match too. The player is blue, the winners (or whoever is ahead) orange, the rest grey: nine realm colours can't be told apart. The two colours passed the check for colour blindness. All numbers are in the readout under the pointer or finger, and in a table.
+- **Away from the page (the user's choice):** hiding the page (another tab or app, a locked phone) pauses the game, then saves it. It stays paused on return. Before, it caught up on the missed time at once: an hour away was a game week.
