@@ -202,7 +202,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M11 — Bots 🟨
+### M11 — Bots 🟡
 **Goal:** worthy opponents. §18
 - [x] Bot framework: reads `visibleState`, outputs orders through the same API as the player (`bots/index.js`, `host/localHost.js`, D-146)
 - [x] Economy behavior: build priorities, raising and disbanding levies around harvest and winter (`bots/builder.js`, `bots/levies.js`, D-147; levies for the bot's own campaigns come with the military behavior)
@@ -223,9 +223,16 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner (`tests/tools/botGames.test.js`, D-160)
 - [x] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets (`npm run botgames`, `docs/maps/europe/1200-bots.md`, D-160)
 - [x] Fix what the report found: the same alliance won 95 of 100 games; now chance plays a part in choosing allies (`alliance.rapport`, D-161)
-- [ ] Bring the Hohenstaufens down from 72% of wins, so that the last target of the report is met (at most twice the fair share)
 
 **Done when:** you can lose to bots on normal difficulty, and 20 headless bot-vs-bot games finish without errors.
+
+---
+
+### Balance pass: more realms (not yet scheduled) ⬜
+**Goal:** every realm has a fair chance to win. Decided 2026-12-23: by changing the scenario, not the bots (D-162).
+- [ ] Add more realms to the scenario
+- [ ] Rebalance starting victory points and province counts
+- [ ] Run `npm run botgames -- --write` again: no realm wins more than twice its fair share (the Hohenstaufens win 72 of 100 games, 2.31×)
 
 ---
 

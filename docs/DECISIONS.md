@@ -1382,3 +1382,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **A new seed for every game:** the page always started with seed 1, so every game would have had the same friends. Without `?seed=` it now takes a random one, shown in the debug tools.
 - **Dropped orders:** the host drops a bot order that the bot's own orders just before it made impossible (a war declared, a commander sent off). Only orders wrong from the start count as refused (`host.refused`). Matches play out the same.
 - **Open:** the Hohenstaufens win 72%. They start with 21 VP in the middle of the map and France, their old friend, is their ally in about half the matches. The player can't see rapport on screen.
+
+### D-162 · ✅ · Realm balance comes later, through the scenario (2026-12-23)
+- The user decided: the remaining imbalance of D-161 (the Hohenstaufens win 72 of 100 bot games) is not tuned in the bots. It is settled later by adding more realms and rebalancing starting victory points and province counts.
+- Until then the target "at most twice the fair share" in the bot report stays as it is and fails.
