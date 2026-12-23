@@ -41,11 +41,13 @@
         <div class="window-tools"><button type="button" class="btn btn-secondary btn-icon" data-close aria-label="Close the menu" data-hint="Close (Esc)"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       </header>
       <p id="menu-playing" class="muted"></p>
-      <button type="button" id="btn-new-game" class="menu-row menu-go"><span>New game</span></button>
+      <button type="button" id="btn-save" class="menu-row menu-go"><span>Save game</span></button>
+      <p id="save-news" class="muted save-news" role="status"></p>
+      <button type="button" id="btn-new-game" class="menu-row menu-go"><span>New game, or load a save</span></button>
       <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
       <section id="menu-steward" class="menu-steward"></section>
-      <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(restarts the game)</span></span></button>
+      <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(loads the game again)</span></span></button>
       <section id="menu-debug" hidden>
         <h3>Debug tools</h3>
         <button type="button" id="btn-full-map" class="menu-row switch" aria-pressed="false">Full map, without fog of war</button>

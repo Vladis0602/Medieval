@@ -60,10 +60,17 @@ export function gameUrl(params, setup) {
   return next;
 }
 
+/** The address that goes on with a save at once. */
+export function savedGameUrl(params, saveId) {
+  const next = newGameUrl(params);
+  next.set("load", saveId);
+  return next;
+}
+
 /** The address of the new-game screen: no realm chosen, and a new seed. */
 export function newGameUrl(params) {
   const next = new URLSearchParams(params);
-  for (const name of [...Object.values(KEYS), "seed"]) next.delete(name);
+  for (const name of [...Object.values(KEYS), "seed", "load"]) next.delete(name);
   return next;
 }
 

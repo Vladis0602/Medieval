@@ -6,6 +6,7 @@
 // Pause and speed are known here at once: nobody but this screen changes them.
 
 import { applyDelta } from "./delta.js";
+import { lastOrderNumber } from "./orderIds.js";
 
 /** A line to a session: send a message, get answers through `onAnswer`, hear about a crash through `onBreak`. */
 /** @typedef {{send: (message: any) => void, onAnswer: (answer: any) => void, onBreak: (error: Error) => void, close: () => void, where: string}} Line */
@@ -67,7 +68,7 @@ export function openGame({ mapId, scenarioId, lines = [workerLine, fallbackLine]
   const first = tryLine(lines[0]);
   first.catch(() => {});
   return {
-    /** @param {{gameSeed: number|string, realmId: string, playerId: string, debug?: boolean, difficulty?: string, speed?: number}} o  difficulty: a level of difficulty.json; speed: game time per real time */
+    /** @param {{saveId: string, playerId: string, debug?: boolean} | {gameSeed: number|string, realmId: string, playerId: string, debug?: boolean, difficulty?: string, speed?: number}} o  difficulty: a level of difficulty.json; speed: game time per real time. With saveId a saved game goes on instead, paused */
     async start(o) {
       let failure = null;
       for (const [i, make] of lines.entries()) {
@@ -87,12 +88,10 @@ export function openGame({ mapId, scenarioId, lines = [workerLine, fallbackLine]
   };
 }
 
-async function createClient({ line, ask, asked }, { gameSeed, realmId, playerId, debug = false, difficulty, speed: startSpeed }) {
+async function createClient({ line, ask, asked }, { playerId, debug = false, ...what }) {
   let state = null;
   let failure = null;
-  let paused = false;
   let asking = false;
-  let orderCount = 0;
   let fullMap = false;
   let friendly = false;
   // The debug overview's extra wishes, sent with the next question.
@@ -108,7 +107,8 @@ async function createClient({ line, ask, asked }, { gameSeed, realmId, playerId,
   asked.broken = (err) => { failure = err; };
   const tell = (call, args) => ask(call, args).catch((err) => { failure = err; });
 
-  let { speed } = await ask("start", { gameSeed, realmId, playerId, debug, difficulty, speed: startSpeed }, debug ? { full: true } : undefined);
+  let { speed, paused, seed, gameId } = await ask("start", { ...what, playerId, debug }, debug ? { full: true } : undefined);
+  let orderCount = lastOrderNumber(state, playerId);
   const isPaused = () => paused || Boolean(state.result);
 
   return {
@@ -136,6 +136,12 @@ async function createClient({ line, ask, asked }, { gameSeed, realmId, playerId,
     getSpeed: () => speed,
     setSpeed(s) { speed = s; return tell("setSpeed", s); },
     isPaused,
+    /** Write the game down. Resolves to the save's head; rejects, in plain words, where it can't. @param {"auto"|"manual"} kind @returns {Promise<import("../storage/saves.js").SaveHead>} */
+    save: (kind) => ask("save", { kind }),
+    /** The match's seed, with the debug tools only. */
+    seed: seed ?? null,
+    /** Which match this is: all its saves carry it. */
+    gameId,
     pause() { paused = true; return tell("pause"); },
     resume() { paused = false; return tell("resume"); },
     ...(debug && {

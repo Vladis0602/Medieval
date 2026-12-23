@@ -97,11 +97,12 @@ export function bellLabel(unread) {
  * @param {{getState: () => any, pause: () => void, isPaused: () => boolean}} o.host
  * @param {(provinceId: string) => void} o.onOpen  show a province (select + centre)
  * @param {(page: string) => void} [o.onGo]  open a page of the realm ("diplomacy")
+ * @param {boolean} [o.loaded]  a saved game goes on: its past fills the log, already read
  * @param {Storage|null} [o.storage]
  */
-export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onOpenLog = () => {}, storage = safeStorage() }) {
+export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onOpenLog = () => {}, loaded = false, storage = safeStorage() }) {
   let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
-  let store = { items: [], unread: 0 };
+  let store = { ...(loaded ? addToLog({ items: [], unread: 0 }, collectNotices(host.getState(), 0, ctx).notices) : { items: [] }), unread: 0 };
   let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
   const box = document.createElement("div");
   box.className = "toasts";

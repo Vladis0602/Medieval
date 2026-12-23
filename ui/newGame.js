@@ -9,6 +9,7 @@ import { esc } from "./html.js";
 import { buildMapSvg, createMapModel, provinceFill, realmNameMarks } from "./map/mapSvg.js";
 import { realmNameSpots } from "./map/realmNames.js";
 import { icon } from "./parts/icons.js";
+import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
 
 const RATINGS = { easy: "Easier", medium: "Medium", hard: "Harder" };
@@ -84,13 +85,13 @@ const scenariosHtml = (maps, setup) => {
 
 /**
  * Everything but the map.
- * @param {{rules: any, world: any, maps: any[], setup: import("./setup.js").Setup, realms: ReturnType<typeof realmChoices>, note?: string}} o
+ * @param {{rules: any, world: any, maps: any[], setup: import("./setup.js").Setup, realms: ReturnType<typeof realmChoices>, note?: string, saves?: string}} o  saves: savesHtml()
  */
-export function newGameHtml({ rules, world, maps, setup, realms, note = "" }) {
+export function newGameHtml({ rules, world, maps, setup, realms, note = "", saves = "" }) {
   const { levels } = rules.data.difficulty;
   const hours = realHours(rules, world, setup.speed);
   return `<header class="ng-head"><h1 id="new-game-title">New game</h1>${scenariosHtml(maps, setup)}</header>
-<section class="ng-realms" aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section>
+<div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("speed", "Speed", START_SPEEDS, setup.speed, `A whole game takes about ${hours} hours. You can pause or change the speed at any time.`)}
 <div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
@@ -118,23 +119,27 @@ function mountPreview(el, { mapData, world }) {
 }
 
 /**
- * Show the screen until a game is chosen.
+ * Show the screen until a new game is chosen or a saved one goes on.
  * @param {{el: HTMLElement, behind: HTMLElement[], maps: any[], loaded: {rules: any, world: any, mapData: any}, wishes: any[],
- *   load: (mapId: string, scenarioId: string) => Promise<{rules: any, world: any, mapData: any}>}} o  behind: what it covers
- * @returns {Promise<{setup: import("./setup.js").Setup, loaded: {rules: any, world: any, mapData: any}}>}
+ *   load: (mapId: string, scenarioId: string) => Promise<{rules: any, world: any, mapData: any}>,
+ *   saves: {heads: import("../storage/saves.js").SaveHead[], remove: (id: string) => Promise<void>, resume: (head: any) => Promise<any>}, note?: string}} o
+ *   behind: what it covers; resume: starts a saved game, or throws the reason why not
+ * @returns {Promise<{setup: import("./setup.js").Setup, loaded: {rules: any, world: any, mapData: any}} | {resumed: any}>}
  */
-export function askNewGame({ el, behind, maps, loaded, wishes, load }) {
+export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note = "" }) {
   el.innerHTML = `<div class="ng-map" aria-hidden="true"></div><div class="ng-body"></div>`;
   const [mapEl, body] = /** @type {HTMLElement[]} */ ([...el.children]);
   let setup = completeSetup(loaded.rules, loaded.world, wishes);
   let realms, preview;
-  let note = "";
+  let { heads } = saves;
+  /** @type {{all: boolean, sure: string|null, busy: boolean}} */
+  const list = { all: false, sure: null, busy: false };
   const draw = () => {
-    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note }));
+    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, ...list }) }));
     preview.show(setup.realmId);
   };
   const open = () => { realms = realmChoices(loaded.rules, loaded.world); preview = mountPreview(mapEl, loaded); draw(); };
-  const choose = (change) => { note = ""; setup = { ...setup, ...change }; draw(); };
+  const choose = (change) => { note = ""; list.sure = null; setup = { ...setup, ...change }; draw(); };
   /** Another scenario: the same choices where they exist there. */
   const change = async (value) => {
     const [mapId, scenarioId] = value.split("/");
@@ -157,7 +162,31 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load }) {
     body.querySelector(`[data-realm="${CSS.escape(realmId)}"]`)?.scrollIntoView({ block: "nearest" });
   });
   body.addEventListener("change", (e) => { const s = /** @type {HTMLSelectElement} */ (e.target); if (s.matches("[data-scenario]")) change(s.value); });
+  /** Uncover the page: the game's map uses the same shape ids, so this one goes. */
+  const close = () => {
+    watch.disconnect();
+    el.hidden = true;
+    el.innerHTML = "";
+    for (const x of behind) x.inert = false;
+  };
+  const remove = async (id) => {
+    if (list.sure !== id) { list.sure = id; draw(); return; }
+    list.sure = null;
+    try { await saves.remove(id); heads = heads.filter((h) => h.id !== id); note = ""; } catch (err) { note = `This save can't be deleted: ${err.message}.`; }
+    draw();
+  };
   return new Promise((resolve) => {
+    const resume = async (id) => {
+      if (list.busy) return;
+      Object.assign(list, { busy: true, sure: null });
+      note = "";
+      draw();
+      try {
+        const resumed = await saves.resume(heads.find((h) => h.id === id));
+        close();
+        resolve({ resumed });
+      } catch (err) { note = `This save can't be loaded: ${err.message}.`; list.busy = false; draw(); }
+    };
     body.addEventListener("click", (e) => {
       const b = /** @type {HTMLElement} */ (e.target).closest("button");
       if (!b) return;
@@ -165,12 +194,12 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load }) {
       else if (b.dataset.difficulty) choose({ difficulty: b.dataset.difficulty });
       else if (b.dataset.speed) choose({ speed: b.dataset.speed });
       else if (b.hasAttribute("data-start")) {
-        watch.disconnect();
-        el.hidden = true;
-        el.innerHTML = ""; // the game's map uses the same shape ids
-        for (const x of behind) x.inert = false;
+        if (list.busy) return;
+        close();
         resolve({ setup, loaded });
-      }
+      } else if (b.dataset.load) resume(b.dataset.load);
+      else if (b.dataset.remove) remove(b.dataset.remove);
+      else if (b.hasAttribute("data-all-saves")) { list.all = true; draw(); }
     });
   });
 }

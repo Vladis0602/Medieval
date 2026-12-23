@@ -6,6 +6,7 @@ import { iconSprite } from "./parts/icons.js";
 import { loadMapList, loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
 import { openGame } from "../host/gameHost.js";
+import { createSaves } from "../storage/saves.js";
 import { mountMap } from "./map/mapView.js";
 import { seenArmy } from "./map/armies.js";
 import { createSelection } from "./selection.js";
@@ -14,7 +15,8 @@ import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
 import { askNewGame } from "./newGame.js";
-import { askedFor, completeSetup, gameUrl, lastSetup, newGameUrl, pickScenario, playableRealms, rememberSetup } from "./setup.js";
+import { askedFor, completeSetup, gameUrl, lastSetup, newGameUrl, pickScenario, playableRealms, rememberSetup, savedGameUrl } from "./setup.js";
+import { createSaver } from "./saves.js";
 import { onHotkey } from "./keys.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
@@ -53,21 +55,44 @@ function seedFromUrl() {
 }
 
 /**
- * What to play: from the address (?realm=<id>, with ?map, ?scenario, ?difficulty and ?speed if
- * wanted), or from the new-game screen. The game itself runs in a Web Worker (D-157).
+ * The game to play, started: from the address (?realm=<id>, with ?map, ?scenario, ?difficulty and
+ * ?speed if wanted, or ?load=<id of a save>), or from the new-game screen. The game itself runs in
+ * a Web Worker (D-157).
+ * @returns {Promise<{loaded: any, setup: import("./setup.js").Setup, host: any, resumed?: boolean}>}
  */
-async function chooseGame() {
+async function chooseGame(debug) {
+  const saves = createSaves();
+  /** Go on with a save, or throw the reason why not. */
+  const resume = async (head) => {
+    const [loaded, host] = await Promise.all([loadWorld(head.mapId, head.scenarioId), openGame(head).start({ saveId: head.id, playerId: PLAYER_ID, debug })]);
+    return { loaded, host, setup: completeSetup(loaded.rules, loaded.world, [head]), resumed: true };
+  };
+  const begin = async ({ loaded, setup, game = openGame(setup) }) => ({
+    loaded, setup,
+    host: await game.start({ gameSeed: seedFromUrl(), realmId: setup.realmId, playerId: PLAYER_ID, debug, difficulty: setup.difficulty, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
+  });
+  const heads = await saves.list().catch(() => []); // where nothing can be kept there is nothing to list
+  let note = "";
+  const wanted = params.get("load");
+  if (wanted) {
+    try {
+      const head = heads.find((h) => h.id === wanted);
+      if (!head) throw new Error("it isn't in this browser");
+      return await resume(head);
+    } catch (err) { note = `That save can't be loaded: ${err.message}.`; }
+  }
   const asked = askedFor(params);
   const last = lastSetup();
   const maps = await loadMapList();
   const where = pickScenario(maps, [asked, last]);
   const early = asked.realmId ? openGame(where) : null; // loads while the page does
   const loaded = await loadWorld(where.mapId, where.scenarioId);
-  if (early && playableRealms(loaded.world).includes(asked.realmId)) return { loaded, setup: completeSetup(loaded.rules, loaded.world, [asked]), game: early };
+  if (early && playableRealms(loaded.world).includes(asked.realmId)) return begin({ loaded, setup: completeSetup(loaded.rules, loaded.world, [asked]), game: early });
   const behind = /** @type {HTMLElement[]} */ ([...document.body.children].filter((x) => x instanceof HTMLElement && x.id !== "new-game"));
-  const chosen = await askNewGame({ el: document.getElementById("new-game"), behind, maps, loaded, wishes: [asked, last], load: loadWorld });
+  const chosen = await askNewGame({ el: document.getElementById("new-game"), behind, maps, loaded, wishes: [asked, last], load: loadWorld, note, saves: { heads, remove: saves.remove, resume } });
+  if ("resumed" in chosen) return chosen.resumed;
   rememberSetup(chosen.setup);
-  return { ...chosen, game: openGame(chosen.setup) };
+  return begin(chosen);
 }
 
 /** Go to another address of this page; the same address loads it again. */
@@ -135,13 +160,11 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
 
 /** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
-  const gameSeed = seedFromUrl();
   const debug = params.get("debug") === "1";
-  const { loaded: { rules, world, mapData }, setup, game } = await chooseGame();
+  const { loaded: { rules, world, mapData }, setup, host, resumed = false } = await chooseGame(debug);
   const { realmId, difficulty } = setup;
   // The page has its own engine only to read: rules, forecasts, checks.
   const engine = createEngine(rules, { world });
-  const host = await game.start({ gameSeed, realmId, playerId: PLAYER_ID, debug, difficulty, speed: rules.time.gameSpeeds[setup.speed] });
 
   const mapEl = document.getElementById("map");
   const panelEl = document.getElementById("province-panel");
@@ -286,18 +309,30 @@ async function start() {
     el: document.getElementById("map-modes"), controls: /** @type {HTMLElement} */ (mapEl.querySelector(".map-controls")), map,
     ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
   });
-  const newGame = () => goToUrl(newGameUrl(params));
+  /** Save, then go to another address; only when `sure` also if that fails. False: not saved, still here. */
+  const leave = async (next, sure) => {
+    const saved = await saver.auto();
+    if (saved || sure) goToUrl(next(saved));
+    return saved || sure;
+  };
+  const newGame = (sure) => leave(() => newGameUrl(params), sure);
   // Mounted before the other hotkeys: Esc closes the menu first.
   const victory = mountVictory({
     el: document.getElementById("victory-window"), btn: document.getElementById("btn-victory"),
-    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); }, onAgain: newGame,
+    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); }, onAgain: () => newGame(true),
   });
   const menu = mountMenu({
     debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name}`, onNewGame: newGame,
-    // The debug tools need a restart: as the same realm.
-    onDebug: () => { const next = gameUrl(params, setup); if (debug) next.delete("debug"); else next.set("debug", "1"); goToUrl(next); },
+    onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
+    // The debug tools need a new page: with this game, or if it can't be saved, a new one as the same realm.
+    onDebug: (sure) => leave((saved) => {
+      const next = saved ? savedGameUrl(params, `auto_${host.gameId}`) : gameUrl(params, setup);
+      if (debug) next.delete("debug"); else next.set("debug", "1");
+      return next;
+    }, sure),
     onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); },
   });
+  const saver = createSaver({ host, onNews: menu.news });
 
   const steward = mountSteward({
     menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
@@ -331,7 +366,7 @@ async function start() {
     mapEl, logEl: document.getElementById("notice-log"),
     bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
-    ctx: { world, rules: engine.rules, realmId }, host,
+    ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
     onOpen: goTo, onGo: (page) => openPage(page),
   });
   if (debug) mountFriendlyBots(host);
@@ -350,7 +385,7 @@ async function start() {
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({
-    host, engine, gameSeed,
+    host, engine,
     onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); steward.refresh(); },
     onOver: () => victory.toggle(true),
   });

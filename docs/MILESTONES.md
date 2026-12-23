@@ -240,7 +240,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 **Goal:** a complete, shareable game. §2, §20
 - [x] New game screen: choose map & scenario (lists everything in `/map`), then realm, difficulty, speed (`ui/newGame.js`, `ui/setup.js`, `map/index.json`, `engine/data/difficulty.json`, D-163)
 - [ ] Victory and defeat conditions + end screen with stats
-- [ ] Save/load to IndexedDB with `schemaVersion` + migration test
+- [x] Save/load to IndexedDB with `schemaVersion` + migration test (`storage/saves.js`, `storage/store.js`, `ui/saves.js`, D-164)
 - [ ] Tutorial hints for the first game (levies, supply, sieges)
 - [x] **Evening format (X3):** single-player speeds x168 / x336 as presets on the new-game screen (D-163)
 - [ ] Standing orders panel (X2): *re-raise levies after harvest, disband levies in winter, pause recruitment above N% upkeep*; list, edit, delete

@@ -681,7 +681,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - [x] Diplomacy panel (D-145): realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
 - [x] Trade screen (D-145): allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
 - [ ] Event log and battle reports (v1.5)
-- [ ] Menu: new game (pick a realm), save/load, speed, settings (new game and starting speed: D-163)
+- [ ] Menu: new game (pick a realm), save/load, speed, settings (new game and starting speed: D-163; saves: D-164)
 
 ## 22. Balance targets
 

@@ -16,9 +16,12 @@ import { friendlyOrders, isAnswer } from "./friendlyBots.js";
  * @param {any} o.state       the starting state
  * @param {string} o.playerId
  * @param {boolean} [o.debug] adds fullState, setFullMap, setFriendlyBots and botMind (?debug=1); without it there is no way to the real state
+ * @param {Record<string, any>} [o.lastSeen]  what a loaded game remembers of armies out of sight
+ * @param {number} [o.speed]
+ * @param {boolean} [o.paused]
  * @param {() => number} [o.now]
  */
-export function createPlayerHost({ engine, state, playerId, debug = false, ...options }) {
+export function createPlayerHost({ engine, state, playerId, debug = false, lastSeen = {}, ...options }) {
   let friendly = false;
   const bots = createBots(engine);
   const think = (s, id) => (friendly && s.players[id].kind === "bot" ? [...bots.think(s, id).filter((t) => !isAnswer(t.type)), ...friendlyOrders(s, id)] : bots.think(s, id));
@@ -30,7 +33,7 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
   let foggy = null;
   const look = (s) => {
     const next = engine.visibleState(s, playerId);
-    foggy = { ...next, lastSeen: updateLastSeen(engine.rules, engine.world, foggy?.lastSeen ?? {}, foggy, next) };
+    foggy = { ...next, lastSeen: updateLastSeen(engine.rules, engine.world, foggy?.lastSeen ?? lastSeen, foggy, next) };
     return foggy;
   };
   /** The player's view of a state; the same object while the game hasn't moved on. */
@@ -55,6 +58,8 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
     isPaused: host.isPaused,
     pause: host.pause,
     resume: host.resume,
+    /** Everything a save needs, the real state too: for host/session.js alone, which never sends it to the screen. */
+    toSave: () => { const state = host.getState(); if (state !== seen || fullMap) look(state); return { state, lastSeen: foggy.lastSeen, playerId, speed: host.getSpeed() }; },
     ...(debug && {
       fullState: host.getState,
       setFullMap(on) { fullMap = on; seen = null; },

@@ -7,15 +7,18 @@ import { createEngine } from "../engine/index.js";
 import { createDelta } from "./delta.js";
 import { loadWorld } from "./loadGame.js";
 import { createPlayerHost } from "./playerHost.js";
+import { checkFits, createSaves } from "../storage/saves.js";
 
 /**
- * @param {{load?: typeof loadWorld, now?: () => number}} [o]  for tests
+ * @param {{load?: typeof loadWorld, now?: () => number, saves?: ReturnType<typeof createSaves>}} [o]  for tests
  * @returns {(message: {id: number, call: string, args?: any}) => Promise<any>}  the answer to a message; one at a time
  */
-export function createSession({ load = loadWorld, now } = {}) {
+export function createSession({ load = loadWorld, now, saves = createSaves() } = {}) {
   let loading = null;
   /** @type {any} */
   let host = null;
+  /** The match being played, as its saves are labelled. */
+  let match = null;
   const view = createDelta();
   const full = createDelta();
   let fullSent = null;
@@ -24,12 +27,25 @@ export function createSession({ load = loadWorld, now } = {}) {
   const calls = {
     /** Loading can begin before the player's realm is known. */
     load({ mapId, scenarioId }) { loading = load(mapId, scenarioId); loading.catch(() => {}); },
-    async start({ gameSeed, realmId, playerId, debug, difficulty, speed }) {
+    /** A new game, or with saveId one that goes on, paused. */
+    async start({ saveId, debug, ...fresh }) {
       const { rules, world } = await loading;
       const engine = createEngine(rules, { world });
-      const state = engine.createGame({ gameSeed, players: [{ id: playerId, realmId, difficulty }] });
-      host = createPlayerHost({ engine, state, playerId, debug, ...(speed && { speed }), ...(now && { now }) });
-      return { speed: host.getSpeed() };
+      const { gameId, game } = saveId ? await loaded(saveId, world) : { gameId: saves.newGameId(), game: begun(engine, fresh) };
+      const { state, playerId, lastSeen } = game;
+      const speeds = rules.time.gameSpeeds;
+      const speed = game.speed === speeds.debugMax && !debug ? speeds.singleplayerFast : game.speed; // its button is a debug tool
+      const paused = Boolean(saveId);
+      host = createPlayerHost({ engine, state, playerId, debug, lastSeen, paused, ...(speed && { speed }), ...(now && { now }) });
+      const { realmId, difficulty } = state.players[playerId];
+      const { name, color } = world.realms[realmId];
+      match = { gameId, mapId: world.mapId, scenarioId: world.scenarioId, realmId, realmName: name, color, difficulty };
+      return { speed: host.getSpeed(), paused, gameId, ...(debug && { seed: state.gameSeed }) };
+    },
+    /** Write the game down as it is now. The answer is the save's head: the game itself stays here. */
+    save({ kind }) {
+      const game = host.toSave();
+      return saves.write({ ...match, kind, time: game.state.time, over: Boolean(game.state.result) }, game);
     },
     frame() { host.update(); },
     submit(order) { const { ok, ref, code, reason } = host.submit(order); return { ok, ref, code, reason }; },
@@ -40,6 +56,15 @@ export function createSession({ load = loadWorld, now } = {}) {
     setFullMap(on) { host.setFullMap(on); },
     setFriendlyBots(on) { host.setFriendlyBots(on); },
   };
+
+  const begun = (engine, { gameSeed, realmId, playerId, difficulty, speed }) =>
+    ({ state: engine.createGame({ gameSeed, players: [{ id: playerId, realmId, difficulty }] }), playerId, speed, lastSeen: {} });
+
+  async function loaded(saveId, world) {
+    const { head, game } = await saves.read(saveId);
+    checkFits(game.state, world);
+    return { gameId: head.gameId, game };
+  }
 
   /** What the debug overview asked for, if it is news. */
   function wanted({ full: wantsFull, mind }) {
@@ -58,7 +83,7 @@ export function createSession({ load = loadWorld, now } = {}) {
     try {
       if (!Object.hasOwn(calls, call)) throw new Error(`session: unknown call "${call}"`);
       const result = calls[call](args);
-      // Only starting waits for something; the rest is answered in the order it was asked.
+      // Only starting and saving wait for something; the rest is answered in the order it was asked.
       const value = result instanceof Promise ? await result : result;
       return { id, value, ...(host && { view: view(host.getState()) }), ...(host?.fullState && want && wanted(want)) };
     } catch (err) {

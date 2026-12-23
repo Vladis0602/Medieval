@@ -1396,3 +1396,14 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Which maps there are:** a page can't look into a folder, so `tools/build_docs.py` writes `map/index.json`; a test compares it with the files. With only one scenario there is nothing to choose, so its name is shown.
 - **`intro` in the scenario's realms:** a text for the player. `designNotes` stay for us.
 - **Menu:** "New game" replaces "Playing as" and asks for a second press, because the running game is lost until saving exists. Play again on the end screen leads to the same screen.
+
+### D-164 · 🟡 · Saving and loading (M12, 2026-12-23)
+- **Where:** IndexedDB in the player's browser, on that device only; localStorage where IndexedDB is not allowed. If neither works the game runs on, says "Not saved" in the menu, and asks again before anything that would lose the game.
+- **Who writes:** the game's side of the line (`host/session.js`, in the worker). A save holds the real state, seed included, so the screen only ever gets its head: realm, day, difficulty, when it was saved.
+- **What is saved:** the state, the armies last seen (D-137), the speed and the player's id. Bots remember nothing between two thinks, so there is nothing of theirs to save. A test plays a week with and without a stop: the views are the same. Debug switches and what is open on the screen are not saved.
+- **Autosave:** every 30 seconds of real time if something happened, when the page is hidden or left, and before going to the new-game screen. One per match, written over; the last 5 matches keep theirs. A full-year game is about 630 KB.
+- **By hand:** "Save game" in the menu, as many as wanted, kept until deleted. The browser is then asked not to clear them by itself.
+- **Loading** is on the new-game screen: Continue for the last unfinished match, and the list. A loaded game starts paused, with its speed and its news log. The x5000 of the debug tools becomes Fast without them.
+- **"New game" no longer asks twice** (D-163): the match is saved first. The debug switch loads the same match again instead of starting over.
+- **Refused, with the reason:** a save of a newer version, of another map, or of a map whose provinces or realms have changed.
+- **Old saves:** `tests/fixtures/saves/v<N>.json` holds one real save per schema version from v17 on; a test loads and plays each. A version that isn't merged yet may still be replaced. A test fails if the current version has none.

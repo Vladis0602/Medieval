@@ -41,7 +41,7 @@ Project context and rules for Claude Code. Read this before every task.
 /ui/mobile     Mobile-specific layout pieces (bottom sheets, long-press).
 /bots          Bot decision logic. Produces orders like a player would: index.js asks each behaviour in turn, every order carries its reason (D-146).
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load). playerHost.js wraps it and hands out only visibleState (D-136). Both run in a Web Worker (worker.js, session.js); the UI talks to gameHost.js, whose submit() returns a promise (D-157). friendlyBots.js is a debug helper (D-145).
-/storage       Save/load + schema migrations.
+/storage       Save/load: saves.js (autosaves, saves by hand), store.js (IndexedDB, or localStorage), migrations/ (D-164).
 /tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; botGames.js + bot_games.js (bot-vs-bot matches and their report, D-160); build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones, performance budget.
@@ -59,7 +59,7 @@ Project context and rules for Claude Code. Read this before every task.
 8. **Append-only event log.** Every meaningful outcome (`BattleResolved`, `ProvinceCaptured`, `CommanderCaptured`, `SeasonChanged`, …) is pushed to `state.events`. The UI reads notifications and battle reports from it.
 9. **Balance numbers live in `/engine/data`.** No magic numbers in logic.
 10. **Single-player conveniences live in `/host`, never in `/engine`.** Pause, speed and save/load are host features behind `mode === "singleplayer"`.
-11. **Versioned saves.** State carries `schemaVersion`. Any change to the state shape needs a migration in `/storage/migrations`.
+11. **Versioned saves.** State carries `schemaVersion`. Any change to the state shape needs a migration in `/storage/migrations`. Every schema version that was ever merged since v17 keeps a real save in `tests/fixtures/saves/v<N>.json`: add one for a new version, never regenerate an old one (D-164).
 12. **The engine must be portable.** It must run in the browser and in Node / Cloudflare Workers: no browser APIs and no imports from `/ui` or `/host`.
 
 ## Map data rules
@@ -166,7 +166,7 @@ Add new dev pages here as they appear.
 - "Bots accept every offer" in the same menu section: bot realms say yes to peace, alliances, trade and calls to arms (D-145), instead of deciding themselves (D-154).
 - With it, the menu also has the x5000 speed (key 3), tick, seed, Simulator and Headless. The menu's "Debug tools" switch turns `?debug=1` on and off.
 - `?seed=123` for reproducible games. Without it every new game gets a random seed, shown in the debug tools.
-- `?realm=hungary` starts a game at once as that realm, without the new-game screen (D-163); `&difficulty=easy|normal|hard`, `&speed=singleplayerDefault|singleplayerFast`, `&map=` and `&scenario=` are optional. Without `?realm=` the page opens on the new-game screen (`ui/newGame.js`).
+- `?realm=hungary` starts a game at once as that realm, without the new-game screen (D-163); `&difficulty=easy|normal|hard`, `&speed=singleplayerDefault|singleplayerFast`, `&map=` and `&scenario=` are optional. Without `?realm=` the page opens on the new-game screen (`ui/newGame.js`). `?load=<save id>` goes on with a save (D-164).
 - Event log viewer (raw JSON).
 
 ## Out of scope for v1
