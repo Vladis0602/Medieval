@@ -228,7 +228,7 @@ function labelMarks(model, debug, ppu) {
     const [x, y] = model.proj.toXY(at[0], at[1]);
     const id = debug ? `<tspan x="${x.toFixed(1)}" dy="1.15em" font-size="0.75em" font-family="monospace">${esc(p.id)}</tspan>` : "";
     return `<text data-label="${esc(p.id)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" dy="-0.45em" font-size="${u(fontUnits)}"` +
-      `${visible ? "" : ` visibility="hidden"`}>${esc(p.name)}${id}</text>`;
+      `${visible ? "" : ` style="display:none"`}>${esc(p.name)}${id}</text>`;
   }).join("");
 }
 

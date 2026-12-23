@@ -244,7 +244,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Tutorial hints for the first game (levies, supply, sieges) (`ui/panels/hints.js`, D-166)
 - [x] **Evening format (X3):** single-player speeds x168 / x336 as presets on the new-game screen (D-163)
 - [x] Standing orders panel (X2): *re-raise levies after harvest, disband levies in winter, pause recruitment above N% upkeep*; list, edit, delete (`engine/orders/realmorders.js`, `ui/panels/realmOrders.js`, D-167)
-- [ ] Performance check: smooth on a mid-range phone and on PC at max zoom-out
+- [x] Performance check: smooth on a mid-range phone and on PC at max zoom-out (emulated phone, `docs/PERFORMANCE.md` "Results", D-168; a real phone is still to be tried)
 - [ ] Playtest 3 full games; record balance changes in `DECISIONS.md`
 
 **Done when:** a stranger can open the URL, pick a realm and play a full game to a win or loss on PC or mobile.

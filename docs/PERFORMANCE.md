@@ -35,6 +35,29 @@ For reference (D-082, D-083, without the ×4 slowdown): the map standing still c
 frame, a pinch and pan 0.9 ms, 30 moving markers on the overlay 0.7 ms; the same 30 markers drawn
 inside the base map cost 25 ms.
 
+## Results: M12 (2026-12-23, D-168)
+
+Playwright, 7 s per case, Pixel 7 emulation with CPU ×4 slowdown, and a PC window without slowdown.
+"Day 15" is a saved game with nine bots at war. Times are per frame; long tasks are over 50 ms.
+
+| Case | Frames per second | Paint + raster | Long tasks |
+|---|---|---|---|
+| Phone, day 1, dragging, x336 | 64 | 1.5 ms | none |
+| Phone, day 15, dragging, x336 | 64 | 1.8 ms | none |
+| Phone, day 15, zoomed right out, x336 | 64 | 1.5 ms | none |
+| Phone, day 15, pinching, x336 | 65 | 1.9 ms | 50 and 58 ms (sharp redraws, budget 100) |
+| Phone, day 15, realm or province window open, x336 | 62 | 1.0 ms | none |
+| Phone, day 1, dragging, x5000 (debug) | 65 | 2.5 ms | one of 70 ms, as the finger lifts |
+| Phone, day 15, zoomed out, full map with 36 armies, x5000 (debug) | 64 | 4.3 ms (budget 4) | none |
+| PC 1280 × 720, day 15, zoomed right out, x336 | 63 | 0.3 ms | none |
+| PC 1920 × 1080, the same | 52 | 0.5 ms | none |
+
+The last row drops frames although the page works under 3 ms per frame. The test machine has no
+graphics card, so it moves the picture on the processor; a PC with one should not show this (not tested).
+
+With debug tools on, province ids double the text on the map: a sharp redraw then takes up to 100 ms.
+Measure without them.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.

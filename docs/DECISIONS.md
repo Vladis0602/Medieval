@@ -1431,3 +1431,8 @@ X2 names three: re-raise levies after the harvest, disband levies in winter, pau
 - **Limit on upkeep:** a share of the gold the provinces make (without trade), counting buildings, forts, armies and companies in training. Orders to recruit are still accepted and paid, and wait; they start by themselves when there is room. 10–150% in steps of 5, 50% proposed: at the start realms pay 19–66%, Bulgaria 128%. First guesses (`economy.json` `realmOrders`).
 - **Private:** no other player, allies included, sees them. Bots don't use them, and they rest under a steward.
 - **State:** `players[id].realmOrders`, schema v18. An army's own orders (retreat, siege) stay in the army bar; the page only lists them.
+
+### D-168 · ✅ · Performance check of v1 (M12, 2026-12-23)
+- **Result:** the budget holds at the speeds a player has (x168, x336), on an emulated slow phone and on a PC zoomed right out, also in a 15-day-old game. Table in `docs/PERFORMANCE.md`. Only x5000 with the full map (debug) is slightly over: 4.3 ms of drawing per frame against 4.
+- **One change:** place names that don't fit at a zoom are taken out of the page (`display: none`) instead of made invisible. Browsers lay out all the text of an SVG again at every zoom, seen or not. Sharp redraws over 50 ms: 6 of 72 before, 1 of 72 after (longest 60 and 57 ms).
+- **Not covered:** a real phone, and a PC with a graphics card.
