@@ -1313,3 +1313,13 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Ports:** bots never built any, so allies without a land route (Venice and the Welfs, Hungary and Byzantium) couldn't trade. Now a bot builds one if that would open a route; the ally builds his own.
 - **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3): 9 / 11 / 15 deals, 1 cancelled, no order refused, average think 3.0 ms (2.9 before). The usual reason to say no is that gold can't be spared: every realm is short of it while grain and timber pile up by the thousand.
 - **To watch:** that glut. Trade can't sell what nobody lacks. For the 100-game report.
+
+### D-156 · 🟡 · Bots join forces against the side that is winning (M11, 2026-12-23)
+- **Leader (`bots/coalition.js`):** the realm or alliance with most VP, from `leaderThresholdShare` (35%) on. Ownership and alliances are public, so every bot sees the same leader, a human included.
+- **What it changes, each × `balanceOfPower`:** others are worth more as allies, calls to arms against the leader are answered far sooner, and a bordering bot thinks of war on it with more will, counting its allies and everyone who already fights the leader. It may have one war more than usual for this. Bots with `balanceOfPower` 0.5 or more start no other war meanwhile.
+- **No joint order "form a coalition":** alliances (at most 3 realms) and wars already are the means. Two alliances fighting the same leader don't become allies.
+- **Tried and dropped:** preferring the leader's land when choosing what to attack. It changed no result in three years of play.
+- **Measured, normal start** (nine bots, a year, seeds 1–3): Hungary, Poland and Byzantium pass 35% on day 10–12; the Hohenstaufens declare war the same day and Bulgaria joins. Wars started or joined against that alliance: none before, 4 now in each year. Captures 24/24/26 (18/19/23 before), between realms 11/11/13 (6/7/10). **The leader isn't weakened:** it still wins every year, with 39/40/40% of VP (38/39/40% before), because the second alliance passes 35% too and is attacked by the third.
+- **Measured, one realm given 36% at the start:** with the rule on it finds no ally and ends at 36–38%; with it off, France got one ally and Hungary and Byzantium two each (35–38%), and the Hohenstaufens, alone, grew to 38% and 43%. Seed 1 for all four, seed 2 as well for the Hohenstaufens and Hungary.
+- **Limits:** it isolates a single strong realm, but does not bring a leader down. A second alliance near 35% can become the leader for the third one, which then attacks it (Denmark and Venice against the Hohenstaufens, day 12).
+- **To watch:** whether 35% should be higher once an alliance of three reaches it so easily, for the 100-game report.

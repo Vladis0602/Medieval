@@ -4,7 +4,8 @@
 //   common neighbour; old friendship or grudge; how far the other can be trusted; less for land both
 //   want, and for a side that is winning already. How much the realm wants allies at all is its
 //   personality's allianceSeeking.
-// A call to arms is answered out of honour and trust, less by a realm with wars of its own.
+// A call to arms is answered out of honour and trust, less by a realm with wars of its own, and far sooner
+// against a side that is winning (coalition.js).
 // A behaviour of bots/index.js.
 
 import { allianceOf, alliesOf, allied, atWar, relationStatus } from "../engine/diplomacy.js";
@@ -13,6 +14,7 @@ import { MS_PER_DAY } from "../engine/time.js";
 import { tradeRoute } from "../engine/trade.js";
 import { affinity, trustToward } from "../engine/trust.js";
 import { vpShares } from "../engine/victory.js";
+import { leaderAgainst } from "./coalition.js";
 import { borderOf, isMinor, itsHour, neighbours, powerGuess, threatsTo } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
@@ -55,6 +57,7 @@ export function allyScore(bot, other) {
   const wanted = mine.filter((pid) => state.provinces[pid].owner === other || (isMinor(state.provinces[pid].owner) && yours.includes(pid)));
   const shares = vpShares(world, state);
   const side = [other, ...alliesOf(state, other)].filter((r) => !allied(state, realmId, r)).reduce((s, r) => s + shares[r], 0);
+  const leader = leaderAgainst(bot);
   const terms = [
     [route && self && theirs ? A.goods * Math.min(1, complementarity(self, theirs) / A.goodsFull) * (0.5 + weights.tradeEagerness) : 0, "our goods complete each other"],
     [common.length ? A.commonEnemy : shared.length ? A.commonNeighbour : 0, common.length ? `we both fight ${nameOf(bot, common[0])}` : `we both border ${shared.length ? nameOf(bot, shared[0]) : ""}`],
@@ -62,6 +65,7 @@ export function allyScore(bot, other) {
     [A.trust * (trust - rules.data.diplomacy.trust.start) / rules.data.diplomacy.trust.start, trust >= rules.data.diplomacy.trust.start ? "they keep their word" : "their word is worth little"],
     [-A.competition * (wanted.length / Math.max(1, mine.length)) * (weights.aggression + weights.expansionFocus), "we want the same land"],
     [side >= rules.data.bots.global.leaderThresholdShare ? -A.leader * weights.balanceOfPower : 0, "they are too powerful already"],
+    [leader && !leader.realms.includes(other) ? rules.data.bots.global.balance.ally * weights.balanceOfPower : 0, leader ? `we must stand together against ${leader.realms.map((r) => nameOf(bot, r)).join(" and ")}` : ""],
   ];
   const score = A.seeking * weights.allianceSeeking + terms.reduce((s, [x]) => s + x, 0);
   const reasons = terms.filter(([x]) => Math.abs(x) >= 0.05).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
@@ -115,6 +119,7 @@ function seekAlly(bot) {
 function answerCalls(bot) {
   const { rules, world, state, realmId, weights, allowed } = bot;
   const C = rules.data.bots.global.calls;
+  const leader = leaderAgainst(bot);
   let joined = 0;
   return Object.values(state.calls).filter((c) => c.to === realmId).sort((a, b) => b.defensive - a.defensive || (a.id < b.id ? -1 : 1)).flatMap((c) => {
     const { start } = rules.data.diplomacy.trust;
@@ -122,7 +127,9 @@ function answerCalls(bot) {
     const wars = Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length + joined;
     const friends = [realmId, c.from].reduce((s, r) => s + powerGuess(bot, r), 0);
     const odds = friends / Math.max(1, powerGuess(bot, c.enemy));
+    const stop = leader?.realms.includes(c.enemy) ?? false;
     const will = (c.defensive ? weights.honor : weights.aggression * C.attackShare) + C.trust * trust - C.affinity * affinity(world, realmId, c.enemy)
+      + (stop ? rules.data.bots.global.balance.calls * weights.balanceOfPower : 0)
       + (neighbours(bot).includes(c.enemy) && !c.defensive ? C.reach : 0)
       - C.perWar * wars - (threatsTo(bot).some((t) => t.inside) ? C.invaded : 0) - (state.realms[realmId].upkeepUnpaid ? C.broke : 0) - (odds < 1 ? C.odds * (1 - odds) : 0);
     const yes = will >= C.join && allowed("AnswerCallToArms", { callId: c.id, accept: true });
@@ -131,7 +138,7 @@ function answerCalls(bot) {
     if (yes) joined += 1;
     const war = `${nameOf(bot, c.from)}'s ${c.defensive ? "defence" : "war"} against ${nameOf(bot, c.enemy)}`;
     const because = wars ? "we have a war of our own" : trust < 0 ? "we don't trust them enough" : odds < 1 ? "the enemy is too strong" : c.defensive ? "it isn't worth our blood" : "it is no war of ours";
-    return [{ type: "AnswerCallToArms", payload, why: yes ? `We join ${war}: ${c.defensive ? "we keep our word" : "there is something in it for us"}` : `We stay out of ${war}: ${because}` }];
+    return [{ type: "AnswerCallToArms", payload, why: yes ? `We join ${war}: ${stop ? "they have grown too powerful" : c.defensive ? "we keep our word" : "there is something in it for us"}` : `We stay out of ${war}: ${because}` }];
   });
 }
 

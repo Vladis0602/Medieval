@@ -16,6 +16,7 @@
 // An army on the march is left alone. Its sieges are the business of sieges.js.
 // A behaviour of bots/index.js.
 
+import { leaderAgainst } from "./coalition.js";
 import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
@@ -333,6 +334,8 @@ function declare(orders, strength) {
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return;
   if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season)) || weights.aggression < W.minAggression) return;
   if (Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length >= W.maxWars) return;
+  // While one side is winning, the others are not our enemies: coalition.js decides on war with that one.
+  if (weights.balanceOfPower >= rules.data.bots.global.balance.holdBackFrom && leaderAgainst(bot)) return;
   // Its allies will be called to its defence: they count too, if not in full.
   const guess = (r) => powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0);
   const [weakest] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, power: guess(r) })).sort((a, b) => a.power - b.power || (a.r < b.r ? -1 : 1));
