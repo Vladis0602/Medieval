@@ -1303,3 +1303,13 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3, before → after): alliances 0 → 3 each (France + Hohenstaufen; Hungary + Poland + Byzantium; Venice + Welfs + Denmark); provinces changing hands 20 / 14 / 14 → 17 / 18 / 24, between realms 7 / 3 / 3 → 6 / 7 / 11; no order refused.
 - **Not built:** opportunists leaving an alliance at a bad moment (GDD §18 point 5). Peace offers, trade and coalitions are separate M11 tasks.
 - **To watch:** the same alliances formed and the same one won in all three games: the scores depend almost only on the scenario at the start. The 100-game report will show whether that needs some chance.
+
+### D-155 · 🟡 · Bots trade with their allies (M11, 2026-12-23)
+- **How well supplied (`bots/merchant.js`):** stock ÷ a wanted stock per resource, after 48 h of contracts and of losses. Income doesn't count: bots spend it as it comes, and with it nobody seemed short of gold (1–5 deals a year instead of 9–15).
+- **Wanted stock is fixed numbers** (`global.trade.target`), not worked out from build plans as GDD §18 says: bots choose one building at a time and have no longer plan.
+- **Offers:** once a day a 4-day contract (long enough to earn trust) for what the realm lacks most, paid with what it has 1.5 times the wanted stock of. Price: fair rate × (1 ± 10%) by `tradeEagerness`. What an ally can sell is guessed from his land, his stock being secret. A refused pair of goods isn't offered to him again for 3 days.
+- **Answers:** within 10% × `tradeEagerness` below the fair rate or better, if the goods can be spared for the whole contract and it has less than 5 times the wanted stock of what it gets. One deal an hour, so each is judged with the last one counted.
+- **Contracts:** the next shipment is put aside; levies count the grain that trade brings or takes. Cancelled when the route stays cut for 2 days, after 2 missed shipments of its own, or when it starves for what it sends. The engine finds new routes by itself (D-142).
+- **Ports:** bots never built any, so allies without a land route (Venice and the Welfs, Hungary and Byzantium) couldn't trade. Now a bot builds one if that would open a route; the ally builds his own.
+- **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3): 9 / 11 / 15 deals, 1 cancelled, no order refused, average think 3.0 ms (2.9 before). The usual reason to say no is that gold can't be spared: every realm is short of it while grain and timber pile up by the thousand.
+- **To watch:** that glut. Trade can't sell what nobody lacks. For the 100-game report.

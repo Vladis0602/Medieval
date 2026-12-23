@@ -3,11 +3,29 @@
 
 import { atWar, allied } from "../engine/diplomacy.js";
 import { seasonAt } from "../engine/seasons.js";
+import { MS_PER_HOUR } from "../engine/time.js";
 import { armyProvince } from "../engine/supply.js";
 import { MINOR_PREFIX } from "../engine/world.js";
 
 export const sum = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
 export const isMinor = (realmId) => realmId.startsWith(MINOR_PREFIX);
+
+/** Is this the hour of the day when the realm looks at its diplomacy? Realms take turns, so that they don't all court each other at once. */
+export function itsHour({ world, state, realmId }) {
+  const majors = world.realmIds.filter((r) => !isMinor(r));
+  return Math.floor(state.time / MS_PER_HOUR) % 24 === Math.floor((majors.indexOf(realmId) * 24) / majors.length);
+}
+
+/** What the realm's trade contracts bring in of a resource per hour, less what they take. */
+export function tradePerHour(state, realmId, r) {
+  let sum = 0;
+  for (const t of Object.values(state.trades)) {
+    if (t.suspended !== null || (t.from !== realmId && t.to !== realmId)) continue;
+    const [give, get] = t.from === realmId ? [t.give, t.get] : [t.get, t.give];
+    sum += (get[r] ?? 0) * (1 - (t.route?.loss ?? 0)) - (give[r] ?? 0);
+  }
+  return sum;
+}
 
 /** Provinces next to one, and itself. */
 export const around = (world, pid) => [pid, ...world.provinces[pid].neighbors.map((n) => n.id)];

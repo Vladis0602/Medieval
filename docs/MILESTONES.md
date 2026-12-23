@@ -213,7 +213,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py` (`landProfile` and `realmProfile` in `engine/profile.js`, `bots/self.js`, D-152)
 - [x] Army composition by expected battle terrain; campaign timing by season and climate; no winter passes (`bots/barracks.js`, `bots/campaign.js`, `bots/quarters.js`, D-153)
 - [x] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust (`bots/diplomat.js`, D-154)
-- [ ] Trade behavior: stock targets, offers near the fair rate, rerouting
+- [x] Trade behavior: stock targets, offers near the fair rate, rerouting (`bots/merchant.js`, D-155; the engine reroutes)
 - [ ] Balance-of-power: coalition behavior against any realm/alliance above 35% VP
 - [x] Personality parameters from `engine/data/bot_personalities.json` (`bots/personality.js`, D-146; each behaviour uses the weights it needs)
 - [ ] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083)

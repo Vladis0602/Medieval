@@ -9,11 +9,11 @@
 
 import { allianceOf, alliesOf, allied, atWar, relationStatus } from "../engine/diplomacy.js";
 import { realmProfile } from "../engine/profile.js";
-import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { MS_PER_DAY } from "../engine/time.js";
 import { tradeRoute } from "../engine/trade.js";
 import { affinity, trustToward } from "../engine/trust.js";
 import { vpShares } from "../engine/victory.js";
-import { borderOf, isMinor, neighbours, powerGuess, threatsTo } from "./intel.js";
+import { borderOf, isMinor, itsHour, neighbours, powerGuess, threatsTo } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function diplomat(bot) {
@@ -21,12 +21,6 @@ export function diplomat(bot) {
 }
 
 const nameOf = (bot, realmId) => bot.world.realms[realmId].name;
-
-/** Is this the hour of the day when the realm looks at this matter? Realms take turns, so that they don't all court each other at once. */
-function itsHour({ world, state, realmId }) {
-  const majors = world.realmIds.filter((r) => !isMinor(r));
-  return Math.floor(state.time / MS_PER_HOUR) % 24 === Math.floor((majors.indexOf(realmId) * 24) / majors.length);
-}
 
 // ---- Alliances
 
@@ -80,7 +74,7 @@ function judge(bot, other) {
   return { score: all.reduce((s, x) => s + x.score, 0) / all.length, reasons: all[0].reasons, against: all.flatMap((x) => x.against) };
 }
 
-/** Say yes to a good offer, no to a poor one. Peace and trade are left for later. */
+/** Say yes to a good offer, no to a poor one. Trade is merchant.js. */
 function answerOffers(bot) {
   const { state, realmId, rules, allowed } = bot;
   const { accept } = rules.data.bots.global.alliance;

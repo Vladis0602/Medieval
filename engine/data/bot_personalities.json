@@ -176,6 +176,21 @@
    "accept": 0.4,
    "againAfterDays": 4
   },
+  "trade": {
+   "notes": "Trade with allies (bots/merchant.js, D-155). target: the stock a bot wants. Cover = its stock after horizonHours of contracts and losses ÷ target; income doesn't count, bots spend it as it comes. Once a day it asks an ally whose land gives at least sellsFrom × the average of it for a good with cover below 1, and pays with one above plenty, in a contract of `days` days worth at least minValue gold an hour. It offers the fair rate × (1 + band × (2 × tradeEagerness − 1)) and accepts from 1 − band × tradeEagerness on, if enough cover is left of what it gives and it hasn't more than glut of what it gets. The same goods are offered to the same ally againAfterDays after a refusal. A contract is cancelled when its road was cut for cutDays, after `missed` missed shipments of ours, or when the upkeep can't be paid for lack of what it takes.",
+   "target": { "gold": 500, "grain": 800, "timber": 600, "iron": 500, "horses": 80 },
+   "horizonHours": 48,
+   "plenty": 1.5,
+   "enough": 1,
+   "glut": 5,
+   "sellsFrom": 0.75,
+   "band": 0.1,
+   "days": 4,
+   "minValue": 1,
+   "againAfterDays": 3,
+   "cutDays": 2,
+   "missed": 2
+  },
   "calls": {
    "notes": "Calls to arms (bots/diplomat.js, D-154). Will = honor for a defence, aggression × attackShare (+ reach if the enemy is our neighbour) for an attack; + trust × (trust in the caller − 50) / 50 − affinity per point with the enemy − perWar for each war with a major realm − invaded with an enemy army in our land − broke with upkeep unpaid − odds × what our side is short of the enemy's strength. From join on it goes to war. An ally who refused is asked againAfterDays later at the earliest.",
    "attackShare": 0.6,
