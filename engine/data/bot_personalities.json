@@ -210,7 +210,7 @@
    "trust": 0.5,
    "competition": 0.5,
    "leader": 1,
-   "rapport": 0.3,
+   "rapport": 0.45,
    "propose": 0.5,
    "accept": 0.4,
    "againAfterDays": 4

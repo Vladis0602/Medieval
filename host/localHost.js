@@ -48,6 +48,8 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
 
   /** What each bot did lately and why, newest last. @type {Record<string, any[]>} */
   const thoughts = {};
+  /** Bot orders that were wrong from the start: there should be none (D-161). */
+  const refused = [];
 
   /** Current game time (ms) by the real clock. Never goes backwards. */
   function gameTime() {
@@ -70,8 +72,13 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
       const { at, playerId } = next;
       current = engine.advanceTo(current, at);
       if (current.result) break;
-      for (const [i, { type, payload, why }] of bots.think(current, playerId).entries()) {
-        const r = take({ orderId: `bot_${at}_${i}`, playerId, issuedAt: at, type, payload });
+      const before = current;
+      for (const [i, { type, payload, why }] of bots.think(before, playerId).entries()) {
+        const order = { orderId: `bot_${at}_${i}`, playerId, issuedAt: at, type, payload };
+        const r = take(order);
+        // Overtaken by the bot's own orders just before it (a war declared, a commander sent off): dropped.
+        if (!r.ok && !engine.checkOrder(before, order)) continue;
+        if (!r.ok) refused.push({ time: at, playerId, type, reason: r.reason });
         remember(playerId, { time: at, type, payload, why, ok: r.ok, reason: r.reason ?? "" });
       }
     }
@@ -119,6 +126,7 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
     /** Also true once the match is over: its clock stands still for good. */
     isPaused: () => isPaused || Boolean(current.result),
     journal,
+    refused,
     /** What a bot did lately and why (debug). */
     thoughts: (playerId) => thoughts[playerId] ?? [],
 

@@ -98,3 +98,24 @@ test("two behaviours never count on the same last building slot in one think (D-
   assert.equal(free(), 1);
   assert.equal(ordered(), 1);
 });
+
+test("an order overtaken by the bot's own order before it is dropped; one wrong from the start is kept as refused (D-161)", () => {
+  const start = engine.createGame({ gameSeed: 7, players: [] });
+  const army = Object.values(start.armies).find((a) => a.owner === "west" && a.role === "field");
+  const move = { type: "Move", payload: { armyId: army.id, provinceId: "prov_greenwood" }, why: "go" };
+  const halt = { type: "Halt", payload: { armyId: army.id }, why: "wrong: it stands still" };
+  const run = (list) => {
+    let ms = 0;
+    let done = false;
+    const think = (_s, id) => { if (id !== "bot_west" || done) return []; done = true; return list; };
+    const host = createLocalHost({ engine, state: start, speed: 1000, now: () => ms, bots: { ids: () => ["bot_west", "bot_east"], think } });
+    ms = hours(2) / 1000;
+    host.update();
+    return host;
+  };
+  const twice = run([move, { ...move, why: "again" }]);
+  assert.deepEqual([twice.refused, twice.thoughts("bot_west").map((t) => t.why)], [[], ["go"]]);
+  const wrong = run([halt]);
+  assert.equal(wrong.refused.length, 1);
+  assert.equal(wrong.thoughts("bot_west")[0].ok, false);
+});

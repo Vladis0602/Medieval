@@ -43,15 +43,8 @@ function countEvents(events, realmIds) {
  */
 export function playBotGame(rules, world, gameSeed) {
   const engine = createEngine(rules, { world });
-  const refused = {};
-  const applyOrder = (state, order, time) => {
-    const r = engine.applyOrder(state, order, time);
-    if (!r.ok) { const k = `${order.type}: ${r.reason}`; refused[k] = (refused[k] ?? 0) + 1; }
-    return r;
-  };
   let real = 0;
-  const watched = { ...engine, applyOrder };
-  const host = createLocalHost({ engine: watched, state: engine.createGame({ gameSeed, players: [] }), speed: SPEED, now: () => real, bots: createBots(watched) });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
   const realmIds = Object.keys(host.getState().realms).filter((r) => !r.startsWith(MINOR_PREFIX));
   const startVp = vpShares(world, host.getState());
   const last = matchEnd(rules, world) / MS_PER_DAY;
@@ -69,7 +62,7 @@ export function playBotGame(rules, world, gameSeed) {
   return {
     seed: gameSeed, reason: state.result.reason, day: round(state.result.at / MS_PER_DAY), winners: [...state.result.winners].sort(), solo: state.result.winners.length === 1,
     alliances: Object.values(state.alliances).map((a) => Object.keys(a.members).sort()).sort((a, b) => (a.join() < b.join() ? -1 : 1)),
-    leaders, final: leadingSide(world, state, realmIds), refused, ...countEvents(state.events, realmIds),
+    leaders, final: leadingSide(world, state, realmIds), refused: Object.fromEntries(tally(host.refused.map((r) => `${r.type}: ${r.reason}`))), ...countEvents(state.events, realmIds),
     realms: Object.fromEntries(realmIds.map((r) => { const [used, all] = slots(r); return [r, { vpStart: round(startVp[r] * world.vpTotal, 0), vp: round(shares[r] * world.vpTotal, 0), provinces: owned(r).length, slotsUsed: all ? round(used / all, 2) : null, stocks: Object.fromEntries(Object.entries(state.realms[r].resources).map(([k, v]) => [k, Math.round(v)])) }]; })),
     owners: world.provinceIds.map((pid) => state.provinces[pid].owner).join(),
     state,
