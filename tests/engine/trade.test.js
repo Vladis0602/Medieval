@@ -2,7 +2,9 @@
 // Westmarch, north in Greenwood, east in Ironhold, south in Highcrag; Fenmoor is independent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, hours, tradeRoute, greatCircleKm, visibleState } from "../../engine/index.js";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { createEngine, buildWorld, hours, tradeRoute, fairValues, fairPrice, dealFairness, greatCircleKm, visibleState } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
@@ -208,6 +210,40 @@ test("deals are the two realms' secret", () => {
   const s = deal(setup("west", "north", "east"), "west", "north", { give: { iron: 2 }, get: { gold: 3 }, days: 4 });
   const see = (p) => { const v = visibleState(rules, world, s, p); return [Object.keys(v.trades).length, Object.keys(v.shipments).length, v.events.filter((e) => e.type === "TradeAgreed").length]; };
   assert.deepEqual([see("p_west"), see("p_north"), see("p_east")], [[1, 2, 1], [1, 2, 1], [0, 0, 0]]);
+});
+
+test("the fair rate is the map's scarcity, the same numbers as tools/maplib.py", async () => {
+  const europe = await loadMapFiles("europe", "1200");
+  const values = fairValues(rules, buildWorld(rules, europe.map, europe.scenario));
+  const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
+    "import json, sys",
+    "sys.path.insert(0, 'tools')",
+    "from maplib import fair_values",
+    "print(json.dumps([fair_values(m) for m in json.load(sys.stdin)]))",
+  ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), input: JSON.stringify([europe.map, files.map]), encoding: "utf8" });
+  assert.equal(py.status, 0, py.stderr);
+  const [big, tiny] = JSON.parse(py.stdout);
+  assert.deepEqual(Object.keys(values), T.resources);
+  for (const r of T.resources) {
+    near(values[r], big[r], `europe ${r}`);
+    near(fairValues(rules, world)[r], tiny[r], `tiny ${r}`);
+  }
+  assert.equal(values.gold, 1);
+  assert.ok(values.horses > values.iron && values.iron > values.timber && values.timber > values.grain, "scarcer is dearer");
+});
+
+test("fair prices and how fair a deal is", () => {
+  const v = { gold: 1, grain: 0.5, timber: 2, iron: 4, horses: 10 };
+  assert.equal(fairPrice(v, { iron: 200 }, "gold"), 800);
+  assert.equal(fairPrice(v, { iron: 5, grain: 40 }, "horses"), 4);
+  assert.equal(dealFairness(v, { give: { iron: 10 }, get: { gold: 40 } }), 1);
+  assert.equal(dealFairness(v, { give: { iron: 10 }, get: { gold: 20 } }), 0.5);
+  assert.equal(dealFairness(v, { give: { iron: 10 }, get: {} }), null);
+});
+
+test("any rate may be agreed", () => {
+  const s = deal(setup("west", "north"), "west", "north", { give: { horses: 100 }, get: { grain: 1 } });
+  assert.equal(Object.keys(s.shipments).length, 2);
 });
 
 test("one jump gives the same as many small steps", () => {

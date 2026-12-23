@@ -1172,7 +1172,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Forecast:** counts the allies who would fight along, and now also a garrison that would come out to help the marching army (it left out even one's own before).
 - **State:** no change; a side's realms are read from its armies.
 
-### D-142 · 🟡 · Trade between allies (M10, 2026-12-23)
+### D-142 · ✅ · Trade between allies (M10, 2026-12-23)
 `engine/trade.js` (routes), `engine/orders/trade.js` (orders, contracts, shipments); numbers in `economy.json` `trade`. The GDD left these open:
 - **Routes run from capital to capital,** because a realm has one shared stock and no goods in single provinces. Alternative: between the two nearest provinces; then neighbours could hardly be cut off and carriage would cost next to nothing.
 - **Land and sea mix:** the shortest way by km over land links and legs between any two Ports of the realms and their alliance (a sea leg counts 1.3 × the straight distance). A route by land to a Port, over sea and on by land is fine.
@@ -1189,3 +1189,11 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Secret** between the two realms, also from the third ally.
 - **State:** `trades` and `shipments`, added to schema v15 (not merged yet, no saves).
 - **Not yet:** the fair rate (next item) and the trade screen (UI item).
+
+### D-143 · 🟡 · Fair exchange rate (M10, 2026-12-23)
+- **Capital-to-capital trade routes** (D-142) were confirmed by the developer.
+- **Fair value** of a resource in gold = the map's average gold output per province ÷ its average output of that resource, from base production (land only: no buildings, morale or season). The averages are the ones `realm_profiles` compares realms with; `fair_values` in `tools/maplib.py` mirrors it and a test compares both.
+- **Europe 1200:** grain 0.88, timber 1.92, iron 3.61, horses 9.36 gold.
+- **Fixed for the whole game,** so players can learn it. Alternative: prices that follow what is produced or in store now; it would leak what others have, and swing with the seasons.
+- **Not `resourceValue`** (`economy.json`: timber 1, iron 2, horses 10), which stays for costs, loot and balance: so iron and timber are worth more in trade than in building costs. Changing it would move the unit balance.
+- **Only a suggestion:** any rate may be agreed. `fairPrice` fills in the other side of an offer, `dealFairness` says how good a deal is; the trade screen and the bots (M11) will use them.

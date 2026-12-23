@@ -193,7 +193,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Trust score and all modifiers (declined call, separate peace, oath-breaking; kept contracts come with trade) (`engine/trust.js`, D-140)
 - [x] Alliance effects (D-141): shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint field battles, relieving allied sieges; check joint sieges in play (built in M7, D-123: only `allied()` in `engine/diplomacy.js` needs to know the alliance objects)
 - [x] Trade (`engine/trade.js`, `engine/orders/trade.js`, D-142; a long contract that was kept earns trust): `ProposeTrade`/`AcceptTrade`/`CancelTrade` (one-off and standing contracts) **only between allies**; land route finding and sea routes between **Ports**; delivery time and carriage loss reduced by **Trading Posts**; suspension when a route is cut
-- [ ] Fair-rate calculation from map scarcity (same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them)
+- [x] Fair-rate calculation from map scarcity (`fairValues` in `engine/trade.js`, same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them, D-143)
 - [ ] Victory: solo vs alliance thresholds, alliance minimum age, member minimum share; end screen with alliance and individual ranking
 - [ ] UI: diplomacy panel (trust, status, profiles), trade screen with route preview, call-to-arms prompts, PC and mobile
 - [ ] Tests: no trade without alliance; alliance size limit; oath-breaking penalties; route cut → suspended contract; alliance victory rules

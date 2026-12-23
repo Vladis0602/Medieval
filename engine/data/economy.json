@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "notes": "Shared economic constants. resourceValue is used for cost comparisons (balance simulator, payback reports, loot, the fair trade rate baseline). Trade rules: GDD §18a.",
+ "notes": "Shared economic constants. resourceValue is used for cost comparisons (balance simulator, payback reports, loot). The fair trade rate comes from the map's scarcity instead (engine/trade.js fairValues, D-143). Trade rules: GDD §18a.",
  "resourceValue": {
   "gold": 1,
   "grain": 1,

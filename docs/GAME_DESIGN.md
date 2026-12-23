@@ -609,7 +609,7 @@ Europe 1200 examples:
   - Travel time = route km ÷ 8 km/h (caravans and ships).
   - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
 - **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
-- **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages). Humans may agree any rate; bots trade near it.
+- **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages): the average province's gold output ÷ its output of the resource. On Europe 1200 that is grain 0.9, timber 1.9, iron 3.6 and horses 9.4 gold (D-143). Humans may agree any rate; bots trade near it.
 - **Ending:** when an alliance ends, its trade contracts end after the 24 h notice.
 
 ### Solo play is possible, but hard by design
