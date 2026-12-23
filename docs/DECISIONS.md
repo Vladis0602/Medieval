@@ -1210,3 +1210,11 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Screen:** "Victory and ranking" in the menu shows the ways to win and the ranking at any time (owners and alliances are public); at the end the same window opens by itself with the result.
 - **Tiny test map:** its thresholds are out of reach on purpose, so that tests of other rules play on after a capture.
 - **Not yet:** a screen for a player whose realm falls before the end, and statistics (M12).
+
+### D-145 · 🟡 · Diplomacy and trade screens (M10, 2026-12-23)
+- **Place:** the realm window has three tabs, Court, Diplomacy and Trade (PC: C, F, T; the shield opens Court). On a phone they are pages of the Realm tab beside Affairs. `ui/panels/realmPages.js` serves both layouts, so they can't drift apart. D was taken by moving the map.
+- **Waiting for an answer** (calls to arms, offers, one's own offers) stands on top of Diplomacy, with what each answer costs or earns in trust. The tab shows the number due, a red bell alert stands for calls, and a hand for offers. War declared on the player and calls to arms also stop the clock when auto-pause is on.
+- **Second press** for declaring war, leaving and voting to expel: the card says what follows (who is called, the truce, a broken oath). Peace and alliance offers need the other side's yes, so one press is enough.
+- **Realm profiles** ("lacks", "plenty of"): `realmProfile` in `engine/profile.js`, the same as `realm_profiles` in `tools/maplib.py` at the start (a test compares them), but for the land held now. Land and owners are public, so it reveals nothing.
+- **Trade builder:** starts with what the player has most of and the partner least, and the other way round, at the fair rate. "Fair" means within 5% of it. Buttons, not text fields: no keyboard on phones. Steps: 10 and 100 for one delivery, 0.1 and 1 per hour for contracts.
+- **Debug switch "Bots accept every offer"** (`host/friendlyBots.js`, only with `?debug=1`): bots don't answer offers before M11, so without it peace, alliances and trade couldn't be tried in play.

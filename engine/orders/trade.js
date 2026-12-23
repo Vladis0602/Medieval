@@ -24,8 +24,11 @@ import { reject } from "./validate.js";
 const T = (ctx) => ctx.rules.data.economy.trade;
 const times = (goods, n) => Object.fromEntries(Object.entries(goods).map(([r, x]) => [r, x * n]));
 
-/** What a realm lacks of these goods now. */
-const lacking = (state, realm, goods) => Object.entries(goods).filter(([r, n]) => (state.realms[realm].resources[r] ?? 0) < n).map(([r]) => r);
+/** What a realm lacks of these goods now; nothing when its stock is unknown (a player's view: the host's check of the real state decides). */
+function lacking(state, realm, goods) {
+  const { resources } = state.realms[realm];
+  return resources ? Object.entries(goods).filter(([r, n]) => (resources[r] ?? 0) < n).map(([r]) => r) : [];
+}
 
 /** The goods of one departure: the whole deal, or a contract's share of it. */
 const batch = (ctx, goods, days) => (days ? times(goods, T(ctx).shipmentHours) : goods);

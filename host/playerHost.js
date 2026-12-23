@@ -5,6 +5,7 @@
 import { updateLastSeen } from "../engine/index.js";
 import { createLocalHost } from "./localHost.js";
 import { botOrders } from "../bots/lords.js";
+import { friendlyOrders } from "./friendlyBots.js";
 
 /**
  * Its views also carry `lastSeen`, the armies the player lost sight of (engine/sightings.js, D-137).
@@ -12,11 +13,12 @@ import { botOrders } from "../bots/lords.js";
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} o.engine
  * @param {any} o.state       the starting state
  * @param {string} o.playerId
- * @param {boolean} [o.debug] adds fullState and setFullMap (?debug=1); without it there is no way to the real state
+ * @param {boolean} [o.debug] adds fullState, setFullMap and setFriendlyBots (?debug=1); without it there is no way to the real state
  * @param {() => number} [o.now]
  */
 export function createPlayerHost({ engine, state, playerId, debug = false, ...options }) {
-  const host = createLocalHost({ engine, state, bots: (s) => botOrders(engine.rules, s, engine.visibleState), ...options });
+  let friendly = false;
+  const host = createLocalHost({ engine, state, bots: (s) => [...botOrders(engine.rules, s, engine.visibleState), ...(friendly ? friendlyOrders(s) : [])], ...options });
   let fullMap = false;
   let seen = null;
   let view = null;
@@ -49,6 +51,8 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
       fullState: host.getState,
       setFullMap(on) { fullMap = on; seen = null; },
       isFullMap: () => fullMap,
+      setFriendlyBots(on) { friendly = on; },
+      isFriendlyBots: () => friendly,
     }),
   };
 }

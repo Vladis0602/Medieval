@@ -1,16 +1,15 @@
 // The phone layout's bottom tabs (M5.5, U11, D-112): Map, Realm, Armies, News and Menu. Realm
-// has two pages, the lists of the outliner and the court (D-133); Armies opens its list; News and Menu open their own windows.
+// has the lists of the outliner and the pages of the realm (D-133, D-145); Armies opens its list;
+// News and Menu open their own windows.
 
 import { patchHtml } from "../dom/patch.js";
 import { windowHead } from "../parts/window.js";
-import { courtHtml, courtInfo } from "../panels/court.js";
+import { pageTabsHtml, REALM_PAGES, realmPageHtml } from "../panels/realmPages.js";
 import { goFrom, outlinerHtml, outlinerInfo } from "../panels/outliner.js";
 
 const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
 
-const PAGES = [{ id: "affairs", name: "Affairs" }, { id: "court", name: "Court" }];
-const pagesHtml = (page) => `<div class="tabs" role="tablist" aria-label="Your realm">${PAGES.map((p) =>
-  `<button type="button" class="tab" role="tab" data-page="${p.id}" aria-selected="${p.id === page}">${p.name}</button>`).join("")}</div>`;
+const PAGES = [{ id: "affairs", name: "Affairs" }, ...REALM_PAGES];
 
 /**
  * @param {object} o
@@ -32,8 +31,8 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => fal
   function refresh() {
     if (!list) return;
     const { title, sections } = LISTS[list];
-    const next = `${windowHead({ titleId: "realm-sheet-title", title, closeLabel: "Close the list" })}${list === "realm" ? pagesHtml(page) : ""}<div class="sheet-body">${
-      list === "realm" && page === "court" ? courtHtml(courtInfo(ctx()), view()) : outlinerHtml(outlinerInfo(ctx()), { ...view(), sections, foldable: false })}</div>`;
+    const next = `${windowHead({ titleId: "realm-sheet-title", title, closeLabel: "Close the list" })}${list === "realm" ? pageTabsHtml(PAGES, page, ctx()) : ""}<div class="sheet-body">${
+      list === "realm" && page !== "affairs" ? realmPageHtml(page, ctx(), view()) : outlinerHtml(outlinerInfo(ctx()), { ...view(), sections, foldable: false })}</div>`;
     if (next === html) return;
     html = next;
     patchHtml(sheetEl, next);
@@ -79,13 +78,13 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => fal
   sync();
   return {
     refresh,
-    /** The court, at one of its sections ("captives"). */
-    openCourt(section = "") {
+    /** A page of the realm, at one of its sections ("captives"). */
+    openPage(next, section = "") {
       windows.news.toggle(false);
       windows.menu.toggle(false);
       clearMap();
       show("realm");
-      turnTo("court");
+      turnTo(next);
       if (section) sheetEl.querySelector(`#court-${section}`)?.scrollIntoView({ block: "start" });
     },
     close: () => { if (list) show(null); },

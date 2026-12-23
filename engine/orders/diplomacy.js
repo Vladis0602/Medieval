@@ -277,12 +277,15 @@ function applyLeave(draft, order, ctx) {
   const m = alliance.members[me];
   m.leavesAt = hoursFrom(draft, D(ctx).leaveNoticeHours);
   m.scheduleId = ctx.schedule(m.leavesAt, "AllianceNoticeOver", { realm: me });
-  const oathBroken = allies.some((x) => defendsInFreshWar(draft, ctx, x));
+  const oathBroken = breaksOath(ctx.rules, draft, me);
   ctx.emit("AllianceNoticeGiven", { allianceId: alliance.id, realm: me, allies, at: m.leavesAt, oathBroken });
   if (!oathBroken) return;
   addDeed(draft, ctx.rules, me, "oathBroken");
   changeTrust(draft, ctx, me, "oathBroken");
 }
+
+/** Would giving notice now break a realm's oath: is an ally defending in a fresh war? Also for the interface. */
+export const breaksOath = (rules, state, realmId) => alliesOf(state, realmId).some((x) => defendsInFreshWar(state, { rules }, x));
 
 /** Is a realm defending itself in a war that began only lately? */
 function defendsInFreshWar(state, ctx, realm) {

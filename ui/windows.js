@@ -48,7 +48,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
-  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court") });
+  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade") });
   const outliner = mountOutliner(document.getElementById("outliner"), {
     ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
   });

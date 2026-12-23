@@ -3,6 +3,7 @@
 // tab (also for the next province), the picked building tile and what is unfolded. The content comes
 // from provinceInfo.js, build.js and recruit.js.
 
+import { goFrom } from "./outliner.js";
 import { patchHtml } from "../dom/patch.js";
 import { nextTab } from "../parts/window.js";
 import { provincePanelHtml, provinceTabs } from "./provinceInfo.js";
@@ -18,11 +19,12 @@ const DOUBLE_CLICK_MS = 300;
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
  * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"RaiseLevies"|"RaiseRealm"|"CaptureChoice", value: string}) => void} [opts.onAction]
  *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
+ * @param {(kind: string, id: string) => void} [opts.onGo]  the owner's Diplomacy button
  * @param {(id: string) => void} [opts.onPickArmy]  Select on an army in the Troops tab
  * @param {() => void} [opts.onView]  another tab, tile or fold: show the window again
  * @param {boolean} [opts.debug]
  */
-export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, onPickArmy = () => {}, onView = () => {}, debug = false }) {
+export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, onPickArmy = () => {}, onGo = () => {}, onView = () => {}, debug = false }) {
   let html = "";
   let shownId = null;
   let shownTab = "";
@@ -62,6 +64,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     else if (b.dataset.slot) pick(b.dataset.slot);
     else if (b.dataset.fold) { folds = { ...folds, [b.dataset.fold]: b.getAttribute("aria-expanded") !== "true" }; onView(); }
     else if (b.dataset.pickArmy) onPickArmy(b.dataset.pickArmy);
+    else if (b.dataset.go) goFrom(b, onGo);
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
     else if (b.hasAttribute("data-sally")) onAction({ type: "Sally", value: "" });
     else if (b.dataset.province) onPick(b.dataset.province);

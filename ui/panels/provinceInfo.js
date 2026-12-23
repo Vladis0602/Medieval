@@ -265,7 +265,8 @@ export function provinceTabs(p, own) {
 export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", capture = "", alert = "" } = {}) {
   const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
   const facts = [p.capital && "Capital", p.stronghold && "Stronghold", label(p.terrain), ...p.features.map(label)].filter(Boolean).map(esc).join(" · ");
-  const below = `<p class="sub">${owner}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
+  const talk = p.owner && !own && !p.owner.minor ? ` <button type="button" class="btn btn-secondary talk" data-go="realm:${esc(p.owner.id)}">Diplomacy</button>` : "";
+  const below = `<p class="sub">${owner}${talk}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
     ? `${battleSection(p)}${revoltSection(p)}${capture}${sightHtml(p.sight)}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`

@@ -110,6 +110,8 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
   return {
     /** A panel button. */
     button: (type, value) => send(orderFor(type, value, selection)),
+    /** An order that is complete already (the pages of the realm). @param {{type: string, payload: any, section: string}} order */
+    give: (order) => send(order),
     /** Raise every ready levy company of the realm as `unit`: one order per province (D-114). */
     raiseRealm: (unit) => {
       const s = host.getState();

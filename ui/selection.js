@@ -1,6 +1,8 @@
 // What the player has selected and points at (split from main.js, M5.5). Interface state only: it
 // never goes into the game state.
 
+import { newDraft } from "./panels/trade.js";
+
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
 /** @typedef {{province?: string, road?: RoadPoint}} Target */
 /** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|"commander"|null} ArmyMode  what the army bar is busy with (D-108) */
@@ -31,6 +33,12 @@ export function createSelection() {
     asks: {},
     /** The captive whose execution waits for a second press. @type {string|null} */
     executing: null,
+    /** The realm unfolded on the Diplomacy page (D-145). @type {string|null} */
+    realm: null,
+    /** What waits for a second press there: "DeclareWar:<realm>". @type {string|null} */
+    confirm: null,
+    /** The offer being made on the Trade page. */
+    trade: newDraft(),
 
     /** Select an army, or none; what the bar was busy with is dropped. */
     pickArmy(id) { this.army = id; this.setMode(null); },

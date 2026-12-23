@@ -40,6 +40,8 @@ export { createGame } from "./game.js";
 export { updateLastSeen } from "./sightings.js";
 export { tradeRoute, openToTrade, fairValues, fairPrice, dealFairness } from "./trade.js";
 export { trustToward, affinity } from "./trust.js";
+export { realmProfile } from "./profile.js";
+export { breaksOath } from "./orders/diplomacy.js";
 export { visibleState, provinceSight, armySize, armiesHidden } from "./vision.js";
 export { pairKey, relationStatus, atWar, allied, allianceOf, alliesOf } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

@@ -42,6 +42,9 @@ export function addToLog(store, batch, size = LOG_SIZE) {
   return { items, unread: Math.min(items.length, store.unread + batch.length) };
 }
 
+/** Where a notice leads: a province, or a page of the realm. */
+const leads = (n) => (n.go ? ` data-go="${esc(n.go)}"` : n.provinceId ? ` data-province="${esc(n.provinceId)}"` : "");
+
 const body = (n) => `<span class="notice-icon">${icon(n.icon)}</span>`
   + `<span class="notice-body"><strong>${esc(n.title)}</strong> <span class="notice-text">${esc(n.text)}</span>`
   + `<span class="notice-time muted">${esc(formatGameTime(n.time))}</span></span>`;
@@ -52,10 +55,10 @@ const body = (n) => `<span class="notice-icon">${icon(n.icon)}</span>`
  * @param {{paused?: boolean}} [opts]  paused: this card stopped the clock
  */
 export function toastHtml(n, { paused = false } = {}) {
-  const open = n.provinceId ? ` data-province="${esc(n.provinceId)}"` : "";
+  const open = leads(n);
   const note = paused ? `<span class="notice-paused">Game paused</span>` : "";
   return `<div class="toast ${n.level}" data-notice="${esc(n.id)}" role="${n.level === "urgent" ? "alert" : "status"}">`
-    + `<button type="button" class="toast-open"${open}${n.provinceId ? "" : " disabled"}>${body(n)}${note}</button>`
+    + `<button type="button" class="toast-open"${open}${open ? "" : " disabled"}>${body(n)}${note}</button>`
     + `<button type="button" class="toast-close" data-dismiss="${esc(n.id)}" aria-label="Dismiss">${icon("close")}</button></div>`;
 }
 
@@ -68,8 +71,8 @@ export function logHtml(store, { autoPause }) {
   const rows = store.items.map((n, i) => {
     const cls = `notice ${n.level}${i < store.unread ? " unread" : ""}`;
     const inner = body(n);
-    return `<li class="${cls}">${n.provinceId
-      ? `<button type="button" class="notice-open" data-province="${esc(n.provinceId)}">${inner}</button>`
+    return `<li class="${cls}">${leads(n)
+      ? `<button type="button" class="notice-open"${leads(n)}>${inner}</button>`
       : `<div class="notice-open">${inner}</div>`}</li>`;
   }).join("");
   return windowHead({ titleId: "notice-log-title", title: "News", closeLabel: "Close the news" })
@@ -93,9 +96,10 @@ export function bellLabel(unread) {
  * @param {{world: any, rules: any, realmId: string}} o.ctx
  * @param {{getState: () => any, pause: () => void, isPaused: () => boolean}} o.host
  * @param {(provinceId: string) => void} o.onOpen  show a province (select + centre)
+ * @param {(page: string) => void} [o.onGo]  open a page of the realm ("diplomacy")
  * @param {Storage|null} [o.storage]
  */
-export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onOpenLog = () => {}, storage = safeStorage() }) {
+export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onOpenLog = () => {}, storage = safeStorage() }) {
   let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
   let store = { items: [], unread: 0 };
   let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
@@ -141,12 +145,16 @@ export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, o
     if (!b) return;
     const card = /** @type {HTMLElement} */ (b.closest(".toast"));
     if (b.dataset.dismiss) { dismiss(b.dataset.dismiss); return; }
-    if (b.dataset.province) { onOpen(b.dataset.province); if (card) dismiss(card.dataset.notice); }
+    if (b.dataset.province || b.dataset.go) {
+      if (b.dataset.go) onGo(b.dataset.go); else onOpen(b.dataset.province);
+      if (card) dismiss(card.dataset.notice);
+    }
   });
   logEl.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
     if (b.hasAttribute("data-close")) toggleLog(false);
+    else if (b.dataset.go) onGo(b.dataset.go);
     else if (b.dataset.province) {
       onOpen(b.dataset.province);
       if (document.body.dataset.layout === "mobile") toggleLog(false); // the province sheet takes the room

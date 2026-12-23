@@ -12,6 +12,7 @@
 
 import { armyName } from "../map/armies.js";
 import { label } from "../html.js";
+import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 
 /**
  * @typedef {object} Notice
@@ -23,6 +24,7 @@ import { label } from "../html.js";
  * @property {string} title
  * @property {string} text
  * @property {string|null} provinceId  where clicking takes you
+ * @property {string} [go]       or the page of the realm it opens ("diplomacy", "trade")
  */
 
 /**
@@ -85,6 +87,7 @@ const info = (icon, title, text, extra = {}) => ({ level: "info", icon, title, t
 
 /** @type {Record<string, (p: any, me: string, n: ReturnType<typeof namers>) => Omit<Notice, "id"|"time"|"pause"|"provinceId">&{pause?: boolean, provinceId?: string|null}|null>} */
 const RULES = {
+  ...DIPLOMACY_RULES,
   BattleStarted(p, me, n) {
     const mine = sideOfRealm(p, me);
     if (!mine) return null;
