@@ -120,6 +120,9 @@ export function buildRules(data) {
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   const L = raw.economy.levies;
   if (!(L?.regenPerDay > 0) || !(L.manpowerPerCompany >= 0) || !L.regenSeason || !L.whileRaised?.productionPct || !L.whileRaised.seasonMultiplier || typeof L.whileRaised.morale !== "number") throw new Error("rules: economy.json levies is missing");
+  const T = raw.economy.trade;
+  for (const k of ["caravanSpeedKmh", "seaRouteDistanceFactor", "shipmentHours", "maxContractDays", "longContractDays", "maxContractsPerPair"]) positive(T?.[k], `economy.trade.${k}`);
+  if (24 % T.shipmentHours || !Array.isArray(T.resources) || !(T.carriageLossCap < 1)) throw new Error("rules: economy.json trade is bad (shipmentHours must divide a day)");
   return deepFreeze({
     time: buildTime(raw.time),
     units,

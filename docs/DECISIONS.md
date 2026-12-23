@@ -1171,3 +1171,21 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Retreat** still goes to the realm's own nearest province, now also through allied land.
 - **Forecast:** counts the allies who would fight along, and now also a garrison that would come out to help the marching army (it left out even one's own before).
 - **State:** no change; a side's realms are read from its armies.
+
+### D-142 · 🟡 · Trade between allies (M10, 2026-12-23)
+`engine/trade.js` (routes), `engine/orders/trade.js` (orders, contracts, shipments); numbers in `economy.json` `trade`. The GDD left these open:
+- **Routes run from capital to capital,** because a realm has one shared stock and no goods in single provinces. Alternative: between the two nearest provinces; then neighbours could hardly be cut off and carriage would cost next to nothing.
+- **Land and sea mix:** the shortest way by km over land links and legs between any two Ports of the realms and their alliance (a sea leg counts 1.3 × the straight distance). A route by land to a Port, over sea and on by land is fine.
+- **Everything travels,** gold too: both sides' goods take the journey and suffer the loss.
+- **Carriage loss:** 5% per 500 km up to 25%; then a level 2 Port at either end takes 25% off the sea part, and the Trading Posts on the way 15% per level, at most 60%, off the whole.
+- **Closed provinces:** lost to a non-ally, or with an enemy in the city (siege or occupation). A mere raid doesn't close one.
+- **Contracts** send every 6 hours. Cut off, they wait with their remaining shipments, checked every tick; goods already on the way arrive.
+- **Who can't pay** misses that shipment, and neither side sends. No penalty but the lost trust bonus.
+- **Trust +3** for both when a contract of 3 days or more runs to its end, for whoever missed no shipment. Only one contract at a time per pair counts, gifts and cancelled contracts don't.
+- **Gifts** need no consent, for any resource (the GDD names gold). Manpower can't be traded.
+- **Limits:** 28 days, 5 contracts per pair, one open offer to each ally.
+- **Alliance over:** contracts end with it, 24 h after notice; an expelled realm's at once.
+- **Fallen realm:** goods on their way to it are lost.
+- **Secret** between the two realms, also from the third ally.
+- **State:** `trades` and `shipments`, added to schema v15 (not merged yet, no saves).
+- **Not yet:** the fair rate (next item) and the trade screen (UI item).

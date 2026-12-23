@@ -591,7 +591,7 @@ Europe 1200 examples:
 
 ### Trust
 - Every realm has a public **trust** score from 0 to 100, starting at 50. Scenario affinities adjust how far two realms trust **each other**: ±5 per point of affinity (D-140).
-- **Raised by** honoured calls to arms (defensive +10, offensive +5), long trade contracts that were kept, and released captives (+5). **Lowered by** declined defensive calls, separate peace, oath-breaking, attacking a former ally within 24 game hours after the truce (−15), and razing a province (−5).
+- **Raised by** honoured calls to arms (defensive +10, offensive +5), trade contracts of 3 days or more that were kept (+3), and released captives (+5). **Lowered by** declined defensive calls, separate peace, oath-breaking, attacking a former ally within 24 game hours after the truce (−15), and razing a province (−5).
 - Bots weigh trust heavily; humans see it in the diplomacy panel.
 
 ### Trade (allies only)
@@ -599,15 +599,16 @@ Europe 1200 examples:
 - **Agreements:**
   - one-off shipments ("200 iron for 300 gold"), or
   - **standing contracts** ("2 iron per game hour for 3 gold per hour, for 4 days").
-  - Gold gifts within the alliance are allowed.
+  - Gifts within the alliance are allowed and need no consent.
+  - A contract sends its goods every 6 game hours; if either side can't pay, neither sends that time.
 - **Routes:**
   - A **land route** runs through own and allied provinces (straits allowed).
   - A **sea route** is possible between two **Ports** (straight distance × 1.3; no naval combat in v1).
-  - The engine picks the shortest valid route.
+  - The engine picks the shortest valid route from capital to capital; it may mix land and sea (D-142).
 - **Delivery:**
   - Travel time = route km ÷ 8 km/h (caravans and ships).
   - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
-- **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists. Raiding trade routes becomes a war aim.
+- **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
 - **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages). Humans may agree any rate; bots trade near it.
 - **Ending:** when an alliance ends, its trade contracts end after the 24 h notice.
 

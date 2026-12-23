@@ -49,8 +49,10 @@ export const SCHEMA_VERSION = 15;
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId, travel} (travel since v13: null, or {armyId, to, arriveAt, scheduleId} while riding to an army, engine/orders/commanders.js, D-129; wins since v13: battles won toward the next point of martial, D-130; captivity since v13: null, or {realm, since, ransom} for a captive, engine/captives.js, D-131)
  * @property {Record<string, {status: "war"|"truce", since: number, until?: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2; truces since v14; a war's `attacker` since v15, null for the scenario's; a truce's `formerAllies`)
  * @property {Record<string, {id: string, foundedAt: number, members: Record<string, {since: number, leavesAt: number|null, scheduleId: string|null, expelVotes: Record<string, number>}>}>} alliances  (v14, engine/diplomacy.js, D-138; notice and votes since v15, engine/orders/diplomacy.js, D-139)
- * @property {Record<string, object>} proposals   open offers of peace or alliance (v15): {id, kind, from, to, alliance?, at, until, scheduleId}
+ * @property {Record<string, object>} proposals   open offers of peace, alliance or trade (v15): {id, kind, from, to, alliance?, give?, get?, days?, at, until, scheduleId}
  * @property {Record<string, object>} calls       calls to arms waiting for an answer (v15): {id, from, to, enemy, defensive, at, until, scheduleId}
+ * @property {Record<string, object>} trades      trade contracts (v15, engine/orders/trade.js, D-142): {id, from, to, give, get (per game hour), days, startedAt, left (shipments to go), route (engine/trade.js, null while suspended), suspended (null or since when), missed {realm: shipments}, short, earnsTrust, scheduleId}
+ * @property {Record<string, object>} shipments   goods on their way (v15): {id, tradeId (null: a single deal), from, to, goods (what will arrive), sentAt, arriveAt, scheduleId}
  * @property {Record<string, object>} battles     battles under way (v5): {id, provinceId, startedAt, sides: {a, b: {realm, armies}}, combat, scheduleId} (engine/orders/battles.js)
  * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)
  * @property {Record<string, true>} appliedOrders  "<playerId>/<orderId>" of every accepted order
@@ -121,6 +123,8 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     alliances: {},
     proposals: {},
     calls: {},
+    trades: {},
+    shipments: {},
     battles: {},
     scheduled: [],
     appliedOrders: {},

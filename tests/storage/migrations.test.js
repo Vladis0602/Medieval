@@ -196,7 +196,7 @@ test("v13 → v14: no alliances yet, wars go on (D-138)", () => {
 test("v14 → v15: no offers or calls, nobody is leaving an alliance (D-139)", () => {
   const v14 = { ...engine.createState(testSetup), schemaVersion: 14, alliances: { alliance_1: { id: "alliance_1", foundedAt: 1, members: { a: { since: 1 } } } }, relations: { "a|b": { status: "truce", since: 5, until: 9 } } };
   const s = migrate(v14);
-  assert.deepEqual([s.proposals, s.calls, s.relations], [{}, {}, v14.relations]);
+  assert.deepEqual([s.proposals, s.calls, s.trades, s.shipments, s.relations], [{}, {}, {}, {}, v14.relations]);
   assert.deepEqual(s.alliances.alliance_1.members.a, { since: 1, leavesAt: null, scheduleId: null, expelVotes: {} });
   for (const r of Object.values(s.realms)) assert.deepEqual([r.leftAlliance, r.trust], [null, 50]);
   assert.deepEqual(v14.alliances.alliance_1.members.a, { since: 1 }, "input unchanged");

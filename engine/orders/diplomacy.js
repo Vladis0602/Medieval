@@ -28,10 +28,10 @@ import { makePeace, startWar } from "./warpeace.js";
 
 const D = (ctx) => ctx.rules.data.diplomacy;
 const hoursFrom = (draft, h) => draft.time + h * MS_PER_HOUR;
-const nameOf = (ctx, id) => ctx.world.realms[id]?.name ?? id;
+export const nameOf = (ctx, id) => ctx.world.realms[id]?.name ?? id;
 
 /** Another realm one can deal with, or a rejection. Independent lands have no diplomacy. */
-function otherRealm(state, ctx, id) {
+export function otherRealm(state, ctx, id) {
   const me = ctx.player.realmId;
   if (id === me) return reject("OwnRealm", "That is your own realm");
   if (!Object.hasOwn(ctx.world.realms, id)) return reject("UnknownRealm", `Unknown realm "${id}"`);
@@ -145,7 +145,7 @@ function tidy(draft, ctx) {
 
 // ---- Offers
 
-function offer(draft, ctx, kind, to, extra = {}) {
+export function offer(draft, ctx, kind, to, extra = {}) {
   const id = ctx.nextId("offer");
   const from = ctx.player.realmId;
   const until = hoursFrom(draft, D(ctx).proposalHours);
@@ -153,7 +153,7 @@ function offer(draft, ctx, kind, to, extra = {}) {
   ctx.emit("ProposalMade", { proposalId: id, kind, from, to, ...extra, until });
 }
 
-function dropOffer(draft, ctx, o) {
+export function dropOffer(draft, ctx, o) {
   ctx.cancel(o.scheduleId);
   delete draft.proposals[o.id];
 }
@@ -175,12 +175,12 @@ function openOffer(state, ctx, kind, id) {
 }
 
 /** The offer an order answers, if it was made to this player. */
-function offerTo(state, order, ctx, kind) {
+export function offerTo(state, order, ctx, kind) {
   const { proposalId } = order.payload;
   const o = Object.hasOwn(state.proposals, proposalId) ? state.proposals[proposalId] : null;
   return o && o.kind === kind && o.to === ctx.player.realmId ? o : null;
 }
-const NO_OFFER = reject("UnknownProposal", "No such offer waits for your answer");
+export const NO_OFFER = reject("UnknownProposal", "No such offer waits for your answer");
 
 function validateDecline(state, order, ctx) {
   const { proposalId } = order.payload;

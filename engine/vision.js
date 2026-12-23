@@ -197,6 +197,8 @@ export function visibleState(rules, world, state, playerId) {
     provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me))),
     alliances: mapOf(state.alliances, (x) => (Object.hasOwn(x.members, me) ? x : { ...x, members: mapOf(x.members, (m) => ({ ...m, leavesAt: null, scheduleId: null, expelVotes: {} })) })),
     proposals: mapOf(state.proposals, (o) => (o.from === me || o.to === me ? o : null)),
+    trades: mapOf(state.trades, (t) => (t.from === me || t.to === me ? t : null)),
+    shipments: mapOf(state.shipments, (x) => (x.from === me || x.to === me ? x : null)),
     calls: mapOf(state.calls, (c) => (c.from === me || c.to === me ? c : null)),
     armies,
     characters: mapOf(state.characters, (c) => visibleCharacter(c, armies, sight, me)),

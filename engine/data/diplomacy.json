@@ -22,7 +22,8 @@
    "separatePeace": -10,
    "oathBroken": -30,
    "formerAllyAttacked": -15,
-   "captiveReleased": 5
+   "captiveReleased": 5,
+   "contractKept": 3
   }
  },
  "descriptions": {

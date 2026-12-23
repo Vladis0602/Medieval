@@ -11,6 +11,12 @@
   "notes": "Horses were 20 in GDD v0.3; lowered because every plains/steppe province now produces some horses and Horse Pastures paid back in 4 h at 20."
  },
  "trade": {
+  "notes": "Trade between allies (D-142). shipmentHours: a contract sends its goods this often. longContractDays: contracts at least this long earn trust when kept (diplomacy.json trust.changes.contractKept).",
+  "resources": ["gold", "grain", "timber", "iron", "horses"],
+  "shipmentHours": 6,
+  "maxContractDays": 28,
+  "longContractDays": 3,
+  "maxContractsPerPair": 5,
   "caravanSpeedKmh": 8,
   "carriageLossPer500Km": 0.05,
   "carriageLossCap": 0.25,
