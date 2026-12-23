@@ -72,24 +72,41 @@ function scoutNeeded(bot, army) {
   return unit ? { unit, why: "no company of ours sees beyond where it stands" } : null;
 }
 
+/** Companies to the nearest half, so that an hour's losses don't call for new trial battles. */
+const halves = (units) => Object.fromEntries(Object.keys(units).sort().map((u) => [u, Math.round(units[u] * 2) / 2]).filter(([, n]) => n > 0));
+
+/** Trial battles already fought, per rules: always the same outcome for the same question, so this is no memory of the game. */
+const trials = new WeakMap();
+const MAX_TRIALS = 5000;
+
+/** How much better the attacker comes out of a battle to the end: the share of its value left, less the defender's. */
+function trial(rules, mine, theirs, terrain) {
+  let known = trials.get(rules);
+  if (!known || known.size >= MAX_TRIALS) trials.set(rules, (known = new Map()));
+  const key = JSON.stringify([mine, theirs, terrain]);
+  if (!known.has(key)) {
+    const end = simulateBattle(rules, { attacker: { units: mine }, defender: { units: theirs }, terrain }, { maxRounds: rules.combat.maxRounds });
+    const left = (k, start) => valueOf(rules, end.sides[k].units) / valueOf(rules, start);
+    known.set(key, left("a", mine) - left("b", theirs));
+  }
+  return known.get(key);
+}
+
 /** The unit whose purchase leaves our army best off in a battle of equal value against what we expect to meet. */
 function strongest(bot, army) {
   const { rules, world, state } = bot;
   const { investValue, expected } = rules.data.bots.global.barracks;
   const seen = scouted(bot);
-  const enemy = seen ?? expected;
+  const enemy = halves(seen ?? expected);
+  const own = halves(army);
   const grounds = battlegrounds(bot);
   let best = null;
   for (const unit of trainable(bot, army)) {
-    const mine = { ...army, [unit]: (army[unit] ?? 0) + investValue / rules.units[unit].value };
+    const mine = { ...own, [unit]: (own[unit] ?? 0) + investValue / rules.units[unit].value };
     const scale = valueOf(rules, mine) / valueOf(rules, enemy);
     const theirs = Object.fromEntries(Object.entries(enemy).map(([u, n]) => [u, n * scale]));
     let score = 0;
-    for (const { terrain, share } of grounds) {
-      const end = simulateBattle(rules, { attacker: { units: mine }, defender: { units: theirs }, terrain }, { maxRounds: rules.combat.maxRounds });
-      const left = (k, start) => valueOf(rules, end.sides[k].units) / valueOf(rules, start);
-      score += share * (left("a", mine) - left("b", theirs));
-    }
+    for (const { terrain, share } of grounds) score += share * trial(rules, mine, theirs, terrain);
     if (!best || score > best.score) best = { unit, score };
   }
   return best && { unit: best.unit, why: `the best addition to our army ${seen ? "against the enemies we have seen" : "against a usual army"}, in ${grounds.map(({ terrain }) => rules.terrain.names?.[terrain] ?? terrain).join(" and ")}` };
@@ -104,7 +121,7 @@ function scouted(bot) {
   for (const a of Object.values(state.armies)) {
     if (a.role === "field" && a.units && (foes.length ? foes : rivals).includes(a.owner)) for (const [u, n] of Object.entries(a.units)) units[u] = (units[u] ?? 0) + n;
   }
-  return sum(units) >= 1 ? units : null;
+  return sum(halves(units)) >= 1 ? units : null;
 }
 
 /** The commonest kinds of land where our battles will be, with the share of each: across our border, enemies' land for more, and where an enemy stands in ours. */
