@@ -24,11 +24,11 @@ export function createSession({ load = loadWorld, now } = {}) {
   const calls = {
     /** Loading can begin before the player's realm is known. */
     load({ mapId, scenarioId }) { loading = load(mapId, scenarioId); loading.catch(() => {}); },
-    async start({ gameSeed, realmId, playerId, debug }) {
+    async start({ gameSeed, realmId, playerId, debug, difficulty, speed }) {
       const { rules, world } = await loading;
       const engine = createEngine(rules, { world });
-      const state = engine.createGame({ gameSeed, players: [{ id: playerId, realmId }] });
-      host = createPlayerHost({ engine, state, playerId, debug, ...(now && { now }) });
+      const state = engine.createGame({ gameSeed, players: [{ id: playerId, realmId, difficulty }] });
+      host = createPlayerHost({ engine, state, playerId, debug, ...(speed && { speed }), ...(now && { now }) });
       return { speed: host.getSpeed() };
     },
     frame() { host.update(); },

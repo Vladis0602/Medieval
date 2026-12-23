@@ -221,7 +221,8 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 .ranking .is-mine th { font-weight: 700; }
 .ranking .is-winner { background: var(--parchment-hover); }
 .victory-window:focus { outline: none; }
-.menu-open { cursor: pointer; }
+.menu-open, .menu-go { cursor: pointer; }
+.menu-go.sure { color: var(--bad); font-weight: 600; }
 .menu-open::after { content: "Open"; flex: none; padding: 4px 12px; border: 1px solid var(--bronze); border-radius: 14px; font-size: var(--size-s); }
 
 /* Notifications (M5, D-100): cards over the map, the News log, the bell and the auto-pause switch. */
@@ -420,8 +421,6 @@ body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
   border: 0;
   border-bottom: 1px solid var(--border-soft);
 }
-label.menu-row { flex-wrap: wrap; }
-.menu-row select { flex: 1 1 200px; min-width: 0; min-height: 44px; font: inherit; color: var(--ink); background: var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .switch { cursor: pointer; }
 .switch::after { content: "Off"; flex: none; padding: 4px 12px; border: 1px solid var(--border); border-radius: 14px; font-size: var(--size-s); color: var(--ink-soft); }
 .switch[aria-pressed="true"]::after { content: "On"; font-weight: 600; color: #2b2116; background: var(--gold); border-color: var(--gold); }
@@ -802,3 +801,54 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .steward-bar[hidden] { display: none; }
 .menu-steward { padding: 0 0 14px; border-bottom: 1px solid var(--border-soft); }
 .menu-steward p { margin: 8px 0; }
+
+/* The new-game screen (ui/newGame.js, M12): on a PC the map fills the page beside the choices, on a
+   phone it sits on top of them. Start and the options stay in reach at the bottom. */
+.new-game { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 460px; background: var(--parchment); }
+.new-game[hidden] { display: none; }
+.ng-map { position: relative; overflow: hidden; background: var(--sea); }
+.ng-map svg { display: block; width: 100%; height: 100%; }
+.ng-map :is(.labels, .roads, .frame, .seat) { display: none; }
+.ng-map .province { cursor: pointer; }
+.ng-map .terrain, .ng-map svg g:not(.provinces) { pointer-events: none; }
+.ng-body { display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--bronze); }
+.ng-head { padding: 16px 20px 8px; }
+.ng-head h1 { margin: 0; font-size: 2.1rem; }
+.ng-scenario { margin: 2px 0 0; color: var(--ink-soft); }
+.ng-scenario select { min-height: 44px; font: inherit; color: var(--ink); background: var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
+.ng-realms { flex: 1; min-height: 0; padding: 0 20px 12px; overflow: auto; overscroll-behavior: contain; }
+.ng-realms h2 { margin: 6px 0; font-size: var(--size-l); }
+.ng-realms ul { margin: 0; padding: 0; list-style: none; }
+.ng-realm { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; font: inherit; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--border-soft); cursor: pointer; }
+.ng-realm:hover:enabled { background: var(--parchment-hover); }
+.ng-realm[aria-pressed="true"] { font-weight: 600; background: var(--parchment-hover); box-shadow: inset 4px 0 0 var(--gold); border-bottom-color: transparent; }
+.ng-realm:disabled { color: var(--ink-muted); cursor: default; }
+.ng-realm .icon { width: 22px; height: 22px; fill: var(--realm, #888); stroke: var(--ink); }
+.ng-realm .badge { font-weight: 400; white-space: nowrap; }
+.ng-name { flex: 1; min-width: 0; }
+.ng-details { padding: 0 12px 10px; font-size: var(--size-m); background: var(--parchment-hover); box-shadow: inset 4px 0 0 var(--gold); }
+.ng-details p { margin: 0; padding: 4px 0; }
+.ng-details dd { overflow-wrap: anywhere; }
+.ng-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; padding: 12px 20px 16px; background: var(--parchment-light); border-top: 1px solid var(--bronze); }
+.ng-option { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ng-option legend { padding: 0 0 4px; font-weight: 600; font-size: var(--size-s); }
+.ng-option p { margin: 6px 0 0; font-size: var(--size-xs); }
+.ng-segments { display: flex; }
+.ng-segments .btn { flex: 1; padding: 0 6px; border-radius: 0; }
+.ng-segments .btn + .btn { border-left: 0; }
+.ng-segments .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.ng-segments .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.ng-segments .btn[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--bronze); }
+.ng-go { grid-column: 1 / -1; }
+.ng-go p { margin: 0; }
+.ng-start { width: 100%; min-height: 48px; margin-top: 8px; font-size: 1rem; white-space: normal; }
+body[data-layout="mobile"] .new-game { grid-template: 26dvh minmax(0, 1fr) / minmax(0, 1fr); }
+body[data-layout="mobile"] .ng-body { border-left: 0; border-top: 2px solid var(--bronze); }
+body[data-layout="mobile"] .ng-head { padding: 8px 14px 2px; }
+body[data-layout="mobile"] .ng-head h1 { font-size: 1.5rem; }
+body[data-layout="mobile"] .ng-realms { padding: 0 14px 8px; }
+body[data-layout="mobile"] .ng-foot { gap: 2px 10px; padding: 8px 14px max(10px, env(safe-area-inset-bottom)); }
+body[data-sheets="side"] .new-game { grid-template: minmax(0, 1fr) / 38% minmax(0, 1fr); }
+body[data-sheets="side"] .ng-body { display: block; overflow: auto; border-top: 0; border-left: 2px solid var(--bronze); }
+body[data-sheets="side"] .ng-foot { position: sticky; bottom: 0; }
+body[data-sheets="side"] .ng-option p { display: none; }

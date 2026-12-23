@@ -26,6 +26,16 @@ export async function loadMapFiles(mapId, scenarioId, root = MAP_ROOT) {
 }
 
 /**
+ * Every map and scenario there is (map/index.json, made by tools/build_docs.py), for the new-game
+ * screen: a web page can't look into a folder.
+ * @param {URL} [root]
+ * @returns {Promise<{id: string, name: string, scenarios: {id: string, name: string}[]}[]>}
+ */
+export async function loadMapList(root = MAP_ROOT) {
+  return (await readJson(new URL("index.json", root))).maps;
+}
+
+/**
  * Load the rules, a map and a scenario, and build the world.
  * @param {string} mapId
  * @param {string} scenarioId

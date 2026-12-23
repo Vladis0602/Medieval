@@ -73,10 +73,10 @@ export function victoryHtml(v) {
 }
 
 /**
- * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void}} o
- *   onOpen: close whatever it would cover
+ * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void, onAgain: () => void}} o
+ *   onOpen: close whatever it would cover; onAgain: to the new-game screen
  */
-export function mountVictory({ el, btn, ctx, onOpen }) {
+export function mountVictory({ el, btn, ctx, onOpen, onAgain }) {
   let announced = false;
   let back = null; // what had the focus before
   const draw = () => {
@@ -95,7 +95,7 @@ export function mountVictory({ el, btn, ctx, onOpen }) {
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b?.hasAttribute("data-close")) toggle(false);
-    else if (b?.hasAttribute("data-again")) location.reload();
+    else if (b?.hasAttribute("data-again")) onAgain();
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !el.hidden) { e.stopImmediatePropagation(); toggle(false); }

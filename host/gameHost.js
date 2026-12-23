@@ -67,7 +67,7 @@ export function openGame({ mapId, scenarioId, lines = [workerLine, fallbackLine]
   const first = tryLine(lines[0]);
   first.catch(() => {});
   return {
-    /** @param {{gameSeed: number|string, realmId: string, playerId: string, debug?: boolean}} o */
+    /** @param {{gameSeed: number|string, realmId: string, playerId: string, debug?: boolean, difficulty?: string, speed?: number}} o  difficulty: a level of difficulty.json; speed: game time per real time */
     async start(o) {
       let failure = null;
       for (const [i, make] of lines.entries()) {
@@ -87,7 +87,7 @@ export function openGame({ mapId, scenarioId, lines = [workerLine, fallbackLine]
   };
 }
 
-async function createClient({ line, ask, asked }, { gameSeed, realmId, playerId, debug = false }) {
+async function createClient({ line, ask, asked }, { gameSeed, realmId, playerId, debug = false, difficulty, speed: startSpeed }) {
   let state = null;
   let failure = null;
   let paused = false;
@@ -108,7 +108,7 @@ async function createClient({ line, ask, asked }, { gameSeed, realmId, playerId,
   asked.broken = (err) => { failure = err; };
   const tell = (call, args) => ask(call, args).catch((err) => { failure = err; });
 
-  let { speed } = await ask("start", { gameSeed, realmId, playerId, debug }, debug ? { full: true } : undefined);
+  let { speed } = await ask("start", { gameSeed, realmId, playerId, debug, difficulty, speed: startSpeed }, debug ? { full: true } : undefined);
   const isPaused = () => paused || Boolean(state.result);
 
   return {

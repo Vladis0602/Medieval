@@ -83,6 +83,7 @@
     }
    ],
    "botPersonality": "aggressive_cavalry",
+   "intro": "Small but rich. Independent Normandy next door is the obvious first conquest. To the east you are squeezed between the Welfs and Lorraine.",
    "designNotes": "Small but rich. Normandy (Angevin, Château Gaillard) is the obvious first target. Squeezed between the Welfs and Lorraine."
   },
   {
@@ -125,6 +126,7 @@
     "prov_swabia": 80
    },
    "botPersonality": "balanced_castles",
+   "intro": "The largest realm, but spread thin and with low morale. You fight the Welfs for the imperial crown while Poland and Hungary watch your eastern border.",
    "designNotes": "Largest realm but spread thin, with low starting morale (the throne dispute). Fights the Welfs for the crown while its eastern flank faces Poland and Hungary."
   },
   {
@@ -165,6 +167,7 @@
     "gold": 2400
    },
    "botPersonality": "aggressive_infantry",
+   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown and are at war with the Hohenstaufens from the first day.",
    "designNotes": "Rich Rhineland trade, few provinces. Historical rival claimant to the imperial crown, at war with the HRE from the start."
   },
   {
@@ -203,6 +206,7 @@
     }
    ],
    "botPersonality": "raider",
+   "intro": "A safe core of islands behind straits. You can grow south into Holstein and Pomerania. Your best commander is old and may not live long.",
    "designNotes": "Safe island core behind straits. Expands into Holstein and Pomerania. Absalon is old: strong now, likely to die early."
   },
   {
@@ -238,6 +242,7 @@
    ],
    "startMorale": 65,
    "botPersonality": "defensive",
+   "intro": "A young ruler and a divided realm. Take your many independent neighbors, such as Pomerelia, Prussia and Galicia, before you face the great powers.",
    "designNotes": "A young ruler and a fragmented realm. Many independent neighbors (Pomerelia, Prussia, Galicia) to absorb before facing the big powers."
   },
   {
@@ -277,6 +282,7 @@
     "prov_slavonia": 60
    },
    "botPersonality": "horse_archer_raider",
+   "intro": "Large and wealthy, with the best land for horses. Your commander Duke Andrew is strong and ambitious.",
    "designNotes": "Large and wealthy, with the best horse land. Croatia and Dalmatia (Zara) are restless. Duke Andrew is a strong but ambitious commander, which v1.5 events can make into a rebellion."
   },
   {
@@ -315,6 +321,7 @@
     "timber": 800
    },
    "botPersonality": "merchant_turtle",
+   "intro": "Two provinces and a huge treasury behind a fortified lagoon. The doge is 93 years old, so a succession crisis is likely.",
    "designNotes": "Two provinces: the lagoon (the dogado) and Istria, whose coastal towns were sworn to Venice. Huge treasury, a fortified lagoon, and timber for the Arsenal. Covets Zara. A 93-year-old doge means a succession crisis is likely."
   },
   {
@@ -355,6 +362,7 @@
     }
    ],
    "botPersonality": "aggressive_cavalry",
+   "intro": "A rising power on the Byzantine border, at war with the Empire from the first day.",
    "designNotes": "A rising power on the Byzantine frontier, with Cuman steppe allies nearby. Uses the core roster only in v1 (Balkan culture)."
   },
   {
@@ -400,6 +408,7 @@
     "gold": 2800
    },
    "botPersonality": "defensive_walls",
+   "intro": "Rich, with the strongest walls and only two land borders. But the emperor is weak, morale is low, and you are at war with Bulgaria from the first day.",
    "designNotes": "Rich, with the strongest walls, but a weak emperor and low morale (the Angeloi decline). Only two land borders. Low morale offsets the wealth."
   }
  ],

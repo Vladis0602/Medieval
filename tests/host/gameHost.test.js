@@ -149,3 +149,9 @@ test("where no worker is allowed the game runs in the page; a broken game says s
 test("the page loads neither the bots nor the real game", () => {
   for (const f of ["host/gameHost.js", "host/delta.js"]) assert.doesNotMatch(readFileSync(f, "utf8"), /^import .*(session|playerHost|localHost|bots)/m, f);
 });
+
+test("a game starts with the chosen difficulty and speed (D-163)", async () => {
+  const { host } = await open({ difficulty: "easy", speed: rules.time.gameSpeeds.singleplayerFast });
+  assert.equal(host.getState().players.p.difficulty, "easy");
+  assert.equal(host.getSpeed(), rules.time.gameSpeeds.singleplayerFast);
+});

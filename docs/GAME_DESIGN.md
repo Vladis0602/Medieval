@@ -526,6 +526,7 @@ Example themes: plague, bountiful harvest, papal demand, rebellious baron, wande
 - **Must be able to:** grow the economy, raise and disband levies around harvest and winter, build forts on the border, choose a siege stance, appoint commanders, ransom captives, recruit counters based on what they've seen, attack the weakest neighbor, defend the capital, and make peace when losing.
 - **Personalities by culture:** e.g. Western = aggressive cavalry, Byzantine = defensive walls and ransom diplomacy, Nordic = raiding.
 - **No cheating:** bots use the same order API and the same fog-of-war view as players.
+- **Difficulty (D-163):** Easy, Normal or Hard changes only how the player's own realm starts: its stocks and morale (`engine/data/difficulty.json`). Bots play the same on every level and get no bonus. A realm's own rating (easy, medium, hard) is shown beside it when choosing.
 - **Diplomacy (v1):** every realm starts at peace except the scenario's starting wars. Wars begin with a `DeclareWar` order; peace is offered and accepted through orders too. Minors can be attacked without declaring war (D-012). Alliances and trade: §18a.
 - **Personalities per realm:** set in each scenario file (`botPersonality`), otherwise the usual one of the realm's culture (`byCulture`, D-159); parameters (aggression, honor, trade eagerness, alliance seeking, balance of power, castle focus, winter caution…) in `engine/data/bot_personalities.json`.
 
@@ -680,7 +681,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - [x] Diplomacy panel (D-145): realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
 - [x] Trade screen (D-145): allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
 - [ ] Event log and battle reports (v1.5)
-- [ ] Menu: new game (pick a realm), save/load, speed, settings
+- [ ] Menu: new game (pick a realm), save/load, speed, settings (new game and starting speed: D-163)
 
 ## 22. Balance targets
 

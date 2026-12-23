@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "notes": "Difficulty of a new game (M12, D-163): how the player's realm starts, compared with the scenario. startResourcesPct of its starting stock of every resource, startMoraleAdd on every province it starts with. Nothing else changes: bots play the same on every level and get no bonus (GDD §18).",
+ "default": "normal",
+ "levels": {
+  "easy": { "name": "Easy", "startResourcesPct": 175, "startMoraleAdd": 15 },
+  "normal": { "name": "Normal", "startResourcesPct": 100, "startMoraleAdd": 0 },
+  "hard": { "name": "Hard", "startResourcesPct": 50, "startMoraleAdd": -15 }
+ }
+}

@@ -20,6 +20,7 @@ import { levyLimit } from "./levies.js";
  * @property {string} id
  * @property {string} realmId   a major realm of the scenario
  * @property {"human"|"bot"} [kind]  default "human"
+ * @property {string} [difficulty]  a level of difficulty.json, for a human only; default: its default
  */
 
 /** Sum a list of {unit, count} into {unitId: count}, keeping first-seen order. */
@@ -36,7 +37,34 @@ function capitalOf(world, realmId) {
   });
 }
 
-function setupPlayers(world, players) {
+/** The start a player chose (D-163): bots never get one. */
+function difficultyOf(rules, p) {
+  const { levels, default: usual } = rules.data.difficulty;
+  if (p.kind === "bot") {
+    if (p.difficulty != null) throw new Error(`createGame: bot "${p.id}" can't have a difficulty`);
+    return null;
+  }
+  const id = p.difficulty ?? usual;
+  if (!Object.hasOwn(levels, id)) throw new Error(`createGame: unknown difficulty "${id}"`);
+  return id;
+}
+
+/** Better or worse starts: stocks and morale of the players' own realms, nothing else. */
+function applyDifficulty(state, rules, world) {
+  for (const p of Object.values(state.players)) {
+    if (p.difficulty === null) continue;
+    const { startResourcesPct, startMoraleAdd } = rules.data.difficulty.levels[p.difficulty];
+    const { resources } = state.realms[p.realmId];
+    for (const r of Object.keys(resources)) resources[r] = Math.round((resources[r] * startResourcesPct) / 100);
+    for (const prov of Object.values(state.provinces)) {
+      if (prov.owner !== p.realmId) continue;
+      prov.morale = Math.min(100, Math.max(0, prov.morale + startMoraleAdd));
+      prov.levyPool = levyLimit(rules, world.provinces[prov.id], prov); // still full at the start
+    }
+  }
+}
+
+function setupPlayers(rules, world, players) {
   if (!Array.isArray(players)) throw new Error("createGame: players must be a list");
   const taken = new Set();
   for (const p of players) {
@@ -48,7 +76,7 @@ function setupPlayers(world, players) {
   const bots = world.scenario.realms
     .filter((r) => !taken.has(r.id))
     .map((r) => ({ id: `bot_${r.id}`, realmId: r.id, kind: /** @type {const} */ ("bot") }));
-  return [...players, ...bots];
+  return [...players, ...bots].map((p) => ({ ...p, difficulty: difficultyOf(rules, p) }));
 }
 
 function realmStates(rules, world) {
@@ -167,9 +195,10 @@ export function createGame(rules, world, { gameSeed, players = [] }) {
     mapId: world.mapId,
     scenarioId: world.scenarioId,
     realms: realmStates(rules, world),
-    players: setupPlayers(world, players),
+    players: setupPlayers(rules, world, players),
   });
   addProvinces(state, rules, world);
+  applyDifficulty(state, rules, world);
   addCharacters(state, rules, world);
   addArmies(state, rules, world);
   addWars(state, world);

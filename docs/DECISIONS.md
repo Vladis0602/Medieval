@@ -1386,3 +1386,13 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 ### D-162 · ✅ · Realm balance comes later, through the scenario (2026-12-23)
 - The user decided: the remaining imbalance of D-161 (the Hohenstaufens win 72 of 100 bot games) is not tuned in the bots. It is settled later by adding more realms and rebalancing starting victory points and province counts.
 - Until then the target "at most twice the fair share" in the bot report stays as it is and fails.
+
+### D-163 · ✅ · The new-game screen, and what difficulty means (M12, 2026-12-23)
+- **Difficulty (the user's choice):** it changes how the player's own realm starts and nothing else. Easy 175% of the starting stocks and +15 morale, Hard 50% and −15 (`engine/data/difficulty.json`; the numbers are first guesses). Bots play the same and get no bonus. Turned down: bots that play better or worse, production bonuses, no setting at all.
+- **It is a start, not a handicap:** morale drifts back to its usual level and the stocks get spent. Measured with a bot playing France (four games each): on day 4 it has 17 building levels on Hard, 20 on Normal and 27–28 on Easy; at the year's end about 27, 39 and 48. The provinces it holds then differ no more than by chance (5–8 on every level).
+- **In the state:** `players[id].difficulty`, null for bots; schema v17. The engine refuses an unknown level, and any level for a bot.
+- **The page opens on the screen (the user's choice),** with the first realm, later the last choice, picked already. A realm is picked in the list or on the map. With `?realm=` in the address the game starts at once.
+- **Speed (X3, Evening format):** Normal (x168, about 4 hours for a year) or Fast (x336, about 2).
+- **Which maps there are:** a page can't look into a folder, so `tools/build_docs.py` writes `map/index.json`; a test compares it with the files. With only one scenario there is nothing to choose, so its name is shown.
+- **`intro` in the scenario's realms:** a text for the player. `designNotes` stay for us.
+- **Menu:** "New game" replaces "Playing as" and asks for a second press, because the running game is lost until saving exists. Play again on the end screen leads to the same screen.
