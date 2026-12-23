@@ -526,6 +526,7 @@ Example themes: plague, bountiful harvest, papal demand, rebellious baron, wande
 - **Must be able to:** grow the economy, raise and disband levies around harvest and winter, build forts on the border, choose a siege stance, appoint commanders, ransom captives, recruit counters based on what they've seen, attack the weakest neighbor, defend the capital, and make peace when losing.
 - **Personalities by culture:** e.g. Western = aggressive cavalry, Byzantine = defensive walls and ransom diplomacy, Nordic = raiding.
 - **No cheating:** bots use the same order API and the same fog-of-war view as players.
+- **Difficulty (D-163):** Easy, Normal or Hard changes only how the player's own realm starts: its stocks and morale (`engine/data/difficulty.json`). Bots play the same on every level and get no bonus. A realm's own rating (easy, medium, hard) is shown beside it when choosing.
 - **Diplomacy (v1):** every realm starts at peace except the scenario's starting wars. Wars begin with a `DeclareWar` order; peace is offered and accepted through orders too. Minors can be attacked without declaring war (D-012). Alliances and trade: §18a.
 - **Personalities per realm:** set in each scenario file (`botPersonality`), otherwise the usual one of the realm's culture (`byCulture`, D-159); parameters (aggression, honor, trade eagerness, alliance seeking, balance of power, castle focus, winter caution…) in `engine/data/bot_personalities.json`.
 
@@ -650,7 +651,8 @@ The single-player game is built as a client that happens to run the server engin
 - **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms. Ties go to the side with more provinces.
 - When somebody has won, the match stands still. The ranking and the ways to win can be seen at any time from the menu.
 - The higher alliance threshold and the 4-day rule stop last-minute "everyone joins the leader" wins. The size limit (3) keeps at least three power blocs possible on a 9-realm map.
-- **Lose:** lose your capital and fall below 3 provinces.
+- **Lose:** a realm falls with its last province (D-165). If its capital falls while it holds others, one of them becomes the capital. With an army still in the field it can take a province and rise again. The match goes on without it.
+- **Afterwards:** the end screen shows the victory points of every realm over the year and what the player's own realm did.
 
 ## 21. UI / UX — PC first, mobile second
 
@@ -662,6 +664,8 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
+- **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
+- **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
 - Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
@@ -680,7 +684,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - [x] Diplomacy panel (D-145): realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
 - [x] Trade screen (D-145): allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
 - [ ] Event log and battle reports (v1.5)
-- [ ] Menu: new game (pick a realm), save/load, speed, settings
+- [ ] Menu: new game (pick a realm), save/load, speed, settings (new game and starting speed: D-163; saves: D-164)
 
 ## 22. Balance targets
 

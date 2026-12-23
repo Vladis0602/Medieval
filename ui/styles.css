@@ -208,7 +208,7 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 .victory-window[hidden] { display: none; }
 .victory-window h3 { margin: 16px 0 6px; font-size: var(--size-l); }
 .victory-window.is-over .window-head h2 { font-size: 1.9rem; }
-.victory-window .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.victory-window .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .victory-window .btn-row .btn { min-height: 44px; }
 .ways li { padding: 6px 0; border-bottom: 1px dashed var(--border-soft); }
 .ways li:last-child { border-bottom: 0; }
@@ -221,7 +221,36 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 .ranking .is-mine th { font-weight: 700; }
 .ranking .is-winner { background: var(--parchment-hover); }
 .victory-window:focus { outline: none; }
-.menu-open { cursor: pointer; }
+.chart { --me: #2f5fa8; --first: #b8561b; --other: #a89a80; } /* checked for colour blindness (D-165) */
+.chart svg { display: block; width: 100%; background: var(--parchment-light); border-radius: var(--radius); touch-action: pan-y; }
+.chart-grid line { stroke: var(--border-soft); }
+.chart-grid text { font-size: 11px; fill: var(--ink-soft); }
+.chart-lines path { fill: none; stroke: var(--other); stroke-width: 1.25; stroke-linejoin: round; }
+.chart-lines path.is-me { stroke: var(--me); stroke-width: 2.5; }
+.chart-lines path.is-first { stroke: var(--first); stroke-width: 2; }
+.chart-lines circle { fill: var(--first); stroke: var(--parchment-light); stroke-width: 2; }
+.chart-lines circle.is-me { fill: var(--me); }
+.chart-at { stroke: var(--ink-soft); }
+.chart-keys { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 4px; font-size: var(--size-s); }
+.chart-key i { display: inline-block; width: 16px; height: 3px; margin-right: 5px; vertical-align: 4px; background: var(--other); }
+.chart-key.is-me i { background: var(--me); }
+.chart-key.is-first i { background: var(--first); }
+.chart-readout { margin: 6px 0 8px; font-size: var(--size-s); line-height: 1.6; font-variant-numeric: tabular-nums; }
+.chart-readout span { white-space: nowrap; margin-left: 8px; }
+.chart-readout .is-me, .chart-readout .is-first { font-weight: 600; }
+.chart .btn { min-height: 36px; }
+body[data-layout="mobile"] .chart .btn { min-height: 44px; }
+body[data-layout="mobile"] .chart-grid text { font-size: 15px; }
+.chart-scroll { overflow-x: auto; }
+.chart-table th:nth-child(2) { width: auto; }
+.record { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 20px; margin: 0; }
+.record div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border-soft); }
+.record dt { color: var(--ink-soft); }
+.record dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.menu-open, .menu-go { cursor: pointer; }
+.save-news { margin: 0; padding: 4px 0; font-size: var(--size-s); }
+.save-news:empty { display: none; }
+.menu-row.sure { color: var(--bad); font-weight: 600; }
 .menu-open::after { content: "Open"; flex: none; padding: 4px 12px; border: 1px solid var(--bronze); border-radius: 14px; font-size: var(--size-s); }
 
 /* Notifications (M5, D-100): cards over the map, the News log, the bell and the auto-pause switch. */
@@ -420,8 +449,6 @@ body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
   border: 0;
   border-bottom: 1px solid var(--border-soft);
 }
-label.menu-row { flex-wrap: wrap; }
-.menu-row select { flex: 1 1 200px; min-width: 0; min-height: 44px; font: inherit; color: var(--ink); background: var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .switch { cursor: pointer; }
 .switch::after { content: "Off"; flex: none; padding: 4px 12px; border: 1px solid var(--border); border-radius: 14px; font-size: var(--size-s); color: var(--ink-soft); }
 .switch[aria-pressed="true"]::after { content: "On"; font-weight: 600; color: #2b2116; background: var(--gold); border-color: var(--gold); }
@@ -802,3 +829,90 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .steward-bar[hidden] { display: none; }
 .menu-steward { padding: 0 0 14px; border-bottom: 1px solid var(--border-soft); }
 .menu-steward p { margin: 8px 0; }
+
+/* The new-game screen (ui/newGame.js, M12): on a PC the map fills the page beside the choices, on a
+   phone it sits on top of them. Start and the options stay in reach at the bottom. */
+.new-game { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 460px; background: var(--parchment); }
+.new-game[hidden] { display: none; }
+.ng-map { position: relative; overflow: hidden; background: var(--sea); }
+.ng-map svg { display: block; width: 100%; height: 100%; }
+.ng-map :is(.labels, .roads, .frame, .seat) { display: none; }
+.ng-map .province { cursor: pointer; }
+.ng-map .terrain, .ng-map svg g:not(.provinces) { pointer-events: none; }
+.ng-body { display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--bronze); }
+.ng-head { padding: 16px 20px 8px; }
+.ng-head h1 { margin: 0; font-size: 2.1rem; }
+.ng-scenario { margin: 2px 0 0; color: var(--ink-soft); }
+.ng-scenario select { min-height: 44px; font: inherit; color: var(--ink); background: var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
+.ng-realms { flex: 1; min-height: 0; padding: 0 20px 12px; overflow: auto; overscroll-behavior: contain; }
+.ng-realms h2 { margin: 6px 0; font-size: var(--size-l); }
+.ng-realms ul { margin: 0; padding: 0; list-style: none; }
+.ng-realm { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; font: inherit; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--border-soft); cursor: pointer; }
+.ng-realm:hover:enabled { background: var(--parchment-hover); }
+.ng-realm[aria-pressed="true"] { font-weight: 600; background: var(--parchment-hover); box-shadow: inset 4px 0 0 var(--gold); border-bottom-color: transparent; }
+.ng-realm:disabled { color: var(--ink-muted); cursor: default; }
+.ng-realm .icon { width: 22px; height: 22px; fill: var(--realm, #888); stroke: var(--ink); }
+.ng-realm .badge { font-weight: 400; white-space: nowrap; }
+.ng-name { flex: 1; min-width: 0; }
+.ng-saves { padding-bottom: 8px; }
+.ng-continue { width: 100%; min-height: 48px; margin-bottom: 6px; font-size: 1rem; white-space: normal; }
+.ng-save { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-soft); }
+.ng-save .ng-realm { flex: 1; min-width: 0; border-bottom: 0; }
+.ng-save .btn { flex: none; min-width: 76px; }
+.ng-save .ng-sure { color: var(--bad); border-color: var(--bad); }
+.ng-when { display: block; font-size: var(--size-xs); font-weight: 400; }
+.ng-details { padding: 0 12px 10px; font-size: var(--size-m); background: var(--parchment-hover); box-shadow: inset 4px 0 0 var(--gold); }
+.ng-details p { margin: 0; padding: 4px 0; }
+.ng-details dd { overflow-wrap: anywhere; }
+.ng-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; padding: 12px 20px 16px; background: var(--parchment-light); border-top: 1px solid var(--bronze); }
+.ng-option { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ng-option legend { padding: 0 0 4px; font-weight: 600; font-size: var(--size-s); }
+.ng-option p { margin: 6px 0 0; font-size: var(--size-xs); }
+.ng-segments { display: flex; }
+.ng-segments .btn { flex: 1; padding: 0 6px; border-radius: 0; }
+.ng-segments .btn + .btn { border-left: 0; }
+.ng-segments .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.ng-segments .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.ng-segments .btn[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--bronze); }
+.ng-go { grid-column: 1 / -1; }
+.ng-go p { margin: 0; }
+.ng-start { width: 100%; min-height: 48px; margin-top: 8px; font-size: 1rem; white-space: normal; }
+body[data-layout="mobile"] .new-game { grid-template: 26dvh minmax(0, 1fr) / minmax(0, 1fr); }
+body[data-layout="mobile"] .ng-body { border-left: 0; border-top: 2px solid var(--bronze); }
+body[data-layout="mobile"] .ng-head { padding: 8px 14px 2px; }
+body[data-layout="mobile"] .ng-head h1 { font-size: 1.5rem; }
+body[data-layout="mobile"] .ng-realms { padding: 0 14px 8px; }
+body[data-layout="mobile"] .ng-foot { gap: 2px 10px; padding: 8px 14px max(10px, env(safe-area-inset-bottom)); }
+body[data-sheets="side"] .new-game { grid-template: minmax(0, 1fr) / 38% minmax(0, 1fr); }
+body[data-sheets="side"] .ng-body { display: block; overflow: auto; border-top: 0; border-left: 2px solid var(--bronze); }
+body[data-sheets="side"] .ng-foot { position: sticky; bottom: 0; }
+body[data-sheets="side"] .ng-option p { display: none; }
+
+/* ---- M12 hints for the first game (D-166): under the alerts, below every window ---- */
+.hint { position: absolute; top: 68px; left: 396px; z-index: 2; width: min(330px, calc(100% - 16px)); padding: 10px 14px 8px; background: var(--parchment-light); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); line-height: 1.45; }
+.hint[hidden] { display: none; }
+.hint h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.1rem; }
+.hint h2 .icon { width: 20px; height: 20px; color: var(--bronze); }
+.hint p { margin: 0 0 8px; }
+.hint .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hint .btn { min-height: 36px; padding: 4px 12px; }
+.btn-link { min-height: 36px; margin-left: auto; padding: 0 4px; font: var(--size-s) var(--font-text); color: var(--ink-soft); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+body[data-layout="mobile"] .hint { top: 58px; left: 8px; width: min(400px, calc(100% - 72px)); padding: 8px 12px 6px; }
+/* Between the alerts and an open sheet: the text scrolls, the buttons stay. */
+body[data-layout="mobile"] .hint:not([hidden]) { display: flex; max-height: calc(100% - var(--covered, 0px) - 64px); }
+body[data-layout="mobile"] .hint-body { display: flex; flex-direction: column; min-height: 0; }
+body[data-layout="mobile"] .hint-body p { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body[data-layout="mobile"] .hint-body h2, body[data-layout="mobile"] .hint-body .btn-row { flex: none; }
+body[data-layout="mobile"] .hint .btn, body[data-layout="mobile"] .btn-link { min-height: 44px; }
+body[data-sheets="side"] .hint { left: calc(var(--side, 0px) + 8px); width: min(330px, calc(100% - var(--side, 0px) - 80px)); }
+/* News comes first where both don't fit. */
+@media (max-width: 1340px) { .play:has(.toast) .hint { display: none; } }
+
+/* ---- M12 standing orders of the realm (D-167) ---- */
+.rule-draft { padding: 12px 14px; margin: 8px 0; background: var(--parchment); border: 1px solid var(--gold); border-radius: var(--radius); }
+.rule-draft h3 { margin-top: 0; }
+.rule-draft h4 { margin: 12px 0 0; font-size: var(--size-m); }
+.rule-draft p { margin: 6px 0; }
+.waiting > .btn { flex: none; align-self: center; }
+/* Five pages side by side on a phone. */
+body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 1 auto; min-width: 0; padding-inline: 4px; }

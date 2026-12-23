@@ -177,7 +177,7 @@ test("winning a battle in play counts, losing doesn't", () => {
   const foe = Object.values(s.armies).find((a) => a.owner === "east" && a.role === "field");
   Object.assign(foe, { location: G, commanderId: "char_5" });
   Object.assign(s.characters.char_5, { armyId: foe.id });
-  const move = engine.applyOrder({ ...s, players: { p: { id: "p", realmId: "west", status: "active", kind: "human" } } }, { orderId: "o1", playerId: "p", issuedAt: 0, type: "Move", payload: { armyId: "army_1", provinceId: G } }, 0);
+  const move = engine.applyOrder({ ...s, players: { p: { id: "p", realmId: "west", status: "active", kind: "human", steward: null, realmOrders: [] } } }, { orderId: "o1", playerId: "p", issuedAt: 0, type: "Move", payload: { armyId: "army_1", provinceId: G } }, 0);
   assert.ok(move.ok, move.reason);
   const end = engine.advanceTo(move.state, days(8));
   assert.ok(end.events.some((e) => e.type === "BattleResolved" && e.payload.winnerRealm === "west"));

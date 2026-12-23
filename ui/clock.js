@@ -5,11 +5,11 @@ import { isTyping } from "./keys.js";
 import { speedIndex } from "./speedKeys.js";
 
 /**
- * @param {{host: any, engine: any, gameSeed: number|string, onState: (state: any) => void, onOver: () => void}} o
+ * @param {{host: any, engine: any, onState: (state: any) => void, onOver: () => void}} o
  *   onOver: a clock button was pressed after the match ended
  *   onState runs at most once per frame, only when the state changed
  */
-export function startClock({ host, engine, gameSeed, onState, onOver }) {
+export function startClock({ host, engine, onState, onOver }) {
   const speeds = engine.rules.time.gameSpeeds;
   const timeEl = document.getElementById("clock-time");
   const detailEl = document.getElementById("clock-detail");
@@ -23,7 +23,7 @@ export function startClock({ host, engine, gameSeed, onState, onOver }) {
     const s = host.update();
     if (s !== last) { onState(s); last = s; }
     setText(timeEl, formatGameTime(s.time));
-    setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed} · in the ${host.where}`); // only with ?debug=1
+    setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${host.seed} · in the ${host.where}`); // only with ?debug=1
     if (host.isPaused() !== shownPaused) {
       shownPaused = host.isPaused();
       pauseBtn.setAttribute("aria-pressed", String(shownPaused));

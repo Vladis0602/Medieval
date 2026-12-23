@@ -9,6 +9,7 @@
   <script type="module" src="ui/main.js"></script>
 </head>
 <body>
+  <section class="new-game" id="new-game" aria-labelledby="new-game-title" hidden></section>
   <header class="topbar">
     <button type="button" id="btn-realm" class="realm-btn" data-hint="Go to your capital" aria-label="Go to your capital"><svg class="icon" aria-hidden="true"><use href="#icon-shield"/></svg><span class="realm-name" id="realm-name"></span></button>
     <div id="resources" class="resources" aria-live="off"></div>
@@ -31,6 +32,7 @@
     <section class="modes" id="map-modes" aria-label="Map modes" hidden></section>
     <section class="army-bar" id="army-bar" aria-labelledby="army-title" hidden></section>
     <nav class="alerts" id="alerts" aria-label="Needs your attention"></nav>
+    <aside class="hint" id="hint" aria-label="Hint" hidden></aside>
     <aside class="outliner" id="outliner" aria-label="Your realm"></aside>
     <section class="realm-sheet" id="realm-sheet" aria-labelledby="realm-sheet-title" hidden></section>
     <section class="notice-log" id="notice-log" aria-labelledby="notice-log-title" hidden></section>
@@ -39,11 +41,15 @@
         <div class="window-title"><h2 id="menu-title">Menu</h2></div>
         <div class="window-tools"><button type="button" class="btn btn-secondary btn-icon" data-close aria-label="Close the menu" data-hint="Close (Esc)"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       </header>
-      <label class="menu-row"><span>Playing as <span class="muted">(restarts the game)</span></span> <select id="realm-select"></select></label>
+      <p id="menu-playing" class="muted"></p>
+      <button type="button" id="btn-save" class="menu-row menu-go"><span>Save game</span></button>
+      <p id="save-news" class="muted save-news" role="status"></p>
+      <button type="button" id="btn-new-game" class="menu-row menu-go"><span>New game, or load a save</span></button>
       <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
+      <button type="button" id="btn-hints" class="menu-row switch" aria-pressed="true">Hints for beginners</button>
       <section id="menu-steward" class="menu-steward"></section>
-      <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(restarts the game)</span></span></button>
+      <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(loads the game again)</span></span></button>
       <section id="menu-debug" hidden>
         <h3>Debug tools</h3>
         <button type="button" id="btn-full-map" class="menu-row switch" aria-pressed="false">Full map, without fog of war</button>

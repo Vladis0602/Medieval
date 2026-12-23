@@ -1,23 +1,36 @@
 // The victory window (M10, GDD §20, D-144): during the match who is ahead and how it is won, and at
-// its end the result with the final ranking of alliances and realms. The builders are pure;
+// its end, or when the player's realm falls (D-165), the result with the final ranking of alliances
+// and realms and the match in numbers (record.js). The builders are pure;
 // mountVictory wires the DOM. Rules and numbers: engine/victory.js and the scenario.
 
-import { matchEnd, realmRanking, realmVp, sideRanking, vpNeeded } from "../../engine/index.js";
+import { matchEnd, realmRanking, realmRecord, realmVp, sideRanking, vpHistory, vpNeeded } from "../../engine/index.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { windowHead } from "../parts/window.js";
+import { chartHtml, chartScale, recordHtml } from "./record.js";
 
 /**
  * @param {{world: any, rules: any, state: any, realmId: string}} ctx
+ * @param {{at?: number|null, table?: boolean}} [look]  the day under the pointer, and whether the chart's table is open
  */
-export function victoryInfo({ world, rules, state, realmId }) {
+export function victoryInfo({ world, rules, state, realmId }, { at = null, table = false } = {}) {
   const V = world.scenario.victory;
   const named = (id) => ({ id, name: world.realms[id].name, color: world.realms[id].color });
   const won = (realms) => Boolean(state.result) && realms.every((r) => state.result.winners.includes(r));
   const pair = (share) => ({ share, vp: vpNeeded(world, share) });
+  const realms = realmRanking(world, state);
+  const best = state.result?.winners ?? sideRanking(world, state)[0]?.realms ?? [];
   return {
+    /** The player's realm is gone, but the match goes on. */
+    fallen: !state.result && state.realms[realmId].status !== "active",
+    armies: Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").length,
+    record: realmRecord(state, realmId),
+    chart: {
+      history: vpHistory(world, state), days: matchEnd(rules, world) / MS_PER_DAY, now: state.result?.at ?? state.time, over: Boolean(state.result), at, table,
+      realms: realms.map((r) => ({ id: r.realmId, name: world.realms[r.realmId].name, role: r.realmId === realmId ? "me" : best.includes(r.realmId) ? "first" : "other" })),
+    },
     result: state.result, won: Boolean(state.result?.winners.includes(realmId)),
     winners: (state.result?.winners ?? []).map((id) => world.realms[id].name),
     winnerShare: (state.result?.winners ?? []).reduce((n, id) => n + realmVp(world, state)[id], 0) / world.vpTotal,
@@ -26,7 +39,7 @@ export function victoryInfo({ world, rules, state, realmId }) {
     vpTotal: world.vpTotal,
     /** Alliances that count, and the realms outside them; the same as the realms while there are none. */
     sides: sideRanking(world, state).map((s) => ({ ...s, realms: s.realms.map(named), mine: s.realms.includes(realmId), won: won(s.realms) })),
-    realms: realmRanking(world, state).map((r) => ({ ...r, realms: [named(r.realmId)], mine: r.realmId === realmId, won: won([r.realmId]) })),
+    realms: realms.map((r) => ({ ...r, realms: [named(r.realmId)], mine: r.realmId === realmId, won: won([r.realmId]) })),
   };
 }
 
@@ -63,30 +76,34 @@ const waysHtml = (v) => `<section><h3>How the game is won</h3><ul class="plain w
 /** @param {ReturnType<typeof victoryInfo>} v */
 export function victoryHtml(v) {
   const allied = v.sides.some((s) => s.allianceId);
-  const title = !v.result ? "Victory and ranking" : v.won ? "Victory" : "Defeat";
+  const over = v.result || v.fallen;
+  const title = v.fallen ? "Your realm has fallen" : !v.result ? "Victory and ranking" : v.won ? "Victory" : "Defeat";
   const note = v.result ? "" : `Day ${Math.min(v.day, v.days)} of ${v.days}`;
   return windowHead({ titleId: "victory-title", title, note, closeLabel: "Close the ranking" })
-    + (v.result ? `<p>${esc(reasonText(v))}</p>` : waysHtml(v))
+    + (v.result ? `<p>${esc(reasonText(v))}</p>` : v.fallen ? `<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
+    + (over ? `<div class="btn-row"><button type="button" class="btn" data-close>${v.fallen && v.armies ? "Fight on" : "Look at the map"}</button><button type="button" class="btn btn-secondary" data-again>New game</button></div>` : "")
     + (allied ? `<section><h3>Alliances and lone realms</h3>${rankingHtml(v.sides, "Side")}</section>` : "")
     + `<section><h3>${allied ? "Realms" : "Ranking"}</h3>${rankingHtml(v.realms, "Realm")}</section>`
-    + (v.result ? `<div class="btn-row"><button type="button" class="btn" data-close>Look at the map</button><button type="button" class="btn btn-secondary" data-again>Play again</button></div>` : "");
+    + chartHtml(v.chart) + recordHtml(v.record);
 }
 
 /**
- * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void}} o
- *   onOpen: close whatever it would cover
+ * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void, onAgain: () => void}} o
+ *   onOpen: close whatever it would cover; onAgain: to the new-game screen
  */
-export function mountVictory({ el, btn, ctx, onOpen }) {
-  let announced = false;
+export function mountVictory({ el, btn, ctx, onOpen, onAgain }) {
+  let announced = "";
+  /** @type {{at: number|null, table: boolean}} */
+  const look = { at: null, table: false };
   let back = null; // what had the focus before
   const draw = () => {
-    const v = victoryInfo(ctx());
-    el.classList.toggle("is-over", Boolean(v.result));
+    const v = victoryInfo(ctx(), look);
+    el.classList.toggle("is-over", Boolean(v.result || v.fallen));
     patchHtml(el, victoryHtml(v));
   };
   const toggle = (show = el.hidden) => {
     if (show === !el.hidden) return;
-    if (show) { back = document.activeElement; onOpen(); draw(); }
+    if (show) { back = document.activeElement; look.at = null; onOpen(); draw(); }
     el.hidden = !show;
     if (show) { el.focus(); el.scrollTop = 0; }
     else if (back instanceof HTMLElement) back.focus();
@@ -95,16 +112,33 @@ export function mountVictory({ el, btn, ctx, onOpen }) {
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b?.hasAttribute("data-close")) toggle(false);
-    else if (b?.hasAttribute("data-again")) location.reload();
+    else if (b?.hasAttribute("data-again")) onAgain();
+    else if (b?.hasAttribute("data-chart-table")) { look.table = !look.table; draw(); }
   });
+  // The day under the pointer, or the finger: its numbers show below the chart.
+  const point = (e) => {
+    const svg = /** @type {Element} */ (e.target).closest("[data-chart]");
+    if (!svg && look.at === null) return;
+    if (svg) {
+      const { left, width } = svg.getBoundingClientRect();
+      const { chart } = victoryInfo(ctx());
+      look.at = Math.min(chart.now, chartScale(chart).time(((e.clientX - left) / width) * /** @type {SVGSVGElement} */ (svg).viewBox.baseVal.width));
+    } else look.at = null;
+    draw();
+  };
+  el.addEventListener("pointermove", point);
+  el.addEventListener("pointerdown", point);
+  el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") point({ target: el }); });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !el.hidden) { e.stopImmediatePropagation(); toggle(false); }
   }, { capture: true });
   return {
     toggle,
-    /** Call when the state changed: opens once by itself when the match ends. */
+    /** Call when the state changed: opens once by itself when the match ends or the player's realm falls. */
     refresh() {
-      if (ctx().state.result && !announced) { announced = true; toggle(true); }
+      const { state, realmId } = ctx();
+      const now = state.result ? "over" : state.realms[realmId].status !== "active" ? "fallen" : "";
+      if (now !== announced) { announced = now; if (now) toggle(true); }
       if (!el.hidden) draw();
     },
   };

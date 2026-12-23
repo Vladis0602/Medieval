@@ -2,11 +2,11 @@
 // ui/selection.js, orders.js, windows.js, clock.js, map/, panels/ and notifications/.
 
 import { pickLayout } from "./layout.js";
-import { esc } from "./html.js";
 import { iconSprite } from "./parts/icons.js";
-import { loadWorld } from "../host/loadGame.js";
+import { loadMapList, loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
 import { openGame } from "../host/gameHost.js";
+import { createSaves } from "../storage/saves.js";
 import { mountMap } from "./map/mapView.js";
 import { seenArmy } from "./map/armies.js";
 import { createSelection } from "./selection.js";
@@ -14,6 +14,9 @@ import { createOrders } from "./orders.js";
 import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
+import { askNewGame } from "./newGame.js";
+import { askedFor, completeSetup, gameUrl, lastSetup, newGameUrl, pickScenario, playableRealms, rememberSetup, savedGameUrl } from "./setup.js";
+import { createSaver } from "./saves.js";
 import { onHotkey } from "./keys.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
@@ -27,11 +30,6 @@ import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
 
-/**
- * Which map and scenario to open: ?map=<id>&scenario=<id>. The new-game screen (M12) will list
- * every map in /map; until then the dev build opens this one by default.
- */
-const DEV_DEFAULT = { map: "europe", scenario: "1200" };
 const PLAYER_ID = "player_1";
 
 /** Read the browser environment and tag <body> with the chosen layout. */
@@ -56,26 +54,50 @@ function seedFromUrl() {
   return /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
 }
 
-/** The realm to play: ?realm=<id> if it is playable, else the scenario's first playable realm. */
-function pickRealm(world) {
-  const playable = world.realmIds.filter((id) => world.realms[id].playable);
-  const wanted = params.get("realm");
-  return playable.includes(wanted) ? wanted : playable[0];
+/**
+ * The game to play, started: from the address (?realm=<id>, with ?map, ?scenario, ?difficulty and
+ * ?speed if wanted, or ?load=<id of a save>), or from the new-game screen. The game itself runs in
+ * a Web Worker (D-157).
+ * @returns {Promise<{loaded: any, setup: import("./setup.js").Setup, host: any, resumed?: boolean}>}
+ */
+async function chooseGame(debug) {
+  const saves = createSaves();
+  /** Go on with a save, or throw the reason why not. */
+  const resume = async (head) => {
+    const [loaded, host] = await Promise.all([loadWorld(head.mapId, head.scenarioId), openGame(head).start({ saveId: head.id, playerId: PLAYER_ID, debug })]);
+    return { loaded, host, setup: completeSetup(loaded.rules, loaded.world, [head]), resumed: true };
+  };
+  const begin = async ({ loaded, setup, game = openGame(setup) }) => ({
+    loaded, setup,
+    host: await game.start({ gameSeed: seedFromUrl(), realmId: setup.realmId, playerId: PLAYER_ID, debug, difficulty: setup.difficulty, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
+  });
+  const heads = await saves.list().catch(() => []); // where nothing can be kept there is nothing to list
+  let note = "";
+  const wanted = params.get("load");
+  if (wanted) {
+    try {
+      const head = heads.find((h) => h.id === wanted);
+      if (!head) throw new Error("it isn't in this browser");
+      return await resume(head);
+    } catch (err) { note = `That save can't be loaded: ${err.message}.`; }
+  }
+  const asked = askedFor(params);
+  const last = lastSetup();
+  const maps = await loadMapList();
+  const where = pickScenario(maps, [asked, last]);
+  const early = asked.realmId ? openGame(where) : null; // loads while the page does
+  const loaded = await loadWorld(where.mapId, where.scenarioId);
+  if (early && playableRealms(loaded.world).includes(asked.realmId)) return begin({ loaded, setup: completeSetup(loaded.rules, loaded.world, [asked]), game: early });
+  const behind = /** @type {HTMLElement[]} */ ([...document.body.children].filter((x) => x instanceof HTMLElement && x.id !== "new-game"));
+  const chosen = await askNewGame({ el: document.getElementById("new-game"), behind, maps, loaded, wishes: [asked, last], load: loadWorld, note, saves: { heads, remove: saves.remove, resume } });
+  if ("resumed" in chosen) return chosen.resumed;
+  rememberSetup(chosen.setup);
+  return begin(chosen);
 }
 
-/**
- * "Playing as" picker (until the new-game screen, M12): changing it restarts the game as that
- * realm by reloading with ?realm=<id>; the other URL options are kept.
- */
-function mountRealmPicker(world, realmId) {
-  const sel = /** @type {HTMLSelectElement} */ (document.getElementById("realm-select"));
-  sel.innerHTML = world.realmIds.filter((id) => world.realms[id].playable)
-    .map((id) => `<option value="${esc(id)}"${id === realmId ? " selected" : ""}>${esc(world.realms[id].name)}</option>`).join("");
-  sel.addEventListener("change", () => {
-    const next = new URLSearchParams(location.search);
-    next.set("realm", sel.value);
-    location.search = next.toString();
-  });
+/** Go to another address of this page; the same address loads it again. */
+function goToUrl(next) {
+  if (`?${next}` === (location.search || "?")) location.reload(); else location.search = next.toString();
 }
 
 /** The shield and name of the player's realm in the top bar; pressing it opens the court. */
@@ -138,16 +160,11 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
 
 /** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
-  const gameSeed = seedFromUrl();
   const debug = params.get("debug") === "1";
-  const [mapId, scenarioId] = [params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario];
-  // The game itself runs in a Web Worker (D-157). The page has its own engine only to read: rules, forecasts, checks.
-  const game = openGame({ mapId, scenarioId });
-  const { rules, world, mapData } = await loadWorld(mapId, scenarioId);
-  const realmId = pickRealm(world);
+  const { loaded: { rules, world, mapData }, setup, host, resumed = false } = await chooseGame(debug);
+  const { realmId, difficulty } = setup;
+  // The page has its own engine only to read: rules, forecasts, checks.
   const engine = createEngine(rules, { world });
-  const host = await game.start({ gameSeed, realmId, playerId: PLAYER_ID, debug });
-  mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
   const panelEl = document.getElementById("province-panel");
@@ -292,12 +309,32 @@ async function start() {
     el: document.getElementById("map-modes"), controls: /** @type {HTMLElement} */ (mapEl.querySelector(".map-controls")), map,
     ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
   });
+  /** Save, then go to another address; only when `sure` also if that fails. False: not saved, still here. */
+  const leave = async (next, sure) => {
+    const saved = await saver.auto();
+    if (saved || sure) goToUrl(next(saved));
+    return saved || sure;
+  };
+  const newGame = (sure) => leave(() => newGameUrl(params), sure);
   // Mounted before the other hotkeys: Esc closes the menu first.
   const victory = mountVictory({
     el: document.getElementById("victory-window"), btn: document.getElementById("btn-victory"),
-    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); },
+    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); }, onAgain: () => newGame(true),
   });
-  const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); } });
+  const menu = mountMenu({
+    debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name}`, onNewGame: newGame,
+    onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
+    // The debug tools need a new page: with this game, or if it can't be saved, a new one as the same realm.
+    onDebug: (sure) => leave((saved) => {
+      const next = saved ? savedGameUrl(params, `auto_${host.gameId}`) : gameUrl(params, setup);
+      if (debug) next.delete("debug"); else next.set("debug", "1");
+      return next;
+    }, sure),
+    onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); },
+  });
+  // Away from the page the game waits: it would have to catch up on hours at once (D-165).
+  document.addEventListener("visibilitychange", () => { if (document.hidden) host.pause(); });
+  const saver = createSaver({ host, onNews: menu.news });
 
   const steward = mountSteward({
     menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
@@ -331,7 +368,7 @@ async function start() {
     mapEl, logEl: document.getElementById("notice-log"),
     bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
-    ctx: { world, rules: engine.rules, realmId }, host,
+    ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
     onOpen: goTo, onGo: (page) => openPage(page),
   });
   if (debug) mountFriendlyBots(host);
@@ -350,7 +387,7 @@ async function start() {
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({
-    host, engine, gameSeed,
+    host, engine,
     onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); steward.refresh(); },
     onOver: () => victory.toggle(true),
   });
@@ -396,6 +433,7 @@ document.body.insertAdjacentHTML("afterbegin", iconSprite());
 applyLayout();
 window.addEventListener("resize", applyLayout);
 start().catch((err) => {
+  document.getElementById("new-game").remove();
   document.getElementById("map").textContent = `The game failed to start: ${err.message}`;
   console.error(err);
 });

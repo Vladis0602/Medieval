@@ -105,8 +105,8 @@ test("starting wars are set and logged", () => {
 
 test("players: humans as given, a bot for every other major realm, none for minors", () => {
   assert.deepEqual(fresh().players, {
-    player_1: { id: "player_1", realmId: "west", kind: "human", status: "active", steward: null },
-    bot_east: { id: "bot_east", realmId: "east", kind: "bot", status: "active", steward: null },
+    player_1: { id: "player_1", realmId: "west", kind: "human", status: "active", difficulty: "normal", steward: null, realmOrders: [] },
+    bot_east: { id: "bot_east", realmId: "east", kind: "bot", status: "active", difficulty: null, steward: null, realmOrders: [] },
   });
   const allBots = engine.createGame({ gameSeed: 7 });
   assert.deepEqual(Object.keys(allBots.players), ["bot_west", "bot_east"]);
@@ -141,4 +141,27 @@ test("the engine runs the new game, and refuses a state from another map", () =>
   });
   assert.throws(() => engine.advanceTo(other, 0), /state is for elsewhere\/duel/);
   assert.throws(() => createEngine(rules).createGame({ gameSeed: 1 }), /needs an engine created with a world/);
+});
+
+test("difficulty changes the player's own start and nothing else (D-163)", () => {
+  const start = (difficulty) => fresh({ players: [{ id: "player_1", realmId: "west", difficulty }] });
+  const normal = start(undefined);
+  assert.equal(normal.players.player_1.difficulty, "normal");
+  assert.equal(normal.players.bot_east.difficulty, null);
+  for (const id of ["easy", "hard"]) {
+    const { startResourcesPct, startMoraleAdd } = rules.data.difficulty.levels[id];
+    const s = start(id);
+    for (const [r, n] of Object.entries(normal.realms.west.resources)) assert.equal(s.realms.west.resources[r], Math.round((n * startResourcesPct) / 100));
+    for (const pid of world.provinceIds) {
+      if (normal.provinces[pid].owner !== "west") { assert.deepEqual(s.provinces[pid], normal.provinces[pid]); continue; }
+      const morale = normal.provinces[pid].morale + startMoraleAdd;
+      assert.equal(s.provinces[pid].morale, morale);
+      assert.ok(Math.abs(s.provinces[pid].levyPool - rules.terrain.levyPool[world.provinces[pid].terrain] * morale / 100) < 1e-9, "the pool is still full");
+    }
+    const rest = (g) => ({ ...g, players: null, provinces: null, realms: { ...g.realms, west: { ...g.realms.west, resources: null } } });
+    assert.deepEqual(rest(s), rest(normal));
+  }
+  assert.throws(() => start("godlike"), /unknown difficulty/);
+  assert.throws(() => start("constructor"), /unknown difficulty/);
+  assert.throws(() => fresh({ players: [{ id: "b", realmId: "west", kind: "bot", difficulty: "easy" }] }), /can't have a difficulty/);
 });

@@ -39,6 +39,8 @@ export function createSelection() {
     confirm: null,
     /** The offer being made on the Trade page. */
     trade: newDraft(),
+    /** The standing order being written on the Orders page (D-167). @type {any} */
+    rule: null,
 
     /** Select an army, or none; what the bar was busy with is dropped. */
     pickArmy(id) { this.army = id; this.setMode(null); },

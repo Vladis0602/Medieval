@@ -13,6 +13,7 @@
 import { reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
 import { battleOf } from "../battles.js";
+import { trainingHeld } from "../realmorders.js";
 import { checkContact } from "./battles.js";
 
 const RECRUIT_SCHEMA = { provinceId: { type: "id" }, unit: { type: "id" } };
@@ -70,15 +71,20 @@ function realmCount(state, realmId, unit) {
   return n;
 }
 
-/** Start training the first company of the province's list (if any) and schedule its end. */
+/** Start training the first company of the province's list (if any, and the realm's upkeep allows it, D-167) and schedule its end. */
 function startNext(draft, ctx, pid) {
   const prov = draft.provinces[pid];
   const job = prov.recruitment[0];
-  if (!job || job.startedAt !== null) return;
+  if (!job || job.startedAt !== null || trainingHeld(ctx.rules, ctx.world, draft, prov.owner, job.unit)) return;
   job.startedAt = draft.time;
   job.finishAt = draft.time + recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings) * 3_600_000;
   job.scheduleId = ctx.schedule(job.finishAt, "RecruitDone", { provinceId: pid, jobId: job.id });
   ctx.emit("RecruitmentStarted", { realm: prov.owner, provinceId: pid, jobId: job.id, unit: job.unit, finishAt: job.finishAt });
+}
+
+/** Start whatever waited in a realm for its limit on upkeep (D-167) and may go on now. */
+export function resumeTraining(draft, ctx, realmId) {
+  for (const pid of ctx.world.provinceIds) if (draft.provinces[pid].owner === realmId) startNext(draft, ctx, pid);
 }
 
 function applyRecruit(draft, order, ctx) {

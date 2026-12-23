@@ -21,7 +21,7 @@ test("during the match: the ways to win with the scenario's numbers, and every r
   assert.match(h, /hold 60% together \(87\)[\s\S]*at least 10% \(15\)/);
   assert.equal((h.match(/<tr data-key/g) ?? []).length, 9);
   assert.match(h, /class="is-mine"[\s\S]*\(you\)/);
-  assert.doesNotMatch(h, /Alliances and lone realms|Play again/);
+  assert.doesNotMatch(h, /Alliances and lone realms|New game/);
 });
 
 test("the end: who won and why, for the winner and the others, sides and realms ranked", () => {
@@ -34,7 +34,7 @@ test("the end: who won and why, for the winner and the others, sides and realms 
   assert.match(h, /The year is over\. [^<]* and [^<]* hold the most victory points/);
   assert.match(h, /Alliances and lone realms/);
   assert.match(h, /data-key="(france\+venice|venice\+france)" class="is-mine is-winner"/);
-  assert.match(h, /Play again/);
+  assert.match(h, /New game/);
   assert.match(html(s, "hungary"), /<h2 id="victory-title">Defeat<\/h2>/);
   const e = { id: "evt_9", type: "GameEnded", time: s.time, payload: { reason: "yearEnd", winners: ["france", "venice"] } };
   assert.match(noticeFor(e, { world, rules, realmId: "france" }).title, /won/);
@@ -55,4 +55,29 @@ test("the host's clock stops for good when the match is over", () => {
   now = 1e6;
   host.resume();
   assert.deepEqual([host.gameTime(), host.update().time, host.isPaused()], [at, at, true]);
+});
+
+test("the chart: you and the leader stand out, the table and the pointer give every number", () => {
+  const s = fresh();
+  s.time = days(9);
+  const pid = world.provinceIds.find((id) => s.provinces[id].owner === "bulgaria" && world.provinces[id].vp === 1);
+  s.provinces[pid].owner = "france";
+  s.events.push({ id: "x", type: "ProvinceCaptured", time: days(3), payload: { provinceId: pid, from: "bulgaria", to: "france" } });
+  const of = (look) => victoryHtml(victoryInfo({ world, rules, state: s, realmId: "france" }, look));
+  assert.equal((of().match(/<path class="is-/g) ?? []).length, 9);
+  assert.equal((of().match(/<path class="is-me"/g) ?? []).length, 1);
+  assert.match(of(), /Ahead: /);
+  assert.match(of(), /<strong>Day 10<\/strong>.*France 12</);
+  assert.match(of({ at: days(1) }), /<strong>Day 2<\/strong>.*France 11</);
+  assert.match(of({ table: true }), /Start<\/th><th scope="col">Day 7<\/th><th scope="col">Now[\s\S]*France<\/th><td>11<\/td><td>12<\/td><td>12<\/td>/);
+  assert.match(of(), /<dt>Provinces taken<\/dt><dd>1<\/dd>/);
+});
+
+test("a fallen realm: told so, with a way back only while an army stands", () => {
+  const s = fresh();
+  s.realms.france.status = "eliminated";
+  assert.match(html(s), /Your realm has fallen[\s\S]*still have an army[\s\S]*Fight on[\s\S]*New game/);
+  for (const [id, a] of Object.entries(s.armies)) if (a.owner === "france") delete s.armies[id];
+  assert.match(html(s), /fight on without you[\s\S]*Look at the map/);
+  assert.doesNotMatch(html(s, "hungary"), /has fallen/);
 });

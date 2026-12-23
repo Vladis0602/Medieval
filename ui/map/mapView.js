@@ -141,8 +141,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const layout = layoutLabels(model.labels, ppu);
     for (const el of labelEls) {
       const l = layout[el.dataset.label];
-      el.setAttribute("font-size", l.fontUnits.toFixed(2));
-      el.setAttribute("visibility", l.visible ? "visible" : "hidden");
+      // Hidden names are taken out as a whole: every zoom lays out all text there is, seen or not (D-168).
+      if (l.visible) el.setAttribute("font-size", l.fontUnits.toFixed(2));
+      const display = l.visible ? "" : "none";
+      if (el.style.display !== display) el.style.display = display;
     }
     showDetail(ppu);
     drawArmies(ppu);

@@ -4,6 +4,7 @@
 // same getState / submit interface and no pause or speed control.
 
 import { MS_PER_HOUR } from "../engine/time.js";
+import { lastOrderNumber } from "./orderIds.js";
 
 /** How many thoughts of each bot are kept (debug). */
 const THOUGHTS_KEPT = 60;
@@ -31,7 +32,7 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
   let isPaused = paused;
   let anchorReal = now();
   let anchorGame = current.time;
-  let orderCount = 0;
+  let orderCount = Math.max(0, ...Object.keys(state.players).map((id) => lastOrderNumber(state, id)));
   /** Accepted orders with the game time they took effect: enough to replay the match. */
   const journal = [];
 

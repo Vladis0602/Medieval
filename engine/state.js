@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 18;
 
 /**
  * @typedef {object} Player
@@ -13,8 +13,11 @@ export const SCHEMA_VERSION = 16;
  * @property {string} realmId   realm this player commands
  * @property {"human"|"bot"} kind
  * @property {"active"|"eliminated"} status
+ * @property {string|null} difficulty  a human's starting position (engine/data/difficulty.json, D-163; since v17); null for bots
  * @property {{personality: string, since: number, before: Record<string, {standing: any, raiding: boolean}>, offers: string[]}|null} steward
  *   the bot ruling in the player's place (engine/orders/steward.js); before, offers: what was his own when he left
+ * @property {{id: string, kind: string, season?: string, unit?: string, provinceId?: string|null, maxPct?: number, waiting?: string[]}[]} realmOrders
+ *   standing orders for the whole realm (engine/orders/realmorders.js, D-167; since v18); waiting: armies whose levies still have to go home
  */
 
 /**
@@ -88,7 +91,7 @@ function keyById(list, what) {
  * @param {string} opts.mapId
  * @param {string} opts.scenarioId
  * @param {{id: string, name?: string}[]} [opts.realms]
- * @param {{id: string, realmId: string, kind?: "human"|"bot"}[]} [opts.players]
+ * @param {{id: string, realmId: string, kind?: "human"|"bot", difficulty?: string|null}[]} [opts.players]
  * @returns {GameState}
  */
 export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], players = [] }) {
@@ -103,7 +106,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     if (!p || !isId(p.id)) throw new Error("createState: player needs a valid string id");
     if (playerMap[p.id]) throw new Error(`createState: duplicate player id "${p.id}"`);
     if (!realmMap[p.realmId]) throw new Error(`createState: player "${p.id}" has unknown realm "${p.realmId}"`);
-    playerMap[p.id] = { id: p.id, realmId: p.realmId, kind: p.kind ?? "human", status: "active", steward: null };
+    playerMap[p.id] = { id: p.id, realmId: p.realmId, kind: p.kind ?? "human", status: "active", difficulty: p.kind === "bot" ? null : p.difficulty ?? rules.data.difficulty.default, steward: null, realmOrders: [] };
   }
 
   const start = 0;

@@ -1,0 +1,188 @@
+// Hints for the first game (M12, D-166): one small card at a time, when its subject comes up. A hint
+// goes for good when the player has done what it teaches, or pressed "Got it". What was learned is
+// kept in the browser, not in the game. nextHint, learned and hintHtml are pure.
+
+import { MS_PER_DAY } from "../../engine/time.js";
+import { isLevied, matchEnd, occupationStatus, vpNeeded } from "../../engine/index.js";
+import { patchHtml } from "../dom/patch.js";
+import { esc } from "../html.js";
+import { icon } from "../parts/icons.js";
+import { isHungry, lossesNow } from "./losses.js";
+import { threatTo } from "./outliner.js";
+
+const KEY = "medieval.hints";
+
+const pctOf = (x) => Math.round(x * 100);
+
+/** What the hints look at. Lazy: most of it isn't asked for once a hint is learned. */
+function facts(ctx) {
+  const { world, engine, state, playerId } = ctx;
+  const realmId = state.players[playerId].realmId;
+  const field = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field");
+  const own = (type) => state.events.some((e) => e.type === type && e.payload.realm === realmId);
+  const mine = () => world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
+  return {
+    world, rules: engine.rules, state, realmId, field, own, mine,
+    name: (pid) => world.provinces[pid].name,
+    capital: state.realms[realmId].capital,
+    siege: () => world.provinceIds.find((pid) => state.provinces[pid].owner !== realmId && ["blockade", "starving"].includes(occupationStatus(engine.rules, state, pid)?.phase ?? "") && occupationStatus(engine.rules, state, pid).realms.includes(realmId)),
+    hungry: () => field.find((a) => isHungry(lossesNow(a, ctx))),
+    abroad: () => field.find((a) => !a.move && state.provinces[a.location].owner !== realmId),
+  };
+}
+
+/** For the first march: the independent neighbour of the army with the weakest castle, or else one of the realm. */
+function easyTarget(f) {
+  if (!f.field.length) return null;
+  const free = (from) => f.world.provinces[from].neighbors.map((n) => n.id).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
+    .sort((a, b) => f.state.provinces[a].fortLevel - f.state.provinces[b].fortLevel || (a < b ? -1 : 1));
+  return free(f.field[0].location)[0] ?? f.mine().flatMap(free)[0] ?? null;
+}
+
+/** Levies that stand at home a day after they were called, with nobody attacking. */
+function restingLevies(f) {
+  const called = f.state.events.findLast((e) => e.type === "LeviesMustered" && e.payload.realm === f.realmId);
+  if (!called || f.state.time - called.time < MS_PER_DAY || f.mine().some((pid) => threatTo(pid, f.realmId, f.state))) return null;
+  return f.field.find((a) => !a.move && Object.keys(a.homes ?? {}).length && f.state.provinces[a.location].owner === f.realmId) ?? null;
+}
+
+/**
+ * The hints, most pressing first: what is happening now, then the first steps in order.
+ * when(f): what it is about (anything truthy; null: not now). done(f): the player knows it.
+ * text(f, about, touch), go(f, about): where its button leads (main.js follow()).
+ */
+const HINTS = [
+  {
+    id: "start", title: "Your first realm", when: () => true, done: () => false,
+    text(f, _, touch) {
+      const v = f.world.scenario.victory;
+      return `You win with ${vpNeeded(f.world, v.earlyWinShare)} of the ${f.world.vpTotal} victory points, or with the most on day ${matchEnd(f.rules, f.world) / MS_PER_DAY}. Provinces give the points. The clock is running: pause whenever you want to think${touch ? "" : " (Space)"}. You can give orders while it stands still.`;
+    },
+  },
+  {
+    id: "choice", title: "The province is yours", done: () => false,
+    when: (f) => f.mine().find((pid) => { const c = f.state.provinces[pid].captureChoice; return c && c.realm === f.realmId && c.until > f.state.time; }),
+    text: (f, pid) => `Choose what happens to ${f.name(pid)}. Occupy keeps everything standing. Pillage and Raze bring loot now, but harm the province.`,
+    go: (_, pid) => ({ kind: "overview", id: pid }),
+  },
+  {
+    id: "siege", title: "Your first siege", when: (f) => f.siege(), done: () => false,
+    text: (f, pid) => `Your army has cut off ${f.name(pid)}. When the food runs out the garrison starves, and the province falls. That takes days. Engines are quicker: build some here, then Bombard the walls. Assault storms the castle at once, so read its forecast first.`,
+    go: (f, pid) => { const a = f.field.find((x) => x.location === pid && !x.move); return a ? { kind: "army", id: a.id } : null; },
+  },
+  {
+    id: "hungry", title: "Your army goes hungry", when: (f) => f.hungry(), done: () => false,
+    text: () => "More companies stand here than the land can feed, so they lose strength every hour. Move on, or split the army over several provinces.",
+    go: (_, a) => ({ kind: "army", id: a.id }),
+  },
+  {
+    id: "supply", title: "Feeding an army abroad", when: (f) => f.abroad(), done: () => false,
+    text: (_, _a, touch) => `Every province feeds only so many companies, and foreign land feeds fewer of yours. The longer you stay, the less is left. In Winter it is worst. A province's Supply is in its Overview, and the Supply map mode (${touch ? "the button above the zoom" : "V"}) compares them all.`,
+    go: (_, a) => ({ kind: "overview", id: a.location }),
+  },
+  {
+    id: "disband", title: "Send your levies home", when: restingLevies, done: (f) => f.own("LeviesDisbanded"),
+    text: () => "Your levies are standing about while their fields lie idle. Unless you need them soon, press Disband in the army's own bar: they go home and can be raised again later.",
+    go: (_, a) => ({ kind: "army", id: a.id }),
+  },
+  {
+    id: "build", title: "Build something", when: (f) => f.capital, done: (f) => f.own("ConstructionStarted"),
+    text: () => "Buildings bring in more gold and goods, and let you train better troops. Open the Build tab of your capital and press an empty slot, or a building to improve it.",
+    go: (f, pid) => ({ kind: "build", id: pid }),
+  },
+  {
+    id: "march", title: "Take new land", when: easyTarget, done: (f) => f.field.some((a) => a.move) || Boolean(f.abroad()) || f.state.events.some((e) => e.type === "ProvinceCaptured" && e.payload.to === f.realmId),
+    text: (f, pid, touch) => `${f.name(pid)} is independent, and no realm will defend it. Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
+    go: (f) => ({ kind: "army", id: f.field[0].id }),
+  },
+  {
+    id: "levies", title: "Calling up levies", when: (f) => f.capital, done: (f) => f.own("LeviesRaised") || f.mine().some((pid) => isLevied(f.state, pid)),
+    text(f) {
+      const L = f.rules.data.economy.levies.whileRaised;
+      const [harvest, times] = Object.entries(L.seasonMultiplier)[0];
+      return `Your provinces hold levies ready: farmers who come within hours and cost no gold to raise. But they eat your grain, and while any are away their province makes ${pctOf(L.productionPct.gold)}% less gold and grain${times === 2 ? `, twice that in ${harvest[0].toUpperCase()}${harvest.slice(1)}` : ""}. Call them for a war, not for good.`;
+    },
+    go: (f, pid) => ({ kind: "recruit", id: pid }),
+  },
+];
+
+/** Every hint's id, in the order they are looked at. */
+export const HINT_IDS = HINTS.map((h) => h.id);
+
+/**
+ * The hint to show now, or null.
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @param {{seen: string[], touch?: boolean}} o
+ * @returns {null|{id: string, title: string, text: string, go: null|{kind: string, id: string}}}
+ */
+export function nextHint(ctx, { seen, touch = false }) {
+  const { state, playerId } = ctx;
+  const player = state.players[playerId];
+  if (state.result || player.steward || state.realms[player.realmId].status !== "active") return null;
+  const f = facts(ctx);
+  for (const h of HINTS) {
+    if (seen.includes(h.id)) continue;
+    const about = h.when(f);
+    if (about) return { id: h.id, title: h.title, text: h.text(f, about, touch), go: h.go?.(f, about) ?? null };
+  }
+  return null;
+}
+
+/** Hints the player no longer needs, because he has done what they teach. */
+export function learned(ctx, seen) {
+  const f = facts(ctx);
+  return HINTS.filter((h) => !seen.includes(h.id) && h.done(f)).map((h) => h.id);
+}
+
+/** @param {NonNullable<ReturnType<typeof nextHint>>} h */
+export function hintHtml(h) {
+  return `<div class="hint-body" data-key="${h.id}"><h2>${icon("book")}${esc(h.title)}</h2><p>${esc(h.text)}</p>
+<div class="btn-row">${h.go ? `<button type="button" class="btn" data-hint-go>Show me</button>` : ""}<button type="button" class="btn${h.go ? " btn-secondary" : ""}" data-hint-ok>Got it</button><button type="button" class="btn-link" data-hint-off>No more hints</button></div></div>`;
+}
+
+function safeStorage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+/**
+ * The card on the map and its switch in the menu.
+ * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => any, onGo: (kind: string, id: string) => void, storage?: Pick<Storage, "getItem"|"setItem">|null}} o
+ */
+export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
+  let prefs = { on: true, seen: /** @type {string[]} */ ([]) };
+  try {
+    const kept = JSON.parse(storage?.getItem(KEY) ?? "{}");
+    prefs = { on: kept.on !== false, seen: Array.isArray(kept.seen) ? kept.seen : [] };
+  } catch { /* unreadable: start afresh */ }
+  /** @type {ReturnType<typeof nextHint>} */
+  let now = null;
+  let html = "";
+  const keep = (next) => {
+    prefs = { ...prefs, ...next };
+    try { storage?.setItem(KEY, JSON.stringify(prefs)); } catch { /* full or refused: only for now */ }
+  };
+  function refresh() {
+    btn.setAttribute("aria-pressed", String(prefs.on));
+    now = null;
+    if (prefs.on && prefs.seen.length < HINTS.length) {
+      const c = ctx();
+      const done = learned(c, prefs.seen);
+      if (done.length) keep({ seen: [...prefs.seen, ...done] });
+      now = nextHint(c, { seen: prefs.seen, touch: document.body.dataset.input === "touch" });
+    }
+    const next = now ? hintHtml(now) : "";
+    if (next !== html) { patchHtml(el, next); html = next; }
+    el.hidden = !now;
+  }
+  el.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b || !now) return;
+    if (b.hasAttribute("data-hint-go")) onGo(now.go.kind, now.go.id);
+    else if (b.hasAttribute("data-hint-off")) keep({ on: false });
+    else keep({ seen: [...prefs.seen, now.id] });
+    refresh();
+  });
+  // Switched on again, they start from the first one.
+  btn.addEventListener("click", () => { keep(prefs.on ? { on: false } : { on: true, seen: [] }); refresh(); });
+  return { refresh };
+}

@@ -15,6 +15,7 @@ import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } fro
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
 import { createChores } from "./chores.js";
 import { mountAlerts } from "./panels/alerts.js";
+import { mountHints } from "./panels/hints.js";
 import { mountOutliner } from "./panels/outliner.js";
 import { mountRealmWindow } from "./pc/realmWindow.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
@@ -48,7 +49,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
-  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade") });
+  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade"), ruleNotice: orders.notice("rules") });
   const outliner = mountOutliner(document.getElementById("outliner"), {
     ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
   });
@@ -56,6 +57,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     name: world.realms[realmId].name, ctx: context, view: courtView, onGo: actions.onGo, onPress: actions.onPress, onToggle: actions.onCourt,
   });
   const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
+  const hints = mountHints({ el: document.getElementById("hint"), btn: document.getElementById("btn-hints"), ctx: context, onGo: actions.onGo });
   window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
 
   /** The content of an element's tooltip, by its data-tip ("resource:gold"). */
@@ -151,6 +153,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     { every: 250, run: refreshTopBar },
     { every: 400, run: () => { outliner.refresh(); court.refresh(); actions.onLists(); } },
     { every: 400, run: () => alerts.refresh() },
+    { every: 400, run: hints.refresh },
   ]);
 
   return {

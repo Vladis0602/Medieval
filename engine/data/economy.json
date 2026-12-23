@@ -45,6 +45,11 @@
    "morale": -10
   }
  },
+ "realmOrders": {
+  "notes": "Standing orders of a whole realm (GDD §23 X2, D-167): at most max per player. limitPct: the range of the limit on upkeep, as a percentage of the gold the provinces make, the step of its buttons and what the panel proposes.",
+  "max": 8,
+  "limitPct": { "min": 10, "max": 150, "step": 5, "start": 50 }
+ },
  "upkeepWarningShareOfGold": 0.25,
  "morale": {
   "notes": "Province morale (GDD §6, D-085). Target = the realm's base morale (scenario startMorale, else defaults.startMorale) + culture + distance + buildings; a scenario's moraleOverrides give a province a lasting base for that realm in place of base, culture and distance (moraleAdd × level in buildings.json), kept within min..max. Each hour morale moves toward its target by driftPerHour.up or .down; a Church slows losses by moraleLossSlowerPct × level. War, garrisons, captured provinces, ruler traits and levies join in M5, M6 and M8.",

@@ -1386,3 +1386,53 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 ### D-162 · ✅ · Realm balance comes later, through the scenario (2026-12-23)
 - The user decided: the remaining imbalance of D-161 (the Hohenstaufens win 72 of 100 bot games) is not tuned in the bots. It is settled later by adding more realms and rebalancing starting victory points and province counts.
 - Until then the target "at most twice the fair share" in the bot report stays as it is and fails.
+
+### D-163 · ✅ · The new-game screen, and what difficulty means (M12, 2026-12-23)
+- **Difficulty (the user's choice):** it changes how the player's own realm starts and nothing else. Easy 175% of the starting stocks and +15 morale, Hard 50% and −15 (`engine/data/difficulty.json`; the numbers are first guesses). Bots play the same and get no bonus. Turned down: bots that play better or worse, production bonuses, no setting at all.
+- **It is a start, not a handicap:** morale drifts back to its usual level and the stocks get spent. Measured with a bot playing France (four games each): on day 4 it has 17 building levels on Hard, 20 on Normal and 27–28 on Easy; at the year's end about 27, 39 and 48. The provinces it holds then differ no more than by chance (5–8 on every level).
+- **In the state:** `players[id].difficulty`, null for bots; schema v17. The engine refuses an unknown level, and any level for a bot.
+- **The page opens on the screen (the user's choice),** with the first realm, later the last choice, picked already. A realm is picked in the list or on the map. With `?realm=` in the address the game starts at once.
+- **Speed (X3, Evening format):** Normal (x168, about 4 hours for a year) or Fast (x336, about 2).
+- **Which maps there are:** a page can't look into a folder, so `tools/build_docs.py` writes `map/index.json`; a test compares it with the files. With only one scenario there is nothing to choose, so its name is shown.
+- **`intro` in the scenario's realms:** a text for the player. `designNotes` stay for us.
+- **Menu:** "New game" replaces "Playing as" and asks for a second press, because the running game is lost until saving exists. Play again on the end screen leads to the same screen.
+
+### D-164 · 🟡 · Saving and loading (M12, 2026-12-23)
+- **Where:** IndexedDB in the player's browser, on that device only; localStorage where IndexedDB is not allowed. If neither works the game runs on, says "Not saved" in the menu, and asks again before anything that would lose the game.
+- **Who writes:** the game's side of the line (`host/session.js`, in the worker). A save holds the real state, seed included, so the screen only ever gets its head: realm, day, difficulty, when it was saved.
+- **What is saved:** the state, the armies last seen (D-137), the speed and the player's id. Bots remember nothing between two thinks, so there is nothing of theirs to save. A test plays a week with and without a stop: the views are the same. Debug switches and what is open on the screen are not saved.
+- **Autosave:** every 30 seconds of real time if something happened, when the page is hidden or left, and before going to the new-game screen. One per match, written over; the last 5 matches keep theirs. A full-year game is about 630 KB.
+- **By hand:** "Save game" in the menu, as many as wanted, kept until deleted. The browser is then asked not to clear them by itself.
+- **Loading** is on the new-game screen: Continue for the last unfinished match, and the list. A loaded game starts paused, with its speed and its news log. The x5000 of the debug tools becomes Fast without them.
+- **"New game" no longer asks twice** (D-163): the match is saved first. The debug switch loads the same match again instead of starting over.
+- **Refused, with the reason:** a save of a newer version, of another map, or of a map whose provinces or realms have changed.
+- **Old saves:** `tests/fixtures/saves/v<N>.json` holds one real save per schema version from v17 on; a test loads and plays each. A version that isn't merged yet may still be replaced. A test fails if the current version has none.
+
+### D-165 · ✅ · Losing, the end screen, and pausing when away (M12, 2026-12-23)
+- **When a realm has lost (the user's choice):** with its last province, as the engine already did (D-098). GDD §20 said "lose your capital and fall below 3 provinces"; it is corrected. Turned down because realms that start small would fall after one defeat.
+- **When the player's realm falls** the victory window opens by itself, with the statistics so far. The match goes on: he can watch, start a new game, or with an army still in the field take a province and rise again.
+- **Statistics** (`engine/record.js`): victory points over the year for every realm, and what the player's own realm did. Both are worked out from the event log, so the state and the saves don't change. Changes of owner are public news, so the chart gives nothing away; other realms' deeds stay unknown, also after the end. In a shared battle the losses of the whole side count.
+- **The chart** can be opened during the match too. The player is blue, the winners (or whoever is ahead) orange, the rest grey: nine realm colours can't be told apart. The two colours passed the check for colour blindness. All numbers are in the readout under the pointer or finger, and in a table.
+- **Away from the page (the user's choice):** hiding the page (another tab or app, a locked phone) pauses the game, then saves it. It stays paused on return. Before, it caught up on the missed time at once: an hour away was a game week.
+
+### D-166 · 🟡 · Hints for the first game (M12, 2026-12-23)
+The milestone only says "tutorial hints (levies, supply, sieges)"; the form is my choice.
+- **One small card at a time**, when its subject comes up, instead of a guided tour: nothing is locked, and a player who knows the game isn't held up. Siege, captured province, hunger, supply abroad and idle levies come before the first steps (goal and clock, build, march, levies).
+- **A hint goes for good** when the player does what it teaches, or presses "Got it". Its button leads to the right window. "No more hints" and the menu's switch turn them off; switched on again they start from the first.
+- **Kept in the browser** (`localStorage` "medieval.hints"), not in the game or the save: they belong to the person, so a second game doesn't repeat them.
+- They read only the player's own view, and numbers come from the data files. No hints under a steward, after the realm has fallen or after the end.
+- On screens up to 1340 px wide a news card hides the hint until it goes.
+
+### D-167 · 🟡 · Standing orders of the realm (M12, 2026-12-23)
+X2 names three: re-raise levies after the harvest, disband levies in winter, pause recruitment above N% upkeep.
+- **The player picks the season.** The harvest is Autumn, so "after the harvest" and "in winter" are the same moment: both at once contradict each other. So "raise" and "send home" each take a season, e.g. home in Autumn (when a levy costs double) and raised again in Winter. Both in the same season is refused, and so is a season that won't begin again in the match.
+- **Going home:** only levies called up in the realm's provinces, which have room in their pool. Homeless levies (the starting ones) stay, because many would be lost. An army abroad, marching, fighting or facing an enemy follows as soon as it can, until the season is over.
+- **Raising** happens once, when the season begins, with every company that is ready; not where an enemy army stands. Where the chosen levy's building is missing, another kind is raised.
+- **Limit on upkeep:** a share of the gold the provinces make (without trade), counting buildings, forts, armies and companies in training. Orders to recruit are still accepted and paid, and wait; they start by themselves when there is room. 10–150% in steps of 5, 50% proposed: at the start realms pay 19–66%, Bulgaria 128%. First guesses (`economy.json` `realmOrders`).
+- **Private:** no other player, allies included, sees them. Bots don't use them, and they rest under a steward.
+- **State:** `players[id].realmOrders`, schema v18. An army's own orders (retreat, siege) stay in the army bar; the page only lists them.
+
+### D-168 · ✅ · Performance check of v1 (M12, 2026-12-23)
+- **Result:** the budget holds at the speeds a player has (x168, x336), on an emulated slow phone and on a PC zoomed right out, also in a 15-day-old game. Table in `docs/PERFORMANCE.md`. Only x5000 with the full map (debug) is slightly over: 4.3 ms of drawing per frame against 4.
+- **One change:** place names that don't fit at a zoom are taken out of the page (`display: none`) instead of made invisible. Browsers lay out all the text of an SVG again at every zoom, seen or not. Sharp redraws over 50 ms: 6 of 72 before, 1 of 72 after (longest 60 and 57 ms).
+- **Not covered:** a real phone, and a PC with a graphics card.

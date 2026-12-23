@@ -34,6 +34,7 @@ export const RULE_FILES = Object.freeze({
   bots: "bot_personalities.json",
   names: "names.json",
   diplomacy: "diplomacy.json",
+  difficulty: "difficulty.json",
 });
 
 function positive(value, what) {
@@ -117,6 +118,13 @@ function checkBots(b) {
   for (const s of b.stewards ?? []) if (!s.id || !s.name || !s.text || (s.personality !== "default" && !Object.hasOwn(b.personalities, s.personality))) throw new Error(`rules: bot_personalities.json steward "${s.id}" is incomplete or has an unknown personality`);
 }
 
+function checkDifficulty(d) {
+  if (!Object.hasOwn(d.levels ?? {}, d.default)) throw new Error("rules: difficulty.json default is not one of its levels");
+  for (const [id, l] of Object.entries(d.levels)) {
+    if (!l.name || !(l.startResourcesPct > 0) || !Number.isFinite(l.startMoraleAdd)) throw new Error(`rules: difficulty.json ${id} is incomplete`);
+  }
+}
+
 export function buildRules(data) {
   for (const name of Object.keys(RULE_FILES)) {
     if (!data || typeof data[name] !== "object" || data[name] === null) {
@@ -128,6 +136,7 @@ export function buildRules(data) {
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
   checkBots(raw.bots);
+  checkDifficulty(raw.difficulty);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);

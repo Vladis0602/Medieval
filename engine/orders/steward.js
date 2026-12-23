@@ -12,6 +12,7 @@
 // comes from the player himself. The engine can't tell the two apart, they are the same player.
 
 import { dropOffer } from "./diplomacy.js";
+import { resumeTraining } from "./recruitment.js";
 import { reject } from "./validate.js";
 
 const KNOWN = (ctx, id) => id === "default" || Object.hasOwn(ctx.rules.data.bots.personalities, id);
@@ -33,6 +34,7 @@ function applyHandOver(draft, order, ctx) {
     before: Object.fromEntries(fieldArmies(draft, player.realmId).map((a) => [a.id, { standing: structuredClone(a.standing), raiding: a.raiding }])),
     offers: Object.values(draft.proposals).filter((o) => o.from === player.realmId).map((o) => o.id),
   };
+  if (ctx.world) resumeTraining(draft, ctx, player.realmId); // the player's limit on upkeep rests (D-167)
   ctx.emit("RealmHandedOver", { realm: player.realmId, personality });
 }
 

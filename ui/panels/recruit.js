@@ -6,7 +6,7 @@
 import { icon, resourceIcon, unitIcon } from "../parts/icons.js";
 import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
-import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, unitRequirement } from "../../engine/index.js";
+import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
@@ -68,6 +68,7 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
       progress: active && span > 0 ? Math.min(1, (now - j.startedAt) / span) : 0,
       hoursLeft: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : null,
       refundPct: active ? rules.buildings.recruitment.cancelRefund : 1,
+      held: !active && j === prov.recruitment[0] ? trainingHeld(rules, world, state, prov.owner, j.unit) : null,
     };
   });
   return { provinceId: id, stock: resources, queue, options, levies: levyInfo(id, { world, engine, state, playerId }), max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
@@ -156,7 +157,7 @@ function queueHtml(r) {
   return `<h3>In training <span class="muted">${r.queue.length} of ${r.max}</span></h3><ul class="plain cards build-list">${r.queue.map((q) => {
     const state = q.active
       ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
-      : "waiting";
+      : q.held ? `<span class="warn">Waits for your standing order: upkeep would be ${Number.isFinite(q.held.pct) ? `${Math.round(q.held.pct)}%` : "more than all"} of your gold, above ${q.held.maxPct}%</span>` : "waiting";
     const refund = ` (${Math.round(q.refundPct * 100)}% back)`;
     return `<li class="build-option">${q.icon}<div class="build-text"><strong>${esc(q.name)}</strong><br><span class="muted">${state}</span></div>
 <button type="button" class="btn btn-secondary" data-cancel-recruit="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
