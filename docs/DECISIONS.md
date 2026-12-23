@@ -1226,3 +1226,12 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Every order has a reason** in plain words (`why`), so the thought log (§18 "Explainability") can't fall behind the behaviour. The host keeps the last 60 per bot outside the game state, and only `?debug=1` shows them: Realms (O), click a realm.
 - **No memory:** a bot decides from what it sees now. If scouting needs more, it can use `updateLastSeen` as the player's screen does (D-137).
 - **Bot code is checked for purity** like the engine's: no clock, no dice, no map ids, no imports from `/host` or `/ui`.
+
+### D-147 · 🟡 · The bots' economy (M11, 2026-12-23)
+- **Building (`bots/builder.js`):** at most one order per bot and game hour, one work per province at a time. The bot takes the affordable building that repays its cost soonest, up to 200 h (and never later than the end of the match). The gain comes from the engine's own production rules over the coming week, at the morale the province is heading for. So Churches and Market Towns count for the morale they add, a Granary for Winter's grain, upkeep is taken off, and a resource the realm lacks or uses up is worth ×1.5.
+- **Kept back:** a small stock of everything, 400 gold × aggression more for soldiers, and one slot per province for a military building.
+- **Levies (`bots/levies.js`):** called up when an enemy field army is seen in or next to the realm's land, from the provinces around it, until there are 1.2 × its companies. A called province gives everyone, since one company costs it as much as all. In Autumn and Winter, or with less than 48 h of gold left, only for an enemy inside the land.
+- **Sent home** once a day when that reason is gone, so an enemy moving in and out of sight doesn't call them up and dismiss them by the hour. Starting levies have no home and would mostly be lost, so an army with both is split first.
+- **Not yet:** military and trade buildings, forts and roads; raising levies for the bot's own campaigns; bringing home levies that stand abroad. These belong to the military and build planning items. Until then bots pile up gold.
+- **Measured** (nine bots, Europe 1200, a whole year, two seeds): 67–80% of slots used (target 60–90%, §22), gold income ×1.6–2.2 (Bulgaria lowest), nobody in debt at the week marks, no order refused. A think takes about 1 ms for the largest realm.
+- **Open:** all numbers are first guesses (`bot_personalities.json` `builder`, `levies`), to be judged in the 100-game report.

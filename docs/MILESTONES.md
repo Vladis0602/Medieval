@@ -205,7 +205,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 ### M11 — Bots 🟨
 **Goal:** worthy opponents. §18
 - [x] Bot framework: reads `visibleState`, outputs orders through the same API as the player (`bots/index.js`, `host/localHost.js`, D-146)
-- [ ] Economy behavior: build priorities, raising and disbanding levies around harvest and winter
+- [x] Economy behavior: build priorities, raising and disbanding levies around harvest and winter (`bots/builder.js`, `bots/levies.js`, D-147; levies for the bot's own campaigns come with the military behavior)
 - [ ] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital
 - [ ] Siege behavior: choosing stances; relieving besieged castles
 - [ ] Commanders: appointing them (taking command and ransoms are in `bots/lords.js` since D-131)

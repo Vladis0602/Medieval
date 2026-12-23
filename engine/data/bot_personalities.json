@@ -81,6 +81,25 @@
    "maxRansomMultiple": 1.25,
    "keepGold": 200
   },
+  "builder": {
+   "notes": "What a bot builds (bots/builder.js, D-147): once an hour the building that repays its cost soonest, at most maxPaybackHours, judged over the coming lookAheadDays. deficitWorth: a resource its land lacks or uses up counts this much more. keep: never spent on buildings; warChest × aggression more gold is put aside for soldiers. keepSlots: free slots left for military buildings in a province without one.",
+   "categories": ["economy", "stability", "logistics"],
+   "maxPaybackHours": 200,
+   "lookAheadDays": 7,
+   "deficitWorth": 1.5,
+   "keep": { "gold": 150, "grain": 100, "timber": 40, "iron": 40, "horses": 5 },
+   "warChest": 400,
+   "keepSlots": 1
+  },
+  "levies": {
+   "notes": "Raising levies and sending them home (bots/levies.js, D-147). Raised when an enemy field army is in or next to the realm's land, in the onlyIfInvaded seasons, or when the gold in store lasts less than reserveHours, only if it is inside, until there are match × its companies around it; only as many as the grain in store feeds for reserveHours. sizeGuess: companies of an army seen only roughly. Otherwise they go home, looked at every sendHomeEveryHours; an army that would lose more than maxLost homeless levies is split first.",
+   "match": 1.2,
+   "onlyIfInvaded": ["autumn", "winter"],
+   "reserveHours": 48,
+   "sizeGuess": { "small": 3, "medium": 10, "large": 20 },
+   "sendHomeEveryHours": 24,
+   "maxLost": 0.5
+  },
   "leaderThresholdShare": 0.35,
   "notes": "When any realm or alliance holds more than this share of all VP, every other bot raises alliance willingness with the others and hostility to the leader, scaled by its balanceOfPower."
  }

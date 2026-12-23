@@ -40,7 +40,7 @@ test("the host asks the bots every game hour, the same whatever the frame rate, 
     hold(s, "char_5", "west", 500);
     s.realms.east.resources.gold = 5000;
     const clock = { ms: 0 };
-    const host = createLocalHost({ engine, state: s, speed: 1000, now: () => clock.ms, bots: createBots(engine) });
+    const host = createLocalHost({ engine, state: s, speed: 1000, now: () => clock.ms, bots: createBots(engine, { behaviours: [lords] }) });
     for (let i = 1; i <= frames; i++) { clock.ms = (hours(5) / 1000) * (i / frames); host.update(); }
     return { host, start: s };
   };

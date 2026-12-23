@@ -552,6 +552,7 @@ Bots use the same realm profile the tools generate (§18a), so their behaviour f
    - Matches the army to the target's terrain: no knights into forest, horse archers on the steppe.
    - Builds siege engines on site in forest provinces.
 7. **Explainability:** the debug "thought log" records the top reasons behind each diplomatic and military decision.
+- **Economy (D-147):** a bot builds what repays its cost soonest, keeps a reserve and one slot per province for soldiers, calls up levies when an enemy army comes near (in Autumn and Winter only once it is in the land) and sends them home when it is gone.
 - **Multiplayer:** bots take over for inactive players.
 
 ## 18a. Diplomacy, alliances & trade ✅ (v1)

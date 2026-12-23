@@ -5,6 +5,8 @@
 // A behaviour is a function (bot) => Thought[]. To add one, write it in its own file and list it in
 // BEHAVIOURS: the first come first, so what matters most gets the gold.
 
+import { builder } from "./builder.js";
+import { levies } from "./levies.js";
 import { lords } from "./lords.js";
 import { personalityOf } from "./personality.js";
 
@@ -17,11 +19,12 @@ import { personalityOf } from "./personality.js";
  * @property {string} playerId
  * @property {string} realmId
  * @property {Record<string, number>} weights  its personality
+ * @property {(type: string, payload: any) => boolean} allowed  would the engine accept this order now?
  */
 /** @typedef {{type: string, payload: any, why: string}} Thought  an order, and the reason in plain words */
 
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [lords];
+const BEHAVIOURS = [lords, levies, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world
@@ -40,7 +43,9 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
     think(state, playerId) {
       const { realmId } = state.players[playerId];
       if (state.realms[realmId].status !== "active") return [];
-      const bot = { engine, rules, world, state: engine.visibleState(state, playerId), playerId, realmId, weights: personalityOf(rules, world, realmId).weights };
+      const view = engine.visibleState(state, playerId);
+      const allowed = (type, payload) => !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
+      const bot = { engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId).weights, allowed };
       return behaviours.flatMap((b) => b(bot));
     },
   };
