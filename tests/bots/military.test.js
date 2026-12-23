@@ -133,7 +133,7 @@ test("a unit without the building gets the building; the price is kept from the 
   const bare = (s, east) => { s.provinces.prov_ironhold.buildings = {}; east.units = { levy_spearmen: 3 }; };
   const [t] = think(barracks, game({ time: days(7), change: bare }));
   assert.equal(t.type, "Build");
-  assert.match(t.why, /who need it/);
+  assert.match(t.why, /needed for/);
   assert.deepEqual(think(barracks, game({ time: days(7), change: (s, e) => { bare(s, e); s.realms.east.resources.gold = 10; } })), []);
 });
 

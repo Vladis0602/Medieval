@@ -130,7 +130,7 @@ export function outfit({ rules, world, state, realmId, allowed, purse }, unit, n
     if (!purse.covers(cost)) { purse.saveFor(cost); return []; }
     if (!allowed("Build", { provinceId: pid, building: need.building })) continue;
     purse.pay(cost);
-    return [{ type: "Build", payload: { provinceId: pid, building: need.building }, why: `${B.buildings[need.building].name} ${level} in ${world.provinces[pid].name}: we want ${name}, who need it` }];
+    return [{ type: "Build", payload: { provinceId: pid, building: need.building }, why: `${B.buildings[need.building].name} ${level} in ${world.provinces[pid].name}: needed for ${name}` }];
   }
   return [];
 }
