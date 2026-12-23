@@ -199,9 +199,8 @@ test("notices: war on you stops the clock, others' wars don't; offers open their
 
 test("friendly bots (debug) say yes to everything sent to them, and only to that", () => {
   let s = send(game(), "west", "ProposeAlliance", { realmId: "north" });
-  for (const id of ["p_east", "p_north", "p_south"]) s.players[id] = { ...s.players[id], kind: "bot" };
-  assert.deepEqual(friendlyOrders(s).map((o) => [o.playerId, o.type]), [["p_north", "AcceptAlliance"]]);
+  assert.deepEqual(friendlyOrders(s, "p_north").map((o) => o.type), ["AcceptAlliance"]);
+  assert.deepEqual(friendlyOrders(s, "p_east"), []);
   s = send(game(), "north", "ProposeAlliance", { realmId: "west" });
-  s.players.p_west = { ...s.players.p_west, kind: "human" };
-  assert.deepEqual(friendlyOrders(s), []);
+  assert.deepEqual(friendlyOrders(s, "p_north"), [], "not to its own offer");
 });

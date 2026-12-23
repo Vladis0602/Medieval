@@ -105,6 +105,16 @@ function checkDiplomacy(d) {
  * @param {Record<string, any>} data  parsed JSON files keyed like RULE_FILES
  * @returns {Rules}
  */
+/** Every bot weight is a share from 0 to 1, and personalities set only weights that exist. */
+function checkBots(b) {
+  positive(b.global?.thinkEveryHours, "bot_personalities.global.thinkEveryHours");
+  for (const [id, p] of [["defaults", b.defaults], ...Object.entries(b.personalities ?? {})]) {
+    for (const [k, v] of Object.entries(p ?? {})) {
+      if (!Object.hasOwn(b.defaults, k) || !(v >= 0 && v <= 1)) throw new Error(`rules: bot_personalities.json ${id}.${k} is unknown or not between 0 and 1`);
+    }
+  }
+}
+
 export function buildRules(data) {
   for (const name of Object.keys(RULE_FILES)) {
     if (!data || typeof data[name] !== "object" || data[name] === null) {
@@ -115,6 +125,7 @@ export function buildRules(data) {
   checkCombat(raw.units.combat);
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
+  checkBots(raw.bots);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);

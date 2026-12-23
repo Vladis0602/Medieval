@@ -369,7 +369,7 @@ function mountFullMap(host, onChange) {
 function mountOverview(world, engine, host, realmId) {
   const el = document.getElementById("realm-overview");
   const btn = document.getElementById("btn-overview");
-  const overview = mountRealmOverview(el, { world, engine, getState: host.fullState, playerRealm: realmId });
+  const overview = mountRealmOverview(el, { world, engine, getState: host.fullState, getMind: host.botMind, playerRealm: realmId });
   const sync = () => btn.setAttribute("aria-expanded", String(overview.isOpen()));
   btn.addEventListener("click", () => { overview.toggle(); sync(); });
   el.addEventListener("click", sync);

@@ -27,13 +27,19 @@ const FORBIDDEN = [
   [/["'](europe|1200)["'\/]/, "names a map or scenario id"],
 ];
 
-test("engine code is pure and portable", () => {
-  const files = jsFiles(join(ROOT, "engine"));
-  assert.ok(files.length >= 8);
+/** The bots may import the engine, but neither the host nor the screen, and must not lift the fog themselves. */
+const BOTS_FORBIDDEN = [...FORBIDDEN.slice(0, 6), [/\bfrom\s+["'][./]*\/(ui|host|storage)\//, "imports from /ui, /host or /storage"], ...FORBIDDEN.slice(7)];
+
+test("engine code is pure and portable", () => check("engine", 8, FORBIDDEN));
+test("bot code is too", () => check("bots", 3, BOTS_FORBIDDEN));
+
+function check(dir, atLeast, rules) {
+  const files = jsFiles(join(ROOT, dir));
+  assert.ok(files.length >= atLeast);
   const problems = [];
   for (const f of files) {
     const code = readFileSync(f, "utf8").replace(/^\s*(\/\/|\*).*$/gm, ""); // ignore comments
-    for (const [re, why] of FORBIDDEN) if (re.test(code)) problems.push(`${relative(ROOT, f)} ${why}`);
+    for (const [re, why] of rules) if (re.test(code)) problems.push(`${relative(ROOT, f)} ${why}`);
   }
   assert.deepEqual(problems, []);
-});
+}

@@ -289,6 +289,13 @@ function checkAlliances(s, realms, wars, err) {
   }
 }
 
+/** A scenario may only name personalities that exist. */
+function checkPersonalities(rules, s, err) {
+  for (const r of s.realms ?? []) {
+    if (r?.botPersonality != null && !Object.hasOwn(rules.data.bots.personalities, r.botPersonality)) err(`scenario realm ${r.id}: unknown botPersonality ${r.botPersonality}`);
+  }
+}
+
 function checkVictory(s, err) {
   const pts = s.victory?.points;
   if (!isObj(pts)) return err("scenario victory.points missing");
@@ -359,6 +366,7 @@ export function buildWorld(rules, mapData, scenarioData) {
     checkScenarioProvinces(s, byId, realms, voc, err);
     checkMinorsAndDiplomacy(s, realms, voc, err);
     checkVictory(s, err);
+    checkPersonalities(rules, s, err);
   }
   if (errors.length) throw new Error(`buildWorld: ${errors.length} problem(s):\n- ${errors.join("\n- ")}`);
 

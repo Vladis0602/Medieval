@@ -202,9 +202,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M11 — Bots ⬜
+### M11 — Bots 🟨
 **Goal:** worthy opponents. §18
-- [ ] Bot framework: reads `visibleState`, outputs orders through the same API as the player
+- [x] Bot framework: reads `visibleState`, outputs orders through the same API as the player (`bots/index.js`, `host/localHost.js`, D-146)
 - [ ] Economy behavior: build priorities, raising and disbanding levies around harvest and winter
 - [ ] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital
 - [ ] Siege behavior: choosing stances; relieving besieged castles
@@ -215,11 +215,11 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [ ] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust
 - [ ] Trade behavior: stock targets, offers near the fair rate, rerouting
 - [ ] Balance-of-power: coalition behavior against any realm/alliance above 35% VP
-- [ ] Personality parameters from `engine/data/bot_personalities.json`
+- [x] Personality parameters from `engine/data/bot_personalities.json` (`bots/personality.js`, D-146; each behaviour uses the weights it needs)
 - [ ] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083)
 - [ ] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders)
 - [ ] Peace when losing; culture personalities
-- [ ] Debug: bot "thought log" (why it chose each order)
+- [x] Debug: bot "thought log" (why it chose each order; Realms in the debug tools, D-146)
 - [ ] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner
 - [ ] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets
 

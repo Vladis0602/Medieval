@@ -1,29 +1,27 @@
 // What bot realms do about their lords (M8, D-131): the first piece of bot behaviour, so that there
 // are commanders to capture and captives can be ransomed. The rest of the bots is M11.
-// Pure: reads the state, returns orders like a player's; the host sends them.
+// A behaviour of bots/index.js.
 
 import { captivesFrom, captivesHeldBy, defaultRansom } from "../engine/captives.js";
 import { realmCharacters, lordProvince } from "../engine/commanders.js";
 import { battleOf } from "../engine/battles.js";
 
 /**
- * @param {import("../engine/rules.js").Rules} rules
- * @param {any} state  what the realm may see (visibleState)
- * @param {string} realmId
- * @returns {{type: string, payload: any}[]}
+ * @param {{rules: any, state: any, realmId: string}} bot
+ * @returns {import("./index.js").Thought[]}
  */
-export function lordOrders(rules, state, realmId) {
+export function lords({ rules, state, realmId }) {
   const { maxRansomMultiple, keepGold } = rules.data.bots.global.lords;
   const out = [];
   for (const c of captivesHeldBy(state, realmId)) {
-    if (c.captivity.ransom === null) out.push({ type: "Ransom", payload: { characterId: c.id, gold: defaultRansom(rules, c) } });
+    if (c.captivity.ransom === null) out.push({ type: "Ransom", payload: { characterId: c.id, gold: defaultRansom(rules, c) }, why: `${c.name} is our captive: ask the usual ransom` });
   }
   let { gold } = state.realms[realmId].resources;
   for (const c of captivesFrom(state, realmId)) {
     const price = c.captivity.ransom;
     if (price === null || price > defaultRansom(rules, c) * maxRansomMultiple || gold - price < keepGold) continue;
     gold -= price;
-    out.push({ type: "Ransom", payload: { characterId: c.id, gold: price } });
+    out.push({ type: "Ransom", payload: { characterId: c.id, gold: price }, why: `Buy ${c.name} back: the price is fair and enough gold is left` });
   }
   return [...out, ...commands(state, realmId)];
 }
@@ -37,17 +35,9 @@ function commands(state, realmId) {
   for (const a of Object.values(state.armies)) {
     if (a.owner !== realmId || a.role !== "field" || a.commanderId || a.move || a.road || battleOf(state, a.id)) continue;
     const i = free.findIndex((c) => lordProvince(state, c) === a.location);
-    if (i >= 0) out.push({ type: "AssignCommander", payload: { characterId: free.splice(i, 1)[0].id, armyId: a.id } });
+    if (i < 0) continue;
+    const [c] = free.splice(i, 1);
+    out.push({ type: "AssignCommander", payload: { characterId: c.id, armyId: a.id }, why: `An army has no commander: ${c.name} (martial ${c.martial}) is the best lord there` });
   }
   return out;
-}
-
-/**
- * Every bot's orders now, for the host. Bots play under the same fog as players (GDD §18): `see`
- * gives what one player may know of the state.
- * @returns {{playerId: string, type: string, payload: any}[]}
- */
-export function botOrders(rules, state, see) {
-  return Object.values(state.players).filter((p) => p.kind === "bot" && state.realms[p.realmId].status === "active")
-    .flatMap((p) => lordOrders(rules, see(state, p.id), p.realmId).map((o) => ({ playerId: p.id, ...o })));
 }

@@ -179,6 +179,7 @@ body[data-layout="mobile"] .link-btn { min-height: 44px; }
 .overview-table tr.you th[scope="row"] { font-weight: 700; }
 .overview-table tr.open { background: var(--parchment-deep); }
 .overview-detail { margin-top: 12px; }
+.thoughts li { padding: 3px 0; font-size: var(--size-s); }
 .overview-detail h3 { margin: 10px 0 4px; font-size: 0.95rem; }
 body[data-layout="mobile"] .realm-overview { top: 0; left: 0; right: 0; bottom: 0; max-width: none; max-height: none; border-radius: 0; }
 body[data-layout="mobile"] .overview-table .link-btn { min-height: 44px; }

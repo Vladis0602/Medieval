@@ -1218,3 +1218,11 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Realm profiles** ("lacks", "plenty of"): `realmProfile` in `engine/profile.js`, the same as `realm_profiles` in `tools/maplib.py` at the start (a test compares them), but for the land held now. Land and owners are public, so it reveals nothing.
 - **Trade builder:** starts with what the player has most of and the partner least, and the other way round, at the fair rate. "Fair" means within 5% of it. Buttons, not text fields: no keyboard on phones. Steps: 10 and 100 for one delivery, 0.1 and 1 per hour for contracts.
 - **Debug switch "Bots accept every offer"** (`host/friendlyBots.js`, only with `?debug=1`): bots don't answer offers before M11, so without it peace, alliances and trade couldn't be tried in play.
+
+### D-146 · 🟡 · Bot framework: turns, personalities and reasons (M11, 2026-12-23)
+- **Shape:** `bots/index.js` builds one bot's view (`visibleState`) and asks a list of behaviours, each a function `(bot) => [{type, payload, why}]` in its own file. The list's order is the priority: the first behaviour gets the gold first. Orders go through `applyOrder` like a player's. A refused order is skipped and logged.
+- **Turns:** each bot still thinks once per game hour (`thinkEveryHours`), but the bots now take turns spread evenly over the hour instead of all at its start. The work of eight bots no longer falls into one frame, and a later bot sees what an earlier one did, as with human players. The times are fixed, so frames and speed change nothing.
+- **Personality:** `personalityOf` (`bots/personality.js`) lays the scenario's `botPersonality` over the defaults. The rules refuse weights outside 0..1 or without a default, and `buildWorld` refuses unknown personalities.
+- **Every order has a reason** in plain words (`why`), so the thought log (§18 "Explainability") can't fall behind the behaviour. The host keeps the last 60 per bot outside the game state, and only `?debug=1` shows them: Realms (O), click a realm.
+- **No memory:** a bot decides from what it sees now. If scouting needs more, it can use `updateLastSeen` as the player's screen does (D-137).
+- **Bot code is checked for purity** like the engine's: no clock, no dice, no map ids, no imports from `/host` or `/ui`.
