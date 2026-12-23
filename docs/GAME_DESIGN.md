@@ -61,7 +61,16 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Multiplayer (later) | x1 | 1 real hour | ~4 real weeks |
 | Single-player default | x168 | ~21 real seconds | ~4 real hours |
 | Single-player fast | x336 | ~11 real seconds | ~2 real hours |
+| Single-player fastest | x672 | ~5 real seconds | ~1 real hour |
 | Debug | up to x5000 | — | minutes |
+
+- **Pace of a match (D-173):** chosen for a new game, the same for every realm, fixed for that match. It changes how long marches and construction take in game time, not the clock:
+
+| Pace | Marching speed | Building time |
+|---|---|---|
+| Classic | ×1 | ×1 |
+| **Swift** (proposed for new games) | ×2.5 | ×2 |
+| Blitz | ×5 | ×3 |
 
 - **Calendar:** a match covers **one compressed year** of 4 seasons × 7 game days (§13).
 - **Movement:** continuous timestamps (departure and arrival times).
@@ -114,6 +123,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Charge works only on open ground:** full on plains and steppe, half in hills, none in forest, mountains and marsh. Knights attacking spearmen in a forest do about a third of their plains damage (worked example in `terrain-tables.md`).
 - **Defender bonus by terrain:** incoming damage is divided by 1.0 (plains), 1.2 (forest, marsh), 1.3 (hills), 1.5 (mountains), 0.9 (steppe, nowhere to hide). River provinces add +0.1.
 - **Army speed = slowest unit, per terrain.** The same knights cross the Hungarian plain fast but crawl through Prussian forest and marsh, so route choice depends on what an army is made of. Each link is travelled half in each province.
+- **Slower in enemy land (D-174):** ×0.7 in every province of a realm the army's realm is at war with, on top of terrain, season and roads. Not in independent provinces, nor in land of allies or realms at peace.
 
 ### Economy follows the land
 - Every province produces some of everything, scaled by terrain: plains ×1.5 grain, forests ×2 timber, mountains ×2 iron but ×0.3 grain, steppe ×3 horses, and so on.
@@ -667,7 +677,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
 - **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
-- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
+- Hotkeys: Space = pause (single-player), 1, 2 and 3 = speed (4 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
@@ -772,7 +782,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 |---|---|---|---|---|
 | X1 | **Battle forecast** | Before attacking, show the expected outcome: who wins, losses, rounds, and the terrain, charge and screening effects that matter | Deterministic engine: run the real combat code once with randomness off. No separate formula | **v1** (M5) |
 | X2 | **Standing orders** | Conditional orders: retreat to X if attacked by a larger army; blockade or assault on arrival; re-raise levies after the harvest; disband levies in winter; pause recruitment if upkeep would exceed N% | Orders are data; conditions are checked in `advanceTo` | **v1** (M5–M7, M12) |
-| X3 | **Match formats** | **Evening** (single-player, x168–x336); **Blitz** (multiplayer, x10: one game year in ~3 real days); **Classic** (multiplayer, x1: ~4 real weeks) | `GAME_SPEED` already exists; same content at every speed | Evening **v1**; Blitz/Classic with multiplayer (M16) |
+| X3 | **Match formats** | **Evening** (single-player, x168–x672, with a pace, D-173); **Blitz** (multiplayer, x10: one game year in ~3 real days); **Classic** (multiplayer, x1: ~4 real weeks) | `GAME_SPEED` already exists; same content at every speed | Evening **v1**; Blitz/Classic with multiplayer (M16) |
 | X4 | **Vacation mode & drop-in seats** | A player away can hand their realm to a bot with a chosen personality and take it back later. A quitting player's realm goes to a bot, and a new player can **join that seat mid-match** | Bots already use the player order API | M11 (bot side), M16 (seats) |
 | X5 | **Advisor that explains itself** | Optional hints built from the bot's reasoning: "Your Knights fight at 0.43× in forest", "Hungary has spare horses and needs iron: propose a trade" | The bot thought log and realm profiles already exist | v1.5 (M13) |
 | X6 | **Replays & shareable battle reports** | Replay a battle or a whole match; share a link to a battle report | Deterministic engine + append-only event log | v1.5 (M13) |

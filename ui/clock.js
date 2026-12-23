@@ -46,7 +46,7 @@ export function startClock({ host, engine, onState, onOver }) {
       if (!e.repeat) togglePause();
       return;
     }
-    const i = speedIndex(e, speedBtns.length); // 1, 2 (and 3 with ?debug=1): the speed buttons, in order
+    const i = speedIndex(e, speedBtns.length); // 1, 2, 3 (and 4 with ?debug=1): the speed buttons, in order
     if (i !== null) run(speedBtns[i]);
   });
   window.addEventListener("keyup", (e) => {

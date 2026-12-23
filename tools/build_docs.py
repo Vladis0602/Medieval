@@ -109,7 +109,7 @@ def _table(title, rows_key, data, cols, fmt=lambda v: f"{v:g}"):
     out = [f"### {title}\n", "| " + rows_key + " | " + " | ".join(c.replace("_", " ") for c in cols) + " |",
            "|---" * (len(cols) + 1) + "|"]
     for r, vals in data.items():
-        if r == "notes": continue
+        if r == "notes" or not isinstance(vals, dict): continue
         out.append(f"| {r.replace('_', ' ')} | " + " | ".join(fmt(vals[c]) if c in vals else "–" for c in cols) + " |")
     if isinstance(data, dict) and data.get("notes"): out.append(f"\n*{data['notes']}*")
     return out + [""]

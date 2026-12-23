@@ -264,6 +264,18 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
+### M12.6 — Pace, research & the larger map 🟨
+**Goal:** less waiting, and a base for choosing what comes next.
+- [x] Armies are slower in enemy land (`engine/movement.js` `enemyLand`, D-174)
+- [x] Paces Classic, Swift and Blitz for a new game, and a third speed x672 (`engine/pace.js`, D-173)
+- [x] Mechanics of similar games, ranked (`docs/MECHANICS_RESEARCH.md`)
+- [x] Draft of the whole of Europe, playable (`map/europe_full/`, `docs/EUROPE_FULL.md`, D-175)
+- [ ] The developer picks mechanics (R1–R18) and decides on the larger map
+
+**Done when:** the pace feels right in a playtest, and the next mechanics and map are chosen.
+
+---
+
 ## v1.5 — Depth
 
 ### M13 — Battle stances, reports, replays & advisor ⬜ (§15, §23)

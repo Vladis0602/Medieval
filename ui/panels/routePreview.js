@@ -7,7 +7,7 @@
 // the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
-import { hostile, previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
+import { enemyLand, hostile, previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -83,7 +83,7 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
   const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
     .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
-  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...lost, ...routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
+  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */
@@ -106,7 +106,7 @@ function goingTo(army) {
  * What to watch out for on a route: strength lost to hunger and weather in each province
  * entered, a season change on the way, and leaving the realm's own land.
  */
-function routeWarnings(world, state, army, p, seasonNow) {
+function routeWarnings(rules, world, state, army, p, seasonNow) {
   const out = [];
   for (const s of p.steps) {
     const loss = lossText(s.losses, `in ${world.provinces[s.province]?.name ?? s.province} (${s.season})`);
@@ -116,6 +116,7 @@ function routeWarnings(world, state, army, p, seasonNow) {
   for (const s of seasons) if (s !== seasonNow) out.push(`${label(s)} begins on the way: marching speeds change`);
   const foreign = p.steps.filter((s) => state.provinces[s.province]?.owner !== army.owner).map((s) => world.provinces[s.province]?.name ?? s.province);
   if (foreign.length) out.push(`Leaves your land: ${foreign.join(", ")}`);
+  if (p.steps.some((s) => enemyLand(state, army.owner, s.province))) out.push(`Marches ${Math.round((1 - rules.terrain.movement.enemyLand) * 100)}% slower in enemy land (already counted)`);
   return out;
 }
 

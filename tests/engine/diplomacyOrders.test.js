@@ -80,7 +80,7 @@ test("war: armies marching toward each other on a road meet there", () => {
   s = later(s, 2);
   s = ok(s, "west", "DeclareWar", { realmId: "north" });
   assert.equal(s.scheduled.filter((x) => x.type === "RoadMeet").length, 1, "one meeting for the pair");
-  s = later(s, 60);
+  s = later(s, 90);
   assert.ok(of(s, "BattleStarted").some((b) => b.road), "they fought on the road");
 });
 

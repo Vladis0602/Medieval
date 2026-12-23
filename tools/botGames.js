@@ -39,12 +39,13 @@ function countEvents(events, realmIds) {
  * @param {import("../engine/rules.js").Rules} rules
  * @param {import("../engine/world.js").World} world
  * @param {number} gameSeed
+ * @param {string} [pace]  a pace of time.json (D-173)
  * @returns {any}  plain data, one entry of the report; `state` is the final state
  */
-export function playBotGame(rules, world, gameSeed) {
+export function playBotGame(rules, world, gameSeed, pace) {
   const engine = createEngine(rules, { world });
   let real = 0;
-  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, pace, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
   const realmIds = Object.keys(host.getState().realms).filter((r) => !r.startsWith(MINOR_PREFIX));
   const startVp = vpShares(world, host.getState());
   const last = matchEnd(rules, world) / MS_PER_DAY;

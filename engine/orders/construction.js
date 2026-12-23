@@ -19,6 +19,7 @@ import { reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
 import { fillGarrison } from "../garrisons.js";
+import { paceOf } from "../pace.js";
 import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
 import { recentlyRaided } from "../raids.js";
 
@@ -118,9 +119,10 @@ function startNext(draft, ctx, pid) {
   const geo = ctx.world.provinces[pid];
   const hrs = job.kind === "demolish" ? B.construction.demolishHours
     : job.building === FORT_ID ? fortLevelHours(B, T, job.level, geo) : levelHours(B, T, job.building, job.level, geo);
+  const pace = job.kind === "build" ? paceOf(ctx.rules, draft).buildTime : 1;
   const winter = job.kind === "build" ? winterTimeMultiplier(B, T, geo.climate) : 1;
   job.startedAt = draft.time;
-  job.finishAt = finishTime(T, draft.time, hrs, winter, ctx.world.scenario.startSeason);
+  job.finishAt = finishTime(T, draft.time, hrs * pace, winter, ctx.world.scenario.startSeason);
   job.scheduleId = ctx.schedule(job.finishAt, "ConstructionDone", { provinceId: pid, jobId: job.id });
   ctx.emit("ConstructionStarted", { realm: prov.owner, provinceId: pid, jobId: job.id, kind: job.kind, building: job.building, level: job.level, finishAt: job.finishAt });
 }

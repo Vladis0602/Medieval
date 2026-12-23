@@ -9,7 +9,7 @@ import { resolveUnits } from "./units.js";
  * @typedef {object} TimeRules
  * @property {number} economyTickMs   game ms between economy ticks
  * @property {number} combatRoundMs   game ms between combat rounds
- * @property {{multiplayer: number, singleplayerDefault: number, singleplayerFast: number, debugMax: number}} gameSpeeds
+ * @property {{multiplayer: number, singleplayerDefault: number, singleplayerFast: number, singleplayerFastest: number, debugMax: number}} gameSpeeds
  */
 
 /**
@@ -54,6 +54,12 @@ function deepFreeze(obj) {
 
 function buildTime(t) {
   const speeds = t.gameSpeeds ?? {};
+  for (const k of ["defaultPace", "newGamePace"]) if (!Object.hasOwn(t.paces ?? {}, t[k])) throw new Error(`rules: time.json ${k} is not one of its paces`);
+  for (const [id, p] of Object.entries(t.paces)) {
+    if (!p.name || !p.text) throw new Error(`rules: time.json pace ${id} is incomplete`);
+    positive(p.marchSpeed, `time.paces.${id}.marchSpeed`);
+    positive(p.buildTime, `time.paces.${id}.buildTime`);
+  }
   return {
     economyTickMs: minutes(positive(t.economyTickMinutes, "time.economyTickMinutes")),
     combatRoundMs: minutes(positive(t.combatRoundMinutes, "time.combatRoundMinutes")),
@@ -61,6 +67,7 @@ function buildTime(t) {
       multiplayer: positive(speeds.multiplayer, "time.gameSpeeds.multiplayer"),
       singleplayerDefault: positive(speeds.singleplayerDefault, "time.gameSpeeds.singleplayerDefault"),
       singleplayerFast: positive(speeds.singleplayerFast, "time.gameSpeeds.singleplayerFast"),
+      singleplayerFastest: positive(speeds.singleplayerFastest, "time.gameSpeeds.singleplayerFastest"),
       debugMax: positive(speeds.debugMax, "time.gameSpeeds.debugMax"),
     },
   };
@@ -133,6 +140,7 @@ export function buildRules(data) {
   }
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
+  positive(raw.terrain.movement?.enemyLand, "terrain.movement.enemyLand");
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
   checkBots(raw.bots);

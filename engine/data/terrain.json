@@ -60,7 +60,8 @@
   ]
  },
  "movement": {
-  "notes": "Multiplier on unit speed while inside a province of that terrain. A link is travelled half in each province: time = (km/2)/speedA + (km/2)/speedB. Army speed = slowest unit.",
+  "notes": "Multiplier on unit speed while inside a province of that terrain. A link is travelled half in each province: time = (km/2)/speedA + (km/2)/speedB. Army speed = slowest unit. enemyLand: multiplier on top in every province of a realm the army's realm is at war with (D-174).",
+  "enemyLand": 0.7,
   "light_infantry": {
    "plains": 1.0,
    "forest": 0.8,

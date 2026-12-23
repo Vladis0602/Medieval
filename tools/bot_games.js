@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bot-vs-bot balance report (GDD §22, D-160): node tools/bot_games.js [mapId] [scenarioId] [--games 100] [--from 1] [--write] [--keep file.jsonl]
+// Bot-vs-bot balance report (GDD §22, D-160): node tools/bot_games.js [mapId] [scenarioId] [--games 100] [--from 1] [--pace swift] [--write] [--keep file.jsonl]
 //   Plays the matches on all processor cores (about 25 s per match and core) and prints the report;
 //   --write puts it in docs/maps/<mapId>/<scenarioId>-bots.md. With --keep every finished match is
 //   added to a file, and matches already in it aren't played again: delete it after changing the game.
@@ -14,11 +14,11 @@ import { botGamesReport, checkBotGames, playBotGame } from "./botGames.js";
 
 const load = async (mapId, scenarioId) => loadWorld(mapId, scenarioId, { rules: await loadRules() });
 
-async function work({ mapId, scenarioId }) {
+async function work({ mapId, scenarioId, pace }) {
   const { rules, world } = await load(mapId, scenarioId);
   parentPort.on("message", (seed) => {
     if (seed === null) return parentPort.close();
-    const { state: _, ...game } = playBotGame(rules, world, seed);
+    const { state: _, ...game } = playBotGame(rules, world, seed, pace);
     return parentPort.postMessage(game);
   });
   parentPort.postMessage(null); // ready
@@ -40,12 +40,13 @@ async function main() {
   const args = process.argv.slice(2);
   const option = (name, or) => { const i = args.indexOf(name); return i < 0 ? or : args.splice(i, 2)[1]; };
   const [count, from, keep] = [Number(option("--games", 100)), Number(option("--from", 1)), option("--keep", null)];
+  const pace = option("--pace", undefined);
   const write = args.includes("--write");
   const [mapId = "europe", scenarioId = "1200"] = args.filter((a) => !a.startsWith("--"));
   const wanted = Array.from({ length: count }, (_, i) => from + i);
   const games = keep && existsSync(keep) ? readFileSync(keep, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((g) => wanted.includes(g.seed)) : [];
   const missing = wanted.filter((s) => !games.some((g) => g.seed === s));
-  await playAll(missing, { mapId, scenarioId }, (g) => {
+  await playAll(missing, { mapId, scenarioId, pace }, (g) => {
     games.push(g);
     if (keep) appendFileSync(keep, `${JSON.stringify(g)}\n`);
     process.stderr.write(`${games.length}/${count} seed ${g.seed}: ${g.winners.join("+")} (${g.reason}, day ${g.day})\n`);
@@ -53,6 +54,7 @@ async function main() {
   games.sort((a, b) => a.seed - b.seed);
   const [{ world }, targets] = await Promise.all([load(mapId, scenarioId), readJson(new URL("../engine/data/balance_targets.json", import.meta.url))]);
   const report = botGamesReport(games, targets, world);
+  if (write && pace) throw new Error("the report in docs is for the usual pace: leave out --pace or --write");
   if (write) writeFileSync(fileURLToPath(new URL(`../docs/maps/${mapId}/${scenarioId}-bots.md`, import.meta.url)), report);
   console.log(report);
   const checks = checkBotGames(games, targets);

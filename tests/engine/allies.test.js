@@ -41,7 +41,7 @@ const army = (id, owner, at, units) => ({ id, owner, at, units });
 /** March an army next door until it has arrived or fights. */
 function march(s, id, dest) {
   s = ok(s, s.armies[id].owner, "Move", { armyId: id, provinceId: dest });
-  for (let h = 0; h < 200 && s.armies[id]?.move; h++) s = later(s, 1);
+  for (let h = 0; h < 300 && s.armies[id]?.move; h++) s = later(s, 1);
   return s;
 }
 const lines = (s) => Object.values(s.battles).map((b) => [b.sides.a.realm, b.sides.a.armies, b.sides.b.realm, b.sides.b.armies]);
@@ -211,7 +211,7 @@ test("one jump gives the same as many small steps with allies fighting and eatin
   let s = calm(setup({ armies, allies: ["west", "north"], wars: [["east", "north"], ["east", "west"]] }));
   s = ok(ok(s, "west", "Move", { armyId: "w1", provinceId: GW }), "east", "Move", { armyId: "e1", provinceId: GW });
   let steps = s;
-  for (let h = 1; h <= 150; h++) steps = engine.advanceTo(steps, hours(h));
-  assert.deepEqual(steps, engine.advanceTo(s, hours(150)));
+  for (let h = 1; h <= 220; h++) steps = engine.advanceTo(steps, hours(h));
+  assert.deepEqual(steps, engine.advanceTo(s, hours(220)));
   assert.ok(of(steps, "BattleResolved").length);
 });

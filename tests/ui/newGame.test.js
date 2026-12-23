@@ -19,17 +19,17 @@ test("the first wish that exists wins; without one it is the first scenario", ()
 });
 
 test("a setup is always playable, whatever the address or the browser's memory says", () => {
-  assert.deepEqual(usual, { mapId: "tiny", scenarioId: "duel", realmId: "west", difficulty: "normal", speed: "singleplayerDefault" });
-  const bad = { realmId: "minor_fenmoor", difficulty: "toString", speed: "debugMax" };
+  assert.deepEqual(usual, { mapId: "tiny", scenarioId: "duel", realmId: "west", difficulty: "normal", pace: "swift", speed: "singleplayerDefault" });
+  const bad = { realmId: "minor_fenmoor", difficulty: "toString", pace: "constructor", speed: "debugMax" };
   assert.deepEqual(completeSetup(rules, world, [bad, null, { realmId: 7 }]), usual);
-  const ok = { realmId: "east", difficulty: "hard", speed: "singleplayerFast" };
+  const ok = { realmId: "east", difficulty: "hard", pace: "blitz", speed: "singleplayerFastest" };
   const playable = world.realms.east.playable;
   assert.deepEqual(completeSetup(rules, world, [bad, ok]), { ...usual, ...ok, realmId: playable ? "east" : "west" });
 });
 
 test("a game's address leads back into the same game, the new-game address to the screen", () => {
   const params = new URLSearchParams("debug=1&seed=5&realm=east");
-  const setup = { ...usual, difficulty: "easy", speed: "singleplayerFast" };
+  const setup = { ...usual, difficulty: "easy", pace: "blitz", speed: "singleplayerFast" };
   const url = gameUrl(params, setup);
   assert.deepEqual(askedFor(url), setup);
   assert.deepEqual([url.get("debug"), url.get("seed")], ["1", "5"]);

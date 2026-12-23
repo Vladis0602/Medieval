@@ -10,6 +10,7 @@ import { armyLosses, armyProvince } from "./supply.js";
 import { allied, atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
+import { paceOf } from "./pace.js";
 import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
 
 /**
@@ -22,13 +23,14 @@ import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
  * @param {string} season
  * @param {number} [roadLevel]
  * @param {number} [winterShare]  how much of winter's penalty is felt (1 = all, Winter Campaigner less)
+ * @param {boolean} [enemy]  in the land of a realm it is at war with (D-174)
  */
-export function speedIn(T, geo, unitClass, baseSpeed, season, roadLevel = 0, winterShare = 1) {
+export function speedIn(T, geo, unitClass, baseSpeed, season, roadLevel = 0, winterShare = 1, enemy = false) {
   const mUnit = T.movement[unitClass][geo.terrain];
   const mSeason = eased(scaledPenalty(T.seasons.movement[geo.terrain][season], severity(T, geo.climate, season)), season, winterShare);
   let m = mUnit * mSeason;
   if (roadLevel && m < 1) m = 1 - (1 - m) * (1 - T.construction.road.penaltyReductionPerLevel * roadLevel);
-  return baseSpeed * m;
+  return baseSpeed * m * (enemy ? T.movement.enemyLand : 1);
 }
 
 /**
@@ -44,11 +46,13 @@ export function speedIn(T, geo, unitClass, baseSpeed, season, roadLevel = 0, win
  * @param {number} [roadA]
  * @param {number} [roadB]
  * @param {number} [winterShare]
+ * @param {boolean} [enemyA]
+ * @param {boolean} [enemyB]
  */
-export function linkHours(T, a, b, link, km, unitClass, baseSpeed, season, roadA = 0, roadB = 0, winterShare = 1) {
+export function linkHours(T, a, b, link, km, unitClass, baseSpeed, season, roadA = 0, roadB = 0, winterShare = 1, enemyA = false, enemyB = false) {
   const lm = eased(T.seasons.linkMovement[link][season], season, winterShare);
-  return (km / 2) / (speedIn(T, a, unitClass, baseSpeed, season, roadA, winterShare) * lm)
-    + (km / 2) / (speedIn(T, b, unitClass, baseSpeed, season, roadB, winterShare) * lm);
+  return (km / 2) / (speedIn(T, a, unitClass, baseSpeed, season, roadA, winterShare, enemyA) * lm)
+    + (km / 2) / (speedIn(T, b, unitClass, baseSpeed, season, roadB, winterShare, enemyB) * lm);
 }
 
 /** A winter multiplier below 1 with only a share of its penalty left. */
@@ -77,6 +81,12 @@ function roadFor(state, pid, realmId) {
   return p && p.owner === realmId ? p.buildings.road ?? 0 : 0;
 }
 
+/** Is a province the land of a realm this one is at war with? Armies march slower there (D-174). */
+export function enemyLand(state, realmId, pid) {
+  const owner = state.provinces[pid]?.owner;
+  return Boolean(owner) && owner !== realmId && atWar(state, realmId, owner);
+}
+
 /**
  * Hours for an army to cross from `a` to `b` (a neighbour) in `season`: its slowest unit.
  * @param {any} rules
@@ -92,11 +102,13 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
   if (!n) return Infinity;
   const ra = roadFor(state, a, army.owner);
   const rb = roadFor(state, b, army.owner);
+  const [fa, fb] = [enemyLand(state, army.owner, a), enemyLand(state, army.owner, b)];
   const winterShare = 1 + (armyEffects(rules, state, army).winterPenaltyPct ?? 0);
   let worst = 0;
   for (const { cls, speed } of movers(rules.units, army.units)) {
-    worst = Math.max(worst, linkHours(rules.terrain, world.provinces[a], world.provinces[b], n.link, n.km, cls, speed, season, ra, rb, winterShare));
+    worst = Math.max(worst, linkHours(rules.terrain, world.provinces[a], world.provinces[b], n.link, n.km, cls, speed, season, ra, rb, winterShare, fa, fb));
   }
+  worst /= paceOf(rules, state).marchSpeed;
   // Raiders march slower, laden with loot (D-099).
   return army.raiding ? worst / (1 - rules.buildings.raiding.raiderSlowedPct) : worst;
 }

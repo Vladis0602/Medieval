@@ -1,0 +1,72 @@
+# The whole of Europe: a study with a playable draft
+
+2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
+is in the game: *New game → Scenario → "All Europe, 1200 (draft)"*. Data: `map/europe_full/`, tables and pictures:
+[`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md). Decision D-175. The current map is unchanged.
+
+## 1. What is in the draft
+
+| | Current map | Draft |
+|---|---|---|
+| Provinces | 73 | **173** (the same 73 and 100 new) |
+| Links between them | 171 | 400 |
+| Realms | 9 | **19** |
+| Independent lands (owners) | 15 | 51 |
+| Victory points | 144 | 320 |
+| Area | Normandy to Constantinople | Lisbon to Vladimir, Sicily and Crete to Trondheim |
+
+**New realms:** England (with Normandy, Anjou, Poitou and Gascony), Castile, Aragon, Portugal, the Almohads, Sicily, Sweden,
+Novgorod, Kiev, Vladimir. Each has its ruler of 1200, an intro, a bot personality and, where history offers one, a famous
+commander (William Marshal, Birger Brosa).
+**Independent for now:** Scotland, Wales, three Irish lands, Brittany, Toulouse, Auvergne, Savoy, Navarre, León, the
+Balearics, nine lands in Italy, Norway, Gotland, seven Finnish and Baltic lands, the smaller Rus principalities, the Cumans.
+
+**Nothing new was needed in the rules.** The unit rosters for British, Iberian, Italian, Nordic, Rus and Middle Eastern
+cultures, their names and landmarks were already in the data and see use for the first time.
+
+## 2. Does it run?
+
+| Check | Result |
+|---|---|
+| Validator, asymmetry rule (no realm self-sufficient) | passes; 6 warnings about long roads, §3 |
+| Shared borders and links | 0 mismatches |
+| Whole matches, every realm a bot | 3 so far, all to the end, no refused orders |
+| Computer time for a bot match | about 180 s against 80 s for the current map, so in step with the number of provinces |
+| Emulated slow phone at the fastest speed | 60 frames a second still, 54 while dragging and zooming (59 on the current map); longest pause 80 ms (budget 100) |
+| Loading on it | 1.4 s against 1.3 s |
+| Size of a save at the end | about 1.2–1.4 MB against 0.7 MB |
+| Download of the map | 0.7 MB (before compression) against 0.45 MB |
+
+Not tried: a real phone, and a long game played by a person.
+
+## 3. What is missing before it is a real map
+
+1. **History check.** I drew up the provinces, seats, terrains, resources, forts and owners from general knowledge, not from
+   an atlas or sources. The current map had its own review (`docs/reviews/`); this one needs the same. Doubtful spots: the
+   borders of the Rus principalities, Leinster as an English lordship, Provence under Aragon, Sweden's north.
+2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire). Realms at the edge have fewer enemies.
+3. **Long roads in the east.** Six links are 477–605 km, e.g. Don Steppe to Ryazan. At Classic pace such a march takes a week. More
+   provinces there, or roads, would help; at Swift it is bearable.
+4. **The sea.** There are no ships, so 28 dotted sea crossings stand in for them (6 on the current map) : Channel, Irish Sea, Messina, Gotland, Sardinia, Crete ….
+   England, Sicily and Scandinavia feel this most. A naval layer is planned for v2.
+5. **Few starting wars.** Only the two of the current map. France against England and Castile against the Almohads are marked as
+   hostile, but nobody is at war on day 1.
+6. **Alliances:** at most 4 realms (3 on the current map), a guess.
+7. **Shapes** are coarser than on the current map, to stay fast. Names of small provinces collide when zoomed out.
+
+## 4. How to go on: three ways
+
+| | Work | For | Against |
+|---|---|---|---|
+| **A. Keep it as an experiment** | none | Try it, collect what bothers you | Stays a draft |
+| **B. Finish it as a second map** *(recommended)* | about 4 sessions: history review, balance and starting wars, east and sea links, 100 bot games | The small map stays the good first game; the big one is for long matches | Two maps to balance after every rule change |
+| **C. Replace the current map** | as B, and all saves, tests and reports move | One map | Matches with 19 realms are long for a first game, and slow phones have less in reserve |
+
+Between A and B: single regions as scenarios of their own (Iberia, the British Isles, Rus) are cut from this data cheaply. That is
+the plan of GDD §23.4.
+
+## 5. Working on it
+
+The usual steps (CLAUDE.md, "Map data rules"), with `europe_full` instead of `europe`: `import_coast.py`, `import_regions.py`,
+`build_shapes.py`, then `validate_map.py` and `build_docs.py`. The shapes editor opens it too.
+The provinces shared with `europe` are a copy: a correction there has to be made here as well.

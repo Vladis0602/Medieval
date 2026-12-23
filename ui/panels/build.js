@@ -8,7 +8,7 @@ import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime, paybackHours,
-  usedSlots, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, seasonAt,
+  usedSlots, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -94,7 +94,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const level = nextLevel(prov, bid);
     if (level > maxLevel) return;
     const cost = costOf(level);
-    const work = hoursOf(level);
+    const work = hoursOf(level) * paceOf(rules, state).buildTime;
     const winterMult = winterTimeMultiplier(B, T, geo.climate);
     const end = finishTime(T, now, work, winterMult, startSeason);
     const hours = (end - now) / MS_PER_HOUR;

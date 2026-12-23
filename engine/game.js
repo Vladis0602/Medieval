@@ -186,14 +186,16 @@ function addAlliances(state, world) {
  * @param {import("./world.js").World} world  from buildWorld
  * @param {object} opts
  * @param {number|string} opts.gameSeed
+ * @param {string} [opts.pace]  a pace of time.json for the whole match; default: its defaultPace
  * @param {PlayerSetup[]} [opts.players]  major realms with no player listed get a bot ("bot_<realmId>")
  * @returns {import("./state.js").GameState}
  */
-export function createGame(rules, world, { gameSeed, players = [] }) {
+export function createGame(rules, world, { gameSeed, pace, players = [] }) {
   const state = createState(rules, {
     gameSeed,
     mapId: world.mapId,
     scenarioId: world.scenarioId,
+    ...(pace && { pace }),
     realms: realmStates(rules, world),
     players: setupPlayers(rules, world, players),
   });

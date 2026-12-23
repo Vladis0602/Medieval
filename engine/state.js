@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 /**
  * @typedef {object} Player
@@ -42,6 +42,7 @@ export const SCHEMA_VERSION = 19;
  * @property {number} schemaVersion
  * @property {string} mapId
  * @property {string} scenarioId
+ * @property {string} pace                  a pace of engine/data/time.json: how fast armies march and buildings go up (engine/pace.js, D-173; since v20)
  * @property {number|string} gameSeed       secret in multiplayer; never shown to players
  * @property {number} time                  game ms since the match start
  * @property {number} tick                  economy ticks processed so far
@@ -90,16 +91,18 @@ function keyById(list, what) {
  * @param {number|string} opts.gameSeed
  * @param {string} opts.mapId
  * @param {string} opts.scenarioId
+ * @param {string} [opts.pace]  a pace of time.json
  * @param {{id: string, name?: string}[]} [opts.realms]
  * @param {{id: string, realmId: string, kind?: "human"|"bot", difficulty?: string|null}[]} [opts.players]
  * @returns {GameState}
  */
-export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], players = [] }) {
+export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.data.time.defaultPace, realms = [], players = [] }) {
   const seedOk = (typeof gameSeed === "number" && Number.isSafeInteger(gameSeed)) ||
     (typeof gameSeed === "string" && gameSeed.length > 0);
   if (!seedOk) throw new Error("createState: gameSeed must be a safe integer or a non-empty string");
   if (!isId(mapId) || !isId(scenarioId)) throw new Error("createState: mapId and scenarioId are required");
 
+  if (!Object.hasOwn(rules.data.time.paces, pace)) throw new Error(`createState: unknown pace "${pace}"`);
   const realmMap = keyById(realms, "realm");
   const playerMap = {};
   for (const p of players) {
@@ -115,6 +118,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     schemaVersion: SCHEMA_VERSION,
     mapId,
     scenarioId,
+    pace,
     gameSeed,
     time: start,
     tick: 0,

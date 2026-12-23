@@ -222,6 +222,12 @@ test("v17 → v18: nobody has standing orders for his realm yet (D-167)", () => 
   assert.equal(v17.players.p.realmOrders, undefined, "the old state is untouched");
 });
 
+test("v19 → v20: older games are played at the classic pace (D-173)", () => {
+  const v19 = { schemaVersion: 19, armies: {} };
+  assert.deepEqual(MIGRATIONS[19](v19), { schemaVersion: 20, armies: {}, pace: "classic" });
+  assert.ok(!("pace" in v19), "the old state is untouched");
+});
+
 test("v18 → v19: no army waits to leave (D-171)", () => {
   const v18 = { schemaVersion: 18, armies: { army_1: { id: "army_1", move: null } } };
   const s = MIGRATIONS[18](v18);

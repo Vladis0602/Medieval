@@ -5,6 +5,7 @@
 // A behaviour of bots/index.js.
 
 import { provinceProduction, realmIncome } from "../engine/economy.js";
+import { paceOf } from "../engine/pace.js";
 import { provinceSlots, levelCost, levelHours, placementOk, slotExempt, winterTimeMultiplier } from "../engine/buildings.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { moraleTarget } from "../engine/morale.js";
@@ -79,7 +80,7 @@ function appraise({ rules, world, state }, pid, list, worth, seasons) {
   const winter = seasons[0][0] === "winter" ? winterTimeMultiplier(rules.buildings, rules.terrain, geo.climate) : 1;
   return list.map((o) => {
     const gain = perHour({ ...p.buildings, [o.id]: o.level }) - now;
-    const work = levelHours(rules.buildings, rules.terrain, o.id, o.level, geo) * winter;
+    const work = levelHours(rules.buildings, rules.terrain, o.id, o.level, geo) * winter * paceOf(rules, state).buildTime;
     return { ...o, gain, hours: gain > 0 ? value(o.cost) / gain + work : Infinity };
   });
 }

@@ -270,19 +270,19 @@ def eased(m, season, winter_share):
     return 1 - (1 - m) * winter_share if season == "winter" and m < 1 and winter_share != 1 else m
 
 
-def speed_in(p, unit_class, base_speed, season, road_level=0, winter_share=1):
+def speed_in(p, unit_class, base_speed, season, road_level=0, winter_share=1, enemy=False):
     m_unit = T["movement"][unit_class][p["terrain"]]
     m_season = eased(scaled(T["seasons"]["movement"][p["terrain"]][season], severity(p, season)), season, winter_share)
     m = m_unit * m_season
     if road_level and m < 1:
         m = 1 - (1 - m) * (1 - T["construction"]["road"]["penaltyReductionPerLevel"] * road_level)
-    return base_speed * m
+    return base_speed * m * (T["movement"]["enemyLand"] if enemy else 1)
 
 
-def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0, winter_share=1):
+def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0, winter_share=1, enemy_a=False, enemy_b=False):
     """Hours to cross a link: half its km in each province (mirrors engine/movement.js linkHours)."""
     lm = eased(T["seasons"]["linkMovement"][link][season], season, winter_share)
-    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a, winter_share) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b, winter_share) * lm)
+    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a, winter_share, enemy_a) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b, winter_share, enemy_b) * lm)
 
 
 def forage_share(foraged_days=0):

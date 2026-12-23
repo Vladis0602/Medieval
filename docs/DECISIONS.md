@@ -1469,3 +1469,28 @@ Suggestions Q7 and Q11, chosen by the developer.
 - **The browser's own Tab** (moving through buttons) stays while a menu, the news or the victory window is open, or when a button already has the keyboard focus.
 - **Double-click or double-tap** one of your armies: all of yours in the open part of the map are selected, as it was at the first click.
 - **Middle button:** dragging moves the map, also over armies and while the loop button waits. A middle click does nothing.
+
+### D-173 · 🟡 · The pace of a match (M12.6, 2026-12-23)
+From the developer: armies move too slowly, too little happens, but building is very quick.
+- **The cause is not the clock.** A median road takes about 57 game hours, a farm 4. A faster clock speeds up both.
+- **So a new game has a pace:** Classic (as before), Swift (marches ×2.5, building time ×2), Blitz (×5, ×3). Numbers in `time.json` `paces`. The same for every realm, fixed for the match, `state.pace`, schema v20. Old saves are Classic.
+- **Not changed by it:** production, recruiting, sieges, combat, morale, supply, seasons and the length of a match. Demolishing takes as long as before.
+- **Swift is preselected** on the new-game screen (`newGamePace`); the engine's own default stays Classic, so tests, balance targets and the bot report keep their meaning.
+- **Also a third speed, x672:** a match in about an hour. Key 3; the debug speed moved to key 4.
+- **Bot games, 24 each:** battles 14 (Classic), 35 (Swift), 45 (Blitz); provinces taken between realms 4, 12, 11. The most frequent winner wins 2.15, 2.09 and 1.96 times its fair share (goal: at most 2). Blitz leaves a few more building slots empty (58%, goal 60).
+- *Not chosen:* faster marches for everyone in all games, which would make terrain, supply and the season on the way matter less without a choice.
+
+### D-174 · 🟡 · Slower in enemy land (M12.6, 2026-12-23)
+From the developer; Supremacy 1914 does it too, far more strongly.
+- **The rule:** speed ×0.7 (`terrain.json` `movement.enemyLand`) in provinces of a realm at war with the army's realm. It multiplies terrain, season, roads and pace. The half of a road inside own land is at full speed.
+- **Decided when an army starts a leg:** land that changes hands meanwhile counts from the next leg.
+- **Not in independent provinces.** Tried first: early conquests took so long that Bulgaria's bot was in debt by day 5–10 in every seed.
+- **Shown** in the route card, already counted in the arrival time. Bots plan with the same arrival times.
+- **A side effect:** in one seed of three, a bot under attack (France) was short of grain on days 7–9 because its levies stayed out longer. It recovers by itself. The test now allows one such realm in the first week instead of none.
+
+### D-175 · 🟡 · A draft of the whole of Europe (M12.6, 2026-12-23)
+The developer asked to look into Europe from Portugal to Sweden and Kievan Rus.
+- **A new map, `europe_full`,** beside the current one, which doesn't change. 173 provinces: the same 73 with the same ids, and 100 new ones. 19 realms, 10 of them new. Marked "draft" in the new-game list.
+- **Why not extend `europe`:** its saves, balance and bot report stay valid, and a smaller map stays the better first game.
+- **Reproducible the usual way:** same tools, coast and regional borders as D-077 and D-080, with coarser shapes (pixel 0.02° instead of 0.0125°) so that the page stays fast.
+- **State, sizes, what is missing:** `docs/EUROPE_FULL.md`. It passes the validator, but isn't balanced and nobody has checked its history closely.

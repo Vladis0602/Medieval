@@ -78,7 +78,7 @@ async function chooseGame(debug) {
   };
   const begin = async ({ loaded, setup, game = openGame(setup) }) => ({
     loaded, setup,
-    host: await game.start({ gameSeed: seedFromUrl(), realmId: setup.realmId, playerId: PLAYER_ID, debug, difficulty: setup.difficulty, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
+    host: await game.start({ gameSeed: seedFromUrl(), realmId: setup.realmId, playerId: PLAYER_ID, debug, difficulty: setup.difficulty, pace: setup.pace, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
   });
   const heads = await saves.list().catch(() => []); // where nothing can be kept there is nothing to list
   let note = "";
@@ -171,7 +171,7 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
 async function start() {
   const debug = params.get("debug") === "1";
   const { loaded: { rules, world, mapData }, setup, host, resumed = false } = await chooseGame(debug);
-  const { realmId, difficulty } = setup;
+  const { realmId, difficulty, pace } = setup;
   // The page has its own engine only to read: rules, forecasts, checks.
   const engine = createEngine(rules, { world });
 
@@ -394,7 +394,7 @@ async function start() {
     ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); }, onAgain: () => newGame(true),
   });
   const menu = mountMenu({
-    debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name}`, onNewGame: newGame,
+    debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
     // The debug tools need a new page: with this game, or if it can't be saved, a new one as the same realm.
     onDebug: (sure) => leave((saved) => {

@@ -893,6 +893,8 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-segments .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .ng-segments .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .ng-segments .btn[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--bronze); }
+.ng-option:nth-of-type(3) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-items: center; }
+.ng-option:nth-of-type(3) p { margin: 0; }
 .ng-go { grid-column: 1 / -1; }
 .ng-go p { margin: 0; }
 .ng-start { width: 100%; min-height: 48px; margin-top: 8px; font-size: 1rem; white-space: normal; }

@@ -39,7 +39,7 @@ export function createSession({ load = loadWorld, now, saves = createSaves() } =
       host = createPlayerHost({ engine, state, playerId, debug, lastSeen, paused, ...(speed && { speed }), ...(now && { now }) });
       const { realmId, difficulty } = state.players[playerId];
       const { name, color } = world.realms[realmId];
-      match = { gameId, mapId: world.mapId, scenarioId: world.scenarioId, realmId, realmName: name, color, difficulty };
+      match = { gameId, mapId: world.mapId, scenarioId: world.scenarioId, realmId, realmName: name, color, difficulty, pace: state.pace };
       return { speed: host.getSpeed(), paused, gameId, ...(debug && { seed: state.gameSeed }) };
     },
     /** Write the game down as it is now. The answer is the save's head: the game itself stays here. */
@@ -57,8 +57,8 @@ export function createSession({ load = loadWorld, now, saves = createSaves() } =
     setFriendlyBots(on) { host.setFriendlyBots(on); },
   };
 
-  const begun = (engine, { gameSeed, realmId, playerId, difficulty, speed }) =>
-    ({ state: engine.createGame({ gameSeed, players: [{ id: playerId, realmId, difficulty }] }), playerId, speed, lastSeen: {} });
+  const begun = (engine, { gameSeed, realmId, playerId, difficulty, pace, speed }) =>
+    ({ state: engine.createGame({ gameSeed, pace, players: [{ id: playerId, realmId, difficulty }] }), playerId, speed, lastSeen: {} });
 
   async function loaded(saveId, world) {
     const { head, game } = await saves.read(saveId);

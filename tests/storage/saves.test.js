@@ -79,7 +79,7 @@ test("the screen gets a save's head and never the game in it", async () => {
   const host = await start(NEW);
   await host.save("auto");
   const { a } = seen.find((x) => x.m.call === "save");
-  assert.deepEqual(Object.keys(a.value).sort(), ["color", "difficulty", "gameId", "id", "kind", "mapId", "over", "realmId", "realmName", "savedAt", "scenarioId", "time"]);
+  assert.deepEqual(Object.keys(a.value).sort(), ["color", "difficulty", "gameId", "id", "kind", "mapId", "over", "pace", "realmId", "realmName", "savedAt", "scenarioId", "time"]);
   assert.ok(!("seed" in seen.find((x) => x.m.call === "start").a.value), "nor the seed");
   assert.equal((await saves.read(a.value.id)).game.state.gameSeed, 7);
 });
