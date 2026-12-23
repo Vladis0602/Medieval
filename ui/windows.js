@@ -10,6 +10,7 @@ import { mountProvincePanel } from "./panels/provincePanel.js";
 import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyBarHtml, armyInfo } from "./panels/army.js";
+import { groupBarHtml, groupInfo, groupMarch, groupTooltipHtml } from "./panels/armyGroup.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
@@ -89,13 +90,30 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
 
   /** Show the selected army in the bar, or close it. */
   function refreshArmy() {
+    if (selection.group.length) return refreshGroup();
     const { army, target, near, hold, mode, split } = selection;
     const info = army && armyInfo(army, target, context(), { near, hold, assault: mode === "assault", commander: mode === "commander" });
-    if (army && !info) { selection.pickArmy(null); map.selectArmy(null); } // destroyed
+    if (army && !info) { selection.pickArmy(null); map.selectArmies([]); } // destroyed
     map.setAiming(Boolean(info) && selection.isAiming());
     if (!info) { bar.hide(); return null; }
     bar.show(army, armyBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return info;
+  }
+
+  /** Several armies in the bar (D-170). Those that are gone drop out; the last one left is shown by itself. */
+  function refreshGroup() {
+    const { armies } = host.getState();
+    const left = selection.group.filter((id) => armies[id]?.owner === realmId);
+    if (left.length < selection.group.length) {
+      const { mode, target } = selection;
+      selection.pickArmies(left);
+      if (left.length > 1) Object.assign(selection, { mode, target });
+      map.selectArmies(left);
+      if (left.length < 2) return refreshArmy();
+    }
+    map.setAiming(selection.isAiming());
+    bar.show("group", groupBarHtml(groupInfo(selection.group, selection.target, context(), selection), { mode: selection.mode, together: selection.together, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    return null;
   }
 
   /** The top bar: season and VP, stock and net per hour of the player's realm, and the open resource tooltip. */
@@ -128,23 +146,25 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let held = null;
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
-    const { army, hovered, aim, mode } = selection;
+    const { army, group, hovered, aim, mode } = selection;
+    const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
     const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
-    map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
+    if (group.length) map.setRoutePreview((march?.going ?? []).map((a) => ({ armyId: a.id, path: a.preview.path, point: a.preview.point })));
+    else map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
     if (held) { // a long press on a touch screen: stays until the next touch
       const html = tileTip(held, ctx);
       if (html) tooltip.showAt(html, held.x, held.y); else held = null;
       return;
     }
-    if (selection.hoveredArmy && !hoverRoute) {
+    if (selection.hoveredArmy && !hoverRoute && !(march && aim)) {
       const lost = lastSeenInfo(seenArmy(selection.hoveredArmy), { world, view: ctx.state });
       tooltip.show(lost ? lastSeenTipHtml(lost) : armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
       return;
     }
-    const info = hovered && (hovered !== selection.province || hoverRoute) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
+    const info = hovered && (hovered !== selection.province || hoverRoute || (march && aim)) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
     if (!info) { tooltip.hide(); return; }
-    tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
+    tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : march && aim ? groupTooltipHtml(march) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
   }
 
   const chores = createChores([
@@ -162,6 +182,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     /** Long press on the map: explain what is there until the next touch. */
     explain(at) { held = at; refreshTooltip(); },
     openTip: tips.open,
+    /** Go to the next case of an alert (Tab). @param {string} id */
+    nextAlert(id) { alerts.refresh(); return alerts.next(id); },
     toggleOutliner: () => outliner.toggle(),
     courtView,
     /** The window of the realm (PC). */

@@ -21,6 +21,9 @@ import { onHotkey } from "./keys.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
+import { groupBlocked, groupInfo, groupMarch, groupOrders } from "./panels/armyGroup.js";
+import { targetPayload } from "./map/roads.js";
+import { isDoubleTap } from "./map/gestures.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
@@ -31,6 +34,12 @@ import { mountNotifications } from "./notifications/view.js";
 const params = new URLSearchParams(location.search);
 
 const PLAYER_ID = "player_1";
+
+/** localStorage key: do a group's armies arrive together (an interface preference)? On unless switched off. */
+const TOGETHER_KEY = "medieval.arriveTogether";
+function readTogether() {
+  try { return localStorage.getItem(TOGETHER_KEY) !== "0"; } catch { return true; }
+}
 
 /** Read the browser environment and tag <body> with the chosen layout. */
 function applyLayout() {
@@ -191,7 +200,7 @@ async function start() {
     const a = selection.army && host.getState().armies[selection.army];
     return a && a.owner === realmId ? a : null;
   };
-  const deselectArmy = () => { selection.pickArmy(null); map.selectArmy(null); orders.clearNotice("army"); windows.refresh(); makeRoom(); };
+  const deselectArmy = () => { selection.pickArmy(null); map.selectArmies([]); orders.clearNotice("army"); windows.refresh(); makeRoom(); };
   /** Select an army: the army bar opens, not the province window. On a phone it takes the sheet's place. */
   const pickArmy = (id) => {
     const a = host.getState().armies[id];
@@ -200,10 +209,67 @@ async function start() {
     tabBar.close();
     if (selection.army !== id) orders.clearNotice("army");
     selection.pickArmy(id);
-    map.selectArmy(id);
+    map.selectArmies([id]);
     windows.refresh();
     makeRoom();
     map.reveal(a.location);
+  };
+  /** Select several own armies at once (D-170); one is selected as usual, none clears. */
+  const pickArmies = (ids) => {
+    if (ids.length === 1) { pickArmy(ids[0]); return; }
+    if (!ids.length) { if (selection.armies().length) deselectArmy(); return; }
+    if (isMobile() && selection.province) map.select(null);
+    tabBar.close();
+    orders.clearNotice("army");
+    selection.pickArmies(ids);
+    map.selectArmies(ids);
+    windows.refresh();
+    makeRoom();
+  };
+  /** Add an own army to the selection, or take it out. */
+  const toggleArmy = (id) => {
+    const now = selection.group.length || ownArmy() ? selection.armies() : [];
+    pickArmies(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+  };
+  const isOwn = (id) => { const a = host.getState().armies[id]; return a?.owner === realmId && a.role === "field"; };
+  /** March every army of the group that can go; to arrive together if the player wants that (D-171). */
+  const marchGroup = (target) => {
+    const state = host.getState();
+    const m = groupMarch(selection.group, target, { world, engine, state, playerId: PLAYER_ID }, selection);
+    if (!m) { orders.refuse("army", "They are already there or on their way."); return; }
+    orders.each(groupOrders(m, targetPayload(target), state.time),
+      (n) => (n > 1 && m.together ? `Order given: ${n} armies will arrive together.` : `Order given: ${n === 1 ? "one army is" : `${n} armies are`} on the way.`), m.together);
+  };
+  selection.together = readTogether();
+  const switchTogether = () => {
+    selection.together = !selection.together;
+    try { localStorage.setItem(TOGETHER_KEY, selection.together ? "1" : "0"); } catch { /* not kept: fine */ }
+    windows.refresh();
+  };
+  /** The last click or tap on an own army, and which of them were in view then. @type {{x: number, y: number, at: number, view: string[]}|null} */
+  let tapped = null;
+  /** The second click on an own army: select all that were in view at the first one, before windows opened and the map moved. */
+  const doubleTapped = (x, y, army) => {
+    const now = { x, y, at: performance.now(), view: [] };
+    if (isDoubleTap(tapped, now)) {
+      const ids = tapped.view.filter(isOwn);
+      tapped = null;
+      pickArmies(ids);
+      return true;
+    }
+    tapped = army && isOwn(army) ? { ...now, view: map.armiesInView() } : null;
+    return false;
+  };
+  /** The commands of a group: Move, Halt, Merge (D-170). */
+  const groupCommand = (id) => {
+    const state = host.getState();
+    const g = groupInfo(selection.group, null, { world, engine, state, playerId: PLAYER_ID });
+    const why = groupBlocked(id, g);
+    orders.clearNotice("army");
+    if (why) orders.refuse("army", `${why}.`);
+    else if (id === "move") { selection.setMode(selection.mode === "move" ? null : "move"); windows.refresh(); }
+    else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
+    else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
   /** Point the selected army at a target: the bar asks to confirm it. */
   const aim = (target, near = null) => {
@@ -243,6 +309,7 @@ async function start() {
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
+    buildingOrder: Object.keys(rules.data.buildings.buildings),
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
@@ -252,32 +319,37 @@ async function start() {
       selection.province = id;
       orders.clearNotice();
       if (id) { tabBar.close(); windows.court.toggle(false); }
-      if (id && isMobile() && selection.army) { selection.pickArmy(null); map.selectArmy(null); } // one sheet at a time
+      if (id && isMobile() && selection.armies().length) { selection.pickArmy(null); map.selectArmies([]); } // one sheet at a time
       windows.refresh();
       makeRoom();
       if (id) map.reveal(id);
     },
     // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, target, road, shift }) => {
-      if (ownArmy() && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
+    onTap: ({ province, army, target, road, shift, x, y }) => {
+      if (!shift && !selection.isAiming() && doubleTapped(x, y, army)) return;
+      if (army && shift && isOwn(army)) { toggleArmy(army); return; }
+      if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
-      if (!province && selection.army) deselectArmy(); // the sea clears both
+      if (!province && selection.armies().length) deselectArmy(); // the sea clears both
       map.select(province);
     },
     // Right-click (PC): march at once to a province, or with Shift to hold a road (D-108).
     onCommand: (target) => {
+      if (selection.group.length) { if (target) marchGroup(target); return; }
       if (!ownArmy()) return;
       if (selection.mode === "retreat") { if (target) aim(target); return; }
       if (target) orders.march(target); else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
     },
+    onLasso: pickArmies,
     onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
   });
-  const command = armyCommands({
+  const commandOne = armyCommands({
     selection, orders, ownArmy, refresh: () => windows.refresh(),
     getInfo: () => armyInfo(selection.army, null, { world, engine, state: host.getState(), playerId: PLAYER_ID }),
   });
+  const command = (id) => (selection.group.length ? groupCommand(id) : commandOne(id));
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
@@ -286,7 +358,7 @@ async function start() {
       onLists: () => tabBar.refresh(),
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
-        onDeselect: deselectArmy, onCommand: command,
+        onDeselect: deselectArmy, onCommand: command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: switchTogether,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
@@ -339,15 +411,16 @@ async function start() {
   const steward = mountSteward({
     menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
     ctx: () => ({ engine, state: host.getState(), playerId: PLAYER_ID }),
-    onHandedOver: () => { menu.close(); tabBar.close(); if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
+    onHandedOver: () => { menu.close(); tabBar.close(); if (selection.armies().length) deselectArmy(); if (selection.province) map.select(null); },
   });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   onHotkey((key) => {
     if (key === "escape") {
+      if (map.cancelLasso()) return;
       if (selection.mode) { selection.setMode(null); windows.refresh(); }
-      else if (selection.army) deselectArmy();
+      else if (selection.armies().length) deselectArmy();
       else if (windows.isPanelOpen()) map.select(null);
       else if (windows.court.isOpen()) windows.court.toggle(false);
       else modes.close();
@@ -359,6 +432,16 @@ async function start() {
     if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
     else if (key === "r") windows.openTab("recruit", "button[data-recruit]:not([disabled])");
     else if (key === "l") windows.openTab("recruit", "button[data-raise]:not([disabled])");
+  });
+  // Tab: the next idle army; Shift + Tab: the next province where something could be built (D-172).
+  // Whoever moves through the buttons with the keyboard, or has a window over the map open, keeps the browser's Tab.
+  onHotkey((key, e) => {
+    if (key !== "tab" || ["menu", "victory-window", "notice-log"].some((id) => !document.getElementById(id).hidden)) return;
+    if (document.activeElement !== document.body && document.activeElement?.matches(":focus-visible")) return;
+    e.preventDefault();
+    const found = windows.nextAlert(e.shiftKey ? "build" : "idle");
+    /** @type {HTMLElement} */ (document.activeElement).blur(); // the window took the focus: the next Tab goes on to the next one (B focuses it)
+    if (!found) notices.say(e.shiftKey ? "Nothing to build now in your provinces" : "No idle armies");
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;
@@ -376,7 +459,7 @@ async function start() {
   tabBar = mountTabBar({
     bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
     ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }),
-    clearMap: () => { if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
+    clearMap: () => { if (selection.armies().length) deselectArmy(); if (selection.province) map.select(null); },
     windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },
   });
   const canDrag = () => isMobile() && !sideways();

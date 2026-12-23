@@ -11,16 +11,19 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, terrainTile } from "./mapSvg.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
 import { realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
+import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
-import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
+import { extend, inside, lassoShape } from "./lasso.js";
+import { TAP_SLOP_PX } from "./gestures.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -42,7 +45,8 @@ function zoomControls() {
   box.className = "map-controls";
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Map zoom");
-  box.innerHTML = `<button type="button" class="btn btn-secondary btn-icon" data-zoom="in" data-hint="Zoom in (+ or mouse wheel)" aria-label="Zoom in">${icon("plus")}</button>
+  box.innerHTML = `<button type="button" class="btn btn-secondary btn-icon" data-lasso data-hint="Select several armies: draw around them. Shift + drag does the same." aria-label="Select several armies" aria-pressed="false">${icon("lasso")}</button>
+<button type="button" class="btn btn-secondary btn-icon" data-zoom="in" data-hint="Zoom in (+ or mouse wheel)" aria-label="Zoom in">${icon("plus")}</button>
 <button type="button" class="btn btn-secondary btn-icon" data-zoom="out" data-hint="Zoom out (−)" aria-label="Zoom out">${icon("minus")}</button>
 <button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" data-hint="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
   return box;
@@ -79,12 +83,14 @@ const FILLS_MS = 1000;
  *   what it would be sent to and the road close by
  * @param {(target: Target|null) => void} [opts.onCommand]  right-click (PC) with an army selected; null = nothing to aim at there
  * @param {(target: Target|null) => void} [opts.onAim]      what a right-click would go to, while an army is selected
+ * @param {(ids: string[]) => void} [opts.onLasso]  the player drew around these armies of his own (D-170); may be empty
  * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
+ * @param {string[]} [opts.buildingOrder]  building ids in the order their tiles are shown
  * @param {() => import("./camera.js").Pad} [opts.room]  how far the map may be pulled past its edges, so that no
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, playerRealm = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, playerRealm = null, buildingOrder = [], foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -96,11 +102,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const labelGroup = svg.querySelector("g.labels");
   const realmNames = svg.querySelector("g.realm-names");
   const roads = svg.querySelector("g.roads");
+  const builtRoads = svg.querySelector("g.built-roads");
+  const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
   const seatEls = {};
   const findSeats = () => {
-    seatEls.capital = [...svg.querySelectorAll("circle.capital")];
-    seatEls.capitalDot = [...svg.querySelectorAll("circle.capital-dot")];
+    seatEls.capital = [...svg.querySelectorAll("path.capital")];
     seatEls.seat = [...svg.querySelectorAll("circle.seat")];
   };
   findSeats();
@@ -113,6 +120,19 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
   const links = roadLinks(mapData);
+  const badges = createBadgeLayer(badgeGroup, { model, world, seats, order: buildingOrder, nameRows: debug ? 2 : 1 });
+  const roadLevel = (v, id) => v.provinces[id]?.buildings?.road ?? 0;
+  /** What the badges and built roads show; they are redrawn only when it changes. */
+  const worksKey = (v) => model.provinces.map((p) => `${v.provinces[p.id]?.fortLevel}${Object.entries(v.provinces[p.id]?.buildings ?? {})}`).join("|");
+  let works = null;
+  function drawWorks(v, ppu = lastPpu) {
+    const key = worksKey(v);
+    if (key === works) return;
+    works = key;
+    builtRoads.innerHTML = builtRoadMarks(model, (id) => roadLevel(v, id));
+    badges.setView(v);
+    if (ppu && badgeGroup.style.display !== "none") badges.draw(ppu);
+  }
   const mapSize = { width: model.proj.width, height: model.proj.height };
   let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
   let hovered = null;
@@ -135,7 +155,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Resize markers and labels for a new zoom; pick the terrain tile size. */
   function rescale(ppu) {
     const r = seatRadii(ppu);
-    for (const [kind, els] of Object.entries(seatEls)) for (const el of els) el.setAttribute("r", r[kind].toFixed(2));
+    for (const el of seatEls.seat) el.setAttribute("r", r.seat.toFixed(2));
+    for (const el of seatEls.capital) el.setAttribute("transform", starTransform(Number(el.dataset.x), Number(el.dataset.y), r.capital));
     setTerrainTile(terrainTile(ppu, tile, gesturing));
     labelGroup.setAttribute("stroke-width", (SCREEN.labelHalo / ppu).toFixed(2));
     const layout = layoutLabels(model.labels, ppu);
@@ -155,8 +176,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const show = (el, on) => { const v = on ? "visible" : "hidden"; if (el.getAttribute("visibility") !== v) el.setAttribute("visibility", v); };
   function showDetail(ppu = lastPpu) {
     const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
-    show(roads, ppu >= ROADS_PPU || Boolean(selectedArmy));
+    show(roads, ppu >= ROADS_PPU || chosen.size > 0);
     show(realmNames, far);
+    show(builtRoads, !far);
+    if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
+    if (!far) badges.draw(ppu);
     // Names carry their own visibility, so the group is taken out as a whole.
     if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
     if (!far) return;
@@ -197,11 +221,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       margin = m;
       for (const el of layers) Object.assign(el.style, { left: `${-m}px`, top: `${-m}px`, width: `${box.width + 2 * m}px`, height: `${box.height + 2 * m}px` });
     }
-    const vb = overscanViewBox(cam, mapSize, box, margin).map((v) => v.toFixed(2)).join(" ");
+    const area = overscanViewBox(cam, mapSize, box, margin);
+    badges.setArea(area);
+    const vb = area.map((v) => v.toFixed(2)).join(" ");
     for (const el of layers) { el.setAttribute("viewBox", vb); el.style.transform = ""; }
     drawn = cam;
     const ppu = pxPerUnit(cam, mapSize, box);
     if (ppu !== lastPpu) { rescale(ppu); lastPpu = ppu; }
+    else if (badgeGroup.style.display !== "none") badges.draw(ppu); // after a drag: other provinces are in view
   }
 
   /**
@@ -309,13 +336,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
    * @returns {Target|null}
    */
   function aimAt(clientX, clientY, shift = false) {
-    if (!selectedArmy) return null;
+    if (!chosen.size) return null;
     if (shift) {
       const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
       return road && { road };
     }
     const other = armyView.armies[armyAtClient(clientX, clientY)];
-    if (other && other.id !== selectedArmy) return other.road ? { road: other.road } : { province: other.location };
+    if (other && !chosen.has(other.id)) return other.road ? { road: other.road } : { province: other.location };
     const id = provinceAtClient(clientX, clientY);
     return id && { province: id };
   }
@@ -334,13 +361,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // ---- Army markers and routes (overlay) ----
   let armyView = view;
   let markers = [];
-  let selectedArmy = null;
+  /** The selected armies, and those inside the loop being drawn. @type {Set<string>} */
+  let chosen = new Set();
+  /** @type {Set<string>} */
+  let caught = new Set();
   const markerEls = new Map();
   const routeEls = new Map();
-  /** The proposed march being previewed (D-095): {armyId, path, point} or null (point: a road target, D-097). */
-  let proposed = null;
-  let previewEl = null;
-  let previewEnd = null;
+  /** The proposed marches being previewed (D-095): {armyId, path, point} (point: a road target, D-097). @type {any[]} */
+  let proposed = [];
+  /** Their lines and end points, kept for the next preview. @type {[SVGPathElement, SVGCircleElement][]} */
+  const previewEls = [];
   const SVGNS = "http://www.w3.org/2000/svg";
   const shield = shieldPath();
   const swords = swordsPath();
@@ -380,7 +410,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       seen.add(m.id);
       let g = markerEls.get(m.id);
       if (!g) { g = markerEl(m); markerEls.set(m.id, g); }
-      const tf = `translate(${(m.x + m.dx / ppu).toFixed(2)} ${m.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+      const tf = `translate(${(m.x + m.dx / ppu).toFixed(2)} ${(m.y + m.dy / ppu).toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
       if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
       const label = m.text;
       const text = g.children[1];
@@ -389,7 +419,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
         if (g.lastElementChild.textContent !== m.age) g.lastElementChild.textContent = m.age;
         continue;
       }
-      const sel = m.id === selectedArmy;
+      const sel = chosen.has(m.id) || caught.has(m.id);
       // Outline: gold when selected, red while fighting, ink otherwise; a retreating army is dashed.
       const look = sel ? "sel" : m.fighting ? "fight" : m.retreating ? "retreat" : "";
       if (g.dataset.look !== look) {
@@ -487,19 +517,21 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function drawRoutes() {
     const seen = new Set();
     for (const a of Object.values(armyView.armies ?? {})) {
-      if (!a.move || a.owner !== playerRealm) continue;
+      if ((!a.move && !a.wait) || a.owner !== playerRealm) continue;
       seen.add(a.id);
       let el = routeEls.get(a.id);
       if (!el) {
         el = document.createElementNS(SVGNS, "path");
         el.setAttribute("vector-effect", "non-scaling-stroke");
-        el.setAttribute("stroke-dasharray", "7 5");
         routeLayer.append(el);
         routeEls.set(a.id, el);
       }
-      const d = linePath(routeLine(seats, a, armyView.time));
+      const m = a.wait && markers.find((x) => x.id === a.id);
+      const d = linePath(a.wait ? waitingLine(seats, a, m ? [m.x, m.y] : seats[a.location]) : routeLine(seats, a, armyView.time));
+      const dash = a.wait ? "2 6" : "7 5"; // dotted: it leaves later
+      if (el.getAttribute("stroke-dasharray") !== dash) el.setAttribute("stroke-dasharray", dash);
       if (el.getAttribute("d") !== d) el.setAttribute("d", d);
-      const sel = a.id === selectedArmy;
+      const sel = chosen.has(a.id);
       el.setAttribute("stroke-width", sel ? "3" : "1.8");
       el.setAttribute("stroke-opacity", sel ? "0.9" : "0.55");
     }
@@ -507,55 +539,104 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     drawPreview();
   }
 
-  /** The previewed route: from the army's marker through every province to the destination. */
+  /** The previewed routes: from each army's marker through every province to the destination. */
   function drawPreview() {
-    const m = proposed && markers.find((x) => x.id === proposed.armyId);
-    const endPoint = proposed?.point ? pointXY(seats, proposed.point) : null;
-    if (!m || (proposed.path.length < 2 && !endPoint)) {
-      previewEl?.setAttribute("visibility", "hidden");
-      previewEnd?.setAttribute("visibility", "hidden");
-      return;
-    }
-    if (!previewEl) {
-      previewEl = document.createElementNS(SVGNS, "path");
-      previewEl.setAttribute("class", "route-preview");
-      previewEl.setAttribute("vector-effect", "non-scaling-stroke");
-      previewEl.setAttribute("stroke", PALETTE.select);
-      previewEl.setAttribute("stroke-width", "3.5");
-      previewEl.setAttribute("stroke-dasharray", "2 7");
-      previewEnd = document.createElementNS(SVGNS, "circle");
-      previewEnd.setAttribute("fill", PALETTE.select);
-      previewEnd.setAttribute("stroke", PALETTE.ink);
-      previewEnd.setAttribute("vector-effect", "non-scaling-stroke");
-      routeLayer.append(previewEl, previewEnd);
-    }
-    const army = armyView.armies?.[proposed.armyId];
-    // A standing army's route starts in its own province: start the line at the marker instead.
-    const path = !army?.move && proposed.path[0] === army?.location ? proposed.path.slice(1) : proposed.path;
-    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean), ...(endPoint ? [endPoint] : [])]);
-    if (previewEl.getAttribute("d") !== d) previewEl.setAttribute("d", d);
-    const end = endPoint ?? seats[proposed.path.at(-1)];
-    previewEnd.setAttribute("cx", end[0].toFixed(1));
-    previewEnd.setAttribute("cy", end[1].toFixed(1));
-    previewEnd.setAttribute("r", (5 / (lastPpu || 1)).toFixed(2));
-    previewEl.setAttribute("visibility", "visible");
-    previewEnd.setAttribute("visibility", "visible");
+    for (let i = 0; i < Math.max(proposed.length, previewEls.length); i++) drawOnePreview(i, proposed[i]);
   }
 
-  /** Show (or with null, hide) a proposed march on the map. Cheap when it didn't change. */
+  function previewPair() {
+    const line = document.createElementNS(SVGNS, "path"), end = document.createElementNS(SVGNS, "circle");
+    line.setAttribute("class", "route-preview");
+    line.setAttribute("stroke", PALETTE.select);
+    line.setAttribute("stroke-width", "3.5");
+    line.setAttribute("stroke-dasharray", "2 7");
+    end.setAttribute("fill", PALETTE.select);
+    end.setAttribute("stroke", PALETTE.ink);
+    for (const el of [line, end]) el.setAttribute("vector-effect", "non-scaling-stroke");
+    routeLayer.append(line, end);
+    return /** @type {[SVGPathElement, SVGCircleElement]} */ ([line, end]);
+  }
+
+  function drawOnePreview(i, wish) {
+    const m = wish && markers.find((x) => x.id === wish.armyId);
+    const endPoint = wish?.point ? pointXY(seats, wish.point) : null;
+    if (!m || (wish.path.length < 2 && !endPoint)) {
+      for (const el of previewEls[i] ?? []) el.setAttribute("visibility", "hidden");
+      return;
+    }
+    const [line, dot] = previewEls[i] ??= previewPair();
+    const army = armyView.armies?.[wish.armyId];
+    // A standing army's route starts in its own province: start the line at the marker instead.
+    const path = !army?.move && wish.path[0] === army?.location ? wish.path.slice(1) : wish.path;
+    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean), ...(endPoint ? [endPoint] : [])]);
+    if (line.getAttribute("d") !== d) line.setAttribute("d", d);
+    const end = endPoint ?? seats[wish.path.at(-1)];
+    dot.setAttribute("cx", end[0].toFixed(1));
+    dot.setAttribute("cy", end[1].toFixed(1));
+    dot.setAttribute("r", (5 / (lastPpu || 1)).toFixed(2));
+    for (const el of [line, dot]) el.setAttribute("visibility", "visible");
+  }
+
+  /** Show proposed marches on the map: one, several, or none with null. Cheap when nothing changed. */
   function setRoutePreview(next) {
-    const key = (p) => `${p.armyId}:${p.path.join()}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}`;
-    const same = next && proposed && key(next) === key(proposed);
-    if (same || (!next && !proposed)) return;
-    proposed = next;
+    const list = Array.isArray(next) ? next : next ? [next] : [];
+    const key = (l) => l.map((p) => `${p.armyId}:${p.path.join()}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}`).join(";");
+    if (key(list) === key(proposed)) return;
+    proposed = list;
     drawPreview();
   }
 
-  function selectArmy(id) {
-    selectedArmy = id;
-    if (!id) setAim(null);
-    show(roads, lastPpu >= ROADS_PPU || Boolean(id));
+  /** Mark these armies as selected; none with []. @param {string[]} ids */
+  function selectArmies(ids) {
+    chosen = new Set(ids);
+    if (!ids.length) setAim(null);
+    show(roads, lastPpu >= ROADS_PPU || ids.length > 0);
     drawArmies();
+  }
+
+  // ---- Drawing around armies (D-170): Shift + drag, or the button and then a drag ----
+  const lassoMark = overlay.querySelector(".lasso");
+  const lassoBtn = container.querySelector("[data-lasso]");
+  let lassoArmed = false;
+  /** @type {{pointer: number, start: [number, number], points: [number, number][]}|null} */
+  let stroke = null;
+  function armLasso(on) {
+    lassoArmed = on;
+    lassoBtn.setAttribute("aria-pressed", String(on));
+    lassoBtn.classList.toggle("is-on", on);
+    svg.classList.toggle("lassoing", on);
+  }
+  /** The player's own field armies whose shields are inside a shape. */
+  const armiesIn = (shape) => markers.filter((m) => m.owner === playerRealm && m.age === null && inside(shape, markerCentre(m, toScreen))).map((m) => m.id);
+  /** The player's own field armies in the part of the map no window covers. */
+  function armiesInView() {
+    const b = boxSize();
+    const [l, t, r, d] = [pad.left ?? 0, pad.top ?? 0, b.width - (pad.right ?? 0), b.height - (pad.bottom ?? 0)];
+    return armiesIn([[l, t], [r, t], [r, d], [l, d]]);
+  }
+  function drawStroke() {
+    const shape = stroke && stroke.points.length > 1 ? lassoShape(stroke.points) : [];
+    lassoMark.setAttribute("visibility", shape.length ? "visible" : "hidden");
+    if (shape.length) {
+      const b = boxSize(), ppu = pxPerUnit(cam, mapSize, b);
+      lassoMark.setAttribute("d", `${linePath(shape.map(([x, y]) => [(x - b.width / 2) / ppu + cam.cx, (y - b.height / 2) / ppu + cam.cy]))}Z`);
+    }
+    const ids = armiesIn(shape);
+    if (ids.length === caught.size && ids.every((id) => caught.has(id))) return;
+    caught = new Set(ids);
+    drawArmies();
+  }
+  let strokeFrame = 0;
+  /** The stroke is over: select what it caught, or with `drop` nothing. */
+  function endStroke(drop = false) {
+    const ids = [...caught];
+    stroke = null;
+    cancelAnimationFrame(strokeFrame);
+    strokeFrame = 0;
+    drawStroke();
+    if (drop) return;
+    if (ids.length) armLasso(false); // nothing caught: the button stays on for another try
+    onLasso(ids);
   }
 
   /** Crosshair while the army bar waits for a target. */
@@ -606,8 +687,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
       onTap({
-        province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
-        target: aimAt(g.x, g.y, tapShift), road: selectedArmy ? roadAtClient(g.x, g.y, ROAD_HIT_TAP) : null,
+        x: g.x, y: g.y, province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
+        target: aimAt(g.x, g.y, tapShift), road: chosen.size ? roadAtClient(g.x, g.y, ROAD_HIT_TAP) : null,
       });
       return;
     }
@@ -639,13 +720,41 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       onHold({ province: provinceAtClient(e.clientX, e.clientY), army: armyAtClient(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
     }, LONG_PRESS_MS);
   }
+  let middle = false; // the middle button only moves the map: its click is no tap
+  svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }); // no scrolling circle
   svg.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    middle = e.button === 1;
+    if (middle && !stroke) {
+      onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
+      try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      return;
+    }
+    if (stroke) { endStroke(true); return; } // a second finger: not a loop after all
+    if ((lassoArmed || (e.shiftKey && e.pointerType === "mouse")) && !gestures.active()) {
+      stopGlide();
+      apply(cam);
+      stroke = { pointer: e.pointerId, start: toBox(e.clientX, e.clientY), points: [] };
+      try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      return;
+    }
     onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
     hold(e);
     try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   svg.addEventListener("pointermove", (e) => {
+    if (stroke) {
+      if (e.pointerId !== stroke.pointer) return;
+      const at = toBox(e.clientX, e.clientY);
+      if (!stroke.points.length) {
+        if (Math.hypot(at[0] - stroke.start[0], at[1] - stroke.start[1]) <= TAP_SLOP_PX) return;
+        stroke.points = [stroke.start];
+        setHover(null);
+      }
+      stroke.points = extend(stroke.points, at);
+      strokeFrame ||= requestAnimationFrame(() => { strokeFrame = 0; if (stroke) drawStroke(); });
+      return;
+    }
     if (gestures.active()) {
       onGesture(gestures.move(e.pointerId, e.clientX, e.clientY));
       if (gestures.mode() !== "press") return;
@@ -659,23 +768,32 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     }
   });
   let tapShift = false;
-  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)); });
+  svg.addEventListener("pointerup", (e) => {
+    if (!stroke) return;
+    if (e.pointerId !== stroke.pointer) return;
+    if (stroke.points.length) { drawStroke(); endStroke(); return; }
+    stroke = null; // a click after all
+    tapShift = e.shiftKey;
+    onGesture({ type: "tap", x: e.clientX, y: e.clientY });
+  });
+  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, middle)); });
   // A tap opens the sheet and lifts the map buttons above it: without this, the click a phone sends
   // after the tap would press the button that has just arrived under the finger.
   svg.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  svg.addEventListener("pointercancel", (e) => { if (stroke?.pointer === e.pointerId) endStroke(true); });
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
   svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setHover(null); } });
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if (selectedArmy && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
+    if (chosen.size && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
   let wheelTimer = 0;
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
-    if (gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
+    if (stroke || gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
     const [sx, sy] = toBox(e.clientX, e.clientY);
     stopGlide();
     preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy, room()));
@@ -695,6 +813,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (model.labels[id]) glideTo(centerCamera(cam, mapSize, boxSize(), labelXY(id), pad));
   };
   const fit = () => { stopGlide(); apply(fitCamera(mapSize)); };
+  lassoBtn.addEventListener("click", () => armLasso(!lassoArmed));
   container.querySelector(".map-controls").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-zoom]");
     if (!b) return;
@@ -727,7 +846,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     else if (e.code === "Home") { e.preventDefault(); fit(); }
   };
   const onKeyUp = (e) => held.delete(e.code);
-  const onBlur = () => { held.clear(); onGesture(gestures.reset()); };
+  const onBlur = () => { held.clear(); if (stroke) endStroke(true); onGesture(gestures.reset()); };
   if (keyboard) {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -739,6 +858,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // Keep the same view when the window or layout changes size.
   const resize = new ResizeObserver(() => { box = null; apply(cam); });
   resize.observe(container);
+  drawWorks(view, null);
   apply(openingCamera());
 
   /**
@@ -748,6 +868,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function update(next) {
     armyView = next;
     drawArmies();
+    drawWorks(next);
     const dark = darkKey(next);
     const seen = dark !== unseen;
     unseen = dark;
@@ -789,8 +910,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   return {
-    svg, overlay, model, update, select, selectArmy, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
-    selectedArmy: () => selectedArmy,
+    svg, overlay, model, update, select,
+    /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
+    setBadges(next) { badges.setShown(next); badges.draw(lastPpu); },
+    selectArmies, armiesInView, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
+    /** Stop waiting for a loop, or drawing one. @returns {boolean} was it? */
+    cancelLasso() { const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,
     hovered: () => hovered,
     camera: () => cam,

@@ -58,6 +58,19 @@ graphics card, so it moves the picture on the processor; a PC with one should no
 With debug tools on, province ids double the text on the map: a sharp redraw then takes up to 100 ms.
 Measure without them.
 
+## M12.5: marks on the map (2026-12-23, D-169)
+
+Emulated phone as above, day 12, x336, 7 s of dragging with a zoom step about every second, two runs each; compared
+with M12 on the same machine. This script zooms far more than the one above, so compare only within this table.
+
+| | M12 | M12.5 |
+|---|---|---|
+| Frames per second | 57, 55 | 54, 55 |
+| Paint + raster per frame | 5.1, 5.6 ms | 5.1, 5.2 ms |
+| Longest redraw after a zoom (budget 100 ms) | 74, 82 ms | 90, 98 ms |
+
+Close to the budget: anything more on the base map has to be measured first.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.

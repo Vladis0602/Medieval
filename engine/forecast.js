@@ -64,9 +64,10 @@ import { MS_PER_HOUR } from "./time.js";
  * @param {string} armyId
  * @param {{province: string, road?: {a: string, b: string, f: number}|null}} place
  *   a city ({province}) or a road point ({road}; province is then its side)
+ * @param {string[]} [withIds]  own armies that arrive together with it (D-171)
  * @returns {Forecast|null}
  */
-export function forecastBattle(rules, world, state, armyId, place) {
+export function forecastBattle(rules, world, state, armyId, place, withIds = []) {
   const army = state.armies[armyId];
   if (!army || army.role !== "field") return null;
   const road = place.road ?? null;
@@ -77,13 +78,15 @@ export function forecastBattle(rules, world, state, armyId, place) {
     .filter((a) => a.move && hostile(state, me, a.owner) && marchingTo(a, at))
     .map((a) => ({ armyId: a.id, realm: a.owner }));
   const base = { provinceId: pid, road, approaching };
+  const fighting = new Set(Object.values(state.battles).flatMap((b) => [...b.sides.a.armies, ...b.sides.b.armies]));
+  const others = withIds.filter((id) => id !== armyId && !fighting.has(id)).map((id) => state.armies[id]).filter((a) => a?.owner === me && a.role === "field");
 
   const current = battleAt(state, at);
   if (current && !relieves(state, current, army)) {
     if (current.sides.a.armies.includes(armyId) || current.sides.b.armies.includes(armyId)) return null; // already fighting there
     const key = sideToJoin(state, current, army);
     if (!key) return { ...base, kind: "busy", busyRealms: [current.sides.a.realm, current.sides.b.realm] };
-    return joinForecast(rules, state, current, key, army, base);
+    return joinForecast(rules, state, current, key, [army, ...others], base);
   }
 
   const here = fightersAt(state, at, army).filter((a) => a.id !== armyId);
@@ -93,7 +96,7 @@ export function forecastBattle(rules, world, state, armyId, place) {
   if (!foes.length) return unseen(rules, world, state, at, me, base) ?? wallsOnly(state, at, me, base);
   const provOwner = state.provinces[pid].owner;
   const defender = foes.includes(provOwner) ? provOwner : foes[0];
-  const lines = lineUp(state, [...here, army], me, defender);
+  const lines = lineUp(state, [...here, ...others.filter((a) => !here.includes(a)), army], me, defender);
   const ids = { a: lines.a.map((a) => a.id), b: lines.b.map((a) => a.id) };
   const geo = world.provinces[pid];
   const start = createBattle(rules, {
@@ -156,10 +159,10 @@ export function forecastSally(rules, world, state, pid) {
   return { ...f, winner: broke ? "attacker" : null, timedOut: false, besiegersBroke: broke };
 }
 
-/** This army joining the battle under way on its realm's side. */
-function joinForecast(rules, state, battle, key, army, base) {
-  const armies = [...battle.sides[key].armies, army.id];
-  const combat = setCommand(rules, reinforceSide(rules, battle.combat, key, army.units), key, sideOf(rules, state, armies, battle.provinceId));
+/** These armies joining the battle under way on their realm's side. */
+function joinForecast(rules, state, battle, key, joining, base) {
+  const armies = [...battle.sides[key].armies, ...joining.map((a) => a.id)];
+  const combat = setCommand(rules, joining.reduce((c, a) => reinforceSide(rules, c, key, a.units), battle.combat), key, sideOf(rules, state, armies, battle.provinceId));
   const all = { ...battle.sides, [key]: { realm: battle.sides[key].realm, armies } };
   const sides = Object.fromEntries(["a", "b"].map((k) => [k, { ...all[k], realms: sideRealms(state, all[k]) }]));
   return finish(rules, combat, sides, { ...base, kind: "join", mine: key === "a" ? "attacker" : "defender" });

@@ -173,7 +173,7 @@ test("v11 → v12: a siege under way has no engines being built and no sally yet
   const v11 = { ...engine.createState(testSetup), schemaVersion: 11, armies: { army_1: { id: "army_1" } }, provinces: { prov_a: { id: "prov_a", occupation: { realm: "east" } }, prov_b: { id: "prov_b", occupation: null } } };
   const s = migrate(v11);
   assert.deepEqual(s.provinces.prov_a.occupation, { realm: "east", works: [], salliedAt: null });
-  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade" });
+  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null });
   assert.equal(s.provinces.prov_b.occupation, null);
   assert.ok(!("works" in v11.provinces.prov_a.occupation), "input unchanged");
 });
@@ -220,4 +220,11 @@ test("v17 → v18: nobody has standing orders for his realm yet (D-167)", () => 
   assert.equal(s.schemaVersion, 18);
   assert.deepEqual(Object.values(s.players).map((p) => p.realmOrders), [[], []]);
   assert.equal(v17.players.p.realmOrders, undefined, "the old state is untouched");
+});
+
+test("v18 → v19: no army waits to leave (D-171)", () => {
+  const v18 = { schemaVersion: 18, armies: { army_1: { id: "army_1", move: null } } };
+  const s = MIGRATIONS[18](v18);
+  assert.deepEqual([s.schemaVersion, s.armies], [19, { army_1: { id: "army_1", move: null, wait: null } }]);
+  assert.ok(!("wait" in v18.armies.army_1), "the old state is untouched");
 });

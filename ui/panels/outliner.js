@@ -32,7 +32,7 @@ export function outlinerInfo(ctx) {
     const s = armyStatus(a, ctx);
     const loss = lossesNow(a, ctx);
     return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
-      note: s.etaAt === null ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
+      note: s.etaAt === null || a.wait ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const work = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
   const capital = state.realms[realmId].capital;
@@ -47,7 +47,7 @@ export function outlinerInfo(ctx) {
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
 export function isIdle(a, status, state) {
-  return a.role === "field" && !a.move && !a.road && !a.raiding && !status.fighting && !a.standing && state.provinces[a.location]?.owner === a.owner;
+  return a.role === "field" && !a.move && !a.wait && !a.road && !a.raiding && !status.fighting && !a.standing && state.provinces[a.location]?.owner === a.owner;
 }
 
 /** What threatens an own province now: a battle, a siege or a raid by someone else, or "". */
@@ -109,7 +109,7 @@ const BUILDERS = {
   armies: {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
     rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
-      { cls: a.fighting ? "danger" : "", extra: ` aria-pressed="${a.id === v.army}"` })),
+      { cls: a.fighting ? "danger" : "", extra: ` aria-pressed="${a.id === v.army || Boolean(v.group?.includes(a.id))}"` })),
   },
   work: {
     title: "In progress", empty: "Nothing is being built or trained.",
@@ -130,6 +130,7 @@ const BUILDERS = {
  * @param {Record<string, boolean>} [v.folds]  true = open, false = folded; Provinces starts folded
  * @param {boolean} [v.foldable]               headings fold their list (PC)
  * @param {string|null} [v.army]
+ * @param {string[]} [v.group]
  * @param {string|null} [v.province]
  */
 export function outlinerHtml(o, v = {}) {

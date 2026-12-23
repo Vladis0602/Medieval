@@ -251,6 +251,19 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
+### M12.5 — Map readability & quality of life 🟨
+**Goal:** see more on the map, with fewer clicks. `docs/QOL_REVIEW.md`
+- [x] Main resource and buildings of each province on the map (`ui/map/badges.js`, `badgeLayer.js`, D-169)
+- [x] Capitals as stars; built roads as bold lines (`ui/map/mapSvg.js`, D-169)
+- [x] Select several armies by drawing around them; Move, Halt and Merge for all (`ui/map/lasso.js`, `ui/panels/armyGroup.js`, D-170)
+- [x] Q1: armies of a group arrive together (`arriveAt` in march orders, D-171)
+- [x] Q7: Tab and Shift + Tab for the next idle army and province to build in; Q11: middle-button drag, double-click (D-172)
+- [ ] The other suggestions (Q2–Q6, Q8–Q10): the developer picks
+
+**Done when:** the chosen suggestions work on PC and mobile, and the performance check passes.
+
+---
+
 ## v1.5 — Depth
 
 ### M13 — Battle stances, reports, replays & advisor ⬜ (§15, §23)

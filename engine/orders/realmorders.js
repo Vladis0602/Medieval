@@ -93,7 +93,7 @@ export const REALM_ORDERS = {
 const withCalled = (state, realmId) => Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && Object.keys(a.homes).length).map((a) => a.id);
 
 /** Can an army's levies leave it now? */
-const canLeave = (state, a) => !a.move && !a.road && state.provinces[a.location].owner === a.owner && !battleOf(state, a.id) && !enemyArmyIn(state, a.location, a.owner);
+const canLeave = (state, a) => !a.move && !a.wait && !a.road && state.provinces[a.location].owner === a.owner && !battleOf(state, a.id) && !enemyArmyIn(state, a.location, a.owner);
 
 function sendHome(draft, ctx, o, realmId, begun) {
   let companies = 0;

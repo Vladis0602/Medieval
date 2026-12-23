@@ -118,7 +118,7 @@ function visibleMove({ leg }) {
 
 function visibleArmy(rules, a, full) {
   const { id, owner, location, role, road } = a;
-  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, standing: null, siegeOrder: null, homes: {} };
+  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, wait: null, standing: null, siegeOrder: null, homes: {} };
   if (full) return { ...out, units: a.units, commanderId: a.commanderId, raiding: a.raiding };
   return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null };
 }
@@ -178,8 +178,8 @@ export function visibleState(rules, world, state, playerId) {
 
   const armies = mapOf(state.armies, (a) => {
     if (a.owner === me) return a;
-    // An ally's armies hide only their standing orders and where their levies come from.
-    if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, standing: null, siegeOrder: null, homes: {} };
+    // An ally's armies hide only their standing orders, what they wait for and where their levies come from.
+    if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, wait: null, standing: null, siegeOrder: null, homes: {} };
     const pid = armyProvince(a, state.time);
     const level = met.has(a.id) ? "full" : sight[pid];
     if (level === "own" || level === "full") return visibleArmy(rules, a, true);

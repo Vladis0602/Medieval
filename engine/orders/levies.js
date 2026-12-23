@@ -72,7 +72,7 @@ function levyMuster(draft, item, ctx) {
   let army = joinableArmy(draft, prov.owner, pid);
   if (!army) {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: {}, commanderId: null, role: "field", move: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
+    army = { id, owner: prov.owner, location: pid, units: {}, commanderId: null, role: "field", move: null, wait: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
     draft.armies[id] = army;
   }
   for (const [u, n] of Object.entries(job.units)) {

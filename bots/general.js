@@ -38,7 +38,7 @@ export function general(bot) {
   if (!armies.length) return [];
   const threats = threatsTo(bot).sort((a, b) => b.inside - a.inside || b.power - a.power);
   const orders = { bot, out: [], busy: bot.busy };
-  for (const a of armies) if (a.move) orders.busy.add(a.id);
+  for (const a of armies) if (a.move || a.wait) orders.busy.add(a.id);
   for (const a of armies) if (a.raiding && !a.move && !a.road && state.provinces[a.location].owner === bot.realmId) order(orders, a, "StopPillage", { armyId: a.id }, "Back home: no more raiding");
   merge(orders, armies);
   defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside)));

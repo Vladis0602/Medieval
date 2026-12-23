@@ -51,16 +51,17 @@ export function roughHours(h) {
  * @param {string} armyId
  * @param {string|{province?: string, road?: {a: string, b: string, f: number}}|null} target  a province id, or {province} / {road}
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @param {{again?: boolean}} [o]  again: also when it is on its way there already
  * @returns {RoutePreview|null}
  */
-export function routePreviewInfo(armyId, target, { world, engine, state, playerId }) {
+export function routePreviewInfo(armyId, target, { world, engine, state, playerId }, { again = false } = {}) {
   const t = typeof target === "string" ? { province: target } : target;
   const a = state.armies?.[armyId];
   const realmId = state.players?.[playerId]?.realmId;
   const road = t?.road ?? null;
   const provinceId = road ? pointSide(road) : t?.province;
   if (!a || !provinceId || a.owner !== realmId || !world.provinces[provinceId]) return null;
-  if (alreadyThere(a, road, provinceId)) return null;
+  if (!(again && a.move) && alreadyThere(a, road, provinceId)) return null;
   const now = state.time;
   const type = a.move ? "Redirect" : "Move";
   const name = (pid) => world.provinces[pid]?.name ?? pid;

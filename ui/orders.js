@@ -128,6 +128,29 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
       const a = host.getState().armies[selection.army];
       return send({ type: a?.move ? "Redirect" : "Move", payload: { armyId: selection.army, ...targetPayload(target) }, section: "army" });
     },
+    /**
+     * One army order for each of several armies (D-170). What was refused is said by army; the others go.
+     * @param {{type: string, payload: any}[]} list
+     * @param {(n: number) => string} doneAll  what happened, for the number accepted
+     * @param {boolean} [together]  a march, slowest first: what the first one accepted takes, the others
+     *   get as their time of arrival (D-171). One with an `etaAt` is on its way and needs no order to be first.
+     */
+    each: async (list, doneAll, together = false) => {
+      const results = [];
+      let arriveAt = null;
+      for (const { type, payload, etaAt = null } of list) { // in turn: a merge changes what the next may do
+        if (together && arriveAt === null && etaAt !== null) { arriveAt = etaAt; results.push({ ok: true }); continue; }
+        const r = await host.submit(host.makeOrder(playerId, type, together && arriveAt !== null ? { ...payload, arriveAt } : payload));
+        if (together && r.ok) arriveAt ??= r.state.events.findLast((e) => e.payload.armyId === payload.armyId && e.payload.etaAt)?.payload.etaAt ?? null;
+        results.push(r);
+      }
+      const refused = results.flatMap((r, i) => (r.ok ? [] : [`${armyName({ id: list[i].payload.armyId })}: ${r.reason}`]));
+      const n = results.length - refused.length;
+      notice = { section: "army", text: refused.join(". ") };
+      if (n) selection.setMode(null);
+      say(n ? doneAll(n) : "");
+      onDone();
+    },
     /** Why the last order of this section was refused, or "". */
     notice: (section) => (notice.section === section ? notice.text : ""),
     /** What the last army order did, for a few seconds, or "". */

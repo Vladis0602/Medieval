@@ -23,6 +23,8 @@ export const PALETTE = Object.freeze({
   tintShare: 0.5, // how much of the realm colour shows over the parchment
   select: "#c9a227",
   hover: "#fffaf0",
+  paving: "#f0d9a0", // built roads
+  star: "#f2c230", // capitals
 });
 
 /**
@@ -58,10 +60,11 @@ export const SCREEN = Object.freeze({
   hover: 2.5,
   select: 3,
   frame: 2,
-  road: 1.1, // roads between seats (D-097): where armies march and can stop
-  capitalRadius: 4.5,
-  capitalDotRadius: 1.7,
-  seatRadius: 2.1,
+  road: 1.6, // ways between seats (D-097): where armies march and can stop
+  builtRoad: [0, 5, 7.5], // roads built in a province (D-169), by level: the dark edge…
+  builtRoadCore: [0, 2.6, 4.6], // …and the pale paving on it
+  capitalRadius: 8, // the points of a capital's star
+  seatRadius: 2.6,
   labelHalo: 2.6,
   terrainTilePx: 22, // terrain hint tile size on screen, aimed at
   terrainTileMinPx: 14, // a tile size kept while it stays within these bounds…
@@ -96,7 +99,7 @@ export function patternTransform(tile) {
 
 /** Radii in map units for seat markers at `ppu`. */
 export function seatRadii(ppu) {
-  return { capital: SCREEN.capitalRadius / ppu, capitalDot: SCREEN.capitalDotRadius / ppu, seat: SCREEN.seatRadius / ppu };
+  return { capital: SCREEN.capitalRadius / ppu, seat: SCREEN.seatRadius / ppu };
 }
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -192,6 +195,38 @@ function roadMarks(model) {
 }
 
 /**
+ * The roads built in provinces (D-169), one path per level: from the city half way along each land
+ * link and pass, the half that the engine speeds up. So a province with a road shows as a bold web
+ * around its city, and a bold line all the way means a road at both ends.
+ * @param {ReturnType<typeof createMapModel>} model
+ * @param {(provinceId: string) => number} levelOf  the Road building's level, 0 for none or unknown
+ * @returns {string[]}  path data by level (index 0 unused)
+ */
+export function builtRoadPaths(model, levelOf) {
+  const seat = new Map(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
+  const top = SCREEN.builtRoad.length - 1;
+  const d = Array.from({ length: top + 1 }, () => "");
+  for (const { a, b, link } of roadLinks(model.mapData)) {
+    if (link === "strait") continue;
+    const pa = seat.get(a), pb = seat.get(b);
+    if (!pa || !pb) continue;
+    const mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
+    for (const [id, from] of [[a, pa], [b, pb]]) {
+      const level = Math.min(top, levelOf(id));
+      if (level > 0) d[level] += `M${from[0].toFixed(1)} ${from[1].toFixed(1)}L${mid[0].toFixed(1)} ${mid[1].toFixed(1)}`;
+    }
+  }
+  return d;
+}
+
+/** Markup of the built roads: every dark edge first, so that crossings join up. */
+export function builtRoadMarks(model, levelOf) {
+  const lines = builtRoadPaths(model, levelOf).map((d, level) => ({ d, level })).filter((l) => l.d);
+  const path = (l, width, color) => `<path class="built-road" data-level="${l.level}" d="${l.d}" stroke="${color}" stroke-width="${width[l.level]}" vector-effect="non-scaling-stroke"/>`;
+  return lines.map((l) => path(l, SCREEN.builtRoad, PALETTE.ink)).join("") + lines.map((l) => path(l, SCREEN.builtRoadCore, PALETTE.paving)).join("");
+}
+
+/**
  * Realm names for the zoomed-out map, sized for a zoom (ui/map/realmNames.js).
  * @param {ReturnType<typeof import("./realmNames.js").realmNameSpots>} spots
  * @param {number} ppu
@@ -207,15 +242,23 @@ export function realmNameMarks(spots, ppu) {
   }).join("");
 }
 
-/** Seat dots, capitals as ringed dots (redrawn when a capital moves, D-098). */
+/** A five-pointed star with points 1 from its centre at (0, 0). */
+export const STAR_PATH = Array.from({ length: 10 }, (_, i) => {
+  const r = i % 2 ? 0.45 : 1, t = (Math.PI * i) / 5;
+  return `${i ? "L" : "M"}${(r * Math.sin(t)).toFixed(3)} ${(-r * Math.cos(t)).toFixed(3)}`;
+}).join("") + "Z";
+
+/** Transform of a capital's star at a seat for its radius in map units. */
+export const starTransform = (x, y, r) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${r.toFixed(3)})`;
+
+/** Seat dots, capitals as stars (redrawn when a capital moves, D-098, D-169). */
 export function seatMarks(model, capitals, ppu) {
   const r = seatRadii(ppu);
   return model.provinces.map((p) => {
     const [x, y] = model.proj.toXY(p.lon, p.lat);
     const at = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`;
     return capitals.has(p.id)
-      ? `<circle class="capital" ${at} r="${u(r.capital)}" fill="${PALETTE.parchment}" stroke="${PALETTE.ink}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>` +
-        `<circle class="capital-dot" ${at} r="${u(r.capitalDot)}" fill="${PALETTE.ink}"/>`
+      ? `<path class="capital" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}" d="${STAR_PATH}" transform="${starTransform(x, y, r.capital)}" fill="${PALETTE.star}" stroke="${PALETTE.ink}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
       : `<circle class="seat" ${at} r="${u(r.seat)}" fill="${PALETTE.ink}"/>`;
   }).join("");
 }
@@ -264,9 +307,11 @@ ${defs(model, ppu)}
 <path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>
 <path class="realm-borders" d="${borders.realm}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
-<g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.28" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
+<g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.42" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
+<g class="built-roads" fill="none" stroke-linecap="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
+<g class="badges" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="realm-names" fill="${PALETTE.ink}" text-anchor="middle" font-weight="bold" pointer-events="none" stroke="${PALETTE.parchment}" stroke-opacity="0.65" paint-order="stroke" stroke-linejoin="round" visibility="hidden"></g>
 <rect class="frame" width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="${SCREEN.frame}" vector-effect="non-scaling-stroke" pointer-events="none"/>
 </svg>`;
@@ -289,5 +334,6 @@ export function buildOverlaySvg(model) {
 <g class="routes" fill="none" stroke="${PALETTE.ink}" stroke-linecap="round" stroke-linejoin="round"></g>
 <g class="armies"></g>
 <g class="battles"></g>
+<path class="lasso" visibility="hidden" fill="${PALETTE.select}" fill-opacity="0.18" stroke="${PALETTE.select}" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 </svg>`;
 }

@@ -281,6 +281,7 @@ const RULES = {
     return p.enemy === me ? news("shield", `${n.realm(p.realm)} withdrew`, `${n.army(p.armyId)} fell back from ${n.prov(p.provinceId)} before your army.`) : null;
   },
   ArmyMoveBlocked(p, me, n) {
+    if (p.reason === "battle") return p.realm === me ? news("hand", `${n.army(p.armyId)} didn't leave for ${n.prov(p.dest)}`, `It is fighting ${placeOf(n, p)}.`) : null;
     return p.realm === me ? news("hand", `${n.army(p.armyId)} stopped`, `It may not enter ${n.prov(p.blockedAt)}; it waits in ${n.prov(p.provinceId)}.`) : null;
   },
   ArmyArrived(p, me, n) {

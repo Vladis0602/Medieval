@@ -81,6 +81,9 @@ test("alerts: only what can be acted on, urgent first, gone when dealt with", ()
   assert.match(alertTipHtml(list[0]), /Greenwood/);
   const moved = run(fresh(), "Move", { armyId: "army_1", provinceId: GW });
   assert.equal(alert(moved, "idle"), undefined);
+  const waiting = run(fresh(), "Move", { armyId: "army_1", provinceId: GW, arriveAt: 1e10 });
+  assert.ok(waiting.armies.army_1.wait);
+  assert.equal(alert(waiting, "idle"), undefined, "it has its orders");
 });
 
 test("alerts: 'could build' needs an empty queue and something affordable that pays back", () => {
