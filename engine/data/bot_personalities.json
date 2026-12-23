@@ -77,7 +77,10 @@
  "global": {
   "thinkEveryHours": 1,
   "lords": {
-   "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards.",
+   "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards. Commanders (D-150): one rides to an army of general.minCompanies without a leader if he gets there within maxRideHours; if nobody can, an army worth appointFrom gets a new one, keepGold left (from saveFromShare of the price on, nothing else is bought first), or first a Training Grounds of the level that gives a place.",
+   "maxRideHours": 120,
+   "appointFrom": 6000,
+   "saveFromShare": 0.5,
    "maxRansomMultiple": 1.25,
    "keepGold": 200
   },
