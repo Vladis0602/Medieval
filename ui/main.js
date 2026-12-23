@@ -53,7 +53,7 @@ function applyLayout() {
 function seedFromUrl() {
   const raw = params.get("seed");
   if (!raw) return 1 + Math.floor(Math.random() * 1e9);
-  return /^\d+$/.test(raw) ? Number(raw) : raw;
+  return /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
 }
 
 /** The realm to play: ?realm=<id> if it is playable, else the scenario's first playable realm. */
