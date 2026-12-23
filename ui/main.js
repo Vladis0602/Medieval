@@ -6,7 +6,7 @@ import { esc } from "./html.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
-import { createPlayerHost } from "../host/playerHost.js";
+import { openGame } from "../host/gameHost.js";
 import { mountMap } from "./map/mapView.js";
 import { seenArmy } from "./map/armies.js";
 import { createSelection } from "./selection.js";
@@ -21,6 +21,7 @@ import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
+import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
 import { mountNotifications } from "./notifications/view.js";
 
@@ -48,10 +49,10 @@ function applyLayout() {
   if (info) info.textContent = `${layout === "pc" ? "PC" : "Mobile"} · ${input} · ${env.width}px`;
 }
 
-/** ?seed=123 for reproducible games (number or text); default 1. */
+/** ?seed=123 for reproducible games (number or text); without it every new game gets one of its own (D-161). */
 function seedFromUrl() {
   const raw = params.get("seed");
-  if (!raw) return 1;
+  if (!raw) return 1 + Math.floor(Math.random() * 1e9);
   return /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
 }
 
@@ -139,10 +140,13 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
 async function start() {
   const gameSeed = seedFromUrl();
   const debug = params.get("debug") === "1";
-  const { rules, world, mapData } = await loadWorld(params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario);
+  const [mapId, scenarioId] = [params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario];
+  // The game itself runs in a Web Worker (D-157). The page has its own engine only to read: rules, forecasts, checks.
+  const game = openGame({ mapId, scenarioId });
+  const { rules, world, mapData } = await loadWorld(mapId, scenarioId);
   const realmId = pickRealm(world);
   const engine = createEngine(rules, { world });
-  const host = createPlayerHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }), playerId: PLAYER_ID, debug });
+  const host = await game.start({ gameSeed, realmId, playerId: PLAYER_ID, debug });
   mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
@@ -295,6 +299,12 @@ async function start() {
   });
   const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); } });
 
+  const steward = mountSteward({
+    menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
+    ctx: () => ({ engine, state: host.getState(), playerId: PLAYER_ID }),
+    onHandedOver: () => { menu.close(); tabBar.close(); if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
+  });
+
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   onHotkey((key) => {
@@ -341,7 +351,7 @@ async function start() {
   windows.refresh();
   startClock({
     host, engine, gameSeed,
-    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); },
+    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); steward.refresh(); },
     onOver: () => victory.toggle(true),
   });
 }
@@ -358,9 +368,10 @@ function mountFriendlyBots(host) {
 /** The debug switch that lifts the fog of war (D-136). */
 function mountFullMap(host, onChange) {
   const btn = document.getElementById("btn-full-map");
-  btn.addEventListener("click", () => {
-    host.setFullMap(!host.isFullMap());
+  btn.addEventListener("click", async () => {
+    const shown = host.setFullMap(!host.isFullMap());
     btn.setAttribute("aria-pressed", String(host.isFullMap()));
+    await shown;
     onChange();
   });
 }

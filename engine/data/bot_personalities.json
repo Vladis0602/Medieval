@@ -10,7 +10,8 @@
   "expansionFocus": 0.5,
   "balanceOfPower": 0.7,
   "castleFocus": 0.4,
-  "winterCaution": 0.7
+  "winterCaution": 0.7,
+  "plunder": 0.2
  },
  "descriptions": {
   "aggression": "Willingness to declare war and attack.",
@@ -21,19 +22,22 @@
   "expansionFocus": "Priority on absorbing independent minors early.",
   "balanceOfPower": "How strongly it turns on a runaway leader (any realm or alliance above the leader threshold).",
   "castleFocus": "Priority on fortifications over field armies.",
-  "winterCaution": "Avoidance of campaigns in harsh seasons and terrain."
+  "winterCaution": "Avoidance of campaigns in harsh seasons and terrain.",
+  "plunder": "Taste for loot: raids neighbours it can't conquer, and pillages or razes what it may not keep."
  },
  "personalities": {
   "aggressive_cavalry": {
    "aggression": 0.8,
    "riskTolerance": 0.7,
    "expansionFocus": 0.7,
-   "winterCaution": 0.6
+   "winterCaution": 0.6,
+   "plunder": 0.4
   },
   "aggressive_infantry": {
    "aggression": 0.75,
    "riskTolerance": 0.6,
-   "castleFocus": 0.3
+   "castleFocus": 0.3,
+   "plunder": 0.4
   },
   "balanced_castles": {
    "aggression": 0.5,
@@ -45,18 +49,21 @@
    "riskTolerance": 0.6,
    "expansionFocus": 0.8,
    "honor": 0.5,
-   "winterCaution": 0.5
+   "winterCaution": 0.5,
+   "plunder": 0.9
   },
   "defensive": {
    "aggression": 0.3,
    "castleFocus": 0.7,
    "allianceSeeking": 0.8,
-   "honor": 0.8
+   "honor": 0.8,
+   "plunder": 0.1
   },
   "horse_archer_raider": {
    "aggression": 0.7,
    "riskTolerance": 0.6,
-   "expansionFocus": 0.6
+   "expansionFocus": 0.6,
+   "plunder": 0.8
   },
   "merchant_turtle": {
    "aggression": 0.2,
@@ -64,7 +71,8 @@
    "allianceSeeking": 0.8,
    "castleFocus": 0.8,
    "honor": 0.5,
-   "balanceOfPower": 0.9
+   "balanceOfPower": 0.9,
+   "plunder": 0.1
   },
   "defensive_walls": {
    "aggression": 0.35,
@@ -74,14 +82,219 @@
    "winterCaution": 0.5
   }
  },
+ "byCulture": {
+  "western": "aggressive_cavalry",
+  "central": "balanced_castles",
+  "nordic": "raider",
+  "italian": "merchant_turtle",
+  "byzantine": "defensive_walls",
+  "balkan": "aggressive_cavalry",
+  "steppe": "horse_archer_raider",
+  "rus": "balanced_castles",
+  "baltic": "aggressive_infantry",
+  "iberian": "balanced_castles",
+  "british": "aggressive_infantry",
+  "middle_eastern": "horse_archer_raider"
+ },
+ "stewards": [
+  { "id": "steady", "name": "Steady", "personality": "default", "text": "A bit of everything: grows, trades and defends." },
+  { "id": "cautious", "name": "Cautious", "personality": "defensive", "text": "Strengthens castles, seeks allies, rarely attacks." },
+  { "id": "merchant", "name": "Merchant", "personality": "merchant_turtle", "text": "Trades and builds; avoids war." },
+  { "id": "bold", "name": "Bold", "personality": "aggressive_infantry", "text": "Goes on campaign and declares wars." }
+ ],
  "global": {
+  "peace": {
+   "notes": "Making peace (bots/peace.js, D-159). Wish = lost × share of our land the enemy's side took since the war began (won land counts against) + odds × log2(their strength / ours), at most 1 either way, allies in the war counted for allyShare + invaded with their army in our land + broke with upkeep unpaid + perWar for each other war with a major realm + perQuietDay for each day since a province last changed hands between the sides (quietDaysMost at most) − siege while we besiege a castle of theirs − leader × balanceOfPower if they are the winning side − separate × honor if an ally of ours would fight on alone − aggression × aggression. From propose on it asks for peace, once a day; from accept on it says yes. A refused offer is made againAfterDays later at the earliest.",
+   "lost": 1.5,
+   "odds": 0.3,
+   "allyShare": 0.6,
+   "invaded": 0.15,
+   "broke": 0.15,
+   "perWar": 0.15,
+   "perQuietDay": 0.06,
+   "quietDaysMost": 10,
+   "siege": 0.2,
+   "leader": 0.4,
+   "separate": 0.4,
+   "aggression": 0.4,
+   "propose": 0.3,
+   "accept": 0.2,
+   "againAfterDays": 2
+  },
   "thinkEveryHours": 1,
   "lords": {
-   "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards.",
+   "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards. Commanders (D-150): one rides to an army of general.minCompanies without a leader if he gets there within maxRideHours; if nobody can, an army worth appointFrom gets a new one, keepGold left (from saveFromShare of the price on, nothing else is bought first), or first a Training Grounds of the level that gives a place.",
+   "maxRideHours": 120,
+   "appointFrom": 6000,
+   "saveFromShare": 0.5,
    "maxRansomMultiple": 1.25,
    "keepGold": 200
   },
+  "builder": {
+   "notes": "What a bot builds (bots/builder.js, D-147): once an hour the building that repays its cost soonest, at most maxPaybackHours, judged over the coming lookAheadDays. deficitWorth: a resource its land lacks or uses up counts this much more; one in store above its glut, and not being used up, only glutWorth. keep: never spent on buildings; warChest × aggression more gold is put aside for soldiers. keepSlots: slots kept for military buildings, those there already included.",
+   "categories": ["economy", "stability", "logistics"],
+   "maxPaybackHours": 200,
+   "lookAheadDays": 7,
+   "deficitWorth": 1.5,
+   "glut": {"grain": 4000, "timber": 1500, "iron": 1200, "horses": 200},
+   "glutWorth": 0.25,
+   "keep": { "gold": 150, "grain": 100, "timber": 40, "iron": 40, "horses": 5 },
+   "warChest": 400,
+   "keepSlots": { "capital": 3, "other": 0 }
+  },
+  "levies": {
+   "notes": "Raising levies and sending them home (bots/levies.js, D-147). Raised when an enemy field army is in or next to the realm's land, in the onlyIfInvaded seasons, or when the gold in store lasts less than reserveHours, only if it is inside, until there are match × its companies around it; only as many as the grain in store feeds for reserveHours, after what is being used up already. With upkeep unpaid and the grain running out they go home, enemy or not (D-154). campaignShare × aggression: the share of the provinces that send levies on our own campaigns, at war with a neighbour in the other seasons. Otherwise they go home, looked at every sendHomeEveryHours; an army that would lose more than maxLost homeless levies is split first.",
+   "match": 1.2,
+   "onlyIfInvaded": ["autumn", "winter"],
+   "reserveHours": 48,
+   "campaignShare": 0.6,
+   "sendHomeEveryHours": 24,
+   "maxLost": 0.5
+  },
+  "intel": {
+   "notes": "What a bot makes of armies seen only roughly (bots/intel.js, D-148): sizeGuess companies of companyValue each.",
+   "sizeGuess": { "small": 3, "medium": 10, "large": 20 },
+   "companyValue": 1100
+  },
+  "general": {
+   "notes": "Leading armies (bots/general.js, D-148). An army attacks with at least minCompanies, if it is worth margin − marginPerRisk × riskTolerance times the enemies there, and that times nearbyShare the other enemies near our land. minLeft − perRisk × riskTolerance: strength a forecast must leave us. maxLossPctPerHour: only as many companies go as lose no more than this to weather and hunger at first (in Winter × (1 − winterCaution)); above leaveLossPctPerHour they go home, unless the garrison has nearlyStarvedDays of food left. minorGarrison: companies expected in an unseen independent city. landWorth: a province's worth beside its victory points. starveHours: a blockade after the food is gone. Seasons and land (D-153): soldiers whose terrain multiplier is below poorFit stay home if enough others go; no campaign that weather and hunger make cost more than maxCampaignLossPct × (1 + riskTolerance), Winter counting (1 + winterCaution) times; armies abroad go home winterMarginHours before Winter would catch them. Armies at home that lose more than homeLossPctPerHour to hunger spread over own provinces up to maxQuartersHours away. Raids (D-151): from this much plunder on, with at least minRaiders companies, for raidHours, if the loot is worth raidMinPerHour gold per hour, both ways included.",
+   "minCompanies": 4,
+   "poorFit": 0.75,
+   "maxCampaignLossPct": 15,
+   "winterMarginHours": 12,
+   "homeLossPctPerHour": 0.04,
+   "maxQuartersHours": 72,
+   "raidFrom": 0.5,
+   "minRaiders": 2,
+   "raidHours": 48,
+   "raidMinPerHour": 0.8,
+   "margin": 1.8,
+   "marginPerRisk": 0.8,
+   "nearbyShare": 0.7,
+   "minLeft": 0.6,
+   "perRisk": 0.3,
+   "maxLossPctPerHour": 0.15,
+   "leaveLossPctPerHour": 0.45,
+   "nearlyStarvedDays": 0.5,
+   "minorGarrison": 4,
+   "landWorth": 1,
+   "starveHours": 20,
+   "maxDefendHours": 120
+  },
+  "spoils": {
+   "notes": "Captured provinces (bots/spoils.js, D-151). An option is worth its loot × (0.5 + plunder), × brokeLoot with upkeep unpaid; less the chance to keep the province × (1 − plunder/2) × (ruined buildings, lost output, moralePoint gold per point of morale); plus denied × what is ruined × the chance to lose it; trust costs trustPoint × honor per point. unseenPower: enemy strength assumed next to a province that borders an enemy.",
+   "unseenPower": 2000,
+   "moralePoint": 5,
+   "brokeLoot": 2,
+   "denied": 0.5,
+   "trustPoint": 40
+  },
+  "works": {
+   "notes": "Works that hold the land (bots/works.js, D-151): from fromDay on, every everyHours at most one, keepGold left. Granaries in castles of granaryFromFort or more facing a realm at war with us. Roads where they save at least minRoadHours on the marches of a roadUnit from the capital to all border provinces together.",
+   "fromDay": 5,
+   "everyHours": 24,
+   "keepGold": 300,
+   "granaryFromFort": 3,
+   "roadUnit": "men_at_arms",
+   "minRoadHours": 24
+  },
+  "alliance": {
+   "notes": "Allies (bots/diplomat.js, D-154), looked for once a day from fromDay on. Score = seeking × allianceSeeking + goods × complementarity (full at goodsFull) × (0.5 + tradeEagerness) if a trade route would be open + commonEnemy, or commonNeighbour + affinity per point + trust × (trust − 50) / 50 − competition × share of our border both want × (aggression + expansionFocus) − leader × balanceOfPower if their side holds leaderThresholdShare of all VP ± rapport at most: how well two rulers get on, drawn once per match and pair (D-161). From propose on it offers, from accept on it says yes; a refused offer is made againAfterDays later at the earliest.",
+   "fromDay": 1,
+   "seeking": 0.6,
+   "goods": 0.4,
+   "goodsFull": 2,
+   "commonEnemy": 0.4,
+   "commonNeighbour": 0.15,
+   "affinity": 0.12,
+   "trust": 0.5,
+   "competition": 0.5,
+   "leader": 1,
+   "rapport": 0.45,
+   "propose": 0.5,
+   "accept": 0.4,
+   "againAfterDays": 4
+  },
+  "trade": {
+   "notes": "Trade with allies (bots/merchant.js, D-155). target: the stock a bot wants. Cover = its stock after horizonHours of contracts and losses ÷ target; income doesn't count, bots spend it as it comes. Once a day it asks an ally whose land gives at least sellsFrom × the average of it for a good with cover below 1, and pays with one above plenty, in a contract of `days` days worth at least minValue gold an hour. It offers the fair rate × (1 + band × (2 × tradeEagerness − 1)) and accepts from 1 − band × tradeEagerness on, if enough cover is left of what it gives and it hasn't more than glut of what it gets. The same goods are offered to the same ally againAfterDays after a refusal. A contract is cancelled when its road was cut for cutDays, after `missed` missed shipments of ours, or when the upkeep can't be paid for lack of what it takes.",
+   "target": { "gold": 500, "grain": 800, "timber": 600, "iron": 500, "horses": 80 },
+   "horizonHours": 48,
+   "plenty": 1.5,
+   "enough": 1,
+   "glut": 5,
+   "sellsFrom": 0.75,
+   "band": 0.1,
+   "days": 4,
+   "minValue": 1,
+   "againAfterDays": 3,
+   "cutDays": 2,
+   "missed": 2
+  },
+  "calls": {
+   "notes": "Calls to arms (bots/diplomat.js, D-154). Will = honor for a defence, aggression × attackShare (+ reach if the enemy is our neighbour) for an attack; + trust × (trust in the caller − 50) / 50 − affinity per point with the enemy − perWar for each war with a major realm − invaded with an enemy army in our land − broke with upkeep unpaid − odds × what our side is short of the enemy's strength. From join on it goes to war. An ally who refused is asked againAfterDays later at the earliest.",
+   "attackShare": 0.6,
+   "reach": 0.15,
+   "trust": 0.5,
+   "affinity": 0.1,
+   "perWar": 0.25,
+   "invaded": 0.25,
+   "broke": 0.2,
+   "odds": 0.4,
+   "join": 0.45,
+   "againAfterDays": 4
+  },
+  "sieges": {
+   "notes": "Sieges (bots/sieges.js, D-149). An assault may cost the share of our strength that waiting for the surrender would (losses to hunger and weather + hourWorth per hour), at most maxCost + maxCostPerRisk × riskTolerance. An engine is built on site if it brings the breach minSavedHours nearer than the castle's fall, keepGold left; the bot saves for it if the gold comes in while it still helps. A Siege Workshop is wanted at war or when besieging a fort of workshopFromFort. A garrison sallies if it breaks the besiegers, or keeps sallyMinLeft of its strength and costs them sallyGain − sallyGainPerRisk × riskTolerance times what it loses, or if the castle falls within lastStandHours and no army is on its way.",
+   "lastStandHours": 6,
+   "hourWorth": 0.002,
+   "maxCost": 0.2,
+   "maxCostPerRisk": 0.3,
+   "minSavedHours": 12,
+   "keepGold": 200,
+   "workshopFromFort": 2,
+   "sallyMinLeft": 0.5,
+   "sallyGain": 1.6,
+   "sallyGainPerRisk": 0.8
+  },
+  "war": {
+   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. Its allies count for allyShare of their strength. The weakest neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger.",
+   "fromDay": 2,
+   "everyHours": 6,
+   "notIn": ["winter"],
+   "maxWars": 1,
+   "daysAhead": 3,
+   "minAggression": 0.3,
+   "allyShare": 0.6,
+   "odds": 2.0,
+   "oddsPerAggression": 0.9
+  },
+  "barracks": {
+   "notes": "Soldiers (bots/barracks.js, D-148). The army may cost shareBase + sharePerAggression × aggression (+ shareAtWar) of the gold income, reached over rampDays. queue: companies in training per province. keepGold: left after recruiting. scoutFrom: from this many companies on, one that sees far. investValue: the purchase each unit is tried with; grounds: how many kinds of land the battles are tried on; expected: the enemy when none is scouted.",
+   "shareBase": 0.3,
+   "sharePerAggression": 0.3,
+   "shareAtWar": 0.15,
+   "rampDays": 10,
+   "queue": 2,
+   "keepGold": 150,
+   "scoutFrom": 6,
+   "investValue": 4000,
+   "grounds": 2,
+   "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
+  },
+  "castles": {
+   "notes": "Forts (bots/castles.js, D-148): border provinces and the capital up to level 1 + castleFocus × levels, one work at a time, keepGold left.",
+   "levels": 3,
+   "keepGold": 300
+  },
   "leaderThresholdShare": 0.35,
+  "balance": {
+   "notes": "Balance of power (bots/coalition.js, D-156), once the strongest side holds leaderThresholdShare of all VP; each × the bot's balanceOfPower. ally: added to the score of an alliance with anyone outside that side. calls: added to the will to join a war against it. war: added to aggression when thinking of war on it; allies, and all who fight it already, count beside us for war.allyShare of their strength. moreWars: wars it may have beyond war.maxWars for this. From holdBackFrom on a bot starts no other war meanwhile.",
+   "ally": 0.4,
+   "calls": 0.6,
+   "war": 0.6,
+   "moreWars": 1,
+   "holdBackFrom": 0.5
+  },
   "notes": "When any realm or alliance holds more than this share of all VP, every other bot raises alliance willingness with the others and hostility to the leader, scaled by its balanceOfPower."
  }
 }

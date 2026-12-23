@@ -796,3 +796,9 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .amount .btn { min-width: var(--tap); padding: 0 8px; }
 .deal { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--tap); margin-top: 12px; }
 .sub .talk { margin-left: 8px; }
+
+/* ---- M11 steward (D-158) ---- */
+.steward-bar { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 12px; color: var(--ink); background: var(--gold); font-size: var(--size-m); }
+.steward-bar[hidden] { display: none; }
+.menu-steward { padding: 0 0 14px; border-bottom: 1px solid var(--border-soft); }
+.menu-steward p { margin: 8px 0; }

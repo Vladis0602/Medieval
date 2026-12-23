@@ -2,11 +2,12 @@
 // Every state it hands out is visibleState, so the screen never holds what the player can't know;
 // the real state stays inside. Bots get the same: each decides from its own view.
 
-import { updateLastSeen } from "../engine/index.js";
+import { heldBySteward, updateLastSeen } from "../engine/index.js";
 import { createLocalHost } from "./localHost.js";
 import { createBots } from "../bots/index.js";
 import { personalityOf } from "../bots/personality.js";
-import { friendlyOrders } from "./friendlyBots.js";
+import { selfProfile } from "../bots/self.js";
+import { friendlyOrders, isAnswer } from "./friendlyBots.js";
 
 /**
  * Its views also carry `lastSeen`, the armies the player lost sight of (engine/sightings.js, D-137).
@@ -20,7 +21,7 @@ import { friendlyOrders } from "./friendlyBots.js";
 export function createPlayerHost({ engine, state, playerId, debug = false, ...options }) {
   let friendly = false;
   const bots = createBots(engine);
-  const think = (s, id) => [...bots.think(s, id), ...(friendly ? friendlyOrders(s, id) : [])];
+  const think = (s, id) => (friendly && s.players[id].kind === "bot" ? [...bots.think(s, id).filter((t) => !isAnswer(t.type)), ...friendlyOrders(s, id)] : bots.think(s, id));
   const host = createLocalHost({ engine, state, bots: { ids: bots.ids, think }, ...options });
   let fullMap = false;
   let seen = null;
@@ -42,7 +43,11 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
     getState: () => see(host.getState()),
     update: () => see(host.update()),
     /** Orders are checked against the real state; the answer shows only the player's view. */
-    submit: (order) => { const r = host.submit(order); return { ...r, state: see(r.state) }; },
+    submit: (order) => {
+      const held = heldBySteward(host.update(), order);
+      const r = held ? { ...held, ok: false, state: host.getState() } : host.submit(order);
+      return { ...r, state: see(r.state) };
+    },
     makeOrder: host.makeOrder,
     gameTime: host.gameTime,
     getSpeed: host.getSpeed,
@@ -56,10 +61,10 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
       isFullMap: () => fullMap,
       setFriendlyBots(on) { friendly = on; },
       isFriendlyBots: () => friendly,
-      /** The bot that runs a realm: its personality and what it did lately, or null. */
+      /** The bot that runs a realm: its personality, what it knows of its realm and what it did lately, or null. */
       botMind(realmId) {
-        const bot = Object.values(host.getState().players).find((p) => p.realmId === realmId && p.kind === "bot");
-        return bot ? { ...personalityOf(engine.rules, engine.world, realmId), thoughts: host.thoughts(bot.id) } : null;
+        const bot = Object.values(host.getState().players).find((p) => p.realmId === realmId && (p.kind === "bot" || p.steward));
+        return bot ? { ...personalityOf(engine.rules, engine.world, realmId, bot), self: selfProfile(engine.rules, engine.world, host.getState(), realmId), thoughts: host.thoughts(bot.id) } : null;
       },
     }),
   };

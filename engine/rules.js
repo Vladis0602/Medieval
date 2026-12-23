@@ -113,6 +113,8 @@ function checkBots(b) {
       if (!Object.hasOwn(b.defaults, k) || !(v >= 0 && v <= 1)) throw new Error(`rules: bot_personalities.json ${id}.${k} is unknown or not between 0 and 1`);
     }
   }
+  for (const [c, id] of Object.entries(b.byCulture ?? {})) if (!Object.hasOwn(b.personalities, id)) throw new Error(`rules: bot_personalities.json byCulture.${c}: unknown personality "${id}"`);
+  for (const s of b.stewards ?? []) if (!s.id || !s.name || !s.text || (s.personality !== "default" && !Object.hasOwn(b.personalities, s.personality))) throw new Error(`rules: bot_personalities.json steward "${s.id}" is incomplete or has an unknown personality`);
 }
 
 export function buildRules(data) {

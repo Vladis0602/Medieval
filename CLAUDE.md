@@ -40,9 +40,9 @@ Project context and rules for Claude Code. Read this before every task.
 /ui/pc         PC-specific layout pieces (side panels, hotkeys).
 /ui/mobile     Mobile-specific layout pieces (bottom sheets, long-press).
 /bots          Bot decision logic. Produces orders like a player would: index.js asks each behaviour in turn, every order carries its reason (D-146).
-/host          "Local host": runs the engine in single-player (clock, speed, pause, save/load). playerHost.js wraps it for the UI and hands out only visibleState (D-136). friendlyBots.js is a debug helper (D-145).
+/host          "Local host": runs the engine in single-player (clock, speed, pause, save/load). playerHost.js wraps it and hands out only visibleState (D-136). Both run in a Web Worker (worker.js, session.js); the UI talks to gameHost.js, whose submit() returns a promise (D-157). friendlyBots.js is a debug helper (D-145).
 /storage       Save/load + schema migrations.
-/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
+/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; botGames.js + bot_games.js (bot-vs-bot matches and their report, D-160); build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth).
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones, performance budget.
 ```
@@ -143,7 +143,7 @@ Project context and rules for Claude Code. Read this before every task.
 ## Running it locally (PC)
 
 From the repo root:
-- Tests: `npm test`. Headless 4-week game: `npm run headless`. Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
+- Tests: `npm test`. Headless 4-week game: `npm run headless`. Bot-vs-bot report, 100 matches with every realm a bot, about 13 minutes on 4 cores: `npm run botgames -- --write` (run it after changing bots, scenario or balance numbers). Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
 - Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
 - Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
 - Shapes editor: `python3 tools/shapes_server.py`, then open http://127.0.0.1:8001/tools/shapes/editor.html (needs numpy, scipy and matplotlib, like `build_shapes.py`).
@@ -163,9 +163,9 @@ Add new dev pages here as they appear.
 ## Debug tools (build early)
 
 - `?debug=1`: tick counter, province ids, a menu switch for the full map without fog of war (off at the start, D-136), supply limits shown, and the realm overview (Realms button or O: every realm's stocks and income per tick, with a breakdown, and each bot's personality and what it did lately and why, D-146).
-- "Bots accept every offer" in the same menu section: bot realms say yes to peace, alliances, trade and calls to arms (D-145; until real bots answer in M11).
+- "Bots accept every offer" in the same menu section: bot realms say yes to peace, alliances, trade and calls to arms (D-145), instead of deciding themselves (D-154).
 - With it, the menu also has the x5000 speed (key 3), tick, seed, Simulator and Headless. The menu's "Debug tools" switch turns `?debug=1` on and off.
-- `?seed=123` for reproducible games.
+- `?seed=123` for reproducible games. Without it every new game gets a random seed, shown in the debug tools.
 - `?realm=hungary` (or the "Playing as" picker in the menu) to play another realm until the new-game screen (M12).
 - Event log viewer (raw JSON).
 

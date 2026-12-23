@@ -202,28 +202,37 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### M11 — Bots 🟨
+### M11 — Bots 🟡
 **Goal:** worthy opponents. §18
 - [x] Bot framework: reads `visibleState`, outputs orders through the same API as the player (`bots/index.js`, `host/localHost.js`, D-146)
-- [ ] Economy behavior: build priorities, raising and disbanding levies around harvest and winter
-- [ ] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital
-- [ ] Siege behavior: choosing stances; relieving besieged castles
-- [ ] Commanders: appointing them (taking command and ransoms are in `bots/lords.js` since D-131)
-- [ ] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality
-- [ ] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py`
-- [ ] Army composition by expected battle terrain; campaign timing by season and climate; no winter passes
-- [ ] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust
-- [ ] Trade behavior: stock targets, offers near the fair rate, rerouting
-- [ ] Balance-of-power: coalition behavior against any realm/alliance above 35% VP
+- [x] Economy behavior: build priorities, raising and disbanding levies around harvest and winter (`bots/builder.js`, `bots/levies.js`, D-147; levies for the bot's own campaigns come with the military behavior)
+- [x] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital (`bots/general.js`, `bots/barracks.js`, `bots/castles.js`, `bots/intel.js`, D-148)
+- [x] Siege behavior: choosing stances; relieving besieged castles (`bots/sieges.js`, relief in `bots/general.js`, D-149)
+- [x] Commanders: appointing them, and riding to armies without one (`bots/lords.js`, D-150; ransoms since D-131)
+- [x] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality (`bots/builder.js`, `bots/works.js`, `bots/castles.js`, `bots/spoils.js`, raids in `bots/general.js`, D-151)
+- [x] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py` (`landProfile` and `realmProfile` in `engine/profile.js`, `bots/self.js`, D-152)
+- [x] Army composition by expected battle terrain; campaign timing by season and climate; no winter passes (`bots/barracks.js`, `bots/campaign.js`, `bots/quarters.js`, D-153)
+- [x] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust (`bots/diplomat.js`, D-154)
+- [x] Trade behavior: stock targets, offers near the fair rate, rerouting (`bots/merchant.js`, D-155; the engine reroutes)
+- [x] Balance-of-power: coalition behavior against any realm/alliance above 35% VP (`bots/coalition.js`, D-156)
 - [x] Personality parameters from `engine/data/bot_personalities.json` (`bots/personality.js`, D-146; each behaviour uses the weights it needs)
-- [ ] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083)
-- [ ] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders)
-- [ ] Peace when losing; culture personalities
+- [x] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083) (`host/worker.js`, `session.js`, `gameHost.js`, D-157)
+- [x] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders) (`engine/orders/steward.js`, D-158)
+- [x] Peace when losing; culture personalities (`bots/peace.js`, `byCulture` in `bot_personalities.json`, D-159)
 - [x] Debug: bot "thought log" (why it chose each order; Realms in the debug tools, D-146)
-- [ ] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner
-- [ ] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets
+- [x] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner (`tests/tools/botGames.test.js`, D-160)
+- [x] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets (`npm run botgames`, `docs/maps/europe/1200-bots.md`, D-160)
+- [x] Fix what the report found: the same alliance won 95 of 100 games; now chance plays a part in choosing allies (`alliance.rapport`, D-161)
 
 **Done when:** you can lose to bots on normal difficulty, and 20 headless bot-vs-bot games finish without errors.
+
+---
+
+### Balance pass: more realms (not yet scheduled) ⬜
+**Goal:** every realm has a fair chance to win. Decided 2026-12-23: by changing the scenario, not the bots (D-162).
+- [ ] Add more realms to the scenario
+- [ ] Rebalance starting victory points and province counts
+- [ ] Run `npm run botgames -- --write` again: no realm wins more than twice its fair share (the Hohenstaufens win 72 of 100 games, 2.31×)
 
 ---
 

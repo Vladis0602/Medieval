@@ -38,9 +38,9 @@ function setup(ok) {
   return { sent, selection, made, orders: createOrders({ host, playerId: "p", selection, onDone: () => { refreshed += 1; }, onNewArmy: (id) => made.push(id) }), count: () => refreshed };
 }
 
-test("a refused order's reason shows in its own section until the next order", () => {
+test("a refused order's reason shows in its own section until the next order", async () => {
   const { orders, count } = setup(false);
-  orders.button("Recruit", "knights");
+  await orders.button("Recruit", "knights");
   assert.equal(orders.notice("recruit"), "No");
   assert.equal(orders.notice("build"), "");
   orders.clearNotice("army");
@@ -50,30 +50,30 @@ test("a refused order's reason shows in its own section until the next order", (
   assert.equal(count(), 1);
 });
 
-test("marching redirects a moving army; the target aimed at is dropped only when accepted", () => {
+test("marching redirects a moving army; the target aimed at is dropped only when accepted", async () => {
   const good = setup(true);
   good.selection.aimAt({ province: "prov_b" });
-  good.orders.march({ province: "prov_b" });
+  await good.orders.march({ province: "prov_b" });
   assert.equal(good.sent[0].type, "Redirect");
   assert.equal(good.selection.mode, null);
   assert.equal(good.selection.target, null);
   assert.match(good.orders.done(), /on its way/);
   good.selection.pickArmy("army_2");
-  good.orders.march({ province: "prov_b" });
+  await good.orders.march({ province: "prov_b" });
   assert.equal(good.sent[1].type, "Move");
   good.orders.clearNotice(); // stops the timer
   const bad = setup(false);
   bad.selection.aimAt({ province: "prov_b" });
-  bad.orders.march({ province: "prov_b" });
+  await bad.orders.march({ province: "prov_b" });
   assert.deepEqual(bad.selection.target, { province: "prov_b" });
   assert.equal(bad.orders.done(), "");
 });
 
-test("splitting reports the new army; a reason can be said without an order", () => {
+test("splitting reports the new army; a reason can be said without an order", async () => {
   const { orders, made, selection, sent } = setup(true);
   selection.setMode("split");
   selection.splitBy("knights", 1, 2);
-  orders.button("Split", "");
+  await orders.button("Split", "");
   assert.deepEqual(made, ["army_9"]);
   assert.deepEqual(sent[0].payload.units, { knights: 1 });
   assert.deepEqual(selection.split, {});

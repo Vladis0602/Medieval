@@ -13,8 +13,9 @@ check to run at the end of every milestone that changes the map or adds somethin
 2. **At most one screen update per frame.** The engine gives timestamps (an army leaves A at t1 and
    reaches B at t2); the screen moves markers between them every frame. Panels and texts update only
    when what they show changed.
-3. **Engine and bots off the screen's thread from M11.** They move into a Web Worker, which sends the
-   screen only `visibleState` (CLAUDE.md rule 7). Earlier if the check below shows slow ticks.
+3. **Engine and bots off the screen's thread (D-157).** They run in a Web Worker, which sends the
+   screen only the changed parts of `visibleState` (CLAUDE.md rule 7), at most one answer per frame.
+   With `?debug=1` the menu says "in the worker", or "in the page" where a browser allows none.
 4. **Not now:** a cheaper base map (plain borders, coarser outlines when zoomed out, no coast shading
    on phones) and a "low detail" setting, only if a check fails. A Canvas or WebGL renderer
    (reversing D-013) only if SVG with these rules can't meet the budget.

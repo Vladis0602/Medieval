@@ -565,5 +565,13 @@
    "max": 12,
    "why": "4 Battering Rams breach a Stone Keep, ordered to bombard on arrival"
   }
+ ],
+ "botGameTargetNotes": "Bot-vs-bot matches (GDD §22, D-160), played by tools/bot_games.js, normally 100 per scenario. max_fair_share: wins of the realm that wins most, alone or in an alliance, divided by the average realm's. never_win: realms that never win. solo_wins, slots_used in %. refused_orders: orders of bots that the engine refused, all matches together.",
+ "botGameTargets": [
+  { "id": "B1", "type": "max_fair_share", "min": 1, "max": 2, "unit": "×", "why": "No realm wins more than twice its fair share" },
+  { "id": "B2", "type": "never_win", "min": 0, "max": 0, "unit": "", "why": "Every realm wins at least sometimes: realms that never win" },
+  { "id": "B3", "type": "solo_wins", "min": 0, "max": 15, "unit": "%", "why": "Solo victories are rare" },
+  { "id": "B4", "type": "slots_used", "min": 60, "max": 90, "unit": "%", "why": "A typical realm has used most of its building slots by the end" },
+  { "id": "B5", "type": "refused_orders", "min": 0, "max": 0, "unit": "", "why": "Bots order only what is allowed" }
  ]
 }

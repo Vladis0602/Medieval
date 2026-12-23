@@ -211,6 +211,19 @@ test("an enemy army in the province blocks new construction; an army at peace do
   ok(peace, "Build", { provinceId: G, building: "church" });
 });
 
+test("an enemy army on the road blocks construction only on its side of the border (D-149)", () => {
+  const s = structuredClone(fresh());
+  const army = Object.values(s.armies).find((a) => a.owner === "east" && a.role === "field");
+  const leaving = (fromFrac) => {
+    const x = structuredClone(s);
+    const leg = { a: G, b: "prov_fenmoor", fromFrac, toFrac: 1, startAt: x.time, endAt: x.time + hours(10) };
+    Object.assign(x.armies[army.id], { location: G, move: { dest: "prov_fenmoor", path: [], point: null, leg, scheduleId: null } });
+    return x;
+  };
+  no(leaving(0.2), "Build", { provinceId: G, building: "church" }, "ConstructionBlocked");
+  ok(leaving(0.7), "Build", { provinceId: G, building: "church" });
+});
+
 test("cancel: a waiting job refunds everything, the active one 75% and the next one starts", () => {
   let s = fresh();
   s = ok(s, "Build", { provinceId: G, building: "lumber_camp" }); // 70 gold, 20 grain

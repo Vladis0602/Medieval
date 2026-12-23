@@ -19,6 +19,9 @@ export function order(playerId, type, payload = {}, issuedAt = 0) {
   return { orderId: `t_${n}`, playerId, issuedAt, type, payload };
 }
 
+/** The rules without chance in how rulers get on (D-161), for tests of what else moves a bot's choice of allies. */
+export const evenRules = { ...rules, data: { ...rules.data, bots: { ...rules.data.bots, global: { ...rules.data.bots.global, alliance: { ...rules.data.bots.global.alliance, rapport: 0 } } } } };
+
 /** Folder of the test maps (the 5-province "tiny" map lives here). */
 export const FIXTURE_MAPS = new URL("./fixtures/maps/", import.meta.url);
 

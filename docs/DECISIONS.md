@@ -1226,3 +1226,163 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Every order has a reason** in plain words (`why`), so the thought log (§18 "Explainability") can't fall behind the behaviour. The host keeps the last 60 per bot outside the game state, and only `?debug=1` shows them: Realms (O), click a realm.
 - **No memory:** a bot decides from what it sees now. If scouting needs more, it can use `updateLastSeen` as the player's screen does (D-137).
 - **Bot code is checked for purity** like the engine's: no clock, no dice, no map ids, no imports from `/host` or `/ui`.
+
+### D-147 · 🟡 · The bots' economy (M11, 2026-12-23)
+- **Building (`bots/builder.js`):** at most one order per bot and game hour, one work per province at a time. The bot takes the affordable building that repays its cost soonest, up to 200 h (and never later than the end of the match). The gain comes from the engine's own production rules over the coming week, at the morale the province is heading for. So Churches and Market Towns count for the morale they add, a Granary for Winter's grain, upkeep is taken off, and a resource the realm lacks or uses up is worth ×1.5.
+- **Kept back:** a small stock of everything, 400 gold × aggression more for soldiers, and one slot per province for a military building.
+- **Levies (`bots/levies.js`):** called up when an enemy field army is seen in or next to the realm's land, from the provinces around it, until there are 1.2 × its companies. A called province gives everyone, since one company costs it as much as all. In Autumn and Winter, or with less than 48 h of gold left, only for an enemy inside the land.
+- **Sent home** once a day when that reason is gone, so an enemy moving in and out of sight doesn't call them up and dismiss them by the hour. Starting levies have no home and would mostly be lost, so an army with both is split first.
+- **Not yet:** military and trade buildings, forts and roads; raising levies for the bot's own campaigns; bringing home levies that stand abroad. These belong to the military and build planning items. Until then bots pile up gold.
+- **Measured** (nine bots, Europe 1200, a whole year, two seeds): 67–80% of slots used (target 60–90%, §22), gold income ×1.6–2.2 (Bulgaria lowest), nobody in debt at the week marks, no order refused. A think takes about 1 ms for the largest realm.
+- **Open:** all numbers are first guesses (`bot_personalities.json` `builder`, `levies`), to be judged in the 100-game report.
+
+### D-148 · 🟡 · The bots' armies (M11, 2026-12-23)
+- **Campaign force:** an army takes only as many companies as lose at most 0.15% an hour to hunger and weather at the target (less in Winter, by `winterCaution`), best soldiers first. The others are split off, guard home or open a second front. Without this, large armies never left: foreign land feeds about 2–5 companies.
+- **Targets (`bots/general.js`):** (victory points + 1) × zeal ÷ hours for the march, the siege and the capture; zeal is `expansionFocus` for independent provinces, `aggression` for realms. The force must beat what is seen there by 1.8 − 0.8 × `riskTolerance`, and all armies together must match the enemies near the land. Forecasts are the real combat code. What the bot can't see it guesses (size, or 4 companies in an open independent city).
+- **Sieges** use the default order for now, a blockade. An army leaves a province that wastes it (0.45% an hour) unless the castle has half a day of food left, and in Autumn if it has levies along.
+- **Defence:** the nearest army that wins by the forecast marches against an invader. If none does and the capital is next to it, an army goes to stand beside the capital's garrison. No attacks while an enemy is inside the land.
+- **War:** every 6 hours from day 2, not in Winter, with nothing else in reach and fewer than one war running, an attack on the weakest neighbour (land it holds, or troops seen) at odds of 2.0 − 0.9 × `aggression`. Bots with `aggression` below 0.3 never declare. A human realm is judged like any other.
+- **Campaign levies:** at war with a neighbour in Spring and Summer, 0.6 × `aggression` of the provinces send theirs.
+- **Soldiers (`bots/barracks.js`):** upkeep up to 30% + 30% × `aggression` of the gold income, +15% at war, reached over 10 days. The unit is the one that leaves the army best off in a simulated battle of equal value against the enemies seen, on the commonest terrain across the border. One company that sees far comes first. Missing buildings are ordered, mostly in the capital, which keeps 3 slots for them; D-147's slot in every other province is given up.
+- **Forts (`bots/castles.js`):** border provinces and the capital up to level 1 + 3 × `castleFocus`, one work at a time.
+- **One purse, one order:** all behaviours of a think share what is left to spend and which armies already have an order.
+- **Measured** (nine bots, Europe 1200, a whole year, three seeds): 17–19 provinces change hands, the first on day 4–5, 4–6 of them between realms; no order refused. Most realms use 53–84% of their slots, but the Holy Roman Empire (Hohenstaufen) only 35%: gold is short with 17 provinces. Losing realms (Bulgaria, the Welfs) can't pay their upkeep in the second half of the year. One war a year is declared by a bot (France on the Welfs, around day 15); before that they are busy with independent provinces.
+- **Open:** all numbers are first guesses; seeds differ little, so games look alike. Judge both in the 100-game report. Siege stances, relief, engines, raiding, alliances and peace when losing are the next items; selling surplus timber and iron comes with trade.
+
+### D-149 · 🟡 · The bots' sieges (M11, 2026-12-23)
+- **Storm or wait (`bots/sieges.js`):** every hour a bot compares what an assault costs by the forecast (the real combat code) with what waiting for the surrender costs: hunger and weather, plus 0.2% of its strength per hour for the time. It storms if that is cheaper, and costs no more than 20% + 30% × `riskTolerance`. The standing siege order (D-126) stays at its default: the bot decides by itself each hour.
+- **Engines:** built at the siege if each brings the breach at least 12 h nearer than the castle's fall, and the assault through the breach would be worth it. If the gold isn't there but comes in while the engine still helps, the bot puts its gold aside. Armies leave their engines at home when they set out: they are too slow.
+- **Know-how:** a Siege Workshop at war, or when besieging a Motte-and-Bailey or stronger.
+- **Besieged:** a garrison sallies if it breaks the siege, or keeps half its strength and costs the besiegers 1.6 − 0.8 × `riskTolerance` times its own losses, or if the castle falls within 6 h and no army is on its way.
+- **Relief (`bots/general.js`):** the capital first, then the castle that falls first. The nearest army that wins goes. If none does, but those who can be there within 120 h win together, they meet at the strongest one first.
+- **Engine fix:** an enemy army marching away blocked building, raising and refilling levies in the province it had left until it reached the next city. Now it counts on its side of the border, as everywhere else (D-097). Otherwise a refusal could also give away an army its owner can't see.
+- **Measured** (nine bots, Europe 1200, a whole year, three seeds): 12–15 assaults, all won, on Palisades, Motte-and-Baileys and at most one Stone Keep; 6 surrenders; 20–23 provinces change hands (17–19 before), 7–9 of them between realms; no order refused.
+- **Open:** in those games no bot built an engine or sallied. A ram costs 900 gold and a realm at war rarely has that; lone garrisons lose more than they inflict. Both work in the tests. Bulgaria is down to one province by the end. To be judged in the 100-game report.
+
+### D-150 · 🟡 · Bots appoint commanders and send them to armies (M11, 2026-12-23)
+- **Riding first (`bots/lords.js`):** an army of 4+ companies standing without a commander gets the best one who can be there within 120 h: an idle lord, or one leading fewer than 4 companies. Until now a bot only used lords in the army's own city.
+- **Appointing:** if no lord is idle and an army without one is worth 6,000 or more, the bot buys a new commander, with 200 gold left. An average commander is worth 11% more damage than none (×1 against ×0.9) before his traits, so from about that size he is worth the 1,000 gold as much as the soldiers it would buy. From half the price on, the bot buys nothing else first; without this, soldiers always came before him.
+- **Places:** with all taken (captives keep theirs), a Training Grounds is raised step by step to level 3, where one stands already.
+- **The ruler never leads:** his death would start a succession crisis (D-132). An idle ruler with a high martial is wasted, which could be a matter of personality later.
+- **Measured** (nine bots, Europe 1200, a whole year, three seeds): one appointment per game, by Byzantium on day 13, after it raised its Training Grounds; no order refused. Other realms' second armies stay below 6,000, or they have a lord idle. Provinces changing hands: 22–24 (20–23 before).
+
+### D-151 · 🟡 · Bots plan their buildings, choose what to do with captures, and raid (M11, 2026-12-23)
+- **Goods nobody needs (`bots/builder.js`):** realms ended the year with 20,000–30,000 grain and timber and no gold, because every good counted at full price. A good in store above its `glut` (grain 4,000, timber 1,500, iron 1,200, horses 200), and not being used up, now counts a quarter. To be looked at again when bots trade.
+- **Specialising:** if a province has fewer free slots than kinds of building, only those that earn most there once fully grown may take one.
+- **Holding the land (`bots/works.js`):** from day 5, once a day and with 300 gold left: a Granary in castles of level 3 or more facing an enemy, or the Road that saves most on marches from the capital to all border provinces together (24 h at least). Tried first: four times a day from the start, which cost realms too much early gold.
+- **Chokepoints (`bots/castles.js`):** where a pass or strait leads into another realm, a castle is built one level higher, and first among equals.
+- **Captures (`bots/spoils.js`):** loot against what is ruined × the chance of keeping the province, judged by the armies nearby. New weight `plunder` (0.2 usually, raiders 0.8–0.9). Razing costs trust, minded by `honor`. Land that was the realm's in the scenario is always occupied.
+- **Raids (`bots/general.js`):** from `plunder` 0.5 on, an army with nothing to conquer raids a hostile province next door for 48 h and goes home. The Pillage stance itself is the memory: an army that has it is a raider until it is home.
+- **Fix:** an army that had just been disbanded could still be picked to merge into.
+- **Measured** (nine bots, Europe 1200, a whole year, three seeds): no order refused; 19–20 provinces change hands, 5–6 between realms (22–24 and 8–11 before); 0–4 captures pillaged per game, none razed. Gold income after a year against the start, seed 1, with both builder rules / without the slot rule / without the glut rule: France 2.8 / 2.8 / 2.4, Hohenstaufen 2.8 / 2.5 / 2.5, Hungary 1.6 / 1.6 / 1.5, Venice 3.9 / 3.9 / 3.7, but Welf 0.3 / 0.3 / 0.8 and Byzantium 1.05 / 1.3 / 1.05, whose wars went differently. One seed only.
+- **Open:** no raid happened in those games. The raiders (Denmark, Hungary) run out of independent neighbours by about day 20 and are at war with nobody; the raid itself is tested.
+
+### D-152 · 🟢 · Bots know their own realm (M11, 2026-12-23)
+- **What:** `landProfile` joins `realmProfile` in `engine/profile.js`: how well each unit class fights on the realm's own land, terrain, climate, and the passes and straits that lead to someone else's land. `bots/self.js` puts both together as `bot.self`. A test compares them with `realm_profiles` and `home_terrain_fit` in `tools/maplib.py` on Europe 1200.
+- **Always fresh:** the design says "at game start, and again when borders change". It is worked out from the land held now, once per think and only if a behaviour asks, so bots still remember nothing.
+- **Public facts only:** owners and terrain, which every player sees through the fog.
+- **Used so far:** building (goods the land lacks) and castles (chokepoints), which had their own versions; bots play exactly as before. Home-terrain fit and climate wait for the next items: army composition and campaign timing, then alliances and trade.
+- **To see it:** the debug realm overview shows "How it sees its realm" for every bot.
+
+### D-153 · 🟡 · Bots pick soldiers for the land and time their campaigns (M11, 2026-12-23)
+- **Recruiting (`bots/barracks.js`):** the trial battles are fought on the two commonest kinds of land across the border (enemies' land and invaded provinces count double), weighted by share, instead of only the commonest.
+- **Who marches (`party` in `bots/general.js`):** those with the most fighting value on that land for the supply they eat. Soldiers whose terrain multiplier is below 0.75 stay home if at least four companies still go; scouts come along anywhere. Raised levies stay if Autumn would begin before the province is taken, because they'd be called home for the harvest.
+- **When (`bots/campaign.js`):** a campaign's losses to weather and hunger are added up season by season, march and siege, with Winter counted (1 + `winterCaution`) times. Above 15% × (1 + `riskTolerance`) it doesn't set out. No attack, raid or gathering crosses a mountain pass in Winter; marches home and against invaders still may. An army abroad leaves in time if Winter would catch it before the castle falls. No war is declared in the last 3 days before Winter.
+- **"Attacks after the harvest" (GDD §18):** Winter follows the harvest, so there is no separate rule: professionals may campaign in Autumn if they finish in time. Summer is preferred because marches are fastest and the land feeds most then.
+- **Winter quarters (`bots/quarters.js`), not in the design:** most losses turned out to happen at home, where bots kept everyone in one city that couldn't feed them. An army losing more than 0.04% an hour there is split and marches to own provinces up to 72 h away that feed it. Tried and dropped: letting companies come back only where one more would fit as well; more marching, no fewer losses.
+- **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3, before → after): strength lost to weather and hunger, in gold, 30,200 / 34,200 / 35,000 → 21,900 / 17,100 / 13,700; winter passes crossed 1 each → 0; provinces changing hands 19 / 20 / 19 → 20 / 14 / 14, between realms 5 / 6 / 6 → 7 / 3 / 3; no order refused. No army left soldiers home for bad terrain, and none had to flee from Winter, in those games: both rules are tested only.
+- **To watch:** split armies attack less. The balance report over 100 games will show whether bots are too peaceful.
+- **Speed:** trial battles are now fought with companies rounded to halves, and their results reused while the bots run. Average time per think, three games side by side: 3.6 ms → 2.6 ms, with nearly the same games.
+
+### D-154 · 🟡 · Bots choose allies and answer calls to arms (M11, 2026-12-23)
+- **Allies (`bots/diplomat.js`):** from day 1 on, once a day and each realm at its own hour, a bot scores every realm it could ally with and offers an alliance to the best one above `propose`. Score: goods that complete each other if a route would be open (the same complementarity as `tools/maplib.py`, compared by a test), a common enemy or at least a common neighbour, affinity, trust, less for land both want and for a side holding 35% of all VP; `allianceSeeking` sets how much it wants allies at all. If the other realm has allies, all of them are judged. The same score answers offers, a player's too.
+- **Calls to arms:** a call to defence weighs honor and trust, a call to attack aggression and whether the enemy is in reach. Own wars, an enemy in its land, unpaid upkeep and bad odds count against. It always answers, never lets a call lapse. Once a day it calls allies who border an enemy of its own. After a no it waits 4 days before asking the same realm again.
+- **War:** the target's allies count for 60% of their strength.
+- **Found on the way (`bots/levies.js`):** a bot under attack called up levies by the grain in store alone, not counting what it was losing already, and never sent them home when hungry: the Welfs starved for ten days. Now the running loss counts, and with upkeep unpaid and grain running out the levies go home, enemy or not (about 240 → 14–36 hungry hours in the first 14 days, seeds 1–3).
+- **Debug:** with "Bots accept every offer" on, the bots' own answers are left out.
+- **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3, before → after): alliances 0 → 3 each (France + Hohenstaufen; Hungary + Poland + Byzantium; Venice + Welfs + Denmark); provinces changing hands 20 / 14 / 14 → 17 / 18 / 24, between realms 7 / 3 / 3 → 6 / 7 / 11; no order refused.
+- **Not built:** opportunists leaving an alliance at a bad moment (GDD §18 point 5). Peace offers, trade and coalitions are separate M11 tasks.
+- **To watch:** the same alliances formed and the same one won in all three games: the scores depend almost only on the scenario at the start. The 100-game report will show whether that needs some chance.
+
+### D-155 · 🟡 · Bots trade with their allies (M11, 2026-12-23)
+- **How well supplied (`bots/merchant.js`):** stock ÷ a wanted stock per resource, after 48 h of contracts and of losses. Income doesn't count: bots spend it as it comes, and with it nobody seemed short of gold (1–5 deals a year instead of 9–15).
+- **Wanted stock is fixed numbers** (`global.trade.target`), not worked out from build plans as GDD §18 says: bots choose one building at a time and have no longer plan.
+- **Offers:** once a day a 4-day contract (long enough to earn trust) for what the realm lacks most, paid with what it has 1.5 times the wanted stock of. Price: fair rate × (1 ± 10%) by `tradeEagerness`. What an ally can sell is guessed from his land, his stock being secret. A refused pair of goods isn't offered to him again for 3 days.
+- **Answers:** within 10% × `tradeEagerness` below the fair rate or better, if the goods can be spared for the whole contract and it has less than 5 times the wanted stock of what it gets. One deal an hour, so each is judged with the last one counted.
+- **Contracts:** the next shipment is put aside; levies count the grain that trade brings or takes. Cancelled when the route stays cut for 2 days, after 2 missed shipments of its own, or when it starves for what it sends. The engine finds new routes by itself (D-142).
+- **Ports:** bots never built any, so allies without a land route (Venice and the Welfs, Hungary and Byzantium) couldn't trade. Now a bot builds one if that would open a route; the ally builds his own.
+- **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3): 9 / 11 / 15 deals, 1 cancelled, no order refused, average think 3.0 ms (2.9 before). The usual reason to say no is that gold can't be spared: every realm is short of it while grain and timber pile up by the thousand.
+- **To watch:** that glut. Trade can't sell what nobody lacks. For the 100-game report.
+
+### D-156 · 🟡 · Bots join forces against the side that is winning (M11, 2026-12-23)
+- **Leader (`bots/coalition.js`):** the realm or alliance with most VP, from `leaderThresholdShare` (35%) on. Ownership and alliances are public, so every bot sees the same leader, a human included.
+- **What it changes, each × `balanceOfPower`:** others are worth more as allies, calls to arms against the leader are answered far sooner, and a bordering bot thinks of war on it with more will, counting its allies and everyone who already fights the leader. It may have one war more than usual for this. Bots with `balanceOfPower` 0.5 or more start no other war meanwhile.
+- **No joint order "form a coalition":** alliances (at most 3 realms) and wars already are the means. Two alliances fighting the same leader don't become allies.
+- **Tried and dropped:** preferring the leader's land when choosing what to attack. It changed no result in three years of play.
+- **Measured, normal start** (nine bots, a year, seeds 1–3): Hungary, Poland and Byzantium pass 35% on day 10–12; the Hohenstaufens declare war the same day and Bulgaria joins. Wars started or joined against that alliance: none before, 4 now in each year. Captures 24/24/26 (18/19/23 before), between realms 11/11/13 (6/7/10). **The leader isn't weakened:** it still wins every year, with 39/40/40% of VP (38/39/40% before), because the second alliance passes 35% too and is attacked by the third.
+- **Measured, one realm given 36% at the start:** with the rule on it finds no ally and ends at 36–38%; with it off, France got one ally and Hungary and Byzantium two each (35–38%), and the Hohenstaufens, alone, grew to 38% and 43%. Seed 1 for all four, seed 2 as well for the Hohenstaufens and Hungary.
+- **Limits:** it isolates a single strong realm, but does not bring a leader down. A second alliance near 35% can become the leader for the third one, which then attacks it (Denmark and Venice against the Hohenstaufens, day 12).
+- **To watch:** whether 35% should be higher once an alliance of three reaches it so easily, for the 100-game report.
+
+### D-157 · 🟡 · The game runs in a Web Worker (M11, 2026-12-23)
+- **Why (D-083 C):** nine thinking bots and the economy ticks shared the screen's thread: at x5000 on a simulated slow phone 4–5 frames in 20 s took over 50 ms.
+- **Parts:** `host/session.js` holds the real game (engine, bots, clock: the unchanged `playerHost.js`) and answers messages; `host/worker.js` runs it in a Web Worker; `host/gameHost.js` is what the UI talks to, with the same methods as before.
+- **One question per frame, one at a time.** The screen shows the last view it got. If a think takes long, the game waits a moment, the screen doesn't. A hidden tab asks nothing and catches up on return, as before.
+- **Only changes are sent** (`host/delta.js`): the top-level parts of the view that differ. Between economy ticks that is mostly the game time. A whole view is 35–50 KB.
+- **Orders answer with a promise,** a few milliseconds later; by then `getState()` shows the outcome. Pause and speed show at once.
+- **The page keeps its own engine to read with:** rules, forecasts and "why can't I" checks run on the player's view, as in multiplayer. The real state never reaches the page unless `?debug=1` asks for it.
+- **No worker allowed** (old browser, strict page rules): the same session runs in the page, with a warning in the console. A crash of the game stops the screen with an error, as before.
+- **Measured** (Pixel 7 emulation, CPU ÷4, x5000, first game day, dragging the map, two runs each): frames over 50 ms 4–5 → 0 (longest 82–111 ms before); work on the screen's thread per frame 7.6–7.9 → 4.5–4.9 ms. Start of the game: about the same (0.3 s, 0.6–0.8 s on the slow phone).
+
+### D-158 · 🟡 · Vacation mode: a steward rules the realm (M11, 2026-12-23)
+- **Two orders** (`engine/orders/steward.js`): `HandOver {personality}` and `TakeBack {}`. Who rules is part of the state (`players[id].steward`), so it is saved, replayed, and works the same on a later server. Schema v16.
+- **The steward is a normal bot:** same view, same orders, given as the player, with the personality the player chose instead of the scenario's. The engine takes any personality; the menu offers four (`stewards` in `bot_personalities.json`): Steady, Cautious, Merchant, Bold.
+- **Full powers:** he may declare war, join wars and make alliances. The menu says so. Limits (such as "no new wars") are a possible later option.
+- **One ruler at a time:** the player's own orders are refused meanwhile (`StewardRules`, checked by the host: to the engine both are the same player). Otherwise the two would undo each other's orders.
+- **Clean hand-back:** a bot remembers nothing between two thinks, so no plan is left half done. What would still act without the player is undone: the steward's open offers are withdrawn, and armies get back the standing order and raiding stance they had before him. Marches, sieges, building, training and contracts go on: they are paid for or under way, and the player can stop them.
+- **Secret:** other players don't see that he is away, nor the events.
+- **On screen:** a part of the menu, and a strip under the top bar with "Take back" while he rules.
+- **Not here (M16):** a realm going to a bot when a player leaves for good, and claiming a bot's seat.
+
+### D-159 · 🟡 · Bots make peace; personalities by culture (M11, 2026-12-23)
+- **One score, `peaceWish` (`bots/peace.js`),** decides both when a bot asks for peace and what it answers, to bots and humans alike. For: land lost to the enemy's side in this war, a stronger enemy, his army in our land, unpaid men, other wars, days in which nothing was won or lost. Against: won land, a siege of ours in his land, aggression, a winning side as the enemy (D-156). Numbers in `bot_personalities.json` `global.peace`.
+- **Only what everybody knows:** captures, wars and alliances are public; strength is the bot's usual guess (D-148).
+- **It asks once a day,** in the war it wants out of most, and waits 2 days after a refusal. Asking takes a stronger wish (0.3) than agreeing (0.2), so that a war both are tired of ends.
+- **Peace for both alliances** if an ally of either side fights in the war: no separate peace, no lost trust. The rules let any member do that (D-139), so a bot can end a war its human ally is in too.
+- **A bot that wants peace calls no more allies into that war.**
+- **Culture personalities:** a realm without a `botPersonality` in its scenario takes its culture's (`byCulture`, all 12 cultures with names). Europe 1200 sets one for every realm, so nothing changes there; new scenarios may leave it out. `"default"` asks for the plain one.
+- **Measured** (nine bots, three seeds, a full year): 3–11 pairs of realms make peace (0 before), on days 8–19. Provinces changing hands 19–26 (24–26 before), between realms 6–13 (11–13). The same alliance as before wins every game.
+- **Open:** no terms (land or gold for peace) in v1; numbers are first guesses for the 100-game report.
+
+### D-160 · 🟡 · Full-year bot test and the 100-game report (M11, 2026-12-23)
+- **Test:** `tests/tools/botGames.test.js` plays Europe 1200 for a year with nine bots (about 25 s): somebody wins, no order is refused, the state stays sound.
+- **Report:** `npm run botgames` (`tools/botGames.js`, `tools/bot_games.js`) plays 100 matches on all cores, about 13 minutes on four, checks `botGameTargets` in `balance_targets.json` and with `-- --write` writes `docs/maps/<mapId>/<scenarioId>-bots.md`. Not in CI: too long, and it fails today.
+- **Fair share** of a realm: the wins of the average realm in the same matches. With three winners a match and nine realms that is a third of the matches.
+- **Result, 3 of 5 targets met.** All 100 matches finished with a winner, always at year end. Byzantium + Hungary + Poland win 95 (97 with two draws); the Welfs and Venice never win. The same three alliances form in 98 matches, because the ally scores depend only on the scenario. No solo wins. Four orders in the first run were refused: two behaviours of a bot took the same last building slot (fixed in `bots/index.js`); the report is from the run after that.
+- **Trials, not built** (24 matches each, a scratch copy):
+
+| | Today | A: chance | B: at most 2 allied | A and B |
+|---|---|---|---|---|
+| Different sets of winners | 4 in 100 | 13 | 1 | 9 |
+| Most wins ÷ fair share (at most 2) | 2.85 | 2.22 | 4.5 | 3.75 |
+| Realms that never win | 2 | 1 | 7 | 1 |
+| Winner's share of VP (median) | 40% | 39% | 29% | 29% |
+
+  A adds up to ±0.3 to the ally score of each pair of realms, the same all match long, drawn from the match's seed. B sets `maxAllianceSize` 2.
+- **Recommended:** A, then look at what is left: the Hohenstaufens win 71% with it and Bulgaria never does.
+- **Leader threshold (D-156):** 35% stays for now. Every winner passes it, and lowering or raising it can't help while the alliances are the same each time.
+- **Glut:** the median realm ends with thousands of grain and timber and a few hundred gold. A matter for the economy numbers, open.
+- **Not measured by these matches:** the two §22 targets about trade speeding up the first Knights, and three complementary allies against an equally strong solo realm.
+
+### D-161 · 🟡 · Chance in how bots choose allies (M11, 2026-12-23)
+- **Rapport:** how well two rulers get on is drawn once per match and pair, evenly from −0.45 to +0.45, and added to the ally score (`alliance.rapport`). The same for both sides and all match long. The thought log names it ("our rulers get on well"). It also counts towards a human's offers and those made to him.
+- **Fair and repeatable:** drawn with `engine/rng.js` from the match's seed, so the same seed plays the same match. A bot gets `chance(id)`, never the seed.
+- **Strength by trial,** 40 matches each: 0.3 / 0.45 / 0.6 give 17 / 21 / 24 different sets of winners and 2.55 / 2.37 / 2.49 times the fair share for the realm that wins most.
+- **100 matches, before → after:** targets met 3 → 4 of 5; sets of winners 4 → 34; sets of alliances 3 → 83; realms that never win 2 → 0; most wins ÷ fair share 2.85 → 2.31 (at most 2 wanted). Provinces taken from other realms 10 → 6 a match (median), wars 7 → 4.
+- **A new seed for every game:** the page always started with seed 1, so every game would have had the same friends. Without `?seed=` it now takes a random one, shown in the debug tools.
+- **Dropped orders:** the host drops a bot order that the bot's own orders just before it made impossible (a war declared, a commander sent off). Only orders wrong from the start count as refused (`host.refused`). Matches play out the same.
+- **Open:** the Hohenstaufens win 72%. They start with 21 VP in the middle of the map and France, their old friend, is their ally in about half the matches. The player can't see rapport on screen.
+
+### D-162 · ✅ · Realm balance comes later, through the scenario (2026-12-23)
+- The user decided: the remaining imbalance of D-161 (the Hohenstaufens win 72 of 100 bot games) is not tuned in the bots. It is settled later by adding more realms and rebalancing starting victory points and province counts.
+- Until then the target "at most twice the fair share" in the bot report stays as it is and fails.

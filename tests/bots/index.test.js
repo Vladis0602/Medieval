@@ -1,7 +1,7 @@
 // The bot framework (M11, D-146): personalities, the fog, whose turn it is, and the thought log.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildRules, buildWorld, hours } from "../../engine/index.js";
+import { createEngine, buildRules, buildWorld, hours, provinceSlots, usedSlots } from "../../engine/index.js";
 import { createBots } from "../../bots/index.js";
 import { personalityOf } from "../../bots/personality.js";
 import { createLocalHost } from "../../host/localHost.js";
@@ -78,5 +78,44 @@ test("the thought log is a debug tool: the game screen has no way to it otherwis
   const make = (debug) => createPlayerHost({ engine, state: engine.createGame({ gameSeed: 7, players: [{ id: "p", realmId: "west" }] }), playerId: "p", debug, now: () => 0 });
   assert.ok(!("botMind" in make(false)));
   assert.equal(make(true).botMind("east").id, "balanced_castles");
+  assert.deepEqual(Object.keys(make(true).botMind("east").self.fit).length, 7);
   assert.equal(make(true).botMind("west"), null, "a human's realm");
+});
+
+test("two behaviours never count on the same last building slot in one think (D-160)", () => {
+  const s = structuredClone(engine.createGame({ gameSeed: 7, players: [] }));
+  const B = rules.buildings;
+  const prov = s.provinces.prov_westmarch;
+  const build = (bot) => {
+    const id = Object.keys(B.buildings).find((b) => !prov.buildings[b] && !B.slots.exempt.includes(b) && !B.slots.exempt.includes(B.buildings[b].category) && bot.allowed("Build", { provinceId: prov.id, building: b }));
+    return id ? [{ type: "Build", payload: { provinceId: prov.id, building: id }, why: "" }] : [];
+  };
+  const ordered = () => createBots(engine, { behaviours: [build, build] }).think(s, "bot_west").length;
+  const free = () => provinceSlots(B, world.provinces[prov.id], true) - usedSlots(B, prov);
+  assert.ok(free() >= 2);
+  assert.equal(ordered(), 2);
+  for (const b of Object.keys(B.buildings).filter((x) => !prov.buildings[x] && !B.slots.exempt.includes(x) && !["market_town", "church"].includes(x))) if (free() > 1) prov.buildings[b] = 1;
+  assert.equal(free(), 1);
+  assert.equal(ordered(), 1);
+});
+
+test("an order overtaken by the bot's own order before it is dropped; one wrong from the start is kept as refused (D-161)", () => {
+  const start = engine.createGame({ gameSeed: 7, players: [] });
+  const army = Object.values(start.armies).find((a) => a.owner === "west" && a.role === "field");
+  const move = { type: "Move", payload: { armyId: army.id, provinceId: "prov_greenwood" }, why: "go" };
+  const halt = { type: "Halt", payload: { armyId: army.id }, why: "wrong: it stands still" };
+  const run = (list) => {
+    let ms = 0;
+    let done = false;
+    const think = (_s, id) => { if (id !== "bot_west" || done) return []; done = true; return list; };
+    const host = createLocalHost({ engine, state: start, speed: 1000, now: () => ms, bots: { ids: () => ["bot_west", "bot_east"], think } });
+    ms = hours(2) / 1000;
+    host.update();
+    return host;
+  };
+  const twice = run([move, { ...move, why: "again" }]);
+  assert.deepEqual([twice.refused, twice.thoughts("bot_west").map((t) => t.why)], [[], ["go"]]);
+  const wrong = run([halt]);
+  assert.equal(wrong.refused.length, 1);
+  assert.equal(wrong.thoughts("bot_west")[0].ok, false);
 });

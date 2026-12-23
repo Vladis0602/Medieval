@@ -185,7 +185,8 @@ def validate_scenario(m, s):
             if x not in realms: errors.append(f"{tag}: alliance with unknown realm {x}")
     pers = load_json(os.path.join(_HERE, "..", "engine", "data", "bot_personalities.json"))["personalities"]
     for r in s["realms"]:
-        if r.get("botPersonality") not in pers: errors.append(f"{tag}: {r['id']} unknown botPersonality {r.get('botPersonality')}")
+        # Without one the realm takes the usual personality of its culture (D-159).
+        if r.get("botPersonality") not in (None, "default", *pers): errors.append(f"{tag}: {r['id']} unknown botPersonality {r.get('botPersonality')}")
     v = s.get("victory", {})
     if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
     if not isinstance(v.get("matchYears"), int) or v["matchYears"] < 1: errors.append(f"{tag}: victory.matchYears must be a whole number ≥ 1")

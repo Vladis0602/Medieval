@@ -201,3 +201,9 @@ test("v14 → v15: no offers or calls, nobody is leaving an alliance (D-139)", (
   for (const r of Object.values(s.realms)) assert.deepEqual([r.leftAlliance, r.trust], [null, 50]);
   assert.deepEqual(v14.alliances.alliance_1.members.a, { since: 1 }, "input unchanged");
 });
+
+test("v15 → v16: every player rules his realm himself (D-158)", () => {
+  const v15 = { ...engine.createState(testSetup), schemaVersion: 15, players: { p: { id: "p", realmId: "a", kind: "human", status: "active" } } };
+  assert.deepEqual(migrate(v15).players.p, { id: "p", realmId: "a", kind: "human", status: "active", steward: null });
+  assert.ok(!("steward" in v15.players.p), "input unchanged");
+});

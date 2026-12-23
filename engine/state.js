@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 /**
  * @typedef {object} Player
@@ -13,6 +13,8 @@ export const SCHEMA_VERSION = 15;
  * @property {string} realmId   realm this player commands
  * @property {"human"|"bot"} kind
  * @property {"active"|"eliminated"} status
+ * @property {{personality: string, since: number, before: Record<string, {standing: any, raiding: boolean}>, offers: string[]}|null} steward
+ *   the bot ruling in the player's place (engine/orders/steward.js); before, offers: what was his own when he left
  */
 
 /**
@@ -101,7 +103,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     if (!p || !isId(p.id)) throw new Error("createState: player needs a valid string id");
     if (playerMap[p.id]) throw new Error(`createState: duplicate player id "${p.id}"`);
     if (!realmMap[p.realmId]) throw new Error(`createState: player "${p.id}" has unknown realm "${p.realmId}"`);
-    playerMap[p.id] = { id: p.id, realmId: p.realmId, kind: p.kind ?? "human", status: "active" };
+    playerMap[p.id] = { id: p.id, realmId: p.realmId, kind: p.kind ?? "human", status: "active", steward: null };
   }
 
   const start = 0;
