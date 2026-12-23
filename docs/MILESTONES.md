@@ -212,7 +212,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality (`bots/builder.js`, `bots/works.js`, `bots/castles.js`, `bots/spoils.js`, raids in `bots/general.js`, D-151)
 - [x] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py` (`landProfile` and `realmProfile` in `engine/profile.js`, `bots/self.js`, D-152)
 - [x] Army composition by expected battle terrain; campaign timing by season and climate; no winter passes (`bots/barracks.js`, `bots/campaign.js`, `bots/quarters.js`, D-153)
-- [ ] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust
+- [x] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust (`bots/diplomat.js`, D-154)
 - [ ] Trade behavior: stock targets, offers near the fair rate, rerouting
 - [ ] Balance-of-power: coalition behavior against any realm/alliance above 35% VP
 - [x] Personality parameters from `engine/data/bot_personalities.json` (`bots/personality.js`, D-146; each behaviour uses the weights it needs)

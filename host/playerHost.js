@@ -7,7 +7,7 @@ import { createLocalHost } from "./localHost.js";
 import { createBots } from "../bots/index.js";
 import { personalityOf } from "../bots/personality.js";
 import { selfProfile } from "../bots/self.js";
-import { friendlyOrders } from "./friendlyBots.js";
+import { friendlyOrders, isAnswer } from "./friendlyBots.js";
 
 /**
  * Its views also carry `lastSeen`, the armies the player lost sight of (engine/sightings.js, D-137).
@@ -21,7 +21,7 @@ import { friendlyOrders } from "./friendlyBots.js";
 export function createPlayerHost({ engine, state, playerId, debug = false, ...options }) {
   let friendly = false;
   const bots = createBots(engine);
-  const think = (s, id) => [...bots.think(s, id), ...(friendly ? friendlyOrders(s, id) : [])];
+  const think = (s, id) => (friendly ? [...bots.think(s, id).filter((t) => !isAnswer(t.type)), ...friendlyOrders(s, id)] : bots.think(s, id));
   const host = createLocalHost({ engine, state, bots: { ids: bots.ids, think }, ...options });
   let fullMap = false;
   let seen = null;

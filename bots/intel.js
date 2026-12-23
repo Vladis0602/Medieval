@@ -54,6 +54,18 @@ export function neighbours(bot) {
   return [...owners].filter((r) => !isMinor(r) && !allied(bot.state, bot.realmId, r)).sort();
 }
 
+/**
+ * How strong a realm may be: as many soldiers per province as we have, or what we see if that is
+ * more. For the bot's own realm, what it has.
+ */
+export function powerGuess(bot, realmId) {
+  const { rules, world, state } = bot;
+  const land = (r) => world.provinceIds.filter((pid) => state.provinces[pid].owner === r).length;
+  const own = ownArmies(bot).reduce((s, a) => s + power(rules, a), 0);
+  if (realmId === bot.realmId) return own;
+  return Math.max((own / Math.max(1, land(bot.realmId))) * land(realmId), Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").reduce((s, a) => s + power(rules, a), 0));
+}
+
 /** Is the realm at war with a neighbour in a season for campaigns? Then it calls up levies for its own attacks too. */
 export function campaigning(bot) {
   return !bot.rules.data.bots.global.levies.onlyIfInvaded.includes(seasonNow(bot)) && neighbours(bot).some((r) => atWar(bot.state, bot.realmId, r));

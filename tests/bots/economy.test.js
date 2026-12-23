@@ -5,6 +5,8 @@ import { createEngine, buildWorld, days, hours, raisedLevies, provinceSlots, use
 import { createBots } from "../../bots/index.js";
 import { builder } from "../../bots/builder.js";
 import { levies } from "../../bots/levies.js";
+import { realmIncome } from "../../engine/economy.js";
+import { realmUpkeep } from "../../engine/upkeep.js";
 import { createLocalHost } from "../../host/localHost.js";
 import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
 import { rules, order, FIXTURE_MAPS } from "../helpers.js";
@@ -73,8 +75,26 @@ test("without gold, or with little grain, it calls fewer", () => {
   const broke = (s) => { s.realms.east.resources.gold = 0; for (const p of Object.values(s.provinces)) if (p.owner === "east") p.morale = 1; };
   assert.deepEqual(think(levies, game({ enemyAt: "prov_westmarch", change: broke })), []);
   const n = (grain) => think(levies, game({ enemyAt: "prov_westmarch", change: (s) => { s.realms.east.resources.grain = grain; } })).reduce((a, t) => a + Object.values(t.payload.units).reduce((x, y) => x + y, 0), 0);
-  assert.equal(n(G.levies.reserveHours * rules.data.units.economy.upkeep.levyGrainPerHour), 1);
+  // The grain has to last reserveHours after what the realm is losing already.
+  const s = game({ enemyAt: "prov_westmarch" });
+  const loss = Math.max(0, realmUpkeep(rules, engine.world, s).east.total.grain - realmIncome(rules, engine.world, s).east.grain);
+  assert.equal(n(Math.ceil(G.levies.reserveHours * (loss + rules.data.units.economy.upkeep.levyGrainPerHour))), 1);
+  assert.equal(n(G.levies.reserveHours * loss), 0);
   assert.ok(n(3000) > 1);
+});
+
+test("hungry realms call no more levies, and send theirs home even with the enemy near", () => {
+  const starving = (s) => { s.realms.east.resources.grain = 0; };
+  assert.deepEqual(think(levies, game({ enemyAt: "prov_ironhold", change: starving })), []);
+  let s = game({ enemyAt: "prov_westmarch" });
+  s = structuredClone(engine.advanceTo(obey(s, think(levies, s)), days(1)));
+  assert.ok(called(s) > 0);
+  starving(s);
+  s.realms.east.upkeepUnpaid = true;
+  for (const a of Object.values(s.armies)) if (a.owner === "east" && a.role === "field") a.units.men_at_arms = (a.units.men_at_arms ?? 0) + 30;
+  const home = think(levies, s);
+  assert.ok(home.some((t) => ["Disband", "Split"].includes(t.type)));
+  assert.ok(home.every((t) => t.type === "Split" || /can't feed our levies/.test(t.why)));
 });
 
 test("levies go home once a day when it is calm, and at harvest even with an enemy at the border", () => {

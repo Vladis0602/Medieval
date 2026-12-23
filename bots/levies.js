@@ -19,25 +19,40 @@ import { around, campaigning, seasonNow, sum, threatsTo } from "./intel.js";
 export function levies(bot) {
   const { onlyIfInvaded } = bot.rules.data.bots.global.levies;
   const season = seasonNow(bot);
-  const poor = goldRunsOut(bot);
+  const poor = runsOut(bot, "gold");
+  // Better to face an enemy with fewer than to let every soldier go hungry.
+  if (bot.state.realms[bot.realmId].upkeepUnpaid && runsOut(bot, "grain")) return sendHome(bot, "We can't feed our levies any longer");
   const threats = threatsTo(bot).filter((t) => t.inside || !(poor || onlyIfInvaded.includes(season)));
   if (threats.length) return raise(bot, threats);
   if (!poor && campaigning(bot)) return muster(bot);
   return sendHome(bot, onlyIfInvaded.includes(season) ? `It is ${season} and no enemy is in our land` : poor ? "The treasury is nearly empty and no enemy is in our land" : "No enemy is near");
 }
 
-/** Does the realm spend more gold than it earns, with less in store than that takes in reserveHours? */
-function goldRunsOut({ rules, world, state, realmId }) {
-  const net = (realmIncome(rules, world, state)[realmId]?.gold ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total.gold ?? 0);
-  return state.realms[realmId].resources.gold < -net * rules.data.bots.global.levies.reserveHours;
+/** What the realm earns of a resource per hour, less what it spends; levies still mustering will eat too. */
+function netPerHour({ rules, world, state, realmId }, r) {
+  const net = (realmIncome(rules, world, state)[realmId]?.[r] ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total[r] ?? 0);
+  if (r !== "grain") return net;
+  const coming = Object.values(state.provinces).filter((p) => p.owner === realmId).reduce((s, p) => s + p.muster.reduce((n, j) => n + sum(j.units), 0), 0);
+  return net - coming * rules.data.units.economy.upkeep.levyGrainPerHour;
+}
+
+/** Does the realm spend more of a resource than it earns, with less in store than that takes in reserveHours? */
+function runsOut(bot, r) {
+  return bot.state.realms[bot.realmId].resources[r] < -netPerHour(bot, r) * bot.rules.data.bots.global.levies.reserveHours;
+}
+
+/** How many more levy companies the grain in store feeds for reserveHours, after what is being used up already. */
+function canFeed(bot) {
+  const { reserveHours } = bot.rules.data.bots.global.levies;
+  const spare = bot.state.realms[bot.realmId].resources.grain + Math.min(0, netPerHour(bot, "grain")) * reserveHours;
+  return Math.max(0, Math.floor(spare / (bot.rules.data.units.economy.upkeep.levyGrainPerHour * reserveHours)));
 }
 
 /** Call up levies around each threat, cheapest provinces first, until there are enough to meet it. */
 function raise(bot, threats) {
   const { rules, world, state, realmId, allowed } = bot;
-  const { match, reserveHours } = rules.data.bots.global.levies;
-  const perCompany = rules.data.units.economy.upkeep.levyGrainPerHour * reserveHours;
-  let fed = Math.floor(state.realms[realmId].resources.grain / perCompany);
+  const { match } = rules.data.bots.global.levies;
+  let fed = canFeed(bot);
   const called = {};
   const out = [];
   for (const t of threats) {
@@ -63,11 +78,11 @@ function raise(bot, threats) {
 /** Levies for our own campaign: the cheapest provinces, until enough of them have theirs in the field. */
 function muster(bot) {
   const { rules, world, state, realmId, weights, allowed } = bot;
-  const { campaignShare, reserveHours } = rules.data.bots.global.levies;
+  const { campaignShare } = rules.data.bots.global.levies;
   const own = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const raised = raisedLevies(state);
   let left = Math.round(own.length * campaignShare * weights.aggression) - own.filter((pid) => raised[pid] > 0).length;
-  let fed = Math.floor(state.realms[realmId].resources.grain / (rules.data.units.economy.upkeep.levyGrainPerHour * reserveHours));
+  let fed = canFeed(bot);
   const price = (pid) => sum(levyCost(rules, world, state, pid).lost) / readyLevies(state.provinces[pid]);
   const out = [];
   for (const pid of own.filter((x) => !(raised[x] > 0) && readyLevies(state.provinces[x]) > 0).sort((a, b) => price(a) - price(b))) {

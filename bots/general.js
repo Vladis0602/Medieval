@@ -16,7 +16,7 @@
 // An army on the march is left alone. Its sieges are the business of sieges.js.
 // A behaviour of bots/index.js.
 
-import { atWar, relationStatus } from "../engine/diplomacy.js";
+import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
@@ -28,7 +28,7 @@ import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
 import { feeds, quarters } from "./quarters.js";
-import { around, borderOf, isMinor, neighbours, ownArmies, power, seasonNow, sum, threatsTo } from "./intel.js";
+import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function general(bot) {
@@ -333,11 +333,9 @@ function declare(orders, strength) {
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return;
   if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season)) || weights.aggression < W.minAggression) return;
   if (Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length >= W.maxWars) return;
-  const land = (r) => world.provinceIds.filter((pid) => state.provinces[pid].owner === r).length;
-  const perProvince = strength / land(realmId);
-  // Its strength is a guess: as many soldiers per province as we have, or what we see if that is more.
-  const guess = (r) => Math.max(perProvince * land(r), Object.values(state.armies).filter((a) => a.owner === r && a.role === "field").reduce((s, a) => s + power(rules, a), 0));
+  // Its allies will be called to its defence: they count too, if not in full.
+  const guess = (r) => powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0);
   const [weakest] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, power: guess(r) })).sort((a, b) => a.power - b.power || (a.r < b.r ? -1 : 1));
   if (!weakest || strength < (W.odds - W.oddsPerAggression * weights.aggression) * weakest.power) return;
-  if (bot.allowed("DeclareWar", { realmId: weakest.r })) orders.out.push({ type: "DeclareWar", payload: { realmId: weakest.r }, why: `${world.realms[weakest.r].name} is our weakest neighbour: we are about ${(strength / weakest.power).toFixed(1)} times as strong` });
+  if (bot.allowed("DeclareWar", { realmId: weakest.r })) orders.out.push({ type: "DeclareWar", payload: { realmId: weakest.r }, why: `${world.realms[weakest.r].name} is our weakest neighbour${alliesOf(state, weakest.r).length ? ", even with its allies" : ""}: we are about ${(strength / weakest.power).toFixed(1)} times as strong` });
 }
