@@ -39,6 +39,7 @@
         <div class="window-tools"><button type="button" class="btn btn-secondary btn-icon" data-close aria-label="Close the menu" data-hint="Close (Esc)"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       </header>
       <label class="menu-row"><span>Playing as <span class="muted">(restarts the game)</span></span> <select id="realm-select"></select></label>
+      <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
       <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(restarts the game)</span></span></button>
       <section id="menu-debug" hidden>
@@ -80,6 +81,7 @@
         </dl>
       </section>
     </section>
+    <section class="victory-window" id="victory-window" role="dialog" tabindex="-1" aria-labelledby="victory-title" hidden></section>
     <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
   </div>
   <nav class="tabbar" id="tabbar" aria-label="Main">

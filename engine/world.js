@@ -295,6 +295,12 @@ function checkVictory(s, err) {
   for (const k of ["capital", "stronghold", "province"]) {
     if (!Number.isInteger(pts[k]) || pts[k] < 0) err(`scenario victory.points.${k} must be a whole number ≥ 0`);
   }
+  const { earlyWinShare, matchYears, alliance = {} } = s.victory;
+  for (const [k, v] of Object.entries({ earlyWinShare, "alliance.earlyWinShare": alliance.earlyWinShare, "alliance.memberMinShare": alliance.memberMinShare })) {
+    if (!(v > 0 && v <= 1)) err(`scenario victory.${k} must be a share above 0, at most 1`);
+  }
+  if (!(alliance.minAgeDays >= 0)) err("scenario victory.alliance.minAgeDays must be a number ≥ 0");
+  if (!Number.isInteger(matchYears) || matchYears < 1) err("scenario victory.matchYears must be a whole number ≥ 1");
 }
 
 /** Victory points of a province: every province + capital + stronghold (fixed by the scenario). */

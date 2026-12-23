@@ -32,6 +32,7 @@ const PUBLIC_EVENTS = {
   AllianceJoined: ["allianceId", "realm", "members"],
   AllianceLeft: ["allianceId", "realm", "members", "cause"],
   AllianceEnded: ["allianceId", "members"],
+  GameEnded: ["reason", "allianceId", "winners"],
 };
 
 /** Provinces within `range` steps of `from`, itself included. */

@@ -188,6 +188,9 @@ def validate_scenario(m, s):
         if r.get("botPersonality") not in pers: errors.append(f"{tag}: {r['id']} unknown botPersonality {r.get('botPersonality')}")
     v = s.get("victory", {})
     if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
+    if not isinstance(v.get("matchYears"), int) or v["matchYears"] < 1: errors.append(f"{tag}: victory.matchYears must be a whole number ≥ 1")
+    for k, x in (("earlyWinShare", v.get("earlyWinShare")), ("alliance.earlyWinShare", v.get("alliance", {}).get("earlyWinShare")), ("alliance.memberMinShare", v.get("alliance", {}).get("memberMinShare"))):
+        if not isinstance(x, (int, float)) or not 0 < x <= 1: errors.append(f"{tag}: victory.{k} must be a share above 0, at most 1")
     return errors, warnings
 
 

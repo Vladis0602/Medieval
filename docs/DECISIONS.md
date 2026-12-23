@@ -1197,3 +1197,16 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Fixed for the whole game,** so players can learn it. Alternative: prices that follow what is produced or in store now; it would leak what others have, and swing with the seasons.
 - **Not `resourceValue`** (`economy.json`: timber 1, iron 2, horses 10), which stays for costs, loot and balance: so iron and timber are worth more in trade than in building costs. Changing it would move the unit balance.
 - **Only a suggestion:** any rate may be agreed. `fairPrice` fills in the other side of an offer, `dealFairness` says how good a deal is; the trade screen and the bots (M11) will use them.
+
+### D-144 · 🟡 · Who wins, and the end of the match (M10, 2026-12-23)
+`engine/victory.js`, checked every economy tick; `ui/panels/victory.js`. The GDD left these open:
+- **Newcomers (open since D-138):** only members who have been in the alliance for 4 days count, for the early win and at the year's end. A newer one competes alone: he neither helps the alliance, nor blocks it with the 10% rule, nor wins with it. Alternative: a newcomer resets the whole alliance's clock; then taking in an ally late would cost everyone the win.
+- **The 10% minimum** holds for the early win only, as the GDD says.
+- **An ally can win alone:** whoever holds 50% wins alone, also from inside an alliance, but an alliance that qualifies in the same moment goes first. So a strong ally is a risk. Alternative: allies can't win alone.
+- **The year is over** after `victory.matchYears` (new in the scenario, 1) × 28 days.
+- **Ties:** more provinces win; if still equal, both win.
+- **Independent provinces** and rebels never win; a fallen realm is ranked last, and a member who fell has left the alliance.
+- **After the end the match stands still:** `state.result` (schema v15) is set, time passes without effect and every order is refused (`GameOver`). Alternative: play on after a victory; can be a single-player option later.
+- **Screen:** "Victory and ranking" in the menu shows the ways to win and the ranking at any time (owners and alliances are public); at the end the same window opens by itself with the result.
+- **Tiny test map:** its thresholds are out of reach on purpose, so that tests of other rules play on after a capture.
+- **Not yet:** a screen for a player whose realm falls before the end, and statistics (M12).

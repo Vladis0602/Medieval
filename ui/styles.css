@@ -186,6 +186,43 @@ body[data-layout="mobile"] .realm-overview { padding: 10px 10px 14px; }
 body[data-layout="mobile"] .overview-table th[scope="row"] { white-space: normal; min-width: 8.5em; }
 body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-align: left; }
 
+/* Who is winning, and the end of the game (M10, D-144). */
+.victory-window {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  width: min(560px, calc(100% - 20px));
+  height: fit-content;
+  max-height: calc(100% - 20px);
+  margin: auto;
+  padding: 14px 18px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--parchment);
+  border: 2px solid var(--bronze);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.victory-window[hidden] { display: none; }
+.victory-window h3 { margin: 16px 0 6px; font-size: var(--size-l); }
+.victory-window.is-over .window-head h2 { font-size: 1.9rem; }
+.victory-window .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.victory-window .btn-row .btn { min-height: 44px; }
+.ways li { padding: 6px 0; border-bottom: 1px dashed var(--border-soft); }
+.ways li:last-child { border-bottom: 0; }
+.ranking { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ranking th, .ranking td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--border-soft); }
+.ranking th:nth-child(2) { text-align: left; font-weight: 400; width: 60%; }
+.ranking thead th { font-size: var(--size-xs); color: var(--ink-soft); }
+.ranking .icon { width: 18px; height: 18px; margin-right: 4px; vertical-align: -4px; fill: var(--realm, #888); stroke: var(--ink); }
+.ranking .won { --realm: var(--gold); }
+.ranking .is-mine th { font-weight: 700; }
+.ranking .is-winner { background: var(--parchment-hover); }
+.victory-window:focus { outline: none; }
+.menu-open { cursor: pointer; }
+.menu-open::after { content: "Open"; flex: none; padding: 4px 12px; border: 1px solid var(--bronze); border-radius: 14px; font-size: var(--size-s); }
+
 /* Notifications (M5, D-100): cards over the map, the News log, the bell and the auto-pause switch. */
 .toasts {
   position: absolute;

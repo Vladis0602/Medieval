@@ -44,6 +44,7 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
 
   /** Current game time (ms) by the real clock. Never goes backwards. */
   function gameTime() {
+    if (current.result) return current.time; // the match is over
     if (isPaused) return anchorGame;
     const t = anchorGame + Math.floor((now() - anchorReal) * gameSpeed);
     return Math.max(t, current.time);
@@ -58,7 +59,7 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
   /** Advance the engine to the current game time. Call this every frame or on a timer. */
   function update() {
     const t = gameTime();
-    for (let at = nextThink(); bots && at <= t; at = nextThink()) {
+    for (let at = nextThink(); bots && !current.result && at <= t; at = nextThink()) {
       current = engine.advanceTo(current, at);
       for (const [i, o] of bots(current).entries()) take({ orderId: `bot_${at}_${i}`, playerId: o.playerId, issuedAt: at, type: o.type, payload: o.payload });
     }
@@ -86,7 +87,8 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
     gameTime,
     update,
     getSpeed: () => gameSpeed,
-    isPaused: () => isPaused,
+    /** Also true once the match is over: its clock stands still for good. */
+    isPaused: () => isPaused || Boolean(current.result),
     journal,
 
     /**

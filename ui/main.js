@@ -21,6 +21,7 @@ import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
+import { mountVictory } from "./panels/victory.js";
 import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
@@ -280,7 +281,11 @@ async function start() {
     ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
   });
   // Mounted before the other hotkeys: Esc closes the menu first.
-  const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); } });
+  const victory = mountVictory({
+    el: document.getElementById("victory-window"), btn: document.getElementById("btn-victory"),
+    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); },
+  });
+  const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); } });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
@@ -327,7 +332,8 @@ async function start() {
   windows.refresh();
   startClock({
     host, engine, gameSeed,
-    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); },
+    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); },
+    onOver: () => victory.toggle(true),
   });
 }
 

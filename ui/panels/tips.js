@@ -160,6 +160,6 @@ export function tipHtml(key, ctx) {
   if (kind === "supply") return supplyTipHtml(id, ctx);
   if (kind === "season") return seasonTipHtml(ctx);
   if (kind === "fort") return fortTipHtml(id, ctx);
-  if (kind === "vp") return `<strong>Victory points</strong>${note("What this province is worth to whoever holds it. The top bar shows your total and how many win the game.")}`;
+  if (kind === "vp") return `<strong>Victory points</strong>${note("What this province is worth to whoever holds it. The top bar shows your total. Victory and ranking in the menu shows who is ahead and how the game is won.")}`;
   return "";
 }

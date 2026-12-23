@@ -632,10 +632,11 @@ The single-player game is built as a client that happens to run the server engin
 
 ## 20. Victory & defeat
 
-- **Victory Points** ✅ (D-008, D-036): capital +5, **stronghold** +2 (a fixed list in the scenario: the 13 castles that start at level 3+), every province +1. That's 140 VP on the 1200 map, and the total never changes. Building new forts adds no VP.
+- **Victory Points** ✅ (D-008, D-036): capital +5, **stronghold** +2 (a fixed list in the scenario: the 13 castles that start at level 3+), every province +1. That's 144 VP on the 1200 map, and the total never changes. Building new forts adds no VP.
 - **Solo early win:** one realm holds **50%** of all VP.
-- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers).
-- **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms.
+- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers). A member counts, here and at the year's end, after 4 days in the alliance; until then he competes alone (D-144).
+- **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms. Ties go to the side with more provinces.
+- When somebody has won, the match stands still. The ranking and the ways to win can be seen at any time from the menu.
 - The higher alliance threshold and the 4-day rule stop last-minute "everyone joins the leader" wins. The size limit (3) keeps at least three power blocs possible on a 9-realm map.
 - **Lose:** lose your capital and fall below 3 provinces.
 

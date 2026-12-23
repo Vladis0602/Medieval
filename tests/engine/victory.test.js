@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createEngine, buildWorld, realmVp, vpShares, days } from "../../engine/index.js";
+import { createEngine, buildWorld, realmVp, vpShares, realmRanking, sideRanking, matchEnd, days } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS } from "../helpers.js";
+import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const world = buildWorld(rules, files.map, files.scenario);
@@ -81,4 +81,98 @@ test("Europe 1200: 144 VP, 13 strongholds; per-province VP match maplib.province
   }
   assert.equal(rows, 9);
   assert.match(md, new RegExp(`${eu.vpTotal} total victory points`));
+});
+
+// ---- Who wins (M10, D-144). Europe's real thresholds, on the tiny map shared by four realms:
+// west Westmarch 8, east Ironhold 8, north Greenwood 1 + 5, south Highcrag 1 + 5, Fenmoor 1.
+const four = structuredClone(files.scenario);
+{
+  const [w, e] = four.realms;
+  delete e.moraleOverrides;
+  four.realms.push({ ...structuredClone(w), id: "north", name: "Northern Realm" }, { ...structuredClone(e), id: "south", name: "Southern Realm" });
+  four.provinces.prov_greenwood = { owner: "north", fortLevel: 1, capital: true };
+  four.provinces.prov_highcrag = { owner: "south", fortLevel: 0, capital: true };
+  four.startingWars = [];
+  four.diplomacy = { maxAllianceSize: 3, startingAlliances: [], affinities: [] };
+  Object.assign(four.victory, { matchYears: 1, earlyWinShare: 0.5, alliance: { earlyWinShare: 0.6, minAgeDays: 4, memberMinShare: 0.2 } });
+}
+const world4 = buildWorld(rules, files.map, four);
+const engine4 = createEngine(rules, { world: world4 });
+const GAP = 10 * 60 * 1000;
+function game(owners = {}) {
+  const s = structuredClone(engine4.createGame({ gameSeed: 3, players: ["west", "east", "north", "south"].map((r) => ({ id: `p_${r}`, realmId: r })) }));
+  s.armies = {};
+  for (const [pid, r] of Object.entries(owners)) s.provinces[`prov_${pid}`].owner = r;
+  return s;
+}
+const ally4 = (s, ...realms) => { ally(s, ...realms); return s; };
+const ended = (s) => s.events.filter((e) => e.type === "GameEnded").map((e) => e.payload);
+const tick = (s) => engine4.advanceTo(s, s.time + GAP);
+
+test("a realm with half of all VP wins alone, one point less doesn't", () => {
+  assert.equal(world4.vpTotal, 29);
+  assert.equal(tick(game({ greenwood: "west" })).result, null, "14 of 29");
+  const s = tick(game({ greenwood: "west", fenmoor: "west" })); // 15
+  assert.deepEqual(s.result, { reason: "solo", allianceId: null, winners: ["west"], at: GAP });
+  assert.deepEqual(ended(s), [{ reason: "solo", allianceId: null, winners: ["west"] }]);
+});
+
+test("an alliance needs 60% together, 4 days of age and the minimum of every member", () => {
+  const s = ally4(game(), "west", "east", "north"); // 8 + 8 + 6 = 22 of 29
+  assert.equal(engine4.advanceTo(s, days(4) - 1).result, null, "too young");
+  const won = engine4.advanceTo(s, days(4));
+  assert.deepEqual([won.result.reason, won.result.allianceId, [...won.result.winners].sort(), won.result.at], ["alliance", "alliance_test", ["east", "north", "west"], days(4)]);
+  assert.equal(engine4.advanceTo(ally4(game(), "west", "north"), days(5)).result, null, "14 of 29");
+  // Greenwood is worth 6: with it south has 12, west and south 20 of 29, and north is out.
+  const idle = ally4(game({ greenwood: "south", fenmoor: "north" }), "west", "south", "north");
+  assert.equal(engine4.advanceTo(idle, days(5)).result, null, "north holds 1 of the 6 a member needs");
+});
+
+test("a newcomer neither helps nor wins until he has been a member for 4 days", () => {
+  const s = engine4.advanceTo(ally4(game(), "west", "north"), days(6));
+  const late = structuredClone(s);
+  late.alliances.alliance_test.members.east = { ...late.alliances.alliance_test.members.west, since: late.time };
+  assert.deepEqual(sideRanking(world4, late).map((x) => x.realms), [["west", "north"], ["east"], ["south"]]);
+  assert.equal(engine4.advanceTo(late, days(10) - 1).result, null);
+  assert.deepEqual([...engine4.advanceTo(late, days(10)).result.winners].sort(), ["east", "north", "west"]);
+});
+
+test("at the year's end the side with the most VP wins; equal sides win together", () => {
+  const last = (s) => engine4.advanceTo(s, matchEnd(rules, world4)).result;
+  assert.equal(matchEnd(rules, world4), days(28));
+  assert.equal(engine4.advanceTo(game(), days(28) - 1).result, null);
+  assert.deepEqual(last(game()).winners, ["east", "west"], "8 VP and one province each");
+  assert.deepEqual(last(game({ fenmoor: "east" })), { reason: "yearEnd", allianceId: null, winners: ["east"], at: days(28) });
+  assert.deepEqual([...last(ally4(game({ fenmoor: "east" }), "north", "south")).winners].sort(), ["north", "south"], "12 beat 9");
+  const young = engine4.advanceTo(game({ fenmoor: "east" }), days(25));
+  assert.deepEqual(last(ally4(structuredClone(young), "north", "south")).winners, ["east"], "allied for 3 days only");
+});
+
+test("independent provinces and fallen realms can't win; the ranking lists every realm", () => {
+  const s = game({ westmarch: "minor_fenmoor", ironhold: "minor_fenmoor" });
+  s.realms.west.status = "eliminated";
+  s.realms.east.status = "eliminated";
+  assert.equal(tick(s).result, null, "Fenmoor holds 17 of 29");
+  assert.deepEqual(realmRanking(world4, s).map((r) => [r.realmId, r.vp, r.fallen]), [["north", 6, false], ["south", 6, false], ["east", 0, true], ["west", 0, true]]);
+  assert.deepEqual(sideRanking(world4, s).map((x) => x.realms), [["north"], ["south"]]);
+});
+
+test("after the end nothing happens and no order is accepted; one jump equals many steps", () => {
+  const s = game({ greenwood: "west", fenmoor: "west" });
+  const end = tick(s);
+  const later = engine4.advanceTo(end, days(9));
+  assert.deepEqual({ ...later, time: end.time }, end);
+  assert.deepEqual(engine4.advanceTo(s, days(9)), later);
+  const r = engine4.applyOrder(later, order("p_east", "DeclareWar", { realmId: "west" }), later.time);
+  assert.deepEqual([r.ok, r.code], [false, "GameOver"]);
+  const v = engine4.visibleState(later, "p_south");
+  assert.deepEqual([v.result.winners, v.events.at(-1).type], [["west"], "GameEnded"], "everybody is told");
+});
+
+test("scenario checks: thresholds are shares, the match lasts whole years", () => {
+  for (const [k, v] of [["earlyWinShare", 0], ["earlyWinShare", 1.2], ["matchYears", 0], ["matchYears", 1.5], ["alliance", {}]]) {
+    const bad = structuredClone(four);
+    bad.victory[k] = v;
+    assert.throws(() => buildWorld(rules, files.map, bad), new RegExp(`victory\\.${k}`));
+  }
 });

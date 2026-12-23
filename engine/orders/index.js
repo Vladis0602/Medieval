@@ -11,6 +11,7 @@
 // ctx = { rules, world, time, player, rng(label), emit(type, payload), schedule(at, type, payload),
 //         cancel(id), nextId(prefix) }   (emit/schedule/cancel/nextId/rng only in apply)
 
+import { victoryTick } from "../victory.js";
 import { seasonTick } from "../seasons.js";
 import { agingTick } from "../succession.js";
 import { REVOLT_SCHEDULED } from "../revolts.js";
@@ -57,7 +58,7 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114);
  * M8: birthdays and rulers who die of age come right after the season (engine/succession.js, D-132);
  * supply and weather losses come after them (engine/orders/supply.js, D-117);
- * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142).
+ * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, tradeTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, tradeTick, victoryTick];

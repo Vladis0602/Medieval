@@ -54,6 +54,7 @@ export const SCHEMA_VERSION = 15;
  * @property {Record<string, object>} trades      trade contracts (v15, engine/orders/trade.js, D-142): {id, from, to, give, get (per game hour), days, startedAt, left (shipments to go), route (engine/trade.js, null while suspended), suspended (null or since when), missed {realm: shipments}, short, earnsTrust, scheduleId}
  * @property {Record<string, object>} shipments   goods on their way (v15): {id, tradeId (null: a single deal), from, to, goods (what will arrive), sentAt, arriveAt, scheduleId}
  * @property {Record<string, object>} battles     battles under way (v5): {id, provinceId, startedAt, sides: {a, b: {realm, armies}}, combat, scheduleId} (engine/orders/battles.js)
+ * @property {{reason: "alliance"|"solo"|"yearEnd", allianceId: string|null, winners: string[], at: number}|null} result  (v15) null until somebody has won (engine/victory.js, D-144)
  * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)
  * @property {Record<string, true>} appliedOrders  "<playerId>/<orderId>" of every accepted order
  * @property {GameEvent[]} events           append-only log
@@ -126,6 +127,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     trades: {},
     shipments: {},
     battles: {},
+    result: null,
     scheduled: [],
     appliedOrders: {},
     // The seed is deliberately not in the log: players must never learn it.

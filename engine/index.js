@@ -21,7 +21,7 @@ export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTi
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
 export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays, raiseFort } from "./forts.js";
 export { buildingUpkeep, fortUpkeep, armyUpkeep, realmUpkeep } from "./upkeep.js";
-export { realmVp, vpShares } from "./victory.js";
+export { realmVp, vpShares, realmRanking, sideRanking, vpNeeded, matchEnd } from "./victory.js";
 export { speedIn, linkHours, movers, armyLinkHours, canEnter, homeward, findRoute, previewRoute, armyStarts, planMove, previewMove } from "./movement.js";
 export { routeStarts } from "./orders/movement.js";
 export { ROAD_EPS, canonPoint, samePoint, pointSide, legFraction, trackOn, meeting, meetingsOf } from "./roads.js";

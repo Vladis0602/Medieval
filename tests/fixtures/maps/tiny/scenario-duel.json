@@ -147,9 +147,11 @@
   ],
   "victory": {
     "type": "victory_points",
-    "earlyWinShare": 0.5,
+    "notes": "Hard to reach on purpose: tests of other rules play on after a capture, or for years. tests/engine/victory.test.js sets the real ones.",
+    "matchYears": 100,
+    "earlyWinShare": 1,
     "alliance": {
-      "earlyWinShare": 0.6,
+      "earlyWinShare": 1,
       "minAgeDays": 4,
       "memberMinShare": 0.1
     },

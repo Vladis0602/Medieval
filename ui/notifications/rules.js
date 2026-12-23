@@ -250,6 +250,10 @@ const RULES = {
       ? urgent("skull", "Your realm has fallen", `${n.prov(p.lastProvince)} was your last province.`, { provinceId: p.lastProvince, pause: true })
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
+  GameEnded(p, me, n) {
+    const who = p.winners.map(n.realm).join(", ");
+    return p.winners.includes(me) ? news("crown", "You have won", "The game is over.", { provinceId: null }) : urgent("crown", "The game is over", `Won by ${who}.`, { provinceId: null });
+  },
   ArmyDestroyed(p, me, n) {
     if (p.reason === "assault") return null; // the garrison: told by the assault's result
     return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, p.reason === "attrition" ? `Hunger and weather wore it away ${placeOf(n, p)}.` : `Lost ${placeOf(n, p)}.`) : null;

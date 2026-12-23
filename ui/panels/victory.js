@@ -1,0 +1,111 @@
+// The victory window (M10, GDD §20, D-144): during the match who is ahead and how it is won, and at
+// its end the result with the final ranking of alliances and realms. The builders are pure;
+// mountVictory wires the DOM. Rules and numbers: engine/victory.js and the scenario.
+
+import { matchEnd, realmRanking, realmVp, sideRanking, vpNeeded } from "../../engine/index.js";
+import { MS_PER_DAY } from "../../engine/time.js";
+import { patchHtml } from "../dom/patch.js";
+import { esc } from "../html.js";
+import { icon } from "../parts/icons.js";
+import { windowHead } from "../parts/window.js";
+
+/**
+ * @param {{world: any, rules: any, state: any, realmId: string}} ctx
+ */
+export function victoryInfo({ world, rules, state, realmId }) {
+  const V = world.scenario.victory;
+  const named = (id) => ({ id, name: world.realms[id].name, color: world.realms[id].color });
+  const won = (realms) => Boolean(state.result) && realms.every((r) => state.result.winners.includes(r));
+  const pair = (share) => ({ share, vp: vpNeeded(world, share) });
+  return {
+    result: state.result, won: Boolean(state.result?.winners.includes(realmId)),
+    winners: (state.result?.winners ?? []).map((id) => world.realms[id].name),
+    winnerShare: (state.result?.winners ?? []).reduce((n, id) => n + realmVp(world, state)[id], 0) / world.vpTotal,
+    day: Math.floor(state.time / MS_PER_DAY) + 1, days: matchEnd(rules, world) / MS_PER_DAY,
+    solo: pair(V.earlyWinShare), alliance: pair(V.alliance.earlyWinShare), member: pair(V.alliance.memberMinShare), minAgeDays: V.alliance.minAgeDays,
+    vpTotal: world.vpTotal,
+    /** Alliances that count, and the realms outside them; the same as the realms while there are none. */
+    sides: sideRanking(world, state).map((s) => ({ ...s, realms: s.realms.map(named), mine: s.realms.includes(realmId), won: won(s.realms) })),
+    realms: realmRanking(world, state).map((r) => ({ ...r, realms: [named(r.realmId)], mine: r.realmId === realmId, won: won([r.realmId]) })),
+  };
+}
+
+const pct = (share) => `${Math.round(share * 100)}%`;
+/** Names in a sentence: "A, B and C". */
+const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+const shield = (r) => `<span${/^#[0-9a-fA-F]{6}$/.test(r.color ?? "") ? ` style="--realm:${r.color}"` : ""}>${icon("shield")}</span>`;
+
+function rankingHtml(rows, name) {
+  let place = 0;
+  const body = rows.map((r, i) => {
+    if (!i || r.vp !== rows[i - 1].vp || r.provinces !== rows[i - 1].provinces) place = i + 1; // equal ones share a place
+    const cls = [r.mine && "is-mine", r.won && "is-winner"].filter(Boolean).join(" ");
+    return `<tr data-key="${esc(r.realms.map((x) => x.id).join("+"))}"${cls ? ` class="${cls}"` : ""}><td>${place}</td><th scope="row">${r.realms.map((x) => shield(x)).join("")}${esc(listed(r.realms.map((x) => x.name)))}${r.mine ? ` <span class="muted">(you)</span>` : ""}${r.fallen ? ` <span class="muted">fallen</span>` : ""}${r.won ? ` <span class="won">${icon("crown")}</span>` : ""}</th>`
+      + `<td>${r.provinces}</td><td>${r.vp}</td><td>${pct(r.share)}</td></tr>`;
+  }).join("");
+  return `<table class="ranking"><thead><tr><th scope="col">#</th><th scope="col">${name}</th><th scope="col">Prov.</th><th scope="col">VP</th><th scope="col">Share</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/** What decided the match, in a sentence. */
+function reasonText(v) {
+  const who = listed(v.winners);
+  const many = v.winners.length > 1;
+  if (v.result.reason === "yearEnd") return `The year is over. ${who} ${many ? "hold" : "holds"} the most victory points: ${pct(v.winnerShare)} of the map.`;
+  return `${who} ${many ? "together hold" : "holds"} ${pct(v.winnerShare)} of all victory points.`;
+}
+
+const waysHtml = (v) => `<section><h3>How the game is won</h3><ul class="plain ways">
+<li><strong>Alone:</strong> hold ${pct(v.solo.share)} of all victory points (${v.solo.vp} of ${v.vpTotal}).</li>
+<li><strong>With allies:</strong> hold ${pct(v.alliance.share)} together (${v.alliance.vp}). Each ally needs at least ${pct(v.member.share)} (${v.member.vp}).</li>
+<li><strong>At the end of day ${v.days}:</strong> the alliance or realm with the most points wins; if equal, the one with more provinces.</li></ul>
+<p class="muted">An alliance counts once it is ${v.minAgeDays} days old, and so does each member after ${v.minAgeDays} days in it.</p></section>`;
+
+/** @param {ReturnType<typeof victoryInfo>} v */
+export function victoryHtml(v) {
+  const allied = v.sides.some((s) => s.allianceId);
+  const title = !v.result ? "Victory and ranking" : v.won ? "Victory" : "Defeat";
+  const note = v.result ? "" : `Day ${Math.min(v.day, v.days)} of ${v.days}`;
+  return windowHead({ titleId: "victory-title", title, note, closeLabel: "Close the ranking" })
+    + (v.result ? `<p>${esc(reasonText(v))}</p>` : waysHtml(v))
+    + (allied ? `<section><h3>Alliances and lone realms</h3>${rankingHtml(v.sides, "Side")}</section>` : "")
+    + `<section><h3>${allied ? "Realms" : "Ranking"}</h3>${rankingHtml(v.realms, "Realm")}</section>`
+    + (v.result ? `<div class="btn-row"><button type="button" class="btn" data-close>Look at the map</button><button type="button" class="btn btn-secondary" data-again>Play again</button></div>` : "");
+}
+
+/**
+ * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void}} o
+ *   onOpen: close whatever it would cover
+ */
+export function mountVictory({ el, btn, ctx, onOpen }) {
+  let announced = false;
+  let back = null; // what had the focus before
+  const draw = () => {
+    const v = victoryInfo(ctx());
+    el.classList.toggle("is-over", Boolean(v.result));
+    patchHtml(el, victoryHtml(v));
+  };
+  const toggle = (show = el.hidden) => {
+    if (show === !el.hidden) return;
+    if (show) { back = document.activeElement; onOpen(); draw(); }
+    el.hidden = !show;
+    if (show) { el.focus(); el.scrollTop = 0; }
+    else if (back instanceof HTMLElement) back.focus();
+  };
+  btn.addEventListener("click", () => toggle(true));
+  el.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (b?.hasAttribute("data-close")) toggle(false);
+    else if (b?.hasAttribute("data-again")) location.reload();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !el.hidden) { e.stopImmediatePropagation(); toggle(false); }
+  }, { capture: true });
+  return {
+    toggle,
+    /** Call when the state changed: opens once by itself when the match ends. */
+    refresh() {
+      if (ctx().state.result && !announced) { announced = true; toggle(true); }
+      if (!el.hidden) draw();
+    },
+  };
+}
