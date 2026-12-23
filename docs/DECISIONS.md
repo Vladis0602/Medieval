@@ -1379,5 +1379,6 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Fair and repeatable:** drawn with `engine/rng.js` from the match's seed, so the same seed plays the same match. A bot gets `chance(id)`, never the seed.
 - **Strength by trial,** 40 matches each: 0.3 / 0.45 / 0.6 give 17 / 21 / 24 different sets of winners and 2.55 / 2.37 / 2.49 times the fair share for the realm that wins most.
 - **100 matches, before → after:** targets met 3 → 4 of 5; sets of winners 4 → 34; sets of alliances 3 → 83; realms that never win 2 → 0; most wins ÷ fair share 2.85 → 2.31 (at most 2 wanted). Provinces taken from other realms 10 → 6 a match (median), wars 7 → 4.
+- **A new seed for every game:** the page always started with seed 1, so every game would have had the same friends. Without `?seed=` it now takes a random one, shown in the debug tools.
 - **Dropped orders:** the host drops a bot order that the bot's own orders just before it made impossible (a war declared, a commander sent off). Only orders wrong from the start count as refused (`host.refused`). Matches play out the same.
 - **Open:** the Hohenstaufens win 72%. They start with 21 VP in the middle of the map and France, their old friend, is their ally in about half the matches. The player can't see rapport on screen.

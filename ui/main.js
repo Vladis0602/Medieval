@@ -49,11 +49,11 @@ function applyLayout() {
   if (info) info.textContent = `${layout === "pc" ? "PC" : "Mobile"} · ${input} · ${env.width}px`;
 }
 
-/** ?seed=123 for reproducible games (number or text); default 1. */
+/** ?seed=123 for reproducible games (number or text); without it every new game gets one of its own (D-161). */
 function seedFromUrl() {
   const raw = params.get("seed");
-  if (!raw) return 1;
-  return /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
+  if (!raw) return 1 + Math.floor(Math.random() * 1e9);
+  return /^\d+$/.test(raw) ? Number(raw) : raw;
 }
 
 /** The realm to play: ?realm=<id> if it is playable, else the scenario's first playable realm. */

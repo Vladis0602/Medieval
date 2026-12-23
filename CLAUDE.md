@@ -165,7 +165,7 @@ Add new dev pages here as they appear.
 - `?debug=1`: tick counter, province ids, a menu switch for the full map without fog of war (off at the start, D-136), supply limits shown, and the realm overview (Realms button or O: every realm's stocks and income per tick, with a breakdown, and each bot's personality and what it did lately and why, D-146).
 - "Bots accept every offer" in the same menu section: bot realms say yes to peace, alliances, trade and calls to arms (D-145), instead of deciding themselves (D-154).
 - With it, the menu also has the x5000 speed (key 3), tick, seed, Simulator and Headless. The menu's "Debug tools" switch turns `?debug=1` on and off.
-- `?seed=123` for reproducible games.
+- `?seed=123` for reproducible games. Without it every new game gets a random seed, shown in the debug tools.
 - `?realm=hungary` (or the "Playing as" picker in the menu) to play another realm until the new-game screen (M12).
 - Event log viewer (raw JSON).
 
