@@ -68,7 +68,7 @@ export function buildingTipHtml(rules, id, level = 0) {
   return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
 }
 
-const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis" };
+const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis", oathBroken: "Oath broken" };
 const deedRows = (state, owner) => (state.realms[owner]?.deeds ?? []).filter((d) => d.moraleAdd && d.until > state.time).map((d) => [DEEDS[d.deed] ?? label(d.deed), signed(d.moraleAdd)]);
 
 /** For what the fog of war hides (D-136). */

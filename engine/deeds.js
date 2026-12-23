@@ -1,6 +1,6 @@
 // What happened to a realm and counts for some days (M8, GDD §11, D-131, D-132): a captive released
-// or executed, an execution to avenge, a succession crisis. Kept in realms[id].deeds. Numbers:
-// traits.json captivity and succession.crisis.
+// or executed, an execution to avenge, a succession crisis, a broken oath (D-140). Kept in realms[id].deeds. Numbers:
+// traits.json captivity and succession.crisis, diplomacy.json oathBreaking.
 
 import { MS_PER_DAY } from "./time.js";
 
@@ -10,12 +10,12 @@ import { MS_PER_DAY } from "./time.js";
  * @param {any} draft
  * @param {import("./rules.js").Rules} rules
  * @param {string} realmId
- * @param {"released"|"executed"|"vengeance"|"succession"} deed  the last: a ruler's death (engine/succession.js)
+ * @param {"released"|"executed"|"vengeance"|"succession"|"oathBroken"} deed  succession: a ruler's death (engine/succession.js); oathBroken: D-140
  */
 export function addDeed(draft, rules, realmId, deed) {
   const realm = draft.realms[realmId];
   const { captivity, succession } = rules.data.traits;
-  const { days, ...effects } = deed === "succession" ? succession.crisis : captivity[deed];
+  const { days, ...effects } = { succession: succession.crisis, oathBroken: rules.data.diplomacy.oathBreaking }[deed] ?? captivity[deed];
   realm.deeds = [...realm.deeds.filter((d) => d.deed !== deed && d.until > draft.time), { deed, until: draft.time + days * MS_PER_DAY, ...effects }];
 }
 

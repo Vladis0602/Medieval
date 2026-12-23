@@ -1,8 +1,9 @@
 // Diplomatic relations between realms (M10, GDD §18a, D-138). Peace is the default and is not stored.
-//   state.relations["a|b"]  {status: "war", since, attacker} (null: from the scenario) or {status: "truce", since, until}. A truce is a
+//   state.relations["a|b"]  {status: "war", since, attacker} (null: from the scenario) or {status: "truce", since, until, formerAllies?}. A truce is a
 //                           peace that can't be broken before `until`; after that it counts as peace.
 //   state.alliances[id]     {id, foundedAt, members: {realmId: {since, leavesAt, scheduleId, expelVotes}}}. A realm
 //                           is in one at most.
+// What realms think of each other's word is engine/trust.js.
 // Everything that asks who is at war or allied goes through this file.
 
 import { appendEvent, cancelScheduled, nextId } from "./log.js";
@@ -102,7 +103,7 @@ export function leaveAlliance(draft, realmId, cause, truceMs = 0) {
   for (const m of Object.values(alliance.members)) delete m.expelVotes[realmId];
   const members = Object.keys(alliance.members);
   appendEvent(draft, "AllianceLeft", { allianceId: alliance.id, realm: realmId, members, cause });
-  if (truceMs) for (const m of members) draft.relations[pairKey(realmId, m)] = { status: "truce", since: draft.time, until: draft.time + truceMs };
+  if (truceMs) for (const m of members) draft.relations[pairKey(realmId, m)] = { status: "truce", since: draft.time, until: draft.time + truceMs, formerAllies: true };
   if (members.length > 1) return;
   if (alliance.members[members[0]].scheduleId) cancelScheduled(draft, alliance.members[members[0]].scheduleId);
   delete draft.alliances[alliance.id];

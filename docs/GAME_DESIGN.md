@@ -590,8 +590,8 @@ Europe 1200 examples:
 - **Truce:** after an alliance ends or peace is signed, the parties cannot declare war on each other for **72 game hours**.
 
 ### Trust
-- Every realm has a public **trust** score from 0 to 100, starting at 50 and adjusted by scenario affinities.
-- **Raised by** honoured calls to arms, long trade contracts that were kept, and released captives. **Lowered by** declined defensive calls, separate peace, oath-breaking, and attacking a former ally right after the truce.
+- Every realm has a public **trust** score from 0 to 100, starting at 50. Scenario affinities adjust how far two realms trust **each other**: ±5 per point of affinity (D-140).
+- **Raised by** honoured calls to arms (defensive +10, offensive +5), long trade contracts that were kept, and released captives (+5). **Lowered by** declined defensive calls, separate peace, oath-breaking, attacking a former ally within 24 game hours after the truce (−15), and razing a province (−5).
 - Bots weigh trust heavily; humans see it in the diplomacy panel.
 
 ### Trade (allies only)

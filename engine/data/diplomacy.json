@@ -8,6 +8,23 @@
  "callHours": 24,
  "expelVoteHours": 24,
  "freshWarHours": 24,
+ "formerAllyHours": 24,
+ "oathBreaking": { "days": 2, "moraleAdd": -10 },
+ "trust": {
+  "min": 0,
+  "max": 100,
+  "start": 50,
+  "perAffinity": 5,
+  "changes": {
+   "defensiveCallAnswered": 10,
+   "offensiveCallAnswered": 5,
+   "defensiveCallDeclined": -15,
+   "separatePeace": -10,
+   "oathBroken": -30,
+   "formerAllyAttacked": -15,
+   "captiveReleased": 5
+  }
+ },
  "descriptions": {
   "truceHours": "After peace, or after two realms stop being allies: neither may declare war on the other.",
   "leaveNoticeHours": "From LeaveAlliance until the realm is out.",
@@ -15,6 +32,9 @@
   "proposalHours": "An offer of peace or alliance lapses after this.",
   "callHours": "A call to arms not answered in this time counts as declined.",
   "expelVoteHours": "How long a vote to expel a member counts.",
-  "freshWarHours": "Giving notice while an ally is defending in a war younger than this is oath-breaking."
+  "freshWarHours": "Giving notice while an ally is defending in a war younger than this is oath-breaking.",
+  "formerAllyHours": "Attacking a former ally this soon after the truce ends costs trust.",
+  "oathBreaking": "Morale target of all the oath-breaker's provinces, for some days.",
+  "trust": "Public score per realm (D-140). perAffinity: how much one point of scenario affinity moves the trust between two realms. Razing a province costs trust too: buildings.json capture.options.raze.trustChange."
  }
 }

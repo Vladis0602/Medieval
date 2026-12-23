@@ -7,6 +7,7 @@
 // Deeper design checks (asymmetry, building payback, polygons) stay in tools/validate_map.py;
 // this file checks what the engine relies on to run safely.
 
+import { pairKey } from "./diplomacy.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -269,6 +270,9 @@ const allianceLimit = (s) => s.diplomacy?.maxAllianceSize ?? Math.max(2, Math.fl
 function checkAlliances(s, realms, wars, err) {
   const max = allianceLimit(s);
   if (!Number.isInteger(max) || max < 2) err("scenario diplomacy.maxAllianceSize must be a whole number ≥ 2");
+  for (const x of s.diplomacy?.affinities ?? []) {
+    if (!realms[x?.a] || !realms[x?.b] || x.a === x.b || !Number.isFinite(x.value)) err(`scenario diplomacy.affinities: bad entry ${x?.a} / ${x?.b}`);
+  }
   const list = s.diplomacy?.startingAlliances ?? [];
   if (!Array.isArray(list)) return err("scenario diplomacy.startingAlliances must be a list");
   const taken = new Set();
@@ -376,6 +380,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       [REBELS]: { id: REBELS, name: "Rebels", minor: true, culture: null, color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale, moraleOverrides: {} },
     },
     maxAllianceSize: allianceLimit(s),
+    affinities: Object.fromEntries((s.diplomacy?.affinities ?? []).map((x) => [pairKey(x.a, x.b), x.value])),
     vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
     scenario: structuredClone(s),
   });

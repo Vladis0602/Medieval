@@ -12,12 +12,16 @@
 //   CallToArms {allyId, enemyId}: asks an ally into a war of one's own (an offensive call, free to
 //         refuse). AnswerCallToArms {callId, accept}.
 //
+// What an order costs or earns in trust: engine/trust.js (D-140).
+//
 // Offers are state.proposals, calls state.calls; both lapse by themselves (scheduled). An offer is
 // checked again when it is accepted: the world may have changed.
 
 import { reject } from "./validate.js";
-import { allianceOf, alliesOf, allied, atWar, foundAlliance, joinAlliance, leaveAlliance, relationStatus } from "../diplomacy.js";
+import { allianceOf, alliesOf, allied, atWar, foundAlliance, joinAlliance, leaveAlliance, pairKey, relationStatus } from "../diplomacy.js";
+import { addDeed } from "../deeds.js";
 import { MS_PER_HOUR } from "../time.js";
+import { changeTrust } from "../trust.js";
 import { makePeace, startWar } from "./warpeace.js";
 
 const D = (ctx) => ctx.rules.data.diplomacy;
@@ -53,7 +57,10 @@ function applyDeclareWar(draft, order, ctx) {
 
 /** A war of aggression: the victim's allies are called to its defence. */
 function attack(draft, ctx, attacker, victim, why) {
+  const before = draft.relations[pairKey(attacker, victim)];
+  const justFreed = before?.formerAllies && draft.time < before.until + D(ctx).formerAllyHours * MS_PER_HOUR;
   startWar(draft, ctx, attacker, victim, why);
+  if (justFreed) changeTrust(draft, ctx, attacker, "formerAllyAttacked");
   for (const ally of alliesOf(draft, victim)) {
     if (relationStatus(draft, ally, attacker) === "peace") call(draft, ctx, victim, ally, attacker, true);
   }
@@ -104,6 +111,7 @@ function applyAnswer(draft, order, ctx) {
   if (!order.payload.accept) return declineCall(draft, ctx, c, "refused");
   dropCall(draft, ctx, c);
   ctx.emit("CallToArmsAnswered", { callId: c.id, from: c.from, to: c.to, enemy: c.enemy, defensive: c.defensive });
+  changeTrust(draft, ctx, c.to, c.defensive ? "defensiveCallAnswered" : "offensiveCallAnswered");
   const why = { cause: "callToArms", caller: c.from };
   // Coming to an ally's defence is no aggression: the enemy attacked, and his allies aren't called.
   if (c.defensive) startWar(draft, ctx, c.enemy, c.to, why);
@@ -119,6 +127,7 @@ function dropCall(draft, ctx, c) {
 function declineCall(draft, ctx, c, reason) {
   dropCall(draft, ctx, c);
   ctx.emit("CallToArmsDeclined", { callId: c.id, from: c.from, to: c.to, enemy: c.enemy, defensive: c.defensive, reason });
+  if (c.defensive) changeTrust(draft, ctx, c.to, "defensiveCallDeclined");
 }
 
 function callLapsed(draft, item, ctx) {
@@ -207,6 +216,7 @@ function applyAcceptPeace(draft, order, ctx) {
   const alone = (me, enemy) => !alliance && alliesOf(draft, me).some((x) => atWar(draft, x, enemy));
   const separate = [...(alone(from, to) ? [from] : []), ...(alone(to, from) ? [to] : [])];
   makePeace(draft, ctx, pairs, separate);
+  for (const r of separate) changeTrust(draft, ctx, r, "separatePeace");
   for (const o of Object.values(draft.proposals)) if (o.kind === "peace" && !atWar(draft, o.from, o.to)) dropOffer(draft, ctx, o);
   tidy(draft, ctx);
 }
@@ -267,6 +277,9 @@ function applyLeave(draft, order, ctx) {
   m.scheduleId = ctx.schedule(m.leavesAt, "AllianceNoticeOver", { realm: me });
   const oathBroken = allies.some((x) => defendsInFreshWar(draft, ctx, x));
   ctx.emit("AllianceNoticeGiven", { allianceId: alliance.id, realm: me, allies, at: m.leavesAt, oathBroken });
+  if (!oathBroken) return;
+  addDeed(draft, ctx.rules, me, "oathBroken");
+  changeTrust(draft, ctx, me, "oathBroken");
 }
 
 /** Is a realm defending itself in a war that began only lately? */

@@ -1146,3 +1146,13 @@ All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomac
 - **Secret:** offers and calls are seen only by the two realms concerned, notices and votes by the alliance. Wars, peace and alliances are public.
 - **State, schema v15:** `proposals`, `calls`, `attacker` on wars, notice and votes on alliance members, `leftAlliance` on realms.
 - **Not yet:** no buttons (the UI item), and bots don't answer offers until M11.
+
+### D-140 · 🟡 · Trust (M10, 2026-12-23)
+- **One public score per realm,** `realms[id].trust`, 0–100, starting at 50; independent lands have none. Numbers in `diplomacy.json` `trust`.
+- **Affinity is between two realms, the score isn't.** "Adjusted by scenario affinities" is read as: a realm's score counts 5 points more or less per point of affinity in the eyes of the other one (`trustToward`). France and the Hohenstaufen start at 60 for each other, the Hohenstaufen and the Welfs at 35. The public score itself is the same 50 for all.
+- **From the GDD:** defensive call declined or unanswered −15, offensive call accepted +5, separate peace −10, oath-breaking −30, razing a province −5 (its number was in `buildings.json` but did nothing until now).
+- **My numbers:** defensive call honoured +10, captive released +5, a former ally attacked within 24 h after the truce −15 (either side of the old alliance; also when joining someone else's attack).
+- **Oath-breaking** also lowers the morale target of all one's provinces by 10 for 2 days, like the other deeds (D-131).
+- **No drift back to 50:** the GDD names none. A bad name lasts until better deeds mend it.
+- **Kept trade contracts** follow with trade. Bots use trust from M11; players see it in the diplomacy panel.
+- **State:** added to schema v15, which isn't merged yet and has no saves.

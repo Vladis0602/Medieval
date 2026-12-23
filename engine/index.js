@@ -38,6 +38,7 @@ export { seasonAt, seasonInfo } from "./seasons.js";
 export { supplyLimit, supplyParts, forageShare, provinceSupply, supplyWeight, supplyUse, weatherAttrition, armyProvince, armyLosses } from "./supply.js";
 export { createGame } from "./game.js";
 export { updateLastSeen } from "./sightings.js";
+export { trustToward, affinity } from "./trust.js";
 export { visibleState, provinceSight, armySize, armiesHidden } from "./vision.js";
 export { pairKey, relationStatus, atWar, allied, allianceOf, alliesOf } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";

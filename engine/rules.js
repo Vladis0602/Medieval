@@ -94,7 +94,10 @@ function checkCharacters({ traits: T, names, units }) {
 }
 
 function checkDiplomacy(d) {
-  for (const k of ["truceHours", "leaveNoticeHours", "newAllianceAfterHours", "proposalHours", "callHours", "expelVoteHours", "freshWarHours"]) positive(d[k], `diplomacy.${k}`);
+  for (const k of ["truceHours", "leaveNoticeHours", "newAllianceAfterHours", "proposalHours", "callHours", "expelVoteHours", "freshWarHours", "formerAllyHours"]) positive(d[k], `diplomacy.${k}`);
+  const T = d.trust;
+  if (!(T?.min <= T?.start && T.start <= T.max) || typeof T.perAffinity !== "number" || !Object.values(T.changes ?? {}).every(Number.isFinite)) throw new Error("rules: diplomacy.trust is missing or bad");
+  if (!(d.oathBreaking?.days > 0) || typeof d.oathBreaking.moraleAdd !== "number") throw new Error("rules: diplomacy.oathBreaking is missing or bad");
 }
 
 /**

@@ -51,10 +51,10 @@ function setupPlayers(world, players) {
   return [...players, ...bots];
 }
 
-function realmStates(world) {
+function realmStates(rules, world) {
   const s = world.scenario;
   return world.realmIds.map((id) => {
-    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null };
+    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null };
     const r = s.realms.find((x) => x.id === id);
     return {
       id,
@@ -65,6 +65,7 @@ function realmStates(world) {
       upkeepUnpaid: false,
       deeds: [],
       leftAlliance: null,
+      trust: rules.data.diplomacy.trust.start,
     };
   });
 }
@@ -165,7 +166,7 @@ export function createGame(rules, world, { gameSeed, players = [] }) {
     gameSeed,
     mapId: world.mapId,
     scenarioId: world.scenarioId,
-    realms: realmStates(world),
+    realms: realmStates(rules, world),
     players: setupPlayers(world, players),
   });
   addProvinces(state, rules, world);

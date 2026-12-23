@@ -1,5 +1,5 @@
 // Schema v14 → v15 (M10): offers, calls to arms, who attacked in a war, notice and expel votes in
-// alliances (D-139). Wars under way have no known attacker; nobody is leaving an alliance.
+// alliances (D-139), and trust (D-140), 50 for every realm at the start. Wars under way have no known attacker; nobody is leaving an alliance.
 
 /**
  * @param {any} state  a v14 state (not changed)
@@ -14,6 +14,6 @@ export function v14ToV15(state) {
     calls: {},
     relations: each(state.relations, (r) => (r.status === "war" ? { ...r, attacker: null } : r)),
     alliances: each(state.alliances, (x) => ({ ...x, members: each(x.members, (m) => ({ ...m, leavesAt: null, scheduleId: null, expelVotes: {} })) })),
-    realms: each(state.realms, (r) => ({ ...r, leftAlliance: null })),
+    realms: each(state.realms, (r) => ({ ...r, leftAlliance: null, trust: r.id.startsWith("minor_") ? null : 50 })),
   };
 }

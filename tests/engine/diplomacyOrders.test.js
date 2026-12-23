@@ -2,7 +2,7 @@
 // Westmarch, north in Greenwood, east in Ironhold, south in Highcrag; Fenmoor is independent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, hours, minutes, relationStatus, atWar, allied, alliesOf, allianceOf, canEnter, pairKey } from "../../engine/index.js";
+import { createEngine, buildWorld, hours, minutes, relationStatus, atWar, allied, alliesOf, allianceOf, canEnter, pairKey, trustToward, moraleTarget } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
@@ -15,7 +15,7 @@ scenario.realms.push({ ...structuredClone(west), id: "north", name: "Northern Re
 scenario.provinces[GW] = { owner: "north", fortLevel: 1, capital: true };
 scenario.provinces[HC] = { owner: "south", fortLevel: 0, capital: true };
 scenario.startingWars = [];
-scenario.diplomacy = { maxAllianceSize: 3, startingAlliances: [], affinities: [] };
+scenario.diplomacy = { maxAllianceSize: 3, startingAlliances: [], affinities: [{ a: "west", b: "east", value: -3 }, { a: "north", b: "west", value: 2 }] };
 const world = buildWorld(rules, files.map, scenario);
 const engine = createEngine(rules, { world });
 const D = rules.data.diplomacy;
@@ -322,6 +322,73 @@ test("a player sees his own offers, calls and alliance matters only", () => {
   const types = (r) => see(r).events.map((e) => e.type).filter((t) => ["CalledToArms", "ProposalMade", "AllianceNoticeGiven", "WarDeclared"].includes(t));
   assert.deepEqual(types("south"), ["WarDeclared"]);
   assert.deepEqual(types("west"), ["ProposalMade", "WarDeclared", "CalledToArms", "ProposalMade", "AllianceNoticeGiven"]);
+});
+
+// ---- Trust (D-140)
+
+const trust = (s, r) => s.realms[r].trust;
+const reasons = (s) => of(s, "TrustChanged").map((e) => [e.realm, e.reason, e.change]);
+
+test("trust starts at 50, none for independents; affinity moves what two realms think of each other", () => {
+  const s = fresh();
+  assert.deepEqual([trust(s, "west"), trust(s, "minor_fenmoor")], [50, null]);
+  const see = (a, b) => trustToward(rules, world, s, a, b);
+  assert.deepEqual([see("west", "east"), see("east", "west"), see("west", "north"), see("west", "south"), see("minor_fenmoor", "west")], [35, 35, 60, 50, null]);
+  s.realms.west.trust = 95;
+  assert.equal(see("west", "north"), 100, "never over 100");
+});
+
+test("trust: answering, refusing and ignoring calls to arms", () => {
+  const s = ok(pact(fresh(), "west", "north"), "east", "DeclareWar", { realmId: "west" });
+  const answer = (x, accept) => ok(x, "north", "AnswerCallToArms", { callId: callOf(x, "north").id, accept });
+  assert.deepEqual(reasons(answer(s, true)), [["north", "defensiveCallAnswered", 10]]);
+  assert.deepEqual(reasons(answer(s, false)), [["north", "defensiveCallDeclined", -15]]);
+  assert.deepEqual(reasons(later(s, 24)), [["north", "defensiveCallDeclined", -15]]);
+  const mine = ok(ok(pact(fresh(), "west", "north"), "west", "DeclareWar", { realmId: "east" }), "west", "CallToArms", { allyId: "north", enemyId: "east" });
+  assert.deepEqual(reasons(answer(mine, true)), [["north", "offensiveCallAnswered", 5]]);
+  assert.deepEqual(reasons(answer(mine, false)), [], "an offensive call may be refused freely");
+  assert.deepEqual(reasons(later(mine, 24)), []);
+});
+
+test("trust: a separate peace costs 10, peace for the alliance nothing", () => {
+  let s = ok(pact(fresh(), "west", "north"), "east", "DeclareWar", { realmId: "west" });
+  s = ok(s, "north", "AnswerCallToArms", { callId: callOf(s, "north").id, accept: true });
+  assert.equal(trust(peace(s, "north", "east"), "north"), 50);
+  assert.equal(trust(peace(s, "north", "east", true), "north"), 60);
+});
+
+test("trust: breaking an oath costs 30, and 10 morale in all one's land for 2 days", () => {
+  const s = ok(pact(fresh(), "west", "north"), "east", "DeclareWar", { realmId: "north" });
+  const b = ok(s, "west", "LeaveAlliance");
+  assert.deepEqual(reasons(b), [["west", "oathBroken", -30]]);
+  const target = (x) => moraleTarget(rules, world, x, WM).target;
+  assert.equal(target(b), target(s) - 10);
+  assert.equal(target(later(b, 47)), target(s) - 10);
+  assert.equal(target(later(b, 48)), target(s));
+  assert.deepEqual(reasons(ok(pact(fresh(), "west", "north"), "west", "LeaveAlliance")), []);
+});
+
+test("trust: attacking a former ally right after the truce costs 15; a day later, or anyone else, nothing", () => {
+  const s = later(ok(pact(fresh(), "west", "north"), "west", "LeaveAlliance"), 24 + 72);
+  assert.deepEqual(reasons(ok(s, "west", "DeclareWar", { realmId: "north" })), [["west", "formerAllyAttacked", -15]]);
+  assert.deepEqual(reasons(ok(s, "north", "DeclareWar", { realmId: "west" })), [["north", "formerAllyAttacked", -15]]);
+  assert.deepEqual(reasons(ok(later(s, 24), "west", "DeclareWar", { realmId: "north" })), []);
+  const old = later(peace(ok(fresh(), "west", "DeclareWar", { realmId: "north" }), "west", "north"), 72);
+  assert.deepEqual(reasons(ok(old, "west", "DeclareWar", { realmId: "north" })), []);
+});
+
+test("trust: releasing a captive earns 5, razing a province costs 5; it stays within 0 and 100; everyone knows", () => {
+  let s = fresh();
+  const lord = Object.values(s.characters).find((c) => c.realmId === "east" && c.role === "commander");
+  Object.assign(lord, { status: "captured", armyId: null, captivity: { realm: "west", since: 0, ransom: null } });
+  s.realms.west.trust = 98;
+  s.provinces[WM].captureChoice = { realm: "west", until: hours(24) };
+  s = ok(s, "west", "Release", { characterId: lord.id });
+  assert.deepEqual(reasons(s), [["west", "captiveReleased", 2]]);
+  s = ok(s, "west", "CaptureChoice", { provinceId: WM, option: "raze" });
+  assert.deepEqual([trust(s, "west"), reasons(s).at(-1)], [95, ["west", "raze", -5]]);
+  const v = engine.visibleState(s, "p_south");
+  assert.deepEqual([trust(v, "west"), reasons(v)], [95, reasons(s)]);
 });
 
 test("one jump gives the same as small steps, with notices, calls and marches home under way", () => {

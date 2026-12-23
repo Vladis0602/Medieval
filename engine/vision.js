@@ -25,6 +25,7 @@ const PUBLIC_EVENTS = {
   // Who is at war or allied with whom is common knowledge (D-138).
   WarDeclared: ["a", "b", "cause", "caller"],
   AllianceFormed: ["allianceId", "members", "cause"],
+  TrustChanged: ["realm", "reason", "change", "trust"],
   PeaceMade: ["a", "b", "until", "separate"],
   AllianceJoined: ["allianceId", "realm", "members"],
   AllianceLeft: ["allianceId", "realm", "members", "cause"],
