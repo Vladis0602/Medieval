@@ -2,13 +2,14 @@
 // day, each realm at its own hour. A match is judged by what both sides bring:
 //   goods one has and the other lacks, if a trade route would be open; a common enemy, or at least a
 //   common neighbour; old friendship or grudge; how far the other can be trusted; less for land both
-//   want, and for a side that is winning already. How much the realm wants allies at all is its
+//   want, and for a side that is winning already. Whether two rulers get on is a matter of chance, drawn
+//   once per match and pair (D-161), so that matches differ. How much the realm wants allies at all is its
 //   personality's allianceSeeking.
 // A call to arms is answered out of honour and trust, less by a realm with wars of its own, and far sooner
 // against a side that is winning (coalition.js).
 // A behaviour of bots/index.js.
 
-import { allianceOf, alliesOf, allied, atWar, relationStatus } from "../engine/diplomacy.js";
+import { allianceOf, alliesOf, allied, atWar, pairKey, relationStatus } from "../engine/diplomacy.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_DAY } from "../engine/time.js";
 import { tradeRoute } from "../engine/trade.js";
@@ -59,7 +60,9 @@ export function allyScore(bot, other) {
   const shares = vpShares(world, state);
   const side = [other, ...alliesOf(state, other)].filter((r) => !allied(state, realmId, r)).reduce((s, r) => s + shares[r], 0);
   const leader = leaderAgainst(bot);
+  const rapport = 2 * bot.chance(`rapport/${pairKey(realmId, other)}`) - 1;
   const terms = [
+    [A.rapport * rapport, rapport > 0 ? "our rulers get on well" : "our rulers can't stand each other"],
     [route && self && theirs ? A.goods * Math.min(1, complementarity(self, theirs) / A.goodsFull) * (0.5 + weights.tradeEagerness) : 0, "our goods complete each other"],
     [common.length ? A.commonEnemy : shared.length ? A.commonNeighbour : 0, common.length ? `we both fight ${nameOf(bot, common[0])}` : `we both border ${shared.length ? nameOf(bot, shared[0]) : ""}`],
     [A.affinity * affinity(world, realmId, other), affinity(world, realmId, other) > 0 ? "we are old friends" : "we bear them an old grudge"],

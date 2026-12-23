@@ -199,7 +199,7 @@
    "minRoadHours": 24
   },
   "alliance": {
-   "notes": "Allies (bots/diplomat.js, D-154), looked for once a day from fromDay on. Score = seeking × allianceSeeking + goods × complementarity (full at goodsFull) × (0.5 + tradeEagerness) if a trade route would be open + commonEnemy, or commonNeighbour + affinity per point + trust × (trust − 50) / 50 − competition × share of our border both want × (aggression + expansionFocus) − leader × balanceOfPower if their side holds leaderThresholdShare of all VP. From propose on it offers, from accept on it says yes; a refused offer is made againAfterDays later at the earliest.",
+   "notes": "Allies (bots/diplomat.js, D-154), looked for once a day from fromDay on. Score = seeking × allianceSeeking + goods × complementarity (full at goodsFull) × (0.5 + tradeEagerness) if a trade route would be open + commonEnemy, or commonNeighbour + affinity per point + trust × (trust − 50) / 50 − competition × share of our border both want × (aggression + expansionFocus) − leader × balanceOfPower if their side holds leaderThresholdShare of all VP ± rapport at most: how well two rulers get on, drawn once per match and pair (D-161). From propose on it offers, from accept on it says yes; a refused offer is made againAfterDays later at the earliest.",
    "fromDay": 1,
    "seeking": 0.6,
    "goods": 0.4,
@@ -210,6 +210,7 @@
    "trust": 0.5,
    "competition": 0.5,
    "leader": 1,
+   "rapport": 0.3,
    "propose": 0.5,
    "accept": 0.4,
    "againAfterDays": 4

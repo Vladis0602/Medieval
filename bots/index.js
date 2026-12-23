@@ -5,6 +5,7 @@
 // A behaviour is a function (bot) => Thought[]. To add one, write it in its own file and list it in
 // BEHAVIOURS: the first come first, so what matters most gets the gold.
 
+import { seed } from "../engine/rng.js";
 import { provinceSlots, slotExempt } from "../engine/buildings.js";
 import { FORT_ID } from "../engine/forts.js";
 import { usedSlots } from "../engine/orders/construction.js";
@@ -34,6 +35,7 @@ import { selfProfile } from "./self.js";
  * @property {string} realmId
  * @property {Record<string, number>} weights  its personality
  * @property {ReturnType<typeof selfProfile>} self  its realm's strengths and needs (bots/self.js), worked out when first asked for
+ * @property {(id: string) => number} chance  a number from 0 to 1, the same for this id all match long (D-161)
  * @property {(type: string, payload: any) => boolean} allowed  would the engine accept this order now?
  * @property {Set<string>} busy  armies that got an order in this think: no other behaviour gives them one
  * @property {ReturnType<typeof createPurse>} purse  what is left to spend in this think
@@ -80,7 +82,9 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       const newBuilding = (type, p) => type === "Build" && p.building !== FORT_ID && !slotExempt(rules.buildings, p.building) && !view.provinces[p.provinceId]?.buildings?.[p.building];
       const allowed = (type, payload) => !(newBuilding(type, payload) && sites[payload.provinceId] >= freeSlots(payload.provinceId)) && !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
       let self;
-      const bot = { get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId, state.players[playerId]).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
+      // The match's seed is secret, so a behaviour gets only what is drawn from it.
+      const chance = (id) => seed(state.gameSeed, `bots/${id}`).next();
+      const bot = { chance, get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId, state.players[playerId]).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
       return behaviours.flatMap((b) => {
         const out = b(bot);
         for (const t of out) if (newBuilding(t.type, t.payload)) sites[t.payload.provinceId] = (sites[t.payload.provinceId] ?? 0) + 1;

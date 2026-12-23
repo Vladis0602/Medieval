@@ -187,3 +187,31 @@ test("nine bots on Europe 1200 find allies within four days, and no order is ref
   assert.ok(Object.keys(s.alliances).length >= 2);
   for (const id of bots.ids(s)) assert.deepEqual(host.thoughts(id).filter((t) => !t.ok), [], id);
 });
+
+test("how well two rulers get on is drawn once per match: the same for both, all match long, different between matches (D-161)", () => {
+  const engine = make();
+  const { rapport } = rules.data.bots.global.alliance;
+  const luck = (s, realm, other) => { let x; think(engine, s, realm, (bot) => { x = 2 * bot.chance(`rapport/${[realm, other].sort().join("|")}`) - 1; return []; }); return x; };
+  const plain = createEngine({ ...rules, data: { ...rules.data, bots: { ...rules.data.bots, global: { ...rules.data.bots.global, alliance: { ...rules.data.bots.global.alliance, rapport: 0 } } } } }, { world: engine.world });
+  const drawn = new Set();
+  for (let gameSeed = 1; gameSeed <= 20; gameSeed++) {
+    const s = structuredClone(engine.createGame({ gameSeed, players: [] }));
+    const x = luck(s, "west", "north");
+    assert.equal(luck(s, "north", "west"), x);
+    assert.equal(luck({ ...s, time: days(9) }, "west", "north"), x);
+    const change = score(engine, s, "west", "north").score - score(plain, s, "west", "north").score;
+    assert.ok(Math.abs(change - rapport * x) < 1e-9 && Math.abs(change) <= rapport);
+    drawn.add(x);
+  }
+  assert.equal(drawn.size, 20);
+  assert.ok([...drawn].some((x) => x > 0.3) && [...drawn].some((x) => x < -0.3));
+});
+
+test("a bot never gets the match's secret seed, only what is drawn from it", () => {
+  const engine = make();
+  const s = structuredClone(engine.createGame({ gameSeed: 987654321, players: [] }));
+  let seen;
+  think(engine, s, "west", (bot) => { seen = bot; return []; });
+  assert.equal(seen.state.gameSeed, null);
+  assert.ok(!JSON.stringify(seen.state).includes("987654321"));
+});
