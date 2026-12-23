@@ -248,6 +248,14 @@ test("a call is refused, or counts as refused after 24 hours; with the war over 
   assert.deepEqual(of(later(s, 48), "CallToArmsDeclined"), []);
 });
 
+test("a call that no longer stands can't be joined, only declined", () => {
+  const s = structuredClone(ok(pact(fresh(), "west", "north"), "east", "DeclareWar", { realmId: "west" }));
+  const { id: callId } = callOf(s, "north");
+  delete s.relations["east|west"];
+  no(s, "CallOver", "north", "AnswerCallToArms", { callId, accept: true });
+  ok(s, "north", "AnswerCallToArms", { callId, accept: false });
+});
+
 test("a truce spares an ally the call, and he can't be asked", () => {
   let s = ok(fresh(), "north", "DeclareWar", { realmId: "east" });
   s = pact(peace(s, "north", "east"), "west", "north");

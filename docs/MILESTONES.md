@@ -196,7 +196,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Fair-rate calculation from map scarcity (`fairValues` in `engine/trade.js`, same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them, D-143)
 - [x] Victory (`engine/victory.js`, `ui/panels/victory.js`, D-144): solo vs alliance thresholds, alliance minimum age, member minimum share; end screen with alliance and individual ranking
 - [x] UI: diplomacy panel (trust, status, profiles), trade screen with route preview, call-to-arms prompts, PC and mobile (`ui/panels/diplomacy.js`, `trade.js`, `offers.js`, `realmPages.js`, `engine/profile.js`, D-145)
-- [ ] Tests: no trade without alliance; alliance size limit; oath-breaking penalties; route cut → suspended contract; alliance victory rules
+- [x] Tests: no trade without alliance; alliance size limit; oath-breaking penalties; route cut → suspended contract; alliance victory rules (every refusal of these orders has a test; `tests/engine/allianceGame.test.js` plays "Done when" on Europe 1200)
 
 **Done when:** you can ally with two realms, trade iron for gold along a land route, watch the contract pause when an enemy takes a province on the route, and win the year as an alliance.
 
