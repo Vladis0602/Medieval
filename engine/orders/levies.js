@@ -49,8 +49,10 @@ function validateRaise(state, order, ctx) {
   return wanted > ready ? reject("NotEnoughLevies", `Only ${ready} levy companies are ready in ${pid}, not ${wanted}`) : null;
 }
 
-function applyRaise(draft, order, ctx) {
-  const { provinceId: pid, units } = order.payload;
+const applyRaise = (draft, order, ctx) => raiseLevies(draft, ctx, order.payload.provinceId, order.payload.units);
+
+/** Whole companies leave a province's pool and muster. */
+export function raiseLevies(draft, ctx, pid, units) {
   const prov = draft.provinces[pid];
   const hours = Math.max(...Object.keys(units).map((u) => ctx.rules.units[u].musterHours));
   prov.levyPool = Math.max(0, prov.levyPool - Object.values(units).reduce((s, n) => s + n, 0));
@@ -127,13 +129,41 @@ function applyDisband(draft, order, ctx) {
     scaleHomes(army, u, 0);
   }
   for (const [pid, { kept }] of Object.entries(homes)) draft.provinces[pid].levyPool += kept;
-  const gone = !Object.keys(army.units).length;
-  if (gone) {
+  gone(draft, ctx, army, units, homes);
+}
+
+/** Levies have left an army; without anybody else in it, it is no more. */
+function gone(draft, ctx, army, units, homes) {
+  const armyGone = !Object.keys(army.units).length;
+  if (armyGone) {
     const c = army.commanderId ? draft.characters[army.commanderId] : null;
     if (c) Object.assign(c, { armyId: null, location: army.location });
     delete draft.armies[army.id];
   }
-  ctx.emit("LeviesDisbanded", { realm: army.owner, provinceId: army.location, armyId: army.id, units, homes, armyGone: gone });
+  ctx.emit("LeviesDisbanded", { realm: army.owner, provinceId: army.location, armyId: army.id, units, homes, armyGone });
+}
+
+/**
+ * Only the levies called up in the realm's provinces leave an army: they have room in the pool they
+ * left. Those without a home stay.
+ * @returns {Record<string, {back: number, kept: number}>}  per home province
+ */
+export function sendCalledHome(draft, ctx, army) {
+  const units = {};
+  const homes = {};
+  for (const [pid, called] of Object.entries(army.homes)) {
+    const back = Object.values(called).reduce((s, n) => s + n, 0);
+    for (const [u, n] of Object.entries(called)) units[u] = (units[u] ?? 0) + n;
+    draft.provinces[pid].levyPool += back;
+    homes[pid] = { back, kept: back };
+  }
+  army.homes = {};
+  for (const [u, n] of Object.entries(units)) {
+    army.units[u] -= n;
+    if (army.units[u] < 1e-6) delete army.units[u];
+  }
+  gone(draft, ctx, army, units, homes);
+  return homes;
 }
 
 export const LEVY_ORDERS = {

@@ -105,8 +105,8 @@ test("starting wars are set and logged", () => {
 
 test("players: humans as given, a bot for every other major realm, none for minors", () => {
   assert.deepEqual(fresh().players, {
-    player_1: { id: "player_1", realmId: "west", kind: "human", status: "active", difficulty: "normal", steward: null },
-    bot_east: { id: "bot_east", realmId: "east", kind: "bot", status: "active", difficulty: null, steward: null },
+    player_1: { id: "player_1", realmId: "west", kind: "human", status: "active", difficulty: "normal", steward: null, realmOrders: [] },
+    bot_east: { id: "bot_east", realmId: "east", kind: "bot", status: "active", difficulty: null, steward: null, realmOrders: [] },
   });
   const allBots = engine.createGame({ gameSeed: 7 });
   assert.deepEqual(Object.keys(allBots.players), ["bot_west", "bot_east"]);

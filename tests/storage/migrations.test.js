@@ -204,12 +204,20 @@ test("v14 → v15: no offers or calls, nobody is leaving an alliance (D-139)", (
 
 test("v15 → v16: every player rules his realm himself (D-158)", () => {
   const v15 = { ...engine.createState(testSetup), schemaVersion: 15, players: { p: { id: "p", realmId: "a", kind: "human", status: "active" } } };
-  assert.deepEqual(migrate(v15).players.p, { id: "p", realmId: "a", kind: "human", status: "active", steward: null, difficulty: "normal" });
+  assert.deepEqual(migrate(v15).players.p, { id: "p", realmId: "a", kind: "human", status: "active", steward: null, difficulty: "normal", realmOrders: [] });
   assert.ok(!("steward" in v15.players.p), "input unchanged");
 });
 
 test("v16 → v17: older games were played on normal; bots have no difficulty (D-163)", () => {
   const v16 = { ...engine.createState(testSetup), schemaVersion: 16, players: { p: { id: "p", kind: "human" }, b: { id: "b", kind: "bot" } } };
-  assert.deepEqual(migrate(v16).players, { p: { id: "p", kind: "human", difficulty: "normal" }, b: { id: "b", kind: "bot", difficulty: null } });
+  assert.deepEqual(migrate(v16).players, { p: { id: "p", kind: "human", difficulty: "normal", realmOrders: [] }, b: { id: "b", kind: "bot", difficulty: null, realmOrders: [] } });
   assert.ok(!("difficulty" in v16.players.p), "input unchanged");
+});
+
+test("v17 → v18: nobody has standing orders for his realm yet (D-167)", () => {
+  const v17 = { schemaVersion: 17, players: { p: { id: "p", realmId: "a", steward: null }, b: { id: "b", realmId: "b", steward: null } } };
+  const s = MIGRATIONS[17](v17);
+  assert.equal(s.schemaVersion, 18);
+  assert.deepEqual(Object.values(s.players).map((p) => p.realmOrders), [[], []]);
+  assert.equal(v17.players.p.realmOrders, undefined, "the old state is untouched");
 });

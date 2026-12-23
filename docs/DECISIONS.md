@@ -1422,3 +1422,12 @@ The milestone only says "tutorial hints (levies, supply, sieges)"; the form is m
 - **Kept in the browser** (`localStorage` "medieval.hints"), not in the game or the save: they belong to the person, so a second game doesn't repeat them.
 - They read only the player's own view, and numbers come from the data files. No hints under a steward, after the realm has fallen or after the end.
 - On screens up to 1340 px wide a news card hides the hint until it goes.
+
+### D-167 · 🟡 · Standing orders of the realm (M12, 2026-12-23)
+X2 names three: re-raise levies after the harvest, disband levies in winter, pause recruitment above N% upkeep.
+- **The player picks the season.** The harvest is Autumn, so "after the harvest" and "in winter" are the same moment: both at once contradict each other. So "raise" and "send home" each take a season, e.g. home in Autumn (when a levy costs double) and raised again in Winter. Both in the same season is refused, and so is a season that won't begin again in the match.
+- **Going home:** only levies called up in the realm's provinces, which have room in their pool. Homeless levies (the starting ones) stay, because many would be lost. An army abroad, marching, fighting or facing an enemy follows as soon as it can, until the season is over.
+- **Raising** happens once, when the season begins, with every company that is ready; not where an enemy army stands. Where the chosen levy's building is missing, another kind is raised.
+- **Limit on upkeep:** a share of the gold the provinces make (without trade), counting buildings, forts, armies and companies in training. Orders to recruit are still accepted and paid, and wait; they start by themselves when there is room. 10–150% in steps of 5, 50% proposed: at the start realms pay 19–66%, Bulgaria 128%. First guesses (`economy.json` `realmOrders`).
+- **Private:** no other player, allies included, sees them. Bots don't use them, and they rest under a steward.
+- **State:** `players[id].realmOrders`, schema v18. An army's own orders (retreat, siege) stay in the army bar; the page only lists them.

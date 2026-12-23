@@ -907,3 +907,12 @@ body[data-layout="mobile"] .hint .btn, body[data-layout="mobile"] .btn-link { mi
 body[data-sheets="side"] .hint { left: calc(var(--side, 0px) + 8px); width: min(330px, calc(100% - var(--side, 0px) - 80px)); }
 /* News comes first where both don't fit. */
 @media (max-width: 1340px) { .play:has(.toast) .hint { display: none; } }
+
+/* ---- M12 standing orders of the realm (D-167) ---- */
+.rule-draft { padding: 12px 14px; margin: 8px 0; background: var(--parchment); border: 1px solid var(--gold); border-radius: var(--radius); }
+.rule-draft h3 { margin-top: 0; }
+.rule-draft h4 { margin: 12px 0 0; font-size: var(--size-m); }
+.rule-draft p { margin: 6px 0; }
+.waiting > .btn { flex: none; align-self: center; }
+/* Five pages side by side on a phone. */
+body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 1 auto; min-width: 0; padding-inline: 4px; }

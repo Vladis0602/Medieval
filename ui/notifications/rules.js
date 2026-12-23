@@ -307,6 +307,15 @@ const RULES = {
     if (p.realm !== me) return null;
     return info("trebuchet", `${n.prov(p.provinceId)}: no more engines needed`, `The siege is over for you. ${p.units.length === 1 ? "The unfinished engine was" : `${p.units.length} unfinished engines were`} refunded.`);
   },
+  // A standing order of the realm was carried out (D-167).
+  RealmOrderCarriedOut(p, me) {
+    if (p.realm !== me) return null;
+    const home = p.kind === "SendLeviesHome";
+    const count = Math.round(p.companies * 10) / 10;
+    const what = count ? `${count} ${count === 1 ? "company" : "companies"} ${home ? "back to" : "from"} ${p.provinces} ${p.provinces === 1 ? "province" : "provinces"}.` : home ? "" : "No company was ready.";
+    const left = p.waiting ? `${p.waiting} ${p.waiting === 1 ? "army follows" : "armies follow"} once back in your land.` : "";
+    return info("flag", `Standing order: ${home ? "levies sent home" : "levies raised"}`, [what, left].filter(Boolean).join(" "));
+  },
   LeviesMustered(p, me, n) {
     if (p.realm !== me) return null;
     const count = Object.values(p.units).reduce((s, x) => s + x, 0);
