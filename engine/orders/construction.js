@@ -14,6 +14,7 @@
 // M5/M7. Forts use the same queue with building FORT_ID ("fortifications"): one level at a time,
 // no slot, no placement rule, and they can't be demolished (engine/forts.js, D-089).
 
+import { armyProvince } from "../supply.js";
 import { reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
@@ -32,10 +33,10 @@ function ownProvince(state, ctx, pid) {
   return { prov };
 }
 
-/** True if an army of a realm at war with the owner stands in the province. */
+/** True if an army of a realm at war with the owner is in the province: one on the road, on its side of the border (D-097). */
 export function enemyArmyIn(state, pid, owner) {
   for (const a of Object.values(state.armies)) {
-    if (a.location === pid && a.owner !== owner && atWar(state, owner, a.owner)) return true;
+    if (a.owner !== owner && atWar(state, owner, a.owner) && armyProvince(a, state.time) === pid) return true;
   }
   return false;
 }

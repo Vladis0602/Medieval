@@ -115,7 +115,7 @@ function battleground(bot) {
 }
 
 /** Nowhere to train the unit: build what it needs, one level at a time. */
-function outfit({ rules, world, state, realmId, allowed, purse }, unit, name) {
+export function outfit({ rules, world, state, realmId, allowed, purse }, unit, name) {
   const B = rules.buildings;
   const { capital } = state.realms[realmId];
   const { capitalOnly } = unitRequirement(B, unit);

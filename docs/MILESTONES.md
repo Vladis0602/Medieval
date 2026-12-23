@@ -207,7 +207,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Bot framework: reads `visibleState`, outputs orders through the same API as the player (`bots/index.js`, `host/localHost.js`, D-146)
 - [x] Economy behavior: build priorities, raising and disbanding levies around harvest and winter (`bots/builder.js`, `bots/levies.js`, D-147; levies for the bot's own campaigns come with the military behavior)
 - [x] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital (`bots/general.js`, `bots/barracks.js`, `bots/castles.js`, `bots/intel.js`, D-148)
-- [ ] Siege behavior: choosing stances; relieving besieged castles
+- [x] Siege behavior: choosing stances; relieving besieged castles (`bots/sieges.js`, relief in `bots/general.js`, D-149)
 - [ ] Commanders: appointing them (taking command and ransoms are in `bots/lords.js` since D-131)
 - [ ] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality
 - [ ] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py`

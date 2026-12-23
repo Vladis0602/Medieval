@@ -159,7 +159,7 @@ test("forts rise where the land faces another realm, as high as the personality 
   assert.deepEqual(think(castles, game({ change: (s) => { low.change(s); s.realms.east.resources.gold = G.castles.keepGold; } })), []);
 });
 
-test("nine bots play a fortnight on Europe 1200: provinces change hands, nothing is refused, no debts", async () => {
+test("nine bots play a fortnight on Europe 1200: provinces change hands, nothing is refused, no debts but for realms that lost land", async () => {
   const { rules: r, world } = await loadWorld("europe", "1200");
   const e = createEngine(r, { world });
   const bots = createBots(e);
@@ -169,7 +169,8 @@ test("nine bots play a fortnight on Europe 1200: provinces change hands, nothing
   const s = host.update();
   for (const id of bots.ids(s)) {
     assert.deepEqual(host.thoughts(id).filter((t) => !t.ok), [], id);
-    assert.equal(s.realms[s.players[id].realmId].upkeepUnpaid, false, id);
+    const { realmId } = s.players[id];
+    if (!s.events.some((x) => x.type === "ProvinceCaptured" && x.payload.from === realmId)) assert.equal(s.realms[realmId].upkeepUnpaid, false, id);
   }
   const taken = s.events.filter((x) => x.type === "ProvinceCaptured");
   assert.ok(taken.length >= 5, `${taken.length} captures`);

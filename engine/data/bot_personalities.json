@@ -121,6 +121,19 @@
    "starveHours": 20,
    "maxDefendHours": 120
   },
+  "sieges": {
+   "notes": "Sieges (bots/sieges.js, D-149). An assault may cost the share of our strength that waiting for the surrender would (losses to hunger and weather + hourWorth per hour), at most maxCost + maxCostPerRisk × riskTolerance. An engine is built on site if it brings the breach minSavedHours nearer than the castle's fall, keepGold left; the bot saves for it if the gold comes in while it still helps. A Siege Workshop is wanted at war or when besieging a fort of workshopFromFort. A garrison sallies if it breaks the besiegers, or keeps sallyMinLeft of its strength and costs them sallyGain − sallyGainPerRisk × riskTolerance times what it loses, or if the castle falls within lastStandHours and no army is on its way.",
+   "lastStandHours": 6,
+   "hourWorth": 0.002,
+   "maxCost": 0.2,
+   "maxCostPerRisk": 0.3,
+   "minSavedHours": 12,
+   "keepGold": 200,
+   "workshopFromFort": 2,
+   "sallyMinLeft": 0.5,
+   "sallyGain": 1.6,
+   "sallyGainPerRisk": 0.8
+  },
   "war": {
    "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons, when nothing else is in reach and fewer than maxWars wars with major realms run. The weakest neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger.",
    "fromDay": 2,
