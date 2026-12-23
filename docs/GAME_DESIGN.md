@@ -664,6 +664,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
+- **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
 - Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner. L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**

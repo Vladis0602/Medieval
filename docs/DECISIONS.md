@@ -1414,3 +1414,11 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Statistics** (`engine/record.js`): victory points over the year for every realm, and what the player's own realm did. Both are worked out from the event log, so the state and the saves don't change. Changes of owner are public news, so the chart gives nothing away; other realms' deeds stay unknown, also after the end. In a shared battle the losses of the whole side count.
 - **The chart** can be opened during the match too. The player is blue, the winners (or whoever is ahead) orange, the rest grey: nine realm colours can't be told apart. The two colours passed the check for colour blindness. All numbers are in the readout under the pointer or finger, and in a table.
 - **Away from the page (the user's choice):** hiding the page (another tab or app, a locked phone) pauses the game, then saves it. It stays paused on return. Before, it caught up on the missed time at once: an hour away was a game week.
+
+### D-166 · 🟡 · Hints for the first game (M12, 2026-12-23)
+The milestone only says "tutorial hints (levies, supply, sieges)"; the form is my choice.
+- **One small card at a time**, when its subject comes up, instead of a guided tour: nothing is locked, and a player who knows the game isn't held up. Siege, captured province, hunger, supply abroad and idle levies come before the first steps (goal and clock, build, march, levies).
+- **A hint goes for good** when the player does what it teaches, or presses "Got it". Its button leads to the right window. "No more hints" and the menu's switch turn them off; switched on again they start from the first.
+- **Kept in the browser** (`localStorage` "medieval.hints"), not in the game or the save: they belong to the person, so a second game doesn't repeat them.
+- They read only the player's own view, and numbers come from the data files. No hints under a steward, after the realm has fallen or after the end.
+- On screens up to 1340 px wide a news card hides the hint until it goes.

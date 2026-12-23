@@ -241,7 +241,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] New game screen: choose map & scenario (lists everything in `/map`), then realm, difficulty, speed (`ui/newGame.js`, `ui/setup.js`, `map/index.json`, `engine/data/difficulty.json`, D-163)
 - [x] Victory and defeat conditions + end screen with stats (`engine/record.js`, `ui/panels/record.js`, D-165)
 - [x] Save/load to IndexedDB with `schemaVersion` + migration test (`storage/saves.js`, `storage/store.js`, `ui/saves.js`, D-164)
-- [ ] Tutorial hints for the first game (levies, supply, sieges)
+- [x] Tutorial hints for the first game (levies, supply, sieges) (`ui/panels/hints.js`, D-166)
 - [x] **Evening format (X3):** single-player speeds x168 / x336 as presets on the new-game screen (D-163)
 - [ ] Standing orders panel (X2): *re-raise levies after harvest, disband levies in winter, pause recruitment above N% upkeep*; list, edit, delete
 - [ ] Performance check: smooth on a mid-range phone and on PC at max zoom-out

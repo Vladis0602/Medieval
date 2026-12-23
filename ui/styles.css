@@ -887,3 +887,23 @@ body[data-sheets="side"] .new-game { grid-template: minmax(0, 1fr) / 38% minmax(
 body[data-sheets="side"] .ng-body { display: block; overflow: auto; border-top: 0; border-left: 2px solid var(--bronze); }
 body[data-sheets="side"] .ng-foot { position: sticky; bottom: 0; }
 body[data-sheets="side"] .ng-option p { display: none; }
+
+/* ---- M12 hints for the first game (D-166): under the alerts, below every window ---- */
+.hint { position: absolute; top: 68px; left: 396px; z-index: 2; width: min(330px, calc(100% - 16px)); padding: 10px 14px 8px; background: var(--parchment-light); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); line-height: 1.45; }
+.hint[hidden] { display: none; }
+.hint h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.1rem; }
+.hint h2 .icon { width: 20px; height: 20px; color: var(--bronze); }
+.hint p { margin: 0 0 8px; }
+.hint .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hint .btn { min-height: 36px; padding: 4px 12px; }
+.btn-link { min-height: 36px; margin-left: auto; padding: 0 4px; font: var(--size-s) var(--font-text); color: var(--ink-soft); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+body[data-layout="mobile"] .hint { top: 58px; left: 8px; width: min(400px, calc(100% - 72px)); padding: 8px 12px 6px; }
+/* Between the alerts and an open sheet: the text scrolls, the buttons stay. */
+body[data-layout="mobile"] .hint:not([hidden]) { display: flex; max-height: calc(100% - var(--covered, 0px) - 64px); }
+body[data-layout="mobile"] .hint-body { display: flex; flex-direction: column; min-height: 0; }
+body[data-layout="mobile"] .hint-body p { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body[data-layout="mobile"] .hint-body h2, body[data-layout="mobile"] .hint-body .btn-row { flex: none; }
+body[data-layout="mobile"] .hint .btn, body[data-layout="mobile"] .btn-link { min-height: 44px; }
+body[data-sheets="side"] .hint { left: calc(var(--side, 0px) + 8px); width: min(330px, calc(100% - var(--side, 0px) - 80px)); }
+/* News comes first where both don't fit. */
+@media (max-width: 1340px) { .play:has(.toast) .hint { display: none; } }
