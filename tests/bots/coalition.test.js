@@ -7,7 +7,7 @@ import { coalition, leaderAgainst } from "../../bots/coalition.js";
 import { allyScore, diplomat } from "../../bots/diplomat.js";
 import { general } from "../../bots/general.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
+import { evenRules, rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const G = rules.data.bots.global;
@@ -23,7 +23,7 @@ function make(personality = {}) {
   scenario.provinces.prov_highcrag = { owner: "south", fortLevel: 0, capital: true };
   scenario.startingWars = [];
   scenario.diplomacy = { maxAllianceSize: 3, startingAlliances: [], affinities: [] };
-  return createEngine(rules, { world: buildWorld(rules, files.map, scenario) });
+  return createEngine(evenRules, { world: buildWorld(rules, files.map, scenario) });
 }
 const engine = make();
 const { world } = engine;

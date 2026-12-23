@@ -10,13 +10,13 @@ import { general } from "../../bots/general.js";
 import { createLocalHost } from "../../host/localHost.js";
 import { createPlayerHost } from "../../host/playerHost.js";
 import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
+import { evenRules, rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const G = rules.data.bots.global;
 
 /** Four realms on the tiny map: west and north in the west, east and south in the east; all at peace. */
-function make(affinities = [], personality = {}) {
+function make(affinities = [], personality = {}, own = evenRules) {
   const scenario = structuredClone(files.scenario);
   const [west, east] = scenario.realms;
   delete east.moraleOverrides;
@@ -26,7 +26,7 @@ function make(affinities = [], personality = {}) {
   scenario.provinces.prov_highcrag = { owner: "south", fortLevel: 0, capital: true };
   scenario.startingWars = [];
   scenario.diplomacy = { maxAllianceSize: 3, startingAlliances: [], affinities };
-  return createEngine(rules, { world: buildWorld(rules, files.map, scenario) });
+  return createEngine(own, { world: buildWorld(rules, files.map, scenario) });
 }
 const start = (engine) => structuredClone(engine.createGame({ gameSeed: 5, players: [] }));
 const think = (engine, s, realm, behaviour = diplomat) => createBots(engine, { behaviours: [behaviour] }).think(s, `bot_${realm}`);
@@ -189,10 +189,10 @@ test("nine bots on Europe 1200 find allies within four days, and no order is ref
 });
 
 test("how well two rulers get on is drawn once per match: the same for both, all match long, different between matches (D-161)", () => {
-  const engine = make();
+  const engine = make([], {}, rules);
   const { rapport } = rules.data.bots.global.alliance;
   const luck = (s, realm, other) => { let x; think(engine, s, realm, (bot) => { x = 2 * bot.chance(`rapport/${[realm, other].sort().join("|")}`) - 1; return []; }); return x; };
-  const plain = createEngine({ ...rules, data: { ...rules.data, bots: { ...rules.data.bots, global: { ...rules.data.bots.global, alliance: { ...rules.data.bots.global.alliance, rapport: 0 } } } } }, { world: engine.world });
+  const plain = make();
   const drawn = new Set();
   for (let gameSeed = 1; gameSeed <= 20; gameSeed++) {
     const s = structuredClone(engine.createGame({ gameSeed, players: [] }));
