@@ -1,6 +1,7 @@
 // Orders from the panels, map and hotkeys (split from main.js, M5.5). orderFor() turns a button into
 // an order's type and payload; createOrders() sends it to the host and remembers why the last one
-// was refused, to show it in its own section. The engine decides; nothing is checked here.
+// was refused, to show it in its own section. The engine decides; nothing is checked here. The
+// answer comes a moment later (host/gameHost.js), so every order returns a promise.
 
 import { readyLevies } from "../engine/index.js";
 import { armyName } from "./map/armies.js";
@@ -95,8 +96,8 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
     clearTimeout(timer);
     if (text) timer = setTimeout(() => { done = ""; onDone(); }, DONE_MS);
   };
-  const send = ({ type, payload, section }) => {
-    const result = host.submit(host.makeOrder(playerId, type, payload));
+  const send = async ({ type, payload, section }) => {
+    const result = await host.submit(host.makeOrder(playerId, type, payload));
     notice = { section, text: result.ok ? "" : result.reason };
     if (section === "army") {
       if (result.ok && !KEEPS_CARD.has(type)) selection.setMode(null);
@@ -108,22 +109,18 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
     return result.ok;
   };
   return {
-    /** A panel button. */
+    /** A panel button. @returns {Promise<boolean>} was it accepted? */
     button: (type, value) => send(orderFor(type, value, selection)),
     /** An order that is complete already (the pages of the realm). @param {{type: string, payload: any, section: string}} order */
     give: (order) => send(order),
     /** Raise every ready levy company of the realm as `unit`: one order per province (D-114). */
-    raiseRealm: (unit) => {
+    raiseRealm: async (unit) => {
       const s = host.getState();
       const realmId = s.players[playerId].realmId;
-      let refused = "";
-      for (const p of Object.values(s.provinces)) {
-        const n = p.owner === realmId ? readyLevies(p) : 0;
-        if (n < 1) continue;
-        const result = host.submit(host.makeOrder(playerId, "RaiseLevies", { provinceId: p.id, units: { [unit]: n } }));
-        if (!result.ok && result.code !== "EnemyPresent") refused = result.reason; // besieged provinces are left out
-      }
-      notice = { section: "recruit", text: refused };
+      const ready = Object.values(s.provinces).filter((p) => p.owner === realmId && readyLevies(p) >= 1);
+      const results = await Promise.all(ready.map((p) => host.submit(host.makeOrder(playerId, "RaiseLevies", { provinceId: p.id, units: { [unit]: readyLevies(p) } }))));
+      const refused = results.findLast((r) => !r.ok && r.code !== "EnemyPresent"); // besieged provinces are left out
+      notice = { section: "recruit", text: refused?.reason ?? "" };
       onDone();
     },
     /** March the selected army to {province} or {road}: Redirect if it is already moving. */

@@ -62,7 +62,7 @@ test("Disband asks first: who goes home, and where", () => {
   assert.equal(armyInfo("army_1", null, ctx(s)).blocked.disband, "This army has no levies");
 });
 
-test("buttons give the orders; Raise all sends one order per province", () => {
+test("buttons give the orders; Raise all sends one order per province", async () => {
   assert.deepEqual(orderFor("RaiseLevies", "levy_spearmen:3", { province: W, army: null }).payload, { provinceId: W, units: { levy_spearmen: 3 } });
   assert.deepEqual(orderFor("Disband", "", { province: null, army: "army_1" }), { type: "Disband", payload: { armyId: "army_1" }, section: "army" });
   let state = fresh();
@@ -71,7 +71,7 @@ test("buttons give the orders; Raise all sends one order per province", () => {
     submit: (o) => { const r = engine.applyOrder(state, o, state.time); state = r.state; return r; },
   };
   const orders = createOrders({ host, playerId: "player_1", selection: createSelection(), onDone: () => {} });
-  orders.raiseRealm("levy_spearmen");
+  await orders.raiseRealm("levy_spearmen");
   assert.ok(state.provinces[W].muster.length === 1 && state.provinces[G].muster.length === 1);
   assert.equal(orders.notice("recruit"), "");
 });

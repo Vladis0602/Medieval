@@ -39,7 +39,7 @@ const trade = (s, draft = newDraft(), v = {}) => tradeHtml(tradeInfo(ctx(s), dra
 /** Press a button for real: its order goes to the engine. */
 function presser(s, realm = "west") {
   const o = { selection: createSelection(), sent: [], pages: [], get state() { return s; } };
-  const orders = { clearNotice() {}, give: (x) => { o.sent.push(x); const r = engine.applyOrder(s, order(`p_${realm}`, x.type, x.payload), s.time); o.why = r.reason; if (r.ok) s = r.state; return r.ok; } };
+  const orders = { clearNotice() {}, give: (x) => { o.sent.push(x); const r = engine.applyOrder(s, order(`p_${realm}`, x.type, x.payload), s.time); o.why = r.reason; if (r.ok) s = r.state; return Promise.resolve(r.ok); } };
   o.press = (dataset) => pressRealm({ dataset, hasAttribute: () => false }, { selection: o.selection, orders, ctx: () => ctx(s, realm), refresh() {}, openPage: (p) => o.pages.push(p) });
   return o;
 }

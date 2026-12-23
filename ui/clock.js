@@ -23,7 +23,7 @@ export function startClock({ host, engine, gameSeed, onState, onOver }) {
     const s = host.update();
     if (s !== last) { onState(s); last = s; }
     setText(timeEl, formatGameTime(s.time));
-    setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed}`); // only with ?debug=1
+    setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${gameSeed} · in the ${host.where}`); // only with ?debug=1
     if (host.isPaused() !== shownPaused) {
       shownPaused = host.isPaused();
       pauseBtn.setAttribute("aria-pressed", String(shownPaused));

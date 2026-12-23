@@ -6,7 +6,7 @@ import { esc } from "./html.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadWorld } from "../host/loadGame.js";
 import { createEngine, foodMaxDays } from "../engine/index.js";
-import { createPlayerHost } from "../host/playerHost.js";
+import { openGame } from "../host/gameHost.js";
 import { mountMap } from "./map/mapView.js";
 import { seenArmy } from "./map/armies.js";
 import { createSelection } from "./selection.js";
@@ -139,10 +139,13 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
 async function start() {
   const gameSeed = seedFromUrl();
   const debug = params.get("debug") === "1";
-  const { rules, world, mapData } = await loadWorld(params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario);
+  const [mapId, scenarioId] = [params.get("map") ?? DEV_DEFAULT.map, params.get("scenario") ?? DEV_DEFAULT.scenario];
+  // The game itself runs in a Web Worker (D-157). The page has its own engine only to read: rules, forecasts, checks.
+  const game = openGame({ mapId, scenarioId });
+  const { rules, world, mapData } = await loadWorld(mapId, scenarioId);
   const realmId = pickRealm(world);
   const engine = createEngine(rules, { world });
-  const host = createPlayerHost({ engine, state: engine.createGame({ gameSeed, players: [{ id: PLAYER_ID, realmId }] }), playerId: PLAYER_ID, debug });
+  const host = await game.start({ gameSeed, realmId, playerId: PLAYER_ID, debug });
   mountRealmPicker(world, realmId);
 
   const mapEl = document.getElementById("map");
@@ -358,9 +361,10 @@ function mountFriendlyBots(host) {
 /** The debug switch that lifts the fog of war (D-136). */
 function mountFullMap(host, onChange) {
   const btn = document.getElementById("btn-full-map");
-  btn.addEventListener("click", () => {
-    host.setFullMap(!host.isFullMap());
+  btn.addEventListener("click", async () => {
+    const shown = host.setFullMap(!host.isFullMap());
     btn.setAttribute("aria-pressed", String(host.isFullMap()));
+    await shown;
     onChange();
   });
 }

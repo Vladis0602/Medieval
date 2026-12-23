@@ -46,7 +46,7 @@ test("the UI has no other source: it never makes a local host, and only main.js 
   assert.ok(read.length > 30);
   for (const f of read) {
     const code = readFileSync(`ui/${f}`, "utf8");
-    assert.doesNotMatch(code, /localHost|createLocalHost|bots\/|visibleState\(/, f);
+    assert.doesNotMatch(code, /localHost|playerHost|host\/session|createLocalHost|bots\/|visibleState\(/, f);
     if (f !== "main.js" && f !== "panels/realmOverview.js") assert.doesNotMatch(code, /fullState|setFullMap|createGame|advanceTo/, f);
   }
   const main = readFileSync("ui/main.js", "utf8");

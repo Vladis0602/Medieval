@@ -60,7 +60,9 @@ export function pressRealm(button, o) {
     if (what === "CancelTrade") orders.give({ type: what, payload: { tradeId: value }, section: "trade" });
     else if (what === "send") {
       const table = offerOnTable(ctx(), selection.trade);
-      if (table && orders.give({ type: "ProposeTrade", payload: table.payload, section: "trade" })) selection.trade = { ...selection.trade, giveN: null, getN: null };
+      if (table) orders.give({ type: "ProposeTrade", payload: table.payload, section: "trade" }).then((ok) => {
+        if (ok) { selection.trade = { ...selection.trade, giveN: null, getN: null }; refresh(); }
+      });
     } else selection.trade = changeDraft(ctx(), selection.trade, what, value);
     refresh();
     return true;

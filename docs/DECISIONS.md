@@ -1323,3 +1323,13 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured, one realm given 36% at the start:** with the rule on it finds no ally and ends at 36–38%; with it off, France got one ally and Hungary and Byzantium two each (35–38%), and the Hohenstaufens, alone, grew to 38% and 43%. Seed 1 for all four, seed 2 as well for the Hohenstaufens and Hungary.
 - **Limits:** it isolates a single strong realm, but does not bring a leader down. A second alliance near 35% can become the leader for the third one, which then attacks it (Denmark and Venice against the Hohenstaufens, day 12).
 - **To watch:** whether 35% should be higher once an alliance of three reaches it so easily, for the 100-game report.
+
+### D-157 · 🟡 · The game runs in a Web Worker (M11, 2026-12-23)
+- **Why (D-083 C):** nine thinking bots and the economy ticks shared the screen's thread: at x5000 on a simulated slow phone 4–5 frames in 20 s took over 50 ms.
+- **Parts:** `host/session.js` holds the real game (engine, bots, clock: the unchanged `playerHost.js`) and answers messages; `host/worker.js` runs it in a Web Worker; `host/gameHost.js` is what the UI talks to, with the same methods as before.
+- **One question per frame, one at a time.** The screen shows the last view it got. If a think takes long, the game waits a moment, the screen doesn't. A hidden tab asks nothing and catches up on return, as before.
+- **Only changes are sent** (`host/delta.js`): the top-level parts of the view that differ. Between economy ticks that is mostly the game time. A whole view is 35–50 KB.
+- **Orders answer with a promise,** a few milliseconds later; by then `getState()` shows the outcome. Pause and speed show at once.
+- **The page keeps its own engine to read with:** rules, forecasts and "why can't I" checks run on the player's view, as in multiplayer. The real state never reaches the page unless `?debug=1` asks for it.
+- **No worker allowed** (old browser, strict page rules): the same session runs in the page, with a warning in the console. A crash of the game stops the screen with an error, as before.
+- **Measured** (Pixel 7 emulation, CPU ÷4, x5000, first game day, dragging the map, two runs each): frames over 50 ms 4–5 → 0 (longest 82–111 ms before); work on the screen's thread per frame 7.6–7.9 → 4.5–4.9 ms. Start of the game: about the same (0.3 s, 0.6–0.8 s on the slow phone).
