@@ -5,10 +5,11 @@
  * @param {import("../engine/rules.js").Rules} rules
  * @param {import("../engine/world.js").World} world
  * @param {string} realmId
+ * @param {any} [player]  the player it rules for: a steward's nature was chosen by him (D-158)
  * @returns {{id: string, weights: Record<string, number>}}  what the personality doesn't set comes from the defaults
  */
-export function personalityOf(rules, world, realmId) {
+export function personalityOf(rules, world, realmId, player = null) {
   const { defaults, personalities } = rules.data.bots;
-  const id = world.realms[realmId]?.botPersonality ?? "default";
+  const id = player?.steward?.personality ?? world.realms[realmId]?.botPersonality ?? "default";
   return { id, weights: { ...defaults, ...personalities[id] } };
 }

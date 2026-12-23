@@ -217,7 +217,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Balance-of-power: coalition behavior against any realm/alliance above 35% VP (`bots/coalition.js`, D-156)
 - [x] Personality parameters from `engine/data/bot_personalities.json` (`bots/personality.js`, D-146; each behaviour uses the weights it needs)
 - [x] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083) (`host/worker.js`, `session.js`, `gameHost.js`, D-157)
-- [ ] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders)
+- [x] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders) (`engine/orders/steward.js`, D-158)
 - [ ] Peace when losing; culture personalities
 - [x] Debug: bot "thought log" (why it chose each order; Realms in the debug tools, D-146)
 - [ ] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner

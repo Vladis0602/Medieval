@@ -21,6 +21,7 @@ import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
+import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
 import { mountNotifications } from "./notifications/view.js";
 
@@ -298,6 +299,12 @@ async function start() {
   });
   const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); } });
 
+  const steward = mountSteward({
+    menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
+    ctx: () => ({ engine, state: host.getState(), playerId: PLAYER_ID }),
+    onHandedOver: () => { menu.close(); tabBar.close(); if (selection.army) deselectArmy(); if (selection.province) map.select(null); },
+  });
+
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   onHotkey((key) => {
@@ -344,7 +351,7 @@ async function start() {
   windows.refresh();
   startClock({
     host, engine, gameSeed,
-    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); },
+    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); steward.refresh(); },
     onOver: () => victory.toggle(true),
   });
 }

@@ -23,6 +23,7 @@
     <button type="button" id="btn-news" class="btn btn-bar btn-icon bell" aria-label="News" aria-controls="notice-log" aria-expanded="false" data-hint="News (N)"><svg class="icon" aria-hidden="true"><use href="#icon-news"/></svg><span class="bell-count"></span></button>
     <button type="button" id="btn-menu" class="btn btn-bar btn-icon" aria-label="Menu" aria-controls="menu" aria-expanded="false" data-hint="Menu"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></button>
   </header>
+  <div class="steward-bar" id="steward-bar" role="status" hidden></div>
   <div class="play">
     <main class="map-area" id="map" aria-busy="true"><p class="map-loading">Loading the map…</p></main>
     <aside class="side-panel" data-tips-beside id="province-panel" aria-labelledby="panel-title" hidden></aside>
@@ -41,6 +42,7 @@
       <label class="menu-row"><span>Playing as <span class="muted">(restarts the game)</span></span> <select id="realm-select"></select></label>
       <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
+      <section id="menu-steward" class="menu-steward"></section>
       <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(restarts the game)</span></span></button>
       <section id="menu-debug" hidden>
         <h3>Debug tools</h3>

@@ -36,6 +36,7 @@ export { disbandPlan } from "./orders/levies.js";
 export { raisedLevies, isLevied, levyPenalty } from "./raised.js";
 export { seasonAt, seasonInfo } from "./seasons.js";
 export { supplyLimit, supplyParts, forageShare, provinceSupply, supplyWeight, supplyUse, weatherAttrition, armyProvince, armyLosses } from "./supply.js";
+export { heldBySteward } from "./orders/steward.js";
 export { createGame } from "./game.js";
 export { updateLastSeen } from "./sightings.js";
 export { tradeRoute, openToTrade, fairValues, fairPrice, dealFairness } from "./trade.js";

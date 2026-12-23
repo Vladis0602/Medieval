@@ -59,8 +59,8 @@ const BEHAVIOURS = [spoils, diplomat, coalition, merchant, lords, levies, sieges
 export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
   const { rules, world } = engine;
   return {
-    /** The players run by bots, fallen ones too: their turns keep their place in the hour. */
-    ids: (state) => Object.values(state.players).filter((p) => p.kind === "bot").map((p) => p.id),
+    /** The players run by bots, fallen ones too: their turns keep their place in the hour. And those whose steward rules (D-158). */
+    ids: (state) => Object.values(state.players).filter((p) => p.kind === "bot" || p.steward).map((p) => p.id),
     /**
      * @param {any} state  the real state; only the bot's view of it goes further
      * @param {string} playerId
@@ -72,7 +72,7 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       const view = engine.visibleState(state, playerId);
       const allowed = (type, payload) => !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
       let self;
-      const bot = { get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
+      const bot = { get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId, state.players[playerId]).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
       return behaviours.flatMap((b) => b(bot));
     },
   };

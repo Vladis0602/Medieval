@@ -191,6 +191,8 @@ export function visibleState(rules, world, state, playerId) {
     viewer: me,
     sight,
     gameSeed: null,
+    // Whether another player is away is his secret.
+    players: mapOf(state.players, (p) => (p.id === playerId || !p.steward ? p : { ...p, steward: null })),
     nextIds: {},
     scheduled: [],
     appliedOrders: Object.fromEntries(Object.entries(state.appliedOrders).filter(([k]) => k.startsWith(`${playerId}/`))),

@@ -253,6 +253,14 @@ const RULES = {
       ? urgent("skull", "Your realm has fallen", `${n.prov(p.lastProvince)} was your last province.`, { provinceId: p.lastProvince, pause: true })
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
+  RealmHandedOver(p, me) {
+    return p.realm === me ? { level: "info", icon: "crown", title: "Your steward rules the realm", text: "He gives every order until you take it back." } : null;
+  },
+  RealmTakenBack(p, me) {
+    if (p.realm !== me) return null;
+    const n = p.offersWithdrawn;
+    return { level: "info", icon: "crown", title: "You rule your realm again", text: `${n ? `${n} open ${n === 1 ? "offer" : "offers"} of your steward withdrawn. ` : ""}Marches, sieges and building go on: see the list of your realm.` };
+  },
   GameEnded(p, me, n) {
     const who = p.winners.map(n.realm).join(", ");
     return p.winners.includes(me) ? news("crown", "You have won", "The game is over.", { provinceId: null }) : urgent("crown", "The game is over", `Won by ${who}.`, { provinceId: null });

@@ -82,6 +82,12 @@
    "winterCaution": 0.5
   }
  },
+ "stewards": [
+  { "id": "steady", "name": "Steady", "personality": "default", "text": "A bit of everything: grows, trades and defends." },
+  { "id": "cautious", "name": "Cautious", "personality": "defensive", "text": "Strengthens castles, seeks allies, rarely attacks." },
+  { "id": "merchant", "name": "Merchant", "personality": "merchant_turtle", "text": "Trades and builds; avoids war." },
+  { "id": "bold", "name": "Bold", "personality": "aggressive_infantry", "text": "Goes on campaign and declares wars." }
+ ],
  "global": {
   "thinkEveryHours": 1,
   "lords": {

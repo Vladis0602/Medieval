@@ -1333,3 +1333,13 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **The page keeps its own engine to read with:** rules, forecasts and "why can't I" checks run on the player's view, as in multiplayer. The real state never reaches the page unless `?debug=1` asks for it.
 - **No worker allowed** (old browser, strict page rules): the same session runs in the page, with a warning in the console. A crash of the game stops the screen with an error, as before.
 - **Measured** (Pixel 7 emulation, CPU ÷4, x5000, first game day, dragging the map, two runs each): frames over 50 ms 4–5 → 0 (longest 82–111 ms before); work on the screen's thread per frame 7.6–7.9 → 4.5–4.9 ms. Start of the game: about the same (0.3 s, 0.6–0.8 s on the slow phone).
+
+### D-158 · 🟡 · Vacation mode: a steward rules the realm (M11, 2026-12-23)
+- **Two orders** (`engine/orders/steward.js`): `HandOver {personality}` and `TakeBack {}`. Who rules is part of the state (`players[id].steward`), so it is saved, replayed, and works the same on a later server. Schema v16.
+- **The steward is a normal bot:** same view, same orders, given as the player, with the personality the player chose instead of the scenario's. The engine takes any personality; the menu offers four (`stewards` in `bot_personalities.json`): Steady, Cautious, Merchant, Bold.
+- **Full powers:** he may declare war, join wars and make alliances. The menu says so. Limits (such as "no new wars") are a possible later option.
+- **One ruler at a time:** the player's own orders are refused meanwhile (`StewardRules`, checked by the host: to the engine both are the same player). Otherwise the two would undo each other's orders.
+- **Clean hand-back:** a bot remembers nothing between two thinks, so no plan is left half done. What would still act without the player is undone: the steward's open offers are withdrawn, and armies get back the standing order and raiding stance they had before him. Marches, sieges, building, training and contracts go on: they are paid for or under way, and the player can stop them.
+- **Secret:** other players don't see that he is away, nor the events.
+- **On screen:** a part of the menu, and a strip under the top bar with "Take back" while he rules.
+- **Not here (M16):** a realm going to a bot when a player leaves for good, and claiming a bot's seat.
