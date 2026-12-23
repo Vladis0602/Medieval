@@ -1,0 +1,136 @@
+// What soldiers a bot trains (M11, GDD §18, D-148). Its army may cost a share of its gold income that
+// grows over the first days (first the land, then the sword), with aggression and with war. The unit
+// is the one that does best beside the soldiers it has against the enemies its scouts have seen,
+// played out with the real combat code. The buildings it needs come first.
+// A behaviour of bots/index.js.
+
+import { atWar } from "../engine/diplomacy.js";
+import { simulateBattle } from "../engine/combat.js";
+import { levelCost, provinceSlots } from "../engine/buildings.js";
+import { realmIncome } from "../engine/economy.js";
+import { usedSlots } from "../engine/orders/construction.js";
+import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
+import { armyUpkeep, realmUpkeep } from "../engine/upkeep.js";
+import { MS_PER_DAY } from "../engine/time.js";
+import { borderOf, neighbours, ownArmies, sum, valueOf } from "./intel.js";
+
+/** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
+export function barracks(bot) {
+  const { rules, world, state, realmId, purse } = bot;
+  const B = rules.data.bots.global.barracks;
+  if (state.realms[realmId].upkeepUnpaid) return [];
+  const upkeep = realmUpkeep(rules, world, state)[realmId];
+  const training = {};
+  for (const p of Object.values(state.provinces)) if (p.owner === realmId) for (const j of p.recruitment) training[j.unit] = (training[j.unit] ?? 0) + 1;
+  const pays = (upkeep.armies.gold ?? 0) + (armyUpkeep(rules, { units: training }).gold ?? 0);
+  if (pays >= armyBudget(bot) * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
+
+  const army = { ...training };
+  for (const a of ownArmies(bot)) for (const [u, n] of Object.entries(a.units)) army[u] = (army[u] ?? 0) + n;
+  const pick = scoutNeeded(bot, army) ?? strongest(bot, army);
+  if (!pick) return [];
+  const { unit, why } = pick;
+  const name = rules.units[unit].name;
+  const cost = recruitCost(rules.units, unit);
+  const site = sites(bot).find((pid) => !missingBuilding(rules.buildings, unit, state.provinces[pid].buildings));
+  if (!site) return outfit(bot, unit, name);
+  if (state.provinces[site].recruitment.length >= B.queue) return [];
+  if (!purse.covers(cost, B.keepGold)) {
+    purse.saveFor(cost); // the builder leaves the price alone
+    return [];
+  }
+  if (!bot.allowed("Recruit", { provinceId: site, unit })) return [];
+  purse.pay(cost);
+  return [{ type: "Recruit", payload: { provinceId: site, unit }, why: `${name}: ${why}` }];
+}
+
+/** The share of its gold income the realm lets its army cost now. */
+function armyBudget({ rules, state, realmId, weights }) {
+  const { shareBase, sharePerAggression, shareAtWar, rampDays } = rules.data.bots.global.barracks;
+  const war = Object.keys(state.realms).some((r) => atWar(state, realmId, r));
+  return (shareBase + sharePerAggression * weights.aggression + (war ? shareAtWar : 0)) * Math.min(1, (state.time / MS_PER_DAY + 1) / rampDays);
+}
+
+/** Provinces to train in: the capital first, then where most is built for soldiers. */
+function sites({ rules, world, state, realmId }) {
+  const military = (p) => Object.entries(p.buildings).reduce((s, [b, n]) => s + (rules.buildings.buildings[b].category === "military" ? n : 0), 0);
+  const { capital } = state.realms[realmId];
+  return world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId)
+    .sort((a, b) => (b === capital) - (a === capital) || military(state.provinces[b]) - military(state.provinces[a]) || (a < b ? -1 : 1));
+}
+
+/** The units this realm can train at all: no engines (the sieges come later), none it has the most of. */
+function trainable({ rules, world, realmId }, army) {
+  return realmRoster(rules.units, world.realms[realmId].culture).filter((u) => !rules.units[u].tags.includes("Siege") && !((army[u] ?? 0) >= (rules.units[u].maxCount ?? Infinity)));
+}
+
+/** One company that sees far, once there is an army to lead: the bot fights by what it knows. */
+function scoutNeeded(bot, army) {
+  const { rules } = bot;
+  if (sum(army) < rules.data.bots.global.barracks.scoutFrom || Object.keys(army).some((u) => rules.units[u].vision && army[u] >= 0.5)) return null;
+  const unit = trainable(bot, army).filter((u) => rules.units[u].vision).sort((a, b) => rules.units[a].value - rules.units[b].value)[0];
+  return unit ? { unit, why: "no company of ours sees beyond where it stands" } : null;
+}
+
+/** The unit whose purchase leaves our army best off in a battle of equal value against what we expect to meet. */
+function strongest(bot, army) {
+  const { rules, world, state } = bot;
+  const { investValue, expected } = rules.data.bots.global.barracks;
+  const seen = scouted(bot);
+  const enemy = seen ?? expected;
+  const terrain = battleground(bot);
+  let best = null;
+  for (const unit of trainable(bot, army)) {
+    const mine = { ...army, [unit]: (army[unit] ?? 0) + investValue / rules.units[unit].value };
+    const scale = valueOf(rules, mine) / valueOf(rules, enemy);
+    const theirs = Object.fromEntries(Object.entries(enemy).map(([u, n]) => [u, n * scale]));
+    const end = simulateBattle(rules, { attacker: { units: mine }, defender: { units: theirs }, terrain }, { maxRounds: rules.combat.maxRounds });
+    const left = (k, start) => valueOf(rules, end.sides[k].units) / valueOf(rules, start);
+    const score = left("a", mine) - left("b", theirs);
+    if (!best || score > best.score) best = { unit, score };
+  }
+  return best && { unit: best.unit, why: `the best addition to our army ${seen ? "against the enemies we have seen" : "against a usual army"}, in ${rules.terrain.names?.[terrain] ?? terrain}` };
+}
+
+/** The companies of enemies (at war, or else our neighbours) the bot can count, or null. */
+function scouted(bot) {
+  const { state, realmId } = bot;
+  const rivals = neighbours(bot);
+  const foes = rivals.filter((r) => atWar(state, realmId, r));
+  const units = {};
+  for (const a of Object.values(state.armies)) {
+    if (a.role === "field" && a.units && (foes.length ? foes : rivals).includes(a.owner)) for (const [u, n] of Object.entries(a.units)) units[u] = (units[u] ?? 0) + n;
+  }
+  return sum(units) >= 1 ? units : null;
+}
+
+/** The commonest terrain across our border: where our battles will be. */
+function battleground(bot) {
+  const count = {};
+  for (const pid of borderOf(bot)) {
+    const { terrain } = bot.world.provinces[pid];
+    count[terrain] = (count[terrain] ?? 0) + (atWar(bot.state, bot.realmId, bot.state.provinces[pid].owner) ? 2 : 1);
+  }
+  return Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1))[0] ?? "plains";
+}
+
+/** Nowhere to train the unit: build what it needs, one level at a time. */
+function outfit({ rules, world, state, realmId, allowed, purse }, unit, name) {
+  const B = rules.buildings;
+  const { capital } = state.realms[realmId];
+  const { capitalOnly } = unitRequirement(B, unit);
+  const roomFor = (pid, id) => (state.provinces[pid].buildings[id] ?? 0) > 0 || provinceSlots(B, world.provinces[pid], pid === capital) > usedSlots(B, state.provinces[pid]);
+  for (const pid of sites({ rules, world, state, realmId })) {
+    if (capitalOnly && pid !== capital) break;
+    const need = missingBuilding(B, unit, state.provinces[pid].buildings);
+    if (!roomFor(pid, need.building)) continue;
+    if (state.provinces[pid].construction.some((j) => j.building === need.building)) return [];
+    const level = (state.provinces[pid].buildings[need.building] ?? 0) + 1;
+    const cost = levelCost(B, rules.terrain, need.building, level, world.provinces[pid]);
+    if (!purse.covers(cost)) { purse.saveFor(cost); return []; }
+    if (!allowed("Build", { provinceId: pid, building: need.building })) continue;
+    purse.pay(cost);
+    return [{ type: "Build", payload: { provinceId: pid, building: need.building }, why: `${B.buildings[need.building].name} ${level} in ${world.provinces[pid].name}: we want ${name}, who need it` }];
+  }
+  return [];
+}

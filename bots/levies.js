@@ -1,29 +1,28 @@
 // When a bot raises its levies and when it sends them home (M11, GDD §12, §18, D-147). Raised
 // levies cost their province a good part of its output, most of all at harvest: they are called when
 // an enemy army comes near, in Autumn and Winter (or without gold) only once it is in the land, and
-// go home when it has left. Raising them for the bot's own campaigns comes with the military behaviour.
+// go home when it has left. At war with a neighbour in Spring and Summer, a share of the provinces
+// that grows with aggression sends its levies on campaign too (general.js leads them).
 // A behaviour of bots/index.js.
 
-import { atWar } from "../engine/diplomacy.js";
 import { missingBuilding, realmRoster } from "../engine/recruitment.js";
 import { levyCost, readyLevies } from "../engine/levies.js";
 import { disbandPlan } from "../engine/orders/levies.js";
-import { seasonAt } from "../engine/seasons.js";
+import { raisedLevies } from "../engine/raised.js";
 import { armyProvince } from "../engine/supply.js";
 import { realmIncome } from "../engine/economy.js";
 import { realmUpkeep } from "../engine/upkeep.js";
 import { MS_PER_HOUR } from "../engine/time.js";
-
-const sum = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
+import { around, campaigning, seasonNow, sum, threatsTo } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function levies(bot) {
-  const { rules, world, state } = bot;
-  const { onlyIfInvaded } = rules.data.bots.global.levies;
-  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  const { onlyIfInvaded } = bot.rules.data.bots.global.levies;
+  const season = seasonNow(bot);
   const poor = goldRunsOut(bot);
   const threats = threatsTo(bot).filter((t) => t.inside || !(poor || onlyIfInvaded.includes(season)));
   if (threats.length) return raise(bot, threats);
+  if (!poor && campaigning(bot)) return muster(bot);
   return sendHome(bot, onlyIfInvaded.includes(season) ? `It is ${season} and no enemy is in our land` : poor ? "The treasury is nearly empty and no enemy is in our land" : "No enemy is near");
 }
 
@@ -31,20 +30,6 @@ export function levies(bot) {
 function goldRunsOut({ rules, world, state, realmId }) {
   const net = (realmIncome(rules, world, state)[realmId]?.gold ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total.gold ?? 0);
   return state.realms[realmId].resources.gold < -net * rules.data.bots.global.levies.reserveHours;
-}
-
-/** Provinces next to one, and itself. */
-const around = (world, pid) => [pid, ...world.provinces[pid].neighbors.map((n) => n.id)];
-
-/** Enemy field armies in or next to the realm's land, as far as the bot can see. */
-function threatsTo({ rules, world, state, realmId }) {
-  const { sizeGuess } = rules.data.bots.global.levies;
-  const mine = (pid) => state.provinces[pid].owner === realmId;
-  return Object.values(state.armies)
-    .filter((a) => a.role === "field" && atWar(state, realmId, a.owner))
-    .map((a) => ({ at: armyProvince(a, state.time), owner: a.owner, companies: a.units ? sum(a.units) : sizeGuess[a.size] }))
-    .filter((t) => around(world, t.at).some(mine))
-    .map((t) => ({ ...t, inside: mine(t.at) }));
 }
 
 /** Call up levies around each threat, cheapest provinces first, until there are enough to meet it. */
@@ -75,6 +60,28 @@ function raise(bot, threats) {
   return out;
 }
 
+/** Levies for our own campaign: the cheapest provinces, until enough of them have theirs in the field. */
+function muster(bot) {
+  const { rules, world, state, realmId, weights, allowed } = bot;
+  const { campaignShare, reserveHours } = rules.data.bots.global.levies;
+  const own = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
+  const raised = raisedLevies(state);
+  let left = Math.round(own.length * campaignShare * weights.aggression) - own.filter((pid) => raised[pid] > 0).length;
+  let fed = Math.floor(state.realms[realmId].resources.grain / (rules.data.units.economy.upkeep.levyGrainPerHour * reserveHours));
+  const price = (pid) => sum(levyCost(rules, world, state, pid).lost) / readyLevies(state.provinces[pid]);
+  const out = [];
+  for (const pid of own.filter((x) => !(raised[x] > 0) && readyLevies(state.provinces[x]) > 0).sort((a, b) => price(a) - price(b))) {
+    const n = Math.min(readyLevies(state.provinces[pid]), fed);
+    if (left <= 0 || n <= 0) break;
+    const payload = { provinceId: pid, units: mix(bot, pid, n) };
+    if (!allowed("RaiseLevies", payload)) continue;
+    left -= 1;
+    fed -= n;
+    out.push({ type: "RaiseLevies", payload, why: `We are at war and the season is good: ${n} from ${world.provinces[pid].name} join the campaign` });
+  }
+  return out;
+}
+
 /** The realm's companies in these provinces: field armies, and levies mustering. */
 function defenders(state, realmId, pids) {
   const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && pids.includes(armyProvince(a, state.time)));
@@ -93,7 +100,7 @@ function mix({ rules, world, state, realmId }, pid, n) {
  * Levies called from a province go home. Asked once a day, so that an enemy moving in
  * and out of sight doesn't call them up and send them home by the hour.
  */
-function sendHome({ rules, world, state, realmId, allowed }, reason) {
+function sendHome({ rules, world, state, realmId, allowed, busy }, reason) {
   const { sendHomeEveryHours, maxLost } = rules.data.bots.global.levies;
   const hour = Math.floor(state.time / MS_PER_HOUR) % sendHomeEveryHours;
   if (hour > 1) return []; // the second hour is for those split off in the first
@@ -104,8 +111,10 @@ function sendHome({ rules, world, state, realmId, allowed }, reason) {
     const lost = plan.reduce((s, x) => s + x.back - x.kept, 0);
     const called = calledUp(a);
     if (lost <= maxLost) {
+      busy.add(a.id);
       out.push({ type: "Disband", payload: { armyId: a.id }, why: `${reason}: the levies go home to work the land` });
     } else if (hour === 0 && sum(called) > 0 && allowed("Split", { armyId: a.id, units: called })) {
+      busy.add(a.id);
       out.push({ type: "Split", payload: { armyId: a.id, units: called }, why: `${Math.round(lost)} levies of this army have no place to go back to: only the others are sent home` });
     }
   }

@@ -5,7 +5,10 @@
 // A behaviour is a function (bot) => Thought[]. To add one, write it in its own file and list it in
 // BEHAVIOURS: the first come first, so what matters most gets the gold.
 
+import { barracks } from "./barracks.js";
 import { builder } from "./builder.js";
+import { castles } from "./castles.js";
+import { general } from "./general.js";
 import { levies } from "./levies.js";
 import { lords } from "./lords.js";
 import { personalityOf } from "./personality.js";
@@ -20,11 +23,26 @@ import { personalityOf } from "./personality.js";
  * @property {string} realmId
  * @property {Record<string, number>} weights  its personality
  * @property {(type: string, payload: any) => boolean} allowed  would the engine accept this order now?
+ * @property {Set<string>} busy  armies that got an order in this think: no other behaviour gives them one
+ * @property {ReturnType<typeof createPurse>} purse  what is left to spend in this think
  */
 /** @typedef {{type: string, payload: any, why: string}} Thought  an order, and the reason in plain words */
 
+/** What a bot can still spend in this think: its behaviours pay from the same purse, so none counts on gold another has used. */
+export function createPurse(resources) {
+  const left = { ...resources };
+  let saved = {};
+  return {
+    left: (r) => (left[r] ?? 0) - (saved[r] ?? 0),
+    covers: (cost, keepGold = 0) => Object.entries(cost).every(([r, v]) => v + (r === "gold" ? keepGold : 0) <= (left[r] ?? 0)),
+    pay(cost) { for (const [r, v] of Object.entries(cost)) left[r] = (left[r] ?? 0) - v; },
+    /** Put this aside: `left` doesn't count it any more. */
+    saveFor(cost) { saved = cost; },
+  };
+}
+
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [lords, levies, builder];
+const BEHAVIOURS = [lords, levies, general, barracks, castles, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world
@@ -45,7 +63,7 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       if (state.realms[realmId].status !== "active") return [];
       const view = engine.visibleState(state, playerId);
       const allowed = (type, payload) => !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
-      const bot = { engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId).weights, allowed };
+      const bot = { engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
       return behaviours.flatMap((b) => b(bot));
     },
   };

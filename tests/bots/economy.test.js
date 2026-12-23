@@ -27,6 +27,7 @@ function game({ season = "spring", enemyAt = "prov_greenwood", change = () => {}
   change(s);
   return s;
 }
+const peace = (s) => { s.relations = {}; };
 const think = (behaviour, s) => createBots(engine, { behaviours: [behaviour] }).think(s, "bot_east");
 /** Gives the bot's orders to the engine: all must be accepted. */
 function obey(s, thoughts) {
@@ -60,7 +61,9 @@ test("an enemy at the border calls up levies in Spring; in Autumn only one insid
   assert.ok(near.length && near.every((t) => t.type === "RaiseLevies"));
   assert.match(near[0].why, /companies of Kingdom of the West are in Westmarch: call up \d+/);
   assert.ok(called(obey(game({ enemyAt: "prov_westmarch" }), near)) > 0);
-  assert.deepEqual(think(levies, game()).filter((t) => t.type === "RaiseLevies"), [], "nobody near");
+  assert.deepEqual(think(levies, game({ change: peace })).filter((t) => t.type === "RaiseLevies"), [], "nobody near");
+  const campaign = think(levies, game());
+  assert.ok(campaign.length === 1 && /We are at war and the season is good/.test(campaign[0].why), "at war some join its own campaign");
   assert.deepEqual(think(levies, game({ season: "autumn", enemyAt: "prov_westmarch" })), []);
   const inside = think(levies, game({ season: "autumn", enemyAt: "prov_ironhold" }));
   assert.ok(inside.length && inside.every((t) => t.type === "RaiseLevies" && t.payload.provinceId !== "prov_ironhold"));
@@ -81,6 +84,7 @@ test("levies go home once a day when it is calm, and at harvest even with an ene
   assert.ok(before > 0);
   const later = (day, enemyAt) => {
     const x = structuredClone(s);
+    if (enemyAt === "prov_greenwood") peace(x);
     Object.values(x.armies).find((a) => a.owner === "west" && a.role === "field").location = enemyAt;
     return structuredClone(engine.advanceTo(x, day));
   };
@@ -113,6 +117,6 @@ test("nine bots play a week on Europe 1200: nothing refused, land built up, no d
     const own = world.provinceIds.filter((p) => s.provinces[p].owner === realmId);
     const slots = own.reduce((n, p) => n + provinceSlots(r.buildings, world.provinces[p], s.realms[realmId].capital === p), 0);
     const used = own.reduce((n, p) => n + usedSlots(r.buildings, s.provinces[p]), 0);
-    assert.ok(used / slots > 0.45 && used / slots < 0.9, `${realmId} ${used}/${slots}`);
+    assert.ok(used / slots > 0.4 && used / slots < 0.9, `${realmId} ${used}/${slots}`);
   }
 });

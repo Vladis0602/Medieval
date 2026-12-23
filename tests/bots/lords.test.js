@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, hours, defaultRansom } from "../../engine/index.js";
-import { createBots } from "../../bots/index.js";
+import { createBots, createPurse } from "../../bots/index.js";
 import { lords } from "../../bots/lords.js";
 import { createLocalHost } from "../../host/localHost.js";
 import { loadMapFiles } from "../../host/loadGame.js";
@@ -13,7 +13,7 @@ const world = buildWorld(rules, files.map, files.scenario);
 const engine = createEngine(rules, { world });
 const fresh = () => structuredClone(engine.createGame({ gameSeed: 7, players: [{ id: "p_west", realmId: "west" }] }));
 /** What the behaviour orders, without the reasons. */
-const lordOrders = (state, realmId) => lords({ rules, state, realmId }).map(({ why, ...o }) => { assert.ok(why); return o; });
+const lordOrders = (state, realmId) => lords({ rules, state, realmId, purse: createPurse(state.realms[realmId].resources) }).map(({ why, ...o }) => { assert.ok(why); return o; });
 const hold = (s, id, by, ransom) => Object.assign(s.characters[id], { status: "captured", captivity: { realm: by, since: 0, ransom } });
 
 test("a standing army without a commander gets the best one there, not the ruler", () => {

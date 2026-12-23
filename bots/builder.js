@@ -1,6 +1,6 @@
 // What a bot builds (M11, GDD §18, D-147): one building an hour at most, the one that repays its
 // cost soonest. The gain is worked out with the engine's own production rules, so morale (Church,
-// Market Town), upkeep and the season count. Military buildings, forts and roads come later.
+// Market Town), upkeep and the season count. Military buildings are the barracks' (barracks.js), forts castles.js.
 // A behaviour of bots/index.js.
 
 import { provinceProduction, realmIncome } from "../engine/economy.js";
@@ -41,8 +41,9 @@ function options({ rules, world, state }, pid) {
   const { categories, keepSlots } = rules.data.bots.global.builder;
   const p = state.provinces[pid];
   const geo = world.provinces[pid];
-  const military = Object.keys(p.buildings).some((b) => B.buildings[b].category === "military");
-  const free = provinceSlots(B, geo, state.realms[p.owner].capital === pid) - usedSlots(B, p) - (military ? 0 : keepSlots);
+  const isCapital = state.realms[p.owner].capital === pid;
+  const military = Object.keys(p.buildings).filter((b) => B.buildings[b].category === "military").length;
+  const free = provinceSlots(B, geo, isCapital) - usedSlots(B, p) - Math.max(0, (isCapital ? keepSlots.capital : keepSlots.other) - military);
   return Object.keys(B.buildings).filter((id) => {
     const level = p.buildings[id] ?? 0;
     const def = B.buildings[id];
@@ -90,8 +91,8 @@ function resourceWorth({ rules, world, state, realmId }) {
 }
 
 /** What may be spent on buildings now. Warlike bots put more gold aside for soldiers. */
-function spendable({ rules, state, realmId, weights }) {
+function spendable({ rules, state, realmId, weights, purse }) {
   const { keep, warChest } = rules.data.bots.global.builder;
   const kept = { ...keep, gold: keep.gold + warChest * weights.aggression };
-  return Object.fromEntries(Object.entries(state.realms[realmId].resources).map(([r, v]) => [r, v - (kept[r] ?? 0)]));
+  return Object.fromEntries(Object.keys(state.realms[realmId].resources).map((r) => [r, purse.left(r) - (kept[r] ?? 0)]));
 }
