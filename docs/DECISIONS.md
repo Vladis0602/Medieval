@@ -1353,3 +1353,23 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Culture personalities:** a realm without a `botPersonality` in its scenario takes its culture's (`byCulture`, all 12 cultures with names). Europe 1200 sets one for every realm, so nothing changes there; new scenarios may leave it out. `"default"` asks for the plain one.
 - **Measured** (nine bots, three seeds, a full year): 3–11 pairs of realms make peace (0 before), on days 8–19. Provinces changing hands 19–26 (24–26 before), between realms 6–13 (11–13). The same alliance as before wins every game.
 - **Open:** no terms (land or gold for peace) in v1; numbers are first guesses for the 100-game report.
+
+### D-160 · 🟡 · Full-year bot test and the 100-game report (M11, 2026-12-23)
+- **Test:** `tests/tools/botGames.test.js` plays Europe 1200 for a year with nine bots (about 25 s): somebody wins, no order is refused, the state stays sound.
+- **Report:** `npm run botgames` (`tools/botGames.js`, `tools/bot_games.js`) plays 100 matches on all cores, about 13 minutes on four, checks `botGameTargets` in `balance_targets.json` and with `-- --write` writes `docs/maps/<mapId>/<scenarioId>-bots.md`. Not in CI: too long, and it fails today.
+- **Fair share** of a realm: the wins of the average realm in the same matches. With three winners a match and nine realms that is a third of the matches.
+- **Result, 3 of 5 targets met.** All 100 matches finished with a winner, always at year end. Byzantium + Hungary + Poland win 95 (97 with two draws); the Welfs and Venice never win. The same three alliances form in 98 matches, because the ally scores depend only on the scenario. No solo wins. Four orders in the first run were refused: two behaviours of a bot took the same last building slot (fixed in `bots/index.js`); the report is from the run after that.
+- **Trials, not built** (24 matches each, a scratch copy):
+
+| | Today | A: chance | B: at most 2 allied | A and B |
+|---|---|---|---|---|
+| Different sets of winners | 4 in 100 | 13 | 1 | 9 |
+| Most wins ÷ fair share (at most 2) | 2.85 | 2.22 | 4.5 | 3.75 |
+| Realms that never win | 2 | 1 | 7 | 1 |
+| Winner's share of VP (median) | 40% | 39% | 29% | 29% |
+
+  A adds up to ±0.3 to the ally score of each pair of realms, the same all match long, drawn from the match's seed. B sets `maxAllianceSize` 2.
+- **Recommended:** A, then look at what is left: the Hohenstaufens win 71% with it and Bulgaria never does.
+- **Leader threshold (D-156):** 35% stays for now. Every winner passes it, and lowering or raising it can't help while the alliances are the same each time.
+- **Glut:** the median realm ends with thousands of grain and timber and a few hundred gold. A matter for the economy numbers, open.
+- **Not measured by these matches:** the two §22 targets about trade speeding up the first Knights, and three complementary allies against an equally strong solo realm.

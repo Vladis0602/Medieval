@@ -220,8 +220,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders) (`engine/orders/steward.js`, D-158)
 - [x] Peace when losing; culture personalities (`bots/peace.js`, `byCulture` in `bot_personalities.json`, D-159)
 - [x] Debug: bot "thought log" (why it chose each order; Realms in the debug tools, D-146)
-- [ ] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner
-- [ ] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets
+- [x] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner (`tests/tools/botGames.test.js`, D-160)
+- [x] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets (`npm run botgames`, `docs/maps/europe/1200-bots.md`, D-160)
+- [ ] Fix what the report found: the same alliance wins 95 of 100 games (recommended: chance in choosing allies, D-160)
 
 **Done when:** you can lose to bots on normal difficulty, and 20 headless bot-vs-bot games finish without errors.
 
