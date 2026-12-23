@@ -119,8 +119,13 @@
    "companyValue": 1100
   },
   "general": {
-   "notes": "Leading armies (bots/general.js, D-148). An army attacks with at least minCompanies, if it is worth margin − marginPerRisk × riskTolerance times the enemies there, and that times nearbyShare the other enemies near our land. minLeft − perRisk × riskTolerance: strength a forecast must leave us. maxLossPctPerHour: only as many companies go as lose no more than this to weather and hunger at first (in Winter × (1 − winterCaution)); above leaveLossPctPerHour they go home, unless the garrison has nearlyStarvedDays of food left. minorGarrison: companies expected in an unseen independent city. landWorth: a province's worth beside its victory points. starveHours: a blockade after the food is gone. Raids (D-151): from this much plunder on, with at least minRaiders companies, for raidHours, if the loot is worth raidMinPerHour gold per hour, both ways included.",
+   "notes": "Leading armies (bots/general.js, D-148). An army attacks with at least minCompanies, if it is worth margin − marginPerRisk × riskTolerance times the enemies there, and that times nearbyShare the other enemies near our land. minLeft − perRisk × riskTolerance: strength a forecast must leave us. maxLossPctPerHour: only as many companies go as lose no more than this to weather and hunger at first (in Winter × (1 − winterCaution)); above leaveLossPctPerHour they go home, unless the garrison has nearlyStarvedDays of food left. minorGarrison: companies expected in an unseen independent city. landWorth: a province's worth beside its victory points. starveHours: a blockade after the food is gone. Seasons and land (D-153): soldiers whose terrain multiplier is below poorFit stay home if enough others go; no campaign that weather and hunger make cost more than maxCampaignLossPct × (1 + riskTolerance), Winter counting (1 + winterCaution) times; armies abroad go home winterMarginHours before Winter would catch them. Armies at home that lose more than homeLossPctPerHour to hunger spread over own provinces up to maxQuartersHours away. Raids (D-151): from this much plunder on, with at least minRaiders companies, for raidHours, if the loot is worth raidMinPerHour gold per hour, both ways included.",
    "minCompanies": 4,
+   "poorFit": 0.75,
+   "maxCampaignLossPct": 15,
+   "winterMarginHours": 12,
+   "homeLossPctPerHour": 0.04,
+   "maxQuartersHours": 72,
    "raidFrom": 0.5,
    "minRaiders": 2,
    "raidHours": 48,
@@ -169,17 +174,18 @@
    "sallyGainPerRisk": 0.8
   },
   "war": {
-   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons, when nothing else is in reach and fewer than maxWars wars with major realms run. The weakest neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger.",
+   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. The weakest neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger.",
    "fromDay": 2,
    "everyHours": 6,
    "notIn": ["winter"],
    "maxWars": 1,
+   "daysAhead": 3,
    "minAggression": 0.3,
    "odds": 2.0,
    "oddsPerAggression": 0.9
   },
   "barracks": {
-   "notes": "Soldiers (bots/barracks.js, D-148). The army may cost shareBase + sharePerAggression × aggression (+ shareAtWar) of the gold income, reached over rampDays. queue: companies in training per province. keepGold: left after recruiting. scoutFrom: from this many companies on, one that sees far. investValue: the purchase each unit is tried with; expected: the enemy when none is scouted.",
+   "notes": "Soldiers (bots/barracks.js, D-148). The army may cost shareBase + sharePerAggression × aggression (+ shareAtWar) of the gold income, reached over rampDays. queue: companies in training per province. keepGold: left after recruiting. scoutFrom: from this many companies on, one that sees far. investValue: the purchase each unit is tried with; grounds: how many kinds of land the battles are tried on; expected: the enemy when none is scouted.",
    "shareBase": 0.3,
    "sharePerAggression": 0.3,
    "shareAtWar": 0.15,
@@ -188,6 +194,7 @@
    "keepGold": 150,
    "scoutFrom": 6,
    "investValue": 4000,
+   "grounds": 2,
    "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
   },
   "castles": {

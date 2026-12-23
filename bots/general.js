@@ -4,12 +4,15 @@
 //      we win well enough, the capital and the besieged castles nearest to falling first; if no army
 //      can alone, but several can together, they meet first; if nobody can and the capital is near,
 //      fall back on it.
-//   3. Leave: an army abroad goes home when the land wastes it or the harvest calls its levies.
+//   3. Leave: an army abroad goes home when the land wastes it, the harvest calls its levies, or
+//      Winter would catch it before it is done (bots/campaign.js, D-153).
 //   4. Attack: an army of some size at home takes the province that gains most for the time it takes,
-//      with no more companies than the land there feeds: the rest stay behind as guards, or open a
+//      with the companies that fight well on that land and no more than it feeds, if the season lets
+//      it finish and no pass has to be crossed in Winter: the rest stay behind as guards, or open a
 //      second front. With nothing in reach for anyone, war on the weakest neighbour is an option.
 //   5. Raid: a plunderer with nothing to take robs a province next door, without a siege (D-151).
-//   6. Gather: small armies at home march to the biggest one there.
+//   6. Quarters: armies their city can't feed spread out over our own land (bots/quarters.js, D-153).
+//   7. Gather: small armies at home march to the biggest one there, if that city feeds them too.
 // An army on the march is left alone. Its sieges are the business of sieges.js.
 // A behaviour of bots/index.js.
 
@@ -19,10 +22,12 @@ import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
 import { baseProduction } from "../engine/economy.js";
 import { recentlyRaided } from "../engine/raids.js";
-import { fortLevelDef } from "../engine/forts.js";
+import { terrainMultiplier } from "../engine/combat.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
-import { armyLosses, armyProvince } from "../engine/supply.js";
+import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
+import { feeds, quarters } from "./quarters.js";
 import { around, borderOf, isMinor, neighbours, ownArmies, power, seasonNow, sum, threatsTo } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
@@ -39,6 +44,7 @@ export function general(bot) {
   for (const a of armies) leave(orders, a);
   const home = armies.filter((a) => !a.move && !a.road && state.provinces[a.location].owner === bot.realmId);
   attack(orders, home, armies, threats);
+  settle(orders, home);
   gather(orders, home);
   return orders.out;
 }
@@ -71,11 +77,13 @@ function march(orders, army, pid, why) {
 
 /** Armies standing in the same city become one: the strongest keeps its commander. */
 function merge(orders, armies) {
+  const { state, realmId } = orders.bot;
   const at = {};
   for (const a of armies) {
     if (a.move || a.road || orders.busy.has(a.id)) continue; // a busy one may be gone: disbanded
     const into = (at[a.location] ??= a);
-    if (into !== a) order(orders, a, "Merge", { armyId: a.id, intoArmyId: into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
+    // A city that can't feed them all: some will leave.
+    if (into !== a && (state.provinces[a.location].owner !== realmId || feeds(orders.bot, a, a.location))) order(orders, a, "Merge", { armyId: a.id, intoArmyId: into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
   }
 }
 
@@ -146,9 +154,31 @@ function leave(orders, army) {
     if (back) march(orders, army, back.dest, `${nameOf(bot, army.location)} is robbed bare: bring the loot home`);
     return;
   }
-  if (!useless && (nearlyDone || (!harvest && loss <= G.leaveLossPctPerHour))) return;
   const home = nearestHome(rules, world, state, army, armyStarts(rules, world, state, army, state.time));
-  if (home) march(orders, army, home.dest, useless ? "Nothing is left to do here" : harvest ? "The levies are needed for the harvest" : `${nameOf(bot, army.location)} wastes our army: ${loss.toFixed(2)}% an hour`);
+  const snow = !useless && winterComes(bot, army, home);
+  if (!useless && (nearlyDone || (!harvest && !snow && loss <= G.leaveLossPctPerHour))) return;
+  if (home) march(orders, army, home.dest, useless ? "Nothing is left to do here" : harvest ? "The levies are needed for the harvest" : snow ? `Winter would catch us in ${nameOf(bot, army.location)} before it falls: go home while the roads are good` : `${nameOf(bot, army.location)} wastes our army: ${loss.toFixed(2)}% an hour`);
+}
+
+/** Is it time to go because Winter, which would waste the army here, begins before the castle falls? */
+function winterComes(bot, army, home) {
+  const { rules, world, state } = bot;
+  const G = rules.data.bots.global.general;
+  const winterAt = nextSeason(bot, "winter");
+  if (!home || winterAt <= state.time) return false;
+  const back = marchTo(bot, army, home.dest);
+  if (!back || winterAt - state.time > (back.hours + G.winterMarginHours) * MS_PER_HOUR) return false;
+  const doneAt = occupationStatus(rules, state, army.location)?.captureAt ?? Infinity;
+  return doneAt > winterAt + G.winterMarginHours * MS_PER_HOUR && armyLosses(rules, world, state, army, army.location, "winter").pctPerHour > G.leaveLossPctPerHour;
+}
+
+/** Armies too big for their city: some go where the land feeds them. */
+function settle(orders, home) {
+  const { bot } = orders;
+  for (const { army, dest, units } of quarters(bot, home)) {
+    if (dest) march(orders, army, dest, `${nameOf(bot, army.location)} can't feed all our companies: quarter in ${nameOf(bot, dest)}`);
+    else order(orders, army, "Split", { armyId: army.id, units }, `${nameOf(bot, army.location)} can't feed all our companies: ${sum(units)} get ready to leave`);
+  }
 }
 
 /** Small armies at home march to the biggest one there. */
@@ -157,7 +187,7 @@ function gather(orders, home) {
   const { minCompanies } = bot.rules.data.bots.global.general;
   const [main] = home.filter((a) => !orders.busy.has(a.id));
   for (const a of home) {
-    if (a !== main && !orders.busy.has(a.id) && sum(a.units) < minCompanies && a.location !== main.location) march(orders, a, main.location, `Join our army in ${nameOf(bot, main.location)}`);
+    if (a !== main && !orders.busy.has(a.id) && sum(a.units) < minCompanies && a.location !== main.location && feeds(bot, a, main.location) && !marchTo(bot, a, main.location)?.winterPass) march(orders, a, main.location, `Join our army in ${nameOf(bot, main.location)}`);
   }
 }
 
@@ -199,9 +229,11 @@ function raid(orders, army, targets) {
     && !Object.values(state.armies).some((a) => a.role === "field" && armyProvince(a, state.time) === pid)).map((pid) => {
     const force = party(bot, army, pid);
     if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
-    const hours = 2 * hoursTo(bot, { ...army, units: force.units, raiding: true }, pid) + G.raidHours;
+    const way = marchTo(bot, { ...army, units: force.units, raiding: true }, pid);
+    if (!way || way.winterPass) return { perHour: 0 };
+    const hours = 2 * way.hours + G.raidHours;
     const loot = Object.entries(baseProduction(rules.terrain, world.provinces[pid])).reduce((s, [r, v]) => s + v * (price[r] ?? 0), 0) * share * G.raidHours;
-    return { pid, loot, rest: force.rest, perHour: loot / hours };
+    return { pid, loot, rest: force.rest, stay: force.stay, perHour: loot / hours };
   }).filter((x) => x.perHour >= G.raidMinPerHour).sort((a, b) => b.perHour - a.perHour);
   const [best] = plans;
   if (!best) return false;
@@ -211,29 +243,49 @@ function raid(orders, army, targets) {
 }
 
 /** Those who don't go stay behind as an army of their own. False if that can't be done. */
-function split({ bot, out }, army, { pid, rest }) {
+function split({ bot, out }, army, { pid, rest, stay }) {
   if (!(sum(rest) > 0)) return true;
   const payload = { armyId: army.id, units: rest };
   if (!bot.allowed("Split", payload)) return false;
-  out.push({ type: "Split", payload, why: `${sum(rest)} companies stay at home: ${nameOf(bot, pid)} can't feed all of us, and engines are too slow` });
+  out.push({ type: "Split", payload, why: `${sum(rest)} companies stay at home, not for ${nameOf(bot, pid)}: ${stay.join(", ")}` });
   return true;
 }
 
-/** The companies that go: the best soldiers first, no slow engines (new ones are built at the siege), as many as live off the land there; and those who stay, whole ones. */
+/**
+ * The companies that go: those worth most on that land for what they eat, as many as live off it when
+ * they get there. Whole ones stay: slow engines (new ones are built at the siege), soldiers who fight
+ * badly on such land, and levies the harvest would call back before the end. `stay`: why.
+ */
 function party(bot, army, pid) {
   const { rules, world, state } = bot;
-  const season = seasonNow(bot);
   const G = rules.data.bots.global.general;
+  const { terrain } = world.provinces[pid];
+  const way = marchTo(bot, army, pid);
+  if (!way) return null;
+  const { season } = seasonThen(bot, way.arriveAt);
+  const harvestAt = Math.min(...rules.data.bots.global.levies.onlyIfInvaded.map((s) => nextSeason(bot, s)));
+  const called = sum(army.homes) > 0 && way.arriveAt + hoursToTake(bot, pid) * MS_PER_HOUR > harvestAt;
+  const worth = (u) => (rules.units[u].value * terrainMultiplier(rules, u, terrain)) / supplyWeight(rules.terrain, rules.units[u], terrain, season);
+  const isLevy = (u) => rules.units[u].tags.includes("Levy");
+  const stay = [];
   const maxLoss = G.maxLossPctPerHour * (season === "winter" ? 1 - bot.weights.winterCaution : 1);
-  const order = Object.keys(army.units).sort((a, b) => (rules.units[a].tags.includes("Levy") - rules.units[b].tags.includes("Levy")) || rules.units[b].value - rules.units[a].value);
+  const order = Object.keys(army.units).sort((a, b) => (isLevy(a) - isLevy(b)) || worth(b) - worth(a));
   const units = { ...army.units };
   const rest = {};
-  for (const u of order) {
-    if (!rules.units[u].tags.includes("Siege") || !(Math.floor(units[u]) > 0)) continue;
-    rest[u] = Math.floor(units[u]);
-    units[u] -= rest[u];
-    if (units[u] < 0.01) delete units[u];
-  }
+  const leaveOut = (list, why) => {
+    for (const u of list) {
+      if (!(Math.floor(units[u]) > 0)) continue;
+      rest[u] = Math.floor(units[u]);
+      units[u] -= rest[u];
+      if (units[u] < 0.01) delete units[u];
+      if (!stay.includes(why)) stay.push(why);
+    }
+  };
+  leaveOut(order.filter((u) => rules.units[u].tags.includes("Siege")), "engines are too slow");
+  if (called) leaveOut(order.filter(isLevy), "the harvest would call the levies back");
+  // Those who see far come along anywhere.
+  const poor = order.filter((u) => units[u] >= 1 && !rules.units[u].vision && terrainMultiplier(rules, u, terrain) < G.poorFit);
+  if (sum(units) - poor.reduce((s, u) => s + Math.floor(units[u]), 0) >= G.minCompanies) leaveOut(poor, `they fight badly in ${rules.terrain.names?.[terrain] ?? terrain}`);
   const loss = () => armyLosses(rules, world, state, { ...army, units }, pid, season).pctPerHour;
   while (loss() > maxLoss) {
     const out = order.findLast((u) => units[u] >= 1);
@@ -241,8 +293,9 @@ function party(bot, army, pid) {
     units[out] -= 1;
     if (units[out] < 0.01) delete units[out];
     rest[out] = (rest[out] ?? 0) + 1;
+    if (!stay.includes("the land can't feed all of us")) stay.push("the land can't feed all of us");
   }
-  return { units, rest };
+  return { units, rest, stay };
 }
 
 /** What a province is worth per hour it takes to win it, and who goes; null if it is too strong or too poor. */
@@ -264,12 +317,12 @@ function appraise(bot, army, pid, nearPower, total) {
   const going = { ...army, units: force.units };
   const seen = forecastBattle(rules, world, { ...state, armies: { ...state.armies, [army.id]: going } }, army.id, { province: pid });
   if (seen?.winner !== undefined && !wins(bot, army, pid, seen)) return null;
-  const march = hoursTo(bot, going, pid);
-  if (!Number.isFinite(march)) return null;
-  const siege = p.fortLevel > 0 ? fortLevelDef(rules.buildings, p.fortLevel).foodDays * 24 + G.starveHours : 0;
-  const hours = march + siege + rules.buildings.capture.holdHours;
+  const way = marchTo(bot, going, pid);
+  if (!way || way.winterPass) return null;
+  const hours = way.hours + hoursToTake(bot, pid);
+  if (way.lossPct + lossBetween(bot, going, pid, way.arriveAt, state.time + hours * MS_PER_HOUR) > G.maxCampaignLossPct * (1 + weights.riskTolerance)) return null;
   const zeal = minor ? 0.5 + weights.expansionFocus : 0.5 + weights.aggression;
-  return { pid, hours, rest: force.rest, score: ((world.provinces[pid].vp + G.landWorth) * zeal) / hours };
+  return { pid, hours, rest: force.rest, stay: force.stay, score: ((world.provinces[pid].vp + G.landWorth) * zeal) / hours };
 }
 
 /** Nothing to take: every few hours, think of war against the weakest neighbour. */
@@ -278,7 +331,7 @@ function declare(orders, strength) {
   const { rules, world, state, realmId, weights } = bot;
   const W = rules.data.bots.global.war;
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return;
-  if (W.notIn.includes(seasonNow(bot)) || weights.aggression < W.minAggression) return;
+  if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season)) || weights.aggression < W.minAggression) return;
   if (Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length >= W.maxWars) return;
   const land = (r) => world.provinceIds.filter((pid) => state.provinces[pid].owner === r).length;
   const perProvince = strength / land(realmId);

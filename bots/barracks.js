@@ -1,7 +1,7 @@
 // What soldiers a bot trains (M11, GDD §18, D-148). Its army may cost a share of its gold income that
 // grows over the first days (first the land, then the sword), with aggression and with war. The unit
 // is the one that does best beside the soldiers it has against the enemies its scouts have seen,
-// played out with the real combat code. The buildings it needs come first.
+// played out with the real combat code on the kinds of land where it expects to fight (D-153). The buildings it needs come first.
 // A behaviour of bots/index.js.
 
 import { atWar } from "../engine/diplomacy.js";
@@ -12,7 +12,7 @@ import { usedSlots } from "../engine/orders/construction.js";
 import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
 import { armyUpkeep, realmUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY } from "../engine/time.js";
-import { borderOf, neighbours, ownArmies, sum, valueOf } from "./intel.js";
+import { borderOf, neighbours, ownArmies, sum, threatsTo, valueOf } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function barracks(bot) {
@@ -78,18 +78,21 @@ function strongest(bot, army) {
   const { investValue, expected } = rules.data.bots.global.barracks;
   const seen = scouted(bot);
   const enemy = seen ?? expected;
-  const terrain = battleground(bot);
+  const grounds = battlegrounds(bot);
   let best = null;
   for (const unit of trainable(bot, army)) {
     const mine = { ...army, [unit]: (army[unit] ?? 0) + investValue / rules.units[unit].value };
     const scale = valueOf(rules, mine) / valueOf(rules, enemy);
     const theirs = Object.fromEntries(Object.entries(enemy).map(([u, n]) => [u, n * scale]));
-    const end = simulateBattle(rules, { attacker: { units: mine }, defender: { units: theirs }, terrain }, { maxRounds: rules.combat.maxRounds });
-    const left = (k, start) => valueOf(rules, end.sides[k].units) / valueOf(rules, start);
-    const score = left("a", mine) - left("b", theirs);
+    let score = 0;
+    for (const { terrain, share } of grounds) {
+      const end = simulateBattle(rules, { attacker: { units: mine }, defender: { units: theirs }, terrain }, { maxRounds: rules.combat.maxRounds });
+      const left = (k, start) => valueOf(rules, end.sides[k].units) / valueOf(rules, start);
+      score += share * (left("a", mine) - left("b", theirs));
+    }
     if (!best || score > best.score) best = { unit, score };
   }
-  return best && { unit: best.unit, why: `the best addition to our army ${seen ? "against the enemies we have seen" : "against a usual army"}, in ${rules.terrain.names?.[terrain] ?? terrain}` };
+  return best && { unit: best.unit, why: `the best addition to our army ${seen ? "against the enemies we have seen" : "against a usual army"}, in ${grounds.map(({ terrain }) => rules.terrain.names?.[terrain] ?? terrain).join(" and ")}` };
 }
 
 /** The companies of enemies (at war, or else our neighbours) the bot can count, or null. */
@@ -104,14 +107,19 @@ function scouted(bot) {
   return sum(units) >= 1 ? units : null;
 }
 
-/** The commonest terrain across our border: where our battles will be. */
-function battleground(bot) {
+/** The commonest kinds of land where our battles will be, with the share of each: across our border, enemies' land for more, and where an enemy stands in ours. */
+function battlegrounds(bot) {
+  const { grounds } = bot.rules.data.bots.global.barracks;
   const count = {};
+  for (const t of threatsTo(bot)) if (t.inside) { const { terrain } = bot.world.provinces[t.at]; count[terrain] = (count[terrain] ?? 0) + 2; }
   for (const pid of borderOf(bot)) {
     const { terrain } = bot.world.provinces[pid];
     count[terrain] = (count[terrain] ?? 0) + (atWar(bot.state, bot.realmId, bot.state.provinces[pid].owner) ? 2 : 1);
   }
-  return Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1))[0] ?? "plains";
+  const top = Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1)).slice(0, grounds);
+  if (!top.length) return [{ terrain: "plains", share: 1 }];
+  const all = top.reduce((s, t) => s + count[t], 0);
+  return top.map((terrain) => ({ terrain, share: count[terrain] / all }));
 }
 
 /** Nowhere to train the unit: build what it needs, one level at a time. */
