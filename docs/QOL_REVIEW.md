@@ -1,13 +1,13 @@
 # Map and quality-of-life review (after M12)
 
 2026-12-23, from the developer's six ideas. Tried in Chromium at 1440 × 900 and as a Pixel 7, on a game of day 12.
-The work is milestone **M12.5**; the decisions are D-169 and D-170.
+The work is milestone **M12.5**; the decisions are D-169 to D-172.
 
 ## 1. The ideas
 
 | # | Idea | Answer | Status |
 |---|---|---|---|
-| 1 | Quality-of-life improvements | The list in §2, to choose from | Your choice |
+| 1 | Quality-of-life improvements | The list in §2, to choose from | Q1, Q7 and Q11 built |
 | 2 | Select armies by circling them | Shift + drag draws a loop, or the loop button and then a drag (also on a phone). A straight pull makes a rectangle. | Built |
 | 3 | Main resource of each province | A coloured coin under the name | Built |
 | 4 | Buildings of each province | Small tiles beside the coin, once zoomed in enough | Built |
@@ -39,8 +39,8 @@ builder for whole armies; Crusader Kings 3's rally points. The rest is general k
 | Q10 | **Table of your provinces:** output, morale, buildings, free slots, sortable | Find the weak spot at once | Paradox ledgers | M |
 | Q11 | **Drag with the middle button; double-click an army** selects all of yours on the screen | Expected by players of the genre | Real-time strategy games | S |
 
-**Recommended first:** Q1, Q3, Q5, Q7 and Q11. Q1 completes the group selection, Q3 saves the most clicks, and the
-other three are small. Then Q4 and Q2.
+**Built:** Q1 (D-171), Q7 and Q11 (D-172). **Recommended next:** Q3, which saves the most clicks, and Q5, which is small.
+Then Q4 and Q2.
 
 ## 3. A choice about dragging
 

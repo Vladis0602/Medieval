@@ -1451,4 +1451,21 @@ From the developer's ideas; options in `docs/QOL_REVIEW.md`.
 - **Group in the army bar:** Move (or right-click), Halt, Merge. Everything else is for one army at a time.
 - **The engine knows no groups.** Every army gets its own order, one after the other; a refused one is named and the rest go. So nothing changes in the state, the saves or for a later server.
 - **Merge** joins those in the same place, into the one with a commander, else the largest.
-- **They don't wait for each other:** each marches at its own speed. The bar shows the first and last arrival, and warns when they attack apart. Arriving together is suggestion Q1.
+- **They don't wait for each other:** each marches at its own speed. The bar shows the first and last arrival, and warns when they attack apart. *Since D-171 they arrive together unless that is switched off.*
+
+### D-171 · 🟡 · Armies that arrive together (M12.5, 2026-12-23)
+Suggestion Q1, chosen by the developer.
+- **The rule:** Move and Redirect may carry a time of arrival (`arriveAt`). The army waits where it is, a marching one halts there, and it leaves just in time. A time it can't keep, or land where it may not stay, means: leave at once. It is any player's order, checked like the others; the engine still knows no groups.
+- **While it waits** it is an army that stands there: it defends, besieges, eats and can be attacked. Halt drops the plan, a new order or a retreat replaces it. If at the time of leaving it is fighting or the land is closed, it stays and the news say so.
+- **The marching time is fixed at the order.** The season on the way is counted, rather early than late; a road built or slower companies joining meanwhile are not.
+- **The group:** a switch "Arrive together" in the army bar, on at first, kept in the browser. The slowest army leaves at once and the others are given its arrival. Armies already on their way there count: selecting them with others and sending all to the same place makes them meet.
+- **Forecast:** for all of them together, by the real combat code. They fight side by side from the first round.
+- **State:** `army.wait`, schema v19. Other realms, allies included, don't see it. Bots don't use it yet; standing orders leave a waiting army's levies alone.
+- *Not chosen:* marching slower (an army would be exposed on the road for longer), and gathering in one place first (the player can do that by hand).
+
+### D-172 · 🟡 · Tab, double-click and the middle button (M12.5, 2026-12-23)
+Suggestions Q7 and Q11, chosen by the developer.
+- **Tab** goes to the next idle army, **Shift + Tab** to the next province where something worth it could be built. They step through the same lists as the round alert buttons, which do this on a phone. Without one a short card says so.
+- **The browser's own Tab** (moving through buttons) stays while a menu, the news or the victory window is open, or when a button already has the keyboard focus.
+- **Double-click or double-tap** one of your armies: all of yours in the open part of the map are selected, as it was at the first click.
+- **Middle button:** dragging moves the map, also over armies and while the loop button waits. A middle click does nothing.

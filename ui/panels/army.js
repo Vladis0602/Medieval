@@ -90,6 +90,11 @@ export function armyStatus(a, { world, engine, state, playerId }) {
   }
   const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
     : a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
+  if (a.wait && !battle) { // it leaves later, to arrive with others (D-171)
+    const t = a.wait.target;
+    const where = t.toward === undefined ? provName(t.province) : `the road from ${provName(t.province)} to ${provName(t.toward)}`;
+    return { text: `Leaves in ${roughHours((a.wait.leaveAt - state.time) / MS_PER_HOUR)} for ${where}`, etaAt: a.wait.arriveAt, fighting: false };
+  }
   return { text, etaAt: null, fighting: Boolean(battle) };
 }
 
@@ -157,7 +162,7 @@ function blockedCommands(a, fighting, ctx) {
   const out = {};
   const busy = fighting ? "It is fighting a battle" : a.move ? "Halt the army first" : "";
   if (fighting || a.move?.retreat) out.move = fighting ? busy : "It is retreating";
-  if (!a.move || fighting) out.halt = fighting ? busy : "It isn't marching";
+  if ((!a.move && !a.wait) || fighting) out.halt = fighting ? busy : "It isn't marching";
   else out.halt = refusal("Halt", { armyId: a.id }, ctx)?.reason ?? "";
   const whole = Object.entries(a.units).find(([, n]) => n >= 1);
   out.split = busy || (companies(a) < 2 || !whole ? "One company can't be split" : refusal("Split", { armyId: a.id, units: { [whole[0]]: 1 } }, ctx)?.reason ?? "");

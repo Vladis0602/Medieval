@@ -46,6 +46,7 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   const now = draft.time;
   const here = position(army, now);
   if (army.move?.scheduleId) ctx.cancel(army.move.scheduleId);
+  stopWaiting(ctx, army);
   // A way home out of closed land may cross any land (engine/movement.js homeward, D-139).
   const passage = goesHome(draft, army, targetProvince(target)) ? { passage: true } : {};
   army.road = null;
@@ -61,6 +62,13 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   if (here.city) return startNext(draft, ctx, army, first);
   // On a road: walk to the end the route leaves from, at the speed it has there.
   setLeg(draft, ctx, army, { a: here.a, b: here.b, fromFrac: here.f, toFrac: first === here.b ? 1 : 0, startAt: now, endAt: Math.ceil(plan.startAt) });
+}
+
+/** Drop a march that was to start later (army.wait, D-171). */
+export function stopWaiting(ctx, army) {
+  if (!army.wait) return;
+  ctx.cancel(army.wait.scheduleId);
+  army.wait = null;
 }
 
 /** The province a target belongs to: its city, or the side of the road point. */

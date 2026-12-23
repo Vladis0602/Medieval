@@ -112,7 +112,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       if (left.length < 2) return refreshArmy();
     }
     map.setAiming(selection.isAiming());
-    bar.show("group", groupBarHtml(groupInfo(selection.group, selection.target, context()), { mode: selection.mode, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    bar.show("group", groupBarHtml(groupInfo(selection.group, selection.target, context(), selection), { mode: selection.mode, together: selection.together, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return null;
   }
 
@@ -147,7 +147,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
     const { army, group, hovered, aim, mode } = selection;
-    const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx) : null;
+    const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
     const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
     if (group.length) map.setRoutePreview((march?.going ?? []).map((a) => ({ armyId: a.id, path: a.preview.path, point: a.preview.point })));
@@ -182,6 +182,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     /** Long press on the map: explain what is there until the next touch. */
     explain(at) { held = at; refreshTooltip(); },
     openTip: tips.open,
+    /** Go to the next case of an alert (Tab). @param {string} id */
+    nextAlert(id) { alerts.refresh(); return alerts.next(id); },
     toggleOutliner: () => outliner.toggle(),
     courtView,
     /** The window of the realm (PC). */

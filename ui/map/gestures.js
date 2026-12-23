@@ -9,6 +9,16 @@
 /** A press that moves more than this (CSS px) is a drag, not a click or tap. */
 export const TAP_SLOP_PX = 8;
 
+/** Two taps this close in time (ms) and place are a double click or double tap. */
+export const DOUBLE_TAP_MS = 350;
+
+/**
+ * Is a tap the second one of a pair?
+ * @param {{x: number, y: number, at: number}|null} first  at in ms
+ * @param {{x: number, y: number, at: number}} second
+ */
+export const isDoubleTap = (first, second) => Boolean(first) && second.at - first.at <= DOUBLE_TAP_MS && Math.hypot(second.x - first.x, second.y - first.y) <= 2 * TAP_SLOP_PX;
+
 /** @typedef {[number, number]} Point */
 /**
  * @typedef {{type: "tap", x: number, y: number}

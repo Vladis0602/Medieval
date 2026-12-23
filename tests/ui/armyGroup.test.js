@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { extend, inside, lassoShape } from "../../ui/map/lasso.js";
-import { groupBarHtml, groupBlocked, groupInfo, groupMarch, groupTooltipHtml, mergePlan } from "../../ui/panels/armyGroup.js";
+import { groupBarHtml, groupBlocked, groupInfo, groupMarch, groupOrders, groupTooltipHtml, mergePlan } from "../../ui/panels/armyGroup.js";
 import { createOrders } from "../../ui/orders.js";
 import { createSelection } from "../../ui/selection.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -104,4 +104,54 @@ test("orders to several armies go one by one; a refusal is named and the rest go
   assert.match(orders.notice("army"), /^Army 9: /);
   assert.ok(state.armies.army_1.move && state.armies.army_8.move && !state.armies.army_9.move);
   orders.clearNotice();
+});
+
+/** A host that takes orders at once, and keeps them. */
+function hostOf(state) {
+  const sent = [];
+  let n = 0;
+  return {
+    sent, getState: () => state,
+    makeOrder: (player, type, payload) => ({ ...order(player, type, payload), orderId: `g${n++}` }),
+    submit: async (o) => { sent.push(o); const r = engine.applyOrder(state, o, state.time); state = r.state; return r; },
+  };
+}
+
+test("arriving together: the slowest leaves at once, the others get its arrival (D-171)", async () => {
+  const s = three();
+  delete s.armies.army_2;
+  const target = { province: "prov_ironhold" };
+  const m = groupMarch(IDS, target, ctx(s), { together: true });
+  assert.ok(m.together && m.last - m.first >= 1);
+  assert.match(groupTooltipHtml(m), /All arrive together in[\s\S]*is the slowest. The others wait/);
+  const host = hostOf(s);
+  const orders = createOrders({ host, playerId: "player_1", selection: createSelection(), onDone() {} });
+  await orders.each(groupOrders(m, { provinceId: "prov_ironhold" }, s.time), (k) => `${k} went`, m.together);
+  orders.clearNotice();
+  assert.equal(host.sent[0].payload.armyId, m.going.at(-1).id);
+  const eta = host.getState().events.find((e) => e.type === "ArmyMoveOrdered").payload.etaAt;
+  assert.deepEqual(host.sent.map((o) => o.payload.arriveAt), [undefined, eta, eta]);
+  const now = host.getState();
+  assert.ok(now.armies.army_9.wait, "the one next door waits");
+  const g = groupInfo(IDS, null, ctx(now));
+  assert.equal(groupBlocked("halt", g), "", "waiting can be called off");
+  assert.match(groupBarHtml(g, { together: true }), /Leaves in \d+ h for Ironhold[\s\S]*data-group-together aria-pressed="true"/);
+});
+
+test("arriving together: an army on its way already sets the time and gets no order", async () => {
+  let s = three();
+  delete s.armies.army_2;
+  const far = groupMarch(["army_1"], { province: "prov_ironhold" }, ctx(s)).going[0];
+  s = engine.applyOrder(s, order("player_1", "Move", { armyId: "army_1", provinceId: "prov_ironhold" }), 0).state;
+  const both = ["army_1", "army_9"];
+  assert.deepEqual(groupMarch(both, { province: "prov_ironhold" }, ctx(s)).going.map((a) => a.id), ["army_9"]);
+  const m = groupMarch(both, { province: "prov_ironhold" }, ctx(s), { together: true });
+  assert.ok(Math.abs(m.last - far.preview.hours) < 0.01);
+  const host = hostOf(s);
+  const orders = createOrders({ host, playerId: "player_1", selection: createSelection(), onDone() {} });
+  await orders.each(groupOrders(m, { provinceId: "prov_ironhold" }, s.time), () => "ok", true);
+  orders.clearNotice();
+  assert.deepEqual(host.sent.map((o) => o.payload.armyId), ["army_9"]);
+  assert.ok(host.getState().armies.army_9.wait);
+  assert.equal(groupMarch(["army_1"], { province: "prov_ironhold" }, ctx(s), { together: true }), null);
 });

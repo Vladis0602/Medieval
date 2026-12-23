@@ -1,7 +1,7 @@
 // Map gestures: tap, drag, pinch, and the hand-over from pinch to pan.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createGestures, TAP_SLOP_PX } from "../../ui/map/gestures.js";
+import { createGestures, DOUBLE_TAP_MS, isDoubleTap, TAP_SLOP_PX } from "../../ui/map/gestures.js";
 
 test("a press that hardly moves is a tap where it lifted", () => {
   const g = createGestures();
@@ -49,4 +49,12 @@ test("a pinch can start during a pan; reset ends any gesture", () => {
   assert.equal(g.active(), false);
   assert.equal(g.move(1, 10, 10), null, "forgotten pointers are ignored");
   assert.equal(g.reset(), null);
+});
+
+test("two taps close in time and place are a double tap", () => {
+  const first = { x: 100, y: 100, at: 1000 };
+  assert.equal(isDoubleTap(first, { x: 104, y: 98, at: 1000 + DOUBLE_TAP_MS }), true);
+  assert.equal(isDoubleTap(first, { x: 104, y: 98, at: 1001 + DOUBLE_TAP_MS }), false);
+  assert.equal(isDoubleTap(first, { x: 140, y: 100, at: 1100 }), false);
+  assert.equal(isDoubleTap(null, first), false);
 });

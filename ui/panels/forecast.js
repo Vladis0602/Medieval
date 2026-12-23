@@ -18,17 +18,17 @@ import { forecastBattle, battlesIn } from "../../engine/index.js";
  */
 const cache = new Map();
 const CACHE_SIZE = 8;
-export function cachedForecast(rules, world, state, armyId, place) {
+export function cachedForecast(rules, world, state, armyId, place, withIds = []) {
   const pid = place.province;
   const near = Object.values(state.armies)
-    .filter((a) => a.id === armyId || a.location === pid || a.move?.dest === pid || a.road?.a === pid || a.road?.b === pid || a.move?.point?.a === pid || a.move?.point?.b === pid)
+    .filter((a) => a.id === armyId || withIds.includes(a.id) || a.location === pid || a.move?.dest === pid || a.road?.a === pid || a.road?.b === pid || a.move?.point?.a === pid || a.move?.point?.b === pid)
     .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.size, a.raiding, a.commanderId, state.characters[a.commanderId]?.martial, state.realms[a.owner]?.deeds?.length, a.road, a.move ? [a.move.dest, a.move.point] : null]);
   const battles = battlesIn(state, pid).map((b) => [b.id, b.combat?.round, b.sides]);
   const p = state.provinces[pid];
-  const key = JSON.stringify([armyId, place, near, battles, p?.owner, p?.fortLevel, state.sight?.[pid], state.relations]);
+  const key = JSON.stringify([armyId, withIds, place, near, battles, p?.owner, p?.fortLevel, state.sight?.[pid], state.relations]);
   const hit = cache.get(key);
   if (hit) return hit.value;
-  const value = forecastBattle(rules, world, state, armyId, place);
+  const value = forecastBattle(rules, world, state, armyId, place, withIds);
   cache.set(key, { value });
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value);
   return value;

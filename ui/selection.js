@@ -15,6 +15,8 @@ export function createSelection() {
     army: null,
     /** Several own armies selected together (D-170); `army` is null then. Empty or at least two. @type {string[]} */
     group: [],
+    /** A group's armies wait for each other, to arrive at once (D-171). */
+    together: true,
     /** @type {ArmyMode} "move" and "retreat" wait for a target, then for the confirm button */
     mode: null,
     /** The target picked in "move" or "retreat" mode. @type {Target|null} */

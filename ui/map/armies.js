@@ -223,6 +223,20 @@ export function routeLine(seats, army, time) {
   return [here, end, ...path.map((p) => seats[p]), point].filter(Boolean);
 }
 
+/**
+ * Where a waiting army will march (army.wait, D-171): from its marker through its planned route.
+ * @param {Record<string, [number, number]>} seats
+ * @param {any} army
+ * @param {[number, number]} from
+ * @returns {[number, number][]}
+ */
+export function waitingLine(seats, army, from) {
+  const { route, target } = army.wait;
+  const rest = !army.road && route[0] === army.location ? route.slice(1) : route;
+  const point = target.toward === undefined ? null : pointXY(seats, { a: target.province, b: target.toward, f: target.frac });
+  return [from, ...rest.map((p) => seats[p]), point].filter(Boolean);
+}
+
 /** SVG path data for a polyline. */
 export function linePath(points) {
   return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");

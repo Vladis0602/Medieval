@@ -600,6 +600,8 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .group-army:hover { background: var(--parchment-hover); }
 .group-army span { display: block; font-size: var(--size-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-list .btn { background: none; border: 0; }
+.group-together { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 14px; font: inherit; font-size: var(--size-s); color: inherit; text-align: left; background: none; border: 0; border-top: 1px solid var(--border-soft); }
+.group-together:hover { background: var(--parchment-hover); }
 .army-siege { margin-bottom: 8px; font-size: var(--size-s); }
 .order-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
 .order-choice .btn { min-width: 0; padding-inline: 6px; }

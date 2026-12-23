@@ -282,6 +282,50 @@ export function planMove(rules, world, state, army, time, target) {
   return best;
 }
 
+/** How often a departure is worked out again: the marching time depends on the season it falls in. */
+const DEPARTURE_TRIES = 4;
+
+/**
+ * When an army must leave to reach a target at `arriveAt` (D-171), counted from where it is now, standing.
+ * Where the season turns in between there may be no exact answer: then it is rather early than late.
+ * @param {any} rules
+ * @param {any} world
+ * @param {any} state
+ * @param {any} army
+ * @param {number} time
+ * @param {MoveTarget} target
+ * @param {number} arriveAt
+ * @returns {{leaveAt: number, plan: NonNullable<ReturnType<typeof planMove>>}|null}  leaveAt is `time` when
+ *   it can't be there earlier than that, or may not wait where it is; null without a route
+ */
+export function planDeparture(rules, world, state, army, time, target, arriveAt) {
+  const now = planMove(rules, world, state, army, time, target);
+  if (!now) return null;
+  const atOnce = { leaveAt: time, plan: now };
+  if (now.arriveAt >= arriveAt || !canEnter(state, army.owner, armyProvince(army, time))) return atOnce;
+  const standing = army.move ? { ...army, move: null, ...standingAt(army, time) } : army;
+  let best = null;
+  let leaveAt = Math.floor(time + arriveAt - now.arriveAt);
+  for (let i = 0; i < DEPARTURE_TRIES && leaveAt > time; i++) {
+    const plan = planMove(rules, world, state, standing, leaveAt, target);
+    if (!plan) return atOnce;
+    if (plan.arriveAt <= arriveAt && (!best || leaveAt > best.leaveAt)) best = { leaveAt, plan };
+    const next = Math.floor(leaveAt + arriveAt - plan.arriveAt);
+    if (next === leaveAt) break;
+    leaveAt = next;
+  }
+  return best ?? atOnce;
+}
+
+/** Where a marching army would stand if it halted now: `road` between two cities, else null, and its province. */
+export function standingAt(army, time) {
+  const { leg } = army.move;
+  const f = legFraction(leg, time);
+  if (nearCity(f)) return { road: null, location: f <= ROAD_EPS ? leg.a : leg.b };
+  const road = { a: leg.a, b: leg.b, f };
+  return { road, location: pointSide(road) };
+}
+
 /**
  * Route preview for any target (city or road point): the plan, and each city entered on the
  * way with its arrival time, season and losses (as previewRoute).

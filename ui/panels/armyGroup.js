@@ -1,15 +1,17 @@
 // The army bar while several armies are selected (D-170): who they are, and the orders they can take
 // together: Move, Halt and Merge. Pure: groupInfo() gathers the facts, groupBarHtml() words them.
 // The engine knows no groups: every army gets an order of its own, and may be refused on its own.
+// To arrive together (D-171) the slowest leaves at once and the others get its arrival in their orders.
 
-import { canonPoint } from "../../engine/index.js";
+import { canonPoint, pointSide } from "../../engine/index.js";
+import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 import { formatGameTime } from "../format.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
-import { forecastHtml } from "./forecast.js";
+import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { roughHours, routePreviewInfo } from "./routePreview.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -46,34 +48,64 @@ export function mergePlan(ids, state) {
  * @param {string[]} ids
  * @param {import("../selection.js").Target|null} target
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @param {{together?: boolean}} [o]
  */
-export function groupInfo(ids, target, ctx) {
+export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const { state, world } = ctx;
   const armies = ids.map((id) => state.armies[id]).filter(Boolean).map((a) => {
     const { text, etaAt, fighting } = armyStatus(a, ctx);
-    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt, fighting, moving: Boolean(a.move) };
+    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait) };
   }).sort((a, b) => b.companies - a.companies);
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
   return {
     armies, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
-    companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx) : null,
+    companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
   };
 }
 
 /**
  * A march of several armies to one target.
- * @returns {{name: string, going: {id: string, name: string, preview: any}[], refused: {id: string, name: string, preview: any, why: string}[], first: number, last: number}|null}
- *   null: they are all there or on their way; first and last arrival in hours from now
+ * @param {{together?: boolean}} [o]  they wait for the slowest; armies already on their way there count too
+ * @returns {{name: string, together: boolean, going: {id: string, name: string, preview: any, onWay: boolean}[], refused: {id: string, name: string, preview: any, why: string}[], first: number, last: number, forecast: any}|null}
+ *   null: they are all there or on their way; first and last arrival in hours from now, as if all left at once
  */
-export function groupMarch(ids, target, ctx) {
-  const all = ids.map((id) => ({ id, name: armyName({ id }), preview: routePreviewInfo(id, target, ctx) })).filter((a) => a.preview);
-  if (!all.length) return null;
+export function groupMarch(ids, target, ctx, { together = false } = {}) {
+  const all = ids.map((id) => {
+    const fresh = routePreviewInfo(id, target, ctx);
+    return { id, name: armyName({ id }), onWay: !fresh, preview: fresh ?? (together ? routePreviewInfo(id, target, ctx, { again: true }) : null) };
+  }).filter((a) => a.preview);
+  const spread = (list) => Math.max(...list.map((a) => a.preview.hours)) - Math.min(...list.map((a) => a.preview.hours));
+  if (!all.length || (all.every((a) => a.onWay) && spread(all) < SAME_HOURS)) return null;
   const going = all.filter((a) => !a.preview.blocked).sort((a, b) => a.preview.hours - b.preview.hours);
   return {
-    name: all[0].preview.provinceName, going, refused: all.filter((a) => a.preview.blocked).map((a) => ({ ...a, why: a.preview.blocked })),
+    name: all[0].preview.provinceName, together: together && going.length > 1, going, refused: all.filter((a) => a.preview.blocked).map((a) => ({ ...a, why: a.preview.blocked })),
     first: going[0]?.preview.hours ?? 0, last: going.at(-1)?.preview.hours ?? 0,
+    forecast: together && going.length > 1 ? forecastTogether(going, target, ctx) : null,
   };
 }
+
+/** The battle with all of them there at once, or null when nobody waits for them. */
+function forecastTogether(going, target, { world, engine, state }) {
+  if (!going.some((a) => a.preview.forecast)) return null;
+  const place = target.road ? { province: pointSide(target.road), road: target.road } : { province: target.province, road: null };
+  const ids = going.map((a) => a.id).sort();
+  return forecastInfo(cachedForecast(engine.rules, world, state, ids[0], place, ids), { world, rules: engine.rules, raiding: ids.every((id) => state.armies[id].raiding) });
+}
+
+/**
+ * The orders of a march, for createOrders().together: the slowest first when they arrive together.
+ * @param {NonNullable<ReturnType<typeof groupMarch>>} m
+ * @param {any} payload  the target, as an order says it
+ * @param {number} now
+ * @returns {{type: string, payload: any, etaAt: number|null}[]}  etaAt: on its way already, so no order: when it arrives
+ */
+export function groupOrders(m, payload, now) {
+  const order = (a) => ({ type: a.preview.type, payload: { armyId: a.id, ...payload }, etaAt: a.onWay && !a.why ? Math.ceil(now + a.preview.hours * MS_PER_HOUR) : null });
+  return [...(m.together ? [...m.going].reverse() : m.going), ...m.refused].map(order);
+}
+
+/** Arrivals this close (hours) are the same. */
+const SAME_HOURS = 1 / 60;
 
 const armiesText = (n) => plural(n, "army", "armies");
 /** An army ahead of the others by this many hours fights without them for a while. */
@@ -81,11 +113,17 @@ const APART_HOURS = 1;
 
 /** When they arrive, who can't go, and that the first may have to fight alone. */
 function marchHtml(m) {
+  const stay = m.refused.map((r) => `<br><span class="blocked">${esc(r.name)} stays: ${esc(r.why)}</span>`).join("");
+  if (m.together) {
+    const waits = m.last - m.first;
+    return `All arrive together in ${roughHours(m.last)}${waits >= APART_HOURS ? `<br><span class="muted">${esc(m.going.at(-1).name)} is the slowest. The others wait where they are, up to ${roughHours(waits)}</span>` : ""}${stay}${
+      m.forecast ? `<br><span class="muted">All of them:</span>${forecastHtml(m.forecast)}` : ""}`;
+  }
   const apart = m.last - m.first >= APART_HOURS;
   const enemy = m.going.find((a) => a.preview.forecast);
   const when = !m.going.length ? "" : apart ? `The first arrives in ${roughHours(m.first)}, the last in ${roughHours(m.last)}` : `${m.going.length > 1 ? "They arrive" : "Arrives"} in ${roughHours(m.last)}`;
   return `${when}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${
-    m.refused.map((r) => `<br><span class="blocked">${esc(r.name)} stays: ${esc(r.why)}</span>`).join("")}${
+    stay}${
     enemy ? `<br><span class="muted">${esc(enemy.name)} alone:</span>${forecastHtml(enemy.preview.forecast)}` : ""}`;
 }
 
@@ -118,17 +156,18 @@ export function groupBlocked(id, g) {
 
 /**
  * @param {ReturnType<typeof groupInfo>} g
- * @param {{mode?: string|null, notice?: string, done?: string, input?: "pc"|"touch"}} [view]
+ * @param {{mode?: string|null, notice?: string, done?: string, input?: "pc"|"touch", together?: boolean}} [view]
  */
-export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "pc" } = {}) {
+export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "pc", together = false } = {}) {
   const aiming = mode === "move";
   const card = aiming && g.aimed ? moveCard(g) : null;
   const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(g.color)}">${icon("shield")}</span>
 <div class="army-title"><h2 id="army-title">${armiesText(g.armies.length)} <span class="muted">${plural(g.companies, "company", "companies")}</span></h2>
 <p class="muted">${input === "pc" ? "Shift + click adds or removes one" : "Every order goes to all of them"}</p></div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
+  const wait = `<button type="button" class="switch group-together" data-group-together aria-pressed="${together}" data-hint="The faster armies wait where they are and leave later, so that all arrive at once.">Arrive together</button>`;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
-  if (card) return `${head}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
+  if (card) return `${head}<div class="army-body army-card">${card.body}</div>${wait}${messages}<div class="army-foot">${card.foot}</div>`;
   const rows = g.armies.map((a) => `<li><button type="button" class="group-army" data-pick-army="${esc(a.id)}" data-hint="Select only this army"><strong>${esc(a.name)} · ${a.companies}</strong>
 <span class="${a.fighting ? "fight" : "muted"}">${esc(a.status)}${a.etaAt === null ? "" : ` · ${esc(formatGameTime(a.etaAt))}`}</span></button>
 <button type="button" class="btn btn-secondary btn-icon" data-drop-army="${esc(a.id)}" aria-label="Take ${esc(a.name)} out of the selection">${icon("close")}</button></li>`).join("");
@@ -139,5 +178,5 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "
   const below = aiming ? `<div class="army-foot"><p class="army-prompt" role="status">${PROMPT[input]}</p>${cancelBtn}</div>`
     : `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province for all of them. Right-click on the map does the same at once.")}${
       cmd("halt", "Halt", "H", "All of them stop marching.")}${cmd("merge", "Merge", "", "Those standing in the same place become one army.")}</div>`;
-  return `${head}<div class="army-body"><ul class="plain group-list" aria-label="Selected armies">${rows}</ul></div>${messages}${below}`;
+  return `${head}<div class="army-body"><ul class="plain group-list" aria-label="Selected armies">${rows}</ul></div>${wait}${messages}${below}`;
 }

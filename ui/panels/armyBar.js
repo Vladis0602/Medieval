@@ -14,9 +14,10 @@ import { patchHtml } from "../dom/patch.js";
  * @param {(id: string) => void} on.onPick      select only this army of a group (D-170)
  * @param {(id: string) => void} on.onDrop      take it out of the group
  * @param {() => void} on.onGroupMove           march the group to the target picked
+ * @param {() => void} on.onTogether            switch "Arrive together" (D-171)
  * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
  */
-export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove }) {
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether }) {
   let html = "";
   let shown = "";
   el.addEventListener("click", (e) => {
@@ -27,6 +28,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     else if (d.pickArmy) onPick(d.pickArmy);
     else if (d.dropArmy) onDrop(d.dropArmy);
     else if (b.hasAttribute("data-group-move")) onGroupMove();
+    else if (b.hasAttribute("data-group-together")) onTogether();
     else if (b.hasAttribute("data-deselect-army")) onDeselect();
     else if (b.hasAttribute("data-army-cancel")) onCancel();
     else if (d.hold) onHold(d.hold === "1");

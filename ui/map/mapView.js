@@ -23,7 +23,7 @@ import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
 import { TAP_SLOP_PX } from "./gestures.js";
-import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
+import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -517,17 +517,19 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function drawRoutes() {
     const seen = new Set();
     for (const a of Object.values(armyView.armies ?? {})) {
-      if (!a.move || a.owner !== playerRealm) continue;
+      if ((!a.move && !a.wait) || a.owner !== playerRealm) continue;
       seen.add(a.id);
       let el = routeEls.get(a.id);
       if (!el) {
         el = document.createElementNS(SVGNS, "path");
         el.setAttribute("vector-effect", "non-scaling-stroke");
-        el.setAttribute("stroke-dasharray", "7 5");
         routeLayer.append(el);
         routeEls.set(a.id, el);
       }
-      const d = linePath(routeLine(seats, a, armyView.time));
+      const m = a.wait && markers.find((x) => x.id === a.id);
+      const d = linePath(a.wait ? waitingLine(seats, a, m ? [m.x, m.y] : seats[a.location]) : routeLine(seats, a, armyView.time));
+      const dash = a.wait ? "2 6" : "7 5"; // dotted: it leaves later
+      if (el.getAttribute("stroke-dasharray") !== dash) el.setAttribute("stroke-dasharray", dash);
       if (el.getAttribute("d") !== d) el.setAttribute("d", d);
       const sel = chosen.has(a.id);
       el.setAttribute("stroke-width", sel ? "3" : "1.8");
@@ -606,6 +608,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
   /** The player's own field armies whose shields are inside a shape. */
   const armiesIn = (shape) => markers.filter((m) => m.owner === playerRealm && m.age === null && inside(shape, markerCentre(m, toScreen))).map((m) => m.id);
+  /** The player's own field armies in the part of the map no window covers. */
+  function armiesInView() {
+    const b = boxSize();
+    const [l, t, r, d] = [pad.left ?? 0, pad.top ?? 0, b.width - (pad.right ?? 0), b.height - (pad.bottom ?? 0)];
+    return armiesIn([[l, t], [r, t], [r, d], [l, d]]);
+  }
   function drawStroke() {
     const shape = stroke && stroke.points.length > 1 ? lassoShape(stroke.points) : [];
     lassoMark.setAttribute("visibility", shape.length ? "visible" : "hidden");
@@ -679,7 +687,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
       onTap({
-        province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
+        x: g.x, y: g.y, province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
         target: aimAt(g.x, g.y, tapShift), road: chosen.size ? roadAtClient(g.x, g.y, ROAD_HIT_TAP) : null,
       });
       return;
@@ -712,8 +720,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       onHold({ province: provinceAtClient(e.clientX, e.clientY), army: armyAtClient(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
     }, LONG_PRESS_MS);
   }
+  let middle = false; // the middle button only moves the map: its click is no tap
+  svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }); // no scrolling circle
   svg.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    middle = e.button === 1;
+    if (middle && !stroke) {
+      onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
+      try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      return;
+    }
     if (stroke) { endStroke(true); return; } // a second finger: not a loop after all
     if ((lassoArmed || (e.shiftKey && e.pointerType === "mouse")) && !gestures.active()) {
       stopGlide();
@@ -760,7 +776,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     tapShift = e.shiftKey;
     onGesture({ type: "tap", x: e.clientX, y: e.clientY });
   });
-  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY)); });
+  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, middle)); });
   // A tap opens the sheet and lifts the map buttons above it: without this, the click a phone sends
   // after the tap would press the button that has just arrived under the finger.
   svg.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
@@ -897,7 +913,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     svg, overlay, model, update, select,
     /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
     setBadges(next) { badges.setShown(next); badges.draw(lastPpu); },
-    selectArmies, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
+    selectArmies, armiesInView, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
     /** Stop waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,

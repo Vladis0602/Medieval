@@ -99,16 +99,25 @@ export function mountAlerts(el, { ctx, onGo }) {
     }
     for (const pid of mine) if (!buildable.has(pid)) buildable.set(pid, canBuild(pid, c)); // the first time
   }
-  const next = {}; // per alert, the case last shown
+  /** @type {Record<string, {id: string, at: number}>} */
+  const last = {}; // per alert, the case last shown and its place in the list
+  /** Go to the next case of an alert. @returns {boolean} false: there is none */
+  function next(id) {
+    const a = list.find((x) => x.id === id);
+    if (!a) return false;
+    const was = last[id];
+    const found = was ? a.cases.findIndex((c) => c.id === was.id) : -1;
+    const at = (found >= 0 ? found + 1 : was?.at ?? 0) % a.cases.length; // dealt with: the one that took its place
+    last[id] = { id: a.cases[at].id, at };
+    onGo(a.cases[at].kind, a.cases[at].id);
+    return true;
+  }
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-alert]");
-    const a = b && list.find((x) => x.id === /** @type {HTMLElement} */ (b).dataset.alert);
-    if (!a) return;
-    const at = (a.cases.findIndex((c) => c.id === next[a.id]) + 1) % a.cases.length;
-    next[a.id] = a.cases[at].id;
-    onGo(a.cases[at].kind, a.cases[at].id);
+    if (b) next(/** @type {HTMLElement} */ (b).dataset.alert);
   });
   return {
+    next,
     refresh() {
       const c = ctx();
       lookAtSome(c);

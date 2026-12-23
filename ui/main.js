@@ -21,8 +21,9 @@ import { onHotkey } from "./keys.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
-import { groupBlocked, groupInfo, groupMarch } from "./panels/armyGroup.js";
+import { groupBlocked, groupInfo, groupMarch, groupOrders } from "./panels/armyGroup.js";
 import { targetPayload } from "./map/roads.js";
+import { isDoubleTap } from "./map/gestures.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
@@ -33,6 +34,12 @@ import { mountNotifications } from "./notifications/view.js";
 const params = new URLSearchParams(location.search);
 
 const PLAYER_ID = "player_1";
+
+/** localStorage key: do a group's armies arrive together (an interface preference)? On unless switched off. */
+const TOGETHER_KEY = "medieval.arriveTogether";
+function readTogether() {
+  try { return localStorage.getItem(TOGETHER_KEY) !== "0"; } catch { return true; }
+}
 
 /** Read the browser environment and tag <body> with the chosen layout. */
 function applyLayout() {
@@ -225,12 +232,33 @@ async function start() {
     pickArmies(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
   };
   const isOwn = (id) => { const a = host.getState().armies[id]; return a?.owner === realmId && a.role === "field"; };
-  /** March every army of the group that can go. */
+  /** March every army of the group that can go; to arrive together if the player wants that (D-171). */
   const marchGroup = (target) => {
-    const m = groupMarch(selection.group, target, { world, engine, state: host.getState(), playerId: PLAYER_ID });
+    const state = host.getState();
+    const m = groupMarch(selection.group, target, { world, engine, state, playerId: PLAYER_ID }, selection);
     if (!m) { orders.refuse("army", "They are already there or on their way."); return; }
-    orders.each([...m.going, ...m.refused].map(({ id, preview }) => ({ type: preview.type, payload: { armyId: id, ...targetPayload(target) } })),
-      (n) => `Order given: ${n === 1 ? "one army is" : `${n} armies are`} on the way.`);
+    orders.each(groupOrders(m, targetPayload(target), state.time),
+      (n) => (n > 1 && m.together ? `Order given: ${n} armies will arrive together.` : `Order given: ${n === 1 ? "one army is" : `${n} armies are`} on the way.`), m.together);
+  };
+  selection.together = readTogether();
+  const switchTogether = () => {
+    selection.together = !selection.together;
+    try { localStorage.setItem(TOGETHER_KEY, selection.together ? "1" : "0"); } catch { /* not kept: fine */ }
+    windows.refresh();
+  };
+  /** The last click or tap on an own army, and which of them were in view then. @type {{x: number, y: number, at: number, view: string[]}|null} */
+  let tapped = null;
+  /** The second click on an own army: select all that were in view at the first one, before windows opened and the map moved. */
+  const doubleTapped = (x, y, army) => {
+    const now = { x, y, at: performance.now(), view: [] };
+    if (isDoubleTap(tapped, now)) {
+      const ids = tapped.view.filter(isOwn);
+      tapped = null;
+      pickArmies(ids);
+      return true;
+    }
+    tapped = army && isOwn(army) ? { ...now, view: map.armiesInView() } : null;
+    return false;
   };
   /** The commands of a group: Move, Halt, Merge (D-170). */
   const groupCommand = (id) => {
@@ -297,7 +325,8 @@ async function start() {
       if (id) map.reveal(id);
     },
     // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, target, road, shift }) => {
+    onTap: ({ province, army, target, road, shift, x, y }) => {
+      if (!shift && !selection.isAiming() && doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
       if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
@@ -329,7 +358,7 @@ async function start() {
       onLists: () => tabBar.refresh(),
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
-        onDeselect: deselectArmy, onCommand: command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); },
+        onDeselect: deselectArmy, onCommand: command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: switchTogether,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
@@ -403,6 +432,16 @@ async function start() {
     if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
     else if (key === "r") windows.openTab("recruit", "button[data-recruit]:not([disabled])");
     else if (key === "l") windows.openTab("recruit", "button[data-raise]:not([disabled])");
+  });
+  // Tab: the next idle army; Shift + Tab: the next province where something could be built (D-172).
+  // Whoever moves through the buttons with the keyboard, or has a window over the map open, keeps the browser's Tab.
+  onHotkey((key, e) => {
+    if (key !== "tab" || ["menu", "victory-window", "notice-log"].some((id) => !document.getElementById(id).hidden)) return;
+    if (document.activeElement !== document.body && document.activeElement?.matches(":focus-visible")) return;
+    e.preventDefault();
+    const found = windows.nextAlert(e.shiftKey ? "build" : "idle");
+    /** @type {HTMLElement} */ (document.activeElement).blur(); // the window took the focus: the next Tab goes on to the next one (B focuses it)
+    if (!found) notices.say(e.shiftKey ? "Nothing to build now in your provinces" : "No idle armies");
   });
   // Debug realm overview (?debug=1, D-091): the Realms button or O opens it, Esc closes it.
   const overview = debug ? mountOverview(world, engine, host, realmId) : null;
