@@ -47,7 +47,7 @@ function revolt(draft, ctx, pid) {
   const p = draft.provinces[pid];
   const from = p.owner;
   const garrison = garrisonOf(draft, pid, from) ?? newGarrison(draft, ctx, pid);
-  draft.realms[REBELS] ??= { id: REBELS, status: "active", capital: null, rulerId: null, resources: {}, deeds: [] };
+  draft.realms[REBELS] ??= { id: REBELS, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null };
   const lost = changeHands(draft, ctx, p, REBELS);
   p.captureChoice = null;
   garrison.owner = REBELS;

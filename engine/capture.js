@@ -24,7 +24,7 @@
 
 import { MS_PER_HOUR } from "./time.js";
 import { MINOR_PREFIX } from "./world.js";
-import { hostile, battleOf, battleIn } from "./battles.js";
+import { againstOwner, battleOf, battleIn } from "./battles.js";
 import { garrisonOf } from "./garrisons.js";
 import { greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
@@ -55,10 +55,10 @@ export function occupierOf(state, pid) {
   const owner = state.provinces[pid].owner;
   const here = Object.values(state.armies).filter((a) => a.location === pid && a.role === "field" &&
     !a.move && !a.road && !battleOf(state, a.id));
-  if (!here.length || here.some((a) => !hostile(state, owner, a.owner))) return null;
+  const enemies = againstOwner(state, owner, here);
   const byRealm = {};
   // Raiding armies don't blockade or occupy (D-099).
-  for (const a of here) if (!a.raiding) (byRealm[a.owner] ??= []).push(a);
+  for (const a of enemies) if (!a.raiding) (byRealm[a.owner] ??= []).push(a);
   if (!Object.keys(byRealm).length) return null;
   const total = (list) => list.reduce((s, a) => s + companies(a), 0);
   const lead = state.provinces[pid].occupation?.realm;

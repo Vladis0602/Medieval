@@ -83,6 +83,7 @@ const BROKEN = [
   ["starting alliance of one", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west"] }]; }, "needs 2 to 2 members"],
   ["starting alliance with a minor", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "minor_fenmoor"] }]; }, "unknown realm minor_fenmoor"],
   ["a realm in two starting alliances", (m, s) => { s.startingWars = []; s.diplomacy.startingAlliances = [{ members: ["west", "east"] }, { members: ["east", "west"] }]; }, "west is already in an alliance"],
+  ["affinity with an unknown realm", (m, s) => { s.diplomacy.affinities = [{ a: "west", b: "north", value: 1 }]; }, "bad entry west / north"],
   ["alliance limit below 2", (m, s) => { s.diplomacy.maxAllianceSize = 1; }, "maxAllianceSize must be a whole number"],
 ];
 

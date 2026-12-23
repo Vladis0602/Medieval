@@ -7,6 +7,7 @@
 // Deeper design checks (asymmetry, building payback, polygons) stay in tools/validate_map.py;
 // this file checks what the engine relies on to run safely.
 
+import { pairKey } from "./diplomacy.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -269,6 +270,9 @@ const allianceLimit = (s) => s.diplomacy?.maxAllianceSize ?? Math.max(2, Math.fl
 function checkAlliances(s, realms, wars, err) {
   const max = allianceLimit(s);
   if (!Number.isInteger(max) || max < 2) err("scenario diplomacy.maxAllianceSize must be a whole number ≥ 2");
+  for (const x of s.diplomacy?.affinities ?? []) {
+    if (!realms[x?.a] || !realms[x?.b] || x.a === x.b || !Number.isFinite(x.value)) err(`scenario diplomacy.affinities: bad entry ${x?.a} / ${x?.b}`);
+  }
   const list = s.diplomacy?.startingAlliances ?? [];
   if (!Array.isArray(list)) return err("scenario diplomacy.startingAlliances must be a list");
   const taken = new Set();
@@ -285,12 +289,25 @@ function checkAlliances(s, realms, wars, err) {
   }
 }
 
+/** A scenario may only name personalities that exist. */
+function checkPersonalities(rules, s, err) {
+  for (const r of s.realms ?? []) {
+    if (r?.botPersonality != null && !Object.hasOwn(rules.data.bots.personalities, r.botPersonality)) err(`scenario realm ${r.id}: unknown botPersonality ${r.botPersonality}`);
+  }
+}
+
 function checkVictory(s, err) {
   const pts = s.victory?.points;
   if (!isObj(pts)) return err("scenario victory.points missing");
   for (const k of ["capital", "stronghold", "province"]) {
     if (!Number.isInteger(pts[k]) || pts[k] < 0) err(`scenario victory.points.${k} must be a whole number ≥ 0`);
   }
+  const { earlyWinShare, matchYears, alliance = {} } = s.victory;
+  for (const [k, v] of Object.entries({ earlyWinShare, "alliance.earlyWinShare": alliance.earlyWinShare, "alliance.memberMinShare": alliance.memberMinShare })) {
+    if (!(v > 0 && v <= 1)) err(`scenario victory.${k} must be a share above 0, at most 1`);
+  }
+  if (!(alliance.minAgeDays >= 0)) err("scenario victory.alliance.minAgeDays must be a number ≥ 0");
+  if (!Number.isInteger(matchYears) || matchYears < 1) err("scenario victory.matchYears must be a whole number ≥ 1");
 }
 
 /** Victory points of a province: every province + capital + stronghold (fixed by the scenario). */
@@ -349,6 +366,7 @@ export function buildWorld(rules, mapData, scenarioData) {
     checkScenarioProvinces(s, byId, realms, voc, err);
     checkMinorsAndDiplomacy(s, realms, voc, err);
     checkVictory(s, err);
+    checkPersonalities(rules, s, err);
   }
   if (errors.length) throw new Error(`buildWorld: ${errors.length} problem(s):\n- ${errors.join("\n- ")}`);
 
@@ -376,6 +394,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       [REBELS]: { id: REBELS, name: "Rebels", minor: true, culture: null, color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale, moraleOverrides: {} },
     },
     maxAllianceSize: allianceLimit(s),
+    affinities: Object.fromEntries((s.diplomacy?.affinities ?? []).map((x) => [pairKey(x.a, x.b), x.value])),
     vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
     scenario: structuredClone(s),
   });

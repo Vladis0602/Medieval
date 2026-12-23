@@ -3,11 +3,11 @@
 // The numbers come from the engine's own functions; the "next tick" column runs the real engine
 // one tick ahead (a dry run on a copy of the state), so it shows what will actually happen.
 
-import { wholeNumber } from "../format.js";
+import { formatGameTime, wholeNumber } from "../format.js";
 import { windowHead } from "../parts/window.js";
 import { patchHtml } from "../dom/patch.js";
 import { realmIncome, realmUpkeep, productionByProvince, realmVp, RESOURCES } from "../../engine/index.js";
-import { esc } from "../html.js";
+import { esc, label } from "../html.js";
 
 const MS_PER_HOUR = 3_600_000;
 const NAMES = { gold: "Gold", grain: "Grain", timber: "Timber", iron: "Iron", horses: "Horses", manpower: "Manpower" };
@@ -78,9 +78,9 @@ const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : "—");
 /**
  * The overview's HTML.
  * @param {ReturnType<typeof realmOverview>} o
- * @param {{unit?: "tick"|"hour", detailRealm?: string|null, playerRealm?: string}} [opts]
+ * @param {{unit?: "tick"|"hour", detailRealm?: string|null, playerRealm?: string, mind?: any}} [opts]  mind: the bot of the open realm (host botMind)
  */
-export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, playerRealm = "" } = {}) {
+export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, playerRealm = "", mind = null } = {}) {
   const k = unit === "tick" ? o.tickHours : 1;
   const per = unit === "tick" ? `per tick (${o.tickMinutes} game min)` : "per game hour";
   const head = `<tr><th scope="col">Realm</th><th scope="col">Prov.</th><th scope="col">VP</th><th scope="col">Morale</th>${
@@ -98,7 +98,15 @@ export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, player
     tools: `<button type="button" class="btn" data-unit="${unit === "tick" ? "hour" : "tick"}">Show per ${unit === "tick" ? "hour" : "tick"}</button>`,
   })}
 <p class="muted overview-note">Each resource: stock, then net change (production − upkeep) ${esc(per)}. Click a realm for its breakdown.</p>
-<div class="overview-scroll"><table class="overview-table">${head}${rows}</table></div>${detail}`;
+<div class="overview-scroll"><table class="overview-table">${head}${rows}</table></div>${detail}${mind ? mindHtml(mind) : ""}`;
+}
+
+/** The bot of a realm: its personality, and what it did lately and why (M11, D-146). */
+export function mindHtml({ id, weights, thoughts }) {
+  const traits = Object.entries(weights).map(([k, v]) => `${label(k.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`))} ${v}`).join(" · ");
+  const rows = [...thoughts].reverse().map((t) => `<li><span class="muted">${esc(formatGameTime(t.time))}</span> <strong>${esc(t.type)}</strong>${t.times > 1 ? ` <span class="muted">×${t.times}</span>` : ""}: ${esc(t.why)}${t.ok ? "" : ` <span class="blocked">Refused: ${esc(t.reason)}</span>`}</li>`).join("");
+  return `<section class="overview-detail" aria-label="Bot"><h3>Bot: ${esc(label(id))}</h3><p class="muted">${esc(traits)}</p>
+<h3>What it did lately, and why</h3>${rows ? `<ul class="plain thoughts">${rows}</ul>` : `<p class="muted">Nothing yet.</p>`}</section>`;
 }
 
 function detailHtml(o, r, k, unit) {
@@ -123,10 +131,10 @@ function detailHtml(o, r, k, unit) {
  * Puts the overview on the page (debug only). Refreshing is throttled: the dry run and the
  * tables are rebuilt at most every `minMs` of real time, and the DOM only when the text changed.
  * @param {HTMLElement} el
- * @param {{world: any, engine: any, getState: () => any, playerRealm: string, now?: () => number, minMs?: number}} opts
+ * @param {{world: any, engine: any, getState: () => any, getMind?: (realmId: string) => any, playerRealm: string, now?: () => number, minMs?: number}} opts
  */
 export function mountRealmOverview(el, {
-  world, engine, getState, playerRealm, now = () => performance.now(), minMs = 250,
+  world, engine, getState, getMind = () => null, playerRealm, now = () => performance.now(), minMs = 250,
   later = (fn, ms) => setTimeout(fn, ms),
 }) {
   let unit = /** @type {"tick"|"hour"} */ ("tick");
@@ -143,7 +151,7 @@ export function mountRealmOverview(el, {
       return;
     }
     lastAt = t;
-    const next = realmOverviewHtml(realmOverview(world, engine, getState(), { detailRealm }), { unit, detailRealm, playerRealm });
+    const next = realmOverviewHtml(realmOverview(world, engine, getState(), { detailRealm }), { unit, detailRealm, playerRealm, mind: detailRealm && getMind(detailRealm) });
     if (next !== html) { patchHtml(el, next); html = next; }
   };
   el.addEventListener("click", (e) => {

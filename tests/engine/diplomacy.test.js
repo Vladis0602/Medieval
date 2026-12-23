@@ -20,7 +20,8 @@ const of = (s, type) => s.events.filter((e) => e.type === type).map((e) => e.pay
 
 test("a scenario can start with an alliance", () => {
   const { s } = setup(allies);
-  assert.deepEqual(s.alliances, { alliance_1: { id: "alliance_1", foundedAt: 0, members: { east: { since: 0 }, west: { since: 0 } } } });
+  const member = { since: 0, leavesAt: null, scheduleId: null, expelVotes: {} };
+  assert.deepEqual(s.alliances, { alliance_1: { id: "alliance_1", foundedAt: 0, members: { east: member, west: member } } });
   assert.deepEqual(of(s, "AllianceFormed"), [{ allianceId: "alliance_1", members: ["east", "west"], cause: "scenario" }]);
   assert.equal(relationStatus(s, "west", "east"), "alliance");
   assert.ok(allied(s, "east", "west") && !atWar(s, "west", "east"));

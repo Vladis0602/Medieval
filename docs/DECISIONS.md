@@ -1131,3 +1131,98 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Starting alliances** now work in scenarios (checked by the engine and `validate_map.py`: size, known realms, one alliance each, no war among members). Europe 1200 has none.
 - **Public:** every player knows all wars, truces and alliances (`WarDeclared`, `AllianceFormed`, `AllianceLeft`, `AllianceEnded`).
 - **Not yet:** no order makes or ends an alliance, and being allied only matters for joint sieges (D-123); the next M10 items bring the rest.
+
+### D-139 · 🟡 · Diplomacy orders (M10, 2026-12-22)
+All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomacy.js`, what they do on the map in `engine/orders/warpeace.js`. The GDD left these open:
+- **War starts at once,** with no warning time. Armies of the two realms that already stand together fight, the declarer attacking; armies marching toward each other meet.
+- **Peace sends armies home.** Battles between the two sides stop without a winner, and every army in the other's land, or about to enter it, marches to its nearest own province. It may cross any land, even of realms at peace with it (it could be stuck otherwise), but can't halt there. The same way out is open to an army whose surroundings change hands.
+- **Peace for the alliance** ends all wars between the proposer's and the accepter's alliances, so one member can end an ally's war. Simple, as the GDD words it; if it feels unfair, each ally could be asked.
+- **Separate peace** is marked when an ally stays at war with the same enemy; **oath-breaking** when notice is given while an ally defends in a war younger than 24 h. Both are only recorded in events until trust exists (next item).
+- **Offers and calls** lapse after 24 h; an unanswered call counts as declined. `DeclineProposal` (not in the GDD's list) refuses an offer or takes it back.
+- **Calls:** a defensive call goes out by itself on a declaration of war. Accepting it is defence: the attacker's allies aren't called. Joining an attack is an attack: the victim's allies are.
+- **Inviting:** any member may; no vote. Two alliances can't merge.
+- **After leaving or being expelled:** a truce of 72 h with each former ally, and 24 h without new allies (the old ones may take the realm back). A realm left alone when its alliance ends may ally at once.
+- **Expelling** needs more than half of all members, so it is impossible among two.
+- **Secret:** offers and calls are seen only by the two realms concerned, notices and votes by the alliance. Wars, peace and alliances are public.
+- **State, schema v15:** `proposals`, `calls`, `attacker` on wars, notice and votes on alliance members, `leftAlliance` on realms.
+- **Not yet:** no buttons (the UI item), and bots don't answer offers until M11.
+
+### D-140 · 🟡 · Trust (M10, 2026-12-23)
+- **One public score per realm,** `realms[id].trust`, 0–100, starting at 50; independent lands have none. Numbers in `diplomacy.json` `trust`.
+- **Affinity is between two realms, the score isn't.** "Adjusted by scenario affinities" is read as: a realm's score counts 5 points more or less per point of affinity in the eyes of the other one (`trustToward`). France and the Hohenstaufen start at 60 for each other, the Hohenstaufen and the Welfs at 35. The public score itself is the same 50 for all.
+- **From the GDD:** defensive call declined or unanswered −15, offensive call accepted +5, separate peace −10, oath-breaking −30, razing a province −5 (its number was in `buildings.json` but did nothing until now).
+- **My numbers:** defensive call honoured +10, captive released +5, a former ally attacked within 24 h after the truce −15 (either side of the old alliance; also when joining someone else's attack).
+- **Oath-breaking** also lowers the morale target of all one's provinces by 10 for 2 days, like the other deeds (D-131).
+- **No drift back to 50:** the GDD names none. A bad name lasts until better deeds mend it.
+- **Kept trade contracts** follow with trade. Bots use trust from M11; players see it in the diplomacy panel.
+- **State:** added to schema v15, which isn't merged yet and has no saves.
+
+### D-141 · 🟡 · What allies gain (M10, 2026-12-23)
+Military access, shared vision, one supply limit and joint battles, as in GDD §18a. The open points:
+- **Who fights along:** an army at the place whose realm is allied with a side's leader **and at war with every realm on the other side**. An ally who declined the call to arms stays out, and nobody ends up fighting a realm he is at peace with. If two allies would exclude each other, the defender's comes first.
+- **Leader:** the realm that attacked, or the province's owner (else the first realm there) in defence. The best commander among all armies leads the troops (as before within a realm). Losses are shared by company; the captives go to the leader of the winning side.
+- **Relief:** a garrison sallies out beside an ally's army as it does beside its own, and an ally's army calls off an assault. Storming stays each realm's own choice (D-123): allies are never pulled into an assault.
+- **No shielding:** a guest who isn't at war with the besieger doesn't stop a siege, occupation or raid. Before, any army there that wasn't the owner's enemy did, so an ally outside the war could have made a castle untouchable.
+- **Supply:** the host's armies take their share of the limit first; guests share the rest by need, and get nothing if the host needs it all. The owner notices nothing. Allied land isn't eaten bare (D-120 is for others' land). Two allies besieging in enemy land still have a limit each.
+- **Weather** costs a guest half (`terrain.json` `supply.allied.weatherMultiplier`).
+- **Shared vision:** everything an ally sees, his own land and armies included, with where his armies are marching. Not shared: stocks, recruiting, standing orders, news.
+- **When the alliance ends,** guests march home as after peace (D-139), or after the battle they are in.
+- **Separate peace in a joint battle** stops that battle; whoever is still at war there starts a new one at once.
+- **Retreat** still goes to the realm's own nearest province, now also through allied land.
+- **Forecast:** counts the allies who would fight along, and now also a garrison that would come out to help the marching army (it left out even one's own before).
+- **State:** no change; a side's realms are read from its armies.
+
+### D-142 · ✅ · Trade between allies (M10, 2026-12-23)
+`engine/trade.js` (routes), `engine/orders/trade.js` (orders, contracts, shipments); numbers in `economy.json` `trade`. The GDD left these open:
+- **Routes run from capital to capital,** because a realm has one shared stock and no goods in single provinces. Alternative: between the two nearest provinces; then neighbours could hardly be cut off and carriage would cost next to nothing.
+- **Land and sea mix:** the shortest way by km over land links and legs between any two Ports of the realms and their alliance (a sea leg counts 1.3 × the straight distance). A route by land to a Port, over sea and on by land is fine.
+- **Everything travels,** gold too: both sides' goods take the journey and suffer the loss.
+- **Carriage loss:** 5% per 500 km up to 25%; then a level 2 Port at either end takes 25% off the sea part, and the Trading Posts on the way 15% per level, at most 60%, off the whole.
+- **Closed provinces:** lost to a non-ally, or with an enemy in the city (siege or occupation). A mere raid doesn't close one.
+- **Contracts** send every 6 hours. Cut off, they wait with their remaining shipments, checked every tick; goods already on the way arrive.
+- **Who can't pay** misses that shipment, and neither side sends. No penalty but the lost trust bonus.
+- **Trust +3** for both when a contract of 3 days or more runs to its end, for whoever missed no shipment. Only one contract at a time per pair counts, gifts and cancelled contracts don't.
+- **Gifts** need no consent, for any resource (the GDD names gold). Manpower can't be traded.
+- **Limits:** 28 days, 5 contracts per pair, one open offer to each ally.
+- **Alliance over:** contracts end with it, 24 h after notice; an expelled realm's at once.
+- **Fallen realm:** goods on their way to it are lost.
+- **Secret** between the two realms, also from the third ally.
+- **State:** `trades` and `shipments`, added to schema v15 (not merged yet, no saves).
+- **Not yet:** the fair rate (next item) and the trade screen (UI item).
+
+### D-143 · 🟡 · Fair exchange rate (M10, 2026-12-23)
+- **Capital-to-capital trade routes** (D-142) were confirmed by the developer.
+- **Fair value** of a resource in gold = the map's average gold output per province ÷ its average output of that resource, from base production (land only: no buildings, morale or season). The averages are the ones `realm_profiles` compares realms with; `fair_values` in `tools/maplib.py` mirrors it and a test compares both.
+- **Europe 1200:** grain 0.88, timber 1.92, iron 3.61, horses 9.36 gold.
+- **Fixed for the whole game,** so players can learn it. Alternative: prices that follow what is produced or in store now; it would leak what others have, and swing with the seasons.
+- **Not `resourceValue`** (`economy.json`: timber 1, iron 2, horses 10), which stays for costs, loot and balance: so iron and timber are worth more in trade than in building costs. Changing it would move the unit balance.
+- **Only a suggestion:** any rate may be agreed. `fairPrice` fills in the other side of an offer, `dealFairness` says how good a deal is; the trade screen and the bots (M11) will use them.
+
+### D-144 · 🟡 · Who wins, and the end of the match (M10, 2026-12-23)
+`engine/victory.js`, checked every economy tick; `ui/panels/victory.js`. The GDD left these open:
+- **Newcomers (open since D-138):** only members who have been in the alliance for 4 days count, for the early win and at the year's end. A newer one competes alone: he neither helps the alliance, nor blocks it with the 10% rule, nor wins with it. Alternative: a newcomer resets the whole alliance's clock; then taking in an ally late would cost everyone the win.
+- **The 10% minimum** holds for the early win only, as the GDD says.
+- **An ally can win alone:** whoever holds 50% wins alone, also from inside an alliance, but an alliance that qualifies in the same moment goes first. So a strong ally is a risk. Alternative: allies can't win alone.
+- **The year is over** after `victory.matchYears` (new in the scenario, 1) × 28 days.
+- **Ties:** more provinces win; if still equal, both win.
+- **Independent provinces** and rebels never win; a fallen realm is ranked last, and a member who fell has left the alliance.
+- **After the end the match stands still:** `state.result` (schema v15) is set, time passes without effect and every order is refused (`GameOver`). Alternative: play on after a victory; can be a single-player option later.
+- **Screen:** "Victory and ranking" in the menu shows the ways to win and the ranking at any time (owners and alliances are public); at the end the same window opens by itself with the result.
+- **Tiny test map:** its thresholds are out of reach on purpose, so that tests of other rules play on after a capture.
+- **Not yet:** a screen for a player whose realm falls before the end, and statistics (M12).
+
+### D-145 · 🟡 · Diplomacy and trade screens (M10, 2026-12-23)
+- **Place:** the realm window has three tabs, Court, Diplomacy and Trade (PC: C, F, T; the shield opens Court). On a phone they are pages of the Realm tab beside Affairs. `ui/panels/realmPages.js` serves both layouts, so they can't drift apart. D was taken by moving the map.
+- **Waiting for an answer** (calls to arms, offers, one's own offers) stands on top of Diplomacy, with what each answer costs or earns in trust. The tab shows the number due, a red bell alert stands for calls, and a hand for offers. War declared on the player and calls to arms also stop the clock when auto-pause is on.
+- **Second press** for declaring war, leaving and voting to expel: the card says what follows (who is called, the truce, a broken oath). Peace and alliance offers need the other side's yes, so one press is enough.
+- **Realm profiles** ("lacks", "plenty of"): `realmProfile` in `engine/profile.js`, the same as `realm_profiles` in `tools/maplib.py` at the start (a test compares them), but for the land held now. Land and owners are public, so it reveals nothing.
+- **Trade builder:** starts with what the player has most of and the partner least, and the other way round, at the fair rate. "Fair" means within 5% of it. Buttons, not text fields: no keyboard on phones. Steps: 10 and 100 for one delivery, 0.1 and 1 per hour for contracts.
+- **Debug switch "Bots accept every offer"** (`host/friendlyBots.js`, only with `?debug=1`): bots don't answer offers before M11, so without it peace, alliances and trade couldn't be tried in play.
+
+### D-146 · 🟡 · Bot framework: turns, personalities and reasons (M11, 2026-12-23)
+- **Shape:** `bots/index.js` builds one bot's view (`visibleState`) and asks a list of behaviours, each a function `(bot) => [{type, payload, why}]` in its own file. The list's order is the priority: the first behaviour gets the gold first. Orders go through `applyOrder` like a player's. A refused order is skipped and logged.
+- **Turns:** each bot still thinks once per game hour (`thinkEveryHours`), but the bots now take turns spread evenly over the hour instead of all at its start. The work of eight bots no longer falls into one frame, and a later bot sees what an earlier one did, as with human players. The times are fixed, so frames and speed change nothing.
+- **Personality:** `personalityOf` (`bots/personality.js`) lays the scenario's `botPersonality` over the defaults. The rules refuse weights outside 0..1 or without a default, and `buildWorld` refuses unknown personalities.
+- **Every order has a reason** in plain words (`why`), so the thought log (§18 "Explainability") can't fall behind the behaviour. The host keeps the last 60 per bot outside the game state, and only `?debug=1` shows them: Realms (O), click a realm.
+- **No memory:** a bot decides from what it sees now. If scouting needs more, it can use `updateLastSeen` as the player's screen does (D-137).
+- **Bot code is checked for purity** like the engine's: no clock, no dice, no map ids, no imports from `/host` or `/ui`.

@@ -33,6 +33,7 @@ export const RULE_FILES = Object.freeze({
   traits: "traits.json",
   bots: "bot_personalities.json",
   names: "names.json",
+  diplomacy: "diplomacy.json",
 });
 
 function positive(value, what) {
@@ -92,11 +93,28 @@ function checkCharacters({ traits: T, names, units }) {
   for (const [c, n] of Object.entries(names.cultures ?? {})) if (!n.given?.length || !n.bynames?.length) throw new Error(`rules: names.json ${c} needs given names and bynames`);
 }
 
+function checkDiplomacy(d) {
+  for (const k of ["truceHours", "leaveNoticeHours", "newAllianceAfterHours", "proposalHours", "callHours", "expelVoteHours", "freshWarHours", "formerAllyHours"]) positive(d[k], `diplomacy.${k}`);
+  const T = d.trust;
+  if (!(T?.min <= T?.start && T.start <= T.max) || typeof T.perAffinity !== "number" || !Object.values(T.changes ?? {}).every(Number.isFinite)) throw new Error("rules: diplomacy.trust is missing or bad");
+  if (!(d.oathBreaking?.days > 0) || typeof d.oathBreaking.moraleAdd !== "number") throw new Error("rules: diplomacy.oathBreaking is missing or bad");
+}
+
 /**
  * Check the raw data files and derive the values the engine uses. Throws on missing or bad data.
  * @param {Record<string, any>} data  parsed JSON files keyed like RULE_FILES
  * @returns {Rules}
  */
+/** Every bot weight is a share from 0 to 1, and personalities set only weights that exist. */
+function checkBots(b) {
+  positive(b.global?.thinkEveryHours, "bot_personalities.global.thinkEveryHours");
+  for (const [id, p] of [["defaults", b.defaults], ...Object.entries(b.personalities ?? {})]) {
+    for (const [k, v] of Object.entries(p ?? {})) {
+      if (!Object.hasOwn(b.defaults, k) || !(v >= 0 && v <= 1)) throw new Error(`rules: bot_personalities.json ${id}.${k} is unknown or not between 0 and 1`);
+    }
+  }
+}
+
 export function buildRules(data) {
   for (const name of Object.keys(RULE_FILES)) {
     if (!data || typeof data[name] !== "object" || data[name] === null) {
@@ -106,11 +124,16 @@ export function buildRules(data) {
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
   checkCharacters(raw);
+  checkDiplomacy(raw.diplomacy);
+  checkBots(raw.bots);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   const L = raw.economy.levies;
   if (!(L?.regenPerDay > 0) || !(L.manpowerPerCompany >= 0) || !L.regenSeason || !L.whileRaised?.productionPct || !L.whileRaised.seasonMultiplier || typeof L.whileRaised.morale !== "number") throw new Error("rules: economy.json levies is missing");
+  const T = raw.economy.trade;
+  for (const k of ["caravanSpeedKmh", "seaRouteDistanceFactor", "shipmentHours", "maxContractDays", "longContractDays", "maxContractsPerPair"]) positive(T?.[k], `economy.trade.${k}`);
+  if (24 % T.shipmentHours || !Array.isArray(T.resources) || !(T.carriageLossCap < 1)) throw new Error("rules: economy.json trade is bad (shipmentHours must divide a day)");
   return deepFreeze({
     time: buildTime(raw.time),
     units,

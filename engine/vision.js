@@ -6,9 +6,11 @@
 //   "full"  one of its armies is there, or one that scouts (units.json `vision`) is that near
 //   "rough" near its own land: only that armies are there, and how big
 //   "none"  out of sight
+// Allies see what each of them sees, their own land as "full" (D-141).
 // Forest and marsh hide armies from a rough look. Known everywhere: owner, fort level, who is at
 // war with whom, and who rules and serves the realms. Numbers: terrain.json `vision`.
 
+import { allied, alliesOf } from "./diplomacy.js";
 import { armyProvince } from "./supply.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
@@ -23,10 +25,14 @@ const PUBLIC_EVENTS = {
   CapitalMoved: ["realm", "from", "to", "reason"],
   RealmEliminated: ["realm", "lastProvince"],
   // Who is at war or allied with whom is common knowledge (D-138).
-  WarDeclared: ["a", "b", "cause"],
+  WarDeclared: ["a", "b", "cause", "caller"],
   AllianceFormed: ["allianceId", "members", "cause"],
+  TrustChanged: ["realm", "reason", "change", "trust"],
+  PeaceMade: ["a", "b", "until", "separate"],
+  AllianceJoined: ["allianceId", "realm", "members"],
   AllianceLeft: ["allianceId", "realm", "members", "cause"],
   AllianceEnded: ["allianceId", "members"],
+  GameEnded: ["reason", "allianceId", "winners"],
 };
 
 /** Provinces within `range` steps of `from`, itself included. */
@@ -44,8 +50,10 @@ function scoutRange(rules, army) {
   return Math.max(0, ...Object.entries(army.units).filter(([, n]) => n > 0).map(([id]) => rules.units[id]?.vision ?? 0));
 }
 
+const LEVELS = ["none", "rough", "full", "own"];
+
 /**
- * How well a realm sees each province now.
+ * How well a realm sees each province now, with its allies' eyes too.
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {any} state
@@ -53,6 +61,25 @@ function scoutRange(rules, army) {
  * @returns {Record<string, Sight>}
  */
 export function provinceSight(rules, world, state, realmId) {
+  const sight = realmSight(rules, world, state, realmId);
+  for (const ally of alliesOf(state, realmId)) {
+    for (const [pid, level] of Object.entries(realmSight(rules, world, state, ally))) {
+      const shared = level === "own" ? "full" : level;
+      if (LEVELS.indexOf(shared) > LEVELS.indexOf(sight[pid])) sight[pid] = shared;
+    }
+  }
+  return sight;
+}
+
+/**
+ * What a realm sees by itself.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state
+ * @param {string} realmId
+ * @returns {Record<string, Sight>}
+ */
+function realmSight(rules, world, state, realmId) {
   const { borderRange, highGround } = rules.terrain.vision;
   const own = world.provinceIds.filter((id) => state.provinces[id].owner === realmId);
   /** @type {Record<string, Sight>} */
@@ -151,6 +178,8 @@ export function visibleState(rules, world, state, playerId) {
 
   const armies = mapOf(state.armies, (a) => {
     if (a.owner === me) return a;
+    // An ally's armies hide only their standing orders and where their levies come from.
+    if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, standing: null, siegeOrder: null, homes: {} };
     const pid = armyProvince(a, state.time);
     const level = met.has(a.id) ? "full" : sight[pid];
     if (level === "own" || level === "full") return visibleArmy(rules, a, true);
@@ -167,6 +196,11 @@ export function visibleState(rules, world, state, playerId) {
     appliedOrders: Object.fromEntries(Object.entries(state.appliedOrders).filter(([k]) => k.startsWith(`${playerId}/`))),
     realms: mapOf(state.realms, (r) => (r.id === me ? r : { ...r, resources: null, upkeepUnpaid: null })),
     provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me))),
+    alliances: mapOf(state.alliances, (x) => (Object.hasOwn(x.members, me) ? x : { ...x, members: mapOf(x.members, (m) => ({ ...m, leavesAt: null, scheduleId: null, expelVotes: {} })) })),
+    proposals: mapOf(state.proposals, (o) => (o.from === me || o.to === me ? o : null)),
+    trades: mapOf(state.trades, (t) => (t.from === me || t.to === me ? t : null)),
+    shipments: mapOf(state.shipments, (x) => (x.from === me || x.to === me ? x : null)),
+    calls: mapOf(state.calls, (c) => (c.from === me || c.to === me ? c : null)),
     armies,
     characters: mapOf(state.characters, (c) => visibleCharacter(c, armies, sight, me)),
     battles: mapOf(state.battles, (b) => {

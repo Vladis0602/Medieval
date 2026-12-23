@@ -53,7 +53,7 @@ export function isIdle(a, status, state) {
 /** What threatens an own province now: a battle, a siege or a raid by someone else, or "". */
 export function threatTo(pid, realmId, state) {
   const p = state.provinces[pid];
-  if (Object.values(state.battles ?? {}).some((b) => b.provinceId === pid && [b.sides.a.realm, b.sides.b.realm].includes(realmId))) return "Battle";
+  if (Object.values(state.battles ?? {}).some((b) => b.provinceId === pid)) return "Battle";
   if (p.occupation && p.occupation.realm !== realmId) return "Under siege";
   if (p.raid && p.raid.realm !== realmId) return "Raided";
   return "";

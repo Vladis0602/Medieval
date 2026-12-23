@@ -12,6 +12,7 @@
 //   rest of its side fights on without it; a garrison left alone behind walls doesn't come out.
 //   The order stays until it is cleared or replaced.
 
+import { lineUp } from "../battles.js";
 import { reject } from "./validate.js";
 import { forecastBattle } from "../forecast.js";
 import { armyStarts, findRoute } from "../movement.js";
@@ -78,7 +79,7 @@ export const STANDING_ORDERS = {
  * @param {{attacker: string, defender: string}} pair
  */
 export function withdrawBeforeBattle(draft, ctx, place, here, pair) {
-  const leaving = here.filter((a) => a.owner === pair.defender && a.role === "field" && a.standing?.type === "RetreatIfStronger");
+  const leaving = lineUp(draft, here, pair.attacker, pair.defender).b.filter((a) => a.role === "field" && a.standing?.type === "RetreatIfStronger");
   if (!leaving.length) return false;
   const lead = here.find((a) => a.owner === pair.attacker && a.role === "field") ?? here.find((a) => a.owner === pair.attacker);
   if (!lead) return false;

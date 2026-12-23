@@ -188,6 +188,9 @@ def validate_scenario(m, s):
         if r.get("botPersonality") not in pers: errors.append(f"{tag}: {r['id']} unknown botPersonality {r.get('botPersonality')}")
     v = s.get("victory", {})
     if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
+    if not isinstance(v.get("matchYears"), int) or v["matchYears"] < 1: errors.append(f"{tag}: victory.matchYears must be a whole number ≥ 1")
+    for k, x in (("earlyWinShare", v.get("earlyWinShare")), ("alliance.earlyWinShare", v.get("alliance", {}).get("earlyWinShare")), ("alliance.memberMinShare", v.get("alliance", {}).get("memberMinShare"))):
+        if not isinstance(x, (int, float)) or not 0 < x <= 1: errors.append(f"{tag}: victory.{k} must be a share above 0, at most 1")
     return errors, warnings
 
 
@@ -406,12 +409,23 @@ def _rules(s):
     return d
 
 
+def resource_averages(m):
+    """Base production per province and hour, averaged over the whole map (mirrors engine/trade.js)."""
+    return {r: sum(production_raw(p)[r] for p in m["provinces"]) / len(m["provinces"]) for r in TRADE_RESOURCES}
+
+
+def fair_values(m):
+    """What a unit of each resource is worth in gold by its scarcity on the map (engine/trade.js fairValues, D-143)."""
+    avg = resource_averages(m)
+    return {r: avg["gold"] / a if a > 0 and avg["gold"] > 0 else VALUE[r] for r, a in avg.items()}
+
+
 def realm_profiles(m, s):
     """Endowment of each realm relative to the map's per-province average, plus deficits, surpluses,
     terrain/climate mix, neighbours and complementary trade partners. Scale-free, so it works on any map."""
     prov = merged_provinces(m, s)
     P = {p["id"]: p for p in prov}
-    avg = {r: sum(production(p)[r] for p in prov) / len(prov) for r in TRADE_RESOURCES}
+    avg = resource_averages(m)
     rules = _rules(s)
     out = {}
     for r in s["realms"]:

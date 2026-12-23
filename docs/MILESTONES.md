@@ -189,22 +189,22 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 ### M10 — Diplomacy, alliances & trade 🟡
 **Goal:** alliances are the natural way to play. §18a, §20
 - [x] Diplomatic state per realm pair: war / peace / truce; alliance objects with members, founding time, `maxAllianceSize` from the scenario (`engine/diplomacy.js`, D-138)
-- [ ] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation
-- [ ] Trust score and all modifiers (declined call, separate peace, oath-breaking, kept contracts)
-- [ ] Alliance effects: shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint field battles, relieving allied sieges; check joint sieges in play (built in M7, D-123: only `allied()` in `engine/diplomacy.js` needs to know the alliance objects)
-- [ ] Trade: `ProposeTrade`/`AcceptTrade`/`CancelTrade` (one-off and standing contracts) **only between allies**; land route finding and sea routes between **Ports**; delivery time and carriage loss reduced by **Trading Posts**; suspension when a route is cut
-- [ ] Fair-rate calculation from map scarcity (same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them)
-- [ ] Victory: solo vs alliance thresholds, alliance minimum age, member minimum share; end screen with alliance and individual ranking
-- [ ] UI: diplomacy panel (trust, status, profiles), trade screen with route preview, call-to-arms prompts, PC and mobile
-- [ ] Tests: no trade without alliance; alliance size limit; oath-breaking penalties; route cut → suspended contract; alliance victory rules
+- [x] Orders: `DeclareWar`, `ProposePeace`/`AcceptPeace`, `ProposeAlliance`/`AcceptAlliance`, `DeclineProposal`, `LeaveAlliance` (24 h notice), `ExpelMember`, `CallToArms`/`AnswerCallToArms`; cooldowns and truce enforced by validation (`engine/orders/diplomacy.js`, `diplomacy.json`, D-139)
+- [x] Trust score and all modifiers (declined call, separate peace, oath-breaking; kept contracts come with trade) (`engine/trust.js`, D-140)
+- [x] Alliance effects (D-141): shared vision (in `visibleState`), military access, one supply limit shared with the host, who is fed first (D-120), half weather attrition, joint field battles, relieving allied sieges; check joint sieges in play (built in M7, D-123: only `allied()` in `engine/diplomacy.js` needs to know the alliance objects)
+- [x] Trade (`engine/trade.js`, `engine/orders/trade.js`, D-142; a long contract that was kept earns trust): `ProposeTrade`/`AcceptTrade`/`CancelTrade` (one-off and standing contracts) **only between allies**; land route finding and sea routes between **Ports**; delivery time and carriage loss reduced by **Trading Posts**; suspension when a route is cut
+- [x] Fair-rate calculation from map scarcity (`fairValues` in `engine/trade.js`, same numbers as `realm_profiles` in `tools/maplib.py`; a test compares them, D-143)
+- [x] Victory (`engine/victory.js`, `ui/panels/victory.js`, D-144): solo vs alliance thresholds, alliance minimum age, member minimum share; end screen with alliance and individual ranking
+- [x] UI: diplomacy panel (trust, status, profiles), trade screen with route preview, call-to-arms prompts, PC and mobile (`ui/panels/diplomacy.js`, `trade.js`, `offers.js`, `realmPages.js`, `engine/profile.js`, D-145)
+- [x] Tests: no trade without alliance; alliance size limit; oath-breaking penalties; route cut → suspended contract; alliance victory rules (every refusal of these orders has a test; `tests/engine/allianceGame.test.js` plays "Done when" on Europe 1200)
 
 **Done when:** you can ally with two realms, trade iron for gold along a land route, watch the contract pause when an enemy takes a province on the route, and win the year as an alliance.
 
 ---
 
-### M11 — Bots ⬜
+### M11 — Bots 🟨
 **Goal:** worthy opponents. §18
-- [ ] Bot framework: reads `visibleState`, outputs orders through the same API as the player
+- [x] Bot framework: reads `visibleState`, outputs orders through the same API as the player (`bots/index.js`, `host/localHost.js`, D-146)
 - [ ] Economy behavior: build priorities, raising and disbanding levies around harvest and winter
 - [ ] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital
 - [ ] Siege behavior: choosing stances; relieving besieged castles
@@ -215,11 +215,11 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [ ] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust
 - [ ] Trade behavior: stock targets, offers near the fair rate, rerouting
 - [ ] Balance-of-power: coalition behavior against any realm/alliance above 35% VP
-- [ ] Personality parameters from `engine/data/bot_personalities.json`
+- [x] Personality parameters from `engine/data/bot_personalities.json` (`bots/personality.js`, D-146; each behaviour uses the weights it needs)
 - [ ] Engine, host clock and bots run in a Web Worker; the screen receives only `visibleState` (D-083)
 - [ ] **Vacation mode (X4, bot side):** a bot can run any realm with a chosen personality and hand it back cleanly (no half-finished orders)
 - [ ] Peace when losing; culture personalities
-- [ ] Debug: bot "thought log" (why it chose each order)
+- [x] Debug: bot "thought log" (why it chose each order; Realms in the debug tools, D-146)
 - [ ] Bot-vs-bot headless test: all realms as bots for a full year, no crashes, a winner
 - [ ] 100-game balance report per scenario: win rates per realm, solo vs alliance wins, against the §22 asymmetry & diplomacy targets
 

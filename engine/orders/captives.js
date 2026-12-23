@@ -12,6 +12,7 @@ import { reject } from "./validate.js";
 import { defaultRansom, goHome } from "../captives.js";
 import { addDeed } from "../deeds.js";
 import { rulerDies } from "../succession.js";
+import { changeTrust } from "../trust.js";
 
 /** The captive an order names, if the player's realm may decide about him; asOwner: his realm may too. */
 function captive(state, order, ctx, asOwner = false) {
@@ -67,6 +68,7 @@ function applyRelease(draft, order, ctx) {
   goHome(draft, c);
   addDeed(draft, ctx.rules, about.by, "released");
   ctx.emit("CommanderReleased", { ...about, provinceId: c.location });
+  changeTrust(draft, ctx, about.by, "captiveReleased");
 }
 
 function applyExecute(draft, order, ctx) {

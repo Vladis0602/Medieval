@@ -4,7 +4,7 @@
 //   raiding army doesn't blockade or occupy (engine/capture.js occupierOf skips it), marches
 //   raiding.raiderSlowedPct slower (engine/movement.js armyLinkHours), and raids every hostile
 //   province where it stands still: in the city, or holding a road on that province's side. A
-//   field army of the owner (or any non-hostile army) standing in the province stops the raid.
+//   field army of the owner, or of an ally at war with the raiders, standing in the province stops the raid.
 //   Several raiding realms at once: the one with the most companies there raids.
 //
 //   Each economy tick of a raid:
@@ -19,7 +19,7 @@
 //   The province remembers the raid (province.raid) while it goes on; a pause ends it.
 
 import { MS_PER_HOUR } from "./time.js";
-import { hostile, battleOf } from "./battles.js";
+import { againstOwner, battleOf } from "./battles.js";
 import { RESOURCES, provinceProductionNow, penaltyActive } from "./economy.js";
 
 export const RAID_PENALTY = "raid";
@@ -36,9 +36,8 @@ export function raiderOf(state, pid) {
   const owner = state.provinces[pid].owner;
   const here = Object.values(state.armies).filter((a) => a.location === pid && a.role === "field" &&
     !a.move && !battleOf(state, a.id));
-  if (here.some((a) => !hostile(state, owner, a.owner))) return null;
   const byRealm = {};
-  for (const a of here) if (a.raiding) (byRealm[a.owner] ??= []).push(a);
+  for (const a of againstOwner(state, owner, here)) if (a.raiding) (byRealm[a.owner] ??= []).push(a);
   const realms = Object.keys(byRealm);
   if (!realms.length) return null;
   const total = (r) => byRealm[r].reduce((s, a) => s + companies(a), 0);

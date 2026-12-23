@@ -6,7 +6,7 @@ Usage (from the repo root, after validate_map.py passes):
 """
 import os, sys
 from collections import defaultdict
-from maplib import list_maps, validate_map, validate_scenario, merged_provinces, province_vp, production, climate, realm_profiles, home_terrain_fit
+from maplib import list_maps, validate_map, validate_scenario, merged_provinces, province_vp, production, climate, realm_profiles, fair_values, home_terrain_fit
 
 only = sys.argv[1] if len(sys.argv) > 1 else None
 LINK = {"land": "", "pass": " (pass)", "strait": " (strait)"}
@@ -66,6 +66,7 @@ for mdir, m, scenarios in list_maps():
             fmt = lambda x: f"**{x:.2f}**" if x > s['diplomacy']['asymmetry']['surplusAbove'] else (f"*{x:.2f}*" if x < s['diplomacy']['asymmetry']['deficitBelow'] else f"{x:.2f}")
             L.append(f"| {r['name']} | " + " | ".join(fmt(rel[k]) for k in ("gold", "grain", "timber", "iron", "horses")) +
                      f" | {', '.join(pr['deficits'])} | {', '.join(pr['surpluses'])} | {best} | {worst} | {cl} | {partners} |")
+        L.append("\n**Fair trade rate** (gold per unit, by how scarce it is on the map, D-143): " + ", ".join(f"{r} {v:.2f}" for r, v in fair_values(m).items()) + ".\n")
         aff = s["diplomacy"].get("affinities", [])
         if aff:
             L.append("\n**Historical affinities** (bias for bots' alliance and war choices; −3..+3):\n")

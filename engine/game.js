@@ -51,10 +51,10 @@ function setupPlayers(world, players) {
   return [...players, ...bots];
 }
 
-function realmStates(world) {
+function realmStates(rules, world) {
   const s = world.scenario;
   return world.realmIds.map((id) => {
-    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [] };
+    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null };
     const r = s.realms.find((x) => x.id === id);
     return {
       id,
@@ -64,6 +64,8 @@ function realmStates(world) {
       resources: { ...s.defaults.startResources, ...r.startResources },
       upkeepUnpaid: false,
       deeds: [],
+      leftAlliance: null,
+      trust: rules.data.diplomacy.trust.start,
     };
   });
 }
@@ -140,7 +142,7 @@ function addArmies(state, rules, world) {
 
 function addWars(state, world) {
   for (const w of world.scenario.startingWars ?? []) {
-    state.relations[pairKey(w.a, w.b)] = { status: "war", since: state.time };
+    state.relations[pairKey(w.a, w.b)] = { status: "war", since: state.time, attacker: null };
     appendEvent(state, "WarDeclared", { a: w.a, b: w.b, cause: "scenario" });
   }
 }
@@ -164,7 +166,7 @@ export function createGame(rules, world, { gameSeed, players = [] }) {
     gameSeed,
     mapId: world.mapId,
     scenarioId: world.scenarioId,
-    realms: realmStates(world),
+    realms: realmStates(rules, world),
     players: setupPlayers(world, players),
   });
   addProvinces(state, rules, world);

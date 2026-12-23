@@ -574,24 +574,24 @@ Europe 1200 examples:
 
 ### Alliances
 - **Size limit:** `maxAllianceSize` per scenario (default max(2, ⌊major realms ÷ 3⌋); **3 on Europe 1200**). A realm can be in only one alliance.
-- **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one.
+- **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one. Any member may invite a realm that is in no alliance, and such a realm may ask any member; nobody may join who is at war with a member. Offers lapse after 24 game hours (D-139).
 - **Benefits:**
-  - **Shared vision.**
-  - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
-  - **Joint battles:** allied armies in the same province fight together, can relieve each other's sieges, and besiege castles together (§14, D-123).
+  - **Shared vision:** you see what your allies see, and where their armies march; not their stocks or recruiting (D-141).
+  - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition. When the alliance ends, guests march home.
+  - **Joint battles:** allied armies in the same province fight together, can relieve each other's sieges, and besiege castles together (§14, D-123). Only allies who are at war with everyone on the other side take part; one who stays out of a war neither fights nor shields a castle by standing in it (D-141).
   - **Trade** (only between allies).
   - **Shared victory** (§20).
 - **Obligations:**
-  - When war is declared on a member, the others receive a **defensive call to arms**. Joining puts them at war with the attacker. Declining costs **−15 trust**.
-  - **Offensive** calls may be declined freely; accepting one gives +5 trust.
-- **Peace:** any member may propose peace for the whole alliance. A **separate peace** costs −10 trust.
+  - When war is declared on a member, the others receive a **defensive call to arms**. Joining puts them at war with the attacker. Declining, or not answering within 24 game hours, costs **−15 trust**. An ally who has a truce with the attacker isn't called (D-139).
+  - **Offensive** calls may be declined freely; accepting one gives +5 trust. Whoever joins an attack is an attacker too: the enemy's allies are called to arms against him.
+- **Peace:** any member may propose peace for the whole alliance; if it is accepted, all wars between the two sides end. Peace stops battles, sieges and raids at once, and armies in the other's land march home; they may cross any land on the way but can't stop in it (D-139). A **separate peace** costs −10 trust.
 - **Leaving:** `LeaveAlliance` takes effect after **24 game hours**. Leaving while an ally is in a defensive war started less than 24 h ago is **oath-breaking**: −30 trust and −10 morale in all your provinces for 2 game days.
-- **Expelling:** members can expel a member by majority (2 of 3).
+- **Expelling:** members can expel a member by majority (2 of 3); a vote counts for 24 game hours.
 - **Truce:** after an alliance ends or peace is signed, the parties cannot declare war on each other for **72 game hours**.
 
 ### Trust
-- Every realm has a public **trust** score from 0 to 100, starting at 50 and adjusted by scenario affinities.
-- **Raised by** honoured calls to arms, long trade contracts that were kept, and released captives. **Lowered by** declined defensive calls, separate peace, oath-breaking, and attacking a former ally right after the truce.
+- Every realm has a public **trust** score from 0 to 100, starting at 50. Scenario affinities adjust how far two realms trust **each other**: ±5 per point of affinity (D-140).
+- **Raised by** honoured calls to arms (defensive +10, offensive +5), trade contracts of 3 days or more that were kept (+3), and released captives (+5). **Lowered by** declined defensive calls, separate peace, oath-breaking, attacking a former ally within 24 game hours after the truce (−15), and razing a province (−5).
 - Bots weigh trust heavily; humans see it in the diplomacy panel.
 
 ### Trade (allies only)
@@ -599,16 +599,17 @@ Europe 1200 examples:
 - **Agreements:**
   - one-off shipments ("200 iron for 300 gold"), or
   - **standing contracts** ("2 iron per game hour for 3 gold per hour, for 4 days").
-  - Gold gifts within the alliance are allowed.
+  - Gifts within the alliance are allowed and need no consent.
+  - A contract sends its goods every 6 game hours; if either side can't pay, neither sends that time.
 - **Routes:**
   - A **land route** runs through own and allied provinces (straits allowed).
   - A **sea route** is possible between two **Ports** (straight distance × 1.3; no naval combat in v1).
-  - The engine picks the shortest valid route.
+  - The engine picks the shortest valid route from capital to capital; it may mix land and sea (D-142).
 - **Delivery:**
   - Travel time = route km ÷ 8 km/h (caravans and ships).
   - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
-- **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists. Raiding trade routes becomes a war aim.
-- **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages). Humans may agree any rate; bots trade near it.
+- **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
+- **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages): the average province's gold output ÷ its output of the resource. On Europe 1200 that is grain 0.9, timber 1.9, iron 3.6 and horses 9.4 gold (D-143). Humans may agree any rate; bots trade near it.
 - **Ending:** when an alliance ends, its trade contracts end after the 24 h notice.
 
 ### Solo play is possible, but hard by design
@@ -631,10 +632,11 @@ The single-player game is built as a client that happens to run the server engin
 
 ## 20. Victory & defeat
 
-- **Victory Points** ✅ (D-008, D-036): capital +5, **stronghold** +2 (a fixed list in the scenario: the 13 castles that start at level 3+), every province +1. That's 140 VP on the 1200 map, and the total never changes. Building new forts adds no VP.
+- **Victory Points** ✅ (D-008, D-036): capital +5, **stronghold** +2 (a fixed list in the scenario: the 13 castles that start at level 3+), every province +1. That's 144 VP on the 1200 map, and the total never changes. Building new forts adds no VP.
 - **Solo early win:** one realm holds **50%** of all VP.
-- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers).
-- **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms.
+- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers). A member counts, here and at the year's end, after 4 days in the alliance; until then he competes alone (D-144).
+- **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms. Ties go to the side with more provinces.
+- When somebody has won, the match stands still. The ranking and the ways to win can be seen at any time from the menu.
 - The higher alliance threshold and the 4-day rule stop last-minute "everyone joins the leader" wins. The size limit (3) keeps at least three power blocs possible on a 9-realm map.
 - **Lose:** lose your capital and fall below 3 provinces.
 
@@ -663,8 +665,8 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - [ ] Capture choice prompt (occupy / pillage / raze) with the loot and penalties shown
 - [ ] Army panel (units, commander, stance, supply status, siege stance)
 - [x] Realm panel (ruler, commanders, captives; D-133; Age in v1.5)
-- [ ] Diplomacy panel: realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
-- [ ] Trade screen: allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
+- [x] Diplomacy panel (D-145): realms with trust, war/peace/alliance status, realm profiles (needs/offers), proposals, calls to arms
+- [x] Trade screen (D-145): allies only; offer builder with the engine's fair rate; route preview (land/sea, time, loss); active contracts and suspended routes
 - [ ] Event log and battle reports (v1.5)
 - [ ] Menu: new game (pick a realm), save/load, speed, settings
 

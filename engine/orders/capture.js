@@ -4,6 +4,7 @@
 
 import { reject } from "./validate.js";
 import { applyCaptureOption } from "../capture.js";
+import { changeTrust } from "../trust.js";
 
 const CHOICE_SCHEMA = { provinceId: { type: "id" }, option: { type: "id" } };
 
@@ -27,6 +28,7 @@ function applyChoice(draft, order, ctx) {
     realm, provinceId: pid, option, loot: out.loot, buildings: { ...out.buildings }, fortLevel: out.fortLevel,
     morale: out.morale, penaltyPct: out.penaltyPct, penaltyHours: out.penaltyHours, trustChange: out.trustChange,
   });
+  if (out.trustChange) changeTrust(draft, ctx, realm, option, out.trustChange);
 }
 
 export const CAPTURE_ORDERS = {

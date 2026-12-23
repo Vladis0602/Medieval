@@ -62,8 +62,9 @@ export function checkOrderShape(order) {
 
 /**
  * @typedef {object} FieldSpec
- * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"|"counts"} type
- *   counts: a plain object of id → positive integer (e.g. companies per unit type), at most maxKeys keys
+ * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"|"counts"|"amounts"} type
+ *   counts: a plain object of id → positive integer (e.g. companies per unit type), at most maxKeys keys;
+ *   amounts: the same with numbers from min to max (e.g. goods per resource)
  * @property {boolean} [optional]
  * @property {number} [min]        integer/number: lowest allowed value
  * @property {number} [max]        integer/number: highest allowed value
@@ -91,14 +92,17 @@ function checkField(key, value, spec) {
       if (spec.max !== undefined && value > spec.max) return `${key} must be at most ${spec.max}`;
       return null;
     }
-    case "counts": {
+    case "counts":
+    case "amounts": {
       if (!isPlainObject(value)) return `${key} must be an object of counts`;
       const entries = Object.entries(value);
       if (!entries.length) return `${key} must not be empty`;
       if (entries.length > (spec.maxKeys ?? 32)) return `${key} has more than ${spec.maxKeys ?? 32} entries`;
       for (const [k, n] of entries) {
         if (!isId(k)) return `${key}: "${k}" is not an id`;
-        if (!Number.isSafeInteger(n) || n < 1) return `${key}.${k} must be a whole number of at least 1`;
+        if (spec.type === "amounts") {
+          if (!Number.isFinite(n) || n < spec.min || n > spec.max) return `${key}.${k} must be a number from ${spec.min} to ${spec.max}`;
+        } else if (!Number.isSafeInteger(n) || n < 1) return `${key}.${k} must be a whole number of at least 1`;
       }
       return null;
     }

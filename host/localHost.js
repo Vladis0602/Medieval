@@ -5,14 +5,18 @@
 
 import { MS_PER_HOUR } from "../engine/time.js";
 
+/** How many thoughts of each bot are kept (debug). */
+const THOUGHTS_KEPT = 60;
+
 /**
  * @typedef {object} LocalHostOptions
  * @property {ReturnType<typeof import("../engine/engine.js").createEngine>} engine
  * @property {import("../engine/state.js").GameState} state  starting state
  * @property {number} [speed]      GAME_SPEED; default rules.time.gameSpeeds.singleplayerDefault
  * @property {boolean} [paused]    start paused (default false)
- * @property {(state: any) => {playerId: string, type: string, payload: any}[]} [bots]  what the bots order now
- *   (bots/lords.js); asked at every full thinkEveryHours of game time, so it doesn't depend on the frames
+ * @property {{ids: (state: any) => string[], think: (state: any, playerId: string) => import("../bots/index.js").Thought[]}} [bots]
+ *   the bot players (bots/index.js). Each thinks once every thinkEveryHours of game time, one after
+ *   the other, spread evenly over it: at fixed game times, so it doesn't depend on the frames
  * @property {() => number} [now]  real clock in ms (default performance.now); injectable for tests
  */
 
@@ -42,8 +46,12 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
     if (mode !== "singleplayer") throw new Error(`${what} is only available in single-player`);
   }
 
+  /** What each bot did lately and why, newest last. @type {Record<string, any[]>} */
+  const thoughts = {};
+
   /** Current game time (ms) by the real clock. Never goes backwards. */
   function gameTime() {
+    if (current.result) return current.time; // the match is over
     if (isPaused) return anchorGame;
     const t = anchorGame + Math.floor((now() - anchorReal) * gameSpeed);
     return Math.max(t, current.time);
@@ -58,18 +66,40 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
   /** Advance the engine to the current game time. Call this every frame or on a timer. */
   function update() {
     const t = gameTime();
-    for (let at = nextThink(); bots && at <= t; at = nextThink()) {
+    for (let next = nextThink(); next && !current.result && next.at <= t; next = nextThink()) {
+      const { at, playerId } = next;
       current = engine.advanceTo(current, at);
-      for (const [i, o] of bots(current).entries()) take({ orderId: `bot_${at}_${i}`, playerId: o.playerId, issuedAt: at, type: o.type, payload: o.payload });
+      if (current.result) break;
+      for (const [i, { type, payload, why }] of bots.think(current, playerId).entries()) {
+        const r = take({ orderId: `bot_${at}_${i}`, playerId, issuedAt: at, type, payload });
+        remember(playerId, { time: at, type, payload, why, ok: r.ok, reason: r.reason ?? "" });
+      }
     }
     current = engine.advanceTo(current, t);
     return current;
   }
 
-  /** The next game time after now at which the bots think. */
+  /** Which bot thinks next after now, and when. */
   function nextThink() {
+    const ids = bots?.ids(current) ?? [];
     const step = engine.rules.data.bots.global.thinkEveryHours * MS_PER_HOUR;
-    return (Math.floor(current.time / step) + 1) * step;
+    let next = null;
+    for (const [i, playerId] of ids.entries()) {
+      const offset = Math.floor((i * step) / ids.length);
+      const at = (Math.floor((current.time - offset) / step) + 1) * step + offset;
+      if (!next || at < next.at) next = { at, playerId };
+    }
+    return next;
+  }
+
+  /** Keep a thought; one that only repeats the last is counted, not listed again. */
+  function remember(playerId, thought) {
+    const list = (thoughts[playerId] ??= []);
+    const last = list.at(-1);
+    const same = last && ["type", "why", "ok", "reason"].every((k) => last[k] === thought[k]) && JSON.stringify(last.payload) === JSON.stringify(thought.payload);
+    if (same) list[list.length - 1] = { ...thought, times: last.times + 1 };
+    else list.push({ ...thought, times: 1 });
+    if (list.length > THOUGHTS_KEPT) list.shift();
   }
 
   /** Give the engine an order, and remember it if it was accepted. */
@@ -86,8 +116,11 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
     gameTime,
     update,
     getSpeed: () => gameSpeed,
-    isPaused: () => isPaused,
+    /** Also true once the match is over: its clock stands still for good. */
+    isPaused: () => isPaused || Boolean(current.result),
     journal,
+    /** What a bot did lately and why (debug). */
+    thoughts: (playerId) => thoughts[playerId] ?? [],
 
     /**
      * Apply an order now (also while paused).

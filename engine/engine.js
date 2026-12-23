@@ -95,7 +95,7 @@ export function createEngine(rules, extensions = {}) {
   function runUntil(draft, time) {
     let steps = 0;
     let lastTime = draft.time;
-    for (;;) {
+    while (!draft.result) { // once somebody has won, the match stands still
       const next = draft.scheduled[0];
       if (next && next.at <= time && next.at <= draft.nextTickAt) {
         draft.scheduled.shift();
@@ -118,7 +118,7 @@ export function createEngine(rules, extensions = {}) {
   }
 
   function nothingDue(state, time) {
-    return state.nextTickAt > time && !(state.scheduled.length && state.scheduled[0].at <= time);
+    return Boolean(state.result) || state.nextTickAt > time && !(state.scheduled.length && state.scheduled[0].at <= time);
   }
 
   /**
@@ -149,6 +149,7 @@ export function createEngine(rules, extensions = {}) {
     if (state.appliedOrders[`${order.playerId}/${order.orderId}`]) {
       return reject("DuplicateOrder", `Order "${order.orderId}" was already applied`);
     }
+    if (state.result) return reject("GameOver", "The game is over");
     const payloadProblem = checkPayload(order.payload, handler.schema ?? {});
     if (payloadProblem) return payloadProblem;
     return handler.validate ? handler.validate(state, order, { rules, world, time, player }) ?? null : null;

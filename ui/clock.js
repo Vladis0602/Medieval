@@ -5,10 +5,11 @@ import { isTyping } from "./keys.js";
 import { speedIndex } from "./speedKeys.js";
 
 /**
- * @param {{host: any, engine: any, gameSeed: number|string, onState: (state: any) => void}} o
+ * @param {{host: any, engine: any, gameSeed: number|string, onState: (state: any) => void, onOver: () => void}} o
+ *   onOver: a clock button was pressed after the match ended
  *   onState runs at most once per frame, only when the state changed
  */
-export function startClock({ host, engine, gameSeed, onState }) {
+export function startClock({ host, engine, gameSeed, onState, onOver }) {
   const speeds = engine.rules.time.gameSpeeds;
   const timeEl = document.getElementById("clock-time");
   const detailEl = document.getElementById("clock-detail");
@@ -32,9 +33,9 @@ export function startClock({ host, engine, gameSeed, onState }) {
     requestAnimationFrame(render);
   }
 
-  const togglePause = () => (host.isPaused() ? host.resume() : host.pause());
+  const togglePause = () => (host.getState().result ? onOver() : host.isPaused() ? host.resume() : host.pause());
   /** Run at a speed; this also ends a pause, like the play button of any player. */
-  const run = (b) => { host.setSpeed(speeds[b.dataset.speed]); host.resume(); };
+  const run = (b) => { if (host.getState().result) { onOver(); return; } host.setSpeed(speeds[b.dataset.speed]); host.resume(); };
   pauseBtn.addEventListener("click", togglePause);
   for (const b of speedBtns) b.addEventListener("click", () => run(b));
   window.addEventListener("keydown", (e) => {

@@ -68,7 +68,7 @@ export function buildingTipHtml(rules, id, level = 0) {
   return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
 }
 
-const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis" };
+const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis", oathBroken: "Oath broken" };
 const deedRows = (state, owner) => (state.realms[owner]?.deeds ?? []).filter((d) => d.moraleAdd && d.until > state.time).map((d) => [DEEDS[d.deed] ?? label(d.deed), signed(d.moraleAdd)]);
 
 /** For what the fog of war hides (D-136). */
@@ -112,13 +112,14 @@ export function supplyTipHtml(pid, { world, engine, state, playerId }) {
   const geo = world.provinces[pid], realmId = state.players?.[playerId]?.realmId;
   if (!geo || !realmId) return "";
   const F = engine.rules.terrain.supply.foraging;
-  const { own, limit, used, season, parts, weatherMin, weatherMax } = provinceSupply(engine.rules, world, state, pid, realmId);
+  const { own, guest, taken, limit, used, season, parts, weatherMin, weatherMax } = provinceSupply(engine.rules, world, state, pid, realmId);
   return `<strong>Feeds ${fmtSupply(limit)} companies</strong>${rows([
     [esc(label(geo.terrain)), fmtSupply(parts.terrain)], parts.river && ["River", signed(parts.river)], parts.buildings && ["Buildings", signed(parts.buildings)],
     Math.abs(parts.season - 1) > 0.001 && [esc(label(season)), percent(parts.season - 1)], parts.owner !== 1 && ["Not your land", percent(parts.owner - 1)], parts.forage < 1 && ["Eaten by your armies", percent(parts.forage - 1)],
+    guest && taken > 0.05 && ["Eaten by your allies' armies", `−${fmtSupply(taken)}`],
     used > 0 && ["<b>Your armies need</b>", `<b>${fmtSupply(used)}</b>`],
     weatherMin > 0 && ["Weather", `lose ${dayPct(weatherMin)} a day`], weatherMax > weatherMin && ["Heat, heavy units", `lose ${dayPct(weatherMax)} a day`],
-  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}${state.provinces[pid].buildings === null ? note("Its buildings are unknown and may add to this.") : ""}${own ? "" : note(`Others' land runs out: after ${F.fullDays} days it feeds less each day, after ${F.emptyDays} nothing. It recovers once you leave.`)}`;
+  ])}${note("All your armies in a province share it; too many lose strength. Cavalry needs less where horses can graze, and more in winter.")}${state.provinces[pid].buildings === null ? note("Its buildings are unknown and may add to this.") : ""}${own ? "" : guest ? note("You are a guest here: the owner's armies eat first, you get what is left. The weather costs you half as much as in enemy land.") : note(`Others' land runs out: after ${F.fullDays} days it feeds less each day, after ${F.emptyDays} nothing. It recovers once you leave.`)}`;
 }
 
 /** The season: what it does, and what comes next. */
@@ -159,6 +160,6 @@ export function tipHtml(key, ctx) {
   if (kind === "supply") return supplyTipHtml(id, ctx);
   if (kind === "season") return seasonTipHtml(ctx);
   if (kind === "fort") return fortTipHtml(id, ctx);
-  if (kind === "vp") return `<strong>Victory points</strong>${note("What this province is worth to whoever holds it. The top bar shows your total and how many win the game.")}`;
+  if (kind === "vp") return `<strong>Victory points</strong>${note("What this province is worth to whoever holds it. The top bar shows your total. Victory and ranking in the menu shows who is ahead and how the game is won.")}`;
   return "";
 }

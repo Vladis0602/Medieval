@@ -2,7 +2,7 @@
 // battle an army is in. Pure reads of the state; the battle orders and rounds are in
 // engine/orders/battles.js, the fighting itself in engine/combat.js.
 
-import { atWar } from "./diplomacy.js";
+import { allied, atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { samePoint } from "./roads.js";
 import { battleEffects, bestEffect } from "./characters.js";
@@ -33,25 +33,66 @@ export function hostile(state, a, b) {
  * Troops in a city that take part in a field battle, in army order: field armies standing there
  * (not on the move or out on a road), and the province's garrison if it has no fort or its own
  * realm's field army is there to fight beside (it sallies out, D-097). A garrison alone behind
- * walls doesn't come out: taking a fort is a siege (M7).
+ * walls doesn't come out: taking a fort is a siege (M7). It also comes out for an ally's army that
+ * is at war with somebody there who is its own enemy (relief, D-141).
  * @param {any} state
  * @param {string} pid
+ * @param {any} [arriving]  a field army about to enter, for forecasts: the garrison counts on it
  * @returns {any[]} armies
  */
-export function fighters(state, pid) {
+export function fighters(state, pid, arriving = null) {
   const fort = state.provinces[pid]?.fortLevel ?? 0;
   const field = Object.values(state.armies).filter((a) => a.location === pid && a.role === "field" && !a.move && !a.road);
+  if (arriving) field.push(arriving);
+  const beside = (g) => field.some((f) => f.owner === g.owner ||
+    (allied(state, f.owner, g.owner) && field.some((e) => hostile(state, e.owner, f.owner) && hostile(state, e.owner, g.owner))));
   return Object.values(state.armies).filter((a) => a.location === pid && !a.move && !a.road &&
-    (a.role === "field" || (a.role === "garrison" && (fort === 0 || field.some((f) => f.owner === a.owner)))));
+    (a.role === "field" || (a.role === "garrison" && (fort === 0 || beside(a)))));
 }
+
+/** The realms fighting on a side of a battle, the leading one first. */
+export const sideRealms = (state, side) => [...new Set([side.realm, ...side.armies.map((id) => state.armies[id]?.owner).filter(Boolean)])];
+
+/** Would this realm fight for `lead` against these enemies: its ally, and at war with every one of them (D-141)? */
+const standsBy = (state, realm, lead, enemies) => allied(state, realm, lead) && enemies.every((e) => hostile(state, realm, e));
+
+/**
+ * Who fights on which side when a battle starts: the two realms, and their allies there who are at
+ * war with everyone on the other side. The defender's allies choose first.
+ * @param {any} state
+ * @param {any[]} here  the troops at the place
+ * @param {string} attacker
+ * @param {string} defender
+ * @returns {{a: any[], b: any[]}}  armies, the leading realm's first
+ */
+export function lineUp(state, here, attacker, defender) {
+  const realms = { a: [attacker], b: [defender] };
+  for (const [k, o] of [["b", "a"], ["a", "b"]]) {
+    for (const r of new Set(here.map((x) => x.owner))) if (!realms[k].includes(r) && standsBy(state, r, realms[k][0], realms[o])) realms[k].push(r);
+  }
+  const of = (k) => realms[k].flatMap((r) => here.filter((x) => x.owner === r));
+  return { a: of("a"), b: of("b") };
+}
+
+/** The side of a battle under way an army at its place joins, or null. Storming a castle is each realm's own choice (D-123). */
+export function sideToJoin(state, battle, army) {
+  const realms = { a: sideRealms(state, battle.sides.a), b: sideRealms(state, battle.sides.b) };
+  const mine = ["a", "b"].find((k) => realms[k].includes(army.owner));
+  if (mine) return mine;
+  return [["b", "a"], ["a", "b"]].find(([k, o]) => !(battle.assault && k === "a") && standsBy(state, army.owner, realms[k][0], realms[o]))?.[0] ?? null;
+}
+
+/** Does this army relieve a castle being stormed: its realm's, or an ally's against a common enemy? */
+export const relieves = (state, battle, army) => Boolean(battle?.assault) && army.role === "field" && sideToJoin(state, battle, army) === "b";
 
 /**
  * Troops that fight at a place: a city's (fighters), or the field armies halted at a road point.
  * @param {any} state
  * @param {Place} place
+ * @param {any} [arriving]  see fighters
  */
-export function fightersAt(state, place) {
-  if (!place.road) return fighters(state, place.province);
+export function fightersAt(state, place, arriving = null) {
+  if (!place.road) return fighters(state, place.province, arriving);
   return Object.values(state.armies).filter((a) => a.role === "field" && !a.move && samePoint(a.road, place.road));
 }
 
@@ -110,4 +151,13 @@ export function sideOf(rules, state, armyIds, pid) {
   const anger = armies.length ? deedEffect(state, armies[0].owner, "damagePct") : 0;
   if (anger) side.effects.vengeancePct = anger;
   return side;
+}
+
+/**
+ * The owner's enemies among these armies who can act there: not those facing the owner's army, or
+ * an ally's at war with them. A guest who isn't at war with them doesn't shield the place (D-141).
+ */
+export function againstOwner(state, owner, here) {
+  const friends = here.filter((a) => !hostile(state, owner, a.owner));
+  return here.filter((a) => hostile(state, owner, a.owner) && !friends.some((f) => f.owner === owner || hostile(state, f.owner, a.owner)));
 }

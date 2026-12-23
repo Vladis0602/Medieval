@@ -4,7 +4,9 @@
 
 import { updateLastSeen } from "../engine/index.js";
 import { createLocalHost } from "./localHost.js";
-import { botOrders } from "../bots/lords.js";
+import { createBots } from "../bots/index.js";
+import { personalityOf } from "../bots/personality.js";
+import { friendlyOrders } from "./friendlyBots.js";
 
 /**
  * Its views also carry `lastSeen`, the armies the player lost sight of (engine/sightings.js, D-137).
@@ -12,11 +14,14 @@ import { botOrders } from "../bots/lords.js";
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} o.engine
  * @param {any} o.state       the starting state
  * @param {string} o.playerId
- * @param {boolean} [o.debug] adds fullState and setFullMap (?debug=1); without it there is no way to the real state
+ * @param {boolean} [o.debug] adds fullState, setFullMap, setFriendlyBots and botMind (?debug=1); without it there is no way to the real state
  * @param {() => number} [o.now]
  */
 export function createPlayerHost({ engine, state, playerId, debug = false, ...options }) {
-  const host = createLocalHost({ engine, state, bots: (s) => botOrders(engine.rules, s, engine.visibleState), ...options });
+  let friendly = false;
+  const bots = createBots(engine);
+  const think = (s, id) => [...bots.think(s, id), ...(friendly ? friendlyOrders(s, id) : [])];
+  const host = createLocalHost({ engine, state, bots: { ids: bots.ids, think }, ...options });
   let fullMap = false;
   let seen = null;
   let view = null;
@@ -49,6 +54,13 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
       fullState: host.getState,
       setFullMap(on) { fullMap = on; seen = null; },
       isFullMap: () => fullMap,
+      setFriendlyBots(on) { friendly = on; },
+      isFriendlyBots: () => friendly,
+      /** The bot that runs a realm: its personality and what it did lately, or null. */
+      botMind(realmId) {
+        const bot = Object.values(host.getState().players).find((p) => p.realmId === realmId && p.kind === "bot");
+        return bot ? { ...personalityOf(engine.rules, engine.world, realmId), thoughts: host.thoughts(bot.id) } : null;
+      },
     }),
   };
 }

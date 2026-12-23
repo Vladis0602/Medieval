@@ -47,12 +47,12 @@ test("realms get their capital, ruler and treasury; minors are realms without an
   assert.deepEqual(Object.keys(s.realms), ["west", "east", "minor_fenmoor"]);
   assert.deepEqual(s.realms.west, {
     id: "west", status: "active", capital: "prov_westmarch", rulerId: "char_1",
-    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false, deeds: [],
+    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false, deeds: [], leftAlliance: null, trust: 50,
   });
   assert.equal(s.realms.east.capital, "prov_ironhold");
   assert.equal(s.realms.east.rulerId, "char_4");
   assert.deepEqual(s.realms.east.resources, files.scenario.defaults.startResources);
-  assert.deepEqual(s.realms.minor_fenmoor, { id: "minor_fenmoor", status: "active", capital: null, rulerId: null, resources: {}, deeds: [] });
+  assert.deepEqual(s.realms.minor_fenmoor, { id: "minor_fenmoor", status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null });
 });
 
 test("rulers and commanders become characters at their capital", () => {
@@ -93,7 +93,7 @@ test("a minor without its own garrison list gets the default one", () => {
 
 test("starting wars are set and logged", () => {
   const s = fresh();
-  assert.deepEqual(s.relations, { "east|west": { status: "war", since: 0 } });
+  assert.deepEqual(s.relations, { "east|west": { status: "war", since: 0, attacker: null } });
   assert.equal(atWar(s, "west", "east"), true);
   assert.equal(atWar(s, "east", "west"), true);
   assert.equal(relationStatus(s, "west", "minor_fenmoor"), "peace");

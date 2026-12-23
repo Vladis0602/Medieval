@@ -12,6 +12,7 @@
 
 import { armyName } from "../map/armies.js";
 import { label } from "../html.js";
+import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 
 /**
  * @typedef {object} Notice
@@ -23,6 +24,7 @@ import { label } from "../html.js";
  * @property {string} title
  * @property {string} text
  * @property {string|null} provinceId  where clicking takes you
+ * @property {string} [go]       or the page of the realm it opens ("diplomacy", "trade")
  */
 
 /**
@@ -60,6 +62,8 @@ export function seasonText(rules, season) {
     (regenSeason[season] ?? 1) > 1 && "Levy pools refill faster.",
   ].filter(Boolean).join(" ");
 }
+/** The side a realm fights on, leading it or beside an ally (D-141), or undefined. */
+const sideOfRealm = (p, me) => ["attacker", "defender"].find((k) => p[k].realm === me || p[k].allies?.includes(me));
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
@@ -83,8 +87,9 @@ const info = (icon, title, text, extra = {}) => ({ level: "info", icon, title, t
 
 /** @type {Record<string, (p: any, me: string, n: ReturnType<typeof namers>) => Omit<Notice, "id"|"time"|"pause"|"provinceId">&{pause?: boolean, provinceId?: string|null}|null>} */
 const RULES = {
+  ...DIPLOMACY_RULES,
   BattleStarted(p, me, n) {
-    const mine = p.attacker.realm === me ? "attacker" : p.defender.realm === me ? "defender" : null;
+    const mine = sideOfRealm(p, me);
     if (!mine) return null;
     const foe = n.realm(mine === "attacker" ? p.defender.realm : p.attacker.realm);
     if (p.assault) {
@@ -94,16 +99,16 @@ const RULES = {
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
   },
   BattleResolved(p, me, n) {
-    const ally = p.attacker.allies?.includes(me);
-    if (!ally && p.attacker.realm !== me && p.defender.realm !== me) return null;
-    const foe = n.realm(p.attacker.realm === me ? p.defender.realm : p.attacker.realm);
+    const mine = sideOfRealm(p, me);
+    if (!mine) return null;
+    const foe = n.realm(p[mine === "attacker" ? "defender" : "attacker"].realm);
     if (p.assault) {
-      const won = p.winnerRealm === (ally ? p.attacker.realm : me);
+      const won = p.winnerRealm === p[mine].realm;
       const where = n.prov(p.provinceId);
-      if (ally || p.attacker.realm === me) return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
+      if (mine === "attacker") return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
       return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
     }
-    if (p.winnerRealm === me) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
+    if (p.winnerRealm === p[mine].realm) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
     return news("swords", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
   },
@@ -247,6 +252,10 @@ const RULES = {
     return p.realm === me
       ? urgent("skull", "Your realm has fallen", `${n.prov(p.lastProvince)} was your last province.`, { provinceId: p.lastProvince, pause: true })
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
+  },
+  GameEnded(p, me, n) {
+    const who = p.winners.map(n.realm).join(", ");
+    return p.winners.includes(me) ? news("crown", "You have won", "The game is over.", { provinceId: null }) : urgent("crown", "The game is over", `Won by ${who}.`, { provinceId: null });
   },
   ArmyDestroyed(p, me, n) {
     if (p.reason === "assault") return null; // the garrison: told by the assault's result

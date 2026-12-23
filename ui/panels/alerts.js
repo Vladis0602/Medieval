@@ -12,6 +12,7 @@ import { captivesInfo, captiveWaits } from "./captives.js";
 import { buildInfo, isPoor } from "./build.js";
 import { isHungry, lossesNow } from "./losses.js";
 import { isIdle, threatTo } from "./outliner.js";
+import { waitingInfo } from "./offers.js";
 
 /** Provinces looked at per refresh for what could be built. */
 const PER_TURN = 3;
@@ -38,13 +39,18 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const choice = mine.filter((pid) => { const c = state.provinces[pid].captureChoice; return c && c.realm === realmId && c.until > state.time; });
   const idle = Object.values(state.armies).filter((a) => a.owner === realmId && isIdle(a, armyStatus(a, ctx), state));
   const hungry = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && isHungry(lossesNow(a, ctx)));
+  const waiting = waitingInfo(ctx);
+  const cut = Object.values(state.trades).filter((t) => t.suspended !== null);
   const starving = state.realms[realmId].upkeepUnpaid;
   return [
     { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: mine.filter((pid) => threatTo(pid, realmId, state)).map(place("overview")) },
+    { id: "calls", glyph: "bell", urgent: true, title: "Calls to arms: an ally waits for your answer", cases: waiting.calls.filter((c) => c.incoming).map((c) => ({ kind: "diplomacy", id: c.id, name: c.from })) },
     { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: starving ? [{ kind: "resources", id: "gold", name: "" }] : [] },
     { id: "choice", glyph: "flag", urgent: true, title: "Captured: occupy, pillage or raze", cases: choice.map(place("overview")) },
     { id: "revolt", glyph: "warning", urgent: true, title: "Provinces that may revolt in the succession crisis", cases: (crisisInfo(ctx)?.atRisk ?? []).map((r) => place("overview")(r.id)) },
     { id: "captives", glyph: "crown", urgent: false, title: "Captives: a ransom to pay or a decision to make", cases: captivesInfo(ctx).filter(captiveWaits).map((c) => ({ kind: "captives", id: c.id, name: c.name })) },
+    { id: "offers", glyph: "hand", urgent: false, title: "Offers waiting for your answer", cases: waiting.offers.filter((o) => o.incoming).map((o) => ({ kind: "diplomacy", id: o.id, name: o.name })) },
+    { id: "cut", glyph: "scales", urgent: false, title: "Trade contracts suspended: no open route", cases: cut.map((t) => ({ kind: "trade", id: t.id, name: world.realms[t.from === realmId ? t.to : t.from]?.name ?? "" })) },
     { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies: they lose strength", cases: hungry.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
     { id: "idle", glyph: "halt", urgent: false, title: "Idle armies", cases: idle.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
     { id: "build", glyph: "build", urgent: false, title: "Provinces where you could build", cases: mine.filter((pid) => !state.provinces[pid].construction.length && buildable(pid)).map(place("build")) },

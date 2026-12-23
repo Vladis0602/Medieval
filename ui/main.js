@@ -15,12 +15,13 @@ import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
 import { onHotkey } from "./keys.js";
-import { pressCourt } from "./panels/captives.js";
+import { pressRealm } from "./panels/realmPages.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
+import { mountVictory } from "./panels/victory.js";
 import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
@@ -162,7 +163,7 @@ async function start() {
     mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
   /** The phone's tabs; mounted once the windows they open exist. */
-  let tabBar = { refresh() {}, close() {}, openCourt(_section) {} };
+  let tabBar = { refresh() {}, close() {}, openPage(_page, _section) {} };
   const selection = createSelection();
   const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => pickArmy(id) });
   const ownArmy = () => {
@@ -192,8 +193,8 @@ async function start() {
     if (target.province) map.reveal(target.province);
   };
   const goTo = (id) => { map.select(id); map.centerOn(id); };
-  /** The ruler, commanders and captives: a window on a PC, a page of the Realm tab on a phone. */
-  const openCourt = (section = "") => { if (isMobile()) tabBar.openCourt(section); else windows.court.toggle(true, section); };
+  /** Court, Diplomacy and Trade: a window on a PC, pages of the Realm tab on a phone. */
+  const openPage = (page, section = "") => { if (isMobile()) tabBar.openPage(page, section); else windows.court.open(page, section); };
   /** Go where a row of the list, or an alert, points. */
   const follow = (kind, id) => {
     if (kind === "army") {
@@ -202,14 +203,22 @@ async function start() {
       if (a) map.centerOn(a.location);
       return;
     }
-    if (kind === "captives") { openCourt("captives"); return; }
+    if (kind === "captives") { openPage("court", "captives"); return; }
+    if (kind === "trade") { openPage("trade"); return; }
+    if (kind === "diplomacy") { openPage("diplomacy"); return; }
+    if (kind === "realm") { // one realm, unfolded
+      Object.assign(selection, { realm: id, confirm: null });
+      openPage("diplomacy");
+      document.querySelector(`[data-dip="open:${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+      return;
+    }
     if (kind === "resources") { windows.openTip(document.querySelector(`[data-tip="resource:${id}"]`)); return; }
     goTo(id);
     if (kind !== "province") windows.openTab(kind);
   };
 
-  /** A button at court that is no link: about captives, or appointing a commander. */
-  const atCourt = (b) => pressCourt(b, { selection, orders, refresh: () => windows.refresh() });
+  /** A button on a page of the realm that is no link. */
+  const atCourt = (b) => pressRealm(b, { selection, orders, openPage, refresh: () => windows.refresh(), ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }) });
 
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
@@ -265,7 +274,7 @@ async function start() {
     },
   });
 
-  mountRealmButton(world.realms[realmId], () => { if (!isMobile() && windows.court.isOpen()) windows.court.toggle(false); else openCourt(); });
+  mountRealmButton(world.realms[realmId], () => { if (!isMobile() && windows.court.isOpen()) windows.court.toggle(false); else openPage("court"); });
   // The windows can grow, shrink or change place while they are open.
   const covered = new ResizeObserver(makeRoom);
   covered.observe(panelEl);
@@ -280,7 +289,11 @@ async function start() {
     ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
   });
   // Mounted before the other hotkeys: Esc closes the menu first.
-  const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); } });
+  const victory = mountVictory({
+    el: document.getElementById("victory-window"), btn: document.getElementById("btn-victory"),
+    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); },
+  });
+  const menu = mountMenu({ debug, onOpen: () => { notices.toggleLog(false); tabBar.close(); victory.toggle(false); } });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
@@ -309,8 +322,9 @@ async function start() {
     bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
     ctx: { world, rules: engine.rules, realmId }, host,
-    onOpen: goTo,
+    onOpen: goTo, onGo: (page) => openPage(page),
   });
+  if (debug) mountFriendlyBots(host);
   if (debug) mountFullMap(host, () => { notices.skip(); map.update(host.getState()); windows.refresh(); modes.refresh(); });
   tabBar = mountTabBar({
     bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
@@ -322,12 +336,22 @@ async function start() {
   mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
   mountSheet(sheetEl, { canDrag, onClose: () => tabBar.close() });
   mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
-  onHotkey((key) => { if (key === "c") document.getElementById("btn-realm").click(); else if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); else if (key === "v") modes.next(); });
+  onHotkey((key) => { if (key === "c") document.getElementById("btn-realm").click(); else if (key === "f" || key === "t") windows.court.flip(key === "f" ? "diplomacy" : "trade"); else if (key === "n") notices.toggleLog(); else if (key === "g") windows.toggleOutliner(); else if (key === "v") modes.next(); });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({
     host, engine, gameSeed,
-    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); },
+    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); },
+    onOver: () => victory.toggle(true),
+  });
+}
+
+/** The debug switch that makes bots accept every offer and call to arms (D-145). */
+function mountFriendlyBots(host) {
+  const btn = document.getElementById("btn-friendly");
+  btn.addEventListener("click", () => {
+    host.setFriendlyBots(!host.isFriendlyBots());
+    btn.setAttribute("aria-pressed", String(host.isFriendlyBots()));
   });
 }
 
@@ -345,7 +369,7 @@ function mountFullMap(host, onChange) {
 function mountOverview(world, engine, host, realmId) {
   const el = document.getElementById("realm-overview");
   const btn = document.getElementById("btn-overview");
-  const overview = mountRealmOverview(el, { world, engine, getState: host.fullState, playerRealm: realmId });
+  const overview = mountRealmOverview(el, { world, engine, getState: host.fullState, getMind: host.botMind, playerRealm: realmId });
   const sync = () => btn.setAttribute("aria-expanded", String(overview.isOpen()));
   btn.addEventListener("click", () => { overview.toggle(); sync(); });
   el.addEventListener("click", sync);
