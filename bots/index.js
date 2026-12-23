@@ -5,6 +5,9 @@
 // A behaviour is a function (bot) => Thought[]. To add one, write it in its own file and list it in
 // BEHAVIOURS: the first come first, so what matters most gets the gold.
 
+import { provinceSlots, slotExempt } from "../engine/buildings.js";
+import { FORT_ID } from "../engine/forts.js";
+import { usedSlots } from "../engine/orders/construction.js";
 import { barracks } from "./barracks.js";
 import { builder } from "./builder.js";
 import { diplomat } from "./diplomat.js";
@@ -71,10 +74,18 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       const { realmId } = state.players[playerId];
       if (state.realms[realmId].status !== "active") return [];
       const view = engine.visibleState(state, playerId);
-      const allowed = (type, payload) => !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
+      // An earlier behaviour may have taken a province's last free slot in this think: another new building there waits.
+      const sites = {};
+      const freeSlots = (pid) => provinceSlots(rules.buildings, world.provinces[pid], view.realms[realmId].capital === pid) - usedSlots(rules.buildings, view.provinces[pid]);
+      const newBuilding = (type, p) => type === "Build" && p.building !== FORT_ID && !slotExempt(rules.buildings, p.building) && !view.provinces[p.provinceId]?.buildings?.[p.building];
+      const allowed = (type, payload) => !(newBuilding(type, payload) && sites[payload.provinceId] >= freeSlots(payload.provinceId)) && !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
       let self;
       const bot = { get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId, state.players[playerId]).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
-      return behaviours.flatMap((b) => b(bot));
+      return behaviours.flatMap((b) => {
+        const out = b(bot);
+        for (const t of out) if (newBuilding(t.type, t.payload)) sites[t.payload.provinceId] = (sites[t.payload.provinceId] ?? 0) + 1;
+        return out;
+      });
     },
   };
 }

@@ -100,7 +100,7 @@ export function checkBotGames(games, targets) {
     never_win: [never.length, never.join(", ") || "none"],
     solo_wins: [(100 * games.filter((g) => g.solo).length) / games.length, ""],
     slots_used: [100 * median(games.flatMap((g) => realmIds.map((r) => g.realms[r].slotsUsed).filter((x) => x !== null))), "median realm at the end"],
-    refused_orders: [games.reduce((s, g) => s + Object.values(g.refused).reduce((a, b) => a + b, 0), 0), ""],
+    refused_orders: [games.reduce((s, g) => s + Object.values(g.refused).reduce((a, b) => a + b, 0), 0), [...new Set(games.flatMap((g) => Object.keys(g.refused)))].slice(0, 5).join("; ")],
   };
   return targets.botGameTargets.map((t) => { const [value, note] = values[t.type]; return { ...t, value, note, ok: value >= t.min && value <= t.max }; });
 }
