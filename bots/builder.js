@@ -1,6 +1,7 @@
 // What a bot builds (M11, GDD §18, D-147): one building an hour at most, the one that repays its
 // cost soonest. The gain is worked out with the engine's own production rules, so morale (Church,
-// Market Town), upkeep and the season count. Military buildings are the barracks' (barracks.js), forts castles.js.
+// Market Town), upkeep and the season count. Goods that pile up unused are worth little; with few
+// slots left in a province, only what earns most there once fully grown gets one (D-151). Military buildings are the barracks' (barracks.js), forts castles.js.
 // A behaviour of bots/index.js.
 
 import { provinceProduction, realmIncome } from "../engine/economy.js";
@@ -25,7 +26,7 @@ export function builder(bot) {
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
     if (p.owner !== realmId || p.construction.length) continue;
-    const payable = options(bot, pid).filter((o) => Object.entries(o.cost).every(([r, v]) => v <= spend[r]));
+    const payable = worthASlot(bot, pid, options(bot, pid), worth, seasons).filter((o) => Object.entries(o.cost).every(([r, v]) => v <= spend[r]));
     if (payable.length) plans.push(...appraise(bot, pid, payable, worth, seasons).filter((x) => x.hours <= limit));
   }
   plans.sort((a, b) => a.hours - b.hours);
@@ -50,11 +51,22 @@ function options({ rules, world, state }, pid) {
     return categories.includes(def.category) && !slotExempt(B, id) && level < def.maxLevel && (level > 0 || free > 0) && placementOk(B, rules.terrain, id, geo);
   }).map((id) => {
     const level = (p.buildings[id] ?? 0) + 1;
-    return { pid, id, level, cost: levelCost(B, rules.terrain, id, level, geo) };
+    return { pid, id, level, free, cost: levelCost(B, rules.terrain, id, level, geo) };
   });
 }
 
-/** How many hours until each of these has repaid its cost, the building time included. */
+/** New buildings that deserve the free slots: those that earn most here once fully grown. Upgrades need none. */
+function worthASlot(bot, pid, list, worth, seasons) {
+  const fresh = list.filter((o) => o.level === 1);
+  const free = fresh[0]?.free ?? 0;
+  if (fresh.length <= free) return list;
+  const { buildings } = bot.rules.buildings;
+  const full = appraise(bot, pid, fresh.map((o) => ({ ...o, level: buildings[o.id].maxLevel })), worth, seasons);
+  const best = new Set(full.sort((a, b) => b.gain - a.gain).slice(0, free).map((o) => o.id));
+  return list.filter((o) => o.level > 1 || best.has(o.id));
+}
+
+/** What each of these earns per hour, and how many hours until it has repaid its cost, the building time included. */
 function appraise({ rules, world, state }, pid, list, worth, seasons) {
   const p = state.provinces[pid];
   const geo = world.provinces[pid];
@@ -69,7 +81,7 @@ function appraise({ rules, world, state }, pid, list, worth, seasons) {
   return list.map((o) => {
     const gain = perHour({ ...p.buildings, [o.id]: o.level }) - now;
     const work = levelHours(rules.buildings, rules.terrain, o.id, o.level, geo) * winter;
-    return { ...o, hours: gain > 0 ? value(o.cost) / gain + work : Infinity };
+    return { ...o, gain, hours: gain > 0 ? value(o.cost) / gain + work : Infinity };
   });
 }
 
@@ -80,14 +92,14 @@ function seasonsAhead({ rules, world, state }) {
   return share < 1 ? [[now.season, share], [now.next, 1 - share]] : [[now.season, 1]];
 }
 
-/** What a unit of each resource is worth to this realm: more if its land lacks it, or it is being used up. */
+/** What a unit of each resource is worth to this realm: more if its land lacks it, or it is being used up, little if it piles up. */
 function resourceWorth({ rules, world, state, realmId }) {
-  const { deficitWorth } = rules.data.bots.global.builder;
+  const { deficitWorth, glut, glutWorth } = rules.data.bots.global.builder;
   const { notes, ...value } = rules.data.economy.resourceValue;
   const lacks = realmProfile(rules, world, state, realmId)?.deficits ?? [];
   const income = realmIncome(rules, world, state)[realmId] ?? {};
   const upkeep = realmUpkeep(rules, world, state)[realmId]?.total ?? {};
-  return Object.fromEntries(Object.entries(value).map(([r, v]) => [r, lacks.includes(r) || (upkeep[r] ?? 0) > (income[r] ?? 0) ? v * deficitWorth : v]));
+  return Object.fromEntries(Object.entries(value).map(([r, v]) => [r, state.realms[realmId].resources[r] > (glut[r] ?? Infinity) && (upkeep[r] ?? 0) <= (income[r] ?? 0) ? v * glutWorth : lacks.includes(r) || (upkeep[r] ?? 0) > (income[r] ?? 0) ? v * deficitWorth : v]));
 }
 
 /** What may be spent on buildings now. Warlike bots put more gold aside for soldiers. */

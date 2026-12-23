@@ -8,7 +8,8 @@
 //   4. Attack: an army of some size at home takes the province that gains most for the time it takes,
 //      with no more companies than the land there feeds: the rest stay behind as guards, or open a
 //      second front. With nothing in reach for anyone, war on the weakest neighbour is an option.
-//   5. Gather: small armies at home march to the biggest one there.
+//   5. Raid: a plunderer with nothing to take robs a province next door, without a siege (D-151).
+//   6. Gather: small armies at home march to the biggest one there.
 // An army on the march is left alone. Its sieges are the business of sieges.js.
 // A behaviour of bots/index.js.
 
@@ -16,6 +17,8 @@ import { atWar, relationStatus } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
+import { baseProduction } from "../engine/economy.js";
+import { recentlyRaided } from "../engine/raids.js";
 import { fortLevelDef } from "../engine/forts.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
 import { armyLosses, armyProvince } from "../engine/supply.js";
@@ -30,6 +33,7 @@ export function general(bot) {
   const threats = threatsTo(bot).sort((a, b) => b.inside - a.inside || b.power - a.power);
   const orders = { bot, out: [], busy: bot.busy };
   for (const a of armies) if (a.move) orders.busy.add(a.id);
+  for (const a of armies) if (a.raiding && !a.move && !a.road && state.provinces[a.location].owner === bot.realmId) order(orders, a, "StopPillage", { armyId: a.id }, "Back home: no more raiding");
   merge(orders, armies);
   defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside)));
   for (const a of armies) leave(orders, a);
@@ -69,7 +73,7 @@ function march(orders, army, pid, why) {
 function merge(orders, armies) {
   const at = {};
   for (const a of armies) {
-    if (a.move || a.road) continue;
+    if (a.move || a.road || orders.busy.has(a.id)) continue; // a busy one may be gone: disbanded
     const into = (at[a.location] ??= a);
     if (into !== a) order(orders, a, "Merge", { armyId: a.id, intoArmyId: into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
   }
@@ -137,6 +141,11 @@ function leave(orders, army) {
   const nearlyDone = ourSiege && p.food !== null && p.food <= G.nearlyStarvedDays;
   const loss = armyLosses(rules, world, state, army, army.location, seasonNow(bot)).pctPerHour;
   const harvest = sum(army.homes) > 0 && rules.data.bots.global.levies.onlyIfInvaded.includes(seasonNow(bot));
+  if (army.raiding && p.raid?.realm === realmId && state.time - p.raid.since >= G.raidHours * MS_PER_HOUR) {
+    const back = nearestHome(rules, world, state, army, armyStarts(rules, world, state, army, state.time));
+    if (back) march(orders, army, back.dest, `${nameOf(bot, army.location)} is robbed bare: bring the loot home`);
+    return;
+  }
   if (!useless && (nearlyDone || (!harvest && loss <= G.leaveLossPctPerHour))) return;
   const home = nearestHome(rules, world, state, army, armyStarts(rules, world, state, army, state.time));
   if (home) march(orders, army, home.dest, useless ? "Nothing is left to do here" : harvest ? "The levies are needed for the harvest" : `${nameOf(bot, army.location)} wastes our army: ${loss.toFixed(2)}% an hour`);
@@ -167,16 +176,47 @@ function attack(orders, home, armies, threats) {
     if (orders.busy.has(army.id) || sum(army.units) < G.minCompanies) continue;
     const plans = targets.filter((pid) => !taken.has(pid)).map((pid) => appraise(bot, army, pid, near, total)).filter(Boolean).sort((a, b) => b.score - a.score);
     const [best] = plans;
-    if (!best) { idle = true; continue; }
-    if (sum(best.rest) > 0) {
-      const payload = { armyId: army.id, units: best.rest };
-      if (!bot.allowed("Split", payload)) continue;
-      orders.out.push({ type: "Split", payload, why: `${sum(best.rest)} companies stay at home: ${nameOf(bot, best.pid)} can't feed all of us, and engines are too slow` });
+    if (!best) {
+      if (!raid(orders, army, targets.filter((pid) => !taken.has(pid)))) idle = true;
+      continue;
     }
+    if (!split(orders, army, best)) continue;
     march(orders, army, best.pid, `${nameOf(bot, best.pid)} (${world.realms[state.provinces[best.pid].owner].name}) gains us most for the time: about ${Math.round(best.hours)} h to take it, best of ${plans.length} we are strong enough for`);
     taken.add(best.pid);
   }
   if (idle && armies.every((a) => state.provinces[a.move?.dest ?? a.location].owner === realmId)) declare(orders, total);
+}
+
+/** An army with nothing to take robs the richest province in reach, if its ruler is a plunderer. It keeps the stance until it is home. */
+function raid(orders, army, targets) {
+  const { bot } = orders;
+  const { rules, world, state, weights } = bot;
+  const G = rules.data.bots.global.general;
+  if (weights.plunder < G.raidFrom || !bot.allowed("Pillage", { armyId: army.id })) return false;
+  const { notes, ...price } = rules.data.economy.resourceValue;
+  const { lootPctOfProductionPerHour: share } = rules.buildings.raiding;
+  const plans = targets.filter((pid) => !recentlyRaided({ penalties: state.provinces[pid].penalties ?? [] }, state.time)
+    && !Object.values(state.armies).some((a) => a.role === "field" && armyProvince(a, state.time) === pid)).map((pid) => {
+    const force = party(bot, army, pid);
+    if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
+    const hours = 2 * hoursTo(bot, { ...army, units: force.units, raiding: true }, pid) + G.raidHours;
+    const loot = Object.entries(baseProduction(rules.terrain, world.provinces[pid])).reduce((s, [r, v]) => s + v * (price[r] ?? 0), 0) * share * G.raidHours;
+    return { pid, loot, rest: force.rest, perHour: loot / hours };
+  }).filter((x) => x.perHour >= G.raidMinPerHour).sort((a, b) => b.perHour - a.perHour);
+  const [best] = plans;
+  if (!best) return false;
+  if (!split(orders, army, best)) return false;
+  orders.out.push({ type: "Pillage", payload: { armyId: army.id }, why: "Nothing we can take is in reach: live off our neighbours instead" });
+  return march(orders, army, best.pid, `Raid ${nameOf(bot, best.pid)}: about ${Math.round(best.loot)} gold worth of loot in ${G.raidHours} h`);
+}
+
+/** Those who don't go stay behind as an army of their own. False if that can't be done. */
+function split({ bot, out }, army, { pid, rest }) {
+  if (!(sum(rest) > 0)) return true;
+  const payload = { armyId: army.id, units: rest };
+  if (!bot.allowed("Split", payload)) return false;
+  out.push({ type: "Split", payload, why: `${sum(rest)} companies stay at home: ${nameOf(bot, pid)} can't feed all of us, and engines are too slow` });
+  return true;
 }
 
 /** The companies that go: the best soldiers first, no slow engines (new ones are built at the siege), as many as live off the land there; and those who stay, whole ones. */

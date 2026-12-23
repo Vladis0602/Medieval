@@ -209,7 +209,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Military behavior: border forts, recruiting counters to scouted enemies, attacking the weakest neighbor, defending the capital (`bots/general.js`, `bots/barracks.js`, `bots/castles.js`, `bots/intel.js`, D-148)
 - [x] Siege behavior: choosing stances; relieving besieged castles (`bots/sieges.js`, relief in `bots/general.js`, D-149)
 - [x] Commanders: appointing them, and riding to armies without one (`bots/lords.js`, D-150; ransoms since D-131)
-- [ ] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality
+- [x] Build planning: pick buildings by payback, slots and the realm profile (specialise provinces, fix weak spots with Granaries/Roads, castles on chokepoints); capture choice and raiding by personality (`bots/builder.js`, `bots/works.js`, `bots/castles.js`, `bots/spoils.js`, raids in `bots/general.js`, D-151)
 - [ ] Realm self-profile at start (deficits, surpluses, home-terrain unit fit, climate, chokepoints) using the same logic as `tools/maplib.py`
 - [ ] Army composition by expected battle terrain; campaign timing by season and climate; no winter passes
 - [ ] Alliance scoring (complementarity, common enemy, route, affinity, trust, competition, leader penalty) and proposals; answering calls to arms by honor/trust

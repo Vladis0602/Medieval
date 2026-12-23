@@ -154,7 +154,7 @@ test("forts rise where the land faces another realm, as high as the personality 
   const [t, ...more] = think(castles, game(low));
   assert.equal(more.length, 0);
   assert.equal(t.payload.building, FORT_ID);
-  assert.match(t.why, /faces|guards/);
+  assert.match(t.why, /faces|guards|holds the way in/);
   assert.deepEqual(think(castles, obey(game(low), [t])), []);
   assert.deepEqual(think(castles, game({ change: (s) => { low.change(s); s.realms.east.resources.gold = G.castles.keepGold; } })), []);
 });

@@ -10,6 +10,8 @@ import { builder } from "./builder.js";
 import { castles } from "./castles.js";
 import { general } from "./general.js";
 import { levies } from "./levies.js";
+import { spoils } from "./spoils.js";
+import { works } from "./works.js";
 import { sieges } from "./sieges.js";
 import { lords } from "./lords.js";
 import { personalityOf } from "./personality.js";
@@ -43,7 +45,7 @@ export function createPurse(resources) {
 }
 
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [lords, levies, sieges, general, barracks, castles, builder];
+const BEHAVIOURS = [spoils, lords, levies, sieges, general, barracks, castles, works, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world
