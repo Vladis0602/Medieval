@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
     "headless": "node tools/headless.js",
-    "seasons": "node tools/season_sim.js"
+    "seasons": "node tools/season_sim.js",
+    "botgames": "node tools/bot_games.js"
   }
 }

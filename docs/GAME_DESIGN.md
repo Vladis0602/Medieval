@@ -728,6 +728,7 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 - Every scenario passes the asymmetry rules above (`validate_map.py`).
 - **Bot-vs-bot (M11), 100 games on a scenario:** no realm wins (solo or in an alliance) more than 2× its fair share, and every playable realm wins at least sometimes.
 - **Solo victories are rare:** fewer than 15% of bot-vs-bot games end in a solo win.
+- *These and the slot target below are `botGameTargets` in `balance_targets.json`; `npm run botgames` plays 100 matches and writes the report `docs/maps/<mapId>/<scenarioId>-bots.md` (D-160).*
 - A realm that trades for its deficits reaches its first Knights / Men-at-Arms army about **30–50% sooner** than the same realm without trade.
 - An alliance of 3 complementary realms beats an equally strong solo realm in VP at year end in more than 70% of simulated games.
 
