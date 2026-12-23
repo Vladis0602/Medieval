@@ -68,6 +68,7 @@ export const ICONS = Object.freeze({
   up: `<path d="M12 21V4M5 11l7-7 7 7"/>`,
   plus: `<path d="M12 4v16M4 12h16"/>`,
   minus: `<path d="M4 12h16"/>`,
+  lasso: `<path d="M12 4c5.500 0 9.500 2.500 9.500 6s-4 6-9.500 6-9.500-2.500-9.500-6 4-6 9.500-6z" stroke-dasharray="3.500 2.500"/><path d="M7 15.500c-2 1-2 4 .5 4s2 2 .5 3"/>`,
   fit: `<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>`,
   warning: `<path d="M12 3l10 18H2zM12 10v5"/><circle cx="12" cy="18" r="1.200" ${F}/>`,
   clock: `<circle cx="12" cy="12" r="9"/><path d="M12 6.500V12l4 2.500"/>`,
@@ -107,8 +108,11 @@ const UNIT_ICONS = {
 };
 
 export const resourceIcon = (id, opts) => icon(id, opts);
-/** A building's icon; unknown buildings get the hammer. */
-export const buildingIcon = (id, opts) => icon(Object.hasOwn(BUILDING_ICONS, id) ? BUILDING_ICONS[id] : "build", opts);
+/** The drawing of a resource's icon; unknown resources get a plain one. */
+export const resourceIconName = (id) => (Object.hasOwn(ICONS, id) ? id : "layers");
+/** The drawing of a building's icon; unknown buildings get the hammer. */
+export const buildingIconName = (id) => (Object.hasOwn(BUILDING_ICONS, id) ? BUILDING_ICONS[id] : "build");
+export const buildingIcon = (id, opts) => icon(buildingIconName(id), opts);
 /**
  * A unit's icon. Unique units take the drawing of the unit they are based on; anything else goes
  * by its tags, so a new unit needs no code.

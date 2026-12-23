@@ -658,10 +658,10 @@ The single-player game is built as a client that happens to run the server engin
 
 Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
 
-**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (opens the court: ruler, heir, commanders, captives; D-133), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads.
+**The screen, both layouts:** the map fills everything and windows float over it. The top bar holds the realm's shield (opens the court: ruler, heir, commanders, captives; D-133), resources with their net per hour, date, season, victory points and speed. **Alerts** (round icons) show what needs the player now; pressing one goes there. A **map mode** button recolours the map: realms, war and peace, terrain, resources, income, supply (D-118). Zoomed out, the map names realms; closer in, provinces, then roads. Under a province's name stand its main resource and, closer in, its fort and buildings; capitals are gold stars and built roads bold lines (D-169).
 
 **PC (primary):**
-- Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108).
+- Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108). **Shift + drag draws around several armies** to order them together, Shift + click adds or removes one (D-170).
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
@@ -671,7 +671,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
 - Every hover has a **long-press equivalent** that opens the same card, and nothing is shown only on hover.
-- Order flow: select → Move → tap target → confirm.
+- Order flow: select → Move → tap target → confirm. The loop button, then a drag, selects several armies (D-170).
 - Tap targets ≥ 44 px; pinch-zoom on the map.
 
 **Screens / panels:**

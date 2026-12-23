@@ -19,6 +19,8 @@ export const MARKER = {
   height: 26,
   /** Space between armies fanned out in one province (centre to centre). */
   spacing: 26,
+  /** Armies in a capital stand this much higher, so that its star shows (D-169). */
+  capitalLift: 7,
   /** Hit radius around a marker's centre: mouse, and touch (larger, D-018: 44 px targets). */
   hitMouse: 15,
   hitTouch: 22,
@@ -161,11 +163,12 @@ export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return 
  * Armies lost from sight (view.lastSeen, D-137) stand where they were last seen, with `age`.
  * @param {{armies: Record<string, any>, lastSeen?: Record<string, any>}} view
  * @param {number} time  game ms
- * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
- *   x, y in map units; dx = horizontal offset in screen px
+ * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
+ *   x, y in map units; dx, dy = offset in screen px
  */
 export function armyMarkers(seats, view, time) {
   const out = [];
+  const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital));
   const standing = new Map();
   const ids = Object.keys(view.armies ?? {}).sort();
   const ghosts = Object.values(view.lastSeen ?? {}).map((s) => ({ ...s, id: SEEN + s.id, role: "field", move: s.leg && { leg: s.leg } })).sort((x, y) => (x.id < y.id ? -1 : 1));
@@ -182,13 +185,13 @@ export function armyMarkers(seats, view, time) {
       const pa = seats[leg.a], pb = seats[leg.b];
       if (!pa || !pb) continue;
       const f = legFraction(leg, a.at ?? time);
-      out.push({ id, owner: a.owner, age, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, moving: true, count, text, fighting, retreating });
+      out.push({ id, owner: a.owner, age, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, dy: 0, moving: true, count, text, fighting, retreating });
       continue;
     }
     const road = a.road ? canonPoint(a.road) : null;
     const at = road ? pointXY(seats, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, moving: false, count, text, fighting, retreating };
+    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: !road && capitals.has(a.location) ? -MARKER.capitalLift : 0, moving: false, count, text, fighting, retreating };
     out.push(m);
     const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
     if (!standing.has(key)) standing.set(key, []);
@@ -227,7 +230,7 @@ export function linePath(points) {
 
 /**
  * The marker under a screen point, or null: the nearest centre within the hit radius.
- * @param {{id: string, x: number, y: number, dx: number}[]} markers
+ * @param {{id: string, x: number, y: number, dx: number, dy?: number}[]} markers
  * @param {(x: number, y: number) => [number, number]} toScreen  map units → box px
  * @param {number} sx
  * @param {number} sy
@@ -237,11 +240,17 @@ export function markerAt(markers, toScreen, sx, sy, radius) {
   let best = null;
   let bestD = radius;
   for (const m of markers) {
-    const [x, y] = toScreen(m.x, m.y);
-    const d = Math.hypot(x + m.dx - sx, y - MARKER.height / 2 - sy);
+    const [x, y] = markerCentre(m, toScreen);
+    const d = Math.hypot(x - sx, y - sy);
     if (d <= bestD) { best = m.id; bestD = d; }
   }
   return best;
+}
+
+/** The middle of a marker's shield on screen, in box px. */
+export function markerCentre(m, toScreen) {
+  const [x, y] = toScreen(m.x, m.y);
+  return /** @type {[number, number]} */ ([x + m.dx, y + (m.dy ?? 0) - MARKER.height / 2]);
 }
 
 /** Ink or white text on a realm colour, whichever reads better. */

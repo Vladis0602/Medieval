@@ -1436,3 +1436,19 @@ X2 names three: re-raise levies after the harvest, disband levies in winter, pau
 - **Result:** the budget holds at the speeds a player has (x168, x336), on an emulated slow phone and on a PC zoomed right out, also in a 15-day-old game. Table in `docs/PERFORMANCE.md`. Only x5000 with the full map (debug) is slightly over: 4.3 ms of drawing per frame against 4.
 - **One change:** place names that don't fit at a zoom are taken out of the page (`display: none`) instead of made invisible. Browsers lay out all the text of an SVG again at every zoom, seen or not. Sharp redraws over 50 ms: 6 of 72 before, 1 of 72 after (longest 60 and 57 ms).
 - **Not covered:** a real phone, and a PC with a graphics card.
+
+### D-169 · 🟡 · Resources, buildings, capitals and roads on the map (M12.5, 2026-12-23)
+From the developer's ideas; options in `docs/QOL_REVIEW.md`.
+- **Under a province's name:** its main resource as a coloured coin (the colours of the Resources map mode), then its fort and buildings as tiles with their level from 2 on (`ui/map/badges.js`, `badgeLayer.js`).
+- **Detail by zoom:** nothing beside the realm names, then the coin, then the tiles once they fit the province in two rows. Both can be switched off in the map mode window; the choice stays in the browser.
+- **Fog of war:** forts are public, buildings out of sight aren't shown (D-136).
+- **Capitals are gold stars.** Armies in one stand 7 px higher, so that it shows.
+- **Built roads** are bold paved lines from the city half way to each neighbour, because the engine speeds up that half; a line paved all the way has a road at both ends. Level 2 is wider. Not drawn over straits. The Road building has no tile. Plain ways are darker and thicker than before.
+- **Speed:** marks exist only near the visible part of the map, and icons are drawn in place, not as `<use>` copies: the longest redraw after a zoom on the emulated slow phone went from 125 to 98 ms (82 without marks, budget 100).
+
+### D-170 · 🟡 · Selecting several armies (M12.5, 2026-12-23)
+- **Shift + left-drag** draws around armies; a more or less straight pull selects a rectangle. The loop button does the same without Shift, for touch screens. Shift + click adds or removes an army. Only the player's own field armies are caught. Plain dragging still moves the map.
+- **Group in the army bar:** Move (or right-click), Halt, Merge. Everything else is for one army at a time.
+- **The engine knows no groups.** Every army gets its own order, one after the other; a refused one is named and the rest go. So nothing changes in the state, the saves or for a later server.
+- **Merge** joins those in the same place, into the one with a commander, else the largest.
+- **They don't wait for each other:** each marches at its own speed. The bar shows the first and last arrival, and warns when they attack apart. Arriving together is suggestion Q1.

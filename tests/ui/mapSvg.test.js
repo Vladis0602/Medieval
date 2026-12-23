@@ -29,10 +29,9 @@ test("terrain hints: a pattern per terrain that has one; plains have none", () =
   assert.equal(count(svg, /class="terrain"/g), 4, "Westmarch is plains");
 });
 
-test("capitals get the capital mark; every seat gets a dot", () => {
+test("capitals get a star, every other seat a dot", () => {
   const svg = buildMapSvg(model, world, state);
   assert.equal(count(svg, /class="capital"/g), 2);
-  assert.equal(count(svg, /class="capital-dot"/g), 2);
   assert.equal(count(svg, /class="seat"/g), 3);
 });
 

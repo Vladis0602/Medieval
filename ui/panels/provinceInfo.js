@@ -304,7 +304,8 @@ export function provinceTooltipHtml(p, { hover = true } = {}) {
   return `<strong>${esc(p.name)}</strong>${marks ? ` <span class="muted">${marks}</span>` : ""}
 <br>${owner}
 <br>${land}
-<br>${hold}${p.supply ? `
+<br>${hold}${p.buildings?.length ? `
+<br><span class="tip-buildings">${p.buildings.map((b) => `<span class="unit">${buildingIcon(b.id)}${esc(b.name)} ${b.level}</span>`).join(" ")}</span>` : ""}${p.supply ? `
 <br>${supplyLine(p.supply)}` : ""}
 <br>${troops}${p.lastSeen.map((s) => `<br><span class="muted">Last seen ${esc(s.ago)}:</span> ${esc(s.size)} of ${esc(s.ownerName)}`).join("")}${battle}${hover ? `
 <br><span class="muted">Click for details</span>` : ""}`;

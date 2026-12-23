@@ -4,7 +4,8 @@
 
 import { atWar, provinceProductionNow, provinceSupply } from "../../engine/index.js";
 import { label } from "../html.js";
-import { mixColor, PALETTE, provinceFill } from "./mapSvg.js";
+import { provinceFill } from "./mapSvg.js";
+import { RESOURCE_COLORS, UNKNOWN_COLOR as UNKNOWN } from "./badges.js";
 
 /** @typedef {{world: any, rules: any, state: any, realmId: string}} ModeContext */
 
@@ -19,13 +20,10 @@ export const MODES = [
 
 const RELATION_COLORS = { own: "#4f74b0", war: "#b8402f", neutral: "#d9b765", peace: "#e4dcc6" };
 const TERRAIN_COLORS = { plains: "#d9cf93", forest: "#7f9f6b", hills: "#c2a274", mountains: "#9b948c", marsh: "#86aeb0", steppe: "#ddb978" };
-const RESOURCE_COLORS = { gold: "#e0b83c", grain: "#d9cf93", timber: "#7f9f6b", iron: "#8b97a6", horses: "#b98a5e", manpower: "#c78f8f" };
 /** Light to dark, for less to more. */
 const SCALE = ["#efe6cf", "#d6dcb4", "#a9c295", "#74a077", "#47795a"];
 /** Steps of the supply scale (companies fed), the same all year so that the seasons show. */
 const SUPPLY_STEPS = [2, 4, 6, 9];
-/** A terrain or resource without its own colour. */
-const UNKNOWN = mixColor(PALETTE.neutral, PALETTE.parchment, 0.5);
 
 /** What another owner is to the player: own, war, neutral (an independent land) or peace. */
 export function relationTo(owner, { world, state, realmId }) {

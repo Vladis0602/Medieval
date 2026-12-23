@@ -13,6 +13,8 @@ export function createSelection() {
     province: null,
     /** The selected army (D-094), own or not: the army bar shows it. @type {string|null} */
     army: null,
+    /** Several own armies selected together (D-170); `army` is null then. Empty or at least two. @type {string[]} */
+    group: [],
     /** @type {ArmyMode} "move" and "retreat" wait for a target, then for the confirm button */
     mode: null,
     /** The target picked in "move" or "retreat" mode. @type {Target|null} */
@@ -43,7 +45,11 @@ export function createSelection() {
     rule: null,
 
     /** Select an army, or none; what the bar was busy with is dropped. */
-    pickArmy(id) { this.army = id; this.setMode(null); },
+    pickArmy(id) { this.army = id; this.group = []; this.setMode(null); },
+    /** Select these armies: as a group, or the only one by itself. @param {string[]} ids */
+    pickArmies(ids) { this.pickArmy(ids.length === 1 ? ids[0] : null); if (ids.length > 1) this.group = [...ids]; },
+    /** Every selected army. @returns {string[]} */
+    armies() { return this.group.length ? this.group : this.army ? [this.army] : []; },
     /** @param {ArmyMode} mode */
     setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.split = {}; },
     /** Aim the army: "move" unless the bar waits for a place to retreat to. */
