@@ -7,7 +7,7 @@ import { severity, scaledPenalty } from "./economy.js";
 import { seasonAt } from "./seasons.js";
 import { armyEffects } from "./characters.js";
 import { armyLosses, armyProvince } from "./supply.js";
-import { atWar } from "./diplomacy.js";
+import { allied, atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
 import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
@@ -111,7 +111,7 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
 export function canEnter(state, realmId, pid) {
   const owner = state.provinces[pid]?.owner;
   if (!owner) return false;
-  return owner === realmId || owner.startsWith(MINOR_PREFIX) || atWar(state, realmId, owner);
+  return owner === realmId || owner.startsWith(MINOR_PREFIX) || atWar(state, realmId, owner) || allied(state, realmId, owner);
 }
 
 /**

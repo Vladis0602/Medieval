@@ -88,7 +88,7 @@ test("the forecast counts the traits and names them", () => {
   const plain = f([]), brave = f(["brave", "cavalry_master"]);
   assert.ok(brave.attacker.strengthEnd > plain.attacker.strengthEnd);
   assert.deepEqual(brave.modifiers.filter((m) => m.kind === "trait").map((m) => [m.side, m.text, m.value]), [["attacker", "meleeDamagePct", 0.1], ["attacker", "cavalryDamagePct", 0.15]]);
-  assert.deepEqual(f(["inspiring"]).modifiers.filter((m) => m.kind === "trait").map((m) => m.value), [15]);
+  assert.deepEqual(f(["inspiring"]).modifiers.filter((m) => m.kind === "trait").map((m) => m.value), [15, 0.1], "morale, and the levies of the garrison that comes out to help (D-141)");
   const words = forecastInfo(brave, { world, rules }).modifiers;
   assert.ok(words.includes("Your commander: +10% melee damage, +15% cavalry damage"), words.join(" | "));
 });

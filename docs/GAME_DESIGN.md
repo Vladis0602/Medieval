@@ -576,9 +576,9 @@ Europe 1200 examples:
 - **Size limit:** `maxAllianceSize` per scenario (default max(2, ⌊major realms ÷ 3⌋); **3 on Europe 1200**). A realm can be in only one alliance.
 - **Forming:** `ProposeAlliance` → `AcceptAlliance`. Both sides must be at peace with each other. A new alliance can be formed with another realm **24 game hours** after leaving the last one. Any member may invite a realm that is in no alliance, and such a realm may ask any member; nobody may join who is at war with a member. Offers lapse after 24 game hours (D-139).
 - **Benefits:**
-  - **Shared vision.**
-  - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition.
-  - **Joint battles:** allied armies in the same province fight together, can relieve each other's sieges, and besiege castles together (§14, D-123).
+  - **Shared vision:** you see what your allies see, and where their armies march; not their stocks or recruiting (D-141).
+  - **Military access:** allied territory counts as friendly. Armies share **one** supply limit with the host there: the host's armies are fed first, guests get what is left (shared among them by need), so guests go hungry before the host does (D-120). Half the weather attrition. When the alliance ends, guests march home.
+  - **Joint battles:** allied armies in the same province fight together, can relieve each other's sieges, and besiege castles together (§14, D-123). Only allies who are at war with everyone on the other side take part; one who stays out of a war neither fights nor shields a castle by standing in it (D-141).
   - **Trade** (only between allies).
   - **Shared victory** (§20).
 - **Obligations:**

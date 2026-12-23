@@ -3,18 +3,18 @@
 // of hit points left of everything that has fought on that side; a side breaks and retreats
 // below its retreat threshold (30%). Pure function of the state, tested in Node.
 
-import { battlesIn } from "../../engine/battles.js";
+import { battlesIn, sideRealms } from "../../engine/battles.js";
 import { wholeCompanies } from "../map/armies.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 
 /** Who fights on a side. */
-function sideHead(b, k, world) {
+function sideHead(b, k, { world, view }) {
   const realm = world.realms[b.sides[k].realm];
   return {
     role: k === "a" ? "Attacker" : "Defender",
     realm: b.sides[k].realm,
-    realmName: realm?.name ?? b.sides[k].realm,
+    realmName: sideRealms(view, b.sides[k]).map((id) => world.realms[id]?.name ?? id).join(" and "),
     color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
     armies: b.sides[k].armies.length,
   };
@@ -37,7 +37,7 @@ export function battleInfo(pid, { world, rules, view }) {
   const all = battlesIn(view, pid).sort((x, y) => Number(Boolean(x.road)) - Number(Boolean(y.road)) || (x.id < y.id ? -1 : 1));
   const b = all[0];
   if (!b) return null;
-  if (!b.combat) return { id: b.id, assault: Boolean(b.assault), round: null, nextRoundAt: null, sides: ["a", "b"].map((k) => ({ ...sideHead(b, k, world), companies: null, strength: null, breaksAt: null })), ...onRoad(b, pid, world) }; // seen from a distance
+  if (!b.combat) return { id: b.id, assault: Boolean(b.assault), round: null, nextRoundAt: null, sides: ["a", "b"].map((k) => ({ ...sideHead(b, k, { world, view }), companies: null, strength: null, breaksAt: null })), ...onRoad(b, pid, world) }; // seen from a distance
   const sides = ["a", "b"].map((k) => {
     const side = b.combat.sides[k];
     let hp = 0, whole = 0;
@@ -46,7 +46,7 @@ export function battleInfo(pid, { world, rules, view }) {
       whole += n > rules.combat.companyGoneBelow ? wholeCompanies(n) : 0;
     }
     return {
-      ...sideHead(b, k, world),
+      ...sideHead(b, k, { world, view }),
       companies: whole,
       strength: side.hp0 > 0 ? hp / side.hp0 : 0,
       breaksAt: side.retreatAt,

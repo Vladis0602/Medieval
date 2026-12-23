@@ -20,7 +20,9 @@
 import { reject } from "./validate.js";
 import { allianceOf, alliesOf, allied, atWar, foundAlliance, joinAlliance, leaveAlliance, pairKey, relationStatus } from "../diplomacy.js";
 import { addDeed } from "../deeds.js";
+import { battleOf } from "../battles.js";
 import { MS_PER_HOUR } from "../time.js";
+import { sendHome } from "./march.js";
 import { changeTrust } from "../trust.js";
 import { makePeace, startWar } from "./warpeace.js";
 
@@ -297,6 +299,8 @@ function part(draft, ctx, realm, cause) {
   const members = alliesOf(draft, realm);
   draft.realms[realm].leftAlliance = { until: hoursFrom(draft, D(ctx).newAllianceAfterHours), members };
   leaveAlliance(draft, realm, cause, D(ctx).truceHours * MS_PER_HOUR);
+  // Their land is closed to each other from now on: guests go home (after their battle, if they are in one).
+  for (const army of Object.values(draft.armies)) if ([realm, ...members].includes(army.owner) && army.role === "field" && !battleOf(draft, army.id)) sendHome(draft, ctx, army);
   tidy(draft, ctx);
 }
 

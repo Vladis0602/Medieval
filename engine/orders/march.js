@@ -9,9 +9,10 @@
 // there (army.road). Whenever an army's motion changes, the meetings with hostile armies on its
 // road are scheduled again (RoadMeet).
 
-import { armyLinkHours, goesHome } from "../movement.js";
+import { armyLinkHours, armyStarts, canEnter, goesHome, nearestHome } from "../movement.js";
 import { seasonAt } from "../seasons.js";
 import { meetingsOf, motionSig, pointSide } from "../roads.js";
+import { armyProvince } from "../supply.js";
 import { MS_PER_HOUR } from "../time.js";
 
 /** Give an army its current leg, schedule the leg's end and its meetings on that road. */
@@ -105,4 +106,18 @@ export function scheduleMeetings(draft, ctx, army, only = () => true) {
       x: army.id, y: m.other.id, sx: motionSig(army), sy: motionSig(m.other), point: m.point,
     });
   }
+}
+
+/** An army in land closed to it, or on the road into it, marches to its realm's nearest province. */
+export function sendHome(draft, ctx, army) {
+  const leg = army.move?.leg;
+  const heading = leg ? pointSide({ a: leg.a, b: leg.b, f: leg.toFrac }) : null;
+  const here = armyProvince(army, draft.time);
+  const open = (pid) => pid === null || canEnter(draft, army.owner, pid);
+  if (open(here) && open(heading)) return;
+  army.raiding = false;
+  const best = nearestHome(ctx.rules, ctx.world, draft, army, armyStarts(ctx.rules, ctx.world, draft, army, draft.time));
+  if (!best) return;
+  depart(draft, ctx, army, { ...best, point: null, direct: false }, { province: best.dest });
+  ctx.emit("ArmySentHome", { realm: army.owner, armyId: army.id, from: here, dest: best.dest, route: best.path, etaAt: best.arriveAt });
 }

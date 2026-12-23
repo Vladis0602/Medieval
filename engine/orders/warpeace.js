@@ -4,14 +4,11 @@
 //   home, across any land (engine/movement.js homeward). Sieges and raids end by themselves at the
 //   next economy tick, once nobody hostile stands there (engine/capture.js, engine/raids.js).
 
-import { hostile, battleOf } from "../battles.js";
+import { hostile, battleOf, sideRealms } from "../battles.js";
 import { pairKey } from "../diplomacy.js";
-import { armyStarts, canEnter, nearestHome } from "../movement.js";
-import { pointSide } from "../roads.js";
-import { armyProvince } from "../supply.js";
 import { MS_PER_HOUR } from "../time.js";
 import { checkContact, stopBattle } from "./battles.js";
-import { depart, scheduleMeetings } from "./march.js";
+import { scheduleMeetings, sendHome } from "./march.js";
 
 /**
  * Two realms are at war from now on.
@@ -41,23 +38,9 @@ export function makePeace(draft, ctx, pairs, separate = []) {
     draft.relations[pairKey(a, b)] = { status: "truce", since: draft.time, until };
     ctx.emit("PeaceMade", { a, b, until, separate });
   }
-  const over = Object.values(draft.battles).filter((b) => b.sides.a.armies.some((id) => !hostile(draft, draft.armies[id].owner, b.sides.b.realm)));
+  const over = Object.values(draft.battles).filter((b) => sideRealms(draft, b.sides.a).some((x) => sideRealms(draft, b.sides.b).some((y) => !hostile(draft, x, y))));
   for (const b of over) stopBattle(draft, ctx, b, "peace");
   const realms = new Set(pairs.flat());
   for (const army of Object.values(draft.armies)) if (realms.has(army.owner) && army.role === "field" && !battleOf(draft, army.id)) sendHome(draft, ctx, army);
   for (const b of over) checkContact(draft, ctx, { province: b.provinceId, road: b.road });
-}
-
-/** An army in land closed to it, or on the road into it, marches to its realm's nearest province. */
-function sendHome(draft, ctx, army) {
-  const leg = army.move?.leg;
-  const heading = leg ? pointSide({ a: leg.a, b: leg.b, f: leg.toFrac }) : null;
-  const here = armyProvince(army, draft.time);
-  const open = (pid) => pid === null || canEnter(draft, army.owner, pid);
-  if (open(here) && open(heading)) return;
-  army.raiding = false;
-  const best = nearestHome(ctx.rules, ctx.world, draft, army, armyStarts(ctx.rules, ctx.world, draft, army, draft.time));
-  if (!best) return;
-  depart(draft, ctx, army, { ...best, point: null, direct: false }, { province: best.dest });
-  ctx.emit("ArmySentHome", { realm: army.owner, armyId: army.id, from: here, dest: best.dest, route: best.path, etaAt: best.arriveAt });
 }

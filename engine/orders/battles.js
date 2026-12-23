@@ -5,7 +5,9 @@
 //   Contact is checked when an army reaches a city or stops on a road (engine/orders/movement.js),
 //   when a recruited company forms an army (engine/orders/recruitment.js) and after a battle ends.
 //   The newcomer's realm attacks; the troops already there defend (the province owner's first).
-//   Armies of the two realms that arrive later join their side as reinforcements.
+//   Armies of the two realms that arrive later join their side as reinforcements. Allies at the
+//   place who are at war with the whole other side fight along (engine/battles.js lineUp, D-141);
+//   the realm that started the battle or was attacked leads its side.
 //   Battles are fought in the open (no fort bonus), with the terrain of the province they are in.
 //   A garrison sallies out to fight beside its realm's army in the city; if they lose, its
 //   survivors fall back behind the walls (D-097, a siege in M7). Alone behind walls it doesn't
@@ -25,9 +27,9 @@ import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayl
 import { winBattle } from "../characters.js";
 import { commanderFate } from "../captives.js";
 import { armyStarts, nearestHome } from "../movement.js";
-import { hostile, fightersAt, battleOf, battleAt, sideOf } from "../battles.js";
+import { hostile, fightersAt, battleOf, battleAt, sideOf, lineUp, sideRealms, sideToJoin, relieves } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
-import { depart } from "./march.js";
+import { depart, sendHome } from "./march.js";
 import { withdrawBeforeBattle } from "./standing.js";
 
 const SIDES = ["a", "b"];
@@ -47,7 +49,7 @@ export function checkContact(draft, ctx, place, newcomerId = null) {
   if (current) {
     for (const army of here) {
       if (battleOf(draft, army.id)) continue;
-      const key = SIDES.find((k) => current.sides[k].realm === army.owner);
+      const key = sideToJoin(draft, current, army);
       if (key) joinBattle(draft, ctx, current, key, army);
     }
   } else {
@@ -62,12 +64,12 @@ export function checkContact(draft, ctx, place, newcomerId = null) {
   return newcomerId !== null && battleOf(draft, newcomerId) !== null;
 }
 
-/** Relief: a field army of the garrison's realm in the city turns an assault into a field battle. */
+/** Relief: a field army of the garrison's realm, or of an ally in this war, in the city turns an assault into a field battle. */
 function callOffAssault(draft, ctx, place) {
   const b = battleAt(draft, place);
-  if (!b?.assault || !fightersAt(draft, place).some((a) => a.role === "field" && a.owner === b.sides.b.realm)) return;
+  if (!b?.assault || !fightersAt(draft, place).some((a) => relieves(draft, b, a))) return;
   breakOff(draft, ctx, b);
-  ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(b.sides.a), defender: sideInfo(b.sides.b) });
+  ctx.emit("AssaultCalledOff", { battleId: b.id, provinceId: b.provinceId, attacker: sideInfo(draft, b.sides.a), defender: sideInfo(draft, b.sides.b) });
 }
 
 /** A battle under way just stops: nobody won, and everyone keeps what he has left. */
@@ -85,7 +87,7 @@ function breakOff(draft, ctx, b) {
 /** Stop a battle whose sides are no longer enemies (peace, D-139). The armies stay where they are. */
 export function stopBattle(draft, ctx, b, reason) {
   breakOff(draft, ctx, b);
-  ctx.emit("BattleCalledOff", { battleId: b.id, provinceId: b.provinceId, road: b.road, attacker: stormers(draft, b), defender: sideInfo(b.sides.b), reason });
+  ctx.emit("BattleCalledOff", { battleId: b.id, provinceId: b.provinceId, road: b.road, attacker: sideInfo(draft, b.sides.a), defender: sideInfo(draft, b.sides.b), reason });
 }
 
 /** A realm's besieging armies storm the castle, or join their ally's assault (order Assault, engine/orders/siege.js). */
@@ -107,7 +109,7 @@ export function startAssault(draft, ctx, pid, realm) {
   };
   draft.battles[id] = battle;
   scheduleRound(draft, ctx, battle);
-  ctx.emit("BattleStarted", { battleId: id, provinceId: pid, road: null, assault: true, attacker: sideInfo(battle.sides.a), defender: sideInfo(battle.sides.b) });
+  ctx.emit("BattleStarted", { battleId: id, provinceId: pid, road: null, assault: true, attacker: sideInfo(draft, battle.sides.a), defender: sideInfo(draft, battle.sides.b) });
 }
 
 /** The garrison attacks its besiegers for one round and returns behind the walls (order Sally, engine/orders/siege.js). */
@@ -122,7 +124,7 @@ export function fightSally(draft, ctx, pid) {
   const broke = besiegersBroke(combat);
   p.occupation.salliedAt = draft.time;
   ctx.emit("SallyFought", {
-    ...battleResolvedPayload(ctx.rules, combat, { battleId: id, provinceId: pid, attacker: sideInfo(sides.a), defender: { ...sideInfo(sides.b), realms: siege.realms } }),
+    ...battleResolvedPayload(ctx.rules, combat, { battleId: id, provinceId: pid, attacker: sideInfo(draft, sides.a), defender: { realm: siege.realm, armies: [...siege.armies], realms: siege.realms } }),
     besiegersBroke: broke,
   });
   for (const k of SIDES) {
@@ -158,10 +160,8 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
   const pid = place.province;
   const road = place.road ? { ...place.road } : null;
   const geo = ctx.world.provinces[pid];
-  const ids = {
-    a: here.filter((a) => a.owner === attacker).map((a) => a.id),
-    b: here.filter((a) => a.owner === defender).map((a) => a.id),
-  };
+  const lines = lineUp(draft, here, attacker, defender);
+  const ids = { a: lines.a.map((a) => a.id), b: lines.b.map((a) => a.id) };
   const combat = createBattle(ctx.rules, {
     attacker: sideOf(ctx.rules, draft, ids.a, pid),
     defender: sideOf(ctx.rules, draft, ids.b, pid),
@@ -176,7 +176,7 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
   };
   draft.battles[id] = battle;
   scheduleRound(draft, ctx, battle);
-  ctx.emit("BattleStarted", { battleId: id, provinceId: pid, road, attacker: sideInfo(battle.sides.a), defender: sideInfo(battle.sides.b) });
+  ctx.emit("BattleStarted", { battleId: id, provinceId: pid, road, attacker: sideInfo(draft, battle.sides.a), defender: sideInfo(draft, battle.sides.b) });
 }
 
 function joinBattle(draft, ctx, battle, key, army) {
@@ -190,12 +190,10 @@ function scheduleRound(draft, ctx, battle) {
   battle.scheduleId = ctx.schedule(draft.time + ctx.rules.time.combatRoundMs, "BattleRound", { battleId: battle.id });
 }
 
-const sideInfo = (s) => ({ realm: s.realm, armies: [...s.armies] });
-
-/** The attackers of an assault, with the allies who joined it (only named if there are any). */
-function stormers(draft, battle) {
-  const allies = [...new Set(battle.sides.a.armies.map((id) => draft.armies[id]?.owner))].filter((r) => r && r !== battle.sides.a.realm);
-  return { ...sideInfo(battle.sides.a), ...(allies.length && { allies }) };
+/** A side for the event log, with the allies fighting on it (only named if there are any). */
+function sideInfo(draft, side) {
+  const [, ...allies] = sideRealms(draft, side);
+  return { realm: side.realm, armies: [...side.armies], ...(allies.length && { allies }) };
 }
 
 /** Scheduled combat round: fight it, share the losses out to the armies, end or go on. */
@@ -240,8 +238,8 @@ function endBattle(draft, ctx, battle) {
     battleId: battle.id,
     provinceId: battle.provinceId,
     road: battle.road,
-    attacker: stormers(draft, battle),
-    defender: sideInfo(battle.sides.b),
+    attacker: sideInfo(draft, battle.sides.a),
+    defender: sideInfo(draft, battle.sides.b),
     winnerRealm: winner ? battle.sides[winner].realm : null,
     timedOut,
   });
@@ -259,6 +257,8 @@ function endBattle(draft, ctx, battle) {
       else if (losers.includes(k)) retreat(draft, ctx, army, battle, foeOf(battle, k), timedOut);
     }
   }
+  // An alliance may have ended while they fought: guests who aren't welcome any more go home.
+  for (const id of SIDES.flatMap((k) => battle.sides[k].armies)) if (draft.armies[id]?.role === "field" && !draft.armies[id].move) sendHome(draft, ctx, draft.armies[id]);
   checkContact(draft, ctx, placeOf(battle));
 }
 

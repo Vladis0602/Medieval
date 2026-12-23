@@ -1,5 +1,6 @@
 // Applying supply and weather losses (M6, D-117) and foraging (D-120); the rates are in engine/supply.js.
 
+import { allied } from "../diplomacy.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../time.js";
 import { seasonAt } from "../seasons.js";
 import { battleOf } from "../battles.js";
@@ -22,11 +23,11 @@ export function supplyTick(draft, ctx) {
   const field = Object.values(draft.armies).filter((a) => a.role === "field").map((army) => ({ army, pid: armyProvince(army, draft.time) }));
   const used = {};
   for (const { army, pid } of field) {
-    const key = `${pid}/${army.owner}`;
-    used[key] = (used[key] ?? 0) + supplyUse(rules, army.units, world.provinces[pid].terrain, season);
+    const uses = (used[pid] ??= {});
+    uses[army.owner] = (uses[army.owner] ?? 0) + supplyUse(rules, army.units, world.provinces[pid].terrain, season);
   }
   for (const { army, pid } of field) {
-    const loss = armyLosses(rules, world, draft, army, pid, season, used[`${pid}/${army.owner}`]);
+    const loss = armyLosses(rules, world, draft, army, pid, season, used[pid]);
     if (!(loss.pctPerHour > 0) || battleOf(draft, army.id)) continue;
     for (const [unit, pct] of Object.entries(loss.byUnit)) {
       const kept = Math.max(0, 1 - (pct / 100) * tickHours);
@@ -42,16 +43,18 @@ export function supplyTick(draft, ctx) {
 }
 
 /**
- * The land armies stood on outside their own is eaten barer by a tick; where they are gone it
+ * The land armies stood on outside their own and their allies' (D-141) is eaten barer by a tick; where they are gone it
  * recovers. province.foraged[realm] is the time foraged, in game ms (whole numbers).
  */
 function forage(draft, rules, field) {
   const F = rules.terrain.supply.foraging;
   const tick = rules.time.economyTickMs;
-  const there = new Set(field.map(({ army, pid }) => `${pid}/${army.owner}`));
+  const there = new Set();
   for (const { army, pid } of field) {
     const p = draft.provinces[pid];
-    if (p.owner !== army.owner) p.foraged[army.owner] ??= 0;
+    if (p.owner === army.owner || allied(draft, p.owner, army.owner)) continue;
+    there.add(`${pid}/${army.owner}`);
+    p.foraged[army.owner] ??= 0;
   }
   for (const [pid, p] of Object.entries(draft.provinces)) {
     for (const [realm, ms] of Object.entries(p.foraged)) {

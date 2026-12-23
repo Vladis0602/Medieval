@@ -1156,3 +1156,18 @@ All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomac
 - **No drift back to 50:** the GDD names none. A bad name lasts until better deeds mend it.
 - **Kept trade contracts** follow with trade. Bots use trust from M11; players see it in the diplomacy panel.
 - **State:** added to schema v15, which isn't merged yet and has no saves.
+
+### D-141 · 🟡 · What allies gain (M10, 2026-12-23)
+Military access, shared vision, one supply limit and joint battles, as in GDD §18a. The open points:
+- **Who fights along:** an army at the place whose realm is allied with a side's leader **and at war with every realm on the other side**. An ally who declined the call to arms stays out, and nobody ends up fighting a realm he is at peace with. If two allies would exclude each other, the defender's comes first.
+- **Leader:** the realm that attacked, or the province's owner (else the first realm there) in defence. The best commander among all armies leads the troops (as before within a realm). Losses are shared by company; the captives go to the leader of the winning side.
+- **Relief:** a garrison sallies out beside an ally's army as it does beside its own, and an ally's army calls off an assault. Storming stays each realm's own choice (D-123): allies are never pulled into an assault.
+- **No shielding:** a guest who isn't at war with the besieger doesn't stop a siege, occupation or raid. Before, any army there that wasn't the owner's enemy did, so an ally outside the war could have made a castle untouchable.
+- **Supply:** the host's armies take their share of the limit first; guests share the rest by need, and get nothing if the host needs it all. The owner notices nothing. Allied land isn't eaten bare (D-120 is for others' land). Two allies besieging in enemy land still have a limit each.
+- **Weather** costs a guest half (`terrain.json` `supply.allied.weatherMultiplier`).
+- **Shared vision:** everything an ally sees, his own land and armies included, with where his armies are marching. Not shared: stocks, recruiting, standing orders, news.
+- **When the alliance ends,** guests march home as after peace (D-139), or after the battle they are in.
+- **Separate peace in a joint battle** stops that battle; whoever is still at war there starts a new one at once.
+- **Retreat** still goes to the realm's own nearest province, now also through allied land.
+- **Forecast:** counts the allies who would fight along, and now also a garrison that would come out to help the marching army (it left out even one's own before).
+- **State:** no change; a side's realms are read from its armies.

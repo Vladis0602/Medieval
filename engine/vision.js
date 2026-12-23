@@ -6,9 +6,11 @@
 //   "full"  one of its armies is there, or one that scouts (units.json `vision`) is that near
 //   "rough" near its own land: only that armies are there, and how big
 //   "none"  out of sight
+// Allies see what each of them sees, their own land as "full" (D-141).
 // Forest and marsh hide armies from a rough look. Known everywhere: owner, fort level, who is at
 // war with whom, and who rules and serves the realms. Numbers: terrain.json `vision`.
 
+import { allied, alliesOf } from "./diplomacy.js";
 import { armyProvince } from "./supply.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
@@ -47,8 +49,10 @@ function scoutRange(rules, army) {
   return Math.max(0, ...Object.entries(army.units).filter(([, n]) => n > 0).map(([id]) => rules.units[id]?.vision ?? 0));
 }
 
+const LEVELS = ["none", "rough", "full", "own"];
+
 /**
- * How well a realm sees each province now.
+ * How well a realm sees each province now, with its allies' eyes too.
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {any} state
@@ -56,6 +60,25 @@ function scoutRange(rules, army) {
  * @returns {Record<string, Sight>}
  */
 export function provinceSight(rules, world, state, realmId) {
+  const sight = realmSight(rules, world, state, realmId);
+  for (const ally of alliesOf(state, realmId)) {
+    for (const [pid, level] of Object.entries(realmSight(rules, world, state, ally))) {
+      const shared = level === "own" ? "full" : level;
+      if (LEVELS.indexOf(shared) > LEVELS.indexOf(sight[pid])) sight[pid] = shared;
+    }
+  }
+  return sight;
+}
+
+/**
+ * What a realm sees by itself.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state
+ * @param {string} realmId
+ * @returns {Record<string, Sight>}
+ */
+function realmSight(rules, world, state, realmId) {
   const { borderRange, highGround } = rules.terrain.vision;
   const own = world.provinceIds.filter((id) => state.provinces[id].owner === realmId);
   /** @type {Record<string, Sight>} */
@@ -154,6 +177,8 @@ export function visibleState(rules, world, state, playerId) {
 
   const armies = mapOf(state.armies, (a) => {
     if (a.owner === me) return a;
+    // An ally's armies hide only their standing orders and where their levies come from.
+    if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, standing: null, siegeOrder: null, homes: {} };
     const pid = armyProvince(a, state.time);
     const level = met.has(a.id) ? "full" : sight[pid];
     if (level === "own" || level === "full") return visibleArmy(rules, a, true);

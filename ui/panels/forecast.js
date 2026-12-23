@@ -93,7 +93,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     const s = f[key];
     const start = companiesOf(s.start);
     const lost = start - companiesOf(s.end);
-    return `${who} ${realm(s.realm)}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${pct(s.strengthEnd)} strength left`;
+    return `${who} ${s.realms.map(realm).join(" and ")}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${pct(s.strengthEnd)} strength left`;
   };
   const losses = (key) => Object.entries(f[key].start)
     .map(([id, n]) => ({ id, lost: n - (f[key].end[id] ?? 0) }))
