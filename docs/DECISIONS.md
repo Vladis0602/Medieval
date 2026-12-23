@@ -1276,3 +1276,10 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Fix:** an army that had just been disbanded could still be picked to merge into.
 - **Measured** (nine bots, Europe 1200, a whole year, three seeds): no order refused; 19–20 provinces change hands, 5–6 between realms (22–24 and 8–11 before); 0–4 captures pillaged per game, none razed. Gold income after a year against the start, seed 1, with both builder rules / without the slot rule / without the glut rule: France 2.8 / 2.8 / 2.4, Hohenstaufen 2.8 / 2.5 / 2.5, Hungary 1.6 / 1.6 / 1.5, Venice 3.9 / 3.9 / 3.7, but Welf 0.3 / 0.3 / 0.8 and Byzantium 1.05 / 1.3 / 1.05, whose wars went differently. One seed only.
 - **Open:** no raid happened in those games. The raiders (Denmark, Hungary) run out of independent neighbours by about day 20 and are at war with nobody; the raid itself is tested.
+
+### D-152 · 🟢 · Bots know their own realm (M11, 2026-12-23)
+- **What:** `landProfile` joins `realmProfile` in `engine/profile.js`: how well each unit class fights on the realm's own land, terrain, climate, and the passes and straits that lead to someone else's land. `bots/self.js` puts both together as `bot.self`. A test compares them with `realm_profiles` and `home_terrain_fit` in `tools/maplib.py` on Europe 1200.
+- **Always fresh:** the design says "at game start, and again when borders change". It is worked out from the land held now, once per think and only if a behaviour asks, so bots still remember nothing.
+- **Public facts only:** owners and terrain, which every player sees through the fog.
+- **Used so far:** building (goods the land lacks) and castles (chokepoints), which had their own versions; bots play exactly as before. Home-terrain fit and climate wait for the next items: army composition and campaign timing, then alliances and trade.
+- **To see it:** the debug realm overview shows "How it sees its realm" for every bot.

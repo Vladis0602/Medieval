@@ -137,3 +137,19 @@ test("a plunderer with nothing to take raids, goes home with the loot and stops 
   Object.assign(back.armies[army.id], { location: "prov_ironhold", move: null });
   assert.equal(g.think(general, back)[0].type, "StopPillage");
 });
+
+test("a bot knows its own realm, and anew when the borders change", () => {
+  const seen = [];
+  const { think, s } = game();
+  const look = (bot) => { seen.push(bot.self); return []; };
+  think(look);
+  s.provinces.prov_fenmoor.owner = "east";
+  think(look, s);
+  const [before, after] = seen;
+  assert.deepEqual(before.chokepoints.map((c) => `${c.pid} ${c.to} ${c.link}`).sort(), ["prov_highcrag prov_fenmoor strait", "prov_ironhold prov_greenwood pass"]);
+  assert.deepEqual(after.chokepoints.map((c) => c.to), ["prov_greenwood"]);
+  assert.notDeepEqual(before.fit, after.fit);
+  for (const p of Object.values(s.provinces)) if (p.owner === "east") p.owner = "west";
+  think(look, s);
+  assert.equal(seen[2], null);
+});

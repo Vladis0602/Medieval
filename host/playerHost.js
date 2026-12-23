@@ -6,6 +6,7 @@ import { updateLastSeen } from "../engine/index.js";
 import { createLocalHost } from "./localHost.js";
 import { createBots } from "../bots/index.js";
 import { personalityOf } from "../bots/personality.js";
+import { selfProfile } from "../bots/self.js";
 import { friendlyOrders } from "./friendlyBots.js";
 
 /**
@@ -56,10 +57,10 @@ export function createPlayerHost({ engine, state, playerId, debug = false, ...op
       isFullMap: () => fullMap,
       setFriendlyBots(on) { friendly = on; },
       isFriendlyBots: () => friendly,
-      /** The bot that runs a realm: its personality and what it did lately, or null. */
+      /** The bot that runs a realm: its personality, what it knows of its realm and what it did lately, or null. */
       botMind(realmId) {
         const bot = Object.values(host.getState().players).find((p) => p.realmId === realmId && p.kind === "bot");
-        return bot ? { ...personalityOf(engine.rules, engine.world, realmId), thoughts: host.thoughts(bot.id) } : null;
+        return bot ? { ...personalityOf(engine.rules, engine.world, realmId), self: selfProfile(engine.rules, engine.world, host.getState(), realmId), thoughts: host.thoughts(bot.id) } : null;
       },
     }),
   };

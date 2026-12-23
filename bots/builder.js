@@ -9,7 +9,6 @@ import { provinceSlots, levelCost, levelHours, placementOk, slotExempt, winterTi
 import { usedSlots } from "../engine/orders/construction.js";
 import { moraleTarget } from "../engine/morale.js";
 import { buildingUpkeep, realmUpkeep } from "../engine/upkeep.js";
-import { realmProfile } from "../engine/profile.js";
 import { seasonInfo } from "../engine/seasons.js";
 import { matchEnd } from "../engine/victory.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -93,10 +92,10 @@ function seasonsAhead({ rules, world, state }) {
 }
 
 /** What a unit of each resource is worth to this realm: more if its land lacks it, or it is being used up, little if it piles up. */
-function resourceWorth({ rules, world, state, realmId }) {
+function resourceWorth({ rules, world, state, realmId, self }) {
   const { deficitWorth, glut, glutWorth } = rules.data.bots.global.builder;
   const { notes, ...value } = rules.data.economy.resourceValue;
-  const lacks = realmProfile(rules, world, state, realmId)?.deficits ?? [];
+  const lacks = self?.deficits ?? [];
   const income = realmIncome(rules, world, state)[realmId] ?? {};
   const upkeep = realmUpkeep(rules, world, state)[realmId]?.total ?? {};
   return Object.fromEntries(Object.entries(value).map(([r, v]) => [r, state.realms[realmId].resources[r] > (glut[r] ?? Infinity) && (upkeep[r] ?? 0) <= (income[r] ?? 0) ? v * glutWorth : lacks.includes(r) || (upkeep[r] ?? 0) > (income[r] ?? 0) ? v * deficitWorth : v]));

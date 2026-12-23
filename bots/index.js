@@ -15,6 +15,7 @@ import { works } from "./works.js";
 import { sieges } from "./sieges.js";
 import { lords } from "./lords.js";
 import { personalityOf } from "./personality.js";
+import { selfProfile } from "./self.js";
 
 /**
  * @typedef {object} Bot  what a behaviour gets
@@ -25,6 +26,7 @@ import { personalityOf } from "./personality.js";
  * @property {string} playerId
  * @property {string} realmId
  * @property {Record<string, number>} weights  its personality
+ * @property {ReturnType<typeof selfProfile>} self  its realm's strengths and needs (bots/self.js), worked out when first asked for
  * @property {(type: string, payload: any) => boolean} allowed  would the engine accept this order now?
  * @property {Set<string>} busy  armies that got an order in this think: no other behaviour gives them one
  * @property {ReturnType<typeof createPurse>} purse  what is left to spend in this think
@@ -66,7 +68,8 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       if (state.realms[realmId].status !== "active") return [];
       const view = engine.visibleState(state, playerId);
       const allowed = (type, payload) => !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
-      const bot = { engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
+      let self;
+      const bot = { get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
       return behaviours.flatMap((b) => b(bot));
     },
   };

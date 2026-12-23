@@ -78,9 +78,9 @@ const pct = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : "—");
 /**
  * The overview's HTML.
  * @param {ReturnType<typeof realmOverview>} o
- * @param {{unit?: "tick"|"hour", detailRealm?: string|null, playerRealm?: string, mind?: any}} [opts]  mind: the bot of the open realm (host botMind)
+ * @param {{unit?: "tick"|"hour", detailRealm?: string|null, playerRealm?: string, mind?: any, world?: any}} [opts]  mind: the bot of the open realm (host botMind)
  */
-export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, playerRealm = "", mind = null } = {}) {
+export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, playerRealm = "", mind = null, world = null } = {}) {
   const k = unit === "tick" ? o.tickHours : 1;
   const per = unit === "tick" ? `per tick (${o.tickMinutes} game min)` : "per game hour";
   const head = `<tr><th scope="col">Realm</th><th scope="col">Prov.</th><th scope="col">VP</th><th scope="col">Morale</th>${
@@ -98,15 +98,35 @@ export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, player
     tools: `<button type="button" class="btn" data-unit="${unit === "tick" ? "hour" : "tick"}">Show per ${unit === "tick" ? "hour" : "tick"}</button>`,
   })}
 <p class="muted overview-note">Each resource: stock, then net change (production − upkeep) ${esc(per)}. Click a realm for its breakdown.</p>
-<div class="overview-scroll"><table class="overview-table">${head}${rows}</table></div>${detail}${mind ? mindHtml(mind) : ""}`;
+<div class="overview-scroll"><table class="overview-table">${head}${rows}</table></div>${detail}${mind ? mindHtml(mind, world) : ""}`;
 }
 
-/** The bot of a realm: its personality, and what it did lately and why (M11, D-146). */
-export function mindHtml({ id, weights, thoughts }) {
+/** The bot of a realm: its personality, how it sees its own realm (D-152), and what it did lately and why (M11, D-146). */
+export function mindHtml({ id, weights, thoughts, self = null }, world = null) {
   const traits = Object.entries(weights).map(([k, v]) => `${label(k.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`))} ${v}`).join(" · ");
   const rows = [...thoughts].reverse().map((t) => `<li><span class="muted">${esc(formatGameTime(t.time))}</span> <strong>${esc(t.type)}</strong>${t.times > 1 ? ` <span class="muted">×${t.times}</span>` : ""}: ${esc(t.why)}${t.ok ? "" : ` <span class="blocked">Refused: ${esc(t.reason)}</span>`}</li>`).join("");
   return `<section class="overview-detail" aria-label="Bot"><h3>Bot: ${esc(label(id))}</h3><p class="muted">${esc(traits)}</p>
+${self ? selfHtml(self, world) : ""}
 <h3>What it did lately, and why</h3>${rows ? `<ul class="plain thoughts">${rows}</ul>` : `<p class="muted">Nothing yet.</p>`}</section>`;
+}
+
+/** What a bot knows about its own realm. */
+function selfHtml({ relative, deficits, surpluses, fit, favours, hinders, climate, chokepoints }, world) {
+  const list = (items) => items.join(", ") || "nothing";
+  const times = (x) => `×${x.toFixed(2)}`;
+  const goods = (ids) => list(ids.map((r) => `${NAMES[r] ?? r} ${times(relative[r])}`));
+  const classes = (ids) => list(ids.map((c) => `${label(c)} ${times(fit[c])}`));
+  const name = (pid) => world?.provinces[pid]?.name ?? pid;
+  const rows = [
+    ["Lacks", goods(deficits)],
+    ["Has plenty of", goods(surpluses)],
+    ["Fight better at home", classes(favours)],
+    ["Fight worse at home", classes(hinders)],
+    ["Climate", list(Object.entries(climate).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${label(c)} ${n}`))],
+    ["Passes and straits", list(chokepoints.map((c) => `${name(c.pid)} – ${name(c.to)} (${c.link})`))],
+  ];
+  return `<h3>How it sees its realm</h3><ul class="plain">${rows.map(([k, v]) => `<li><strong>${k}:</strong> ${esc(v)}</li>`).join("")}</ul>
+<p class="muted">Goods: production per province against the map's average. Soldiers: damage on the realm's own land. Climate: number of provinces.</p>`;
 }
 
 function detailHtml(o, r, k, unit) {
@@ -151,7 +171,7 @@ export function mountRealmOverview(el, {
       return;
     }
     lastAt = t;
-    const next = realmOverviewHtml(realmOverview(world, engine, getState(), { detailRealm }), { unit, detailRealm, playerRealm, mind: detailRealm && getMind(detailRealm) });
+    const next = realmOverviewHtml(realmOverview(world, engine, getState(), { detailRealm }), { unit, detailRealm, playerRealm, mind: detailRealm && getMind(detailRealm), world });
     if (next !== html) { patchHtml(el, next); html = next; }
   };
   el.addEventListener("click", (e) => {

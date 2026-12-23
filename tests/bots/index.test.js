@@ -78,5 +78,6 @@ test("the thought log is a debug tool: the game screen has no way to it otherwis
   const make = (debug) => createPlayerHost({ engine, state: engine.createGame({ gameSeed: 7, players: [{ id: "p", realmId: "west" }] }), playerId: "p", debug, now: () => 0 });
   assert.ok(!("botMind" in make(false)));
   assert.equal(make(true).botMind("east").id, "balanced_castles");
+  assert.deepEqual(Object.keys(make(true).botMind("east").self.fit).length, 7);
   assert.equal(make(true).botMind("west"), null, "a human's realm");
 });

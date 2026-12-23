@@ -8,7 +8,7 @@ import { FORT_ID, fortLevelCost, fortLevelDef, maxFortLevel } from "../engine/fo
 import { isMinor } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
-export function castles({ rules, world, state, realmId, weights, allowed, purse }) {
+export function castles({ rules, world, state, realmId, weights, allowed, purse, self }) {
   const { levels, keepGold } = rules.data.bots.global.castles;
   const own = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   if (own.some((pid) => state.provinces[pid].construction.some((j) => j.building === FORT_ID))) return [];
@@ -16,7 +16,8 @@ export function castles({ rules, world, state, realmId, weights, allowed, purse 
   const { capital } = state.realms[realmId];
   const facing = (pid) => world.provinces[pid].neighbors.map((n) => state.provinces[n.id].owner).filter((o) => o !== realmId && !isMinor(o) && !allied(state, realmId, o));
   // A narrow way in: few get past the castle that holds it.
-  const choke = (pid) => world.provinces[pid].neighbors.some((n) => { const o = state.provinces[n.id].owner; return n.link !== "land" && o !== realmId && !isMinor(o) && !allied(state, realmId, o); });
+  const narrow = new Set((self?.chokepoints ?? []).filter((c) => !isMinor(c.owner) && !allied(state, realmId, c.owner)).map((c) => c.pid));
+  const choke = (pid) => narrow.has(pid);
   const top = (pid) => Math.min(maxFortLevel(rules.buildings), wanted + (choke(pid) ? 1 : 0));
   const plans = own.filter((pid) => state.provinces[pid].fortLevel < top(pid) && !state.provinces[pid].construction.length).map((pid) => {
     const rivals = facing(pid);

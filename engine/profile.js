@@ -39,3 +39,34 @@ export function realmProfile(rules, world, state, realmId) {
   const where = (test) => Object.keys(relative).filter((r) => test(relative[r]));
   return { relative, deficits: where((x) => x < deficitBelow), surpluses: where((x) => x > surplusAbove) };
 }
+
+/**
+ * What the land itself means for a realm's wars (M11, D-152): for the provinces it holds now, and
+ * as public as they are.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state  or a player's view
+ * @param {string} realmId
+ * @returns {{fit: Record<string, number>, favours: string[], hinders: string[], terrain: Record<string, number>,
+ *   climate: Record<string, number>, chokepoints: {pid: string, to: string, link: string, owner: string}[]}|null}
+ *   fit: how well each unit class fights at home, averaged over the own provinces (maplib home_terrain_fit);
+ *   favours, hinders: the classes above and below 1, the furthest from it first; terrain, climate: number of
+ *   provinces; chokepoints: own provinces whose pass or strait leads to someone else's. Null without land.
+ */
+export function landProfile(rules, world, state, realmId) {
+  const own = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).map((pid) => world.provinces[pid]);
+  if (!own.length) return null;
+  const count = (key) => own.reduce((n, p) => ({ ...n, [p[key]]: (n[p[key]] ?? 0) + 1 }), {});
+  const { notes, ...combat } = rules.terrain.combat;
+  const fit = Object.fromEntries(Object.entries(combat).map(([cls, on]) => [cls, own.reduce((s, p) => s + on[p.terrain], 0) / own.length]));
+  const classes = Object.keys(fit).sort((a, b) => fit[b] - fit[a] || (a < b ? -1 : 1));
+  return {
+    fit,
+    favours: classes.filter((c) => fit[c] > 1 + 1e-9),
+    hinders: classes.filter((c) => fit[c] < 1 - 1e-9).reverse(),
+    terrain: count("terrain"),
+    climate: count("climate"),
+    chokepoints: own.flatMap((p) => p.neighbors.filter((n) => n.link !== "land" && state.provinces[n.id].owner !== realmId)
+      .map((n) => ({ pid: p.id, to: n.id, link: n.link, owner: state.provinces[n.id].owner }))),
+  };
+}
