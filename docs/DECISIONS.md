@@ -1373,3 +1373,11 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Leader threshold (D-156):** 35% stays for now. Every winner passes it, and lowering or raising it can't help while the alliances are the same each time.
 - **Glut:** the median realm ends with thousands of grain and timber and a few hundred gold. A matter for the economy numbers, open.
 - **Not measured by these matches:** the two §22 targets about trade speeding up the first Knights, and three complementary allies against an equally strong solo realm.
+
+### D-161 · 🟡 · Chance in how bots choose allies (M11, 2026-12-23)
+- **Rapport:** how well two rulers get on is drawn once per match and pair, evenly from −0.45 to +0.45, and added to the ally score (`alliance.rapport`). The same for both sides and all match long. The thought log names it ("our rulers get on well"). It also counts towards a human's offers and those made to him.
+- **Fair and repeatable:** drawn with `engine/rng.js` from the match's seed, so the same seed plays the same match. A bot gets `chance(id)`, never the seed.
+- **Strength by trial,** 40 matches each: 0.3 / 0.45 / 0.6 give 17 / 21 / 24 different sets of winners and 2.55 / 2.37 / 2.49 times the fair share for the realm that wins most.
+- **100 matches, before → after:** targets met 3 → 4 of 5; sets of winners 4 → 34; sets of alliances 3 → 83; realms that never win 2 → 0; most wins ÷ fair share 2.85 → 2.31 (at most 2 wanted). Provinces taken from other realms 10 → 6 a match (median), wars 7 → 4.
+- **Dropped orders:** the host drops a bot order that the bot's own orders just before it made impossible (a war declared, a commander sent off). Only orders wrong from the start count as refused (`host.refused`). Matches play out the same.
+- **Open:** the Hohenstaufens win 72%. They start with 21 VP in the middle of the map and France, their old friend, is their ally in about half the matches. The player can't see rapport on screen.
