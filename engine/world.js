@@ -292,7 +292,7 @@ function checkAlliances(s, realms, wars, err) {
 /** A scenario may only name personalities that exist. */
 function checkPersonalities(rules, s, err) {
   for (const r of s.realms ?? []) {
-    if (r?.botPersonality != null && !Object.hasOwn(rules.data.bots.personalities, r.botPersonality)) err(`scenario realm ${r.id}: unknown botPersonality ${r.botPersonality}`);
+    if (r?.botPersonality != null && r.botPersonality !== "default" && !Object.hasOwn(rules.data.bots.personalities, r.botPersonality)) err(`scenario realm ${r.id}: unknown botPersonality ${r.botPersonality}`);
   }
 }
 

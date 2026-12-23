@@ -1343,3 +1343,13 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Secret:** other players don't see that he is away, nor the events.
 - **On screen:** a part of the menu, and a strip under the top bar with "Take back" while he rules.
 - **Not here (M16):** a realm going to a bot when a player leaves for good, and claiming a bot's seat.
+
+### D-159 · 🟡 · Bots make peace; personalities by culture (M11, 2026-12-23)
+- **One score, `peaceWish` (`bots/peace.js`),** decides both when a bot asks for peace and what it answers, to bots and humans alike. For: land lost to the enemy's side in this war, a stronger enemy, his army in our land, unpaid men, other wars, days in which nothing was won or lost. Against: won land, a siege of ours in his land, aggression, a winning side as the enemy (D-156). Numbers in `bot_personalities.json` `global.peace`.
+- **Only what everybody knows:** captures, wars and alliances are public; strength is the bot's usual guess (D-148).
+- **It asks once a day,** in the war it wants out of most, and waits 2 days after a refusal. Asking takes a stronger wish (0.3) than agreeing (0.2), so that a war both are tired of ends.
+- **Peace for both alliances** if an ally of either side fights in the war: no separate peace, no lost trust. The rules let any member do that (D-139), so a bot can end a war its human ally is in too.
+- **A bot that wants peace calls no more allies into that war.**
+- **Culture personalities:** a realm without a `botPersonality` in its scenario takes its culture's (`byCulture`, all 12 cultures with names). Europe 1200 sets one for every realm, so nothing changes there; new scenarios may leave it out. `"default"` asks for the plain one.
+- **Measured** (nine bots, three seeds, a full year): 3–11 pairs of realms make peace (0 before), on days 8–19. Provinces changing hands 19–26 (24–26 before), between realms 6–13 (11–13). The same alliance as before wins every game.
+- **Open:** no terms (land or gold for peace) in v1; numbers are first guesses for the 100-game report.

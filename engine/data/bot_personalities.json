@@ -82,6 +82,20 @@
    "winterCaution": 0.5
   }
  },
+ "byCulture": {
+  "western": "aggressive_cavalry",
+  "central": "balanced_castles",
+  "nordic": "raider",
+  "italian": "merchant_turtle",
+  "byzantine": "defensive_walls",
+  "balkan": "aggressive_cavalry",
+  "steppe": "horse_archer_raider",
+  "rus": "balanced_castles",
+  "baltic": "aggressive_infantry",
+  "iberian": "balanced_castles",
+  "british": "aggressive_infantry",
+  "middle_eastern": "horse_archer_raider"
+ },
  "stewards": [
   { "id": "steady", "name": "Steady", "personality": "default", "text": "A bit of everything: grows, trades and defends." },
   { "id": "cautious", "name": "Cautious", "personality": "defensive", "text": "Strengthens castles, seeks allies, rarely attacks." },
@@ -89,6 +103,24 @@
   { "id": "bold", "name": "Bold", "personality": "aggressive_infantry", "text": "Goes on campaign and declares wars." }
  ],
  "global": {
+  "peace": {
+   "notes": "Making peace (bots/peace.js, D-159). Wish = lost × share of our land the enemy's side took since the war began (won land counts against) + odds × log2(their strength / ours), at most 1 either way, allies in the war counted for allyShare + invaded with their army in our land + broke with upkeep unpaid + perWar for each other war with a major realm + perQuietDay for each day since a province last changed hands between the sides (quietDaysMost at most) − siege while we besiege a castle of theirs − leader × balanceOfPower if they are the winning side − separate × honor if an ally of ours would fight on alone − aggression × aggression. From propose on it asks for peace, once a day; from accept on it says yes. A refused offer is made againAfterDays later at the earliest.",
+   "lost": 1.5,
+   "odds": 0.3,
+   "allyShare": 0.6,
+   "invaded": 0.15,
+   "broke": 0.15,
+   "perWar": 0.15,
+   "perQuietDay": 0.06,
+   "quietDaysMost": 10,
+   "siege": 0.2,
+   "leader": 0.4,
+   "separate": 0.4,
+   "aggression": 0.4,
+   "propose": 0.3,
+   "accept": 0.2,
+   "againAfterDays": 2
+  },
   "thinkEveryHours": 1,
   "lords": {
    "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards. Commanders (D-150): one rides to an army of general.minCompanies without a leader if he gets there within maxRideHours; if nobody can, an army worth appointFrom gets a new one, keepGold left (from saveFromShare of the price on, nothing else is bought first), or first a Training Grounds of the level that gives a place.",

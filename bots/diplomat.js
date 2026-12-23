@@ -15,7 +15,8 @@ import { tradeRoute } from "../engine/trade.js";
 import { affinity, trustToward } from "../engine/trust.js";
 import { vpShares } from "../engine/victory.js";
 import { leaderAgainst } from "./coalition.js";
-import { borderOf, isMinor, itsHour, neighbours, powerGuess, threatsTo } from "./intel.js";
+import { borderOf, isMinor, itsHour, neighbours, powerGuess, threatsTo, lastRefusal } from "./intel.js";
+import { wantsPeace } from "./peace.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function diplomat(bot) {
@@ -95,12 +96,6 @@ function answerOffers(bot) {
   });
 }
 
-/** When a matter with a realm last came to nothing, by an event type that names both; -Infinity if never. */
-function lastRefusal({ state, realmId }, type, other, kind) {
-  const e = state.events.findLast((x) => x.type === type && x.payload.from === realmId && x.payload.to === other && (!kind || (x.payload.kind === kind && x.payload.reason !== "withdrawn")));
-  return e ? e.time : -Infinity;
-}
-
 /** Once a day: offer an alliance to the realm that suits us best, if it suits us well enough. */
 function seekAlly(bot) {
   const { rules, world, state, realmId, allowed } = bot;
@@ -142,12 +137,12 @@ function answerCalls(bot) {
   });
 }
 
-/** Once a day: ask the allies who can reach an enemy of ours to join the war. */
+/** Once a day: ask the allies who can reach an enemy of ours to join the war, unless we want peace ourselves. */
 function callAllies(bot) {
   const { rules, state, realmId, allowed } = bot;
   if (!itsHour(bot)) return [];
   const { againAfterDays } = rules.data.bots.global.calls;
-  return Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).flatMap((enemy) => alliesOf(state, realmId).filter((ally) => {
+  return Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r) && !wantsPeace(bot, r)).flatMap((enemy) => alliesOf(state, realmId).filter((ally) => {
     if (relationStatus(state, ally, enemy) !== "peace" || !neighbours({ ...bot, realmId: ally }).includes(enemy)) return false;
     return state.time - lastRefusal(bot, "CallToArmsDeclined", ally) >= againAfterDays * MS_PER_DAY && allowed("CallToArms", { allyId: ally, enemyId: enemy });
   }).map((ally) => ({ type: "CallToArms", payload: { allyId: ally, enemyId: enemy }, why: `${nameOf(bot, ally)} borders ${nameOf(bot, enemy)}: together the war is easier` })));

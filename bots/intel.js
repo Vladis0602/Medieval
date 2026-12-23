@@ -16,6 +16,12 @@ export function itsHour({ world, state, realmId }) {
   return Math.floor(state.time / MS_PER_HOUR) % 24 === Math.floor((majors.indexOf(realmId) * 24) / majors.length);
 }
 
+/** When a matter with a realm last came to nothing, by an event type that names both; -Infinity if never. */
+export function lastRefusal({ state, realmId }, type, other, kind) {
+  const e = state.events.findLast((x) => x.type === type && x.payload.from === realmId && x.payload.to === other && (!kind || (x.payload.kind === kind && x.payload.reason !== "withdrawn")));
+  return e ? e.time : -Infinity;
+}
+
 /** What the realm's trade contracts bring in of a resource per hour, less what they take. */
 export function tradePerHour(state, realmId, r) {
   let sum = 0;

@@ -18,7 +18,7 @@ function make(personality = {}) {
   const [west, east] = scenario.realms;
   delete east.moraleOverrides;
   scenario.realms.push({ ...structuredClone(west), id: "north", name: "Northern Realm" });
-  for (const r of scenario.realms) r.botPersonality = personality[r.id] ?? null;
+  for (const r of scenario.realms) r.botPersonality = personality[r.id] ?? "default";
   scenario.provinces.prov_greenwood = { owner: "north", fortLevel: 1, capital: true };
   scenario.startingWars = [];
   scenario.diplomacy = { maxAllianceSize: 3, startingAlliances: [], affinities: [] };
