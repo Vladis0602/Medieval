@@ -7,7 +7,7 @@
 // the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
-import { hostile, previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
+import { enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -29,6 +29,9 @@ export function roughHours(h) {
   return rest ? `${d} d ${rest} h` : `${d} d`;
 }
 
+/** "about 5%" or "under 1%". */
+export const strengthPct = (pct) => (pct < 1 ? "under 1%" : `about ${Math.round(pct)}%`);
+
 /**
  * @typedef {object} RoutePreview
  * @property {"Move"|"Redirect"} type
@@ -42,6 +45,7 @@ export function roughHours(h) {
  * @property {number|null} hours      march length from now
  * @property {{province: string, name: string, hours: number}[]} steps   each province entered, hours from now
  * @property {string[]} warnings
+ * @property {number} [forcedPct]     what a forced march there costs, in % of its strength (D-177)
  * @property {ReturnType<typeof forecastInfo>} [forecast]  the battle forecast when hostile troops are there (D-101)
  */
 
@@ -83,7 +87,8 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
   const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
     .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
-  return { ...base, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...lost, ...routeWarnings(world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
+  const forcedPct = forcedCost(engine.rules, world, state, a, now, p);
+  return { ...base, forcedPct, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */
@@ -106,7 +111,7 @@ function goingTo(army) {
  * What to watch out for on a route: strength lost to hunger and weather in each province
  * entered, a season change on the way, and leaving the realm's own land.
  */
-function routeWarnings(world, state, army, p, seasonNow) {
+function routeWarnings(rules, world, state, army, p, seasonNow) {
   const out = [];
   for (const s of p.steps) {
     const loss = lossText(s.losses, `in ${world.provinces[s.province]?.name ?? s.province} (${s.season})`);
@@ -116,6 +121,7 @@ function routeWarnings(world, state, army, p, seasonNow) {
   for (const s of seasons) if (s !== seasonNow) out.push(`${label(s)} begins on the way: marching speeds change`);
   const foreign = p.steps.filter((s) => state.provinces[s.province]?.owner !== army.owner).map((s) => world.provinces[s.province]?.name ?? s.province);
   if (foreign.length) out.push(`Leaves your land: ${foreign.join(", ")}`);
+  if (p.steps.some((s) => enemyLand(state, army.owner, s.province))) out.push(`Marches ${Math.round((1 - rules.terrain.movement.enemyLand) * 100)}% slower in enemy land (already counted)`);
   return out;
 }
 
@@ -124,16 +130,17 @@ function routeWarnings(world, state, army, p, seasonNow) {
  * @param {RoutePreview} r
  */
 export function routeTooltipHtml(r) {
+  const forced = r.forcedPct > 0 ? `<br><span class="warn">${icon("warning")} Forced march: costs ${strengthPct(r.forcedPct)} of its strength</span>` : ""; // the bar says it beside its switch
   const verb = r.type === "Redirect" ? "Redirect" : "Move";
   if (r.blocked) return `<div class="route-tip blocked">Can't march to ${esc(r.provinceName)}: ${esc(r.blocked)}</div>`;
   if (r.road) {
     const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
     return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} and hold ${esc(r.provinceName)}</strong>
-<br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${warn}${forecastHtml(r.forecast)}</div>`;
+<br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${forced}${warn}${forecastHtml(r.forecast)}</div>`;
   }
   const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
   return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} to ${esc(r.provinceName)}</strong>
-<br>${roughHours(r.hours)} · ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}${warn}${forecastHtml(r.forecast)}</div>`;
+<br>${roughHours(r.hours)} · ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}${forced}${warn}${forecastHtml(r.forecast)}</div>`;
 }
 
 /**

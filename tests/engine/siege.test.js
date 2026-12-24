@@ -557,9 +557,11 @@ test("standing siege orders: deterministic, and one call equals many small steps
 test("a Stone Keep can be taken three ways: starved, breached and stormed, or stormed over its walls", () => {
   assert.equal(besieged({ men_at_arms: 4 }).provinces[WM].fortLevel, 3);
   const taken = (units, siegeOrder, act = (s) => s) => {
-    const s = engine.advanceTo(act(besieged(units, (x) => { x.armies.army_2.siegeOrder = siegeOrder; })), hours(24 * 7));
+    const start = act(besieged(units, (x) => { x.armies.army_2.siegeOrder = siegeOrder; }));
+    const s = engine.advanceTo(start, hours(24 * 7));
     assert.equal(s.provinces[WM].owner, "east");
-    return { s, hours: eventsOf(s, "ProvinceCaptured")[0].time / hours(1), kept: s.armies.army_2.units.men_at_arms / units.men_at_arms };
+    const at = eventsOf(s, "ProvinceCaptured")[0].time; // before the army recovers in its new castle (D-179)
+    return { s, hours: at / hours(1), kept: engine.advanceTo(start, at).armies.army_2.units.men_at_arms / units.men_at_arms };
   };
   const starved = taken({ men_at_arms: 6 }, "blockade");
   const breached = taken({ men_at_arms: 6, battering_ram: 3 }, "bombard", (s) => {

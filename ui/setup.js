@@ -2,12 +2,12 @@
 // the new-game screen, or from the address: with ?realm=<id> the game starts at once. The last
 // choice is remembered in the browser (a convenience, not game state).
 
-/** @typedef {{mapId: string, scenarioId: string, realmId: string, difficulty: string, speed: string}} Setup  speed: a name in time.json gameSpeeds */
+/** @typedef {{mapId: string, scenarioId: string, realmId: string, difficulty: string, pace: string, speed: string}} Setup  speed: a name in time.json gameSpeeds */
 
 /** The speeds a new game can start at (X3, the Evening format). */
-export const START_SPEEDS = Object.freeze([{ id: "singleplayerDefault", name: "Normal" }, { id: "singleplayerFast", name: "Fast" }]);
+export const START_SPEEDS = Object.freeze([{ id: "singleplayerDefault", name: "Normal" }, { id: "singleplayerFast", name: "Fast" }, { id: "singleplayerFastest", name: "Fastest" }]);
 
-const KEYS = { mapId: "map", scenarioId: "scenario", realmId: "realm", difficulty: "difficulty", speed: "speed" };
+const KEYS = { mapId: "map", scenarioId: "scenario", realmId: "realm", difficulty: "difficulty", pace: "pace", speed: "speed" };
 const STORE = "medieval.newGame";
 
 /** Everything the address says about the game, whether it makes sense or not. @param {URLSearchParams} params */
@@ -49,6 +49,7 @@ export function completeSetup(rules, world, wishes) {
     mapId: world.mapId, scenarioId: world.scenarioId,
     realmId: first("realmId", (v) => realms.includes(v), realms[0]),
     difficulty: first("difficulty", (v) => Object.hasOwn(levels, v), usual),
+    pace: first("pace", (v) => Object.hasOwn(rules.data.time.paces, v), rules.data.time.newGamePace),
     speed: first("speed", (v) => START_SPEEDS.some((s) => s.id === v), START_SPEEDS[0].id),
   };
 }

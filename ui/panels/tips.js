@@ -3,7 +3,7 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
-import { baseProduction, buildingBonus, driftMorale, moraleTarget, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
+import { baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { countText } from "../map/armies.js";
 import { esc, label } from "../html.js";
@@ -84,6 +84,7 @@ export function moraleTipHtml(pid, { world, engine, state }) {
   return `<strong>Morale ${Math.round(p.morale)}%</strong> <span class="muted">${way}</span>${rows([
     [loyal ? "Loyal to this realm" : "Realm", signed(parts.base)], parts.culture && ["Foreign culture", signed(parts.culture)],
     parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.levies && ["Levies raised", signed(parts.levies)], parts.ruler && ["Just ruler", signed(parts.ruler)], ...deedRows(state, p.owner),
+    parts.taxes && [`${taxLevel(engine.rules, state, p.owner).name} taxes`, signed(parts.taxes)], parts.size && ["Realm too large to rule", signed(parts.size)],
     ["<b>Heading for</b>", `<b>${Math.round(target)}%</b>`],
   ])}${note("Output rises and falls with morale.")}`;
 }
@@ -100,10 +101,11 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
   const seasonal = seasonFactors(terrain, buildings, geo, season, p.buildings)[resource];
   const damage = outputFactor(p, state.time);
   const now = provinceProductionNow(engine.rules, world, state, pid)[resource];
+  const taxes = resource === "gold" ? taxLevel(engine.rules, state, p.owner) : null;
   const levies = isLevied(state, pid) ? levyPenalty(engine.rules, season)[resource] ?? 0 : 0;
   return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
     ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
-    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
+    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], taxes && taxes.gold !== 1 && [`${taxes.name} taxes`, percent(taxes.gold - 1)], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
   ])}${note("Before upkeep.")}`;
 }
 

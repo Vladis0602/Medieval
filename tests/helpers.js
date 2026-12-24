@@ -22,6 +22,9 @@ export function order(playerId, type, payload = {}, issuedAt = 0) {
 /** The rules without chance in how rulers get on (D-161), for tests of what else moves a bot's choice of allies. */
 export const evenRules = { ...rules, data: { ...rules.data, bots: { ...rules.data.bots, global: { ...rules.data.bots.global, alliance: { ...rules.data.bots.global.alliance, rapport: 0 } } } } };
 
+/** The rules without new garrisons (D-180), for tests that take the garrisons away to watch field armies alone. */
+export const noNewGarrisons = { ...rules, buildings: { ...rules.buildings, fortifications: { ...rules.buildings.fortifications, newGarrisonAfterHours: 1e6 } } };
+
 /** Folder of the test maps (the 5-province "tiny" map lives here). */
 export const FIXTURE_MAPS = new URL("./fixtures/maps/", import.meta.url);
 

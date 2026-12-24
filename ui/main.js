@@ -74,11 +74,11 @@ async function chooseGame(debug) {
   /** Go on with a save, or throw the reason why not. */
   const resume = async (head) => {
     const [loaded, host] = await Promise.all([loadWorld(head.mapId, head.scenarioId), openGame(head).start({ saveId: head.id, playerId: PLAYER_ID, debug })]);
-    return { loaded, host, setup: completeSetup(loaded.rules, loaded.world, [head]), resumed: true };
+    return { loaded, host, setup: { ...completeSetup(loaded.rules, loaded.world, [head]), pace: host.getState().pace }, resumed: true }; // the head of an older save has no pace
   };
   const begin = async ({ loaded, setup, game = openGame(setup) }) => ({
     loaded, setup,
-    host: await game.start({ gameSeed: seedFromUrl(), realmId: setup.realmId, playerId: PLAYER_ID, debug, difficulty: setup.difficulty, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
+    host: await game.start({ gameSeed: seedFromUrl(), realmId: setup.realmId, playerId: PLAYER_ID, debug, difficulty: setup.difficulty, pace: setup.pace, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
   });
   const heads = await saves.list().catch(() => []); // where nothing can be kept there is nothing to list
   let note = "";
@@ -162,6 +162,7 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
     if (info.blocked[id]) { orders.refuse("army", `${info.blocked[id]}.`); return; }
     if (id === "halt") orders.button("Halt", "");
     else if (id === "raid") orders.button(info.raiding ? "StopPillage" : "Pillage", "");
+    else if (id === "force") orders.button(info.forced ? "StopForceMarch" : "ForceMarch", "");
     else if (id === "merge" && info.together.length === 1) orders.button("Merge", info.together[0].id);
     else { selection.setMode(selection.mode === id ? null : id); refresh(); }
   };
@@ -171,7 +172,7 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
 async function start() {
   const debug = params.get("debug") === "1";
   const { loaded: { rules, world, mapData }, setup, host, resumed = false } = await chooseGame(debug);
-  const { realmId, difficulty } = setup;
+  const { realmId, difficulty, pace } = setup;
   // The page has its own engine only to read: rules, forecasts, checks.
   const engine = createEngine(rules, { world });
 
@@ -268,7 +269,10 @@ async function start() {
     orders.clearNotice("army");
     if (why) orders.refuse("army", `${why}.`);
     else if (id === "move") { selection.setMode(selection.mode === "move" ? null : "move"); windows.refresh(); }
-    else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
+    else if (id === "force") {
+      const on = !g.forced;
+      orders.each(g.armies.filter((a) => !a.fighting && a.forced !== on).map((a) => ({ type: on ? "ForceMarch" : "StopForceMarch", payload: { armyId: a.id } })), () => (on ? "They will hurry." : "They go at their usual pace."));
+    } else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
     else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
   /** Point the selected army at a target: the bar asks to confirm it. */
@@ -290,6 +294,7 @@ async function start() {
       if (a) map.centerOn(a.location);
       return;
     }
+    if (kind === "court") { openPage("court"); return; }
     if (kind === "captives") { openPage("court", "captives"); return; }
     if (kind === "trade") { openPage("trade"); return; }
     if (kind === "diplomacy") { openPage("diplomacy"); return; }
@@ -394,7 +399,7 @@ async function start() {
     ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); tabBar.close(); }, onAgain: () => newGame(true),
   });
   const menu = mountMenu({
-    debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name}`, onNewGame: newGame,
+    debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
     // The debug tools need a new page: with this game, or if it can't be saved, a new one as the same realm.
     onDebug: (sure) => leave((saved) => {
@@ -415,7 +420,7 @@ async function start() {
   });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
-  // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
+  // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   onHotkey((key) => {
     if (key === "escape") {
       if (map.cancelLasso()) return;
@@ -426,7 +431,7 @@ async function start() {
       else modes.close();
       return;
     }
-    const cmd = { m: "move", h: "halt", p: "raid" }[key];
+    const cmd = { m: "move", h: "halt", p: "raid", q: "force" }[key];
     if (cmd) { command(cmd); return; }
     if (!windows.isPanelOpen()) return;
     if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");

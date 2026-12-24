@@ -9,8 +9,11 @@ import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { isHungry, lossesNow } from "./losses.js";
 import { threatTo } from "./outliner.js";
+import { realmEconomy } from "./resourceBar.js";
 
 const KEY = "medieval.hints";
+/** Gold for less than this many hours is running out. */
+const BROKE_HOURS = 48;
 
 const pctOf = (x) => Math.round(x * 100);
 
@@ -26,6 +29,10 @@ function facts(ctx) {
     name: (pid) => world.provinces[pid].name,
     capital: state.realms[realmId].capital,
     siege: () => world.provinceIds.find((pid) => state.provinces[pid].owner !== realmId && ["blockade", "starving"].includes(occupationStatus(engine.rules, state, pid)?.phase ?? "") && occupationStatus(engine.rules, state, pid).realms.includes(realmId)),
+    broke() {
+      const [gold] = realmEconomy(world, engine.rules, state, realmId);
+      return state.realms[realmId].upkeepUnpaid || (gold.net < 0 && gold.stock < -gold.net * BROKE_HOURS);
+    },
     hungry: () => field.find((a) => isHungry(lossesNow(a, ctx))),
     abroad: () => field.find((a) => !a.move && state.provinces[a.location].owner !== realmId),
   };
@@ -79,6 +86,14 @@ const HINTS = [
     id: "supply", title: "Feeding an army abroad", when: (f) => f.abroad(), done: () => false,
     text: (_, _a, touch) => `Every province feeds only so many companies, and foreign land feeds fewer of yours. The longer you stay, the less is left. In Winter it is worst. A province's Supply is in its Overview, and the Supply map mode (${touch ? "the button above the zoom" : "V"}) compares them all.`,
     go: (_, a) => ({ kind: "overview", id: a.location }),
+  },
+  {
+    id: "taxes", title: "Your gold is running out", when: (f) => f.broke(), done: (f) => f.own("TaxesChanged"),
+    text(f) {
+      const { gold, morale } = f.rules.data.economy.taxes.levels.high;
+      return `High taxes bring ${pctOf(gold - 1)}% more gold at once, but morale falls by ${-morale} over the next hours, and everything your provinces make falls with it. Good for a war or a bad week, not for good. Fewer companies and levies at home help too.`;
+    },
+    go: () => ({ kind: "court", id: "" }),
   },
   {
     id: "disband", title: "Send your levies home", when: restingLevies, done: (f) => f.own("LeviesDisbanded"),

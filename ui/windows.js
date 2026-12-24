@@ -2,6 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
+import { taxLevel } from "../engine/index.js";
 import { seenArmy } from "./map/armies.js";
 import { lastSeenInfo, lastSeenTipHtml } from "./panels/sight.js";
 import { patchHtml } from "./dom/patch.js";
@@ -50,7 +51,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
-  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade"), ruleNotice: orders.notice("rules") });
+  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade"), ruleNotice: orders.notice("rules"), taxNotice: orders.notice("taxes") });
   const outliner = mountOutliner(document.getElementById("outliner"), {
     ctx: context, view: () => selection, onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
   });
@@ -64,7 +65,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** The content of an element's tooltip, by its data-tip ("resource:gold"). */
   function tipFor(key) {
     const [kind, id] = key.split(":");
-    if (kind === "resource") return resourceTipHtml(economy.find((e) => e.id === id));
+    if (kind === "resource") return resourceTipHtml(economy.find((e) => e.id === id), id === "gold" ? taxLevel(engine.rules, host.getState(), realmId) : null);
     if (kind === "alert") return alerts.tip(id);
     return tipHtml(key, context());
   }

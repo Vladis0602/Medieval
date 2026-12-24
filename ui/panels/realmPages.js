@@ -69,6 +69,7 @@ export function pressRealm(button, o) {
     refresh();
     return true;
   }
+  if (button.dataset.tax) { orders.give({ type: "SetTaxes", payload: { level: button.dataset.tax }, section: "taxes" }); return true; }
   if (button.dataset.rule) { pressRealmOrder(button.dataset.rule, o); return true; }
   return pressCourt(button, { selection, orders, refresh });
 }

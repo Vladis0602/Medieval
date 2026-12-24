@@ -10,7 +10,7 @@ import {
   pairKey,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import { noNewGarrisons as rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const H = hours(1);
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -194,9 +194,10 @@ test("an army with no way back to its own land is destroyed", () => {
 test("armies of the two realms arriving later join their side as reinforcements", () => {
   let s = setup();
   s.armies.army_k = { id: "army_k", owner: "west", location: WM, units: { knights: 2 }, commanderId: null, role: "field", move: null };
-  const slow = findRoute(rules, world, s, s.armies.army_1, [{ province: WM, at: 0 }], GW);
-  const fast = findRoute(rules, world, s, s.armies.army_k, [{ province: WM, at: 0 }], GW);
-  const sendAt = Math.ceil(slow.arriveAt + H + 1 - fast.arriveAt); // the knights arrive in round 2
+  s = structuredClone(engine.advanceTo(s, days(1))); // east has taken Greenwood by now, so both marches cross enemy land
+  assert.equal(s.provinces[GW].owner, "east");
+  const ride = (id) => findRoute(rules, world, s, s.armies[id], [{ province: WM, at: s.time }], GW).arriveAt - s.time;
+  const sendAt = Math.ceil(s.time + ride("army_1") + H + 1 - ride("army_k")); // the knights arrive in round 2
   s = ok(s, "p_west", "Move", { armyId: "army_1", provinceId: GW });
   s = ok(s, "p_west", "Move", { armyId: "army_k", provinceId: GW }, sendAt);
   s = until(s, "BattleJoined");

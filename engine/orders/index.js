@@ -31,6 +31,7 @@ import { CAPTURE_ORDERS } from "./capture.js";
 import { RAID_ORDERS } from "./raids.js";
 import { STANDING_ORDERS } from "./standing.js";
 import { supplyTick } from "./supply.js";
+import { recoveryTick } from "../recovery.js";
 import { SIEGE_ORDER_ORDERS, siegeOrderTick } from "./siegeorders.js";
 import { SIEGE_ORDERS } from "./siege.js";
 import { SIEGEWORK_ORDERS, SIEGEWORK_SCHEDULED } from "./siegeworks.js";
@@ -40,10 +41,11 @@ import { LEVY_ORDERS, LEVY_SCHEDULED } from "./levies.js";
 import { DIPLOMACY_ORDERS, DIPLOMACY_SCHEDULED } from "./diplomacy.js";
 import { REALM_ORDERS, realmOrderTick } from "./realmorders.js";
 import { STEWARD_ORDERS } from "./steward.js";
+import { TAX_ORDERS } from "./taxes.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
@@ -61,7 +63,8 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M8: birthdays and rulers who die of age come right after the season (engine/succession.js, D-132);
  * M12: then the realms' standing orders, for the levies of the new season (engine/orders/realmorders.js, D-167);
  * supply and weather losses come after them (engine/orders/supply.js, D-117);
+ * M12.8: then damaged companies recover (engine/recovery.js, D-179);
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, tradeTick, victoryTick];

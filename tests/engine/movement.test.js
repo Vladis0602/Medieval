@@ -52,15 +52,15 @@ test("speed, link time and weather attrition match tools/maplib.py on the Europe
     const cls = classes[i % classes.length];
     const n = p.neighbors[i % p.neighbors.length];
     const b = provs.find((q) => q.id === n.id);
-    cases.push({ p, b, link: n.link, km: n.km, cls, speed: 3 + (i % 5), season, roadA: i % 3, roadB: (i + 1) % 3, winter: i % 2 ? 0.5 : 1, own: i % 7 === 0 });
+    cases.push({ p, b, link: n.link, km: n.km, cls, speed: 3 + (i % 5), season, roadA: i % 3, roadB: (i + 1) % 3, winter: i % 2 ? 0.5 : 1, landA: i % 2 ? 1 : T.movement.enemyLand, landB: i % 3 ? T.forcedMarch.speed : 1, own: i % 7 === 0 });
   });
   const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
     "import json, sys",
     "sys.path.insert(0, 'tools')",
     "from maplib import speed_in, link_hours, attrition",
     "cases = json.load(sys.stdin)",
-    "print(json.dumps([[speed_in(c['p'], c['cls'], c['speed'], c['season'], c['roadA'], c['winter']),",
-    "  link_hours(c['p'], c['b'], c['link'], c['km'], c['cls'], c['speed'], c['season'], c['roadA'], c['roadB'], c['winter']),",
+    "print(json.dumps([[speed_in(c['p'], c['cls'], c['speed'], c['season'], c['roadA'], c['winter'], c['landA']),",
+    "  link_hours(c['p'], c['b'], c['link'], c['km'], c['cls'], c['speed'], c['season'], c['roadA'], c['roadB'], c['winter'], c['landA'], c['landB']),",
     "  attrition(c['p'], c['season'], c['cls'], c['own'])] for c in cases]))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), input: JSON.stringify(cases), encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
@@ -69,8 +69,8 @@ test("speed, link time and weather attrition match tools/maplib.py on the Europe
     const a = { ...c.p, climate: climateZone(T, c.p) };
     const b = { ...c.b, climate: climateZone(T, c.b) };
     const [speed, lh, attr] = expected[i];
-    assert.ok(near(speedIn(T, a, c.cls, c.speed, c.season, c.roadA, c.winter), speed), `case ${i} speed`);
-    assert.ok(near(linkHours(T, a, b, c.link, c.km, c.cls, c.speed, c.season, c.roadA, c.roadB, c.winter), lh), `case ${i} link hours`);
+    assert.ok(near(speedIn(T, a, c.cls, c.speed, c.season, c.roadA, c.winter, c.landA), speed), `case ${i} speed`);
+    assert.ok(near(linkHours(T, a, b, c.link, c.km, c.cls, c.speed, c.season, c.roadA, c.roadB, c.winter, c.landA, c.landB), lh), `case ${i} link hours`);
     assert.equal(Math.round(weatherAttrition(T, a, c.season, c.cls, c.own) * 100) / 100, attr, `case ${i} attrition`);
   });
 });
@@ -90,6 +90,32 @@ test("an army crosses a link at the pace of its slowest unit; roads help their o
   assert.equal(armyLinkHours(rules, world, roads, eastArmy, WM, GW, "spring"), armyLinkHours(rules, world, s, eastArmy, WM, GW, "spring"), "a foreign road does not");
   // Winter is slower than spring through the forest.
   assert.ok(armyLinkHours(rules, world, s, mixed, WM, GW, "winter") > slow);
+});
+
+test("enemy land slows the half of a road that lies in it, an ally's or a minor's doesn't (D-174)", () => {
+  const slow = rules.terrain.movement.enemyLand;
+  const army = { owner: "west", units: { men_at_arms: 1 } };
+  const h = (s, a, b) => armyLinkHours(rules, world, s, army, a, b, "summer");
+  const [peace, war] = [setup(), setup({ war: true })];
+  assert.ok(near(h(war, IH, HC), h(peace, IH, HC) / slow), "a road between two enemy cities");
+  const n = world.provinces[WM].neighbors.find((x) => x.id === GW);
+  const taken = structuredClone(war);
+  taken.provinces[GW].owner = "east";
+  const half = (n.km / 2) / speedIn(T, world.provinces[GW], "heavy_infantry", rules.units.men_at_arms.speed, "summer");
+  assert.ok(near(h(taken, WM, GW) - h(war, WM, GW), half * (1 / slow - 1)), "only the enemy's half");
+  assert.equal(h(war, WM, FM), h(peace, WM, FM), "independent land is no enemy land");
+});
+
+test("the pace of a match speeds up every march and slows down building (D-173)", () => {
+  const start = (pace) => engine.createGame({ gameSeed: 3, pace, players: [{ id: "player_1", realmId: "west" }] });
+  const { swift } = rules.data.time.paces;
+  assert.equal(start().pace, rules.data.time.defaultPace);
+  const [a, b] = [start("classic"), start("swift")];
+  assert.ok(near(armyLinkHours(rules, world, a, westArmy(a), WM, GW, "spring"), swift.marchSpeed * armyLinkHours(rules, world, b, westArmy(b), WM, GW, "spring")));
+  const finish = (s) => ok(s, "Build", { provinceId: WM, building: "farmland" }).provinces[WM].construction[0].finishAt;
+  assert.equal(finish(b), swift.buildTime * finish(a));
+  assert.throws(() => start("toString"), /unknown pace/);
+  assert.equal(engine.visibleState(b, "player_1").pace, "swift");
 });
 
 test("armies may enter their own land, minors and enemies at war, never a realm at peace", () => {
@@ -249,7 +275,7 @@ test("an army stops when the next province can no longer be entered", () => {
 test("movement is deterministic and catch-up equals small steps", () => {
   const move = { orderId: "o_move", playerId: "player_1", issuedAt: 0, type: "Move", payload: { armyId: "army_1", provinceId: HC } };
   const start = () => engine.applyOrder(setup({ war: true }), move, 0).state;
-  const end = days(11); // levies through forest and a pass: about 10 game days
+  const end = days(16); // levies through forest and a pass in enemy land: about 13 game days
   const once = engine.advanceTo(start(), end);
   assert.deepEqual(engine.advanceTo(start(), end), once, "same seed and orders, same state");
   let stepped = start();

@@ -12,6 +12,7 @@ import { reject } from "./validate.js";
 import { battleOf } from "../battles.js";
 import { followMerge } from "./commanders.js";
 import { mergeHomes, moveHomes } from "../levies.js";
+import { mergeLost, shareLost } from "../recovery.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
 const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
@@ -47,6 +48,7 @@ function applyMerge(draft, order, ctx) {
   const into = draft.armies[intoArmyId];
   for (const [u, n] of Object.entries(from.units)) into.units[u] = (into.units[u] ?? 0) + n;
   mergeHomes(into, from);
+  mergeLost(into, from);
   let freed = null;
   if (from.commanderId) {
     const c = draft.characters[from.commanderId];
@@ -83,8 +85,11 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, standing: null, siegeOrder: from.siegeOrder, homes: {} };
-  for (const [u, n] of Object.entries(units)) moveHomes(from, draft.armies[id], u, n);
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, forced: false, standing: null, siegeOrder: from.siegeOrder, homes: {}, lost: {} };
+  for (const [u, n] of Object.entries(units)) {
+    moveHomes(from, draft.armies[id], u, n);
+    shareLost(from, u, n, (from.units[u] ?? 0) + n, draft.armies[id]);
+  }
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }
 

@@ -12,7 +12,7 @@ import { icon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
-import { roughHours, routePreviewInfo } from "./routePreview.js";
+import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -54,11 +54,12 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const { state, world } = ctx;
   const armies = ids.map((id) => state.armies[id]).filter(Boolean).map((a) => {
     const { text, etaAt, fighting } = armyStatus(a, ctx);
-    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait) };
+    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait), forced: Boolean(a.forced) };
   }).sort((a, b) => b.companies - a.companies);
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
+  const free = armies.filter((a) => !a.fighting);
   return {
-    armies, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
+    forced: free.length > 0 && free.every((a) => a.forced), armies, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
     companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
   };
 }
@@ -111,18 +112,24 @@ const armiesText = (n) => plural(n, "army", "armies");
 /** An army ahead of the others by this many hours fights without them for a while. */
 const APART_HOURS = 1;
 
+/** What a forced march costs those who hurry (D-177), as a line, or "". */
+function forcedHtml(m) {
+  const most = Math.max(0, ...m.going.map((a) => a.preview.forcedPct ?? 0));
+  return most > 0 ? `<br><span class="warn">${icon("warning")} Forced march: costs ${m.going.length > 1 ? "each army up to" : ""} ${strengthPct(most)} of its strength</span>`.replace("  ", " ") : "";
+}
+
 /** When they arrive, who can't go, and that the first may have to fight alone. */
 function marchHtml(m) {
   const stay = m.refused.map((r) => `<br><span class="blocked">${esc(r.name)} stays: ${esc(r.why)}</span>`).join("");
   if (m.together) {
     const waits = m.last - m.first;
-    return `All arrive together in ${roughHours(m.last)}${waits >= APART_HOURS ? `<br><span class="muted">${esc(m.going.at(-1).name)} is the slowest. The others wait where they are, up to ${roughHours(waits)}</span>` : ""}${stay}${
+    return `All arrive together in ${roughHours(m.last)}${waits >= APART_HOURS ? `<br><span class="muted">${esc(m.going.at(-1).name)} is the slowest. The others wait where they are, up to ${roughHours(waits)}</span>` : ""}${forcedHtml(m)}${stay}${
       m.forecast ? `<br><span class="muted">All of them:</span>${forecastHtml(m.forecast)}` : ""}`;
   }
   const apart = m.last - m.first >= APART_HOURS;
   const enemy = m.going.find((a) => a.preview.forecast);
   const when = !m.going.length ? "" : apart ? `The first arrives in ${roughHours(m.first)}, the last in ${roughHours(m.last)}` : `${m.going.length > 1 ? "They arrive" : "Arrives"} in ${roughHours(m.last)}`;
-  return `${when}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${
+  return `${when}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${forcedHtml(m)}${
     stay}${
     enemy ? `<br><span class="muted">${esc(enemy.name)} alone:</span>${forecastHtml(enemy.preview.forecast)}` : ""}`;
 }
@@ -150,6 +157,7 @@ const PROMPT = { pc: "Click where to march. Right-click marches at once.", touch
 /** What stops a command for all of them, or "". */
 export function groupBlocked(id, g) {
   if (id === "halt") return g.armies.some((a) => a.moving) ? "" : "None of them is marching";
+  if (id === "force") return g.armies.some((a) => !a.fighting) ? "" : "They are all fighting";
   if (id === "merge") return g.merges.length ? "" : "No two of them stand in the same place";
   return id === "move" ? "" : "Pick one army for this";
 }
@@ -165,7 +173,8 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "
 <div class="army-title"><h2 id="army-title">${armiesText(g.armies.length)} <span class="muted">${plural(g.companies, "company", "companies")}</span></h2>
 <p class="muted">${input === "pc" ? "Shift + click adds or removes one" : "Every order goes to all of them"}</p></div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
-  const wait = `<button type="button" class="switch group-together" data-group-together aria-pressed="${together}" data-hint="The faster armies wait where they are and leave later, so that all arrive at once.">Arrive together</button>`;
+  const wait = `<button type="button" class="switch group-together" data-group-together aria-pressed="${together}" data-hint="The faster armies wait where they are and leave later, so that all arrive at once.">Arrive together</button>
+<button type="button" class="switch group-together" data-command="force" aria-pressed="${g.forced}" data-hint="Hurry through your own and your allies' land, until the march ends. It costs strength (Q).">Forced march</button>`;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${wait}${messages}<div class="army-foot">${card.foot}</div>`;
   const rows = g.armies.map((a) => `<li><button type="button" class="group-army" data-pick-army="${esc(a.id)}" data-hint="Select only this army"><strong>${esc(a.name)} · ${a.companies}</strong>

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, hours, provinceSight, armySize } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import { noNewGarrisons as rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const world = buildWorld(rules, files.map, files.scenario);

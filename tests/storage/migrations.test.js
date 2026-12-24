@@ -31,7 +31,7 @@ test("v1 → v2 adds relations (everyone at peace) and the engine accepts the re
   assert.deepEqual(s.relations, {});
   assert.equal(old.schemaVersion, 1, "input unchanged");
   const now = engine.createState(testSetup);
-  for (const r of Object.values(now.realms)) Object.assign(r, { deeds: [], leftAlliance: null, trust: 50 }); // v13, v15 (createGame gives them)
+  for (const r of Object.values(now.realms)) Object.assign(r, { deeds: [], leftAlliance: null, trust: 50, taxes: { level: "normal", since: null } }); // v13, v15, v21 (createGame gives them)
   assert.deepEqual(s, now, "same as a fresh state");
   assert.equal(engine.advanceTo(s, hours(1)).tick, 6);
   assert.throws(() => engine.advanceTo(old, hours(1)), /migrate it first/);
@@ -156,7 +156,7 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
 
 test("v9 → v10 gives every province foraged: {}", () => {
   const v9 = { ...engine.createState(testSetup), schemaVersion: 9, provinces: { prov_a: { id: "prov_a", morale: 50 } } };
-  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {} });
+  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, construction: [] });
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
 test("v10 → v11: sieges go on as blockades, battles are not assaults", () => {
@@ -173,7 +173,7 @@ test("v11 → v12: a siege under way has no engines being built and no sally yet
   const v11 = { ...engine.createState(testSetup), schemaVersion: 11, armies: { army_1: { id: "army_1" } }, provinces: { prov_a: { id: "prov_a", occupation: { realm: "east" } }, prov_b: { id: "prov_b", occupation: null } } };
   const s = migrate(v11);
   assert.deepEqual(s.provinces.prov_a.occupation, { realm: "east", works: [], salliedAt: null });
-  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null });
+  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null, forced: false, lost: {} });
   assert.equal(s.provinces.prov_b.occupation, null);
   assert.ok(!("works" in v11.provinces.prov_a.occupation), "input unchanged");
 });
@@ -220,6 +220,30 @@ test("v17 → v18: nobody has standing orders for his realm yet (D-167)", () => 
   assert.equal(s.schemaVersion, 18);
   assert.deepEqual(Object.values(s.players).map((p) => p.realmOrders), [[], []]);
   assert.equal(v17.players.p.realmOrders, undefined, "the old state is untouched");
+});
+
+test("v19 → v20: older games are played at the classic pace (D-173)", () => {
+  const v19 = { schemaVersion: 19, armies: {} };
+  assert.deepEqual(MIGRATIONS[19](v19), { schemaVersion: 20, armies: {}, pace: "classic" });
+  assert.ok(!("pace" in v19), "the old state is untouched");
+});
+
+test("v20 → v21: normal taxes for realms, none for independents; nobody on a forced march (D-176, D-177)", () => {
+  const v20 = { schemaVersion: 20, realms: { a: { id: "a", trust: 50 }, minor_b: { id: "minor_b", trust: null } }, armies: { x: { id: "x" } }, players: { p: { id: "p", steward: { personality: "default" } }, q: { id: "q", steward: null } } };
+  const s = MIGRATIONS[20](v20);
+  assert.equal(s.schemaVersion, 21);
+  assert.deepEqual([s.realms.a.taxes, s.realms.minor_b.taxes, s.armies.x.forced], [{ level: "normal", since: null }, null, false]);
+  assert.deepEqual([s.players.p.steward.taxes, s.players.q.steward], ["normal", null]);
+  assert.ok(!("taxes" in v20.realms.a), "the old state is untouched");
+});
+
+test("v21 → v22: armies count as full, nothing lies in ruins, no garrison is on its way (D-179 to D-181)", () => {
+  const v21 = { schemaVersion: 21, armies: { x: { id: "x", units: { knights: 0.4 } } }, provinces: { a: { id: "a", construction: [{ id: "job_1", building: "farmland" }] } } };
+  assert.deepEqual(MIGRATIONS[21](v21), {
+    schemaVersion: 22, armies: { x: { id: "x", units: { knights: 0.4 }, lost: {} } },
+    provinces: { a: { id: "a", ruins: {}, garrisonDue: null, construction: [{ id: "job_1", building: "farmland", repair: false }] } },
+  });
+  assert.ok(!("lost" in v21.armies.x), "the old state is untouched");
 });
 
 test("v18 → v19: no army waits to leave (D-171)", () => {

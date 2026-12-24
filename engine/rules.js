@@ -9,7 +9,7 @@ import { resolveUnits } from "./units.js";
  * @typedef {object} TimeRules
  * @property {number} economyTickMs   game ms between economy ticks
  * @property {number} combatRoundMs   game ms between combat rounds
- * @property {{multiplayer: number, singleplayerDefault: number, singleplayerFast: number, debugMax: number}} gameSpeeds
+ * @property {{multiplayer: number, singleplayerDefault: number, singleplayerFast: number, singleplayerFastest: number, debugMax: number}} gameSpeeds
  */
 
 /**
@@ -54,6 +54,12 @@ function deepFreeze(obj) {
 
 function buildTime(t) {
   const speeds = t.gameSpeeds ?? {};
+  for (const k of ["defaultPace", "newGamePace"]) if (!Object.hasOwn(t.paces ?? {}, t[k])) throw new Error(`rules: time.json ${k} is not one of its paces`);
+  for (const [id, p] of Object.entries(t.paces)) {
+    if (!p.name || !p.text) throw new Error(`rules: time.json pace ${id} is incomplete`);
+    positive(p.marchSpeed, `time.paces.${id}.marchSpeed`);
+    positive(p.buildTime, `time.paces.${id}.buildTime`);
+  }
   return {
     economyTickMs: minutes(positive(t.economyTickMinutes, "time.economyTickMinutes")),
     combatRoundMs: minutes(positive(t.combatRoundMinutes, "time.combatRoundMinutes")),
@@ -61,6 +67,7 @@ function buildTime(t) {
       multiplayer: positive(speeds.multiplayer, "time.gameSpeeds.multiplayer"),
       singleplayerDefault: positive(speeds.singleplayerDefault, "time.gameSpeeds.singleplayerDefault"),
       singleplayerFast: positive(speeds.singleplayerFast, "time.gameSpeeds.singleplayerFast"),
+      singleplayerFastest: positive(speeds.singleplayerFastest, "time.gameSpeeds.singleplayerFastest"),
       debugMax: positive(speeds.debugMax, "time.gameSpeeds.debugMax"),
     },
   };
@@ -118,6 +125,13 @@ function checkBots(b) {
   for (const s of b.stewards ?? []) if (!s.id || !s.name || !s.text || (s.personality !== "default" && !Object.hasOwn(b.personalities, s.personality))) throw new Error(`rules: bot_personalities.json steward "${s.id}" is incomplete or has an unknown personality`);
 }
 
+/** Taxes and the size a realm can rule with ease. */
+function checkRealm({ taxes: X, morale: { size: S } }) {
+  if (!Object.hasOwn(X?.levels ?? {}, X?.default) || !(X.changeHours >= 0)) throw new Error("rules: economy.json taxes is missing or bad");
+  for (const [id, l] of Object.entries(X.levels)) if (!l.name || !(l.gold > 0) || !Number.isFinite(l.morale)) throw new Error(`rules: economy.json taxes.${id} is incomplete`);
+  if (!(S?.fairShares > 0) || !(S.penaltyPerProvince <= 0) || !(S.maxPenalty <= 0)) throw new Error("rules: economy.json morale.size is missing or bad");
+}
+
 function checkDifficulty(d) {
   if (!Object.hasOwn(d.levels ?? {}, d.default)) throw new Error("rules: difficulty.json default is not one of its levels");
   for (const [id, l] of Object.entries(d.levels)) {
@@ -133,6 +147,10 @@ export function buildRules(data) {
   }
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
+  positive(raw.terrain.movement?.enemyLand, "terrain.movement.enemyLand");
+  positive(raw.terrain.forcedMarch?.speed, "terrain.forcedMarch.speed");
+  positive(raw.terrain.forcedMarch.lossPctPerHour, "terrain.forcedMarch.lossPctPerHour");
+  checkRealm(raw.economy);
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
   checkBots(raw.bots);
@@ -142,6 +160,11 @@ export function buildRules(data) {
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   const L = raw.economy.levies;
   if (!(L?.regenPerDay > 0) || !(L.manpowerPerCompany >= 0) || !L.regenSeason || !L.whileRaised?.productionPct || !L.whileRaised.seasonMultiplier || typeof L.whileRaised.morale !== "number") throw new Error("rules: economy.json levies is missing");
+  const R = raw.economy.recovery;
+  for (const k of ["pro", "levy"]) positive(R?.pctPerDay?.[k], `economy.recovery.pctPerDay.${k}`);
+  positive(R.alliedMultiplier, "economy.recovery.alliedMultiplier");
+  positive(raw.buildings.fortifications.newGarrisonAfterHours, "buildings.fortifications.newGarrisonAfterHours");
+  for (const k of ["costPct", "timePct"]) positive(raw.buildings.construction?.repair?.[k], `buildings.construction.repair.${k}`);
   const T = raw.economy.trade;
   for (const k of ["caravanSpeedKmh", "seaRouteDistanceFactor", "shipmentHours", "maxContractDays", "longContractDays", "maxContractsPerPair"]) positive(T?.[k], `economy.trade.${k}`);
   if (24 % T.shipmentHours || !Array.isArray(T.resources) || !(T.carriageLossCap < 1)) throw new Error("rules: economy.json trade is bad (shipmentHours must divide a day)");

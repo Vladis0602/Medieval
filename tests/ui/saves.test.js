@@ -18,6 +18,9 @@ test("nothing saved, nothing shown; else the last unfinished game is one press a
   assert.match(savesHtml({ heads: [head("a"), head("b"), head("c"), head("d")], levels, all: true }), /data-load="d"/);
   assert.doesNotMatch(savesHtml({ heads: [head("a", { over: true })], levels }), /data-continue/);
   assert.match(savesHtml({ heads: [head("a")], levels, sure: "a" }), /Press again to delete/);
+  const maps = [{ id: "m", name: "Small" }, { id: "big", name: "Big (all of it)" }];
+  const told = savesHtml({ heads: [head("a", { mapId: "big", pace: "swift" })], levels, paces: { swift: { name: "Swift" } }, maps });
+  assert.match(told, / · Big · .*Swift · /);
   assert.match(savesHtml({ heads: [head("a")], levels, busy: true }), /disabled>Loading/);
 });
 

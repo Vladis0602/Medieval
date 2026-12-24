@@ -8,12 +8,15 @@
 //          unpaid upkeep gets no repair and loses unpaidDecayPctPerHour instead (D-087).
 //   food:  the garrison's food stock (days) refills by one day every foodRefillHoursPerDay hours,
 //          up to fort foodDays × (1 + Granary fortFoodPct × level).
-//   garrison: what is left of it recovers, one company per garrisonRefillHoursPerCompany hours (D-122).
+//   garrison: what is left of it recovers, one company per garrisonRefillHoursPerCompany hours (D-122);
+//          one that is gone comes back after newGarrisonAfterHours quiet hours (D-180).
 // A siege stops all three (engine/capture.js).
 
 import { MS_PER_HOUR } from "./time.js";
 import { fortHp } from "./combat.js";
-import { recoverGarrison } from "./garrisons.js";
+import { battleIn } from "./battles.js";
+import { newGarrisonDue, recoverGarrison } from "./garrisons.js";
+import { enemyArmyIn } from "./orders/construction.js";
 import { MINOR_PREFIX } from "./world.js";
 import { roundHalfEven, winterTimeMultiplier } from "./buildings.js";
 
@@ -99,16 +102,18 @@ export function raiseFort(rules, prov, terrainId, level) {
  * @param {import("./state.js").GameState} draft
  * @param {{rules: import("./rules.js").Rules, world: import("./world.js").World|null}} ctx
  */
-export function fortTick(draft, { rules, world }) {
+export function fortTick(draft, ctx) {
+  const { rules, world } = ctx;
   if (!world) return;
   const F = rules.buildings.fortifications;
   const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
+    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
+    newGarrisonDue(draft, ctx, pid, !unpaid && !p.occupation && !battleIn(draft, pid) && !enemyArmyIn(draft, pid, p.owner));
     if (p.occupation) continue; // a hostile army in the city: no repair, no refill (D-098)
     const foodMax = foodMaxDays(rules.buildings, p.fortLevel, p.buildings);
     p.food = Math.min(foodMax, p.food + tickHours / F.foodRefillHoursPerDay);
-    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
     if (!unpaid) recoverGarrison(draft, { rules, world }, pid, tickHours);
     if (p.fortLevel <= 0) continue;
     const full = fortHp(rules, p.fortLevel, world.provinces[pid].terrain);

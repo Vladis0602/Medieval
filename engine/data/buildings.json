@@ -35,6 +35,11 @@
   "activePerProvince": 1,
   "queuePerProvince": 3,
   "cancelRefund": 0.75,
+  "repair": {
+   "notes": "A level that raiders or a pillage destroyed is built again for this share of its price and time (D-181). What a conqueror razed is gone for good.",
+   "costPct": 0.5,
+   "timePct": 0.5
+  },
   "demolishHours": 1,
   "demolishRefund": 0,
   "noConstructionWhen": [
@@ -460,6 +465,7 @@
   "repairPctPerHour": 2,
   "foodRefillHoursPerDay": 6,
   "garrisonRefillHoursPerCompany": 12,
+  "newGarrisonAfterHours": 24,
   "sallyCooldownHours": 12,
   "stormOrder": {
    "minStrengthLeft": 0.7,

@@ -270,19 +270,20 @@ def eased(m, season, winter_share):
     return 1 - (1 - m) * winter_share if season == "winter" and m < 1 and winter_share != 1 else m
 
 
-def speed_in(p, unit_class, base_speed, season, road_level=0, winter_share=1):
+def speed_in(p, unit_class, base_speed, season, road_level=0, winter_share=1, land=1):
+    """Speed in a province; land: ×enemyLand in an enemy's, ×forcedMarch.speed on a forced march at home (mirrors engine/movement.js speedIn)."""
     m_unit = T["movement"][unit_class][p["terrain"]]
     m_season = eased(scaled(T["seasons"]["movement"][p["terrain"]][season], severity(p, season)), season, winter_share)
     m = m_unit * m_season
     if road_level and m < 1:
         m = 1 - (1 - m) * (1 - T["construction"]["road"]["penaltyReductionPerLevel"] * road_level)
-    return base_speed * m
+    return base_speed * m * land
 
 
-def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0, winter_share=1):
+def link_hours(a, b, link, km_, unit_class, base_speed, season, road_a=0, road_b=0, winter_share=1, land_a=1, land_b=1):
     """Hours to cross a link: half its km in each province (mirrors engine/movement.js linkHours)."""
     lm = eased(T["seasons"]["linkMovement"][link][season], season, winter_share)
-    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a, winter_share) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b, winter_share) * lm)
+    return (km_ / 2) / (speed_in(a, unit_class, base_speed, season, road_a, winter_share, land_a) * lm) + (km_ / 2) / (speed_in(b, unit_class, base_speed, season, road_b, winter_share, land_b) * lm)
 
 
 def forage_share(foraged_days=0):
@@ -343,11 +344,11 @@ def levy_penalty(season):
     return {r: min(1, pct * w["seasonMultiplier"].get(season, 1)) for r, pct in w["productionPct"].items()}
 
 
-def production_now(p, season, buildings=None, morale=100, levied=False, output_factor=1.0):
+def production_now(p, season, buildings=None, morale=100, levied=False, output_factor=1.0, taxes=1.0):
     """Per-game-hour production with buildings, morale and season (mirrors engine/economy.js
     provinceProduction): base × (1 + building bonus) × morale% × season factor
     × (1 − levy penalty; gold and grain while the province has levies raised, D-115)
-    × output factor (capture, pillage and raze penalties still running, D-098)."""
+    × output factor (capture, pillage and raze penalties still running, D-098) × taxes (gold only, D-176)."""
     buildings = buildings or {}
     base = production_raw(p)
     bonus = {r: 0.0 for r in RESOURCES}
@@ -357,7 +358,7 @@ def production_now(p, season, buildings=None, morale=100, levied=False, output_f
     sf = season_factors(p, season, buildings)
     scale = max(0, morale) / 100 * output_factor
     pen = levy_penalty(season) if levied else {}
-    return {r: base[r] * (1 + bonus[r]) * sf[r] * scale * (1 - pen.get(r, 0)) for r in RESOURCES}
+    return {r: base[r] * (1 + bonus[r]) * sf[r] * scale * (1 - pen.get(r, 0)) * (taxes if r == "gold" else 1) for r in RESOURCES}
 
 
 def morale_distance_penalty(km_):
@@ -367,9 +368,16 @@ def morale_distance_penalty(km_):
     return max(d["maxPenalty"], over / d["stepKm"] * d["penaltyPerStep"])
 
 
-def morale_target(m, s, pid, buildings=None, owner=None, levied=False):
+def size_penalty(m, s, owned):
+    """Morale a realm of this many provinces loses for being too large to rule (mirrors engine/morale.js sizePenalty)."""
+    z = ECON["morale"]["size"]
+    over = owned - int(z["fairShares"] * len(m["provinces"]) / len(s["realms"]))
+    return max(z["maxPenalty"], over * z["penaltyPerProvince"]) if over > 0 else 0
+
+
+def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="normal", owned=None):
     """Morale target of a province (mirrors engine/morale.js moraleTarget): realm base morale +
-    culture + distance from the capital + buildings + raised levies, within min..max. Returns (target, parts)."""
+    culture + distance from the capital + buildings + raised levies + taxes + size of the realm, within min..max. Returns (target, parts)."""
     cfg = ECON["morale"]
     P = {p["id"]: p for p in m["provinces"]}
     p = P[pid]
@@ -396,6 +404,8 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False):
         "buildings": sum(B["buildings"].get(b, {}).get("effects", {}).get("moraleAdd", 0) * lvl for b, lvl in buildings.items()),
         "levies": ECON["levies"]["whileRaised"]["morale"] if levied else 0,
         "ruler": sum(TRAITS[t]["effects"].get("realmMoraleAdd", 0) for t in realm["ruler"].get("traits", [])) if realm else 0,
+        "taxes": ECON["taxes"]["levels"][taxes]["morale"] if realm else 0,
+        "size": size_penalty(m, s, owned if owned is not None else sum(st["owner"] == owner for st in s["provinces"].values())) if realm else 0,
     }
     return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
 

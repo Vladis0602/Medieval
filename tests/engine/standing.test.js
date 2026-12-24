@@ -116,7 +116,7 @@ test("determinism and catch-up: the same orders give the same state, in one jump
     for (const o of [set, move]) s = engine.applyOrder(s, o, s.time).state;
     return s;
   };
-  const end = start().time + hours(120);
+  const end = start().time + hours(180);
   const jump = engine.advanceTo(start(), end);
   let steps = start();
   while (steps.time < end) steps = engine.advanceTo(steps, Math.min(end, steps.time + hours(1)));

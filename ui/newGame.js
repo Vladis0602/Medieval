@@ -89,11 +89,13 @@ const scenariosHtml = (maps, setup) => {
  */
 export function newGameHtml({ rules, world, maps, setup, realms, note = "", saves = "" }) {
   const { levels } = rules.data.difficulty;
+  const { paces } = rules.data.time;
   const hours = realHours(rules, world, setup.speed);
   return `<header class="ng-head"><h1 id="new-game-title">New game</h1>${scenariosHtml(maps, setup)}</header>
 <div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
-${segments("speed", "Speed", START_SPEEDS, setup.speed, `A whole game takes about ${hours} hours. You can pause or change the speed at any time.`)}
+${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
+${segments("speed", "Speed", START_SPEEDS, setup.speed, `A game takes about ${hours === 1 ? "an hour" : `${hours} hours`}. Pause or change speed at any time.`)}
 <div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
 }
 
@@ -135,7 +137,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note
   /** @type {{all: boolean, sure: string|null, busy: boolean}} */
   const list = { all: false, sure: null, busy: false };
   const draw = () => {
-    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, ...list }) }));
+    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
     preview.show(setup.realmId);
   };
   const open = () => { realms = realmChoices(loaded.rules, loaded.world); preview = mountPreview(mapEl, loaded); draw(); };
@@ -192,6 +194,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note
       if (!b) return;
       if (b.dataset.realm) choose({ realmId: b.dataset.realm });
       else if (b.dataset.difficulty) choose({ difficulty: b.dataset.difficulty });
+      else if (b.dataset.pace) choose({ pace: b.dataset.pace });
       else if (b.dataset.speed) choose({ speed: b.dataset.speed });
       else if (b.hasAttribute("data-start")) {
         if (list.busy) return;

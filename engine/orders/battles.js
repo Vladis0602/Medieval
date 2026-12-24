@@ -22,6 +22,7 @@
 //   of each unit type, so counts become fractional (a company at 40% strength = 0.4).
 
 import { scaleHomes } from "../levies.js";
+import { noteLost, shareLost } from "../recovery.js";
 import { seed } from "../rng.js";
 import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayload } from "../combat.js";
 import { winBattle } from "../characters.js";
@@ -223,6 +224,7 @@ function shareLosses(draft, armyIds, before, after) {
     for (const id of armyIds) {
       const army = draft.armies[id];
       if (!army?.units[uid]) continue;
+      noteLost(army, uid, army.units[uid] * (1 - ratio));
       army.units[uid] *= ratio;
       scaleHomes(army, uid, ratio);
     }
@@ -280,6 +282,7 @@ export function dropSpentCompanies(rules, army) {
     if (n >= rules.combat.companyGoneBelow) continue;
     delete army.units[uid];
     scaleHomes(army, uid, 0);
+    shareLost(army, uid, n, n);
   }
 }
 

@@ -5,6 +5,7 @@ import { MS_PER_DAY, MS_PER_HOUR } from "../time.js";
 import { seasonAt } from "../seasons.js";
 import { battleOf } from "../battles.js";
 import { scaleHomes } from "../levies.js";
+import { noteLost } from "../recovery.js";
 import { armyLosses, armyProvince, supplyUse } from "../supply.js";
 import { destroyArmy, dropSpentCompanies } from "./battles.js";
 
@@ -31,6 +32,7 @@ export function supplyTick(draft, ctx) {
     if (!(loss.pctPerHour > 0) || battleOf(draft, army.id)) continue;
     for (const [unit, pct] of Object.entries(loss.byUnit)) {
       const kept = Math.max(0, 1 - (pct / 100) * tickHours);
+      noteLost(army, unit, army.units[unit] * (1 - kept));
       army.units[unit] *= kept;
       scaleHomes(army, unit, kept);
     }

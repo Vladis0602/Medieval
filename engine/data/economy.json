@@ -24,6 +24,14 @@
   "seaRequiresPortAtBothEnds": true,
   "tradingPostMaxReduction": 0.6
  },
+ "recovery": {
+  "notes": "Damaged companies of field armies recover while they stand in their own or an ally's land (D-179, engine/recovery.js): a share of their full size per game day, by kind of unit; at an ally's, alliedMultiplier of that. Not in enemy or independent land, on the march, in battle, beside an enemy army, short of supplies or with upkeep unpaid. Professionals are free; levies come out of their province's pool.",
+  "pctPerDay": {
+   "pro": 10,
+   "levy": 20
+  },
+  "alliedMultiplier": 0.5
+ },
  "levies": {
   "notes": "Levy pools (GDD §12, D-114). Each province's pool regrows regenPerDay companies per game day, × regenSeason, for manpowerPerCompany manpower each, up to terrain base (terrain.json levyPool) × morale% + levyPoolAdd per building level, less the companies already raised. While any of a province's companies are raised (D-115) it loses whileRaised.productionPct of each resource listed, × seasonMultiplier, and its morale target changes by whileRaised.morale.",
   "regenPerDay": 0.5,
@@ -51,8 +59,18 @@
   "limitPct": { "min": 10, "max": 150, "step": 5, "start": 50 }
  },
  "upkeepWarningShareOfGold": 0.25,
+ "taxes": {
+  "notes": "Taxes of a whole realm (GDD §6, D-176). gold: multiplier on the gold its provinces make; morale: added to the morale target of all of them. Changed at most once per changeHours game hours.",
+  "default": "normal",
+  "changeHours": 24,
+  "levels": {
+   "low": { "name": "Low", "gold": 0.7, "morale": 10 },
+   "normal": { "name": "Normal", "gold": 1, "morale": 0 },
+   "high": { "name": "High", "gold": 1.3, "morale": -10 }
+  }
+ },
  "morale": {
-  "notes": "Province morale (GDD §6, D-085). Target = the realm's base morale (scenario startMorale, else defaults.startMorale) + culture + distance + buildings; a scenario's moraleOverrides give a province a lasting base for that realm in place of base, culture and distance (moraleAdd × level in buildings.json), kept within min..max. Each hour morale moves toward its target by driftPerHour.up or .down; a Church slows losses by moraleLossSlowerPct × level. War, garrisons, captured provinces, ruler traits and levies join in M5, M6 and M8.",
+  "notes": "Province morale (GDD §6, D-085). Target = the realm's base morale (scenario startMorale, else defaults.startMorale) + culture + distance + buildings; a scenario's moraleOverrides give a province a lasting base for that realm in place of base, culture and distance (moraleAdd × level in buildings.json), kept within min..max. Each hour morale moves toward its target by driftPerHour.up or .down; a Church slows losses by moraleLossSlowerPct × level. War, garrisons, captured provinces, ruler traits and levies join in M5, M6 and M8, taxes and size in M12.7.",
   "min": 0,
   "max": 100,
   "cultureMismatch": -15,
@@ -62,6 +80,12 @@
    "stepKm": 100,
    "penaltyPerStep": -2,
    "maxPenalty": -15
+  },
+  "size": {
+   "notes": "Too large to rule (D-178): a realm governs fairShares x (provinces on the map / major realms of the scenario) provinces with ease, rounded down; every one above that adds penaltyPerProvince to the morale target of all its provinces, at most maxPenalty.",
+   "fairShares": 1.5,
+   "penaltyPerProvince": -1.5,
+   "maxPenalty": -20
   },
   "driftPerHour": {
    "up": 1,

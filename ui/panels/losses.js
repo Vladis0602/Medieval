@@ -1,7 +1,7 @@
 // What an army loses to hunger and weather, in words (M6, D-117). Shared by the army bar, the
 // route preview, the list of the realm and the alerts; the numbers come from engine/supply.js.
 
-import { armyLosses, armyProvince, seasonAt } from "../../engine/index.js";
+import { armyLosses, armyProvince, armyRecovery, seasonAt } from "../../engine/index.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 
@@ -26,6 +26,25 @@ export function fedText(ms) {
   return days < 1 ? "less than a day" : `about ${days} ${days === 1 ? "day" : "days"}`;
 }
 
+const NOT_RECOVERING = {
+  battle: "", marching: "It recovers when it stands in your own or an ally's land",
+  land: "It doesn't recover here, only in your own or an ally's land",
+  unpaid: "It doesn't recover while your upkeep is unpaid", enemy: "It doesn't recover beside an enemy army",
+  hungry: "It doesn't recover while the land can't feed all your armies here",
+};
+
+/**
+ * What an own army has lost and how it recovers (D-179), as a sentence, or "" when it is at full strength.
+ * "2 of 8 companies' strength lost. Recovering: full again in about 3 days, if its levies' provinces have men enough"
+ */
+export function recoveryText(a, { world, engine, state }) {
+  const r = armyRecovery(engine.rules, world, state, a);
+  if (!r || r.missing < 0.05) return "";
+  const levies = Object.keys(r.perDay).some((u) => engine.rules.units[u].kind === "levy");
+  const how = r.blocked ? NOT_RECOVERING[r.blocked] : `Recovering: full again in ${fedText(r.days * MS_PER_DAY)}${levies ? ", if its levies' provinces have men enough" : ""}`;
+  return `${fmt(r.missing)} of ${fmt(r.full)} companies' strength lost. ${how}`.replace(/\. $/, "");
+}
+
 /** Is an army too big for the land it stands on, enough to matter? */
 export function isHungry(losses) {
   return Boolean(losses) && losses.overPct * 24 >= HUNGRY_PCT_PER_DAY;
@@ -34,14 +53,16 @@ export function isHungry(losses) {
 /**
  * "Loses about 5% strength a day <where>: 4 companies' worth too many for its supplies (5 of 1), bad weather",
  * or "" when it loses nothing.
- * @param {{pctPerHour: number, overPct: number, used: number, limit: number}} l
+ * @param {{pctPerHour: number, overPct: number, used: number, limit: number, forcedPct?: number}} l
  * @param {string} where  "here", "in Highcrag (winter)"
  */
 export function lossText(l, where) {
   if (!(l.pctPerHour > 0)) return "";
+  const weather = l.pctPerHour - l.overPct - (l.forcedPct ?? 0);
   const why = [
-    l.overPct > 0 && `it needs supplies for ${fmt(l.used)}, the land feeds ${fmt(l.limit)}`,
-    l.pctPerHour - l.overPct > 1e-9 && (l.overPct > 0 ? "and the weather is harsh" : "the weather is harsh"),
+    l.forcedPct > 0 && "it is on a forced march",
+    l.overPct > 0 && `${l.forcedPct > 0 ? "and " : ""}it needs supplies for ${fmt(l.used)}, the land feeds ${fmt(l.limit)}`,
+    weather > 1e-9 && (l.overPct > 0 || l.forcedPct > 0 ? "and the weather is harsh" : "the weather is harsh"),
   ].filter(Boolean).join(" ");
   return `Loses ${dayPct(l.pctPerHour)} strength a day ${where}: ${why}`;
 }

@@ -10,7 +10,7 @@
 import { captivesFrom, captivesHeldBy, defaultRansom } from "../engine/captives.js";
 import { commanderSlots, lordProvince, realmCharacters, rideTo } from "../engine/commanders.js";
 import { battleOf } from "../engine/battles.js";
-import { levelCost } from "../engine/buildings.js";
+import { workCost } from "../engine/buildings.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { ownArmies, power, sum, valueOf } from "./intel.js";
 
@@ -108,7 +108,7 @@ function raiseSlot({ rules, world, state, realmId, allowed, purse }, where) {
       const level = p.owner === realmId ? p.buildings[id] ?? 0 : 0;
       if (level < 1 || level >= at) continue;
       if (p.construction.some((j) => j.building === id)) return [];
-      plans.push({ pid, id, name: def.name, level: level + 1, cost: levelCost(B, rules.terrain, id, level + 1, world.provinces[pid]) });
+      plans.push({ pid, id, name: def.name, level: level + 1, cost: workCost(rules, world.provinces[pid], p, id, level + 1) });
     }
   }
   const best = plans.sort((a, b) => b.level - a.level).find((x) => purse.covers(x.cost, keepGold) && allowed("Build", { provinceId: x.pid, building: x.id }));

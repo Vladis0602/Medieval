@@ -4,7 +4,7 @@
 // A behaviour of bots/index.js.
 
 import { atWar, allied } from "../engine/diplomacy.js";
-import { levelCost, provinceSlots } from "../engine/buildings.js";
+import { provinceSlots, workCost } from "../engine/buildings.js";
 import { armyLinkHours, findRoute } from "../engine/movement.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -22,7 +22,7 @@ export function works(bot) {
   }).filter((f) => f.enemy);
   for (const w of [...granaries(bot, front), ...roads(bot, front)]) {
     const p = state.provinces[w.pid];
-    const cost = levelCost(rules.buildings, rules.terrain, w.building, (p.buildings[w.building] ?? 0) + 1, world.provinces[w.pid]);
+    const cost = workCost(rules, world.provinces[w.pid], p, w.building, (p.buildings[w.building] ?? 0) + 1);
     const payload = { provinceId: w.pid, building: w.building };
     if (p.construction.length || !purse.covers(cost, W.keepGold) || !allowed("Build", payload)) continue;
     purse.pay(cost);

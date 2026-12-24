@@ -45,14 +45,14 @@ test("the full formula matches maplib.production_now: every province × season �
   const cases = [];
   for (const p of map.provinces) for (const season of T.seasons.order) for (const buildings of builds) for (const morale of [70, 35]) {
     const outputFactor = morale === 35 ? 0.21 : 1; // capture × pillage penalties (D-098)
-    cases.push({ p: { terrain: p.terrain, resource: p.resource, features: p.features ?? [], lat: p.lat, ...(p.climate ? { climate: p.climate } : {}) }, season, buildings, morale, outputFactor, levied: morale === 35 });
+    cases.push({ p: { terrain: p.terrain, resource: p.resource, features: p.features ?? [], lat: p.lat, ...(p.climate ? { climate: p.climate } : {}) }, season, buildings, morale, outputFactor, levied: morale === 35, taxes: morale === 35 ? 1.3 : 1 });
   }
   const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
     "import json, sys",
     "sys.path.insert(0, 'tools')",
     "from maplib import production_now",
     "cases = json.load(sys.stdin)",
-    "print(json.dumps([production_now(c['p'], c['season'], c['buildings'], c['morale'], c['levied'], c['outputFactor']) for c in cases]))",
+    "print(json.dumps([production_now(c['p'], c['season'], c['buildings'], c['morale'], c['levied'], c['outputFactor'], c['taxes']) for c in cases]))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), input: JSON.stringify(cases), encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
   const expected = JSON.parse(py.stdout);

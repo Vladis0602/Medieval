@@ -1,9 +1,10 @@
 // Province morale (GDD §6, D-085). The target comes from the realm's base morale, culture, distance
-// from the capital, buildings, raised levies, a just ruler and what became of captives (a scenario's moraleOverrides set a lasting base for a province
+// from the capital, buildings, raised levies, a just ruler, what became of captives, taxes and the size of the realm (a scenario's moraleOverrides set a lasting base for a province
 // while that realm owns it, in place of base, culture and distance); each economy tick moves morale toward it. Every number comes from
 // engine/data (economy.json morale, buildings.json moraleAdd / moraleLossSlowerPct). Mirrors
 // tools/maplib.py (morale_target); a test compares the two.
 
+import { taxMorale } from "./taxes.js";
 import { MS_PER_HOUR } from "./time.js";
 import { penaltyActive } from "./economy.js";
 import { RAID_PENALTY } from "./raids.js";
@@ -46,10 +47,30 @@ function buildingSum(buildingsData, buildings, effect) {
 /**
  * @typedef {object} MoraleTarget
  * @property {number} target  within min..max
- * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number, deeds: number}} parts  what makes it up (before the clamp)
+ * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number, deeds: number, taxes: number, size: number}} parts  what makes it up (before the clamp)
  * @property {boolean} loyal  the scenario sets this province's base for its owner (moraleOverrides):
  *   that value stands in for base, culture and distance
  */
+
+/** How many provinces a major realm rules with ease on this map (D-178). */
+export function easyProvinces(rules, world) {
+  const majors = world.realmIds.filter((id) => !world.realms[id].minor).length;
+  return Math.floor((rules.data.economy.morale.size.fairShares * world.provinceIds.length) / majors);
+}
+
+/** What a realm of this many provinces loses in morale for being too large to rule (≤ 0). */
+export function sizePenalty(rules, world, provinces) {
+  const { penaltyPerProvince, maxPenalty } = rules.data.economy.morale.size;
+  const over = provinces - easyProvinces(rules, world);
+  return over > 0 ? Math.max(maxPenalty, over * penaltyPerProvince) : 0;
+}
+
+/** How many provinces each realm owns. */
+function provinceCounts(state) {
+  const out = {};
+  for (const p of Object.values(state.provinces)) out[p.owner] = (out[p.owner] ?? 0) + 1;
+  return out;
+}
 
 /**
  * Morale target of a province for its current owner.
@@ -57,9 +78,10 @@ function buildingSum(buildingsData, buildings, effect) {
  * @param {import("./world.js").World} world
  * @param {any} state
  * @param {string} pid
+ * @param {Record<string, number>} [counts]  provinces of each realm, if known already
  * @returns {MoraleTarget}
  */
-export function moraleTarget(rules, world, state, pid) {
+export function moraleTarget(rules, world, state, pid, counts = provinceCounts(state)) {
   const cfg = rules.data.economy.morale;
   const p = state.provinces[pid];
   const prov = world.provinces[pid];
@@ -78,7 +100,9 @@ export function moraleTarget(rules, world, state, pid) {
   parts.levies = isLevied(state, pid) ? rules.data.economy.levies.whileRaised.morale : 0;
   parts.ruler = rulerMorale(rules, state, p.owner);
   parts.deeds = deedEffect(state, p.owner, "moraleAdd");
-  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds;
+  parts.taxes = taxMorale(rules, state, p.owner);
+  parts.size = realm.minor ? 0 : sizePenalty(rules, world, counts[p.owner]);
+  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds + parts.taxes + parts.size;
   return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
 }
 
@@ -113,9 +137,10 @@ export function driftMorale(rules, morale, target, buildings, hoursPassed) {
 export function moraleTick(draft, { rules, world }) {
   if (!world) return;
   const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
+  const counts = provinceCounts(draft);
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
-    const { target } = moraleTarget(rules, world, draft, pid);
+    const { target } = moraleTarget(rules, world, draft, pid, counts);
     // A raided province doesn't recover while the raid penalty lasts (D-099).
     if (target > p.morale && penaltyActive(p, RAID_PENALTY, draft.time)) continue;
     if (p.morale !== target) p.morale = driftMorale(rules, p.morale, target, p.buildings, tickHours);

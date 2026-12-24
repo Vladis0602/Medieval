@@ -264,6 +264,40 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
+### M12.6 — Pace, research & the larger map 🟨
+**Goal:** less waiting, and a base for choosing what comes next.
+- [x] Armies are slower in enemy land (`engine/movement.js` `enemyLand`, D-174)
+- [x] Paces Classic, Swift and Blitz for a new game, and a third speed x672 (`engine/pace.js`, D-173)
+- [x] Mechanics of similar games, ranked (`docs/MECHANICS_RESEARCH.md`)
+- [x] Draft of the whole of Europe, playable (`map/europe_full/`, `docs/EUROPE_FULL.md`, D-175)
+- [x] The developer picks the first mechanics: R1, R2, R3 (M12.7)
+- [ ] The developer decides on the larger map
+
+**Done when:** the pace feels right in a playtest, and the next mechanics and map are chosen.
+
+### M12.7 — Taxes, forced march, realm size 🟨
+**Goal:** three small mechanics from the research (R1–R3).
+- [x] Taxes low, normal, high; bots and the steward use them (`engine/taxes.js`, `bots/treasurer.js`, D-176)
+- [x] Forced march for one army or several (`engine/forced.js`, D-177)
+- [x] Morale falls in a realm too large to rule (`engine/morale.js`, D-178)
+- [x] Bot games measured again (`docs/maps/europe/1200-bots.md`)
+- [ ] Playtest: is high tax a real choice, and does the size rule feel fair?
+
+**Done when:** a playtest confirms both answers.
+
+### M12.8 — Recovery, new garrisons, repairs 🟨
+**Goal:** armies, garrisons and buildings recover from a war, but never in enemy land.
+- [x] Field armies recover in own and allied land (`engine/recovery.js`, D-179)
+- [x] A fort without a garrison gets a new one after 24 quiet hours (`engine/garrisons.js`, D-180)
+- [x] Buildings lost to raids and pillage are repaired at half price and time (`engine/buildings.js`, D-181)
+- [x] Saves from before are converted (schema v22)
+- [x] Bot games measured again (`docs/maps/europe/1200-bots.md`)
+- [ ] Playtest: does recovery feel right, or does it make defending too easy?
+
+**Done when:** a playtest confirms the speeds.
+
+---
+
 ## v1.5 — Depth
 
 ### M13 — Battle stances, reports, replays & advisor ⬜ (§15, §23)

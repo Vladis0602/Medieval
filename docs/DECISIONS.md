@@ -1469,3 +1469,77 @@ Suggestions Q7 and Q11, chosen by the developer.
 - **The browser's own Tab** (moving through buttons) stays while a menu, the news or the victory window is open, or when a button already has the keyboard focus.
 - **Double-click or double-tap** one of your armies: all of yours in the open part of the map are selected, as it was at the first click.
 - **Middle button:** dragging moves the map, also over armies and while the loop button waits. A middle click does nothing.
+
+### D-173 · 🟡 · The pace of a match (M12.6, 2026-12-23)
+From the developer: armies move too slowly, too little happens, but building is very quick.
+- **The cause is not the clock.** A median road takes about 57 game hours, a farm 4. A faster clock speeds up both.
+- **So a new game has a pace:** Classic (as before), Swift (marches ×2.5, building time ×2), Blitz (×5, ×3). Numbers in `time.json` `paces`. The same for every realm, fixed for the match, `state.pace`, schema v20. Old saves are Classic.
+- **Not changed by it:** production, recruiting, sieges, combat, morale, supply, seasons and the length of a match. Demolishing takes as long as before.
+- **Swift is preselected** on the new-game screen (`newGamePace`); the engine's own default stays Classic, so tests, balance targets and the bot report keep their meaning.
+- **Also a third speed, x672:** a match in about an hour. Key 3; the debug speed moved to key 4.
+- **Bot games, 24 each:** battles 14 (Classic), 35 (Swift), 45 (Blitz); provinces taken between realms 4, 12, 11. The most frequent winner wins 2.15, 2.09 and 1.96 times its fair share (goal: at most 2). Blitz leaves a few more building slots empty (58%, goal 60).
+- *Not chosen:* faster marches for everyone in all games, which would make terrain, supply and the season on the way matter less without a choice.
+
+### D-174 · 🟡 · Slower in enemy land (M12.6, 2026-12-23)
+From the developer; Supremacy 1914 does it too, far more strongly.
+- **The rule:** speed ×0.7 (`terrain.json` `movement.enemyLand`) in provinces of a realm at war with the army's realm. It multiplies terrain, season, roads and pace. The half of a road inside own land is at full speed.
+- **Decided when an army starts a leg:** land that changes hands meanwhile counts from the next leg.
+- **Not in independent provinces.** Tried first: early conquests took so long that Bulgaria's bot was in debt by day 5–10 in every seed.
+- **Bot report, 100 games at Classic:** all 5 targets met. The most frequent winner (the Empire) went from 2.31 to 1.96 times its fair share. The slower attacker is the only rule that changed.
+- **Shown** in the route card, already counted in the arrival time. Bots plan with the same arrival times.
+- **A side effect:** in one seed of three, a bot under attack (France) was short of grain on days 7–9 because its levies stayed out longer. It recovers by itself. The test now allows one such realm in the first week instead of none.
+
+### D-175 · 🟡 · A draft of the whole of Europe (M12.6, 2026-12-23)
+The developer asked to look into Europe from Portugal to Sweden and Kievan Rus.
+- **A new map, `europe_full`,** beside the current one, which doesn't change. 173 provinces: the same 73 with the same ids, and 100 new ones. 19 realms, 10 of them new. Marked "draft" in the new-game list.
+- **Why not extend `europe`:** its saves, balance and bot report stay valid, and a smaller map stays the better first game.
+- **Reproducible the usual way:** same tools, coast and regional borders as D-077 and D-080, with coarser shapes (pixel 0.02° instead of 0.0125°) so that the page stays fast.
+- **State, sizes, what is missing:** `docs/EUROPE_FULL.md`. It passes the validator and 20 bot games run to the end, but it isn't balanced (3 of 5 targets) and nobody has checked its history closely.
+
+### D-176 · 🟡 · Taxes: low, normal, high (M12.7, 2026-12-24)
+R1 of `docs/MECHANICS_RESEARCH.md`, picked by the developer.
+- **One level for the whole realm:** low (gold ×0.7, morale target +10), normal, high (gold ×1.3, morale target −10). Numbers in `economy.json` `taxes`. Order `SetTaxes`, at most once in 24 game hours. State `realms[id].taxes`, schema v21. Everyone can see them.
+- **Gold changes at once, morale drifts.** So high taxes pay now and cost later: morale scales all production, not only gold.
+- **Independent provinces have none.**
+- **Bots** decide once a day (`bots/treasurer.js`): high when gold runs out or a war needs it, low with gold to spare or people close to revolt.
+- **A steward** may change them; taking the realm back restores the player's level.
+- *Not chosen:* taxes per province. More clicks for the same decision.
+
+### D-177 · 🟡 · Forced march (M12.7, 2026-12-24)
+R2 of the research.
+- **A switch on an army:** speed ×1.5, and it loses 0.2% of its strength an hour while it moves (times the pace's march speed, so a road costs the same at every pace). Numbers in `terrain.json` `forcedMarch`.
+- **Only in own and allied land.** Elsewhere the army goes at its usual speed and pays nothing. Fits D-174: fast at home, slow abroad.
+- **It ends** on arrival, on a halt, in battle and on a retreat, so nobody forgets it.
+- **Shown before the order:** the march card gives both times and the strength it costs. Key Q.
+- **Bots don't use it yet.**
+- *Not chosen:* a loss of morale as in Supremacy: our armies have no morale of their own.
+
+### D-178 · 🟡 · Too large to rule (M12.7, 2026-12-24)
+R3 of the research.
+- **The rule:** a realm rules 1.5 times a fair share of the map's provinces with ease (Europe 12, the draft of all Europe 13). Every province more lowers the morale target of all its provinces by 1.5, at most by 20. Numbers in `economy.json` `morale.size`.
+- **No realm starts above it,** on either map: it is a price of conquest, not a handicap.
+- **Shown** on the Court page before it bites, and in the morale tooltip.
+- **It doesn't hold the leader back in bot games.** 100 matches at Classic (with D-176 in the same run): all 5 targets met, but the most frequent winner wins 1.96 times its fair share, exactly as before. It is now France (64 of 100), which ends with 7 provinces, far below the limit of 12: it wins through its alliances, not its size. Only the Empire, Hungary and sometimes Byzantium grow past 12, and then by a few.
+- **At Swift, 42 matches:** 1.93 times (before, 2.09 in 24 matches): too few to call it an effect.
+- **Kept all the same** as a brake on a player who conquers a lot, which bots don't. Whether it does that is for the playtest. The share of wins needs another answer, on the side of alliances.
+
+### D-179 · 🟡 · Damaged armies recover in own and allied land (M12.8, 2026-12-24)
+Asked for by the developer; closes the point left open in D-096 and D-117.
+- **The rule:** a field army standing in its own or an ally's land wins back strength, never in enemy or independent land. Professionals 10% of their full strength a game day, for free; levies 20%, out of the levy pool of the province they are from, so nobody serves twice. Half as fast at an ally's. Numbers in `economy.json` `recovery`.
+- **Not** on the march, in battle, beside an enemy army, over the supply limit or with upkeep unpaid.
+- **What is remembered:** `army.lost` holds the strength lost per kind of unit, not the original size: recruits, mergers, splits and disbanding then stay right by themselves. A kind of company that was wiped out doesn't come back.
+- **Old saves** (schema v22) don't know what was lost: their armies count as full with what they have.
+- **Bots** recover by the same rule, but don't yet go home to rest on purpose.
+- **Bot games** (100 at Classic, with D-180 and D-181 in the same run): all 5 targets met, but the first only just: the most frequent winner (the Empire, 64 of 100) wins 2.00 times its fair share, against 1.96 before (France, 64 of 100); the limit is 2. Battles 16 a match (18 before), provinces changing hands between realms 4 (5 before), 17 in all as before. Small differences, no sign that recovery freezes the map. Numbers kept.
+- *Not chosen:* paying for professionals (the developer preferred free but slower).
+
+### D-180 · 🟡 · A new garrison after 24 quiet hours (M12.8, 2026-12-24)
+- **The rule:** a fort without the garrison it could have gets a new one after 24 quiet game hours in a row, then it grows one company every 12 hours like any other (D-122). An enemy army, a siege, a battle or unpaid upkeep starts the time again.
+- **Why:** before, only a finished fort level brought one (D-098), so a captured castle of the highest level could never have a garrison again.
+- **Independent provinces too.** Other realms don't see when a garrison comes.
+
+### D-181 · 🟡 · Repairs at half price (M12.8, 2026-12-24)
+- **The rule:** building levels lost to raiders or a pillage are put up again for half the price and time, by whoever owns the province then. The province remembers how high each building stood (`ruins`).
+- **No new order:** a `Build` of such a level is a repair by itself, so the bots repair too.
+- **Razed buildings are gone for good,** and so are demolished ones. Otherwise a conqueror could take the 40% loot and rebuild at half price.
+- **Walls** stay as they were: free, 2% an hour.

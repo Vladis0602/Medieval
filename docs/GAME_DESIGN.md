@@ -61,7 +61,16 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Multiplayer (later) | x1 | 1 real hour | ~4 real weeks |
 | Single-player default | x168 | ~21 real seconds | ~4 real hours |
 | Single-player fast | x336 | ~11 real seconds | ~2 real hours |
+| Single-player fastest | x672 | ~5 real seconds | ~1 real hour |
 | Debug | up to x5000 | — | minutes |
+
+- **Pace of a match (D-173):** chosen for a new game, the same for every realm, fixed for that match. It changes how long marches and construction take in game time, not the clock:
+
+| Pace | Marching speed | Building time |
+|---|---|---|
+| Classic | ×1 | ×1 |
+| **Swift** (proposed for new games) | ×2.5 | ×2 |
+| Blitz | ×5 | ×3 |
 
 - **Calendar:** a match covers **one compressed year** of 4 seasons × 7 game days (§13).
 - **Movement:** continuous timestamps (departure and arrival times).
@@ -114,6 +123,8 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Charge works only on open ground:** full on plains and steppe, half in hills, none in forest, mountains and marsh. Knights attacking spearmen in a forest do about a third of their plains damage (worked example in `terrain-tables.md`).
 - **Defender bonus by terrain:** incoming damage is divided by 1.0 (plains), 1.2 (forest, marsh), 1.3 (hills), 1.5 (mountains), 0.9 (steppe, nowhere to hide). River provinces add +0.1.
 - **Army speed = slowest unit, per terrain.** The same knights cross the Hungarian plain fast but crawl through Prussian forest and marsh, so route choice depends on what an army is made of. Each link is travelled half in each province.
+- **Slower in enemy land (D-174):** ×0.7 in every province of a realm the army's realm is at war with, on top of terrain, season and roads. Not in independent provinces, nor in land of allies or realms at peace.
+- **Forced march (D-177):** a switch on an army: ×1.5 speed in own and allied land, for 0.2% of its strength an hour on the move (at Classic pace). It ends on arrival, a halt, battle or retreat.
 
 ### Economy follows the land
 - Every province produces some of everything, scaled by terrain: plains ×1.5 grain, forests ×2 timber, mountains ×2 iron but ×0.3 grain, steppe ×3 horses, and so on.
@@ -168,13 +179,14 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | **Manpower** | All provinces (by morale & culture) | Professional recruitment; refills levy pools |
 
 - **Base production:** derived from terrain, main resource and features (§5a, D-007, D-021). Nothing is stored per province.
-- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`; the levy penalty hits only Gold and Grain (§12)
+- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`, and for Gold also × taxes; the levy penalty hits only Gold and Grain (§12)
 - **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
+- **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
 - **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
-  - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler.
-  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies.
+  - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler, low taxes.
+  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map).
 
 ## 7. Buildings ✅
 
@@ -228,7 +240,8 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
 
 - The free garrison is separate from the levy pool and stays in the province. Every fortified realm province has it from the start of the game (levy spearmen, `buildings.json` `fortifications.garrisonUnit`), and finishing a fort level fills it up to the new level's count (D-097). It sallies out to fight beside its realm's army in the city (§10).
-- **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. A garrison that surrendered or was destroyed doesn't come back this way.
+- **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. One that surrendered or was destroyed is replaced (D-180, next point).
+- **New garrisons (D-180):** a fort without a garrison (stormed, starved out or just captured) gets a new one after 24 quiet game hours in a row, whatever its level. It starts from nothing and grows one company every 12 game hours. An enemy army, a siege, a battle or unpaid upkeep starts the 24 hours again. Independent provinces do the same.
 - Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
 - Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
 - **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).
@@ -243,6 +256,8 @@ When you capture a province, you choose:
 | **Raze** | 40% | all, and fort −1 | −40 | −50% for 72 h, trust −5 |
 
 Occupying keeps a valuable province intact. Pillaging pays for the war. Razing denies the province to an enemy you expect to retake it. The choice is open for 24 game hours after the capture; Occupy is the default (D-098). Production penalties from the capture, pillage and raze multiply.
+
+**Repairs (D-181):** building levels lost to a pillage or to raiders can be put up again for half the price and half the time, with **Repair** in the Build tab, by whoever owns the province then. What was razed is gone for good and costs the full price. Walls repair themselves for free (2% an hour).
 
 ### Raiding
 - An army in an enemy province that it is **not besieging** can **Pillage the countryside**:
@@ -421,6 +436,12 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Professionals:** cost resources and Gold + Grain upkeep, but don't affect production and are available year-round.
 - **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.
 
+**Recovery (D-179):** the damaged companies of a field army win back strength while it stands in its own or an ally's land. **Never in enemy or independent land.**
+- **Professionals:** free, 10% of their full strength a game day. **Levies:** 20%, and every man comes out of the levy pool of the province the levies are from, so an exhausted province sends nobody.
+- **In an ally's land:** half as fast.
+- **Not** on the march, in battle, beside an enemy army, over the supply limit or while upkeep is unpaid.
+- Only damaged companies refill: a kind of company that was wiped out has to be recruited again. Numbers in `economy.json` (`recovery`).
+
 ## 13. Seasons & supply ✅ (v1)
 
 **Seasons:** each lasts 7 game days; the match starts in the scenario's first season (Spring in Europe 1200). Each change is logged (`SeasonChanged`) and announced in the News (D-116). How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
@@ -461,7 +482,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
 - **Allies besiege together (D-123):** armies of allied realms at the same castle are one siege; all their siege engines bombard. The realm that began the siege (the bigger contingent, if they arrive together) leads: it picks the stance and gets the province. If it leaves, an ally still there leads on, with the hunger and wall damage so far. An assault is each realm's own choice, and an ally can join one under way. Realms that aren't allies never add up: only the stronger side besieges. In play from M10, when alliances can be made.
 - **Since M7 (D-121):** the stance belongs to the whole siege, not to one army. The garrison eats its food under every stance. Only siege engines bombard. An assault uses every besieging army of the realm; while the walls stand, its engines hit them and not the garrison, and a breach in the middle of an assault counts at once. Beaten attackers retreat; a beaten garrison is destroyed. If the garrison's field army arrives, the assault is called off and becomes a field battle in the open.
-- **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
+- **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets a garrison after 24 quiet game hours (D-180) or when a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
 
 **Building siege engines on site:**
 - Instead of hauling slow trebuchets across the map, a besieging army can build Rams and Trebuchets at the siege. Historically this was common.
@@ -667,7 +688,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
 - **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
-- Hotkeys: Space = pause (single-player), 1 and 2 = speed (3 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
+- Hotkeys: Space = pause (single-player), 1, 2 and 3 = speed (4 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
@@ -762,7 +783,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 | Problem | Our answer | Where |
 |---|---|---|
 | Pay-to-win | No gameplay purchases, ever | §2, 23.6 |
-| Snowballing leader | Asymmetric realms, alliances of max 3, bots that form coalitions above 35% VP, distance and culture morale | §18, §18a |
+| Snowballing leader | Asymmetric realms, alliances of max 3, bots that form coalitions above 35% VP, morale by distance, culture and the size of the realm (D-178) | §6, §18, §18a |
 | Shallow choices | Terrain × season × unit class, building slots and placement, levies vs harvest, sieges as a process | §5a, §7, §12–14 |
 | Weak or cheating AI | Bots use the same orders and fog as players, with personalities and an explainable thought log | §18 |
 | Long waits | Single-player compresses a year into an evening; the multiplayer formats below | 23.3 |
@@ -772,7 +793,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 |---|---|---|---|---|
 | X1 | **Battle forecast** | Before attacking, show the expected outcome: who wins, losses, rounds, and the terrain, charge and screening effects that matter | Deterministic engine: run the real combat code once with randomness off. No separate formula | **v1** (M5) |
 | X2 | **Standing orders** | Conditional orders: retreat to X if attacked by a larger army; blockade or assault on arrival; re-raise levies after the harvest; disband levies in winter; pause recruitment if upkeep would exceed N% | Orders are data; conditions are checked in `advanceTo` | **v1** (M5–M7, M12) |
-| X3 | **Match formats** | **Evening** (single-player, x168–x336); **Blitz** (multiplayer, x10: one game year in ~3 real days); **Classic** (multiplayer, x1: ~4 real weeks) | `GAME_SPEED` already exists; same content at every speed | Evening **v1**; Blitz/Classic with multiplayer (M16) |
+| X3 | **Match formats** | **Evening** (single-player, x168–x672, with a pace, D-173); **Blitz** (multiplayer, x10: one game year in ~3 real days); **Classic** (multiplayer, x1: ~4 real weeks) | `GAME_SPEED` already exists; same content at every speed | Evening **v1**; Blitz/Classic with multiplayer (M16) |
 | X4 | **Vacation mode & drop-in seats** | A player away can hand their realm to a bot with a chosen personality and take it back later. A quitting player's realm goes to a bot, and a new player can **join that seat mid-match** | Bots already use the player order API | M11 (bot side), M16 (seats) |
 | X5 | **Advisor that explains itself** | Optional hints built from the bot's reasoning: "Your Knights fight at 0.43× in forest", "Hungary has spare horses and needs iron: propose a trade" | The bot thought log and realm profiles already exist | v1.5 (M13) |
 | X6 | **Replays & shareable battle reports** | Replay a battle or a whole match; share a link to a battle report | Deterministic engine + append-only event log | v1.5 (M13) |

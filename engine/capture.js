@@ -29,7 +29,7 @@ import { garrisonOf } from "./garrisons.js";
 import { greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
-import { levelCost } from "./buildings.js";
+import { levelCost, noteRuin } from "./buildings.js";
 import { closeYards } from "./siegeworks.js";
 import { allied, leaveAlliance } from "./diplomacy.js";
 import { besiegers, realmsOf, engineDamagePerHour, batter, blockadeSpeed } from "./siege.js";
@@ -232,6 +232,7 @@ export function changeHands(draft, ctx, p, to) {
   p.construction = [];
   p.recruitment = [];
   p.muster = [];
+  p.garrisonDue = null;
   p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)
   forgetHome(draft, p.id);
   p.owner = to;
@@ -351,6 +352,9 @@ export function applyCaptureOption(draft, ctx, pid, option) {
   const out = captureOutcome(rules, geo, p, option);
   const stock = draft.realms[p.owner].resources;
   for (const [r, v] of Object.entries(out.loot)) stock[r] = (stock[r] ?? 0) + v;
+  // What was pillaged can be repaired; what was razed is gone (D-181).
+  if (rules.buildings.capture.options[option].buildingLevelsLost === "all") p.ruins = {};
+  else for (const [bid, level] of Object.entries(p.buildings)) if ((out.buildings[bid] ?? 0) < level) noteRuin(p, bid, level);
   p.buildings = out.buildings;
   if (out.fortLevel !== p.fortLevel) {
     p.fortLevel = out.fortLevel;

@@ -7,6 +7,7 @@
 //   used    = companies of all field armies a realm has in the province; cavalry counts less when
 //             it can graze and more in winter
 //   loss    = weather (terrain × season × climate, outside own land only)
+//             + a forced march's (engine/forced.js)
 //             + overLimitAttrition for each company over the limit (at home too), % HP per game hour
 // A commander's traits work on his own army only (D-130): Logistician raises the limit and lowers all
 // losses, Winter Campaigner lowers what winter weather takes.
@@ -17,6 +18,7 @@
 import { severity, scaledPenalty } from "./economy.js";
 import { armyEffects } from "./characters.js";
 import { allied } from "./diplomacy.js";
+import { forcedLoss } from "./forced.js";
 import { legFraction, pointSide } from "./roads.js";
 import { seasonAt } from "./seasons.js";
 import { MS_PER_DAY } from "./time.js";
@@ -131,7 +133,7 @@ function realmLimit(rules, geo, season, state, pid, realmId, uses) {
  * @param {string} pid
  * @param {string} season
  * @param {Record<string, number>} [uses]  supply each realm uses there; default: this army plus all others there now
- * @returns {{limit: number, used: number, over: number, overPct: number, byUnit: Record<string, number>, pctPerHour: number}}
+ * @returns {{limit: number, used: number, over: number, overPct: number, forcedPct: number, byUnit: Record<string, number>, pctPerHour: number}}
  *   byUnit: % per hour per unit type; pctPerHour: the average over the army's companies
  */
 export function armyLosses(rules, world, state, army, pid, season, uses) {
@@ -150,17 +152,18 @@ export function armyLosses(rules, world, state, army, pid, season, uses) {
   const winter = season === "winter" ? 1 + (fx.winterPenaltyPct ?? 0) : 1;
   const over = Math.max(0, used - limit);
   const overPct = over * rules.terrain.supply.overLimitAttrition.perUnitOverPerHour * hardy;
+  const forcedPct = army.move ? forcedLoss(rules, state, army, pid) : 0; // a forced march (D-177)
   const byUnit = {};
   let sum = 0;
   let companies = 0;
   for (const [id, n] of Object.entries(army.units)) {
     const u = rules.units[id];
     if (!u || n <= 0) continue;
-    byUnit[id] = overPct + weather * weatherAttrition(rules.terrain, geo, season, u.terrainClass, own) * (u.attritionMultiplier?.[geo.terrain] ?? 1) * winter * hardy;
+    byUnit[id] = overPct + forcedPct + weather * weatherAttrition(rules.terrain, geo, season, u.terrainClass, own) * (u.attritionMultiplier?.[geo.terrain] ?? 1) * winter * hardy;
     sum += byUnit[id] * n;
     companies += n;
   }
-  return { limit, used, over, overPct, byUnit, pctPerHour: companies ? sum / companies : 0 };
+  return { limit, used, over, overPct, forcedPct, byUnit, pctPerHour: companies ? sum / companies : 0 };
 }
 
 /**

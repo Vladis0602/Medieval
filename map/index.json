@@ -10,6 +10,16 @@
      "name": "Crowns in Contest — Europe, 1200"
     }
    ]
+  },
+  {
+   "id": "europe_full",
+   "name": "All Europe (Portugal to Kievan Rus)",
+   "scenarios": [
+    {
+     "id": "1200",
+     "name": "Crowns in Contest — All Europe, 1200 (draft)"
+    }
+   ]
   }
  ]
 }

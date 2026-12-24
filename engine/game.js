@@ -82,7 +82,7 @@ function setupPlayers(rules, world, players) {
 function realmStates(rules, world) {
   const s = world.scenario;
   return world.realmIds.map((id) => {
-    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null };
+    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null, taxes: null };
     const r = s.realms.find((x) => x.id === id);
     return {
       id,
@@ -94,6 +94,7 @@ function realmStates(rules, world) {
       deeds: [],
       leftAlliance: null,
       trust: rules.data.diplomacy.trust.start,
+      taxes: { level: rules.data.economy.taxes.default, since: null },
     };
   });
 }
@@ -129,6 +130,8 @@ function addProvinces(state, rules, world) {
       levyPool: 0,
       muster: [],
       foraged: {},
+      ruins: {},
+      garrisonDue: null,
     };
     state.provinces[pid].levyPool = levyLimit(rules, world.provinces[pid], state.provinces[pid]); // full at the start
   }
@@ -144,7 +147,7 @@ function addCharacters(state, rules, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
 }
 
 function addArmies(state, rules, world) {
@@ -186,14 +189,16 @@ function addAlliances(state, world) {
  * @param {import("./world.js").World} world  from buildWorld
  * @param {object} opts
  * @param {number|string} opts.gameSeed
+ * @param {string} [opts.pace]  a pace of time.json for the whole match; default: its defaultPace
  * @param {PlayerSetup[]} [opts.players]  major realms with no player listed get a bot ("bot_<realmId>")
  * @returns {import("./state.js").GameState}
  */
-export function createGame(rules, world, { gameSeed, players = [] }) {
+export function createGame(rules, world, { gameSeed, pace, players = [] }) {
   const state = createState(rules, {
     gameSeed,
     mapId: world.mapId,
     scenarioId: world.scenarioId,
+    ...(pace && { pace }),
     realms: realmStates(rules, world),
     players: setupPlayers(rules, world, players),
   });

@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 22;
 
 /**
  * @typedef {object} Player
@@ -14,8 +14,8 @@ export const SCHEMA_VERSION = 19;
  * @property {"human"|"bot"} kind
  * @property {"active"|"eliminated"} status
  * @property {string|null} difficulty  a human's starting position (engine/data/difficulty.json, D-163; since v17); null for bots
- * @property {{personality: string, since: number, before: Record<string, {standing: any, raiding: boolean}>, offers: string[]}|null} steward
- *   the bot ruling in the player's place (engine/orders/steward.js); before, offers: what was his own when he left
+ * @property {{personality: string, since: number, before: Record<string, {standing: any, raiding: boolean}>, offers: string[], taxes: string|null}|null} steward
+ *   the bot ruling in the player's place (engine/orders/steward.js); before, offers, taxes (since v21): what was his own when he left
  * @property {{id: string, kind: string, season?: string, unit?: string, provinceId?: string|null, maxPct?: number, waiting?: string[]}[]} realmOrders
  *   standing orders for the whole realm (engine/orders/realmorders.js, D-167; since v18); waiting: armies whose levies still have to go home
  */
@@ -42,15 +42,16 @@ export const SCHEMA_VERSION = 19;
  * @property {number} schemaVersion
  * @property {string} mapId
  * @property {string} scenarioId
+ * @property {string} pace                  a pace of engine/data/time.json: how fast armies march and buildings go up (engine/pace.js, D-173; since v20)
  * @property {number|string} gameSeed       secret in multiplayer; never shown to players
  * @property {number} time                  game ms since the match start
  * @property {number} tick                  economy ticks processed so far
  * @property {number} nextTickAt            game ms of the next economy tick
  * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
  * @property {Record<string, Player>} players
- * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; leftAlliance since v15: null, or {until, members} after leaving one, D-139; trust since v15: 0–100, null for minors, engine/trust.js, D-140; upkeepUnpaid since v3, not on minors; deeds since v13: [{deed, until, moraleAdd?, damagePct?}], D-131; status "eliminated" and capital null once a realm has no province left, D-098)
- * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098; since v7: raid null or {realm, since, loot, moraleSteps, strikes}, engine/raids.js, D-099; since v9: levyPool companies at home and muster [{id, units, startedAt, finishAt, scheduleId}], engine/levies.js, D-114; since v10: foraged {realmId: game ms its armies have lived off it}, engine/supply.js, D-120; since v11: occupation.stance "blockade" or "bombard", engine/siege.js, D-121; since v12: occupation.works, siege engines being built there, engine/siegeworks.js, D-124, and occupation.salliedAt, when the garrison last sallied out or null, D-125)
- * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role, move, road} (createGame; move since v4: null, or {dest, path, point, leg, scheduleId} while moving, engine/orders/march.js; road since v5: null, or {a, b, f} when halted on a road, D-097; raiding since v7: the Pillage stance, D-099; standing since v8: null or {type: "RetreatIfStronger", provinceId}, a standing order, D-102; homes since v9: {provinceId: {unit: companies}}, where its levies came from, D-114; siegeOrder since v12: "blockade", "bombard" or "assault", what it does at a castle, D-126)
+ * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; leftAlliance since v15: null, or {until, members} after leaving one, D-139; trust since v15: 0–100, null for minors, engine/trust.js, D-140; upkeepUnpaid since v3, not on minors; taxes since v21: {level, since: when it was last changed or null}, null for minors, engine/taxes.js, D-176; deeds since v13: [{deed, until, moraleAdd?, damagePct?}], D-131; status "eliminated" and capital null once a realm has no province left, D-098)
+ * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098; since v7: raid null or {realm, since, loot, moraleSteps, strikes}, engine/raids.js, D-099; since v9: levyPool companies at home and muster [{id, units, startedAt, finishAt, scheduleId}], engine/levies.js, D-114; since v10: foraged {realmId: game ms its armies have lived off it}, engine/supply.js, D-120; since v11: occupation.stance "blockade" or "bombard", engine/siege.js, D-121; since v12: occupation.works, siege engines being built there, engine/siegeworks.js, D-124, and occupation.salliedAt, when the garrison last sallied out or null, D-125; since v22: ruins {building: level it had before raiders or a pillage}, D-181, garrisonDue: when a new garrison comes to a fort without one, or null, D-180)
+ * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role, move, road} (createGame; move since v4: null, or {dest, path, point, leg, scheduleId} while moving, engine/orders/march.js; road since v5: null, or {a, b, f} when halted on a road, D-097; raiding since v7: the Pillage stance, D-099; forced since v21: on a forced march until this march ends, engine/forced.js, D-177; standing since v8: null or {type: "RetreatIfStronger", provinceId}, a standing order, D-102; homes since v9: {provinceId: {unit: companies}}, where its levies came from, D-114; lost since v22: {unit: companies} of strength it can win back, engine/recovery.js, D-179; siegeOrder since v12: "blockade", "bombard" or "assault", what it does at a castle, D-126)
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId, travel} (travel since v13: null, or {armyId, to, arriveAt, scheduleId} while riding to an army, engine/orders/commanders.js, D-129; wins since v13: battles won toward the next point of martial, D-130; captivity since v13: null, or {realm, since, ransom} for a captive, engine/captives.js, D-131)
  * @property {Record<string, {status: "war"|"truce", since: number, until?: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2; truces since v14; a war's `attacker` since v15, null for the scenario's; a truce's `formerAllies`)
  * @property {Record<string, {id: string, foundedAt: number, members: Record<string, {since: number, leavesAt: number|null, scheduleId: string|null, expelVotes: Record<string, number>}>}>} alliances  (v14, engine/diplomacy.js, D-138; notice and votes since v15, engine/orders/diplomacy.js, D-139)
@@ -90,16 +91,18 @@ function keyById(list, what) {
  * @param {number|string} opts.gameSeed
  * @param {string} opts.mapId
  * @param {string} opts.scenarioId
+ * @param {string} [opts.pace]  a pace of time.json
  * @param {{id: string, name?: string}[]} [opts.realms]
  * @param {{id: string, realmId: string, kind?: "human"|"bot", difficulty?: string|null}[]} [opts.players]
  * @returns {GameState}
  */
-export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], players = [] }) {
+export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.data.time.defaultPace, realms = [], players = [] }) {
   const seedOk = (typeof gameSeed === "number" && Number.isSafeInteger(gameSeed)) ||
     (typeof gameSeed === "string" && gameSeed.length > 0);
   if (!seedOk) throw new Error("createState: gameSeed must be a safe integer or a non-empty string");
   if (!isId(mapId) || !isId(scenarioId)) throw new Error("createState: mapId and scenarioId are required");
 
+  if (!Object.hasOwn(rules.data.time.paces, pace)) throw new Error(`createState: unknown pace "${pace}"`);
   const realmMap = keyById(realms, "realm");
   const playerMap = {};
   for (const p of players) {
@@ -115,6 +118,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, realms = [], p
     schemaVersion: SCHEMA_VERSION,
     mapId,
     scenarioId,
+    pace,
     gameSeed,
     time: start,
     tick: 0,
