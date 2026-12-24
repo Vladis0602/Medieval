@@ -23,6 +23,7 @@ import { pressRealm } from "./panels/realmPages.js";
 import { newWorks } from "./panels/works.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
+import { fleetInfo } from "./panels/fleet.js";
 import { groupBlocked, groupInfo, groupMarch, groupOrders } from "./panels/armyGroup.js";
 import { targetPayload } from "./map/roads.js";
 import { isDoubleTap } from "./map/gestures.js";
@@ -217,10 +218,24 @@ async function start() {
     makeRoom();
     map.reveal(a.location);
   };
+  /** Select a fleet (D-193): the bar shows it as it does an army. */
+  const pickFleet = (id) => {
+    if (!host.getState().fleets[id]) return;
+    if (isMobile() && selection.province) map.select(null);
+    tabBar.close();
+    if (selection.fleet !== id) orders.clearNotice("army");
+    selection.pickFleet(id);
+    map.selectFleet(id);
+    windows.refresh();
+    makeRoom();
+    const f = host.getState().fleets[id];
+    if (isMobile()) map.reveal(f.move?.leg.to ?? f.at); // on PC the map stays put under the mouse
+  };
+  const ownFleet = () => host.getState().fleets[selection.fleet]?.owner === realmId;
   /** Select several own armies at once (D-170); one is selected as usual, none clears. */
   const pickArmies = (ids) => {
     if (ids.length === 1) { pickArmy(ids[0]); return; }
-    if (!ids.length) { if (selection.armies().length) deselectArmy(); return; }
+    if (!ids.length) { if (selection.any()) deselectArmy(); return; }
     if (isMobile() && selection.province) map.select(null);
     tabBar.close();
     orders.clearNotice("army");
@@ -284,9 +299,9 @@ async function start() {
     orders.clearNotice("army");
     windows.refresh();
     makeRoom();
-    if (target.province) map.reveal(target.province);
+    if (target.province ?? target.place) map.reveal(target.province ?? target.place);
   };
-  const goTo = (id) => { map.select(id); map.centerOn(id); };
+  const goTo = (id) => { if (Object.hasOwn(world.seas?.zones ?? {}, id)) { map.centerOn(id); return; } map.select(id); map.centerOn(id); };
   /** Court, Diplomacy and Trade: a window on a PC, pages of the Realm tab on a phone. */
   const openPage = (page, section = "") => { if (isMobile()) tabBar.openPage(page, section); else windows.court.open(page, section); };
   /** Go where a row of the list, or an alert, points. */
@@ -295,6 +310,12 @@ async function start() {
       pickArmy(id);
       const a = host.getState().armies[id];
       if (a) map.centerOn(a.location);
+      return;
+    }
+    if (kind === "fleet") {
+      pickFleet(id);
+      const f = host.getState().fleets[id];
+      if (f) map.centerOn(f.move?.leg.to ?? f.at);
       return;
     }
     if (kind === "court") { openPage("court"); return; }
@@ -322,30 +343,36 @@ async function start() {
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
-    onHover: (id, army) => { selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
+    onHover: (id, army, sea) => { selection.hoveredSea = sea; selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
     onHold: (at) => windows.explain(at),
     onSelect: (id) => {
       selection.province = id;
       orders.clearNotice();
       if (id) { tabBar.close(); windows.court.toggle(false); }
-      if (id && isMobile() && selection.armies().length) { selection.pickArmy(null); map.selectArmies([]); } // one sheet at a time
+      if (id && isMobile() && selection.any()) { selection.pickArmy(null); map.selectArmies([]); } // one sheet at a time
       windows.refresh();
       makeRoom();
       if (id) map.reveal(id);
     },
     // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, target, road, shift, x, y }) => {
+    onTap: ({ province, army, fleet, target, road, shift, x, y }) => {
       if (!shift && !selection.isAiming() && doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
       if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
+      if (ownFleet() && selection.isAiming()) { if (target?.place) aim(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
-      if (!province && selection.armies().length) deselectArmy(); // the sea clears both
+      if (fleet) { pickFleet(fleet); return; }
+      if (!province && selection.any()) deselectArmy(); // the sea clears both
       map.select(province);
     },
     // Right-click (PC): march at once to a province, or with Shift to hold a road (D-108).
     onCommand: (target) => {
+      if (selection.fleet) { // it keeps its task there
+        if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
+        return;
+      }
       if (selection.group.length) { if (target) marchGroup(target); return; }
       if (!ownArmy()) return;
       if (selection.mode === "retreat") { if (target) aim(target); return; }
@@ -358,7 +385,18 @@ async function start() {
     selection, orders, ownArmy, refresh: () => windows.refresh(),
     getInfo: () => armyInfo(selection.army, null, { world, engine, state: host.getState(), playerId: PLAYER_ID }),
   });
-  const command = (id) => (selection.group.length ? groupCommand(id) : commandOne(id));
+  /** Move, Split, Merge and Pay off of a fleet; why one can't be used now is said in the bar. */
+  const fleetCommand = (id) => {
+    if (!ownFleet()) return;
+    const info = fleetInfo(selection.fleet, null, { world, engine, state: host.getState(), playerId: PLAYER_ID });
+    if (!info?.commandable) return;
+    orders.clearNotice("army");
+    if (!["move", "split", "merge", "disband"].includes(id)) return;
+    if (info.blocked[id]) { orders.refuse("army", `${info.blocked[id]}.`); return; }
+    selection.setMode(selection.mode === id ? null : id);
+    windows.refresh();
+  };
+  const command = (id) => (selection.fleet ? fleetCommand(id) : selection.group.length ? groupCommand(id) : commandOne(id));
   const windows = mountWindows({
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
@@ -372,6 +410,7 @@ async function start() {
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
         onAction: ({ type, value }) => orders.button(type, value),
+        onFleet: (what) => orders.button("Fleet", what.startsWith("go:") ? `${what}:${selection.target?.place}` : what),
       },
     },
   });
@@ -420,7 +459,7 @@ async function start() {
   const steward = mountSteward({
     menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
     ctx: () => ({ engine, state: host.getState(), playerId: PLAYER_ID }),
-    onHandedOver: () => { menu.close(); tabBar.close(); if (selection.armies().length) deselectArmy(); if (selection.province) map.select(null); },
+    onHandedOver: () => { menu.close(); tabBar.close(); if (selection.any()) deselectArmy(); if (selection.province) map.select(null); },
   });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
@@ -430,7 +469,7 @@ async function start() {
     if (key === "escape") {
       if (map.cancelLasso()) return;
       if (selection.mode) { selection.setMode(null); windows.refresh(); }
-      else if (selection.armies().length) deselectArmy();
+      else if (selection.any()) deselectArmy();
       else if (windows.isPanelOpen()) map.select(null);
       else if (windows.court.isOpen()) windows.court.toggle(false);
       else modes.close();
@@ -494,7 +533,7 @@ async function start() {
   tabBar = mountTabBar({
     bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
     ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }),
-    clearMap: () => { if (selection.armies().length) deselectArmy(); if (selection.province) map.select(null); },
+    clearMap: () => { if (selection.any()) deselectArmy(); if (selection.province) map.select(null); },
     windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },
   });
   const canDrag = () => isMobile() && !sideways();

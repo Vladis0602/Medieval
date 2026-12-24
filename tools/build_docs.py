@@ -226,7 +226,7 @@ for bid, b in B["buildings"].items():
     costs = " → ".join(_c(level_cost(bid, l)) for l in (1, b["maxLevel"]))
     times = " → ".join(f"{level_hours(bid, l):g} h" for l in (1, b["maxLevel"]))
     pl = b["placement"]
-    where = (f"terrain ≥ average for {pl['extraction']}, or main resource" if pl.get("extraction") else "") + (f"{pl['requiresFeature']} only" if pl.get("requiresFeature") else "") or "any"
+    where = (f"terrain ≥ average for {pl['extraction']}, or main resource" if pl.get("extraction") else "") + (f"{pl['requiresFeature']} only" if pl.get("requiresFeature") else "") + (f", beside a {B['buildings'][pl['requiresBuilding']]['name']}" if pl.get("requiresBuilding") else "") or "any"
     if bid == "road": where = "any (no slot)"
     up = _c(b.get("upkeep", {})) or "—"
     G.append(f"| **{b['name']}** | {b['category']} | {b['maxLevel']} | {costs} | {times} | {up} | {where} | {b['description']} |")

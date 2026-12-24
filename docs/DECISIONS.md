@@ -1598,3 +1598,30 @@ Chosen by the developer: the full run took over an hour after every change.
 - **The rule:** no bot matches for interface changes; 12 Swift matches after a change to rules, bots, scenario or numbers; the full 200 (100 Swift, 100 Classic) once before a merge.
 - **The price:** a small shift in balance shows only before the merge, and then it isn't clear at once which change caused it.
 - The ordinary tests run every time, as before.
+
+### D-189 · 🟡 · Warships and the Shipyard (2026-12-24)
+Stage 2 of the naval layer (D-185), chosen by the developer before the sea trade is merged.
+- **The Shipyard** stands on the coast beside a Port and has two levels. It uses a slot, so a harbour province gives up something else for ships.
+- **Three ships in a triangle:** Raider beats Cog, Cog beats War Galley, War Galley beats Raider. Waters and winter shift it. Specialities for the Norse, Italian and Byzantine cultures.
+- **The same combat code** as on land (`rules.sea` in place of `rules`), so the forecast, the simulator and the parity test cover it. 9 sea targets (N1 to N9) in `balance_targets.json`, all met.
+- Ship upkeep is 0.2% of the value per hour. Ships are paid off only in an own Port, for nothing.
+
+### D-190 · 🟡 · Fleets move from zone to zone and have one task (2026-12-24)
+- **No steering:** a fleet is sent to a zone or a Port and guards or raids there until told otherwise. Few zones and standing tasks keep the sea from needing constant care.
+- **Orders of their own**, not army orders: a fleet has no province, no supply and no commander.
+- **The lane round Spain** stays for goods only: a fleet that vanishes from the map for days can be neither seen nor met.
+- A fleet whose Port is lost puts to sea.
+
+### D-191 · 🟡 · Battles at sea (2026-12-24)
+- Hostile fleets in the same zone fight if at least one is on guard. Two guards can't both hold a zone.
+- **Raiders slip away** before a battle they would lose, if they are faster than every hunter there. Against slow Cogs a guard drives raiders off; to catch them it takes galleys or Raiders.
+- Half of a battle's cost is sunk for good (`sunkShare`), the rest repairs in Port at 20% a day.
+
+### D-192 · 🟡 · Raids on trade (2026-12-24)
+- **The rule:** each raiding ship takes 5 to 10% of every hostile cargo that passes its zone, all raiders there together at most 30%, once per cargo and zone. Half goes to the raider's realm, half is lost. Only in war.
+- One notice for the first catch, then one a day, so a raid doesn't flood the news.
+
+### D-193 · 🟡 · Fleets on screen, and bots at sea (2026-12-24)
+- **On the map** ships are drawn on the overlay layer with the owner's sail and a number; a black pennant means that it raids. The army bar shows the selected fleet. PC: right-click a sea or a Port. Phone: tap the fleet, Move, tap the target, then Guard or Raid.
+- **Ships are ordered** on the Recruit tab and on the Build page ("Ships").
+- **Bots** (`bots/admiral.js`, numbers `admiral` in `bot_personalities.json`): at war with a realm on the same seas they build a Shipyard and ships for up to 10% of their gold income, raid where hostile goods pass, guard where their own do, and go home to repair or at peace. They try the ships against the hostile fleets they see with the real combat code.

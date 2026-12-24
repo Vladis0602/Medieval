@@ -21,7 +21,7 @@ export { moraleTarget, driftMorale, distancePenalty, greatCircleKm, easyProvince
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
 export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays, raiseFort } from "./forts.js";
-export { buildingUpkeep, fortUpkeep, armyUpkeep, realmUpkeep } from "./upkeep.js";
+export { buildingUpkeep, fortUpkeep, armyUpkeep, fleetUpkeep, realmUpkeep } from "./upkeep.js";
 export { realmVp, vpShares, realmRanking, sideRanking, vpNeeded, matchEnd } from "./victory.js";
 export { paceOf } from "./pace.js";
 export { taxLevel, taxesFreeAt } from "./taxes.js";
@@ -35,6 +35,9 @@ export { occupierOf, occupationStatus, homeCapital, nextCapital, captureLoot, ca
 export { raiderOf, raidStatus, recentlyRaided, RAID_PENALTY } from "./raids.js";
 export { createBattle, fightRound, reinforceSide, battleSummary, battleResolvedPayload, simulateBattle } from "./combat.js";
 export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHours, recruitCost } from "./recruitment.js";
+export { FLEET_TASKS, isZone, shipCount, placeName, fleetSpeed, portOpen, seaBattleOf, sailingTimes, fleetRoute, nearestPort, fleetPlace, fleetsIn, willFight, onSide, shipsOf, seaForecast, seaSight } from "./fleets.js";
+export { shipRoster, shipCost, shipHours, hasPort, missingForShip, watersAt } from "./ships.js";
+export { raidShare, raidVictim, cargoZone } from "./seaRaids.js";
 export { levyLimit, levyStatus, levyRegenPerDay, readyLevies, levyCost, leviesIn } from "./levies.js";
 export { disbandPlan } from "./orders/levies.js";
 export { raisedLevies, isLevied, levyPenalty } from "./raised.js";

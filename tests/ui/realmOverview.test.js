@@ -28,7 +28,7 @@ test("one row per major realm with provinces, VP, morale and the engine's income
     for (const x of r.resources) {
       near(x.income, income[r.id]?.[x.id] ?? 0, `${r.id} ${x.id} income`);
       near(x.upkeep, upkeep[r.id].total[x.id] ?? 0, `${r.id} ${x.id} upkeep`);
-      near(x.buildings + x.forts + x.armies, x.upkeep, `${r.id} ${x.id} parts`);
+      near(x.buildings + x.forts + x.armies + x.fleets, x.upkeep, `${r.id} ${x.id} parts`);
       near(x.net, x.income - x.upkeep, `${r.id} ${x.id} net`);
     }
     assert.equal(r.provinceList.length, provs.length);

@@ -9,6 +9,7 @@ import { seed } from "../engine/rng.js";
 import { provinceSlots, slotExempt } from "../engine/buildings.js";
 import { FORT_ID } from "../engine/forts.js";
 import { usedSlots } from "../engine/orders/construction.js";
+import { admiral } from "./admiral.js";
 import { barracks } from "./barracks.js";
 import { builder } from "./builder.js";
 import { diplomat } from "./diplomat.js";
@@ -57,7 +58,7 @@ export function createPurse(resources) {
 }
 
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, castles, works, builder];
+const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, admiral, castles, works, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world

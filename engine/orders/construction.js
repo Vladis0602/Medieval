@@ -103,6 +103,8 @@ function validateBuild(state, order, ctx) {
   const level = nextLevel(prov, bid);
   if (level > def.maxLevel) return reject("MaxLevel", `${def.name} is already at or queued to level ${def.maxLevel}`);
   if (!placementOk(B, ctx.rules.terrain, bid, geo)) return reject("PlacementNotAllowed", `${def.name} cannot be built on this land`);
+  const needed = def.placement?.requiresBuilding;
+  if (needed && !prov.buildings[needed]) return reject("BuildingRequired", `${def.name} needs a ${B.buildings[needed].name} in ${pid}`);
   const isNewType = level === 1 && !slotExempt(B, bid);
   const slots = provinceSlots(B, geo, state.realms[prov.owner]?.capital === pid);
   if (isNewType && usedSlots(B, prov) >= slots) return reject("NoFreeSlot", `All ${slots} building slots of ${pid} are taken`);

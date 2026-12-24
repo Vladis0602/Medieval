@@ -14,10 +14,11 @@ import { patchHtml } from "../dom/patch.js";
  * @param {(id: string) => void} on.onPick      select only this army of a group (D-170)
  * @param {(id: string) => void} on.onDrop      take it out of the group
  * @param {() => void} on.onGroupMove           march the group to the target picked
+ * @param {(what: string) => void} [on.onFleet]  a button of the fleet bar: "task:raid", "go:guard" (D-193)
  * @param {() => void} on.onTogether            switch "Arrive together" (D-171)
  * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
  */
-export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether }) {
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onFleet = () => {} }) {
   let html = "";
   let shown = "";
   el.addEventListener("click", (e) => {
@@ -25,6 +26,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     if (!b || !el.contains(b)) return;
     const d = b.dataset;
     if (d.command) onCommand(d.command);
+    else if (d.fleet) onFleet(d.fleet);
     else if (d.pickArmy) onPick(d.pickArmy);
     else if (d.dropArmy) onDrop(d.dropArmy);
     else if (b.hasAttribute("data-group-move")) onGroupMove();

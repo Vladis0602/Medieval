@@ -10,13 +10,15 @@ import { esc, label } from "../html.js";
 import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
+import { fleetStatus, isIdleFleet } from "./fleet.js";
+import { fleetName, shipsIn } from "../map/fleets.js";
 import { crisisInfo, crisisRows } from "./succession.js";
 import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-export const SECTIONS = ["crisis", "wars", "armies", "work", "provinces"];
+export const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -34,6 +36,10 @@ export function outlinerInfo(ctx) {
     return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
       note: s.etaAt === null || a.wait ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
+  const fleets = Object.values(state.fleets ?? {}).filter((f) => f.owner === realmId).map((f) => {
+    const s = fleetStatus(f, ctx);
+    return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
+  });
   const work = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
   const capital = state.realms[realmId].capital;
   const provinces = mine.map((pid) => {
@@ -42,7 +48,7 @@ export function outlinerInfo(ctx) {
     const threat = threatTo(pid, realmId, state);
     return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
   }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
-  return { crisis: crisisInfo(ctx), wars, armies, work, provinces };
+  return { crisis: crisisInfo(ctx), wars, armies, fleets, work, provinces };
 }
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
@@ -94,7 +100,8 @@ function jobsIn(pid, provinceName, rules, state) {
     return job(j, "build", j.kind === "demolish" ? `Demolish ${title}` : title, buildingIcon(j.building));
   };
   const mustering = (p.muster ?? []).map((j) => job(j, "recruit", "Levies mustering", icon("flag")));
-  return [...mustering, ...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
+  const slipway = (p.slipway ?? []).map((j) => job(j, "recruit", rules.sea.units[j.ship]?.name ?? label(j.ship), icon("ship")));
+  return [...slipway, ...mustering, ...p.construction.map(building), ...p.recruitment.map((j) => job(j, "recruit", rules.units[j.unit]?.name ?? label(j.unit), unitIcon(rules, j.unit)))];
 }
 
 const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>
@@ -113,6 +120,10 @@ const BUILDERS = {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
     rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${numbersHtml(v.numbers?.(a.id))}${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
       { cls: a.fighting ? "danger" : "", extra: ` aria-pressed="${a.id === v.army || Boolean(v.group?.includes(a.id))}"` })),
+  },
+  fleets: {
+    title: "Fleets", hideEmpty: true, empty: "",
+    rows: (o, v) => o.fleets.map((f) => row(`fleet:${f.id}`, icon(f.fighting ? "swords" : "ship"), `${esc(f.name)} · ${f.ships}`, `${f.idle ? "Idle " : ""}${esc(f.idle ? f.note.replace(/^In /, "in ") : f.note)}`, { cls: f.fighting ? "danger" : "", extra: ` aria-pressed="${f.id === v.fleet}"` })),
   },
   work: {
     title: "In progress", empty: "Nothing is being built or trained.",

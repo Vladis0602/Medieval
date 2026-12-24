@@ -9,6 +9,7 @@ import { FORT_ID } from "../../engine/index.js";
 import { esc } from "../html.js";
 import { buildInfo, hoursText, isPoor } from "./build.js";
 import { recruitOptions } from "./recruit.js";
+import { shipOptions } from "./ships.js";
 
 /** The tile that lists what raiders and pillage destroyed. */
 const REPAIR = "repair";
@@ -47,6 +48,15 @@ function unitTiles(mine, ctx) {
   });
 }
 
+function shipTiles(mine, ctx) {
+  const rows = mine.flatMap((pid) => shipOptions(pid, ctx).map((o) => ({ ...o, pid, province: ctx.world.provinces[pid].name, queued: ctx.state.provinces[pid].slipway.length })));
+  return [...new Set(rows.map((r) => r.ship))].map((id) => {
+    const list = rows.filter((r) => r.ship === id).sort(byTime);
+    return { id, name: list[0].name, glyph: icon("ship"), tip: `ship:${id}`, rows: list };
+  });
+}
+const TILES = { build: buildTiles, recruit: unitTiles, ships: shipTiles };
+
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
  * @param {ReturnType<typeof newWorks>} works
@@ -55,8 +65,8 @@ export function worksInfo(ctx, works) {
   const { world, state, playerId } = ctx;
   const { realmId } = state.players[playerId];
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
-  const tiles = (works.kind === "recruit" ? unitTiles : buildTiles)(mine, ctx).map((t) => ({ ...t, ready: t.rows.filter((r) => !r.blocked).length }));
-  return { kind: works.kind, tiles, picked: tiles.find((t) => t.id === works.pick) ?? null, stock: state.realms[realmId].resources };
+  const tiles = TILES[works.kind](mine, ctx).map((t) => ({ ...t, ready: t.rows.filter((r) => !r.blocked).length }));
+  return { kind: works.kind, coast: mine.some((pid) => world.seas?.ofProvince[pid]), tiles, picked: tiles.find((t) => t.id === works.pick) ?? null, stock: state.realms[realmId].resources };
 }
 
 function tileHtml(t, picked) {
@@ -65,7 +75,7 @@ ${t.glyph}<span class="tile-name">${esc(t.name)}</span>${t.ready ? `<span class=
 }
 
 /** What the order would do there: "Level 2", "Stone Keep", "Farmland 1". */
-const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} in training` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
+const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "in training"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
 
 function rowHtml(r, id, stock) {
   const what = whatHtml(r, id);
@@ -74,11 +84,11 @@ function rowHtml(r, id, stock) {
     !r.unit && r.upkeep > 0 ? `+${r.upkeep.toFixed(1)} gold/h upkeep` : null,
     r.unit || r.payback === null ? null : Number.isFinite(r.payback) ? `pays back in ${hoursText(r.payback)}` : "adds nothing here",
   ].filter(Boolean).join(" · ");
-  const verb = r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID ? "Upgrade" : "Build";
+  const verb = r.ship ? "Build" : r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID ? "Upgrade" : "Build";
   return `<li class="build-option${r.blocked ? " is-blocked" : ""}"><div class="build-text"><button type="button" class="link" data-go="look:${esc(r.pid)}" data-hint="Show it on the map"><strong>${esc(r.province)}</strong></button>${what ? ` <span class="muted">${what}</span>` : ""}
 <br>${costHtml(r.cost, stock)}
 <br><span class="muted${r.poor ? " warn" : ""}">${facts}${r.poor && Number.isFinite(r.payback) ? " · poor investment" : ""}</span>${r.blocked ? `<br><span class="blocked">${esc(r.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-works="${r.unit ? "recruit" : "build"}:${esc(r.pid)}:${esc(r.unit ?? r.building)}"${r.blocked ? " disabled" : ""} aria-label="${verb} ${esc(r.name)} in ${esc(r.province)}">${verb}</button></li>`;
+<button type="button" class="btn" data-works="${r.ship ? "ship" : r.unit ? "recruit" : "build"}:${esc(r.pid)}:${esc(r.unit ?? r.building)}"${r.blocked ? " disabled" : ""} aria-label="${verb} ${esc(r.name)} in ${esc(r.province)}">${verb}</button></li>`;
 }
 
 function listHtml(w, t, open) {
@@ -91,15 +101,15 @@ function listHtml(w, t, open) {
 
 /**
  * Buttons carry data-works: "kind:build", "pick:farmland", "build:<province>:<building>",
- * "recruit:<province>:<unit>".
+ * "recruit:<province>:<unit>", "ship:<province>:<ship>".
  * @param {ReturnType<typeof worksInfo>} w
  * @param {{works: ReturnType<typeof newWorks>, worksNotice?: string}} view
  */
 export function worksHtml(w, { works, worksNotice = "" }) {
   const kind = (id, name) => `<button type="button" class="btn btn-secondary" data-works="kind:${id}" aria-pressed="${w.kind === id}">${name}</button>`;
-  return `<section class="court works"><div class="acts" role="group" aria-label="What to order">${kind("build", "Buildings")}${kind("recruit", "Companies")}</div>
+  return `<section class="court works"><div class="acts" role="group" aria-label="What to order">${kind("build", "Buildings")}${kind("recruit", "Companies")}${w.coast ? kind("ships", "Ships") : ""}</div>
 ${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}
-<p class="muted">${w.kind === "build" ? "Pick a building" : "Pick a company"}. The number says in how many of your provinces you can order it now.</p>
+<p class="muted">${w.kind === "build" ? "Pick a building" : w.kind === "ships" ? "Pick a ship" : "Pick a company"}. The number says in how many of your provinces you can order it now.</p>
 <div class="tiles">${w.tiles.map((t) => tileHtml(t, w.picked)).join("")}</div>
 <div id="works-list">${w.picked ? listHtml(w, w.picked, works.blocked) : ""}</div></section>`;
 }
@@ -124,6 +134,6 @@ export function pressWorks(button, { selection, orders, refresh, now = () => per
   const at = now();
   const again = what === "build" && at - works.at < DOUBLE_CLICK_MS;
   selection.works = { ...works, at };
-  if (!again) orders.give(what === "build" ? { type: "Build", payload: { provinceId: a, building: b }, section: "works" } : { type: "Recruit", payload: { provinceId: a, unit: b }, section: "works" });
+  if (!again) orders.give(what === "build" ? { type: "Build", payload: { provinceId: a, building: b }, section: "works" } : what === "ship" ? { type: "BuildShip", payload: { provinceId: a, ship: b }, section: "works" } : { type: "Recruit", payload: { provinceId: a, unit: b }, section: "works" });
   return true;
 }

@@ -227,10 +227,11 @@ function alliesIn(draft, occ) {
 
 /** A province gets a new owner: work and training under way there are lost, and its levies. */
 export function changeHands(draft, ctx, p, to) {
-  for (const j of [...p.construction, ...p.recruitment, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
-  const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length };
+  for (const j of [...p.construction, ...p.recruitment, ...p.slipway, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
+  const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length + p.slipway.length };
   p.construction = [];
   p.recruitment = [];
+  p.slipway = [];
   p.muster = [];
   p.garrisonDue = null;
   p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)

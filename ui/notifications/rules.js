@@ -11,6 +11,7 @@
 // hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
 
 import { armyName } from "../map/armies.js";
+import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
 import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 
@@ -36,7 +37,10 @@ function namers({ world, rules }) {
   const building = (id) => (id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
   const army = (id) => armyName({ id });
-  return { prov, realm, building, unit, army, rules };
+  const isSea = (id) => Object.hasOwn(world.seas?.zones ?? {}, id);
+  const sea = (id) => (isSea(id) ? world.seas.zones[id].name : prov(id));
+  const ship = (id) => rules.sea.units[id]?.name ?? id;
+  return { prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
 }
 
 const lootText = (loot) => {
@@ -64,6 +68,8 @@ export function seasonText(rules, season) {
 }
 /** The side a realm fights on, leading it or beside an ally (D-141), or undefined. */
 const sideOfRealm = (p, me) => ["attacker", "defender"].find((k) => p[k].realm === me || p[k].allies?.includes(me));
+/** The side of a sea battle a realm is on, or undefined. */
+const seaSide = (p, me) => ["attacker", "defender"].find((k) => p[k].realms.includes(me));
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
@@ -319,6 +325,41 @@ const RULES = {
     const what = count ? `${count} ${count === 1 ? "company" : "companies"} ${home ? "back to" : "from"} ${p.provinces} ${p.provinces === 1 ? "province" : "provinces"}.` : home ? "" : "No company was ready.";
     const left = p.waiting ? `${p.waiting} ${p.waiting === 1 ? "army follows" : "armies follow"} once back in your land.` : "";
     return info("flag", `Standing order: ${home ? "levies sent home" : "levies raised"}`, [what, left].filter(Boolean).join(" "));
+  },
+  ShipBuilt(p, me, n) {
+    return p.realm === me ? info("ship", `${n.ship(p.ship)} launched`, `In the Port of ${n.prov(p.provinceId)}.`) : null;
+  },
+  SeaBattleStarted(p, me, n) {
+    const mine = seaSide(p, me);
+    if (!mine) return null;
+    const foe = n.realm(p[mine === "attacker" ? "defender" : "attacker"].realm);
+    return urgent("ship", `Sea battle in the ${n.sea(p.zoneId)}`, mine === "attacker" ? `Your fleet attacks ${foe}.` : `${foe} attacks your fleet.`, { pause: true, provinceId: p.zoneId });
+  },
+  SeaBattleResolved(p, me, n) {
+    const mine = seaSide(p, me);
+    if (!mine) return null;
+    const foe = n.realm(p[mine === "attacker" ? "defender" : "attacker"].realm), at = { provinceId: p.zoneId };
+    if (!p.winnerRealm) return news("ship", `Sea battle in the ${n.sea(p.zoneId)} ends`, "Neither side broke.", at);
+    return p.winnerRealm === p[mine].realm ? news("crown", `Victory in the ${n.sea(p.zoneId)}`, `The fleet of ${foe} is beaten.`, at) : urgent("ship", `Defeat in the ${n.sea(p.zoneId)}`, `${foe} wins the battle; what is left of your fleet flees to a Port.`, at);
+  },
+  GoodsRaided(p, me, n) {
+    const at = { provinceId: p.zoneId };
+    if (p.realm === me) return urgent("ship", `Raiders in the ${n.sea(p.zoneId)}`, `${n.realm(p.by)} took ${lootText(p.goods)} from your trade. A fleet on guard there would stop them.`, at);
+    return p.by === me ? info("ship", `Prizes in the ${n.sea(p.zoneId)}`, `Your raiders brought home ${lootText(p.kept)} of ${n.realm(p.realm)}'s trade.`, at) : null;
+  },
+  FleetSlippedAway(p, me, n) {
+    const at = { provinceId: p.zoneId };
+    if (p.realm === me) return news("ship", `${n.fleet(p.fleetId)} slipped away`, `A stronger fleet of ${n.realm(p.by)} came to the ${n.sea(p.zoneId)}. Yours makes for ${n.prov(p.to)}.`, at);
+    return p.by === me ? news("ship", `Raiders driven off`, `${n.realm(p.realm)}'s ships fled the ${n.sea(p.zoneId)} before your fleet.`, at) : null;
+  },
+  FleetSunk(p, me, n) {
+    return p.realm === me ? urgent("skull", `${n.fleet(p.fleetId)} sunk`, `Lost in the ${n.sea(p.zoneId)}.`, { provinceId: p.zoneId }) : null;
+  },
+  FleetLeftPort(p, me, n) {
+    return p.realm === me ? news("ship", `${n.fleet(p.fleetId)} had to put to sea`, `The Port of ${n.prov(p.provinceId)} is closed to it.`, { provinceId: p.zoneId }) : null;
+  },
+  FleetArrived(p, me, n) {
+    return p.realm === me ? info("ship", `${n.fleet(p.fleetId)} arrived`, `${n.isSea(p.at) ? "In the" : "In the Port of"} ${n.isSea(p.at) ? n.sea(p.at) : n.prov(p.at)}.`, { provinceId: p.at }) : null;
   },
   LeviesMustered(p, me, n) {
     if (p.realm !== me) return null;

@@ -546,7 +546,7 @@ def slots(p, is_capital=False):
 
 
 def placement_ok(bid, p):
-    """Extraction buildings: allowed where the terrain is at least average for that resource, or it is the main resource."""
+    """Land only; a building that needs another one beside it (requiresBuilding) is the engine's to check. Extraction buildings: allowed where the terrain is at least average for that resource, or it is the main resource."""
     pl = B["buildings"][bid]["placement"]
     r = pl.get("extraction")
     if r and not (T["production"]["multiplier"][p["terrain"]][r] >= 1.0 or p["resource"] == r):
@@ -631,6 +631,8 @@ def validate_buildings(m, s):
     for bid, b in B["buildings"].items():
         r = b["placement"].get("extraction")
         if r and r not in RESOURCES: errors.append(f"buildings.json: {bid} extracts unknown resource {r}")
+        q = b["placement"].get("requiresBuilding")
+        if q and q not in B["buildings"]: errors.append(f"buildings.json: {bid} needs unknown building {q}")
     prov = merged_provinces(m, s)
     cap = {k: v for k, v in s["defaults"].get("startBuildings", {}).get("capital", {}).items() if k != "notes"}
     for p in prov:

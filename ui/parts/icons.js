@@ -32,6 +32,8 @@ export const ICONS = Object.freeze({
   horseshoe: `<path d="M7 20H4.500C2 11 4 3 12 3s10 8 7.500 17H17c1.500-6 1-12-5-12s-6.500 6-5 12z"/><path d="M6 10h.01M6 14h.01M18 10h.01M18 14h.01M12 5.500h.01"/>`,
   market: `<path d="M4 4h16l2 5H2zM4 9v11h16V9"/><path d="M8.500 4L8 9M15.500 4l.5 5M8 20v-6h8v6"/>`,
   scales: `<path d="M12 3v18M7 21h10M4 6h16M4 6l-2.500 7h5zM20 6l-2.500 7h5z"/><path d="M1.500 13a2.500 2.500 0 0 0 5 0M17.500 13a2.500 2.500 0 0 0 5 0"/>`,
+  ship: `<path d="M3 15.500h18c-.8 3.500-3.500 5.500-9 5.500s-8.200-2-9-5.500z"/><path d="M12 15.500V2M12 4c4 1 6 4.500 6 8.500h-6M12 5.500C9 7 7 9.500 6.500 12.500H12"/>`,
+  shipyard: `<path d="M2 14h16c-.7 3-3 4.500-8 4.500S2.700 17 2 14zM10 14V6M10 7c2.500.7 4 2.500 4 5h-4M1 21.500h22M5 18v3.500M15 18v3.500"/><path d="M17 3l4 4M19.500 5.500L15.500 9.500" stroke-width="2.600"/>`,
   anchor: `<circle cx="12" cy="5" r="2.200"/><path d="M12 7v14M8 10.500h8M4 14c0 4.500 3.500 7 8 7s8-2.500 8-7M2.500 16L4 13.500 6.500 15M21.500 16L20 13.500 17.500 15"/>`,
   church: `<path d="M12 2v6M9.800 4h4.400M12 8l4 4v9H8v-9zM8 15l-5 2v4h5M16 15l5 2v4h-5M12 21v-4"/>`,
   granary: `<path d="M3 11l9-7 9 7M5 10v11h14V10M9 21v-7h6v7M9 14l6 7M15 14l-6 7"/>`,
@@ -100,7 +102,7 @@ export function icon(name, { label = "", cls = "" } = {}) {
 /** Drawing for each resource, building and unit id; ids missing here fall back below. */
 const BUILDING_ICONS = {
   farmland: "farm", lumber_camp: "axe", mine: "pick", horse_pastures: "horseshoe", market_town: "market",
-  trading_post: "scales", port: "anchor", church: "church", granary: "granary", road: "road",
+  trading_post: "scales", port: "anchor", shipyard: "shipyard", church: "church", granary: "granary", road: "road",
   training_grounds: "swords", archery_range: "target", stables: "stable", siege_workshop: "gear", fortifications: "castle",
 };
 const UNIT_ICONS = {

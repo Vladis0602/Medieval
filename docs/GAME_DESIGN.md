@@ -42,7 +42,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Playable cultures | 4 cultures = 7 playable realms (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 
-**Not in v1:** warships and landings (trade by sea is in, §18; the naval layer is being built in stages, D-185), diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
+**Not in v1:** blockades and landings (trade by sea, §18, and warships, §10a, are in; the naval layer is being built in stages, D-185), diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
 
 **Monetization stance:** ✅ If the game is ever monetized, it will be **no pay-to-win** (details in §23.6).
 
@@ -210,6 +210,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | Trade | **Trading Post** (new), **Port** (new, coast only) | Lower carriage loss on trade routes (−15% per level, up to −60%); sea trade must start and end at a Port |
 | Stability | Church / Monastery | +8 morale per level, slower morale loss |
 | Logistics | Granary, Road (no slot) | Castle food +50% per level and a smaller winter grain penalty; Roads remove 40% of the movement penalty per level |
+| Naval (D-189) | **Shipyard** (coast only, beside a Port, 2 levels) | Builds warships (§10a) |
 | Military | Training Grounds, Archery Range, Stables, Siege Workshop | Required to recruit professional units in that province (see `buildings-tables.md` §4); Training Grounds 3 adds a commander slot; Siege Workshop level = realm know-how for building siege engines on site |
 | Fortifications | Palisade → Motte-and-Bailey → Stone Keep → Concentric Castle (no slot) | Defense, free garrison, food stock; HP scaled by terrain |
 | Landmarks (v1.5) | One per culture group, capital only | Strong flavour effects, e.g. Theodosian Walls, Gothic Cathedral, Arsenal |
@@ -385,6 +386,17 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured, far more often when it is destroyed (§11, D-131).
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
+
+## 10a. War at sea ✅ *(stage 2 of the naval layer, D-189 to D-193)*
+Single source of truth: `engine/data/ships.json`; the generated table is in `docs/units-tables.md` §10.
+- **Ships** are built in a province with a **Port** and a **Shipyard**, one at a time. Three types that beat each other: the **Raider** (fast, cheap, takes most from trade) beats the **Cog**, the Cog (tall, tough, slow) beats the **War Galley**, the galley beats the Raider. Galleys are strong on sheltered seas and weak on open ones and in winter, Cogs the other way round. Specialities: Norse **Longship**, Italian **Venetian Galley**, Byzantine **Dromon**.
+- **Upkeep** in gold and grain, like professionals.
+- **Fleets** sail from sea zone to sea zone, as fast as their slowest ship, and lie in their own and allied Ports. The lane round Spain is not for them.
+- **One task at sea.** *Guard:* fights every hostile fleet in its zone. *Raid:* takes part of every hostile cargo that passes (Raider 10%, others 5% per ship, at most 30% for all raiders in the zone together) and keeps half of it; the rest is lost. Raiders leave each other alone. A cargo is hostile if you are at war with a realm at either end of the trade and allied with neither.
+- **Battles at sea** use the combat code of §10, one round per hour, with ships for companies and waters for terrain; no commanders, walls or river. Allies in the zone fight along. The forecast is the same code without luck.
+- **Slipping away:** raiders that would lose and are faster than every hunter there flee to a Port before the battle.
+- **Losses:** half of what a battle costs is sunk for good, the rest is repaired in an own or allied Port, 20% a day. A beaten fleet flees to the nearest Port; without one it is lost.
+- **Sight:** you see the zones that touch your own or your allies' land, or where your or their fleets are.
 
 ## 11. Commanders & rulers ✅ (v1, Crusader Kings lite)
 
@@ -645,6 +657,7 @@ Europe 1200 examples:
   - Travel time = km ÷ 8 km/h on land (caravans), ÷ 12 km/h at sea (ships).
   - **Winter at sea** (`terrain.json seasons.sea`): on open waters (the northern seas and the Black Sea) ships sail at 60% speed and lose 60% more; on sheltered ones (the Adriatic, the Mediterranean) at 85%, and lose 20% more. Autumn is a little worse than summer on open waters.
   - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
+- **Raids (D-192):** in war, hostile fleets take part of the goods that pass their sea zone (§10a). Fleets on guard stop them.
 - **Harbour dues (D-187):** a Port earns 1.5 gold/h per level for every ally its owner trades with through it, if those contracts are worth at least 5 gold/h together.
 - **Disruption:** if a province or Port on a route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
 - **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages): the average province's gold output ÷ its output of the resource. On Europe 1200 that is grain 0.9, timber 1.9, iron 3.6 and horses 9.4 gold (D-143). Humans may agree any rate; bots trade near it.
@@ -808,7 +821,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 |---|---|---|
 | **Scenarios on the Europe map** | 1066 Conquests; **1240 Mongol Invasion** (a coalition against a steppe superpower); 1340 Hundred Years' War | Map, units, tools: mostly a scenario file + events |
 | **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order), Rus, by extending the Europe map (D-076) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
-| **Naval layer** | Warships, trade raids, blockades, escorts, landings | Sea zones, lanes and trade by sea exist (D-185) |
+| **Naval layer** | Blockades, escorts, landings | Sea zones, trade by sea, warships and trade raids exist (D-185, D-189 to D-193) |
 | **Mercenary companies** | Hire veteran companies for gold: a gold-to-power valve that bypasses manpower, with loyalty risk | Unit and economy data |
 | **Dynasties & marriages** | Diplomacy beyond alliances: marriages, claims, inheritance | Characters (§11) |
 | **Religion & crusades** | Crusades as alliance-forming events; religious morale effects | Events, alliances |

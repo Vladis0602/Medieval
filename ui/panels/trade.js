@@ -97,7 +97,7 @@ export function tradeInfo(ctx, draft) {
       ...mine(t), id: t.id, days: (t.left * T.shipmentHours * MS_PER_HOUR) / MS_PER_DAY, suspended: t.suspended !== null, short: t.short,
       next: shipments.find((s) => s.tradeId === t.id && s.to === me)?.arriveAt ?? null, missed: Object.values(t.missed).reduce((a, b) => a + b, 0),
     })).map((t) => ({ ...t, next: t.next === null ? null : until(t.next) })),
-    shipments: shipments.filter((s) => !s.tradeId).map((s) => ({ id: s.id, incoming: s.to === me, realm: name(s.to === me ? s.from : s.to), goods: s.goods, hours: until(s.arriveAt) })),
+    shipments: shipments.filter((s) => !s.tradeId).map((s) => ({ id: s.id, incoming: s.to === me, realm: name(s.to === me ? s.from : s.to), goods: s.goods, hours: until(s.arriveAt), raided: Boolean(s.raided?.length) })),
   };
 }
 
@@ -171,7 +171,7 @@ function contractsHtml(t) {
 }
 
 function shipmentsHtml(t) {
-  const rows = t.shipments.map((s) => `<li data-key="${esc(s.id)}">${esc(goodsText(Object.fromEntries(Object.entries(s.goods).map(([r, n]) => [r, Math.round(n)]))))} ${s.incoming ? "from" : "to"} ${esc(s.realm)} <span class="muted">in ${roughHours(s.hours)}</span></li>`);
+  const rows = t.shipments.map((s) => `<li data-key="${esc(s.id)}">${esc(goodsText(Object.fromEntries(Object.entries(s.goods).map(([r, n]) => [r, Math.round(n)]))))} ${s.incoming ? "from" : "to"} ${esc(s.realm)} <span class="muted">in ${roughHours(s.hours)}</span>${s.raided ? ` <span class="blocked">Raiders took part of it.</span>` : ""}</li>`);
   return rows.length ? `<section><h3>On the way</h3><ul class="plain members">${rows.join("")}</ul></section>` : "";
 }
 

@@ -272,6 +272,27 @@
    },
    "description": "Drill yard and armoury. Required for professional infantry; level 3 adds one commander slot to the realm."
   },
+  "shipyard": {
+   "name": "Shipyard",
+   "category": "military",
+   "maxLevel": 2,
+   "cost": {
+    "gold": 120,
+    "timber": 140
+   },
+   "buildHours": 10,
+   "upkeep": {
+    "gold": 0.5
+   },
+   "placement": {
+    "requiresFeature": "coastal",
+    "requiresBuilding": "port"
+   },
+   "effects": {
+    "unlocks": "ships"
+   },
+   "description": "Slipways beside the Port. Level 1 builds Raiders and Cogs, level 2 War Galleys."
+  },
   "archery_range": {
    "name": "Archery Range",
    "category": "military",

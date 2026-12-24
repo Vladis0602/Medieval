@@ -206,6 +206,23 @@
    "roadUnit": "men_at_arms",
    "minRoadHours": 24
   },
+  "admiral": {
+   "notes": "Ships (bots/admiral.js, D-193), looked at every everyHours, only while at war with a realm on the same seas, from fromDay on. The fleet's upkeep may take shareAtWar of the gold income; keepGold stays in the chest. A fleet leaves with minShips. While there is no own sea trade and no foreign cargo or hostile fleet in sight, it stops at idleShips. A place is worth: to guard, guardTrade per own contract through it + guardRaided if raiders were at work there in the last raidedDays; to raid, raidCoast per hostile coast + raidCargo per hostile cargo seen, × (0.5 + aggression); less one point per hoursPerPoint of sailing. It stays unless another is better by `change`. Home to repair once lostToRepair of it is damage.",
+   "fromDay": 2,
+   "everyHours": 6,
+   "shareAtWar": 0.1,
+   "keepGold": 500,
+   "minShips": 1,
+   "idleShips": 2,
+   "guardTrade": 1,
+   "guardRaided": 2,
+   "raidedDays": 3,
+   "raidCoast": 1,
+   "raidCargo": 2,
+   "hoursPerPoint": 96,
+   "change": 0.5,
+   "lostToRepair": 0.35
+  },
   "alliance": {
    "notes": "Allies (bots/diplomat.js, D-154), looked for once a day from fromDay on. Score = seeking × allianceSeeking + goods × complementarity (full at goodsFull) × (0.5 + tradeEagerness) if a trade route would be open + commonEnemy, or commonNeighbour + affinity per point + trust × (trust − 50) / 50 − competition × share of our border both want × (aggression + expansionFocus) − leader × balanceOfPower if their side holds leaderThresholdShare of all VP ± rapport at most: how well two rulers get on, drawn once per match and pair (D-161). From propose on it offers, from accept on it says yes; a refused offer is made againAfterDays later at the earliest.",
    "fromDay": 1,

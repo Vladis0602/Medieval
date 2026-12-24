@@ -58,6 +58,8 @@ def main():
         "battles": battles,
         "targetsUnseeded": summary(cs.run_all(seeds=0)),
         "targetsSeeded": summary(cs.run_all()),
+        "seaUnseeded": summary(cs.run_sea(0)),
+        "seaSeeded": summary(cs.run_sea()),
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(clean(data), f, indent=1, ensure_ascii=False)

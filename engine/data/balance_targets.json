@@ -573,5 +573,16 @@
   { "id": "B3", "type": "solo_wins", "min": 0, "max": 15, "unit": "%", "why": "Solo victories are rare" },
   { "id": "B4", "type": "slots_used", "min": 60, "max": 90, "unit": "%", "why": "A typical realm has used most of its building slots by the end" },
   { "id": "B5", "type": "refused_orders", "min": 0, "max": 0, "unit": "", "why": "Bots order only what is allowed" }
+ ],
+ "seaTargets": [
+  {"id": "N1", "type": "matchup", "a": {"raider": 1}, "b": {"cog": 1}, "waters": "open", "min": 1.3, "max": 2.2, "why": "Raiders swarm the tall, slow Cog"},
+  {"id": "N2", "type": "matchup", "a": {"war_galley": 1}, "b": {"raider": 1}, "waters": "sheltered", "min": 1.4, "max": 2.5, "why": "War Galleys ride down Raiders"},
+  {"id": "N3", "type": "matchup", "a": {"cog": 1}, "b": {"war_galley": 1}, "waters": "open", "min": 1.4, "max": 2.5, "why": "Cogs shoot down on galleys"},
+  {"id": "N4", "type": "matchup", "a": {"war_galley": 1}, "b": {"cog": 1}, "waters": "sheltered", "min": 0.6, "max": 0.95, "why": "In sheltered seas the Cog only just beats the War Galley"},
+  {"id": "N5", "type": "matchup", "a": {"raider": 1}, "b": {"cog": 1}, "waters": "open_winter", "min": 0.8, "max": 1.4, "why": "A winter storm is the Cog's friend"},
+  {"id": "N6", "type": "overall", "ships": ["raider", "war_galley", "cog"], "waters": "sheltered", "best": "war_galley", "min": 0.75, "max": 1.35, "why": "War Galleys lead in sheltered seas, but no ship rules them"},
+  {"id": "N7", "type": "overall", "ships": ["raider", "war_galley", "cog"], "waters": "open", "best": "cog", "min": 0.75, "max": 1.35, "why": "Cogs lead in open seas, but no ship rules them"},
+  {"id": "N8", "type": "mirror_rounds", "ships": ["raider", "war_galley", "cog"], "waters": "open", "min": 6, "max": 16, "why": "A sea battle lasts long enough for help to come"},
+  {"id": "N9", "type": "unique", "waters": "sheltered", "tolerance": 0.2, "why": "Specialities are different, not simply better"}
  ]
 }

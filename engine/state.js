@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 
 /**
  * @typedef {object} Player
@@ -50,7 +50,7 @@ export const SCHEMA_VERSION = 23;
  * @property {Record<string, number>} nextIds  next number per id prefix ("evt", "sch", "ord", …)
  * @property {Record<string, Player>} players
  * @property {Record<string, object>} realms      {id, status, capital, rulerId, resources, upkeepUnpaid} (createGame; leftAlliance since v15: null, or {until, members} after leaving one, D-139; trust since v15: 0–100, null for minors, engine/trust.js, D-140; upkeepUnpaid since v3, not on minors; taxes since v21: {level, since: when it was last changed or null}, null for minors, engine/taxes.js, D-176; deeds since v13: [{deed, until, moraleAdd?, damagePct?}], D-131; status "eliminated" and capital null once a realm has no province left, D-098)
- * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098; since v7: raid null or {realm, since, loot, moraleSteps, strikes}, engine/raids.js, D-099; since v9: levyPool companies at home and muster [{id, units, startedAt, finishAt, scheduleId}], engine/levies.js, D-114; since v10: foraged {realmId: game ms its armies have lived off it}, engine/supply.js, D-120; since v11: occupation.stance "blockade" or "bombard", engine/siege.js, D-121; since v12: occupation.works, siege engines being built there, engine/siegeworks.js, D-124, and occupation.salliedAt, when the garrison last sallied out or null, D-125; since v22: ruins {building: level it had before raiders or a pillage}, D-181, garrisonDue: when a new garrison comes to a fort without one, or null, D-180)
+ * @property {Record<string, object>} provinces   {id, owner, fortLevel, fortHp, food, buildings, construction, recruitment, morale, occupation, penalties, captureChoice} (createGame; food and construction since v3, recruitment since v4; since v6: occupation null or {realm, since, holdSince, starving}, penalties [{source, pct, until}], captureChoice null or {realm, until}, engine/capture.js, D-098; since v7: raid null or {realm, since, loot, moraleSteps, strikes}, engine/raids.js, D-099; since v9: levyPool companies at home and muster [{id, units, startedAt, finishAt, scheduleId}], engine/levies.js, D-114; since v10: foraged {realmId: game ms its armies have lived off it}, engine/supply.js, D-120; since v11: occupation.stance "blockade" or "bombard", engine/siege.js, D-121; since v12: occupation.works, siege engines being built there, engine/siegeworks.js, D-124, and occupation.salliedAt, when the garrison last sallied out or null, D-125; since v22: ruins {building: level it had before raiders or a pillage}, D-181; since v24: slipway [{id, ship, paid, startedAt, finishAt, scheduleId}], engine/orders/fleets.js, D-189; since v22: garrisonDue: when a new garrison comes to a fort without one, or null, D-180)
  * @property {Record<string, object>} armies      {id, owner, location, units, commanderId, role, move, road} (createGame; move since v4: null, or {dest, path, point, leg, scheduleId} while moving, engine/orders/march.js; road since v5: null, or {a, b, f} when halted on a road, D-097; raiding since v7: the Pillage stance, D-099; forced since v21: on a forced march until this march ends, engine/forced.js, D-177; standing since v8: null or {type: "RetreatIfStronger", provinceId}, a standing order, D-102; homes since v9: {provinceId: {unit: companies}}, where its levies came from, D-114; lost since v22: {unit: companies} of strength it can win back, engine/recovery.js, D-179; siegeOrder since v12: "blockade", "bombard" or "assault", what it does at a castle, D-126)
  * @property {Record<string, object>} characters  {id, realmId, role, name, age, martial, traits, status, location, armyId, travel} (travel since v13: null, or {armyId, to, arriveAt, scheduleId} while riding to an army, engine/orders/commanders.js, D-129; wins since v13: battles won toward the next point of martial, D-130; captivity since v13: null, or {realm, since, ransom} for a captive, engine/captives.js, D-131)
  * @property {Record<string, {status: "war"|"truce", since: number, until?: number}>} relations  by realm pair "a|b" (sorted); peace is not stored (v2; truces since v14; a war's `attacker` since v15, null for the scenario's; a truce's `formerAllies`)
@@ -58,7 +58,9 @@ export const SCHEMA_VERSION = 23;
  * @property {Record<string, object>} proposals   open offers of peace, alliance or trade (v15): {id, kind, from, to, alliance?, give?, get?, days?, at, until, scheduleId}
  * @property {Record<string, object>} calls       calls to arms waiting for an answer (v15): {id, from, to, enemy, defensive, at, until, scheduleId}
  * @property {Record<string, object>} trades      trade contracts (v15, engine/orders/trade.js, D-142): {id, from, to, give, get (per game hour), days, startedAt, left (shipments to go), route (engine/trade.js, null while suspended), suspended (null or since when), missed {realm: shipments}, short, earnsTrust, scheduleId}
- * @property {Record<string, object>} shipments   goods on their way (v15): {id, tradeId (null: a single deal), from, to, goods (what will arrive), sentAt, arriveAt, scheduleId}
+ * @property {Record<string, object>} shipments   goods on their way (v15): {id, tradeId (null: a single deal), from, to, goods (what will arrive), sentAt, arriveAt, scheduleId; since v24: sail [{zone, from, to}], when it is in which sea zone, and raided, the zones where raiders took from it, engine/seaRaids.js, D-192}
+ * @property {Record<string, import("./fleets.js").Fleet>} fleets  (v24, engine/fleets.js, D-190)
+ * @property {Record<string, object>} seaBattles  battles at sea (v24): {id, zoneId, startedAt, sides: {a, b: {realm, realms, fleets}}, combat, scheduleId} (engine/orders/seaBattles.js, D-191)
  * @property {Record<string, object>} battles     battles under way (v5): {id, provinceId, startedAt, sides: {a, b: {realm, armies}}, combat, scheduleId} (engine/orders/battles.js)
  * @property {{reason: "alliance"|"solo"|"yearEnd", allianceId: string|null, winners: string[], at: number}|null} result  (v15) null until somebody has won (engine/victory.js, D-144)
  * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)
@@ -128,6 +130,8 @@ export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.d
     realms: realmMap,
     provinces: {},
     armies: {},
+    fleets: {},
+    seaBattles: {},
     characters: {},
     relations: {},
     alliances: {},

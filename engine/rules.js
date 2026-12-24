@@ -4,6 +4,7 @@
 
 import { minutes } from "./time.js";
 import { resolveUnits } from "./units.js";
+import { seaRules } from "./ships.js";
 
 /**
  * @typedef {object} TimeRules
@@ -17,6 +18,7 @@ import { resolveUnits } from "./units.js";
  * @property {TimeRules} time
  * @property {Record<string, import("./units.js").UnitDef>} units  core + unique units, resolved
  * @property {any} combat    units.json → combat
+ * @property {any} sea       the same for battles at sea: ships and waters (engine/ships.js seaRules)
  * @property {any} terrain   terrain.json
  * @property {any} buildings  buildings.json
  * @property {any[]} fortLevels  buildings.json → fortifications.levels
@@ -27,6 +29,7 @@ import { resolveUnits } from "./units.js";
 export const RULE_FILES = Object.freeze({
   time: "time.json",
   units: "units.json",
+  ships: "ships.json",
   terrain: "terrain.json",
   economy: "economy.json",
   buildings: "buildings.json",
@@ -175,6 +178,7 @@ export function buildRules(data) {
     time: buildTime(raw.time),
     units,
     combat: raw.units.combat,
+    sea: seaRules(raw),
     terrain: raw.terrain,
     buildings: raw.buildings,
     fortLevels: raw.buildings.fortifications.levels,

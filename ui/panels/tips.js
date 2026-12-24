@@ -20,6 +20,21 @@ const note = (text) => (text ? `<p class="tip-note muted">${text}</p>` : "");
 /** The tags units get bonuses against, in words. */
 const AGAINST = { Cav: "cavalry", Inf: "infantry", Ranged: "ranged", Spear: "spearmen", Siege: "siege engines", Heavy: "heavy units", Levy: "levies", Fort: "forts", Building: "buildings" };
 
+/** A ship: its fighting numbers, what it beats, the waters it likes and what it takes as a raider. */
+export function shipTipHtml(rules, id) {
+  const u = rules.sea.units[id];
+  if (!u) return "";
+  const name = { Light: "raiders", Oared: "galleys", Tall: "Cogs" };
+  const waters = Object.entries(rules.sea.terrain.combat[u.terrainClass]);
+  const on = (test) => waters.filter(([, m]) => test(m)).map(([w, m]) => `${{ open: "open seas", sheltered: "sheltered seas", open_winter: "open seas in winter", sheltered_winter: "sheltered seas in winter" }[w]} ${percent(m - 1)}`).join(", ");
+  const good = on((m) => m > 1), bad = on((m) => m < 1);
+  return `<strong>${esc(u.name)}</strong>${rows([
+    ["Health", u.hp], u.melee && ["Boarding", u.melee], u.pierce && ["Shooting", u.pierce], ["Speed", `${u.speedKmh} km/h`],
+    ...Object.entries(u.bonus).filter(([, v]) => v > 0).map(([tag, v]) => ["Bonus against", `${esc(name[tag] ?? label(tag))} ${signed(v)}`]),
+    ["Takes as a raider", `${Math.round(u.raidShare * 100)}% of a cargo`],
+  ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
+}
+
 /** A unit's fighting numbers, what it beats, and the ground it likes. */
 export function unitTipHtml(rules, id) {
   const u = rules.units[id];
@@ -67,7 +82,8 @@ export function buildingTipHtml(rules, id, level = 0) {
     return [name, next && next !== value ? `${value} <span class="muted">→ ${next}</span>` : value];
   }), ...better.filter(([name]) => !now.some(([n]) => n === name)).map(([name, value]) => [name, `<span class="muted">→ ${value}</span>`])]; // what only the next level gives
   const needs = Object.entries(B.unitRequirements ?? {}).filter(([, r]) => r && typeof r[id] === "number").map(([u, r]) => rules.units[u] && [`Level ${r[id]}`, esc(rules.units[u].name)]).filter(Boolean);
-  const byLevel = [...new Set(needs.map(([l]) => l))].sort().map((l) => [`${l} trains`, needs.filter(([x]) => x === l).map(([, u]) => u).join("<br>")]);
+  if (b.effects?.unlocks === "ships") for (const [s, r] of Object.entries(rules.sea.yard.unitRequirements)) if (r[id] && !rules.sea.units[s].culture) needs.push([`Level ${r[id]}`, esc(rules.sea.units[s].name)]);
+  const byLevel = [...new Set(needs.map(([l]) => l))].sort().map((l) => [`${l} ${b.effects?.unlocks === "ships" ? "builds" : "trains"}`, needs.filter(([x]) => x === l).map(([, u]) => u).join("<br>")]);
   return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
 }
 
@@ -161,6 +177,7 @@ export function tipHtml(key, ctx) {
   const [kind, id, more] = key.split(":");
   const { rules } = ctx.engine;
   if (kind === "unit") return unitTipHtml(rules, id);
+  if (kind === "ship") return shipTipHtml(rules, id);
   if (kind === "building") return buildingTipHtml(rules, id, Number(more ?? 0));
   if (kind === "morale") return moraleTipHtml(id, ctx);
   if (kind === "output") return outputTipHtml(id, more, ctx);

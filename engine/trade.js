@@ -16,6 +16,7 @@ import { baseProduction } from "./economy.js";
 import { greatCircleKm } from "./morale.js";
 import { seasonAt } from "./seasons.js";
 import { seaWeather } from "./sea.js";
+import { hasPort as portIn } from "./ships.js";
 import { MINOR_PREFIX, REBELS } from "./world.js";
 
 /**
@@ -23,6 +24,7 @@ import { MINOR_PREFIX, REBELS } from "./world.js";
  * @property {string[]} path       province ids, capital to capital
  * @property {[string, string][]} sea  the legs of it that go by sea, Port to Port
  * @property {string[][]} lanes    for every sea leg the zones it crosses
+ * @property {{zone: string, from: number, to: number}[]} sail  the hours after setting out when it is in which zone
  * @property {string[]} harbours   the independent harbours on it that take a toll
  * @property {number} km
  * @property {number} hours        game hours on the way
@@ -93,7 +95,7 @@ function effectAt(rules, state, pid, effect, levels = (n) => n) {
   return sum;
 }
 
-const hasPort = (rules, state, pid) => effectAt(rules, state, pid, "enablesSeaTrade") > 0;
+const hasPort = (rules, state, pid) => portIn(rules, state.provinces[pid]);
 
 /*
  * The search runs over places: a province id; a sea zone id; and for an independent harbour two, as
@@ -175,12 +177,18 @@ export function tradeRoute(rules, world, state, from, to) {
   return null;
 }
 
+/** The goods are in a zone from one hour to another. */
+function sailIn(sail, zone, from, to) {
+  if (sail.at(-1)?.zone === zone) sail.at(-1).to = to;
+  else sail.push({ zone, from, to });
+}
+
 /** The route the search found, put together from its goal back. */
 function describe(rules, state, best, goal) {
   const T = rules.data.economy.trade;
   const steps = [];
   for (let place = goal; place !== null; place = best[place].prev) steps.unshift({ place, step: best[place].step });
-  const route = { path: [steps[0].place], sea: [], lanes: [], harbours: [], km: 0, hours: best[goal].hours, loss: 0, toll: 0 };
+  const route = { path: [steps[0].place], sea: [], lanes: [], sail: [], harbours: [], km: 0, hours: best[goal].hours, loss: 0, toll: 0 };
   let wear = 0;
   let saved = 0; // wear at sea that a better Port makes good
   let leg = null; // the sea leg under way: {from, zones, wear}
@@ -190,6 +198,9 @@ function describe(rules, state, best, goal) {
     if (step.zone) {
       leg ??= { from: route.path.at(-1), zones: [], wear: 0 };
       leg.wear += step.wear;
+      const [t0, t1] = [best[place].hours - step.hours, best[place].hours];
+      if (place.startsWith("sea_") && place !== step.zone) { sailIn(route.sail, step.zone, t0, (t0 + t1) / 2); sailIn(route.sail, place, (t0 + t1) / 2, t1); }
+      else sailIn(route.sail, step.zone, t0, t1);
       for (const z of [step.zone, ...(place.startsWith("sea_") ? [place] : [])]) if (leg.zones.at(-1) !== z) leg.zones.push(z);
     }
     if (place.startsWith("sea_")) continue;

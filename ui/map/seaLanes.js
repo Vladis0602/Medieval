@@ -16,6 +16,13 @@ function laneLines(seas) {
   return seas.links.map((l) => ({ a: l.a, b: l.b, lines: l.stubs ?? [[point(zones[l.a]), ...(l.via ?? []), point(zones[l.b])]] }));
 }
 
+/** The lane between two neighbouring zones, from `a` to `b` [lon, lat]. */
+export function laneBetween(seas, a, b) {
+  const lane = laneLines(seas).find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+  const line = lane?.lines.length === 1 ? lane.lines[0] : [a, b].map((id) => point(seas.zones.find((z) => z.id === id)));
+  return lane?.a === b ? [...line].reverse() : line;
+}
+
 /** Lanes and names of the sea zones; "" for a map without any. */
 export function seaMarks(model, ppu) {
   const { seas } = model.mapData;

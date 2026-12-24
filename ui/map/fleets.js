@@ -1,0 +1,122 @@
+// Fleets on the overlay layer (stage 2 of the naval layer, D-193): where each ship badge is drawn,
+// the battles at sea, and the line a fleet follows. Pure functions (no DOM), tested in Node;
+// mapView.js draws them. A fleet at sea lies below the point of its zone, clear of the zone's name;
+// one in a Port on the seaward side of the city; one under way moves along its lane.
+
+import { wholeCompanies } from "./armies.js";
+import { laneBetween } from "./seaLanes.js";
+
+/** Sizes in screen px. */
+export const FLEET = { spacing: 30, belowName: 30, offPort: 27, hitMouse: 16, hitTouch: 22 };
+
+/** Points and lanes of the sea in map units, built once per map; null for a map without seas. */
+export function seaChart(model) {
+  const { seas, provinces } = model.mapData;
+  if (!seas) return null;
+  const xy = ([lon, lat]) => model.proj.toXY(lon, lat);
+  const zones = Object.fromEntries(seas.zones.map((z) => [z.id, xy([z.lon, z.lat])]));
+  const seats = Object.fromEntries(provinces.map((p) => [p.id, xy([p.lon, p.lat])]));
+  const zoneOf = {};
+  for (const z of seas.zones) for (const pid of z.coasts ?? []) (zoneOf[pid] ??= []).push(z.id);
+  const lanes = new Map();
+  return {
+    zones, zoneOf,
+    /** @param {string} id  a zone or a province */
+    at: (id) => zones[id] ?? seats[id] ?? null,
+    /** The way between two neighbouring places. @returns {[number, number][]} */
+    way(a, b) {
+      const key = `${a}|${b}`;
+      if (!lanes.has(key)) lanes.set(key, zones[a] && zones[b] ? laneBetween(seas, a, b).map(xy) : [this.at(a), this.at(b)].filter(Boolean));
+      return lanes.get(key);
+    },
+    /** The zone whose point is nearest. */
+    nearest(x, y) {
+      let best = null, bestD = Infinity;
+      for (const [id, [zx, zy]] of Object.entries(zones)) { const d = Math.hypot(zx - x, zy - y); if (d < bestD) { best = id; bestD = d; } }
+      return best && { id: best, d: bestD };
+    },
+  };
+}
+
+const lengths = (line) => line.slice(1).map(([x, y], i) => Math.hypot(x - line[i][0], y - line[i][1]));
+/** What is left of a line after a share of its length; its first point is where that is. */
+export function restOfLine(line, share) {
+  const parts = lengths(line);
+  let go = Math.max(0, Math.min(1, share)) * parts.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < parts.length; i++) {
+    if (go <= parts[i] && parts[i] > 0) {
+      const f = go / parts[i], [x, y] = line[i], [nx, ny] = line[i + 1];
+      return [[x + (nx - x) * f, y + (ny - y) * f], ...line.slice(i + 1)];
+    }
+    go -= parts[i];
+  }
+  return line.slice(-1);
+}
+
+const legShare = ({ startedAt, arriveAt }, time) => (time - startedAt) / Math.max(1, arriveAt - startedAt);
+/** Ships in a fleet, damaged ones included. */
+export const shipsIn = (ships) => Object.values(ships ?? {}).reduce((s, n) => s + wholeCompanies(n), 0);
+/** "fleet_7" → "Fleet 7". */
+export const fleetName = (id) => { const n = /_(\d+)$/.exec(id)?.[1]; return n ? `Fleet ${n}` : id; };
+
+/**
+ * @param {NonNullable<ReturnType<typeof seaChart>>|null} chart
+ * @param {any} view
+ * @returns {{id: string, owner: string, x: number, y: number, dx: number, dy: number, text: string, raiding: boolean, fighting: boolean}[]}
+ */
+export function fleetMarkers(chart, view) {
+  if (!chart) return [];
+  const fighting = new Set(Object.values(view.seaBattles ?? {}).flatMap((b) => [...b.sides.a.fleets, ...b.sides.b.fleets]));
+  const out = [];
+  const lying = new Map();
+  for (const f of Object.values(view.fleets ?? {}).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const m = { id: f.id, owner: f.owner, x: 0, y: 0, dx: 0, dy: 0, text: String(shipsIn(f.ships)), raiding: f.task === "raid", fighting: fighting.has(f.id) };
+    if (f.move?.leg) {
+      const way = chart.way(f.move.leg.from, f.move.leg.to);
+      if (!way.length) continue;
+      [m.x, m.y] = restOfLine(way, legShare(f.move.leg, view.time))[0];
+      out.push(m);
+      continue;
+    }
+    const at = chart.at(f.at);
+    if (!at) continue;
+    [m.x, m.y] = at;
+    const sea = chart.zones[chart.zoneOf[f.at]?.[0]];
+    if (chart.zones[f.at] || !sea) m.dy = FLEET.belowName;
+    else {
+      const d = Math.hypot(sea[0] - at[0], sea[1] - at[1]) || 1;
+      m.dx = ((sea[0] - at[0]) / d) * FLEET.offPort;
+      m.dy = ((sea[1] - at[1]) / d) * FLEET.offPort;
+    }
+    out.push(m);
+    lying.set(f.at, [...(lying.get(f.at) ?? []), m]);
+  }
+  for (const group of lying.values()) group.forEach((m, i) => { m.dx += (i - (group.length - 1) / 2) * FLEET.spacing; });
+  return out;
+}
+
+/** Battles at sea, in the zone they are fought in. */
+export const seaBattleMarkers = (chart, view) => (chart ? Object.values(view.seaBattles ?? {}).filter((b) => chart.zones[b.zoneId]).map((b) => ({ id: b.id, x: chart.zones[b.zoneId][0], y: chart.zones[b.zoneId][1] })) : []);
+
+/**
+ * The line a fleet sails: the rest of its stretch, then the places after it. For a voyage only
+ * planned, give its path (and `back` if it turns round first).
+ * @returns {[number, number][]}
+ */
+export function fleetLine(chart, fleet, time, plan = null) {
+  const { move } = fleet;
+  let line = [], last = fleet.at;
+  if (move?.leg) {
+    const { from, to } = move.leg;
+    const share = legShare(move.leg, time);
+    line = plan?.back ? restOfLine(chart.way(to, from), 1 - share) : restOfLine(chart.way(from, to), share);
+    last = plan?.back ? from : to;
+  }
+  for (const p of plan?.path ?? move?.path ?? []) { const way = chart.way(last, p); line = [...line, ...(line.length ? way.slice(1) : way)]; last = p; }
+  return line;
+}
+
+/** A small ship under sail, centred on (0, 0): sail, hull and pennant, about 28 px wide. */
+export const SAIL = "M-9 -13H9C11.500 -8 11.500 -3 9 2H-9C-6.500 -3 -6.500 -8 -9 -13Z";
+export const HULL = "M-13 3.500H13.500C12.500 9.500 8.500 12 0 12C-8.500 12 -12.500 9.500 -13 3.500Z";
+export const PENNANT = "M0 -20L9 -17.500L0 -15Z";
