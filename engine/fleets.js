@@ -9,7 +9,8 @@
 //   A fleet is as fast as its slowest ship, slower in rough weather, faster by the match's pace.
 //   Its own and its allies' Ports take it in. There it is safe and repairs.
 //   At sea it has one task. "guard": it fights every hostile fleet in its zone. "raid": it takes
-//   from hostile cargoes that pass (engine/seaRaids.js), and seeks no battle itself.
+//   from hostile cargoes that pass (engine/seaRaids.js), and seeks no battle itself. "blockade": it closes
+//   the enemies' Ports there (engine/blockades.js) and fights like a guard.
 
 import { simulateBattle } from "./combat.js";
 import { allied, alliesOf, atWar } from "./diplomacy.js";
@@ -20,7 +21,7 @@ import { seasonAt } from "./seasons.js";
 import { hasPort, watersAt } from "./ships.js";
 import { MS_PER_HOUR } from "./time.js";
 
-export const FLEET_TASKS = ["guard", "raid"];
+export const FLEET_TASKS = ["guard", "raid", "blockade"];
 
 /**
  * @typedef {object} Fleet
@@ -29,7 +30,7 @@ export const FLEET_TASKS = ["guard", "raid"];
  * @property {string} at       province id (in its Port) or sea zone id
  * @property {Record<string, number>} ships  by type; 0.4 = one at 40% strength
  * @property {Record<string, number>} lost   strength it can win back in a Port
- * @property {"guard"|"raid"} task
+ * @property {"guard"|"raid"|"blockade"} task
  * @property {null|{path: string[], leg: {from: string, to: string, startedAt: number, arriveAt: number}, retreat: boolean, scheduleId: string|null}} move  path: places after this leg
  * @property {null|{by: Record<string, Record<string, number>>, reportedAt: number|null}} prizes  what it took since the last report, by the realm that lost it
  */
@@ -139,7 +140,7 @@ export function fleetPlace(fleet, time) {
 export const fleetsIn = (state, zone) => Object.values(state.fleets ?? {}).filter((f) => f.at === zone && !f.move);
 
 /** Would these two fleets fight if they met? Raiders leave each other alone. */
-export const willFight = (state, a, b) => atWar(state, a.owner, b.owner) && (a.task === "guard" || b.task === "guard");
+export const willFight = (state, a, b) => atWar(state, a.owner, b.owner) && (a.task !== "raid" || b.task !== "raid");
 
 /** Everyone in a zone who fights on `realm`'s side against `enemy`. */
 export const onSide = (state, fleets, realm, enemy) => fleets.filter((f) => (f.owner === realm || allied(state, f.owner, realm)) && atWar(state, f.owner, enemy));

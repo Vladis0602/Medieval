@@ -1,11 +1,12 @@
 // What a bot does at sea (stage 2 of the naval layer, D-193). At war it keeps a
 // fleet, and a smaller one in peace while it trades by sea: a Shipyard in the Port that lies best, and the ship that does best
 // against the hostile fleets it sees, tried out with the real combat code. The fleet guards the zones its own
-// goods pass, hunts hostile fleets it can beat, or raids where hostile goods pass or probably do, whichever is worth more; it goes home to repair, and
+// goods pass, hunts hostile fleets it can beat, blockades hostile Ports, or raids where hostile goods pass or probably do, whichever is worth more; it goes home to repair, and
 // when there is peace. A behaviour of bots/index.js.
 
 import { allied, alliesOf, atWar } from "../engine/diplomacy.js";
 import { greatCircleKm } from "../engine/morale.js";
+import { hulls } from "../engine/blockades.js";
 import { workCost } from "../engine/buildings.js";
 import { realmIncome } from "../engine/economy.js";
 import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
@@ -182,6 +183,16 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
   const cargo = {};
   for (const c of state.cargoes) if (atWar(state, realmId, c.from) || atWar(state, realmId, c.to)) cargo[c.zone] = (cargo[c.zone] ?? 0) + 1;
   const raided = raidedZones(bot);
+  const [strong, friends] = [hulls(f.ships) >= rules.sea.fleet.holdShips, new Set([realmId, ...alliesOf(state, realmId)])];
+  /** What closing the hostile Ports of a zone is worth: most where we besiege one. Whether an unseen town has a Port is a guess. */
+  const closing = (zone) => (!strong ? 0 : world.seas.zones[zone].coasts.reduce((s, pid) => {
+    const p = state.provinces[pid];
+    if (isMinor(p.owner) || !atWar(state, realmId, p.owner)) return s;
+    const port = state.seaSeen.includes(zone) ? Number(state.portsSeen.includes(pid)) : A.unseenPort;
+    return s + port * (A.blockadePort + (friends.has(p.occupation?.realm) ? A.blockadeSiege : 0));
+  }, 0));
+  /** Ports of ours or our allies that are closed on this side. */
+  const closed = (zone) => world.seas.zones[zone].coasts.filter((pid) => friends.has(state.provinces[pid].owner) && state.blockades[pid]?.zones.includes(zone)).length;
   const plans = [];
   for (const zone of Object.keys(world.seas.zones)) {
     if (!times[zone]) continue;
@@ -189,8 +200,10 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
     if (shipCount(foes) && seaForecast(rules, world, state, zone, f.ships, foes).winner !== "a") continue;
     const far = times[zone].hours / A.hoursPerPoint;
     const { name } = world.seas.zones[zone];
-    const guard = (trade[zone] ?? 0) * A.guardTrade + (raided.has(zone) || (shipCount(foes) && trade[zone]) ? A.guardRaided : 0) + (shipCount(foes) ? A.hunt : 0);
+    const guard = (trade[zone] ?? 0) * A.guardTrade + (raided.has(zone) || (shipCount(foes) && trade[zone]) ? A.guardRaided : 0) + (shipCount(foes) ? A.hunt + closed(zone) * A.relief : 0);
     const raid = (coasts[zone] * A.raidCoast + (lanes[zone] ?? 0) * A.raidLane + (cargo[zone] ?? 0) * A.raidCargo) * (0.5 + weights.aggression);
+    const block = closing(zone);
+    if (block) plans.push({ zone, task: "blockade", score: block - far, why: `Blockade ${name}: close the enemy Ports there` });
     if (guard) plans.push({ zone, task: "guard", score: guard - far, why: shipCount(foes) ? `Hunt the hostile ships in ${name}: we are stronger` : `Guard ${name}: our goods pass there` });
     if (raid) plans.push({ zone, task: "raid", score: raid - far, why: `Raid ${name}: our enemies trade there` });
   }

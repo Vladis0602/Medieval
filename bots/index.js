@@ -6,6 +6,7 @@
 // BEHAVIOURS: the first come first, so what matters most gets the gold.
 
 import { seed } from "../engine/rng.js";
+import { hasPort } from "../engine/ships.js";
 import { provinceSlots, slotExempt } from "../engine/buildings.js";
 import { FORT_ID } from "../engine/forts.js";
 import { usedSlots } from "../engine/orders/construction.js";
@@ -57,6 +58,19 @@ export function createPurse(resources) {
   };
 }
 
+/** Where a realm without a Shipyard would have one, and which of the two buildings are missing there: a Port's town, else a capital on the coast. */
+function yardSite(rules, world, view, realmId) {
+  const has = (pid, effect) => Object.keys(view.provinces[pid].buildings).some((b) => effect(rules.buildings.buildings[b]?.effects ?? {}));
+  const coast = Object.keys(world.seas.ofProvince).filter((pid) => view.provinces[pid].owner === realmId).sort();
+  if (coast.some((pid) => has(pid, (e) => e.unlocks === "ships"))) return null;
+  const { capital } = view.realms[realmId];
+  const ports = coast.filter((pid) => hasPort(rules, view.provinces[pid]));
+  const pid = ports.includes(capital) ? capital : ports[0] ?? coast.find((x) => x === capital);
+  if (!pid) return null;
+  const ids = Object.keys(rules.buildings.buildings);
+  return { pid, needs: ids.filter((b) => { const e = rules.buildings.buildings[b].effects ?? {}; return (e.unlocks === "ships" || e.enablesSeaTrade) && !view.provinces[pid].buildings[b]; }) };
+}
+
 /** @type {((bot: Bot) => Thought[])[]} */
 const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, admiral, castles, works, builder];
 
@@ -82,7 +96,10 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       const sites = {};
       const freeSlots = (pid) => provinceSlots(rules.buildings, world.provinces[pid], view.realms[realmId].capital === pid) - usedSlots(rules.buildings, view.provinces[pid]);
       const newBuilding = (type, p) => type === "Build" && p.building !== FORT_ID && !slotExempt(rules.buildings, p.building) && !view.provinces[p.provinceId]?.buildings?.[p.building];
-      const allowed = (type, payload) => !(newBuilding(type, payload) && sites[payload.provinceId] >= freeSlots(payload.provinceId)) && !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
+      // One harbour town keeps room for a Shipyard, and for its Port, until they stand (D-194).
+      const yard = yardSite(rules, world, view, realmId);
+      const kept = ({ provinceId: pid, building }) => (pid !== yard?.pid || yard.needs.includes(building) ? 0 : yard.needs.length);
+      const allowed = (type, payload) => !(newBuilding(type, payload) && (sites[payload.provinceId] ?? 0) + kept(payload) >= freeSlots(payload.provinceId)) && !engine.checkOrder(view, { orderId: "bot_check", playerId, issuedAt: view.time, type, payload });
       let self;
       // The match's seed is secret, so a behaviour gets only what is drawn from it.
       const chance = (id) => seed(state.gameSeed, `bots/${id}`).next();

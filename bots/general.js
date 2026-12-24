@@ -89,8 +89,8 @@ function merge(orders, armies) {
 }
 
 /** What to save first: the capital, then the castle that falls first, then the strongest enemy. */
-function byNeed({ rules, state, realmId }, threats) {
-  const falls = (pid) => occupationStatus(rules, state, pid)?.captureAt ?? Infinity;
+function byNeed({ rules, world, state, realmId }, threats) {
+  const falls = (pid) => occupationStatus(rules, world, state, pid)?.captureAt ?? Infinity;
   const { capital } = state.realms[realmId];
   return threats.map((t) => ({ ...t, falls: falls(t.at) })).sort((a, b) => (b.at === capital) - (a.at === capital) || (a.falls < b.falls ? -1 : a.falls > b.falls ? 1 : 0) || b.power - a.power);
 }
@@ -169,7 +169,7 @@ function winterComes(bot, army, home) {
   if (!home || winterAt <= state.time) return false;
   const back = marchTo(bot, army, home.dest);
   if (!back || winterAt - state.time > (back.hours + G.winterMarginHours) * MS_PER_HOUR) return false;
-  const doneAt = occupationStatus(rules, state, army.location)?.captureAt ?? Infinity;
+  const doneAt = occupationStatus(rules, world, state, army.location)?.captureAt ?? Infinity;
   return doneAt > winterAt + G.winterMarginHours * MS_PER_HOUR && armyLosses(rules, world, state, army, army.location, "winter").pctPerHour > G.leaveLossPctPerHour;
 }
 

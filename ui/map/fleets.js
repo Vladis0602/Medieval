@@ -7,7 +7,7 @@ import { wholeCompanies } from "./armies.js";
 import { laneBetween } from "./seaLanes.js";
 
 /** Sizes in screen px. */
-export const FLEET = { spacing: 30, belowName: 30, offPort: 27, hitMouse: 16, hitTouch: 22 };
+export const FLEET = { spacing: 30, belowName: 30, offPort: 27, blockade: 20, hitMouse: 16, hitTouch: 22 };
 
 /** Points and lanes of the sea in map units, built once per map; null for a map without seas. */
 export function seaChart(model) {
@@ -93,6 +93,19 @@ export function fleetMarkers(chart, view) {
   }
   for (const group of lying.values()) group.forEach((m, i) => { m.dx += (i - (group.length - 1) / 2) * FLEET.spacing; });
   return out;
+}
+
+/**
+ * Closed Ports (D-195): a mark on the way from the city to each sea that is closed.
+ * @returns {{id: string, x: number, y: number, dx: number, dy: number}[]}
+ */
+export function blockadeMarkers(chart, view) {
+  if (!chart) return [];
+  return Object.entries(view.blockades ?? {}).flatMap(([pid, b]) => b.zones.map((z) => {
+    const [[x, y], [sx, sy]] = [chart.at(pid), chart.zones[z]];
+    const d = Math.hypot(sx - x, sy - y) || 1;
+    return { id: `${pid}|${z}`, x, y, dx: ((sx - x) / d) * FLEET.blockade, dy: ((sy - y) / d) * FLEET.blockade };
+  }));
 }
 
 /** Battles at sea, in the zone they are fought in. */

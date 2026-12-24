@@ -17,8 +17,8 @@ export function seaRules(raw) {
     if (!CLASSES.every((c) => waters[k]?.[c] > 0)) throw new Error(`rules: ships.json waters.${k} is missing or bad`);
   }
   const F = S.fleet;
-  for (const k of ["upkeepPctOfValuePerHour", "repairPctPerDay", "raidReportHours"]) if (!(F?.[k] > 0)) throw new Error(`rules: ships.json fleet.${k} must be a positive number`);
-  for (const k of ["upkeepGoldShare", "sunkShare", "raidShareMax", "raidKept"]) if (!(F[k] >= 0 && F[k] <= 1)) throw new Error(`rules: ships.json fleet.${k} must be a share from 0 to 1`);
+  for (const k of ["upkeepPctOfValuePerHour", "repairPctPerDay", "raidReportHours", "holdShips"]) if (!(F?.[k] > 0)) throw new Error(`rules: ships.json fleet.${k} must be a positive number`);
+  for (const k of ["upkeepGoldShare", "sunkShare", "raidShareMax", "raidKept", "openPortFood"]) if (!(F[k] >= 0 && F[k] <= 1)) throw new Error(`rules: ships.json fleet.${k} must be a share from 0 to 1`);
   const units = resolveUnits({ units: S.ships, uniqueUnits: S.uniqueShips }, raw.terrain, raw.economy);
   for (const [id, u] of Object.entries(units)) if (!(u.speedKmh > 0) || !(u.raidShare >= 0) || !S.requirements[id]) throw new Error(`rules: ships.json ${id} needs speedKmh, raidShare and requirements`);
   const each = (v) => Object.fromEntries(kinds.map((w) => [w, v]));

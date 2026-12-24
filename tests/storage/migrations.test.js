@@ -267,3 +267,7 @@ test("v23 → v24: no ships yet, and goods under way can't be raided (D-189, D-1
   assert.deepEqual(MIGRATIONS[23](v23), { schemaVersion: 24, fleets: {}, seaBattles: {}, provinces: { a: { id: "a", slipway: [] } }, shipments: { s: { id: "s", sail: [], raided: [] } }, trades: { t: { route: { km: 1, sail: [] } }, u: { route: null } } });
   assert.deepEqual(v23.provinces, { a: { id: "a" } }, "the old state is untouched");
 });
+
+test("v24 → v25: no blockade stands yet (D-195)", () => {
+  assert.deepEqual(MIGRATIONS[24]({ schemaVersion: 24, provinces: {} }), { schemaVersion: 25, provinces: {}, blockades: {} });
+});

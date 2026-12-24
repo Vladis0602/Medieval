@@ -67,8 +67,8 @@ test("no fort: an army that holds the city alone for holdHours takes the provinc
   const started = eventsOf(s, "OccupationStarted")[0];
   assert.equal(started.time, minutes(10), "seen at the first economy tick");
   assert.deepEqual(started.payload, { provinceId: HC, realm: "west", owner: "east", armyIds: ["army_1"] });
-  assert.equal(occupationStatus(rules, s, HC).phase, "holding");
-  assert.equal(occupationStatus(rules, s, HC).captureAt, minutes(10) + C.holdHours * H);
+  assert.equal(occupationStatus(rules, world, s, HC).phase, "holding");
+  assert.equal(occupationStatus(rules, world, s, HC).captureAt, minutes(10) + C.holdHours * H);
   s = until(s, "ProvinceCaptured");
   const cap = eventsOf(s, "ProvinceCaptured")[0];
   assert.equal(cap.time, minutes(10) + C.holdHours * H);
@@ -129,8 +129,8 @@ test("a fort with a garrison is blockaded: food, then starvation, surrender and 
   s = until(s, "SiegeStarted");
   const t0 = s.time;
   assert.deepEqual(eventsOf(s, "SiegeStarted")[0].payload, { provinceId: GW, realm: "east", owner: "west", armyIds: ["army_2"], food });
-  assert.equal(occupationStatus(rules, s, GW).phase, "blockade");
-  const eta = occupationStatus(rules, s, GW).captureAt;
+  assert.equal(occupationStatus(rules, world, s, GW).phase, "blockade");
+  const eta = occupationStatus(rules, world, s, GW).captureAt;
   assert.equal(eta, t0 + food * days(1) + (100 / STARVE) * H + C.holdHours * H);
   s = engine.advanceTo(s, t0 + days(food) / 2);
   assert.ok(near(s.provinces[GW].food, food / 2, 1e-6), "one day of food per game day");
@@ -143,7 +143,7 @@ test("a fort with a garrison is blockaded: food, then starvation, surrender and 
   assert.equal(s.time, t0 + days(food) + (100 / STARVE) * H);
   assert.equal(s.armies.army_5, undefined);
   assert.equal(s.provinces[GW].fortHp, hp, "a starved fort keeps its walls, unrepaired");
-  assert.equal(occupationStatus(rules, s, GW).phase, "holding");
+  assert.equal(occupationStatus(rules, world, s, GW).phase, "holding");
   s = until(s, "ProvinceCaptured");
   assert.equal(s.time, eta, "the estimate was exact");
   assert.equal(s.provinces[GW].owner, "east");

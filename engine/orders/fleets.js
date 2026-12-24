@@ -4,7 +4,7 @@
 //     has its own list, `province.slipway`, like recruitment: one ship on it, the next ones wait.
 //   CancelShip {provinceId, jobId}     refunds as in recruitment.
 //   MoveFleet {fleetId, to, task?}     to a sea zone, or an own or allied Port. Under way it may be sent elsewhere.
-//   SetFleetTask {fleetId, task}       "guard" or "raid".
+//   SetFleetTask {fleetId, task}       "guard", "raid" or "blockade".
 //   MergeFleets {fleetId, intoFleetId} two fleets at the same place become one.
 //   SplitFleet {fleetId, ships}        whole ships leave and form a fleet of their own there.
 //   DisbandFleet {fleetId}             in an own Port only; nothing comes back.

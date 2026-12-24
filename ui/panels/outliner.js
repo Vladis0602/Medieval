@@ -70,7 +70,7 @@ function warInfo(enemy, realmId, mine, { world, engine, state }) {
   const realm = world.realms[enemy];
   const at = (list) => list.map((pid) => world.provinces[pid]?.name ?? pid).join(", ");
   const inMine = mine.filter((pid) => Object.values(state.armies).some((a) => a.owner === enemy && a.role === "field" && a.location === pid));
-  const besieging = world.provinceIds.filter((pid) => state.provinces[pid].owner === enemy && occupationStatus(engine.rules, state, pid)?.realms.includes(realmId));
+  const besieging = world.provinceIds.filter((pid) => state.provinces[pid].owner === enemy && occupationStatus(engine.rules, world, state, pid)?.realms.includes(realmId));
   const note = inMine.length ? `Their army is in ${at(inMine)}` : besieging.length ? `You hold ${at(besieging)}` : "No fighting now";
   return { realm: enemy, name: realm?.name ?? enemy, color: COLOR_RE.test(realm?.color ?? "") ? realm.color : "#888888",
     note, danger: inMine.length > 0, province: inMine[0] ?? besieging[0] ?? state.realms[enemy]?.capital ?? null };

@@ -1,6 +1,6 @@
 // Battles at sea (stage 2 of the naval layer, D-191): hostile fleets in the same zone fight, round by
-// round with the combat code of the land battles (engine/ships.js seaRules), if at least one of them
-// guards. Checked when a fleet arrives and every hour, so wars and new tasks count too.
+// round with the combat code of the land battles (engine/ships.js seaRules), unless both only
+// raid. Checked when a fleet arrives and every hour, so wars and new tasks count too.
 //
 //   Allies in the zone who are at war with the other side's leader fight along; later ones join.
 //   A raiding side that would lose slips away to its nearest Port, if it is faster than every

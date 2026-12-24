@@ -168,7 +168,7 @@ test("relief: an ally's army and the garrison attack the besiegers together; an 
   const garrison = (s) => Object.values(s.armies).find((a) => a.location === GW && a.role === "garrison").id;
   const make = (wars) => relief(army("e1", "east", IH, { men_at_arms: 3 }), army("w1", "west", WM, { men_at_arms: 5 }), wars);
   const s0 = make([["east", "north"], ["east", "west"]]);
-  assert.equal(occupationStatus(rules, s0, GW).phase, "blockade");
+  assert.equal(occupationStatus(rules, world, s0, GW).phase, "blockade");
   const g = garrison(s0);
   const f = forecastBattle(rules, world, s0, "w1", { province: GW });
   assert.deepEqual([f.kind, f.attacker.armies, f.defender.realm], ["battle", ["w1", g], "east"], "the forecast counts on the garrison");

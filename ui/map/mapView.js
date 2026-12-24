@@ -11,7 +11,7 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart } from "./fleets.js";
+import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart } from "./fleets.js";
 import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
@@ -452,6 +452,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   const fleetEls = new Map();
+  /** Closed Ports: a no-entry mark on the way to the sea (D-195). */
+  const closedEls = new Map();
   const seaFightEls = new Map();
   /** Put a drawing at a point of the map, at its size on screen. */
   const placeEl = (el, x, y, ppu) => {
@@ -487,6 +489,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (m.id === fleet) armyLayer.append(g);
     }
     for (const [id, g] of fleetEls) if (!armyView.fleets[id]) { g.remove(); fleetEls.delete(id); }
+    const closed = blockadeMarkers(chart, armyView);
+    for (const b of closed) {
+      let g = closedEls.get(b.id);
+      if (!g) {
+        g = newG("blockade", `<circle r="7.500" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/><path d="M-4.500 4.500L4.500 -4.500" stroke="${FIGHT}" stroke-width="2.200" stroke-linecap="round"/>`, battleLayer);
+        closedEls.set(b.id, g);
+      }
+      placeEl(g, b.x + b.dx / ppu, b.y + b.dy / ppu, ppu);
+    }
+    for (const [id, g] of closedEls) if (!closed.some((b) => b.id === id)) { g.remove(); closedEls.delete(id); }
     const fights = seaBattleMarkers(chart, armyView);
     for (const b of fights) {
       let g = seaFightEls.get(b.id);

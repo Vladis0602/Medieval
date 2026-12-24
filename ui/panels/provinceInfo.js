@@ -6,6 +6,7 @@
 // Only what the engine already knows is shown: the window never estimates anything itself.
 
 import { fortHp } from "../../engine/combat.js";
+import { portShut } from "../../engine/index.js";
 import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
@@ -47,6 +48,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {ReturnType<typeof sightInfo>} sight  what the player can't see here, or null
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
  * @property {ReturnType<typeof characterInfo>[]} lords   characters here who lead no army
+ * @property {null|{by: string, shut: boolean}} blockade  hostile ships close its Port (D-195)
  * @property {number|null} garrisonDue  own province without a garrison: hours until a new one comes (D-180)
  * @property {ReturnType<typeof garrisonRecovery>} garrison  how its garrison recovers, or null: full, gone, besieged or unpaid
  * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
@@ -122,6 +124,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
       .filter(([, lvl]) => lvl > 0)
       .map(([bid, lvl]) => ({ id: bid, name: buildingDefs[bid]?.name ?? label(bid), level: lvl })),
     armies: armiesIn(id, { rules, view, world }),
+    blockade: view?.blockades?.[id] ? { by: world.realms[view.blockades[id].by]?.name ?? view.blockades[id].by, shut: portShut(world, view, id) } : null,
     garrisonDue: dyn.garrisonDue && !dyn.occupation ? Math.max(0, dyn.garrisonDue - view.time) / MS_PER_HOUR : null,
     garrison: known && !dyn.occupation && !view.realms?.[dyn.owner]?.upkeepUnpaid ? garrisonRecovery(rules, world, view, id) : null,
     battle: battleInfo(id, { world, rules, view }),
@@ -212,6 +215,9 @@ function lastSeenSection(p) {
   return `<section><h3>Last seen</h3><ul class="plain cards">${p.lastSeen.map((s) => `<li><strong>${esc(s.name)}</strong> · ${esc(s.ownerName)}<br>${icon("eye")} ${esc(s.size)} <span class="muted">· ${esc(s.place)}, ${esc(s.ago)}</span></li>`).join("")}</ul></section>`;
 }
 
+/** Hostile ships close its Port (D-195). */
+const blockadeSection = (p) => (p.blockade ? `<section><p>${icon("anchor")} ${p.blockade.shut ? "Port closed" : "Port closed on one side"} by ${esc(p.blockade.by)}. <span class="muted">${p.blockade.shut ? "No goods pass, and it earns no dues." : "Goods still pass on the other side."}</span></p></section>` : "");
+
 function troopsSection(p) {
   const due = p.garrisonDue === null ? "" : `<section><p>${icon("castle")} No garrison. <span class="muted">A new one comes in about ${roughHours(p.garrisonDue)}, if it stays quiet here, and then grows.</span></p></section>`;
   if (!p.armies.length && !p.lords.length) return `${lastSeenSection(p)}${sightHtml(p.sight)}${due}<section><p class="muted">No troops seen here now.</p></section>`;
@@ -272,7 +278,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const below = `<p class="sub">${owner}${talk}</p><p class="muted">${facts}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
-    ? `${battleSection(p)}${revoltSection(p)}${capture}${sightHtml(p.sight)}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
+    ? `${battleSection(p)}${revoltSection(p)}${blockadeSection(p)}${capture}${sightHtml(p.sight)}${productionSection(p)}${supplySection(p)}${holdSection(p)}${landSection(p)}${bordersSection(p)}`
     : tab === "troops" ? troopsSection(p) : content;
   return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, closeLabel: "Close the province window" })}
 ${keyNumbersHtml(p)}</div>

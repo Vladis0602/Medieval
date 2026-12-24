@@ -82,7 +82,7 @@ const DONE_MS = 4000;
 export function doneText(type, payload) {
   if (type === "Move" || type === "Redirect") return "Order given: the army is on its way.";
   if (type === "MoveFleet") return "Order given: the fleet sets sail.";
-  if (type === "SetFleetTask") return payload.task === "raid" ? "The fleet hunts hostile goods." : "The fleet stands guard.";
+  if (type === "SetFleetTask") return payload.task === "raid" ? "The fleet hunts hostile goods." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
   if (type === "MergeFleets") return "The fleets have joined.";
   if (type === "SplitFleet") return "A new fleet lies beside this one.";
   if (type === "Halt") return "The army has halted.";

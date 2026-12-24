@@ -13,6 +13,7 @@
 import { allied, alliesOf } from "./diplomacy.js";
 import { fleetPlace, isZone, seaSight } from "./fleets.js";
 import { cargoZone } from "./seaRaids.js";
+import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
@@ -203,6 +204,8 @@ export function visibleState(rules, world, state, playerId) {
     ...state,
     viewer: me,
     seaSeen: [...seaSeen].sort(),
+    // From the sea it shows which towns have a Port.
+    portsSeen: [...new Set([...seaSeen].flatMap((z) => world.seas.zones[z].coasts))].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
     cargoes,
     fleets,
     seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || seaSeen.has(b.zoneId) ? b : null)),
@@ -222,6 +225,8 @@ export function visibleState(rules, world, state, playerId) {
     calls: mapOf(state.calls, (c) => (c.from === me || c.to === me ? c : null)),
     armies,
     characters: mapOf(state.characters, (c) => visibleCharacter(c, armies, sight, me)),
+    // Closed Ports: his own and his allies', and those on seas he sees.
+    blockades: Object.fromEntries(Object.entries(state.blockades).filter(([pid, b]) => [me, ...alliesOf(state, me)].includes(state.provinces[pid].owner) || b.zones.some((z) => seaSeen.has(z)))),
     battles: mapOf(state.battles, (b) => {
       const level = sight[b.provinceId];
       if (mine(b) || level === "own" || level === "full") return b;

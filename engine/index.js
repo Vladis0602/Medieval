@@ -15,6 +15,7 @@ export { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "./siegework
 export { garrisonRecovery } from "./garrisons.js";
 export { armyRecovery } from "./recovery.js";
 export { SIEGE_ORDER_KINDS } from "./orders/siegeorders.js";
+export { hulls, portClosed, portShut, portsToClose, siegeHunger, straitClosed } from "./blockades.js";
 export { siegeStatus, nextSallyAt, SIEGE_STANCES } from "./siege.js";
 export { RESOURCES, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm, easyProvinces, sizePenalty } from "./morale.js";

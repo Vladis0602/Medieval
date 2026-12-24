@@ -291,6 +291,7 @@ const RULES = {
   },
   ArmyMoveBlocked(p, me, n) {
     if (p.reason === "battle") return p.realm === me ? news("hand", `${n.army(p.armyId)} didn't leave for ${n.prov(p.dest)}`, `It is fighting ${placeOf(n, p)}.`) : null;
+    if (p.strait) return p.realm === me ? news("hand", `${n.army(p.armyId)} can't cross`, `Hostile ships close the strait to ${n.prov(p.blockedAt)}; it waits in ${n.prov(p.provinceId)}.`, { provinceId: p.provinceId }) : null;
     return p.realm === me ? news("hand", `${n.army(p.armyId)} stopped`, `It may not enter ${n.prov(p.blockedAt)}; it waits in ${n.prov(p.provinceId)}.`) : null;
   },
   ArmyArrived(p, me, n) {
@@ -346,6 +347,16 @@ const RULES = {
     const at = { provinceId: p.zoneId };
     if (p.realm === me) return urgent("ship", `Raiders in the ${n.sea(p.zoneId)}`, `${n.realm(p.by)} took ${lootText(p.goods)} from your trade. A fleet on guard there would stop them.`, at);
     return p.by === me ? info("ship", `Prizes in the ${n.sea(p.zoneId)}`, `Your raiders brought home ${lootText(p.kept)} of ${n.realm(p.realm)}'s trade.`, at) : null;
+  },
+  BlockadeBegan(p, me, n) {
+    const at = { provinceId: p.provinceId };
+    if (p.realm === me) return urgent("anchor", `${n.prov(p.provinceId)} is blockaded`, `${n.realm(p.by)} closes its Port toward the ${n.sea(p.zoneId)}. Your trade looks for another way. Beat the fleet there to open it.`, at);
+    return p.by === me ? news("anchor", `The Port of ${n.prov(p.provinceId)} is closed`, `Your fleet in the ${n.sea(p.zoneId)} lets nothing through.`, at) : null;
+  },
+  BlockadeLifted(p, me, n) {
+    const at = { provinceId: p.provinceId };
+    if (p.realm === me) return news("anchor", `The Port of ${n.prov(p.provinceId)} is open again`, "The blockade is over.", at);
+    return p.by === me ? news("anchor", `Blockade of ${n.prov(p.provinceId)} over`, "Its Port is open again.", at) : null;
   },
   FleetSlippedAway(p, me, n) {
     const at = { provinceId: p.zoneId };

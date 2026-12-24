@@ -65,6 +65,8 @@
   "raidShareMax": 0.3,
   "raidKept": 0.5,
   "raidReportHours": 24,
-  "notes": "Fleets repair in an own or allied Port. Half of the strength lost in a battle is sunk for good, the rest can be repaired. A raiding fleet takes the sum of its ships' raidShare from each hostile cargo, all raiders in the zone together at most raidShareMax, and keeps raidKept of it."
+  "holdShips": 3,
+  "openPortFood": 0.5,
+  "notes": "Fleets repair in an own or allied Port. Half of the strength lost in a battle is sunk for good, the rest can be repaired. A raiding fleet takes the sum of its ships' raidShare from each hostile cargo, all raiders in the zone together at most raidShareMax, and keeps raidKept of it. holdShips ships in a zone, damaged ones included, close the enemies' Ports there (task blockade) and its straits to their armies (guard or blockade). A besieged castle eats its food at openPortFood of the speed while its Port is open."
  }
 }

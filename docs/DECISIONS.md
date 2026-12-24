@@ -1633,3 +1633,22 @@ Asked for by the developer: in three matches bots had caught goods once and foug
 - **More money:** ships may take 20% of the gold income in war (10% before) and 5% in peace while the realm trades by sea.
 - **No heaps of Raiders:** three take the full share of a cargo, so after that, or once they were raided, bots build fighting ships.
 - **Measured** in 4 Swift matches (seeds 1, 2, 4, 5): raids were reported 8, 0, 22 and 0 times (0, 0 and 3 before, seeds 1, 2 and 4), no refused orders. Still no battles: two fleets of raiders leave each other alone.
+- **Room for a Shipyard:** Venice never built a ship, because its Port's town filled every building slot first. A realm on the coast without a Shipyard now keeps room for one, and for its Port, in one town. Ships also need only 200 gold left in the chest instead of 500.
+
+### D-195 · 🟡 · Blockades close Ports (2026-12-24)
+Stage 3 of the naval layer, from the approved plan. Rules in GDD §10a; numbers in `ships.json`, `engine/blockades.js`.
+- **A third task, not a side effect of guarding:** closing a Port is an attack, so the player chooses it.
+- **3 ships** (`holdShips`), counted as hulls, allies' included. Fewer would let one cheap Raider shut a capital.
+- **Per Port and sea:** a Port on two seas needs a fleet on each. Goods that only cross the zone pass, or raiding would have no purpose.
+- **A blockading fleet can't avoid battle,** unlike two raiders. That is what makes fleets meet.
+- **Fighting holds a blockade that stood, but can't begin one,** so it doesn't flicker during a battle.
+- **State:** `state.blockades`, brought up to date each economy tick, schema 25. The view shows closed Ports of your own, your allies and the seas you see, and `portsSeen`: which towns on seen seas have a Port.
+- **Bots** blockade where they have the ships, first where they besiege, and sail to relieve closed Ports of their own and their allies.
+
+### D-196 · 🟡 · An open Port feeds a besieged castle (2026-12-24)
+Its stock lasts twice as long (`openPortFood` 0.5) while its Port is open on some side. This makes coastal castles harder to starve than before, unless the besieger brings ships. Bombarding and storming are unchanged.
+
+### D-197 · 🟡 · Ships close straits (2026-12-24)
+3 ships on guard or blockading close the straits on their zone to armies of realms at war with them. Raiders don't: they come and go. Marches look for another way; an army already on its way waits before the strait. Armies going home from land they may not stay in are exempt, so nobody is trapped.
+
+**Measured, stages D-194 to D-197 together.** 4 Swift matches (seeds 1, 2, 4, 5): 17 sea battles started, 7 blockades, 31 to 38 ships built per match, no refused orders; nearly all battles are between Venice and Hungary. Short check of 12 Swift matches: 3 of 5 targets met; Bulgaria never won (as in the last short check) and 58% of building slots used (goal 60%, 59% in the last full Swift run). The full 200 matches are due before the merge.

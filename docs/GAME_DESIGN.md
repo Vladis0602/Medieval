@@ -42,7 +42,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Playable cultures | 4 cultures = 7 playable realms (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 
-**Not in v1:** blockades and landings (trade by sea, §18, and warships, §10a, are in; the naval layer is being built in stages, D-185), diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
+**Not in v1:** landings (trade by sea, §18, and warships and blockades, §10a, are in; the naval layer is being built in stages, D-185), diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
 
 **Monetization stance:** ✅ If the game is ever monetized, it will be **no pay-to-win** (details in §23.6).
 
@@ -387,12 +387,15 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
 
-## 10a. War at sea ✅ *(stage 2 of the naval layer, D-189 to D-193)*
+## 10a. War at sea ✅ *(stages 2 and 3 of the naval layer, D-189 to D-197)*
 Single source of truth: `engine/data/ships.json`; the generated table is in `docs/units-tables.md` §10.
 - **Ships** are built in a province with a **Port** and a **Shipyard**, one at a time. Three types that beat each other: the **Raider** (fast, cheap, takes most from trade) beats the **Cog**, the Cog (tall, tough, slow) beats the **War Galley**, the galley beats the Raider. Galleys are strong on sheltered seas and weak on open ones and in winter, Cogs the other way round. Specialities: Norse **Longship**, Italian **Venetian Galley**, Byzantine **Dromon**.
 - **Upkeep** in gold and grain, like professionals.
 - **Fleets** sail from sea zone to sea zone, as fast as their slowest ship, and lie in their own and allied Ports. The lane round Spain is not for them.
 - **One task at sea.** *Guard:* fights every hostile fleet in its zone. *Raid:* takes part of every hostile cargo that passes (Raider 10%, others 5% per ship, at most 30% for all raiders in the zone together) and keeps half of it; the rest is lost. Raiders leave each other alone. A cargo is hostile if you are at war with a realm at either end of the trade and allied with neither.
+- *Blockade* (D-195): 3 ships or more, allies' included, close every hostile Port on their zone. No goods pass between a closed Port and that zone, so its lanes earn no dues. Trade looks for another Port and waits if there is none. A Port on two seas stays open on the other. Goods that only cross the zone are for raiders. Blockading fleets fight every hostile fleet that comes, raiders too; while they fight, a blockade that stood goes on, but a new one can't begin. Fleets in a closed Port can still sail out to break it. Peace ends it.
+- **Food by sea** (D-196): a besieged castle whose Port is open on some side eats its stock at half speed. Close the Port and it starves as fast as an inland one.
+- **Straits** (D-197): 3 ships on guard or blockading close the straits on their zone to hostile armies. New marches look for another way or are refused; an army on its way waits before the strait. Only armies going home from land they may not stay in are let through.
 - **Battles at sea** use the combat code of §10, one round per hour, with ships for companies and waters for terrain; no commanders, walls or river. Allies in the zone fight along. The forecast is the same code without luck.
 - **Slipping away:** raiders that would lose and are faster than every hunter there flee to a Port before the battle.
 - **Losses:** half of what a battle costs is sunk for good, the rest is repaired in an own or allied Port, 20% a day. A beaten fleet flees to the nearest Port; without one it is lost.
@@ -821,7 +824,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 |---|---|---|
 | **Scenarios on the Europe map** | 1066 Conquests; **1240 Mongol Invasion** (a coalition against a steppe superpower); 1340 Hundred Years' War | Map, units, tools: mostly a scenario file + events |
 | **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order), Rus, by extending the Europe map (D-076) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
-| **Naval layer** | Blockades, escorts, landings | Sea zones, trade by sea, warships and trade raids exist (D-185, D-189 to D-193) |
+| **Naval layer** | Landings, escorts | Sea zones, trade by sea, warships, trade raids and blockades exist (D-185, D-189 to D-197) |
 | **Mercenary companies** | Hire veteran companies for gold: a gold-to-power valve that bypasses manpower, with loyalty risk | Unit and economy data |
 | **Dynasties & marriages** | Diplomacy beyond alliances: marriages, claims, inheritance | Characters (§11) |
 | **Religion & crusades** | Crusades as alliance-forming events; religious morale effects | Events, alliances |

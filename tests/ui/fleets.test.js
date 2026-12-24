@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
-import { fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
+import { blockadeMarkers, fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
 import { fleetBarHtml, fleetInfo, seaTipHtml, voyageTipHtml } from "../../ui/panels/fleet.js";
+import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
 import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
 import { newWorks, worksHtml, worksInfo } from "../../ui/panels/works.js";
 import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
@@ -122,4 +123,28 @@ test("the news: raids, battles and lost fleets, for both sides", () => {
   assert.match(say("SeaBattleStarted", fight, "west").title, /Sea battle/);
   assert.ok(say("SeaBattleResolved", end, "west") && say("SeaBattleResolved", end, "east"));
   assert.equal(say("SeaBattleResolved", end, "north"), null);
+});
+
+test("a blockade: what it would close, its button, the mark at the Port and the news", () => {
+  const s = war();
+  const id = fleet(s, "west", WM, { cog: 2 });
+  fleet(s, "west", E, { raider: 0.1 }); // eyes there
+  s.provinces[IH].buildings = { port: 1 };
+  const own = structuredClone(s);
+  const seen = see(own);
+  seen.provinces = { ...seen.provinces, [IH]: { ...seen.provinces[IH], buildings: { port: 1 } } };
+  const card = (x) => fleetBarHtml(fleetInfo(id, E, ctx(x)), { mode: "move" });
+  assert.match(card(seen), /data-fleet="go:blockade"/);
+  assert.match(card(seen), /it takes 3 ships, you have 2/);
+  seen.fleets = { ...seen.fleets, [id]: { ...seen.fleets[id], ships: { cog: 3 } } };
+  assert.match(card(seen), /closes Ironhold/);
+  assert.match(fleetBarHtml(fleetInfo(id, null, ctx(seen))), /data-fleet="task:blockade"/);
+  s.blockades = { [WM]: { zones: [W], by: "east", since: 0 } };
+  assert.match(provincePanelHtml(provinceInfo(WM, { world, rules, view: see(s), realmId: "west" })), /Port closed by/);
+  const [m] = blockadeMarkers(chart, see(s));
+  assert.ok(m && Math.abs(Math.hypot(m.dx, m.dy) - 20) < 1e-6);
+  const say = (type, payload, realmId) => noticeFor({ id: "e", type, time: 0, payload }, { world, rules, realmId });
+  const p = { provinceId: WM, realm: "west", by: "east", zoneId: W, shut: true };
+  assert.equal(say("BlockadeBegan", p, "west").level, "urgent");
+  assert.ok(say("BlockadeBegan", p, "east") && say("BlockadeLifted", p, "west") && !say("BlockadeBegan", p, "north"));
 });

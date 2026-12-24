@@ -28,7 +28,7 @@ function facts(ctx) {
     world, rules: engine.rules, state, realmId, field, own, mine,
     name: (pid) => world.provinces[pid].name,
     capital: state.realms[realmId].capital,
-    siege: () => world.provinceIds.find((pid) => state.provinces[pid].owner !== realmId && ["blockade", "starving"].includes(occupationStatus(engine.rules, state, pid)?.phase ?? "") && occupationStatus(engine.rules, state, pid).realms.includes(realmId)),
+    siege: () => world.provinceIds.find((pid) => state.provinces[pid].owner !== realmId && ["blockade", "starving"].includes(occupationStatus(engine.rules, world, state, pid)?.phase ?? "") && occupationStatus(engine.rules, world, state, pid).realms.includes(realmId)),
     broke() {
       const [gold] = realmEconomy(world, engine.rules, state, realmId);
       return state.realms[realmId].upkeepUnpaid || (gold.net < 0 && gold.stock < -gold.net * BROKE_HOURS);

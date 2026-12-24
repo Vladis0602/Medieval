@@ -7,6 +7,7 @@
 //   On land goods go from seat to seat (straits and passes included) through provinces of the two
 //   realms and their allies. A province where an enemy stands in the city (besieged or occupied) is closed.
 //   At sea they go from Port to Port through the map's sea zones (engine/sea.js).
+//   Not through a Port that hostile ships close toward that zone (engine/blockades.js).
 //   Independent coastal towns let them change between land and sea for a toll (D-186), as long as
 //   nobody besieges the town: harbours, not roads, so goods can't cross independent land.
 //   The route takes as few such harbours as it can, then the least time.
@@ -17,6 +18,7 @@ import { greatCircleKm } from "./morale.js";
 import { seasonAt } from "./seasons.js";
 import { seaWeather } from "./sea.js";
 import { hasPort as portIn } from "./ships.js";
+import { portClosed } from "./blockades.js";
 import { MINOR_PREFIX, REBELS } from "./world.js";
 
 /**
@@ -120,7 +122,7 @@ function network(rules, world, state, realm) {
   };
   const out = (a, b) => greatCircleKm(a, b) * T.seaRouteDistanceFactor;
   /** Where a ship can land from a zone, and how far it is from a point. */
-  const landings = (z, from, except) => z.coasts.filter((q) => q !== except).flatMap((q) => {
+  const landings = (z, from, except) => z.coasts.filter((q) => q !== except && !portClosed(state, q, z.id)).flatMap((q) => {
     const to = isPort(q) ? q : isHarbour(q) ? OUT + q : null;
     return to ? [bySea(to, out(from, world.provinces[q]), z.id)] : [];
   });
@@ -133,7 +135,7 @@ function network(rules, world, state, realm) {
       return !place.startsWith(OUT) && isHarbour(n.id) ? [byLand(IN + n.id, n.km)] : [];
     });
     if (place.startsWith(OUT) || (place === pid && !isPort(pid))) return land;
-    return [...land, ...(ofProvince[pid] ?? []).flatMap((z) => [bySea(z, out(here, zones[z]), z), ...landings(zones[z], here, pid)])];
+    return [...land, ...(ofProvince[pid] ?? []).filter((z) => !portClosed(state, pid, z)).flatMap((z) => [bySea(z, out(here, zones[z]), z), ...landings(zones[z], here, pid)])];
   };
   return { open, steps };
 }
@@ -226,7 +228,8 @@ export function routeOpen(rules, state, realm, route) {
   if (!route.lanes) return false; // from a save older than the sea lanes
   const harbour = (pid) => route.harbours.includes(pid);
   return route.path.every((pid) => (harbour(pid) ? harbourOpen(state, pid) : openToTrade(state, realm, pid)))
-    && route.sea.flat().every((pid) => harbour(pid) || hasPort(rules, state, pid));
+    && route.sea.flat().every((pid) => harbour(pid) || hasPort(rules, state, pid))
+    && route.sea.every(([a, b], i) => !portClosed(state, a, route.lanes[i][0]) && !portClosed(state, b, route.lanes[i].at(-1)));
 }
 
 /**

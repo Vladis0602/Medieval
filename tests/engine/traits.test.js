@@ -131,7 +131,7 @@ test("sieges: an engineer's engines hit walls harder, a cruel commander starves 
   near(perHour(["siege_engineer"]), perHour([]) * 1.3);
   const run = (traits) => {
     const s = besieging(traits, { men_at_arms: 6 });
-    const { captureAt, foodLasts, food } = occupationStatus(rules, s, W);
+    const { captureAt, foodLasts, food } = occupationStatus(rules, world, s, W);
     near(foodLasts, traits.length ? food / 1.3 : food);
     const e = engine.advanceTo(s, days(9)).events.find((x) => x.type === "GarrisonSurrendered");
     assert.ok(Math.abs(captureAt - hours(rules.buildings.capture.holdHours) - e.time) <= minutes(20), "the estimate is right");

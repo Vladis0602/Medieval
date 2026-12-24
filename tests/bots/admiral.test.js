@@ -40,7 +40,7 @@ test("against ships it has seen it builds the one that beats them", () => {
 
 test("a fleet raids the enemy's coast, but not into a stronger guard, and goes home to repair", () => {
   const s = war();
-  const id = fleet(s, "west", WM, { raider: 3 });
+  const id = fleet(s, "west", WM, { raider: 2 });
   assert.deepEqual(orders(s).find((t) => t.type === "MoveFleet").payload, { fleetId: id, to: E, task: "raid" });
   fleet(s, "west", E, { cog: 0.2 }); // eyes there
   fleet(s, "east", E, { war_galley: 4 });
@@ -59,4 +59,26 @@ test("it guards where its own goods pass and raiders were at work, and joins fle
   const other = fleet(s, "west", WM, { cog: 1 });
   assert.deepEqual(orders(s).find((t) => t.type === "MergeFleets").payload, { fleetId: other, intoFleetId: id });
   void IH;
+});
+
+test("with enough ships it blockades hostile Ports, first where it besieges; it chases off who closes its own", () => {
+  const s = war();
+  const id = fleet(s, "west", WM, { cog: rules.sea.fleet.holdShips });
+  fleet(s, "west", E, { cog: 0.2 }); // eyes there
+  assert.deepEqual(orders(s).find((t) => t.payload.fleetId === id && t.type === "MoveFleet").payload, { fleetId: id, to: E, task: "blockade" });
+  fleet(s, "east", W, { raider: 1 }, "blockade");
+  s.blockades = { [WM]: { zones: [W], by: "east", since: 0 } };
+  assert.deepEqual(orders(s).find((t) => t.payload.fleetId === id && t.type === "MoveFleet").payload, { fleetId: id, to: W, task: "guard" });
+});
+
+test("it hunts hostile ships it beats, and stops building Raiders when three can take the full share", () => {
+  const s = war();
+  const id = fleet(s, "west", WM, { war_galley: 2 });
+  fleet(s, "east", W, { raider: 1 }, "raid");
+  assert.deepEqual(orders(s).find((t) => t.type === "MoveFleet").payload, { fleetId: id, to: W, task: "guard" });
+  const t = war();
+  fleet(t, "west", WM, { raider: 3 });
+  t.realms.west.resources.gold = 90000;
+  const built = orders(t).find((x) => x.type === "BuildShip");
+  if (built) assert.notEqual(built.payload.ship, "raider");
 });

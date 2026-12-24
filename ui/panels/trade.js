@@ -162,7 +162,7 @@ ${sideHtml("give", t, "You give", esc(have))}${sideHtml("get", t, "You get", x.g
 
 function contractsHtml(t) {
   const rows = t.contracts.map((c) => {
-    const state = c.suspended ? `<span class="blocked">Suspended: no open route. It goes on when there is one.</span>`
+    const state = c.suspended ? `<span class="blocked">Suspended: no open route, because of lost land, a siege or a blockade. It goes on when there is one.</span>`
       : c.short ? `<span class="blocked">The last shipment was missed: not enough goods.</span>`
         : c.next === null ? "" : `<span class="muted">Next goods for you in ${roughHours(c.next)}.</span>`;
     return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${Math.round(c.days * 10) / 10} days to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${esc(dealText({ give: c.give, get: c.get, days: null }))} per hour.</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;
