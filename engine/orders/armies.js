@@ -83,7 +83,7 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, standing: null, siegeOrder: from.siegeOrder, homes: {} };
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, forced: false, standing: null, siegeOrder: from.siegeOrder, homes: {} };
   for (const [u, n] of Object.entries(units)) moveHomes(from, draft.armies[id], u, n);
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }

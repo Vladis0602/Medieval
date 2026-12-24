@@ -10,6 +10,7 @@ import { captiveHtml, captivesInfo, paymentHtml } from "./captives.js";
 import { characterHtml, characterInfo } from "./characters.js";
 import { martialText, whereabouts } from "./commander.js";
 import { refusal } from "./refusal.js";
+import { taxesHtml, taxesInfo } from "./taxes.js";
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -29,6 +30,7 @@ export function courtInfo(ctx) {
   const ruler = state.characters[realm.rulerId];
   const heir = ruler && heirOf(rules, state, ruler);
   return {
+    taxes: taxesInfo(ctx),
     provinces: world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).length,
     armies: Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").length,
     vp: realmVp(world, state)[realmId] ?? 0, vpTotal: world.vpTotal,
@@ -61,12 +63,13 @@ function rulerHtml(r) {
 /**
  * The court's content, without a window head.
  * @param {ReturnType<typeof courtInfo>} c
- * @param {{asks?: Record<string, number>, executing?: string|null, captiveNotice?: string, courtNotice?: string}} [v]
+ * @param {{asks?: Record<string, number>, executing?: string|null, captiveNotice?: string, courtNotice?: string, taxNotice?: string}} [v]
  */
 export function courtHtml(c, v = {}) {
   const why = v.courtNotice || c.noAppoint;
   const refused = v.captiveNotice ? `<p class="blocked">${esc(v.captiveNotice)}</p>` : "";
   return `<div class="court">
+${taxesHtml(c.taxes, v.taxNotice)}
 <section><h3>Ruler</h3>${rulerHtml(c.ruler)}</section>
 <section><h3>Commanders <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
 ${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x, "helm")).join("")}</ul>` : `<p class="muted">Nobody serves you as a commander.</p>`}

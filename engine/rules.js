@@ -125,6 +125,13 @@ function checkBots(b) {
   for (const s of b.stewards ?? []) if (!s.id || !s.name || !s.text || (s.personality !== "default" && !Object.hasOwn(b.personalities, s.personality))) throw new Error(`rules: bot_personalities.json steward "${s.id}" is incomplete or has an unknown personality`);
 }
 
+/** Taxes and the size a realm can rule with ease. */
+function checkRealm({ taxes: X, morale: { size: S } }) {
+  if (!Object.hasOwn(X?.levels ?? {}, X?.default) || !(X.changeHours >= 0)) throw new Error("rules: economy.json taxes is missing or bad");
+  for (const [id, l] of Object.entries(X.levels)) if (!l.name || !(l.gold > 0) || !Number.isFinite(l.morale)) throw new Error(`rules: economy.json taxes.${id} is incomplete`);
+  if (!(S?.fairShares > 0) || !(S.penaltyPerProvince <= 0) || !(S.maxPenalty <= 0)) throw new Error("rules: economy.json morale.size is missing or bad");
+}
+
 function checkDifficulty(d) {
   if (!Object.hasOwn(d.levels ?? {}, d.default)) throw new Error("rules: difficulty.json default is not one of its levels");
   for (const [id, l] of Object.entries(d.levels)) {
@@ -141,6 +148,9 @@ export function buildRules(data) {
   const raw = structuredClone(data);
   checkCombat(raw.units.combat);
   positive(raw.terrain.movement?.enemyLand, "terrain.movement.enemyLand");
+  positive(raw.terrain.forcedMarch?.speed, "terrain.forcedMarch.speed");
+  positive(raw.terrain.forcedMarch.lossPctPerHour, "terrain.forcedMarch.lossPctPerHour");
+  checkRealm(raw.economy);
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
   checkBots(raw.bots);

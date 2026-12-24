@@ -12,6 +12,7 @@ import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engin
 import { costHtml } from "../parts/cost.js";
 import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
+import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
@@ -23,7 +24,7 @@ import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
 import { refusal } from "./refusal.js";
 import { roughArmy } from "./sight.js";
-import { roughHours, routePreviewInfo, routeDetailsHtml } from "./routePreview.js";
+import { roughHours, routePreviewInfo, routeDetailsHtml, strengthPct } from "./routePreview.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
 const HOLD_SHARE = 0.45;
@@ -50,13 +51,14 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const straight = goal ? routePreviewInfo(armyId, goal, ctx) : null;
   const road = goal && own ? holdOption(a, goal, near, straight, ctx) : null;
   const pid = goal?.province ?? null;
+  const order = hold && road ? road : straight;
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
-    order: hold && road ? road : straight, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
+    order, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
-    commandable: own && a.role === "field", raiding: Boolean(a.raiding), slowedPct: rules.buildings.raiding.raiderSlowedPct,
+    commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
     together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
     levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
@@ -67,6 +69,23 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
     retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
+}
+
+/**
+ * What a forced march would change (D-177): on the march being aimed, or the one under way or planned.
+ * @returns {{hours: number, usual: number, pct: number}|null}  hours from now with and without it, and the strength it costs; null: no march
+ */
+function forceInfo(a, order, { world, engine, state }) {
+  const goal = order ? (order.blocked ? null : order.road ? { province: order.road.a, toward: order.road.b, frac: order.road.f } : { province: order.provinceId })
+    : a.move ? marchGoal(a) : a.wait?.target ?? null;
+  if (!goal) return null;
+  const { rules } = engine;
+  // From where it stands: the stretch under way would be timed anew too.
+  const here = a.move ? { ...a, move: null, ...standingAt(a, state.time) } : a;
+  const [usual, fast] = [false, true].map((forced) => planMove(rules, world, state, { ...here, forced }, state.time, goal));
+  if (!usual || !fast) return null;
+  const hours = (p) => (p.arriveAt - state.time) / MS_PER_HOUR;
+  return { hours: hours(fast), usual: hours(usual), pct: forcedCost(rules, world, state, { ...here, forced: true }, state.time, fast) };
 }
 
 /** How long others' land still feeds an army that stays (D-120), or "" at home or when it is hungry already. */
@@ -86,7 +105,7 @@ export function armyStatus(a, { world, engine, state, playerId }) {
     const goal = marchGoal(a);
     const r = a.owner === state.players?.[playerId]?.realmId ? planMove(engine.rules, world, state, a, state.time, goal) : null;
     const where = goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
-    return { text: `${a.move.retreat ? "Retreating to" : r || !state.sight ? "Marching to" : "On the road to"} ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
+    return { text: `${a.move.retreat ? "Retreating to" : r || !state.sight ? a.forced ? "Hurrying to" : "Marching to" : "On the road to"} ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
   }
   const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
     : a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
@@ -171,6 +190,7 @@ function blockedCommands(a, fighting, ctx) {
   if (!siegeStatus(ctx.engine.rules, ctx.world, ctx.state, a.location)?.armies.includes(a.id)) out.assault = "It isn't besieging a castle";
   else if (busy) out.assault = busy;
   if (busy) out.commander = busy;
+  if (fighting) out.force = busy;
   out.disband = busy || (home?.reason ?? "");
   return Object.fromEntries(Object.entries(out).filter(([, why]) => why));
 }
@@ -284,6 +304,14 @@ function assaultCard(a) {
     body: `<h3>Storm ${esc(s.name)}</h3>${forecastHtml(s.forecast, { full: true })}<p class="muted">${who}${camp} If it breaks, it retreats to your own land and ${s.allies.length ? "your allies carry on the siege" : "the siege ends"}.</p>`,
     foot: `${cancelBtn}<button type="button" class="btn btn-danger" data-assault-go>${icon("swords")} Storm the walls</button>`,
   };
+}
+
+/** The switch of the forced march, with what it brings and costs; "" without a march. */
+function forceHtml(a) {
+  const f = a.force;
+  if (!f) return "";
+  const text = f.pct > 0 ? `${roughHours(f.hours)} instead of ${roughHours(f.usual)}, costs ${strengthPct(f.pct)} of its strength` : "No use here: it works only in your own and your allies' land";
+  return `<button type="button" class="switch army-switch" data-command="force" aria-pressed="${a.forced}"${f.pct > 0 || a.forced ? "" : " disabled"} data-hint="Hurry through your own and your allies' land, until this march ends (Q)."><span>Forced march <span class="muted">${text}</span></span></button>`;
 }
 
 /** What each command does, for its tooltip. */
@@ -439,10 +467,10 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
                   : mode === "orders" ? ordersCard(a)
                     : mode === "commander" && a.command ? { body: a.blocked.commander ? `<p class="blocked">${esc(a.blocked.commander)}</p>` : commandCardHtml(a.name, a.command), foot: backBtn } : null;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
-  if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
+  if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? forceHtml(a) : ""}${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
   const below = !a.commandable ? "" : prompt
     ? `<div class="army-foot"><p class="army-prompt" role="status">${prompt[input]}</p>${cancelBtn}</div>`
     : commandsHtml(a, mode);
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${messages}${below}`;
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable && !prompt ? forceHtml(a) : ""}${messages}${below}`;
 }

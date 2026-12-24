@@ -59,6 +59,11 @@
    }
   ]
  },
+ "forcedMarch": {
+  "notes": "Forced march (GDD §9, D-177): an army told to hurry marches at speed x its usual speed in its own realm's and its allies' land, and loses lossPctPerHour % of its strength per game hour of such marching, x the pace's marchSpeed, so that a road costs the same at every pace.",
+  "speed": 1.5,
+  "lossPctPerHour": 0.2
+ },
  "movement": {
   "notes": "Multiplier on unit speed while inside a province of that terrain. A link is travelled half in each province: time = (km/2)/speedA + (km/2)/speedB. Army speed = slowest unit. enemyLand: multiplier on top in every province of a realm the army's realm is at war with (D-174).",
   "enemyLand": 0.7,

@@ -1495,3 +1495,28 @@ The developer asked to look into Europe from Portugal to Sweden and Kievan Rus.
 - **Why not extend `europe`:** its saves, balance and bot report stay valid, and a smaller map stays the better first game.
 - **Reproducible the usual way:** same tools, coast and regional borders as D-077 and D-080, with coarser shapes (pixel 0.02° instead of 0.0125°) so that the page stays fast.
 - **State, sizes, what is missing:** `docs/EUROPE_FULL.md`. It passes the validator and 20 bot games run to the end, but it isn't balanced (3 of 5 targets) and nobody has checked its history closely.
+
+### D-176 · 🟡 · Taxes: low, normal, high (M12.7, 2026-12-24)
+R1 of `docs/MECHANICS_RESEARCH.md`, picked by the developer.
+- **One level for the whole realm:** low (gold ×0.7, morale target +10), normal, high (gold ×1.3, morale target −10). Numbers in `economy.json` `taxes`. Order `SetTaxes`, at most once in 24 game hours. State `realms[id].taxes`, schema v21. Everyone can see them.
+- **Gold changes at once, morale drifts.** So high taxes pay now and cost later: morale scales all production, not only gold.
+- **Independent provinces have none.**
+- **Bots** decide once a day (`bots/treasurer.js`): high when gold runs out or a war needs it, low with gold to spare or people close to revolt.
+- **A steward** may change them; taking the realm back restores the player's level.
+- *Not chosen:* taxes per province. More clicks for the same decision.
+
+### D-177 · 🟡 · Forced march (M12.7, 2026-12-24)
+R2 of the research.
+- **A switch on an army:** speed ×1.5, and it loses 0.2% of its strength an hour while it moves (times the pace's march speed, so a road costs the same at every pace). Numbers in `terrain.json` `forcedMarch`.
+- **Only in own and allied land.** Elsewhere the army goes at its usual speed and pays nothing. Fits D-174: fast at home, slow abroad.
+- **It ends** on arrival, on a halt, in battle and on a retreat, so nobody forgets it.
+- **Shown before the order:** the march card gives both times and the strength it costs. Key Q.
+- **Bots don't use it yet.**
+- *Not chosen:* a loss of morale as in Supremacy: our armies have no morale of their own.
+
+### D-178 · 🟡 · Too large to rule (M12.7, 2026-12-24)
+R3 of the research.
+- **The rule:** a realm rules 1.5 times a fair share of the map's provinces with ease (Europe 12, the draft of all Europe 13). Every province more lowers the morale target of all its provinces by 1.5, at most by 20. Numbers in `economy.json` `morale.size`.
+- **No realm starts above it,** on either map: it is a price of conquest, not a handicap.
+- **Shown** on the Court page before it bites, and in the morale tooltip.
+- **Bot games at Swift, 42 matches** (with D-176 in the same run): all 5 targets met. The most frequent winner wins 1.93 times its fair share; before, 2.09 in 24 matches. That is a small difference between small samples, so the rule holds the leader back a little at most.

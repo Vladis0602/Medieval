@@ -41,9 +41,9 @@ ${resourceIcon(e.id)}<span class="sr-only">${esc(label(e.id))}</span> <span clas
   return `<ul class="res-list">${items}</ul>${unpaid ? `<span class="unpaid" role="status">Upkeep unpaid: forts decaying</span>` : ""}`;
 }
 
-/** A resource's tooltip: name, stock, and what makes up the net change. */
-export function resourceTipHtml(e) {
+/** A resource's tooltip: name, stock, and what makes up the net change. @param {{name: string, gold: number}|null} [taxes]  for gold: the realm's taxes */
+export function resourceTipHtml(e, taxes = null) {
   if (!e) return "";
   const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
-  return `<strong>${esc(label(e.id))}</strong><dl class="tip-rows">${row("In store", num(e.stock))}${row("Produced", `${rate(e.income)}/h`)}${row("Upkeep", e.upkeep ? `${rate(-e.upkeep)}/h` : "none")}${row("Net", `<b class="${e.net < 0 ? "bad" : "good"}">${rate(e.net)}/h</b>`)}</dl>`;
+  return `<strong>${esc(label(e.id))}</strong><dl class="tip-rows">${row("In store", num(e.stock))}${row("Produced", `${rate(e.income)}/h`)}${taxes && taxes.gold !== 1 ? row(`${esc(taxes.name)} taxes`, `× ${taxes.gold.toFixed(1)}, counted`) : ""}${row("Upkeep", e.upkeep ? `${rate(-e.upkeep)}/h` : "none")}${row("Net", `<b class="${e.net < 0 ? "bad" : "good"}">${rate(e.net)}/h</b>`)}</dl>`;
 }

@@ -9,6 +9,7 @@ import { paceOf } from "../engine/pace.js";
 import { provinceSlots, levelCost, levelHours, placementOk, slotExempt, winterTimeMultiplier } from "../engine/buildings.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { moraleTarget } from "../engine/morale.js";
+import { taxLevel } from "../engine/taxes.js";
 import { buildingUpkeep, realmUpkeep } from "../engine/upkeep.js";
 import { seasonInfo } from "../engine/seasons.js";
 import { matchEnd } from "../engine/victory.js";
@@ -67,14 +68,14 @@ function worthASlot(bot, pid, list, worth, seasons) {
 }
 
 /** What each of these earns per hour, and how many hours until it has repaid its cost, the building time included. */
-function appraise({ rules, world, state }, pid, list, worth, seasons) {
+function appraise({ rules, world, state, realmId }, pid, list, worth, seasons) {
   const p = state.provinces[pid];
   const geo = world.provinces[pid];
   const value = (goods) => Object.entries(goods).reduce((s, [r, v]) => s + v * (worth[r] ?? 0), 0);
   const perHour = (buildings) => {
     const { target } = moraleTarget(rules, world, { ...state, provinces: { ...state.provinces, [pid]: { ...p, buildings } } }, pid);
     const upkeep = Object.entries(buildings).reduce((s, [b, n]) => s + value(buildingUpkeep(rules.buildings, b, n)), 0);
-    return seasons.reduce((s, [season, share]) => s + share * value(provinceProduction(rules, geo, { season, buildings, morale: target })), 0) - upkeep;
+    return seasons.reduce((s, [season, share]) => s + share * value(provinceProduction(rules, geo, { season, buildings, morale: target, taxes: taxLevel(rules, state, realmId)?.gold })), 0) - upkeep;
   };
   const now = perHour(p.buildings);
   const winter = seasons[0][0] === "winter" ? winterTimeMultiplier(rules.buildings, rules.terrain, geo.climate) : 1;

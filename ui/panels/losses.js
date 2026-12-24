@@ -34,14 +34,16 @@ export function isHungry(losses) {
 /**
  * "Loses about 5% strength a day <where>: 4 companies' worth too many for its supplies (5 of 1), bad weather",
  * or "" when it loses nothing.
- * @param {{pctPerHour: number, overPct: number, used: number, limit: number}} l
+ * @param {{pctPerHour: number, overPct: number, used: number, limit: number, forcedPct?: number}} l
  * @param {string} where  "here", "in Highcrag (winter)"
  */
 export function lossText(l, where) {
   if (!(l.pctPerHour > 0)) return "";
+  const weather = l.pctPerHour - l.overPct - (l.forcedPct ?? 0);
   const why = [
-    l.overPct > 0 && `it needs supplies for ${fmt(l.used)}, the land feeds ${fmt(l.limit)}`,
-    l.pctPerHour - l.overPct > 1e-9 && (l.overPct > 0 ? "and the weather is harsh" : "the weather is harsh"),
+    l.forcedPct > 0 && "it is on a forced march",
+    l.overPct > 0 && `${l.forcedPct > 0 ? "and " : ""}it needs supplies for ${fmt(l.used)}, the land feeds ${fmt(l.limit)}`,
+    weather > 1e-9 && (l.overPct > 0 || l.forcedPct > 0 ? "and the weather is harsh" : "the weather is harsh"),
   ].filter(Boolean).join(" ");
   return `Loses ${dayPct(l.pctPerHour)} strength a day ${where}: ${why}`;
 }

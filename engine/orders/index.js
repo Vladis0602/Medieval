@@ -40,10 +40,11 @@ import { LEVY_ORDERS, LEVY_SCHEDULED } from "./levies.js";
 import { DIPLOMACY_ORDERS, DIPLOMACY_SCHEDULED } from "./diplomacy.js";
 import { REALM_ORDERS, realmOrderTick } from "./realmorders.js";
 import { STEWARD_ORDERS } from "./steward.js";
+import { TAX_ORDERS } from "./taxes.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.

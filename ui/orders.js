@@ -7,8 +7,8 @@ import { readyLevies } from "../engine/index.js";
 import { armyName } from "./map/armies.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
-/** Army orders that take only the army (Halt, and the raiding stance, D-099). */
-const ARMY_ONLY = new Set(["Halt", "Disband", "Assault", "Pillage", "StopPillage", "ClearStandingOrder"]);
+/** Army orders that take only the army (Halt, the raiding stance, D-099, and the forced march, D-177). */
+const ARMY_ONLY = new Set(["Halt", "Disband", "Assault", "Pillage", "StopPillage", "ForceMarch", "StopForceMarch", "ClearStandingOrder"]);
 
 /** A Move button's data-target: "road:" + roadKey, or a province id. */
 function buttonTarget(value) {
@@ -56,7 +56,7 @@ export function orderFor(type, value, { province, army, split = {} }) {
 }
 
 /** Orders after which their card stays open, for the next one. */
-const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander"]);
+const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander", "ForceMarch", "StopForceMarch"]);
 
 /** How long "Order given" stays in the army bar (real time). */
 const DONE_MS = 4000;
@@ -78,6 +78,8 @@ export function doneText(type, payload) {
   if (type === "Assault") return "The army storms the walls.";
   if (type === "Pillage") return "The army now raids the countryside.";
   if (type === "StopPillage") return "The army has stopped raiding.";
+  if (type === "ForceMarch") return "The army will hurry.";
+  if (type === "StopForceMarch") return "The army goes at its usual pace.";
   if (type === "SetStandingOrder") return "Standing order set.";
   if (type === "ClearStandingOrder") return "Standing order cancelled.";
   return "";
@@ -147,7 +149,7 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
       const refused = results.flatMap((r, i) => (r.ok ? [] : [`${armyName({ id: list[i].payload.armyId })}: ${r.reason}`]));
       const n = results.length - refused.length;
       notice = { section: "army", text: refused.join(". ") };
-      if (n) selection.setMode(null);
+      if (n && !list.every((o) => KEEPS_CARD.has(o.type))) selection.setMode(null);
       say(n ? doneAll(n) : "");
       onDone();
     },

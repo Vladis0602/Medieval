@@ -124,6 +124,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Defender bonus by terrain:** incoming damage is divided by 1.0 (plains), 1.2 (forest, marsh), 1.3 (hills), 1.5 (mountains), 0.9 (steppe, nowhere to hide). River provinces add +0.1.
 - **Army speed = slowest unit, per terrain.** The same knights cross the Hungarian plain fast but crawl through Prussian forest and marsh, so route choice depends on what an army is made of. Each link is travelled half in each province.
 - **Slower in enemy land (D-174):** ×0.7 in every province of a realm the army's realm is at war with, on top of terrain, season and roads. Not in independent provinces, nor in land of allies or realms at peace.
+- **Forced march (D-177):** a switch on an army: ×1.5 speed in own and allied land, for 0.2% of its strength an hour on the move (at Classic pace). It ends on arrival, a halt, battle or retreat.
 
 ### Economy follows the land
 - Every province produces some of everything, scaled by terrain: plains ×1.5 grain, forests ×2 timber, mountains ×2 iron but ×0.3 grain, steppe ×3 horses, and so on.
@@ -178,13 +179,14 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | **Manpower** | All provinces (by morale & culture) | Professional recruitment; refills levy pools |
 
 - **Base production:** derived from terrain, main resource and features (§5a, D-007, D-021). Nothing is stored per province.
-- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`; the levy penalty hits only Gold and Grain (§12)
+- **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`, and for Gold also × taxes; the levy penalty hits only Gold and Grain (§12)
 - **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
+- **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
 - **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
-  - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler.
-  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies.
+  - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler, low taxes.
+  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map).
 
 ## 7. Buildings ✅
 
@@ -772,7 +774,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 | Problem | Our answer | Where |
 |---|---|---|
 | Pay-to-win | No gameplay purchases, ever | §2, 23.6 |
-| Snowballing leader | Asymmetric realms, alliances of max 3, bots that form coalitions above 35% VP, distance and culture morale | §18, §18a |
+| Snowballing leader | Asymmetric realms, alliances of max 3, bots that form coalitions above 35% VP, morale by distance, culture and the size of the realm (D-178) | §6, §18, §18a |
 | Shallow choices | Terrain × season × unit class, building slots and placement, levies vs harvest, sieges as a process | §5a, §7, §12–14 |
 | Weak or cheating AI | Bots use the same orders and fog as players, with personalities and an explainable thought log | §18 |
 | Long waits | Single-player compresses a year into an evening; the multiplayer formats below | 23.3 |

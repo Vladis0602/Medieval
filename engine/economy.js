@@ -2,7 +2,7 @@
 // features, seasons, climate) and buildings.json (production bonuses, Granary). Mirrors
 // tools/maplib.py (production, season_factors, production_now); tests compare the two.
 //
-// Production per game hour = base × (1 + building bonus) × morale% × season factor × (1 − levy penalty)
+// Production per game hour = base × (1 + building bonus) × morale% × season factor × (1 − levy penalty) × taxes (gold only)
 //   base:           terrain × main resource × features, derived, never stored (maplib.production)
 //   building bonus: sum of productionPct × level over the province's buildings
 //   morale%:        province morale / 100
@@ -11,6 +11,7 @@
 //                   grain is also multiplied by the climate's growingSeason
 //   levy penalty:   gold and grain only, while the province has levies raised (engine/raised.js)
 
+import { taxGold } from "./taxes.js";
 import { MS_PER_HOUR } from "./time.js";
 import { MINOR_PREFIX } from "./world.js";
 import { seasonAt } from "./seasons.js";
@@ -125,16 +126,17 @@ export function penaltyActive(prov, source, time) {
  * @param {Record<string, number>} [now.buildings]
  * @param {number} now.morale        0–100
  * @param {boolean} [now.levied]     levies of the province are raised (D-115)
+ * @param {number} [now.taxes]       multiplier on gold from the realm's taxes (engine/taxes.js, D-176)
  * @param {number} [now.outputFactor] running capture/pillage/raze penalties (outputFactor below; D-098)
  * @returns {Record<string, number>}
  */
-export function provinceProduction(rules, prov, { season, buildings = {}, morale, levied = false, outputFactor = 1 }) {
+export function provinceProduction(rules, prov, { season, buildings = {}, morale, levied = false, outputFactor = 1, taxes = 1 }) {
   const base = baseProduction(rules.terrain, prov);
   const bonus = buildingBonus(rules.buildings, buildings);
   const seasonal = seasonFactors(rules.terrain, rules.buildings, prov, season, buildings);
   const scale = (Math.max(0, morale) / 100) * outputFactor;
   const penalty = levied ? levyPenalty(rules, season) : {};
-  return Object.fromEntries(RESOURCES.map((r) => [r, base[r] * (1 + bonus[r]) * seasonal[r] * scale * (1 - (penalty[r] ?? 0))]));
+  return Object.fromEntries(RESOURCES.map((r) => [r, base[r] * (1 + bonus[r]) * seasonal[r] * scale * (1 - (penalty[r] ?? 0)) * (r === "gold" ? taxes : 1)]));
 }
 
 /**
@@ -151,6 +153,7 @@ export function provinceProductionNow(rules, world, state, pid, { levied = isLev
   return provinceProduction(rules, world.provinces[pid], {
     season: seasonAt(rules.terrain, state.time, world.scenario.startSeason),
     buildings: p.buildings, morale: p.morale, levied, outputFactor: outputFactor(p, state.time, except),
+    taxes: taxGold(rules, state, p.owner),
   });
 }
 

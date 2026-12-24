@@ -82,7 +82,7 @@ function setupPlayers(rules, world, players) {
 function realmStates(rules, world) {
   const s = world.scenario;
   return world.realmIds.map((id) => {
-    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null };
+    if (world.realms[id].minor) return { id, status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null, taxes: null };
     const r = s.realms.find((x) => x.id === id);
     return {
       id,
@@ -94,6 +94,7 @@ function realmStates(rules, world) {
       deeds: [],
       leftAlliance: null,
       trust: rules.data.diplomacy.trust.start,
+      taxes: { level: rules.data.economy.taxes.default, since: null },
     };
   });
 }
@@ -144,7 +145,7 @@ function addCharacters(state, rules, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {} };
 }
 
 function addArmies(state, rules, world) {

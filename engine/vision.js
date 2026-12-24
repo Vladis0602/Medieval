@@ -119,8 +119,8 @@ function visibleMove({ leg }) {
 function visibleArmy(rules, a, full) {
   const { id, owner, location, role, road } = a;
   const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, wait: null, standing: null, siegeOrder: null, homes: {} };
-  if (full) return { ...out, units: a.units, commanderId: a.commanderId, raiding: a.raiding };
-  return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null };
+  if (full) return { ...out, units: a.units, commanderId: a.commanderId, raiding: a.raiding, forced: a.forced };
+  return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null, forced: null };
 }
 
 /** Another realm's province: with a rough look only who besieges it, out of sight only owner and fort level. */

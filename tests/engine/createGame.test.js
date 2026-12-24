@@ -47,12 +47,12 @@ test("realms get their capital, ruler and treasury; minors are realms without an
   assert.deepEqual(Object.keys(s.realms), ["west", "east", "minor_fenmoor"]);
   assert.deepEqual(s.realms.west, {
     id: "west", status: "active", capital: "prov_westmarch", rulerId: "char_1",
-    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false, deeds: [], leftAlliance: null, trust: 50,
+    resources: { gold: 1200, grain: 300, timber: 200, iron: 100, horses: 20 }, upkeepUnpaid: false, deeds: [], leftAlliance: null, trust: 50, taxes: { level: "normal", since: null },
   });
   assert.equal(s.realms.east.capital, "prov_ironhold");
   assert.equal(s.realms.east.rulerId, "char_4");
   assert.deepEqual(s.realms.east.resources, files.scenario.defaults.startResources);
-  assert.deepEqual(s.realms.minor_fenmoor, { id: "minor_fenmoor", status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null });
+  assert.deepEqual(s.realms.minor_fenmoor, { id: "minor_fenmoor", status: "active", capital: null, rulerId: null, resources: {}, deeds: [], leftAlliance: null, trust: null, taxes: null });
 });
 
 test("rulers and commanders become characters at their capital", () => {
@@ -73,7 +73,7 @@ test("rulers and commanders become characters at their capital", () => {
 
 test("realms start with their army at the capital and a free garrison per fortified province; minors with their garrison", () => {
   const a = fresh().armies;
-  const base = { commanderId: null, move: null, wait: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
+  const base = { commanderId: null, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {} };
   assert.deepEqual(a, {
     army_1: { id: "army_1", owner: "west", location: "prov_westmarch", units: { levy_spearmen: 3, levy_bowmen: 1, knights: 1 }, ...base, role: "field" },
     army_2: { id: "army_2", owner: "east", location: "prov_ironhold", units: { levy_spearmen: 2, levy_bowmen: 1, crossbowmen: 1 }, ...base, role: "field" },

@@ -32,6 +32,7 @@ function applyHandOver(draft, order, ctx) {
   player.steward = player.steward ? { ...player.steward, personality } : {
     personality, since: draft.time,
     before: Object.fromEntries(fieldArmies(draft, player.realmId).map((a) => [a.id, { standing: structuredClone(a.standing), raiding: a.raiding }])),
+    taxes: draft.realms[player.realmId].taxes?.level ?? null,
     offers: Object.values(draft.proposals).filter((o) => o.from === player.realmId).map((o) => o.id),
   };
   if (ctx.world) resumeTraining(draft, ctx, player.realmId); // the player's limit on upkeep rests (D-167)
@@ -44,7 +45,7 @@ function validateTakeBack(state, _order, ctx) {
 
 function applyTakeBack(draft, _order, ctx) {
   const player = draft.players[ctx.player.id];
-  const { before, offers, since } = player.steward;
+  const { before, offers, since, taxes } = player.steward;
   const withdrawn = Object.values(draft.proposals).filter((o) => o.from === player.realmId && !offers.includes(o.id));
   for (const o of withdrawn) {
     dropOffer(draft, ctx, o);
@@ -54,6 +55,8 @@ function applyTakeBack(draft, _order, ctx) {
     a.standing = before[a.id]?.standing ?? null;
     a.raiding = before[a.id]?.raiding ?? false;
   }
+  const realm = draft.realms[player.realmId];
+  if (taxes && realm.taxes.level !== taxes) realm.taxes = { ...realm.taxes, level: taxes }; // his own taxes again
   player.steward = null;
   ctx.emit("RealmTakenBack", { realm: player.realmId, since, offersWithdrawn: withdrawn.length });
 }

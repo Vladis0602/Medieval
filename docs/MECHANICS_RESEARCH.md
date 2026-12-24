@@ -1,7 +1,7 @@
 # Mechanics worth borrowing
 
 2026-12-23. What Supremacy 1914 (and Call of War), Total War, Crusader Kings 3 and Age of Empires do that would be cheap
-here and make the game better. **Nothing on this list is built**: the developer picks. Two ideas of the developer's own were
+here and make the game better. **Built so far: R1, R2 and R3** (M12.7, D-176 to D-178); the rest waits for the developer's pick. Two ideas of the developer's own were
 built first: slower marches in enemy land (D-174) and the pace of a game (D-173).
 
 **How sure is this?** Read from wikis, manuals, guides and forum posts, not by playing. Sources in §5; those marked † are
@@ -55,7 +55,7 @@ Size: **S** = less than a day's session, **M** = one session, **L** = several. "
 - **Money has too few uses late in a game.** R7, R13 and R1 all answer that.
 - **Clear goals keep new players.** Every game here has some kind of adviser with rewards; our hints stop after the first game.
 
-*A good first package:* **R1 + R2 + R3**, three small ones, then one balance run for all of them. **R4** next.
+*A good first package:* **R1 + R2 + R3**, three small ones, then one balance run for all of them (done, M12.7). **R4** next.
 
 ## 5. Sources
 

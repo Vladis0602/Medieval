@@ -162,6 +162,7 @@ function armyCommands({ selection, orders, ownArmy, getInfo, refresh }) {
     if (info.blocked[id]) { orders.refuse("army", `${info.blocked[id]}.`); return; }
     if (id === "halt") orders.button("Halt", "");
     else if (id === "raid") orders.button(info.raiding ? "StopPillage" : "Pillage", "");
+    else if (id === "force") orders.button(info.forced ? "StopForceMarch" : "ForceMarch", "");
     else if (id === "merge" && info.together.length === 1) orders.button("Merge", info.together[0].id);
     else { selection.setMode(selection.mode === id ? null : id); refresh(); }
   };
@@ -268,7 +269,10 @@ async function start() {
     orders.clearNotice("army");
     if (why) orders.refuse("army", `${why}.`);
     else if (id === "move") { selection.setMode(selection.mode === "move" ? null : "move"); windows.refresh(); }
-    else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
+    else if (id === "force") {
+      const on = !g.forced;
+      orders.each(g.armies.filter((a) => !a.fighting && a.forced !== on).map((a) => ({ type: on ? "ForceMarch" : "StopForceMarch", payload: { armyId: a.id } })), () => (on ? "They will hurry." : "They go at their usual pace."));
+    } else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
     else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
   /** Point the selected army at a target: the bar asks to confirm it. */
@@ -290,6 +294,7 @@ async function start() {
       if (a) map.centerOn(a.location);
       return;
     }
+    if (kind === "court") { openPage("court"); return; }
     if (kind === "captives") { openPage("court", "captives"); return; }
     if (kind === "trade") { openPage("trade"); return; }
     if (kind === "diplomacy") { openPage("diplomacy"); return; }
@@ -415,7 +420,7 @@ async function start() {
   });
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
-  // halts, P raids; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
+  // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   onHotkey((key) => {
     if (key === "escape") {
       if (map.cancelLasso()) return;
@@ -426,7 +431,7 @@ async function start() {
       else modes.close();
       return;
     }
-    const cmd = { m: "move", h: "halt", p: "raid" }[key];
+    const cmd = { m: "move", h: "halt", p: "raid", q: "force" }[key];
     if (cmd) { command(cmd); return; }
     if (!windows.isPanelOpen()) return;
     if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");

@@ -67,7 +67,7 @@ export function garrisonOf(state, pid, owner) {
 /** An empty garrison for the province's owner. */
 export function newGarrison(draft, ctx, pid) {
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: draft.provinces[pid].owner, location: pid, units: {}, commanderId: null, role: "garrison", move: null, wait: null, road: null, raiding: false, standing: null, siegeOrder: "blockade", homes: {} };
+  draft.armies[id] = { id, owner: draft.provinces[pid].owner, location: pid, units: {}, commanderId: null, role: "garrison", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {} };
   return draft.armies[id];
 }
 

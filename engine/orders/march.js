@@ -15,6 +15,17 @@ import { meetingsOf, motionSig, pointSide } from "../roads.js";
 import { armyProvince } from "../supply.js";
 import { MS_PER_HOUR } from "../time.js";
 
+/**
+ * An army on the road starts or stops hurrying (army.forced, D-177): the rest of the stretch it is on
+ * is timed anew from here, on the same way. Its later stretches are timed when it starts them.
+ */
+export function retimeLeg(draft, ctx, army) {
+  const { leg, scheduleId } = army.move;
+  const { f } = position(army, draft.time);
+  ctx.cancel(scheduleId);
+  startLeg(draft, ctx, army, leg.a, leg.b, f, leg.toFrac);
+}
+
 /** Give an army its current leg, schedule the leg's end and its meetings on that road. */
 export function setLeg(draft, ctx, army, leg) {
   army.move.leg = leg;
@@ -49,6 +60,7 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   stopWaiting(ctx, army);
   // A way home out of closed land may cross any land (engine/movement.js homeward, D-139).
   const passage = goesHome(draft, army, targetProvince(target)) ? { passage: true } : {};
+  if (extra.retreat) army.forced = false;
   army.road = null;
   army.move = { dest: targetProvince(target), path: [], point: null, leg: null, scheduleId: null, ...passage, ...extra };
   if (plan.direct) {
@@ -124,6 +136,7 @@ export function sendHome(draft, ctx, army) {
   const open = (pid) => pid === null || canEnter(draft, army.owner, pid);
   if (open(here) && open(heading)) return;
   army.raiding = false;
+  army.forced = false;
   const best = nearestHome(ctx.rules, ctx.world, draft, army, armyStarts(ctx.rules, ctx.world, draft, army, draft.time));
   if (!best) return;
   depart(draft, ctx, army, { ...best, point: null, direct: false }, { province: best.dest });

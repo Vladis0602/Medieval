@@ -103,6 +103,14 @@
   { "id": "bold", "name": "Bold", "personality": "aggressive_infantry", "text": "Goes on campaign and declares wars." }
  ],
  "global": {
+  "taxes": {
+   "notes": "Taxes (bots/treasurer.js, D-176), thought over once a day. High when upkeep is unpaid or the gold lasts less than poorHours, or in a war with a major realm with less than warGold in store, but not below highFromMorale (average of its provinces) or in a succession crisis. Low below lowBelowMorale, or with more than richGold in store and an income. Else normal.",
+   "poorHours": 72,
+   "warGold": 600,
+   "richGold": 2500,
+   "highFromMorale": 55,
+   "lowBelowMorale": 42
+  },
   "peace": {
    "notes": "Making peace (bots/peace.js, D-159). Wish = lost × share of our land the enemy's side took since the war began (won land counts against) + odds × log2(their strength / ours), at most 1 either way, allies in the war counted for allyShare + invaded with their army in our land + broke with upkeep unpaid + perWar for each other war with a major realm + perQuietDay for each day since a province last changed hands between the sides (quietDaysMost at most) − siege while we besiege a castle of theirs − leader × balanceOfPower if they are the winning side − separate × honor if an ally of ours would fight on alone − aggression × aggression. From propose on it asks for peace, once a day; from accept on it says yes. A refused offer is made againAfterDays later at the earliest.",
    "lost": 1.5,
