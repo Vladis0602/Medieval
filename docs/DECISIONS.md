@@ -1485,6 +1485,7 @@ From the developer; Supremacy 1914 does it too, far more strongly.
 - **The rule:** speed ×0.7 (`terrain.json` `movement.enemyLand`) in provinces of a realm at war with the army's realm. It multiplies terrain, season, roads and pace. The half of a road inside own land is at full speed.
 - **Decided when an army starts a leg:** land that changes hands meanwhile counts from the next leg.
 - **Not in independent provinces.** Tried first: early conquests took so long that Bulgaria's bot was in debt by day 5–10 in every seed.
+- **Bot report, 100 games at Classic:** all 5 targets met. The most frequent winner (the Empire) went from 2.31 to 1.96 times its fair share. The slower attacker is the only rule that changed.
 - **Shown** in the route card, already counted in the arrival time. Bots plan with the same arrival times.
 - **A side effect:** in one seed of three, a bot under attack (France) was short of grain on days 7–9 because its levies stayed out longer. It recovers by itself. The test now allows one such realm in the first week instead of none.
 
@@ -1493,4 +1494,4 @@ The developer asked to look into Europe from Portugal to Sweden and Kievan Rus.
 - **A new map, `europe_full`,** beside the current one, which doesn't change. 173 provinces: the same 73 with the same ids, and 100 new ones. 19 realms, 10 of them new. Marked "draft" in the new-game list.
 - **Why not extend `europe`:** its saves, balance and bot report stay valid, and a smaller map stays the better first game.
 - **Reproducible the usual way:** same tools, coast and regional borders as D-077 and D-080, with coarser shapes (pixel 0.02° instead of 0.0125°) so that the page stays fast.
-- **State, sizes, what is missing:** `docs/EUROPE_FULL.md`. It passes the validator, but isn't balanced and nobody has checked its history closely.
+- **State, sizes, what is missing:** `docs/EUROPE_FULL.md`. It passes the validator and 20 bot games run to the end, but it isn't balanced (3 of 5 targets) and nobody has checked its history closely.

@@ -71,6 +71,17 @@ with M12 on the same machine. This script zooms far more than the one above, so 
 
 Close to the budget: anything more on the base map has to be measured first.
 
+### M12.6 (2026-12-23): speed x672 and the draft of all Europe
+
+Same emulated phone (Pixel 7, CPU slowed 4×), start of a game at x672, dragging and zooming for 7 s, one run each.
+
+| | Current map | All Europe, phone | All Europe, PC |
+|---|---|---|---|
+| Frames per second, still / moving | 60 / 59 | 60 / 54 | 60 / 55 |
+| Longest pause (budget 100 ms) | 61 ms | 80 ms | none over 50 ms |
+
+Not measured: paint per frame, and a late game with many armies.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.

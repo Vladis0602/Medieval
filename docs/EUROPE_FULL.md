@@ -30,7 +30,7 @@ cultures, their names and landmarks were already in the data and see use for the
 |---|---|
 | Validator, asymmetry rule (no realm self-sufficient) | passes; 6 warnings about long roads, §3 |
 | Shared borders and links | 0 mismatches |
-| Whole matches, every realm a bot | 3 so far, all to the end, no refused orders |
+| Whole matches, every realm a bot | 20 at Swift pace, all to the end, no order refused. 3 of 5 balance targets met, see §3 |
 | Computer time for a bot match | about 180 s against 80 s for the current map, so in step with the number of provinces |
 | Emulated slow phone at the fastest speed | 60 frames a second still, 54 while dragging and zooming (59 on the current map); longest pause 80 ms (budget 100) |
 | Loading on it | 1.4 s against 1.3 s |
@@ -44,7 +44,10 @@ Not tried: a real phone, and a long game played by a person.
 1. **History check.** I drew up the provinces, seats, terrains, resources, forts and owners from general knowledge, not from
    an atlas or sources. The current map had its own review (`docs/reviews/`); this one needs the same. Doubtful spots: the
    borders of the Rus principalities, Leinster as an English lordship, Provence under Aragon, Sweden's north.
-2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire). Realms at the edge have fewer enemies.
+2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire). In the 20 bot games the Empire was on the
+   winning side 13 times, 3.6 times its fair share (goal: at most 2; the current map has 1.96). The Welfs and Portugal never won; the Welfs often lost nearly
+   everything. Kiev and Poland leave more than half of their building slots empty. Good signs: 20 different sets of alliances in 20 games, 51
+   provinces change hands and 61 battles in a match.
 3. **Long roads in the east.** Six links are 477–605 km, e.g. Don Steppe to Ryazan. At Classic pace such a march takes a week. More
    provinces there, or roads, would help; at Swift it is bearable.
 4. **The sea.** There are no ships, so 28 dotted sea crossings stand in for them (6 on the current map) : Channel, Irish Sea, Messina, Gotland, Sardinia, Crete ….
