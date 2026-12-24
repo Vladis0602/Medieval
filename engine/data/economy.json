@@ -28,7 +28,7 @@
   "notes": "Damaged companies of field armies recover while they stand in their own or an ally's land (D-179, engine/recovery.js): a share of their full size per game day, by kind of unit; at an ally's, alliedMultiplier of that. Not in enemy or independent land, on the march, in battle, beside an enemy army, short of supplies or with upkeep unpaid. Professionals are free; levies come out of their province's pool.",
   "pctPerDay": {
    "pro": 10,
-   "levy": 10
+   "levy": 20
   },
   "alliedMultiplier": 0.5
  },

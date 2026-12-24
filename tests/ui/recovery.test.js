@@ -22,7 +22,7 @@ test("the army bar: how much of the army is lost, and how it recovers or why it 
   assert.match(bar(s), /2 of 4 companies&#39; strength lost\. Recovering: full again in about 5 days\./);
   assert.match(bar(s), /50% strength[\s\S]*×2\/4<\/strong>[\s\S]*width:50%/);
   Object.assign(s.armies.army_1, { units: { levy_spearmen: 3 }, lost: { levy_spearmen: 1 } });
-  assert.match(bar(s), /about 3 days, if its levies&#39; provinces have men enough/);
+  assert.match(bar(s), /about 1 day, if its levies&#39; provinces have men enough/);
   s.armies.army_1.location = "prov_fenmoor";
   assert.match(bar(s), /It doesn&#39;t recover here, only in your own or an ally&#39;s land\./);
   s.armies.army_1.lost = {};

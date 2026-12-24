@@ -65,17 +65,17 @@ test("not on the march, unpaid, hungry or beside an enemy", () => {
   assert.equal(blocked(foe), "enemy");
 });
 
-test("levies are replaced from their own province's pool, 10% a day", () => {
+test("levies are replaced from their own province's pool, twice as fast", () => {
   const s = setup({ full: { levy_spearmen: 2 } });
   s.armies[A].homes = { [G]: { levy_spearmen: 1 } };
   s.provinces[G].levyPool = 0.3;
   s.provinces[G].morale = 0; // the pool doesn't grow
   const r = armyRecovery(rules, world, s, s.armies[A]);
-  near(r.perDay.levy_spearmen, 0.2);
+  near(r.perDay.levy_spearmen, 0.4);
   const tick = rules.time.economyTickMs;
   const after = engine.advanceTo(s, tick);
   const came = after.armies[A].units.levy_spearmen - 1;
-  near(came, 0.2 * tick / days(1));
+  near(came, 0.4 * tick / days(1));
   near(after.armies[A].homes[G].levy_spearmen, 1 + came);
   const empty = structuredClone(s);
   empty.provinces[G].levyPool = 0;
