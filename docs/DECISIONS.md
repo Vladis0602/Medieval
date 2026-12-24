@@ -1519,4 +1519,6 @@ R3 of the research.
 - **The rule:** a realm rules 1.5 times a fair share of the map's provinces with ease (Europe 12, the draft of all Europe 13). Every province more lowers the morale target of all its provinces by 1.5, at most by 20. Numbers in `economy.json` `morale.size`.
 - **No realm starts above it,** on either map: it is a price of conquest, not a handicap.
 - **Shown** on the Court page before it bites, and in the morale tooltip.
-- **Bot games at Swift, 42 matches** (with D-176 in the same run): all 5 targets met. The most frequent winner wins 1.93 times its fair share; before, 2.09 in 24 matches. That is a small difference between small samples, so the rule holds the leader back a little at most.
+- **It doesn't hold the leader back in bot games.** 100 matches at Classic (with D-176 in the same run): all 5 targets met, but the most frequent winner wins 1.96 times its fair share, exactly as before. It is now France (64 of 100), which ends with 7 provinces, far below the limit of 12: it wins through its alliances, not its size. Only the Empire, Hungary and sometimes Byzantium grow past 12, and then by a few.
+- **At Swift, 42 matches:** 1.93 times (before, 2.09 in 24 matches): too few to call it an effect.
+- **Kept all the same** as a brake on a player who conquers a lot, which bots don't. Whether it does that is for the playtest. The share of wins needs another answer, on the side of alliances.

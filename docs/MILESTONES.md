@@ -280,7 +280,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Taxes low, normal, high; bots and the steward use them (`engine/taxes.js`, `bots/treasurer.js`, D-176)
 - [x] Forced march for one army or several (`engine/forced.js`, D-177)
 - [x] Morale falls in a realm too large to rule (`engine/morale.js`, D-178)
-- [ ] Bot games measured again (`docs/maps/europe/1200-bots.md`)
+- [x] Bot games measured again (`docs/maps/europe/1200-bots.md`)
 - [ ] Playtest: is high tax a real choice, and does the size rule feel fair?
 
 **Done when:** a playtest confirms both answers.
