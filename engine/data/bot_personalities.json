@@ -294,7 +294,7 @@
    "levels": 3,
    "keepGold": 300
   },
-  "leaderThresholdShare": 0.35,
+  "leaderThresholdShare": 0.3,
   "balance": {
    "notes": "Balance of power (bots/coalition.js, D-156), once the strongest side holds leaderThresholdShare of all VP; each × the bot's balanceOfPower. ally: added to the score of an alliance with anyone outside that side. calls: added to the will to join a war against it. war: added to aggression when thinking of war on it; allies, and all who fight it already, count beside us for war.allyShare of their strength. moreWars: wars it may have beyond war.maxWars for this. From holdBackFrom on a bot starts no other war meanwhile.",
    "ally": 0.4,

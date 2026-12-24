@@ -1548,3 +1548,12 @@ Asked for by the developer; closes the point left open in D-096 and D-117.
 - **No new order:** a `Build` of such a level is a repair by itself, so the bots repair too.
 - **Razed buildings are gone for good,** and so are demolished ones. Otherwise a conqueror could take the 40% loot and rebuild at half price.
 - **Walls** stay as they were: free, 2% an hour.
+
+### D-182 · 🟡 · Bots resist the leading side sooner (M12.8, 2026-12-24)
+The question was how alliances should share a victory, since France, Hungary and the Empire each win nearly 6 in 10 bot matches.
+- **What decides a match:** who is allied with whom. The winner is the alliance with the most points on day 1 in 84 of 100 Classic and 73 of 100 Swift matches. At Swift the winning alliance starts with 44 points on average and gains 10.
+- **The victory rules stay.** Ten other ways to score the year's end, worked out on the same 200 finished matches (points gained, points per member, a discount for large alliances, a 10% minimum for each member and others), were no clearly fairer, most of them less fair. The bots didn't play for those rules, so this is an indication.
+- **Decided:** `leaderThresholdShare` 0.35 → 0.30. Replaces the 35% of D-156 and D-161.
+- **Measured at Swift** (100 matches each on the same seeds, averages): provinces taken from another realm 9.7 → 12.2 (+2.5 ± 1.0), about as many as before armies recovered (12.4, D-179); battles 37 → 43. The most frequent winner (France) 1.87 → 1.81 times its fair share, which may be chance. Building slots used 60 → 59%, just under the target of 60.
+- *Not chosen: a limit on the points an alliance may hold when it forms.* With a third of all points the most frequent winner wins 2.04 times its fair share, with 30% 2.13 times, and there is less conquest (8.3 and 8.1).
+- **Open:** fairer winners. To look at next: the friendship between France and the Empire (allied at the end of about half of all matches) and the starting points.
