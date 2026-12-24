@@ -100,6 +100,9 @@ function jobsIn(pid, provinceName, rules, state) {
 const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>
   `<li><button type="button" class="out-row${cls ? ` ${cls}` : ""}" data-go="${esc(go)}"${extra}>${glyph}<span class="out-text"><strong>${title}</strong><span class="muted">${note}</span></span>${end}</button></li>`;
 
+/** The number groups an army is in (D-184). */
+const numbersHtml = (numbers = []) => numbers.map((n) => `<span class="army-number" aria-label="Group ${esc(n)}">${esc(n)}</span>`).join("");
+
 const BUILDERS = {
   wars: {
     title: "Wars", empty: "At peace with every realm.",
@@ -108,7 +111,7 @@ const BUILDERS = {
   crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
   armies: {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
-    rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
+    rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${numbersHtml(v.numbers?.(a.id))}${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
       { cls: a.fighting ? "danger" : "", extra: ` aria-pressed="${a.id === v.army || Boolean(v.group?.includes(a.id))}"` })),
   },
   work: {
@@ -131,6 +134,7 @@ const BUILDERS = {
  * @param {boolean} [v.foldable]               headings fold their list (PC)
  * @param {string|null} [v.army]
  * @param {string[]} [v.group]
+ * @param {(armyId: string) => string[]} [v.numbers]  the number groups of an army
  * @param {string|null} [v.province]
  */
 export function outlinerHtml(o, v = {}) {

@@ -1,4 +1,4 @@
-// The pages about the realm (M10, D-145): Court, Diplomacy, Trade and Orders (D-167). On a PC they are the tabs of
+// The pages about the realm (M10, D-145): Court, Diplomacy, Trade, Orders (D-167) and Build (D-183). On a PC they are the tabs of
 // the realm window (ui/pc/realmWindow.js), on a phone pages of the Realm tab (ui/mobile/tabBar.js).
 // Here is what each one shows, and what its buttons do.
 
@@ -8,14 +8,16 @@ import { diplomacyHtml, diplomacyInfo } from "./diplomacy.js";
 import { answersDue, waitingInfo } from "./offers.js";
 import { pressRealmOrder, realmOrdersHtml, realmOrdersInfo } from "./realmOrders.js";
 import { changeDraft, newDraft, offerOnTable, tradeHtml, tradeInfo } from "./trade.js";
+import { pressWorks, worksHtml, worksInfo } from "./works.js";
 
-export const REALM_PAGES = [{ id: "court", name: "Court" }, { id: "diplomacy", name: "Diplomacy" }, { id: "trade", name: "Trade" }, { id: "orders", name: "Orders" }];
+export const REALM_PAGES = [{ id: "court", name: "Court" }, { id: "diplomacy", name: "Diplomacy" }, { id: "trade", name: "Trade" }, { id: "orders", name: "Orders" }, { id: "works", name: "Build" }];
 
 /** The content of a page. @param {any} ctx @param {any} view  the selection and the notices (ui/windows.js courtView) */
 export function realmPageHtml(page, ctx, view) {
   if (page === "diplomacy") return diplomacyHtml(diplomacyInfo(ctx), view);
   if (page === "trade") return tradeHtml(tradeInfo(ctx, view.trade), view);
   if (page === "orders") return realmOrdersHtml(realmOrdersInfo(ctx, view.rule), view);
+  if (page === "works") return worksHtml(worksInfo(ctx, view.works), view);
   return courtHtml(courtInfo(ctx), view);
 }
 
@@ -71,5 +73,6 @@ export function pressRealm(button, o) {
   }
   if (button.dataset.tax) { orders.give({ type: "SetTaxes", payload: { level: button.dataset.tax }, section: "taxes" }); return true; }
   if (button.dataset.rule) { pressRealmOrder(button.dataset.rule, o); return true; }
+  if (pressWorks(button, { selection, orders, refresh })) return true;
   return pressCourt(button, { selection, orders, refresh });
 }

@@ -32,6 +32,34 @@ function blockedText(rej, cost, resources) {
 const LOCKED = new Set(["BuildingRequired", "CapitalOnly"]);
 
 /**
+ * Every company of the realm's roster as an order for one own province.
+ * @param {string} id
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ */
+export function recruitOptions(id, { world, engine, state, playerId }) {
+  const { rules } = engine;
+  const prov = state.provinces[id];
+  const { realmId } = state.players[playerId];
+  const { resources } = state.realms[realmId];
+  const check = (payload) => engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "Recruit", payload });
+  return realmRoster(rules.units, world.realms[realmId].culture).map((unit) => {
+    const u = rules.units[unit];
+    const cost = recruitCost(rules.units, unit);
+    const rej = check({ provinceId: id, unit });
+    return {
+      unit, name: u.name, cost, icon: unitIcon(rules, unit, { cls: "icon-lg" }),
+      hours: recruitHours(rules.units, rules.buildings, unit, prov.buildings),
+      upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
+      unique: Boolean(u.culture),
+      code: rej?.code ?? null,
+      blocked: rej ? blockedText(rej, cost, resources) : null,
+      /** Can never be trained here as the province is now: a building, or the capital, is missing. */
+      locked: Boolean(rej) && LOCKED.has(rej.code),
+    };
+  });
+}
+
+/**
  * Everything the recruit menu shows for one province, or null if it isn't the player's.
  * @param {string} id
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -43,21 +71,7 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
   const { rules } = engine;
   const resources = state.realms[player.realmId].resources;
   const now = state.time;
-  const check = (payload) => engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type: "Recruit", payload });
-  const options = realmRoster(rules.units, world.realms[player.realmId].culture).map((unit) => {
-    const u = rules.units[unit];
-    const cost = recruitCost(rules.units, unit);
-    const rej = check({ provinceId: id, unit });
-    return {
-      unit, name: u.name, cost, icon: unitIcon(rules, unit, { cls: "icon-lg" }),
-      hours: recruitHours(rules.units, rules.buildings, unit, prov.buildings),
-      upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
-      unique: Boolean(u.culture),
-      blocked: rej ? blockedText(rej, cost, resources) : null,
-      /** Can never be trained here as the province is now: a building, or the capital, is missing. */
-      locked: Boolean(rej) && LOCKED.has(rej.code),
-    };
-  });
+  const options = recruitOptions(id, { world, engine, state, playerId });
   // Units this province can train first, then the rest; roster order otherwise.
   options.sort((a, b) => Number(a.locked) - Number(b.locked));
   const queue = prov.recruitment.map((j) => {

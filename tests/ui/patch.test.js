@@ -79,10 +79,11 @@ test("reordered and repeated rows end up right", () => {
   assert.equal(String(page), String(next()));
 });
 
-test("number keys pick a speed; other keys and shortcuts don't", () => {
-  assert.equal(speedIndex({ key: "1" }, 3), 0);
-  assert.equal(speedIndex({ key: "3" }, 3), 2);
-  assert.equal(speedIndex({ key: "4" }, 3), null);
-  assert.equal(speedIndex({ key: "0" }, 3), null);
-  assert.equal(speedIndex({ key: "1", ctrlKey: true }, 3), null);
+test("F1, F2 and so on pick a speed; digits and shortcuts don't", () => {
+  assert.equal(speedIndex({ key: "F1" }, 3), 0);
+  assert.equal(speedIndex({ key: "F3" }, 3), 2);
+  assert.equal(speedIndex({ key: "F4" }, 3), null);
+  assert.equal(speedIndex({ key: "1" }, 3), null);
+  assert.equal(speedIndex({ key: "f" }, 3), null);
+  assert.equal(speedIndex({ key: "F1", ctrlKey: true }, 3), null);
 });

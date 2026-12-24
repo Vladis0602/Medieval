@@ -688,12 +688,13 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
 - **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
-- Hotkeys: Space = pause (single-player), 1, 2 and 3 = speed (4 = x5000 with `?debug=1`), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit; M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
+- Hotkeys: Space = pause (single-player), F1, F2 and F3 = speed (F4 = x5000 with `?debug=1`); Ctrl + 1–9 keeps the selected armies as a number group, the number selects them, pressed again it shows them (D-184), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit (without a province window: the Build page of the realm, D-183); M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
 - Every hover has a **long-press equivalent** that opens the same card, and nothing is shown only on hover.
 - Order flow: select → Move → tap target → confirm. The loop button, then a drag, selects several armies (D-170), a double tap all in view.
+- The realm's **Build page** (PC: a tab of the realm window; mobile: Realm, then Build) lists every own province where a picked building, repair or company can be ordered, and orders it there (D-183).
 - Tap targets ≥ 44 px; pinch-zoom on the map.
 
 **Screens / panels:**

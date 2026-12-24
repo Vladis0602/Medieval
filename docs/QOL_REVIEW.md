@@ -39,8 +39,7 @@ builder for whole armies; Crusader Kings 3's rally points. The rest is general k
 | Q10 | **Table of your provinces:** output, morale, buildings, free slots, sortable | Find the weak spot at once | Paradox ledgers | M |
 | Q11 | **Drag with the middle button; double-click an army** selects all of yours on the screen | Expected by players of the genre | Real-time strategy games | S |
 
-**Built:** Q1 (D-171), Q7 and Q11 (D-172). **Recommended next:** Q3, which saves the most clicks, and Q5, which is small.
-Then Q4 and Q2.
+**Built:** Q1 (D-171), Q7 and Q11 (D-172), Q3 (D-183) and Q5 (D-184). **Recommended next:** Q4, then Q2.
 
 ## 3. A choice about dragging
 
