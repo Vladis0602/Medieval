@@ -1625,3 +1625,11 @@ Stage 2 of the naval layer (D-185), chosen by the developer before the sea trade
 - **On the map** ships are drawn on the overlay layer with the owner's sail and a number; a black pennant means that it raids. The army bar shows the selected fleet. PC: right-click a sea or a Port. Phone: tap the fleet, Move, tap the target, then Guard or Raid.
 - **Ships are ordered** on the Recruit tab and on the Build page ("Ships").
 - **Bots** (`bots/admiral.js`, numbers `admiral` in `bot_personalities.json`): at war with a realm on the same seas they build a Shipyard and ships for up to 10% of their gold income, raid where hostile goods pass, guard where their own do, and go home to repair or at peace. They try the ships against the hostile fleets they see with the real combat code.
+
+### D-194 · 🟡 · Bots are bolder at sea (2026-12-24)
+Asked for by the developer: in three matches bots had caught goods once and fought no sea battle.
+- **They guess where enemy goods sail:** from the sea nearest to an enemy's capital to those of its allies, by the shortest lanes. Alliances and capitals are known to all, so this is no cheating. Before, they only went where an enemy had a coast.
+- **They hunt** hostile fleets they see and would beat, not only where their own goods pass.
+- **More money:** ships may take 20% of the gold income in war (10% before) and 5% in peace while the realm trades by sea.
+- **No heaps of Raiders:** three take the full share of a cargo, so after that, or once they were raided, bots build fighting ships.
+- **Measured** in 4 Swift matches (seeds 1, 2, 4, 5): raids were reported 8, 0, 22 and 0 times (0, 0 and 3 before, seeds 1, 2 and 4), no refused orders. Still no battles: two fleets of raiders leave each other alone.
