@@ -437,7 +437,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.
 
 **Recovery (D-179):** the damaged companies of a field army win back strength while it stands in its own or an ally's land. **Never in enemy or independent land.**
-- **Professionals:** free, 10% of their full strength a game day. **Levies:** 20%, and every man comes out of the levy pool of the province the levies are from, so an exhausted province sends nobody.
+- **Professionals:** free, 10% of their full strength a game day. **Levies:** just as fast, but every man comes out of the levy pool of the province the levies are from, so an exhausted province sends nobody.
 - **In an ally's land:** half as fast.
 - **Not** on the march, in battle, beside an enemy army, over the supply limit or while upkeep is unpaid.
 - Only damaged companies refill: a kind of company that was wiped out has to be recruited again. Numbers in `economy.json` (`recovery`).
