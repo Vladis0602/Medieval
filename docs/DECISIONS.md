@@ -1592,3 +1592,9 @@ Asked for by the developer after a review of naval rules in other games. Five st
 ### D-187 · 🟡 · Ports earn harbour dues (2026-12-24)
 - **The rule:** 1.5 gold/h per level for every ally the owner trades with through the Port, if those contracts are worth at least 5 gold/h together. Without the minimum, tiny contracts would pay for themselves.
 - Taxes, morale and seasons don't change the dues; an enemy in the city stops them.
+
+### D-188 · ✅ · Fewer bot matches (2026-12-24)
+Chosen by the developer: the full run took over an hour after every change.
+- **The rule:** no bot matches for interface changes; 12 Swift matches after a change to rules, bots, scenario or numbers; the full 200 (100 Swift, 100 Classic) once before a merge.
+- **The price:** a small shift in balance shows only before the merge, and then it isn't clear at once which change caused it.
+- The ordinary tests run every time, as before.

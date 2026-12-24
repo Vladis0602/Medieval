@@ -145,7 +145,11 @@ Project context and rules for Claude Code. Read this before every task.
 ## Running it locally (PC)
 
 From the repo root:
-- Tests: `npm test`. Headless 4-week game: `npm run headless`. Bot-vs-bot report, 100 matches with every realm a bot, about 13 minutes on 4 cores: `npm run botgames -- --write` (run it after changing bots, scenario or balance numbers). Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
+- Tests: `npm test`. Headless 4-week game: `npm run headless`. Bot-vs-bot matches, every realm a bot: see "Bot matches" below. Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
+- **Bot matches (D-188), only as often as needed:**
+  - Interface, text or map drawing changed: none.
+  - Rules, bots, scenario or balance numbers changed: a short check, `npm run botgames -- --games 12 --pace swift`. It shows crashes, refused orders and big shifts; don't read small differences into 12 matches.
+  - Before merging such changes: the full run once, for everything together: `npm run botgames -- --games 100 --pace swift`, then `npm run botgames -- --write` (100 at Classic, writes the report). Together about an hour on 4 cores.
 - Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
 - Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
 - Shapes editor: `python3 tools/shapes_server.py`, then open http://127.0.0.1:8001/tools/shapes/editor.html (needs numpy, scipy and matplotlib, like `build_shapes.py`).
