@@ -71,6 +71,7 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => fal
     if (b.hasAttribute("data-close")) show(null);
     else if (b.dataset.page) turnTo(b.dataset.page);
     else if (!onPress(b)) goFrom(b, onGo);
+    else if (b.dataset.works?.startsWith("pick:")) sheetEl.querySelector("#works-list")?.scrollIntoView({ block: "start" }); // below the tiles, out of sight
   });
   // News and Menu also open and close by themselves.
   const watch = new MutationObserver(sync);

@@ -258,7 +258,8 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Select several armies by drawing around them; Move, Halt and Merge for all (`ui/map/lasso.js`, `ui/panels/armyGroup.js`, D-170)
 - [x] Q1: armies of a group arrive together (`arriveAt` in march orders, D-171)
 - [x] Q7: Tab and Shift + Tab for the next idle army and province to build in; Q11: middle-button drag, double-click (D-172)
-- [ ] The other suggestions (Q2–Q6, Q8–Q10): the developer picks
+- [x] Q3: build, repair and recruit in every province from one page (`ui/panels/works.js`, D-183); Q5: number groups (`ui/armyGroups.js`, D-184)
+- [ ] The other suggestions (Q2, Q4, Q6, Q8–Q10): the developer picks
 
 **Done when:** the chosen suggestions work on PC and mobile, and the performance check passes.
 

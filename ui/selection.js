@@ -2,6 +2,7 @@
 // never goes into the game state.
 
 import { newDraft } from "./panels/trade.js";
+import { newWorks } from "./panels/works.js";
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
 /** @typedef {{province?: string, road?: RoadPoint}} Target */
@@ -45,6 +46,8 @@ export function createSelection() {
     trade: newDraft(),
     /** The standing order being written on the Orders page (D-167). @type {any} */
     rule: null,
+    /** What the Build page of the realm shows (D-183). */
+    works: newWorks(),
 
     /** Select an army, or none; what the bar was busy with is dropped. */
     pickArmy(id) { this.army = id; this.group = []; this.setMode(null); },

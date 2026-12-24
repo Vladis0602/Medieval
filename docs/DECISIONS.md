@@ -1558,3 +1558,17 @@ The question was how alliances should share a victory, since France, Hungary and
 - **Measured at Classic** (100 matches on the same seeds): all 5 targets met. Provinces taken from another realm 4.9 → 5.7 (+0.8 ± 0.4), battles 17 → 18; the most frequent winner 2.00 → 1.85 times its fair share (now Hungary, 60 of 100); slots 61% as before. Bulgaria wins least often, 6 matches (13 before).
 - *Not chosen: a limit on the points an alliance may hold when it forms.* With a third of all points the most frequent winner wins 2.04 times its fair share, with 30% 2.13 times, and there is less conquest (8.3 and 8.1).
 - **Open:** fairer winners. To look at next: the friendship between France and the Empire (allied at the end of about half of all matches) and the starting points.
+
+### D-183 · 🟡 · One page to build and recruit in every province (M12.5, 2026-12-24)
+Suggestion Q3 of `docs/QOL_REVIEW.md`, chosen by the developer.
+- **What:** a fifth page of the realm, "Build". Pick a building, "Repairs", the fort or a company; it lists the own provinces with cost, time and payback, each with its button. No new order and no new rule: the same `Build` and `Recruit`, checked by `engine.checkOrder`.
+- **Order of the list:** soonest repaid first; companies by training time. A province that only lacks resources keeps its place with a disabled button, so the list doesn't jump while the stock grows. What isn't possible for another reason is folded, with the reason.
+- **Keys:** B and R open it when no province window is open; with one, they keep their old meaning.
+- **Left out:** levies, which already have "Whole realm" on the Recruit tab.
+
+### D-184 · 🟡 · Number groups; the speeds move to F1–F3 (M12.5, 2026-12-24)
+Suggestion Q5, chosen by the developer.
+- **What:** Ctrl (or Cmd) + 1–9 keeps the selected armies, the number selects them, and again moves the map there. The list of armies shows the number. Armies that are gone, or have joined another, drop out.
+- **Kept in the browser,** for the last game played, not in the save: it is an aid of the interface and no order.
+- **By the key's place,** not its character, so it works on keyboards whose digits need Shift.
+- **PC only.** On a phone the loop button and the double tap stay.

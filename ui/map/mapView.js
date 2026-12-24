@@ -841,7 +841,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       held.add(e.code);
       stopGlide();
       if (!keyFrame) keyFrame = requestAnimationFrame(keyLoop);
-    } else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); zoomBy(ZOOM_STEP); }
+    } else if (/^Digit[1-9]$/.test(e.code)) return; // number groups; on some keyboards the 1 gives a plus
+    else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); zoomBy(ZOOM_STEP); }
     else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / ZOOM_STEP); }
     else if (e.code === "Home") { e.preventDefault(); fit(); }
   };

@@ -17,8 +17,10 @@ import { mountMenu } from "./menu.js";
 import { askNewGame } from "./newGame.js";
 import { askedFor, completeSetup, gameUrl, lastSetup, newGameUrl, pickScenario, playableRealms, rememberSetup, savedGameUrl } from "./setup.js";
 import { createSaver } from "./saves.js";
-import { onHotkey } from "./keys.js";
+import { isTyping, onHotkey } from "./keys.js";
+import { createArmyGroups, groupKey } from "./armyGroups.js";
 import { pressRealm } from "./panels/realmPages.js";
+import { newWorks } from "./panels/works.js";
 import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
 import { groupBlocked, groupInfo, groupMarch, groupOrders } from "./panels/armyGroup.js";
@@ -241,6 +243,7 @@ async function start() {
     orders.each(groupOrders(m, targetPayload(target), state.time),
       (n) => (n > 1 && m.together ? `Order given: ${n} armies will arrive together.` : `Order given: ${n === 1 ? "one army is" : `${n} armies are`} on the way.`), m.together);
   };
+  const groups = createArmyGroups(host.gameId);
   selection.together = readTogether();
   const switchTogether = () => {
     selection.together = !selection.together;
@@ -305,6 +308,7 @@ async function start() {
       return;
     }
     if (kind === "resources") { windows.openTip(document.querySelector(`[data-tip="resource:${id}"]`)); return; }
+    if (kind === "look") { if (isMobile()) goTo(id); else map.centerOn(id); return; } // on a PC the list stays open
     goTo(id);
     if (kind !== "province") windows.openTab(kind);
   };
@@ -360,7 +364,7 @@ async function start() {
     actions: {
       onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onPress: atCourt,
       onCourt: (open) => { if (open && selection.province) map.select(null); makeRoom(); },
-      onLists: () => tabBar.refresh(),
+      onLists: () => tabBar.refresh(), numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
         onDeselect: deselectArmy, onCommand: command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: switchTogether,
@@ -421,6 +425,7 @@ async function start() {
 
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
+  // Without a province window, B and R open the Build page of the realm (D-183).
   onHotkey((key) => {
     if (key === "escape") {
       if (map.cancelLasso()) return;
@@ -433,10 +438,35 @@ async function start() {
     }
     const cmd = { m: "move", h: "halt", p: "raid", q: "force" }[key];
     if (cmd) { command(cmd); return; }
-    if (!windows.isPanelOpen()) return;
+    if (!windows.isPanelOpen()) {
+      const kind = { b: "build", r: "recruit" }[key];
+      if (!kind) return;
+      const same = selection.works.kind === kind;
+      if (!same) selection.works = { ...newWorks(), kind };
+      if (isMobile()) openPage("works"); else if (same) windows.court.flip("works"); else windows.court.open("works");
+      return;
+    }
     if (key === "b") windows.openTab("build", "button[data-build]:not([disabled])");
     else if (key === "r") windows.openTab("recruit", "button[data-recruit]:not([disabled])");
     else if (key === "l") windows.openTab("recruit", "button[data-raise]:not([disabled])");
+  });
+  // Ctrl + 1–9 keeps the selected armies under a number, the number selects them; again: the map goes there (D-184).
+  window.addEventListener("keydown", (e) => {
+    const n = groupKey(e);
+    if (n === null || isTyping(e.target)) return;
+    e.preventDefault(); // Ctrl + 1 would change the browser's tab
+    if (e.repeat) return;
+    if (e.ctrlKey || e.metaKey) {
+      const ids = selection.armies().filter(isOwn);
+      if (ids.length) { groups.set(n, ids); windows.refresh(); }
+      notices.say(ids.length ? `Group ${n}: ${ids.length === 1 ? "one army" : `${ids.length} armies`}` : "Select armies first, then press Ctrl and a number");
+      return;
+    }
+    const ids = groups.get(n, isOwn);
+    if (!ids.length) { notices.say(`Group ${n} is empty. Select armies and press Ctrl + ${n}`); return; }
+    const now = selection.armies();
+    if (now.length === ids.length && ids.every((id) => now.includes(id))) map.centerOn(host.getState().armies[ids[0]].location);
+    else pickArmies(ids);
   });
   // Tab: the next idle army; Shift + Tab: the next province where something could be built (D-172).
   // Whoever moves through the buttons with the keyboard, or has a window over the map open, keeps the browser's Tab.

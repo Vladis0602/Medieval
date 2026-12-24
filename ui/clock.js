@@ -46,8 +46,8 @@ export function startClock({ host, engine, onState, onOver }) {
       if (!e.repeat) togglePause();
       return;
     }
-    const i = speedIndex(e, speedBtns.length); // 1, 2, 3 (and 4 with ?debug=1): the speed buttons, in order
-    if (i !== null) run(speedBtns[i]);
+    const i = speedIndex(e, speedBtns.length); // F1, F2, F3 (and F4 with ?debug=1): the speed buttons, in order
+    if (i !== null) { e.preventDefault(); run(speedBtns[i]); } // not the browser's help or search
   });
   window.addEventListener("keyup", (e) => {
     if (e.code === "Space" && !isTyping(e.target)) e.preventDefault();

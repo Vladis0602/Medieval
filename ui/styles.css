@@ -946,5 +946,12 @@ body[data-sheets="side"] .hint { left: calc(var(--side, 0px) + 8px); width: min(
 .rule-draft h4 { margin: 12px 0 0; font-size: var(--size-m); }
 .rule-draft p { margin: 6px 0; }
 .waiting > .btn { flex: none; align-self: center; }
-/* Five pages side by side on a phone. */
+/* Six pages side by side on a phone. */
 body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 1 auto; min-width: 0; padding-inline: 4px; }
+
+/* ---- M12.5 the Build page (D-183) and number groups (D-184) ---- */
+.works .tiles { margin-top: 10px; }
+#works-list { padding-top: 14px; }
+.works .build-text .link { min-height: 0; }
+body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
+.army-number { display: inline-block; min-width: 16px; margin-right: 5px; padding: 0 4px; font-size: var(--size-xs); line-height: 1.4; text-align: center; color: var(--ink); background: var(--parchment-deep); border: 1px solid var(--gold); border-radius: 3px; }
