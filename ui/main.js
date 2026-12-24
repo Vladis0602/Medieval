@@ -74,7 +74,7 @@ async function chooseGame(debug) {
   /** Go on with a save, or throw the reason why not. */
   const resume = async (head) => {
     const [loaded, host] = await Promise.all([loadWorld(head.mapId, head.scenarioId), openGame(head).start({ saveId: head.id, playerId: PLAYER_ID, debug })]);
-    return { loaded, host, setup: completeSetup(loaded.rules, loaded.world, [head]), resumed: true };
+    return { loaded, host, setup: { ...completeSetup(loaded.rules, loaded.world, [head]), pace: host.getState().pace }, resumed: true }; // the head of an older save has no pace
   };
   const begin = async ({ loaded, setup, game = openGame(setup) }) => ({
     loaded, setup,

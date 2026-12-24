@@ -137,7 +137,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note
   /** @type {{all: boolean, sure: string|null, busy: boolean}} */
   const list = { all: false, sure: null, busy: false };
   const draw = () => {
-    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, ...list }) }));
+    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
     preview.show(setup.realmId);
   };
   const open = () => { realms = realmChoices(loaded.rules, loaded.world); preview = mountPreview(mapEl, loaded); draw(); };

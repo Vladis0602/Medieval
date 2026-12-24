@@ -14,23 +14,26 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 /** When it was saved, in the player's own time zone and way of writing. */
 const when = (ms) => new Date(ms).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-const rowHtml = (h, levels, sure) => {
-  const what = [h.over ? "Finished" : formatGameTime(h.time), levels[h.difficulty]?.name, h.kind === "auto" ? "Autosave" : "Saved by you", when(h.savedAt)].filter(Boolean).join(" · ");
+/** "All Europe" of "All Europe (Portugal to Kievan Rus)"; nothing where there is only one map. */
+const mapName = (h, maps) => (maps.length > 1 ? maps.find((m) => m.id === h.mapId)?.name.split(" (")[0] : null);
+
+const rowHtml = (h, { levels, paces, maps }, sure) => {
+  const what = [h.over ? "Finished" : formatGameTime(h.time), mapName(h, maps), levels[h.difficulty]?.name, paces[h.pace]?.name, h.kind === "auto" ? "Autosave" : "Saved by you", when(h.savedAt)].filter(Boolean).join(" · ");
   return `<li class="ng-save"><button type="button" class="ng-realm" data-load="${esc(h.id)}"${HEX.test(h.color ?? "") ? ` style="--realm: ${h.color}"` : ""}>${icon("shield")}<span class="ng-name">${esc(h.realmName)}<span class="muted ng-when">${esc(what)}</span></span></button>`
     + `<button type="button" class="btn btn-secondary${sure ? " ng-sure" : ""}" data-remove="${esc(h.id)}" aria-label="${sure ? "Press again to delete" : "Delete"}: ${esc(h.realmName)}, ${esc(what)}">${sure ? "Sure?" : "Delete"}</button></li>`;
 };
 
 /**
  * The saved games, newest first; the last unfinished one gets the big button.
- * @param {{heads: import("../storage/saves.js").SaveHead[], levels: any, all?: boolean, sure?: string|null, busy?: boolean}} o  sure: the save whose Delete was pressed once
+ * @param {{heads: import("../storage/saves.js").SaveHead[], levels: any, paces?: any, maps?: {id: string, name: string}[], all?: boolean, sure?: string|null, busy?: boolean}} o  sure: the save whose Delete was pressed once
  */
-export function savesHtml({ heads, levels, all = false, sure = null, busy = false }) {
+export function savesHtml({ heads, levels, paces = {}, maps = [], all = false, sure = null, busy = false }) {
   if (!heads.length) return "";
   const last = heads.find((h) => !h.over);
   const shown = all ? heads : heads.slice(0, SHOWN);
   return `<section class="ng-saves" aria-labelledby="ng-saves-title"><h2 id="ng-saves-title">Saved games</h2>`
     + (last ? `<button type="button" class="btn ng-continue" data-load="${esc(last.id)}" data-continue${busy ? " disabled" : ""}>${busy ? "Loading…" : `Continue as ${esc(last.realmName)} · ${formatGameTime(last.time).split(" · ")[0]}`}</button>` : "")
-    + `<ul>${shown.map((h) => rowHtml(h, levels, h.id === sure)).join("")}</ul>`
+    + `<ul>${shown.map((h) => rowHtml(h, { levels, paces, maps }, h.id === sure)).join("")}</ul>`
     + (heads.length > shown.length ? `<button type="button" class="btn btn-secondary" data-all-saves>Show all ${heads.length}</button>` : "")
     + `</section>`;
 }
