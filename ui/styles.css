@@ -578,6 +578,7 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .army-units .meter > span { background: var(--good-bar); }
 .army-bar .army-note { flex: none; margin: 8px 0 0; font-size: var(--size-s); }
 .army-bar > .army-note { margin: 0; padding: 2px 14px 8px; }
+.army-note + .army-units { margin-top: 8px; }
 .army-note.done { color: var(--good); font-weight: 600; }
 .army-standing { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .army-leader { display: flex; gap: 8px; align-items: center; justify-content: space-between; }

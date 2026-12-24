@@ -6,7 +6,7 @@ import {
   createEngine, buildWorld, hours, canEnter, provinceSupply, armyLosses, occupationStatus, forecastBattle, visibleState, pairKey,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
+import { noNewGarrisons as rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
 const WM = "prov_westmarch", GW = "prov_greenwood", FM = "prov_fenmoor", IH = "prov_ironhold", HC = "prov_highcrag";
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);

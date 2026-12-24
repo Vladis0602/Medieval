@@ -31,6 +31,7 @@ import { CAPTURE_ORDERS } from "./capture.js";
 import { RAID_ORDERS } from "./raids.js";
 import { STANDING_ORDERS } from "./standing.js";
 import { supplyTick } from "./supply.js";
+import { recoveryTick } from "../recovery.js";
 import { SIEGE_ORDER_ORDERS, siegeOrderTick } from "./siegeorders.js";
 import { SIEGE_ORDERS } from "./siege.js";
 import { SIEGEWORK_ORDERS, SIEGEWORK_SCHEDULED } from "./siegeworks.js";
@@ -62,7 +63,8 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M8: birthdays and rulers who die of age come right after the season (engine/succession.js, D-132);
  * M12: then the realms' standing orders, for the levies of the new season (engine/orders/realmorders.js, D-167);
  * supply and weather losses come after them (engine/orders/supply.js, D-117);
+ * M12.8: then damaged companies recover (engine/recovery.js, D-179);
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, tradeTick, victoryTick];

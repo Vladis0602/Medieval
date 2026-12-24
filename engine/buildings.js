@@ -66,6 +66,26 @@ export function levelCost(buildingsData, terrain, bid, level, prov) {
   return cost;
 }
 
+/** Is this level one the province lost to raiders or a pillage, so that it only needs repair (D-181)? */
+export const isRepair = (prov, bid, level) => level <= (prov.ruins?.[bid] ?? 0);
+
+/** A province lost levels of a building that can be repaired: note how high it stood. */
+export function noteRuin(prov, bid, level) {
+  prov.ruins[bid] = Math.max(prov.ruins[bid] ?? 0, level);
+}
+
+/** What a level costs in this province now: levelCost, less for a repair. @param {any} prov  the province's state */
+export function workCost(rules, geo, prov, bid, level) {
+  const cost = levelCost(rules.buildings, rules.terrain, bid, level, geo);
+  if (!isRepair(prov, bid, level)) return cost;
+  return Object.fromEntries(Object.entries(cost).map(([r, v]) => [r, roundHalfEven(v * rules.buildings.construction.repair.costPct)]));
+}
+
+/** How many hours it takes: levelHours, less for a repair. */
+export function workHours(rules, geo, prov, bid, level) {
+  return levelHours(rules.buildings, rules.terrain, bid, level, geo) * (isRepair(prov, bid, level) ? rules.buildings.construction.repair.timePct : 1);
+}
+
 /** Round to the nearest integer, ties to even, like Python's round() (maplib.level_cost). */
 export function roundHalfEven(x) {
   const r = Math.round(x);

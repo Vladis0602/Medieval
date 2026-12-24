@@ -6,6 +6,7 @@
 
 import { MINOR_PREFIX } from "./world.js";
 import { battleIn } from "./battles.js";
+import { MS_PER_HOUR } from "./time.js";
 
 /**
  * The free garrison of a fort level, as unit counts ({} without a fort).
@@ -59,6 +60,23 @@ export function recoverGarrison(draft, { rules, world }, pid, tickHours) {
   }
 }
 
+/**
+ * A place without the garrison it could have (stormed, starved out or just captured) gets a new one after
+ * some quiet hours in a row (D-180): it starts from nothing and grows like any other. The time starts
+ * again whenever it isn't quiet.
+ */
+export function newGarrisonDue(draft, ctx, pid, quiet) {
+  const { rules, world } = ctx;
+  const p = draft.provinces[pid];
+  if (garrisonOf(draft, pid, p.owner) || !Object.keys(fullGarrison(rules, world, draft, pid)).length) p.garrisonDue = null;
+  else if (!quiet || p.garrisonDue === null) p.garrisonDue = draft.time + rules.buildings.fortifications.newGarrisonAfterHours * MS_PER_HOUR;
+  else if (draft.time >= p.garrisonDue) {
+    const army = newGarrison(draft, ctx, pid);
+    p.garrisonDue = null;
+    ctx.emit("GarrisonReturned", { realm: p.owner, provinceId: pid, armyId: army.id });
+  }
+}
+
 /** A realm's garrison army in a province, or null. */
 export function garrisonOf(state, pid, owner) {
   return Object.values(state.armies).find((a) => a.role === "garrison" && a.location === pid && a.owner === owner) ?? null;
@@ -67,7 +85,7 @@ export function garrisonOf(state, pid, owner) {
 /** An empty garrison for the province's owner. */
 export function newGarrison(draft, ctx, pid) {
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: draft.provinces[pid].owner, location: pid, units: {}, commanderId: null, role: "garrison", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {} };
+  draft.armies[id] = { id, owner: draft.provinces[pid].owner, location: pid, units: {}, commanderId: null, role: "garrison", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
   return draft.armies[id];
 }
 

@@ -118,7 +118,7 @@ function visibleMove({ leg }) {
 
 function visibleArmy(rules, a, full) {
   const { id, owner, location, role, road } = a;
-  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, wait: null, standing: null, siegeOrder: null, homes: {} };
+  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, wait: null, standing: null, siegeOrder: null, homes: {}, lost: {} };
   if (full) return { ...out, units: a.units, commanderId: a.commanderId, raiding: a.raiding, forced: a.forced };
   return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null, forced: null };
 }
@@ -126,10 +126,10 @@ function visibleArmy(rules, a, full) {
 /** Another realm's province: with a rough look only who besieges it, out of sight only owner and fort level. */
 function visibleProvince(p, sight, realmId) {
   const own = p.foraged[realmId];
-  const base = { ...p, recruitment: null, muster: null, levyPool: null, captureChoice: null, foraged: own === undefined ? {} : { [realmId]: own } };
+  const base = { ...p, recruitment: null, muster: null, levyPool: null, captureChoice: null, garrisonDue: null, foraged: own === undefined ? {} : { [realmId]: own } };
   if (sight === "full") return base;
   const siege = sight === "rough" && p.occupation ? { realm: p.occupation.realm, since: p.occupation.since } : null;
-  return { ...base, fortHp: null, food: null, buildings: null, construction: null, morale: null, penalties: null, raid: null, occupation: siege };
+  return { ...base, fortHp: null, food: null, buildings: null, ruins: null, construction: null, morale: null, penalties: null, raid: null, occupation: siege };
 }
 
 /** Another realm's lord: who he is, but not where, unless he is seen or one realm holds the other's. */
@@ -179,7 +179,7 @@ export function visibleState(rules, world, state, playerId) {
   const armies = mapOf(state.armies, (a) => {
     if (a.owner === me) return a;
     // An ally's armies hide only their standing orders, what they wait for and where their levies come from.
-    if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, wait: null, standing: null, siegeOrder: null, homes: {} };
+    if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, wait: null, standing: null, siegeOrder: null, homes: {}, lost: {} };
     const pid = armyProvince(a, state.time);
     const level = met.has(a.id) ? "full" : sight[pid];
     if (level === "own" || level === "full") return visibleArmy(rules, a, true);

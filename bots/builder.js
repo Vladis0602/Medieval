@@ -6,7 +6,7 @@
 
 import { provinceProduction, realmIncome } from "../engine/economy.js";
 import { paceOf } from "../engine/pace.js";
-import { provinceSlots, levelCost, levelHours, placementOk, slotExempt, winterTimeMultiplier } from "../engine/buildings.js";
+import { placementOk, provinceSlots, slotExempt, winterTimeMultiplier, workCost, workHours } from "../engine/buildings.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { moraleTarget } from "../engine/morale.js";
 import { taxLevel } from "../engine/taxes.js";
@@ -52,7 +52,7 @@ function options({ rules, world, state }, pid) {
     return categories.includes(def.category) && !slotExempt(B, id) && level < def.maxLevel && (level > 0 || free > 0) && placementOk(B, rules.terrain, id, geo);
   }).map((id) => {
     const level = (p.buildings[id] ?? 0) + 1;
-    return { pid, id, level, free, cost: levelCost(B, rules.terrain, id, level, geo) };
+    return { pid, id, level, free, cost: workCost(rules, geo, p, id, level) };
   });
 }
 
@@ -81,7 +81,7 @@ function appraise({ rules, world, state, realmId }, pid, list, worth, seasons) {
   const winter = seasons[0][0] === "winter" ? winterTimeMultiplier(rules.buildings, rules.terrain, geo.climate) : 1;
   return list.map((o) => {
     const gain = perHour({ ...p.buildings, [o.id]: o.level }) - now;
-    const work = levelHours(rules.buildings, rules.terrain, o.id, o.level, geo) * winter * paceOf(rules, state).buildTime;
+    const work = workHours(rules, geo, p, o.id, o.level) * winter * paceOf(rules, state).buildTime;
     return { ...o, gain, hours: gain > 0 ? value(o.cost) / gain + work : Infinity };
   });
 }

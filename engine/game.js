@@ -130,6 +130,8 @@ function addProvinces(state, rules, world) {
       levyPool: 0,
       muster: [],
       foraged: {},
+      ruins: {},
+      garrisonDue: null,
     };
     state.provinces[pid].levyPool = levyLimit(rules, world.provinces[pid], state.provinces[pid]); // full at the start
   }
@@ -145,7 +147,7 @@ function addCharacters(state, rules, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {} };
+  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
 }
 
 function addArmies(state, rules, world) {

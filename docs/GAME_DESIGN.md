@@ -240,7 +240,8 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
 
 - The free garrison is separate from the levy pool and stays in the province. Every fortified realm province has it from the start of the game (levy spearmen, `buildings.json` `fortifications.garrisonUnit`), and finishing a fort level fills it up to the new level's count (D-097). It sallies out to fight beside its realm's army in the city (§10).
-- **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. A garrison that surrendered or was destroyed doesn't come back this way.
+- **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. One that surrendered or was destroyed is replaced (D-180, next point).
+- **New garrisons (D-180):** a fort without a garrison (stormed, starved out or just captured) gets a new one after 24 quiet game hours in a row, whatever its level. It starts from nothing and grows one company every 12 game hours. An enemy army, a siege, a battle or unpaid upkeep starts the 24 hours again. Independent provinces do the same.
 - Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
 - Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
 - **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).
@@ -255,6 +256,8 @@ When you capture a province, you choose:
 | **Raze** | 40% | all, and fort −1 | −40 | −50% for 72 h, trust −5 |
 
 Occupying keeps a valuable province intact. Pillaging pays for the war. Razing denies the province to an enemy you expect to retake it. The choice is open for 24 game hours after the capture; Occupy is the default (D-098). Production penalties from the capture, pillage and raze multiply.
+
+**Repairs (D-181):** building levels lost to a pillage or to raiders can be put up again for half the price and half the time, with **Repair** in the Build tab, by whoever owns the province then. What was razed is gone for good and costs the full price. Walls repair themselves for free (2% an hour).
 
 ### Raiding
 - An army in an enemy province that it is **not besieging** can **Pillage the countryside**:
@@ -433,6 +436,12 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Professionals:** cost resources and Gold + Grain upkeep, but don't affect production and are available year-round.
 - **The resulting dilemma:** a big levy army can win the war but cripple the economy. A small professional core is efficient but costly. Raising levies at harvest time (Autumn, §13) hurts the most.
 
+**Recovery (D-179):** the damaged companies of a field army win back strength while it stands in its own or an ally's land. **Never in enemy or independent land.**
+- **Professionals:** free, 10% of their full strength a game day. **Levies:** 20%, and every man comes out of the levy pool of the province the levies are from, so an exhausted province sends nobody.
+- **In an ally's land:** half as fast.
+- **Not** on the march, in battle, beside an enemy army, over the supply limit or while upkeep is unpaid.
+- Only damaged companies refill: a kind of company that was wiped out has to be recruited again. Numbers in `economy.json` (`recovery`).
+
 ## 13. Seasons & supply ✅ (v1)
 
 **Seasons:** each lasts 7 game days; the match starts in the scenario's first season (Spring in Europe 1200). Each change is logged (`SeasonChanged`) and announced in the News (D-116). How hard a season hits depends on **terrain and climate** (§5a); the table below is the **continental, plains** baseline.
@@ -473,7 +482,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 **Capture:** the garrison surrenders (starved) or is destroyed (assault), and an army remains in the province for 1 game hour.
 - **Allies besiege together (D-123):** armies of allied realms at the same castle are one siege; all their siege engines bombard. The realm that began the siege (the bigger contingent, if they arrive together) leads: it picks the stance and gets the province. If it leaves, an ally still there leads on, with the hunger and wall damage so far. An assault is each realm's own choice, and an ally can join one under way. Realms that aren't allies never add up: only the stronger side besieges. In play from M10, when alliances can be made.
 - **Since M7 (D-121):** the stance belongs to the whole siege, not to one army. The garrison eats its food under every stance. Only siege engines bombard. An assault uses every besieging army of the realm; while the walls stand, its engines hit them and not the garrison, and a breach in the middle of an assault counts at once. Beaten attackers retreat; a beaten garrison is destroyed. If the garrison's field army arrives, the assault is called off and becomes a field battle in the open.
-- **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets no garrison until a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
+- **In v1 since M5 (D-098):** a blockade is lifted when the besiegers leave or the owner's army arrives. The new owner chooses Occupy / Pillage / Raze within 24 game hours (Occupy by default). The old owner's construction and recruitment queues are cancelled with no refund, and the new owner gets a garrison after 24 quiet game hours (D-180) or when a fort level is finished. A realm that loses its capital moves it to its province with the most VP and back when it is retaken; a realm with no provinces left is eliminated.
 
 **Building siege engines on site:**
 - Instead of hauling slow trebuchets across the map, a besieging army can build Rams and Trebuchets at the siege. Historically this was common.

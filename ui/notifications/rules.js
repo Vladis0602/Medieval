@@ -225,9 +225,12 @@ const RULES = {
   },
   RaidBuildingLost(p, me, n) {
     if (!p.building) return null;
-    if (p.owner === me) return urgent("flame", `${n.prov(p.provinceId)}: ${n.building(p.building)} burned`, `Raiders destroyed a level (now ${p.level}).`);
+    if (p.owner === me) return urgent("flame", `${n.prov(p.provinceId)}: ${n.building(p.building)} burned`, `Raiders destroyed a level (now ${p.level}). Repairs cost less than building anew.`);
     if (p.realm === me) return info("flame", `${n.prov(p.provinceId)}: ${n.building(p.building)} burned`, `Your raiders destroyed a level (now ${p.level}).`);
     return null;
+  },
+  GarrisonReturned(p, me, n) {
+    return p.realm === me ? info("castle", `New garrison in ${n.prov(p.provinceId)}`, "It is small at first and grows to full strength.", { provinceId: p.provinceId }) : null;
   },
   RaidEnded(p, me, n) {
     if (p.owner === me) return news("flame", `Raiders left ${n.prov(p.provinceId)}`, "Output stays low for a day.");

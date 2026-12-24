@@ -42,7 +42,7 @@ test("it is faster in its own and its allies' land only", () => {
   assert.ok(near(link(friends, I, H), before / speed), "an ally's roads are open to it");
 });
 
-test("it loses strength for every hour of the march, and none standing; it ends on arrival", () => {
+test("it loses strength for every hour of the march, and recovers standing; it ends on arrival", () => {
   let s = ok(ok(setup(), "ForceMarch"), "Move", { provinceId: G });
   const start = total(s);
   const eta = s.armies[A].move.leg.endAt;
@@ -54,7 +54,7 @@ test("it loses strength for every hour of the march, and none standing; it ends 
   assert.equal(s.armies[A].forced, false);
   assert.ok(Math.abs((1 - total(s) / start) * 100 - cost) < 0.2, `${(1 - total(s) / start) * 100} vs ${cost}`);
   const rested = engine.advanceTo(s, eta + hours(10));
-  assert.equal(total(rested), total(s));
+  assert.ok(total(rested) > total(s), "it recovers at home (D-179)");
   assert.equal(armyLosses(rules, world, s, { ...s.armies[A], forced: true }, G, "spring").forcedPct, 0, "not while it stands");
 });
 

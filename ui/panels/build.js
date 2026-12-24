@@ -7,7 +7,7 @@ import { buildingIcon, icon } from "../parts/icons.js";
 import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
-  FORT_ID, slotExempt, provinceSlots, placementOk, levelCost, levelHours, winterTimeMultiplier, finishTime, paybackHours,
+  FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
   usedSlots, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -100,7 +100,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const hours = (end - now) / MS_PER_HOUR;
     const rej = check("Build", { provinceId: id, building: bid });
     options.push({
-      building: bid, name, level, cost, hours, winter: hours > work + 1e-6,
+      building: bid, name, level, cost, repair: bid !== FORT_ID && isRepair(prov, bid, level), hours, winter: hours > work + 1e-6,
       upkeep: sumGold(upkeepOf(level)) - sumGold(upkeepOf(level - 1)),
       payback: paybackOf(level),
       blocked: rej ? blockedText(rej, cost, resources) : null, code: rej?.code ?? null,
@@ -109,7 +109,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   for (const [bid, def] of Object.entries(B.buildings)) {
     if (!placementOk(B, T, bid, geo)) continue;
     consider(bid, def.name, def.maxLevel,
-      (l) => levelCost(B, T, bid, l, geo), (l) => levelHours(B, T, bid, l, geo), (l) => buildingUpkeep(B, bid, l),
+      (l) => workCost(rules, geo, prov, bid, l), (l) => workHours(rules, geo, prov, bid, l), (l) => buildingUpkeep(B, bid, l),
       (l) => paybackHours(rules, geo, bid, l, prov.morale));
   }
   consider(FORT_ID, "Fortifications", maxFortLevel(B),
@@ -119,6 +119,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   const queue = prov.construction.map((j) => {
     const name = B.buildings[j.building]?.name ?? label(j.building);
     const title = j.kind === "demolish" ? `Demolish ${name}`
+      : j.repair ? `Repair ${name} ${j.level}`
       : j.building === FORT_ID ? fortLevelDef(B, j.level).name : `${name} ${j.level}`;
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
@@ -163,7 +164,10 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     tiles,
     extras,
     /** Buildings not here yet: those that pay back first, then those without a payback, then poor ones. */
-    fresh: sortFresh(options.filter((o) => !known.has(o.building)), B.payback.poorInvestmentHours),
+    fresh: sortFresh(options.filter((o) => !known.has(o.building) && !o.repair), B.payback.poorInvestmentHours),
+    /** Levels lost to raiders or a pillage: cheaper to put up again (D-181). */
+    damaged: options.filter((o) => o.repair),
+    repairPct: B.construction.repair.costPct,
     demolishHours: B.construction.demolishHours,
     poorInvestmentHours: B.payback.poorInvestmentHours,
   };
@@ -194,7 +198,7 @@ function optionHtml(o, poorHours, stock, { verb = "Build", quiet = false } = {})
     o.payback === null ? null : Number.isFinite(o.payback) ? `pays back in ${hoursText(o.payback)}` : "adds nothing here",
   ].filter(Boolean).join(" · ");
   const slow = isPoor(o, poorHours);
-  const title = o.building === FORT_ID ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : esc(o.name);
+  const title = o.building === FORT_ID ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : o.repair ? `${esc(o.name)} ${o.level}` : esc(o.name);
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="building:${esc(o.building)}:${verb === "Upgrade" ? o.level - 1 : 0}">
 ${buildingIcon(o.building, { cls: "icon-lg" })}<div class="build-text"><strong>${title}</strong>
 <br>${costHtml(o.cost, stock)}
@@ -227,10 +231,17 @@ ${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.leve
 /** What a picked tile can do: its next level, and demolishing it. */
 function tileDetailHtml(b, t) {
   const top = `<h3>${esc(t.name)} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3>${t.text ? `<p class="muted">${esc(t.text)}</p>` : ""}`;
-  const next = t.next ? optionHtml(t.next, b.poorInvestmentHours, b.stock, { verb: t.level || t.work ? "Upgrade" : "Build" }) : `<li class="muted">Highest level${t.work ? " queued" : ""}.</li>`;
+  const next = t.next ? optionHtml(t.next, b.poorInvestmentHours, b.stock, { verb: t.next.repair ? "Repair" : t.level || t.work ? "Upgrade" : "Build" }) : `<li class="muted">Highest level${t.work ? " queued" : ""}.</li>`;
   const demolish = t.demolish ? `<li class="build-option"><div class="build-text">Demolish<br><span class="muted">${hoursText(b.demolishHours)}, no refund, frees the slot</span>${t.demolish.blocked ? `<br><span class="blocked">${esc(t.demolish.blocked)}</span>` : ""}</div>
 <button type="button" class="btn btn-danger" data-demolish="${esc(t.building)}"${t.demolish.blocked ? " disabled" : ""} aria-label="Demolish ${esc(t.name)}">Demolish</button></li>` : "";
   return `${top}<ul class="plain cards build-list">${next}${demolish}</ul>`;
+}
+
+/** What raiders or a pillage destroyed, each with a Repair button. */
+function damagedHtml(b) {
+  if (!b.damaged.length) return "";
+  return `<h3>${icon("build")} Damaged <span class="muted">repairs cost ${Math.round(b.repairPct * 100)}% of the price and time</span></h3>
+<ul class="plain cards build-list">${b.damaged.map((o) => optionHtml(o, b.poorInvestmentHours, b.stock, { verb: "Repair" })).join("")}</ul>`;
 }
 
 /** Buildings that aren't here yet; those that hardly pay back on this land are folded. */
@@ -257,7 +268,7 @@ export function buildSectionHtml(b, notice = "", { picked = null, folds = {} } =
   const empty = Array.from({ length: Math.max(0, b.slots.total - b.slots.used) }, (_, i) =>
     `<button type="button" class="tile is-empty" data-slot="new" aria-pressed="${!detail && i === 0}" aria-label="Empty slot: choose a building">${icon("plus")}<span class="tile-name">Build</span></button>`).join("");
   return `<section class="build" id="build-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
-${queueHtml(b)}
+${queueHtml(b)}${damagedHtml(b)}
 <h3>Building slots <span class="muted">${b.slots.used} of ${b.slots.total} used</span></h3>
 <div class="tiles">${b.tiles.map((t) => tileHtml(t, detail?.building)).join("")}${empty}</div>
 <h3>Fort and roads <span class="muted">no slot needed</span></h3>

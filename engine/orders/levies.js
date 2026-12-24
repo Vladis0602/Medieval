@@ -16,6 +16,7 @@ import { ownArmy } from "./armies.js";
 import { checkContact } from "./battles.js";
 import { addHome, leviesIn, levyLimit, readyLevies, scaleHomes } from "../levies.js";
 import { raisedLevies } from "../raised.js";
+import { shareLost } from "../recovery.js";
 import { MS_PER_HOUR } from "../time.js";
 
 const RAISE_SCHEMA = { provinceId: { type: "id" }, units: { type: "counts" } };
@@ -72,7 +73,7 @@ function levyMuster(draft, item, ctx) {
   let army = joinableArmy(draft, prov.owner, pid);
   if (!army) {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: {}, commanderId: null, role: "field", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {} };
+    army = { id, owner: prov.owner, location: pid, units: {}, commanderId: null, role: "field", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
     draft.armies[id] = army;
   }
   for (const [u, n] of Object.entries(job.units)) {
@@ -125,6 +126,7 @@ function applyDisband(draft, order, ctx) {
   const units = leviesIn(ctx.rules, army);
   const homes = disbandPlan(ctx.rules, ctx.world, draft, army);
   for (const u of Object.keys(units)) {
+    shareLost(army, u, 1, 1);
     delete army.units[u];
     scaleHomes(army, u, 0);
   }
@@ -159,6 +161,7 @@ export function sendCalledHome(draft, ctx, army) {
   }
   army.homes = {};
   for (const [u, n] of Object.entries(units)) {
+    shareLost(army, u, n, army.units[u]);
     army.units[u] -= n;
     if (army.units[u] < 1e-6) delete army.units[u];
   }

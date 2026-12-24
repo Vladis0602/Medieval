@@ -10,7 +10,7 @@ import {
   pairKey,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import { noNewGarrisons as rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const H = hours(1);
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);

@@ -9,7 +9,7 @@
 // A behaviour of bots/index.js.
 
 import { alliesOf } from "../engine/diplomacy.js";
-import { levelCost, placementOk } from "../engine/buildings.js";
+import { placementOk, workCost } from "../engine/buildings.js";
 import { realmIncome } from "../engine/economy.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -190,7 +190,7 @@ function harbour(bot) {
     if (tradeRoute(rules, world, state, realmId, ally) || way(ally, ready)) continue;
     const [best] = mine.map((pid) => ({ pid, km: way(ally, [pid])?.km })).filter((x) => x.km !== undefined && allowed("Build", { provinceId: x.pid, building: port })).sort((a, b) => a.km - b.km || (a.pid < b.pid ? -1 : 1));
     if (!best) continue;
-    const cost = levelCost(B, rules.terrain, port, 1, world.provinces[best.pid]);
+    const cost = workCost(rules, world.provinces[best.pid], state.provinces[best.pid], port, 1);
     if (!purse.covers(cost)) continue;
     purse.pay(cost);
     return [{ type: "Build", payload: { provinceId: best.pid, building: port }, why: `${B.buildings[port].name} in ${world.provinces[best.pid].name}: our goods reach ${world.realms[ally].name} only by sea` }];

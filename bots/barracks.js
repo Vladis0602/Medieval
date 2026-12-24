@@ -6,7 +6,7 @@
 
 import { atWar } from "../engine/diplomacy.js";
 import { simulateBattle } from "../engine/combat.js";
-import { levelCost, provinceSlots } from "../engine/buildings.js";
+import { provinceSlots, workCost } from "../engine/buildings.js";
 import { realmIncome } from "../engine/economy.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
@@ -151,7 +151,7 @@ export function outfit({ rules, world, state, realmId, allowed, purse }, unit, n
     if (!roomFor(pid, need.building)) continue;
     if (state.provinces[pid].construction.some((j) => j.building === need.building)) return [];
     const level = (state.provinces[pid].buildings[need.building] ?? 0) + 1;
-    const cost = levelCost(B, rules.terrain, need.building, level, world.provinces[pid]);
+    const cost = workCost(rules, world.provinces[pid], state.provinces[pid], need.building, level);
     if (!purse.covers(cost)) { purse.saveFor(cost); return []; }
     if (!allowed("Build", { provinceId: pid, building: need.building })) continue;
     purse.pay(cost);

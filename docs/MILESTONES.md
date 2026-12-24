@@ -285,6 +285,17 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 **Done when:** a playtest confirms both answers.
 
+### M12.8 — Recovery, new garrisons, repairs 🟨
+**Goal:** armies, garrisons and buildings recover from a war, but never in enemy land.
+- [x] Field armies recover in own and allied land (`engine/recovery.js`, D-179)
+- [x] A fort without a garrison gets a new one after 24 quiet hours (`engine/garrisons.js`, D-180)
+- [x] Buildings lost to raids and pillage are repaired at half price and time (`engine/buildings.js`, D-181)
+- [x] Saves from before are converted (schema v22)
+- [ ] Bot games measured again (`docs/maps/europe/1200-bots.md`)
+- [ ] Playtest: does recovery feel right, or does it make defending too easy?
+
+**Done when:** a playtest confirms the speeds.
+
 ---
 
 ## v1.5 — Depth

@@ -17,7 +17,7 @@ import { formatGameTime } from "../format.js";
 import { esc, label } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf, sideOf } from "../../engine/battles.js";
-import { fedText, lossesNow, lossText } from "./losses.js";
+import { fedText, fmtSupply, lossesNow, lossText, recoveryText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
@@ -45,7 +45,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const owner = world.realms[a.owner];
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   const units = Object.entries(a.units ?? {}).filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, icon: unitIcon(rules, id) }));
+    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id) }));
   const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
   const straight = goal ? routePreviewInfo(armyId, goal, ctx) : null;
@@ -56,6 +56,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
+    recovery: own ? recoveryText(a, ctx) : "",
     order, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
@@ -243,13 +244,14 @@ function headHtml(a) {
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */
-const losingHtml = (a) => (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
+const losingHtml = (a) => (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery)}.</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
   if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count: only an army there, or light cavalry next to it, sees its companies.</p>`;
   return `${losingHtml(a)}<ul class="plain army-units" aria-label="Companies">${a.units.map((u) => {
-    const share = u.count / wholeCompanies(u.count);
-    return `<li data-tip="unit:${esc(u.id)}">${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${countText(u.count)}</strong><span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
+    const whole = Math.max(wholeCompanies(u.count), wholeCompanies(u.count + u.lost)); // its full size, if known
+    const share = u.count / whole;
+    return `<li data-tip="unit:${esc(u.id)}">${u.icon}<strong><span class="sr-only">${esc(u.name)} </span>${whole > wholeCompanies(u.count) ? `×${fmtSupply(u.count)}/${whole}</strong>` : `${countText(u.count)}</strong>`}<span class="army-unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${(share * 100).toFixed(0)}%"></span></span></li>`;
   }).join("")}</ul>`;
 }
 

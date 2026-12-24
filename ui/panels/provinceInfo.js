@@ -47,6 +47,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {ReturnType<typeof sightInfo>} sight  what the player can't see here, or null
  * @property {{id: string, owner: string, ownerName: string, role: string, commander: string|null, units: {id: string, name: string, count: number}[]}[]} armies
  * @property {ReturnType<typeof characterInfo>[]} lords   characters here who lead no army
+ * @property {number|null} garrisonDue  own province without a garrison: hours until a new one comes (D-180)
  * @property {ReturnType<typeof garrisonRecovery>} garrison  how its garrison recovers, or null: full, gone, besieged or unpaid
  * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
  * @property {{id: string, name: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
@@ -121,6 +122,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
       .filter(([, lvl]) => lvl > 0)
       .map(([bid, lvl]) => ({ id: bid, name: buildingDefs[bid]?.name ?? label(bid), level: lvl })),
     armies: armiesIn(id, { rules, view, world }),
+    garrisonDue: dyn.garrisonDue && !dyn.occupation ? Math.max(0, dyn.garrisonDue - view.time) / MS_PER_HOUR : null,
     garrison: known && !dyn.occupation && !view.realms?.[dyn.owner]?.upkeepUnpaid ? garrisonRecovery(rules, world, view, id) : null,
     battle: battleInfo(id, { world, rules, view }),
     lords: Object.values(view.characters ?? {})
@@ -211,11 +213,12 @@ function lastSeenSection(p) {
 }
 
 function troopsSection(p) {
-  if (!p.armies.length && !p.lords.length) return `${lastSeenSection(p)}${sightHtml(p.sight)}<section><p class="muted">No troops seen here now.</p></section>`;
+  const due = p.garrisonDue === null ? "" : `<section><p>${icon("castle")} No garrison. <span class="muted">A new one comes in about ${roughHours(p.garrisonDue)}, if it stays quiet here, and then grows.</span></p></section>`;
+  if (!p.armies.length && !p.lords.length) return `${lastSeenSection(p)}${sightHtml(p.sight)}${due}<section><p class="muted">No troops seen here now.</p></section>`;
   const armies = p.armies.map((a) => `<li>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary pick-army" data-pick-army="${esc(a.id)}">Select</button>`}<strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> · ${esc(a.ownerName)}${a.roadTo ? ` <span class="muted">· on the road to ${esc(a.roadToName)}</span>` : ""}
 <br>${a.rough ? `${icon("eye")} ${esc(a.rough)} <span class="muted">· too far away to count</span>` : a.units.map((u) => `<span class="unit" data-tip="unit:${esc(u.id)}">${u.icon}${esc(u.name)} ${countText(u.count)}</span>`).join(" ")}${a.role === "garrison" && p.garrison ? `<br><span class="muted">Recovering: full strength in about ${roughHours(p.garrison.hours)}</span>` : ""}${a.commander ? `<br>Led by ${esc(a.commander)}` : a.rough ? "" : "<br><span class=\"muted\">No commander</span>"}</li>`).join("");
   const lords = p.lords.map((c) => `<li>${characterHtml(c)}</li>`).join("");
-  return `${lastSeenSection(p)}${sightHtml(p.sight)}<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
+  return `${lastSeenSection(p)}${sightHtml(p.sight)}${due}<section>${armies ? `<ul class="plain cards">${armies}</ul>` : ""}${
     lords ? `<h3>Lords here</h3><p class="muted">Their skills only count when they lead an army.</p><ul class="plain cards">${lords}</ul>` : ""}</section>`;
 }
 

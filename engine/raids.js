@@ -18,6 +18,7 @@
 //       is destroyed (seeded, weighted by levels; buildings with queued work are spared).
 //   The province remembers the raid (province.raid) while it goes on; a pause ends it.
 
+import { noteRuin } from "./buildings.js";
 import { MS_PER_HOUR } from "./time.js";
 import { againstOwner, battleOf } from "./battles.js";
 import { RESOURCES, provinceProductionNow, penaltyActive } from "./economy.js";
@@ -144,6 +145,7 @@ function strike(rules, p, ctx) {
   if (total > 0) {
     let k = ctx.rng(`raid/${p.id}/${p.raid.strikes}`).int(0, total - 1);
     building = pool.find((b) => (k -= p.buildings[b]) < 0);
+    noteRuin(p, building, p.buildings[building]);
     p.buildings[building] -= 1;
     if (p.buildings[building] === 0) delete p.buildings[building];
   }
