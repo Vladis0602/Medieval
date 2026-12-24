@@ -1531,6 +1531,11 @@ Asked for by the developer; closes the point left open in D-096 and D-117.
 - **Old saves** (schema v22) don't know what was lost: their armies count as full with what they have.
 - **Bots** recover by the same rule, but don't yet go home to rest on purpose.
 - **Bot games** (100 at Classic, with D-180 and D-181 in the same run): all 5 targets met, but the first only just: the most frequent winner (the Empire, 64 of 100) wins 2.00 times its fair share, against 1.96 before (France, 64 of 100); the limit is 2. Battles 16 a match (18 before), provinces changing hands between realms 4 (5 before), 17 in all as before. Small differences, no sign that recovery freezes the map. Numbers kept.
+- **Measured at Swift** (100 matches each way on the same seeds, averages, ± is a 95% interval): all 5 targets met, but conquest between realms is harder. Provinces taken from another realm 12.4 → 9.7 (−2.7 ± 1.3), battles 41 → 37, all captures 26 → 23; the most frequent winner 1.83 → 1.87 times its fair share. **Recovery causes it, not the new garrisons:** with D-179 and D-181 but without D-180 the same 9.7 are taken; repairs are few (under 2 a match). Armies win back 30% of the strength they lose, nearly three quarters of it levies. At Classic the same comparison shows 5.3 → 4.9 (−0.4 ± 0.6), which may be chance.
+- **Tried and taken back: levies at 10%** (2026-12-24), measured on the same seeds, 100 matches each:
+  - *It doesn't bring conquest back.* Swift: provinces taken from another realm 9.7 → 9.1 (−0.6 ± 1.0), battles 37 → 36. Classic: 4.9 → 5.0 (0.0 ± 0.3). Armies win back 24% of what they lose instead of 30%.
+  - *One target fails at Swift:* France wins 69 of 100, 2.16 times its fair share (limit 2; 60 and 1.87 with 20%). Classic meets all 5 (the Empire 62 of 100, 1.96 times). The bot report in `docs/maps` is for Classic.
+  - *So the speed of the levies isn't what makes conquest harder.* Back to 20%, by the developer's decision. If defending feels too easy in the playtest, find out first what else in recovery slows conquest.
 - *Not chosen:* paying for professionals (the developer preferred free but slower).
 
 ### D-180 · 🟡 · A new garrison after 24 quiet hours (M12.8, 2026-12-24)
