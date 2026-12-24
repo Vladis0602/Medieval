@@ -1530,6 +1530,7 @@ Asked for by the developer; closes the point left open in D-096 and D-117.
 - **What is remembered:** `army.lost` holds the strength lost per kind of unit, not the original size: recruits, mergers, splits and disbanding then stay right by themselves. A kind of company that was wiped out doesn't come back.
 - **Old saves** (schema v22) don't know what was lost: their armies count as full with what they have.
 - **Bots** recover by the same rule, but don't yet go home to rest on purpose.
+- **Bot games** (100 at Classic, with D-180 and D-181 in the same run): all 5 targets met, but the first only just: the most frequent winner (the Empire, 64 of 100) wins 2.00 times its fair share, against 1.96 before (France, 64 of 100); the limit is 2. Battles 16 a match (18 before), provinces changing hands between realms 4 (5 before), 17 in all as before. Small differences, no sign that recovery freezes the map. Numbers kept.
 - *Not chosen:* paying for professionals (the developer preferred free but slower).
 
 ### D-180 · 🟡 · A new garrison after 24 quiet hours (M12.8, 2026-12-24)

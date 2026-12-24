@@ -291,7 +291,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] A fort without a garrison gets a new one after 24 quiet hours (`engine/garrisons.js`, D-180)
 - [x] Buildings lost to raids and pillage are repaired at half price and time (`engine/buildings.js`, D-181)
 - [x] Saves from before are converted (schema v22)
-- [ ] Bot games measured again (`docs/maps/europe/1200-bots.md`)
+- [x] Bot games measured again (`docs/maps/europe/1200-bots.md`)
 - [ ] Playtest: does recovery feel right, or does it make defending too easy?
 
 **Done when:** a playtest confirms the speeds.
