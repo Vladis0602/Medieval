@@ -42,7 +42,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Playable cultures | 4 cultures = 7 playable realms (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 
-**Not in v1:** naval units, diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
+**Not in v1:** warships and landings (trade by sea is in, §18; the naval layer is being built in stages, D-185), diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
 
 **Monetization stance:** ✅ If the game is ever monetized, it will be **no pay-to-win** (details in §23.6).
 
@@ -638,12 +638,15 @@ Europe 1200 examples:
   - A contract sends its goods every 6 game hours; if either side can't pay, neither sends that time.
 - **Routes:**
   - A **land route** runs through own and allied provinces (straits allowed).
-  - A **sea route** is possible between two **Ports** (straight distance × 1.3; no naval combat in v1).
-  - The engine picks the shortest valid route from capital to capital; it may mix land and sea (D-142).
+  - A **sea route** runs from **Port** to **Port** through the map's **sea zones** and the lanes between them (D-185). Two Ports on the same sea: straight distance × 1.3. On Europe a slow lane round Spain (counted as 2,400 km) joins the northern and southern seas, for goods only.
+  - **Independent harbours:** an independent coastal province lets goods change between land and sea for a **toll of 10%** of them, unless somebody besieges it. Goods can't cross its land (D-186).
+  - The engine picks the quickest valid route from capital to capital, but pays a toll only when there is no way without; it may mix land and sea (D-142).
 - **Delivery:**
-  - Travel time = route km ÷ 8 km/h (caravans and ships).
+  - Travel time = km ÷ 8 km/h on land (caravans), ÷ 12 km/h at sea (ships).
+  - **Winter at sea** (`terrain.json seasons.sea`): on open waters (the northern seas and the Black Sea) ships sail at 60% speed and lose 60% more; on sheltered ones (the Adriatic, the Mediterranean) at 85%, and lose 20% more. Autumn is a little worse than summer on open waters.
   - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
-- **Disruption:** if a province on a land route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
+- **Harbour dues (D-187):** a Port earns 1.5 gold/h per level for every ally its owner trades with through it, if those contracts are worth at least 5 gold/h together.
+- **Disruption:** if a province or Port on a route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
 - **Fair rate:** the engine shows a suggested exchange rate from map-wide scarcity (the realm-profile averages): the average province's gold output ÷ its output of the resource. On Europe 1200 that is grain 0.9, timber 1.9, iron 3.6 and horses 9.4 gold (D-143). Humans may agree any rate; bots trade near it.
 - **Ending:** when an alliance ends, its trade contracts end after the 24 h notice.
 
@@ -805,7 +808,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 |---|---|---|
 | **Scenarios on the Europe map** | 1066 Conquests; **1240 Mongol Invasion** (a coalition against a steppe superpower); 1340 Hundred Years' War | Map, units, tools: mostly a scenario file + events |
 | **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order), Rus, by extending the Europe map (D-076) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
-| **Naval layer** | Ships, naval trade raiding, landings, sea zones | Ports and coastal features already exist |
+| **Naval layer** | Warships, trade raids, blockades, escorts, landings | Sea zones, lanes and trade by sea exist (D-185) |
 | **Mercenary companies** | Hire veteran companies for gold: a gold-to-power valve that bypasses manpower, with loyalty risk | Unit and economy data |
 | **Dynasties & marriages** | Diplomacy beyond alliances: marriages, claims, inheritance | Characters (§11) |
 | **Religion & crusades** | Crusades as alliance-forming events; religious morale effects | Events, alliances |

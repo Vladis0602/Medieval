@@ -12,6 +12,7 @@
 //   levy penalty:   gold and grain only, while the province has levies raised (engine/raised.js)
 
 import { taxGold } from "./taxes.js";
+import { harbourDues } from "./trade.js";
 import { MS_PER_HOUR } from "./time.js";
 import { MINOR_PREFIX } from "./world.js";
 import { seasonAt } from "./seasons.js";
@@ -140,7 +141,7 @@ export function provinceProduction(rules, prov, { season, buildings = {}, morale
 }
 
 /**
- * Production per game hour of a province as it is in a state.
+ * Production per game hour of a province as it is in a state, with the dues its Port takes (D-187).
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {any} state
@@ -150,11 +151,13 @@ export function provinceProduction(rules, prov, { season, buildings = {}, morale
  */
 export function provinceProductionNow(rules, world, state, pid, { levied = isLevied(state, pid), except = null } = {}) {
   const p = state.provinces[pid];
-  return provinceProduction(rules, world.provinces[pid], {
+  const out = provinceProduction(rules, world.provinces[pid], {
     season: seasonAt(rules.terrain, state.time, world.scenario.startSeason),
     buildings: p.buildings, morale: p.morale, levied, outputFactor: outputFactor(p, state.time, except),
     taxes: taxGold(rules, state, p.owner),
   });
+  out.gold += harbourDues(rules, world, state, pid);
+  return out;
 }
 
 /**

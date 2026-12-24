@@ -22,6 +22,7 @@ import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
+import { SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
@@ -103,6 +104,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const realmNames = svg.querySelector("g.realm-names");
   const roads = svg.querySelector("g.roads");
   const builtRoads = svg.querySelector("g.built-roads");
+  const seaNames = svg.querySelector("g.sea-names");
+  const wayLayer = svg.querySelector("g.trade-ways");
   const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
   const seatEls = {};
@@ -124,6 +127,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const roadLevel = (v, id) => v.provinces[id]?.buildings?.road ?? 0;
   /** What the badges and built roads show; they are redrawn only when it changes. */
   const worksKey = (v) => model.provinces.map((p) => `${v.provinces[p.id]?.fortLevel}${Object.entries(v.provinces[p.id]?.buildings ?? {})}`).join("|");
+  let ways = "";
+  /** The ways of the player's own trade; drawn anew only when they change. */
+  function drawTrade(v) {
+    const d = tradeWays(model, v, playerRealm);
+    if (d === ways) return;
+    ways = d;
+    wayLayer.innerHTML = tradeWayMarks(d);
+  }
   let works = null;
   function drawWorks(v, ppu = lastPpu) {
     const key = worksKey(v);
@@ -159,6 +170,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     for (const el of seatEls.capital) el.setAttribute("transform", starTransform(Number(el.dataset.x), Number(el.dataset.y), r.capital));
     setTerrainTile(terrainTile(ppu, tile, gesturing));
     labelGroup.setAttribute("stroke-width", (SCREEN.labelHalo / ppu).toFixed(2));
+    seaNames?.setAttribute("font-size", (SEA_SCREEN.nameSize / ppu).toFixed(2));
+    seaNames?.setAttribute("stroke-width", (SEA_SCREEN.halo / ppu).toFixed(2));
     const layout = layoutLabels(model.labels, ppu);
     for (const el of labelEls) {
       const l = layout[el.dataset.label];
@@ -178,6 +191,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
     show(roads, ppu >= ROADS_PPU || chosen.size > 0);
     show(realmNames, far);
+    if (seaNames) show(seaNames, ppu >= REALM_NAMES_PPU);
     show(builtRoads, !far);
     if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
     if (!far) badges.draw(ppu);
@@ -860,6 +874,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const resize = new ResizeObserver(() => { box = null; apply(cam); });
   resize.observe(container);
   drawWorks(view, null);
+  drawTrade(view);
   apply(openingCamera());
 
   /**
@@ -870,6 +885,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     armyView = next;
     drawArmies();
     drawWorks(next);
+    drawTrade(next);
     const dark = darkKey(next);
     const seen = dark !== unseen;
     unseen = dark;

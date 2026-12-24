@@ -1,7 +1,7 @@
 // How bots trade with their allies (M11, D-155).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildWorld, createEngine, days, dealFairness, fairValues, hours } from "../../engine/index.js";
+import { buildWorld, createEngine, days, dealFairness, fairValues, hours, matchEnd } from "../../engine/index.js";
 import { createBots } from "../../bots/index.js";
 import { merchant } from "../../bots/merchant.js";
 import { tradePerHour } from "../../bots/intel.js";
@@ -139,4 +139,11 @@ test("nine bots on Europe 1200 trade within five days, build Ports for allies ov
   const all = bots.ids(s).flatMap((id) => host.thoughts(id));
   assert.deepEqual(all.filter((t) => !t.ok), []);
   assert.ok(all.some((t) => t.type === "Build" && /only by sea/.test(t.why)));
+});
+
+test("a bot doesn't trade with an ally whose goods would come too late", () => {
+  const [lack] = sold;
+  const s = game({ [lack]: 0 });
+  assert.equal(inADay(s, "ProposeTrade").length, 1);
+  assert.deepEqual(inADay({ ...s, time: matchEnd(rules, engine.world) - hours(1) }, "ProposeTrade"), [], "they would arrive after the match");
 });

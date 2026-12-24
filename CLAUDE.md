@@ -68,6 +68,7 @@ Project context and rules for Claude Code. Read this before every task.
 - `map/<mapId>/map.json` and `map/<mapId>/scenario-*.json` are the single source of truth. Never hard-code map or scenario data in JS.
 - **Geography vs scenario:** `map.json` holds only what never changes between eras (terrain, resources, culture, coordinates, neighbors). Owners, forts, capitals, realms and characters belong in the scenario file.
 - After any edit to map data, run `python3 tools/validate_map.py` then `python3 tools/build_docs.py` from the repo root. Both must pass. Commit the regenerated files in `docs/maps/<mapId>/`, which must never be edited by hand.
+- **Seas (D-185):** `seas` in `map.json` holds the sea zones and lanes. Every coastal province is on at least one zone; a map without `seas` has no trade by sea.
 - Province ids (`prov_*`) are permanent once used in saves. Rename with a migration only.
 - **Province shapes** are generated: edit `map/<id>/shapes_src.json` (extra seeds, off-map seeds; the coastline is imported from Natural Earth with `python3 tools/import_coast.py <id> --write`, D-077) and the `assign` section of `map/<id>/regions_src.json` (which real regional unit goes to which province; the units are imported with `python3 tools/import_regions.py <id> --write`, D-080), then run `python3 tools/build_shapes.py <id> --write`, or do both from the shapes editor (`python3 tools/shapes_server.py`, D-075). Never hand-edit `polygon` in `map.json`. The tool must report 0 mismatches between shared borders and land/pass links before committing.
 
@@ -172,4 +173,4 @@ Add new dev pages here as they appear.
 
 ## Out of scope for v1
 
-Real multiplayer networking, accounts, chat, diplomacy beyond war/peace/ransom, family trees, religion, naval units, monetization, sound. The architecture rules above keep multiplayer possible. Do not build networking code unless a task asks.
+Real multiplayer networking, accounts, chat, diplomacy beyond war/peace/ransom, family trees, religion, monetization, sound. The architecture rules above keep multiplayer possible. Do not build networking code unless a task asks. The naval layer is in scope since D-185, one stage at a time; only sea lanes and trade are built.

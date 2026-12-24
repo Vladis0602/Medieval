@@ -16,5 +16,5 @@ test("an empty game runs 4 game weeks frame by frame and matches a single jump",
 
 test("the empty-game fingerprint is stable (same in Node and the browser)", () => {
   const r = runEmptyGame(rules, { days: 28, gameSeed: 1 });
-  assert.equal(r.fingerprintStepped, "935eefca4f7592d00b8b4cd62fa604fe");
+  assert.equal(r.fingerprintStepped, "55fd1d529f9ba75876d67f90b4a559f8");
 });

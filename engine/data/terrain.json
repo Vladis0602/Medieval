@@ -496,6 +496,37 @@
     "autumn": 1.0,
     "winter": 1.0
    }
+  },
+  "sea": {
+   "notes": "Ships by season and by the kind of waters of a sea zone (map.json seas, D-185): speed multiplies trade.seaSpeedKmh, loss multiplies what is lost on the way.",
+   "speed": {
+    "open": {
+     "spring": 1.0,
+     "summer": 1.0,
+     "autumn": 0.9,
+     "winter": 0.6
+    },
+    "sheltered": {
+     "spring": 1.0,
+     "summer": 1.0,
+     "autumn": 1.0,
+     "winter": 0.85
+    }
+   },
+   "loss": {
+    "open": {
+     "spring": 1.0,
+     "summer": 1.0,
+     "autumn": 1.2,
+     "winter": 1.6
+    },
+    "sheltered": {
+     "spring": 1.0,
+     "summer": 1.0,
+     "autumn": 1.0,
+     "winter": 1.2
+    }
+   }
   }
  },
  "climate": {

@@ -40,7 +40,7 @@ function checkDeal(state, ctx, from, to, { give, get, days }) {
   if (days && Object.values(state.trades).filter((t) => [t.from, t.to].includes(from) && [t.from, t.to].includes(to)).length >= T(ctx).maxContractsPerPair) {
     return reject("TooManyContracts", `You have ${T(ctx).maxContractsPerPair} contracts with ${nameOf(ctx, other)} already`);
   }
-  if (!tradeRoute(ctx.rules, ctx.world, state, from, to)) return reject("NoRoute", `No open route to ${nameOf(ctx, other)}: it must run through your own and allied land, or between Ports`);
+  if (!tradeRoute(ctx.rules, ctx.world, state, from, to)) return reject("NoRoute", `No open route to ${nameOf(ctx, other)}: it must run through your own and allied land, or by sea from Port to Port`);
   for (const [realm, goods] of [[from, give], [to, get]]) {
     // What an ally has in store is his secret until the deal needs it.
     if (realm !== ctx.player.realmId && ctx.order.type !== "AcceptTrade") continue;
@@ -101,7 +101,7 @@ function applyCancel(draft, order, ctx) {
 function strike(draft, ctx, from, to, { give, get, days }) {
   const route = tradeRoute(ctx.rules, ctx.world, draft, from, to);
   const id = days ? ctx.nextId("trade") : null;
-  ctx.emit("TradeAgreed", { tradeId: id, from, to, give, get, days, km: route.km, hours: route.hours, loss: route.loss });
+  ctx.emit("TradeAgreed", { tradeId: id, from, to, give, get, days, km: route.km, hours: route.hours, loss: route.loss, toll: route.toll });
   if (!days) return send(draft, ctx, from, to, give, get, route, null);
   const both = Object.keys(give).length > 0 && Object.keys(get).length > 0;
   const t = {

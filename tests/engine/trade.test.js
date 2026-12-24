@@ -51,6 +51,7 @@ test("routes run from capital to capital through own and allied land only", () =
   assert.deepEqual([r.path, r.sea, r.km], [[WM, GW], [], kmBetween(WM, GW)]);
   near(r.hours, r.km / T.caravanSpeedKmh);
   near(r.loss, (r.km / 500) * T.carriageLossPer500Km);
+  assert.deepEqual([r.lanes, r.harbours, r.toll], [[], [], 0]);
   assert.deepEqual(route(s, "west", "east").path, [WM, GW, IH], "round the independent marsh, through the third ally");
   assert.equal(route(setup("west", "east"), "west", "east"), null, "Greenwood and Fenmoor are foreign");
   assert.equal(route(s, "west", "south"), null, "not an ally");
@@ -60,25 +61,6 @@ test("routes run from capital to capital through own and allied land only", () =
   assert.deepEqual(route(s, "west", "east").path, [WM, GW, IH], "a besieged province is closed");
   s.provinces[WM].occupation = { realm: "south" };
   assert.equal(route(s, "west", "east"), null);
-});
-
-test("sea legs join two Ports; Ports of level 2 and Trading Posts cut the loss, within the limit", () => {
-  const s = setup("west", "east");
-  s.provinces[WM].buildings.port = 1;
-  assert.equal(route(s, "west", "east"), null, "both ends need a Port");
-  s.provinces[IH].buildings.port = 1;
-  const r = route(s, "west", "east");
-  assert.deepEqual([r.path, r.sea], [[WM, IH], [[WM, IH]]]);
-  near(r.km, greatCircleKm(world.provinces[WM], world.provinces[IH]) * T.seaRouteDistanceFactor);
-  const plain = (r.km / 500) * T.carriageLossPer500Km;
-  near(r.loss, plain);
-  s.provinces[IH].buildings.port = 2;
-  near(route(s, "west", "east").loss, plain * 0.75);
-  s.provinces[WM].buildings.trading_post = 1;
-  near(route(s, "west", "east").loss, plain * 0.75 * 0.85);
-  s.provinces[WM].buildings.trading_post = 2;
-  s.provinces[IH].buildings.trading_post = 9;
-  near(route(s, "west", "east").loss, plain * 0.75 * (1 - T.tradingPostMaxReduction));
 });
 
 test("the loss stops at the cap", () => {

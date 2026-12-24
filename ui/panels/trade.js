@@ -78,6 +78,7 @@ export function tradeInfo(ctx, draft) {
   const me = state.players[playerId].realmId;
   const T = rules.data.economy.trade;
   const name = (r) => world.realms[r]?.name ?? r;
+  const place = (pid) => world.provinces[pid]?.name ?? pid;
   const table = offerOnTable(ctx, draft);
   const route = table && tradeRoute(rules, world, state, me, table.to);
   const theirs = table && realmProfile(rules, world, state, table.to);
@@ -89,7 +90,7 @@ export function tradeInfo(ctx, draft) {
     partner: table && name(table.to), needs: theirs?.deficits ?? [], plenty: theirs?.surpluses ?? [],
     stock: state.realms[me].resources, resources: T.resources, shipmentHours: T.shipmentHours, maxDays: T.maxContractDays, longDays: T.longContractDays,
     trust: rules.data.diplomacy.trust.changes.contractKept,
-    route: route && { ...route, text: routeText(world, route) },
+    route: route && { ...route, text: routeText(world, route), harbours: route.harbours.map((id) => ({ id, name: place(id) })) },
     blocked: table ? refusal("ProposeTrade", table.payload, ctx)?.reason ?? "" : "",
     waiting: waitingInfo(ctx),
     contracts: Object.values(state.trades).map((t) => ({
@@ -100,10 +101,14 @@ export function tradeInfo(ctx, draft) {
   };
 }
 
-/** The way in words: "By land through Champagne and Upper Lorraine". */
+/** The way in words: "By land through Lombardy, by sea from Venice to Zara across the Upper Adriatic and the Lower Adriatic". */
 export function routeText(world, route) {
   const name = (pid) => world.provinces[pid]?.name ?? pid;
-  const sea = route.sea.map(([a, b]) => `by sea from ${name(a)} to ${name(b)}`);
+  const sea = route.sea.map(([a, b], i) => {
+    const zones = (route.lanes?.[i] ?? []).map((z) => world.seas.zones[z]?.name).filter(Boolean).map((n) => `the ${n}`);
+    const long = (route.lanes?.[i] ?? []).map((z, k, all) => world.seas.zones[z]?.lanes.find((l) => l.id === all[k + 1])?.name).find(Boolean);
+    return `by sea from ${name(a)} to ${name(b)}${long ? `, the long way ${long},` : ""}${zones.length ? ` across ${listed(zones)}` : ""}`;
+  });
   const ports = route.sea.flat();
   const land = route.path.slice(1, -1).filter((pid) => !ports.includes(pid)).map(name);
   const parts = [land.length ? `by land through ${listed(land)}` : sea.length ? "" : "by land", ...sea].filter(Boolean).join(", ");
@@ -124,9 +129,9 @@ function sideHtml(side, t, title, note) {
 }
 
 function routeHtml(t) {
-  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}: goods go from capital to capital, through your own and allied land or between two Ports.</p>`;
+  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}: goods go from capital to capital, through your own and allied land, or by sea from Port to Port. Independent harbours nobody besieges let goods through for a toll.</p>`;
   const lost = Math.round(t.route.loss * 1000) / 10;
-  return `<p>${icon(t.route.sea.length ? "anchor" : "road")} ${esc(t.route.text)}: ${Math.round(t.route.km)} km, ${roughHours(t.route.hours)}. ${lost ? `${lost}% is lost on the way.` : ""}</p>`;
+  return `<p>${icon(t.route.sea.length ? "anchor" : "road")} ${esc(t.route.text)}: ${Math.round(t.route.km)} km, ${roughHours(t.route.hours)}. ${lost ? `${lost}% is lost on the way.` : ""}</p>${t.route.harbours.length ? `<p class="muted">${esc(listed(t.route.harbours.map((h) => h.name)))} ${t.route.harbours.length === 1 ? "is" : "are"} independent and ${t.route.harbours.length === 1 ? "takes" : "take"} a toll: ${Math.round(t.route.toll * 100)}% of the goods, counted in the loss. Your own or an ally's Port would save it.</p>` : ""}`;
 }
 
 /** What each side has in the end. */

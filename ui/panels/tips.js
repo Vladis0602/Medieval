@@ -3,7 +3,7 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
-import { baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
+import { harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { countText } from "../map/armies.js";
 import { esc, label } from "../html.js";
@@ -44,6 +44,7 @@ const EFFECTS = {
   winterGrainPenaltyReductionPct: (v, l) => [["Winter grain loss", `${Math.round(v * l * 100)}% less`]],
   movementPenaltyReductionPct: (v, l) => [["Slow terrain", `${Math.round(v * l * 100)}% less`]],
   routeLossReductionPct: (v, l) => [["Trade loss", `${Math.round(v * l * 100)}% less`]],
+  goldPerLane: (v, l) => [["For every ally you trade with through it", `${signed(v * l, 1)} gold/h`]],
   seaRouteLossReductionPct: (v, l) => (l > 1 ? [["Sea trade loss", `${Math.round(v * (l - 1) * 100)}% less`]] : []),
 };
 
@@ -59,10 +60,12 @@ export function buildingTipHtml(rules, id, level = 0) {
   if (!b) return "";
   const at = (l) => Object.entries(b.effects ?? {}).flatMap(([k, v]) => EFFECTS[k]?.(v, l) ?? []);
   const first = Math.max(1, level);
-  const lines = at(first).map(([name, value], i) => {
-    const next = first < b.maxLevel && level > 0 ? at(first + 1)[i]?.[1] : null;
+  const better = first < b.maxLevel && level > 0 ? at(first + 1) : [];
+  const now = at(first);
+  const lines = [...now.map(([name, value]) => {
+    const next = better.find(([n]) => n === name)?.[1];
     return [name, next && next !== value ? `${value} <span class="muted">→ ${next}</span>` : value];
-  });
+  }), ...better.filter(([name]) => !now.some(([n]) => n === name)).map(([name, value]) => [name, `<span class="muted">→ ${value}</span>`])]; // what only the next level gives
   const needs = Object.entries(B.unitRequirements ?? {}).filter(([, r]) => r && typeof r[id] === "number").map(([u, r]) => rules.units[u] && [`Level ${r[id]}`, esc(rules.units[u].name)]).filter(Boolean);
   const byLevel = [...new Set(needs.map(([l]) => l))].sort().map((l) => [`${l} trains`, needs.filter(([x]) => x === l).map(([, u]) => u).join("<br>")]);
   return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
@@ -102,10 +105,12 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
   const damage = outputFactor(p, state.time);
   const now = provinceProductionNow(engine.rules, world, state, pid)[resource];
   const taxes = resource === "gold" ? taxLevel(engine.rules, state, p.owner) : null;
+  const dues = resource === "gold" ? harbourDues(engine.rules, world, state, pid) : 0;
   const levies = isLevied(state, pid) ? levyPenalty(engine.rules, season)[resource] ?? 0 : 0;
   return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
     ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
     [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], taxes && taxes.gold !== 1 && [`${taxes.name} taxes`, percent(taxes.gold - 1)], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
+    dues && [`Harbour dues, ${lanesAt(engine.rules, world, state, pid).length} trade ${lanesAt(engine.rules, world, state, pid).length === 1 ? "lane" : "lanes"}`, signed(dues, 1)],
   ])}${note("Before upkeep.")}`;
 }
 

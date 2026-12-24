@@ -178,6 +178,20 @@ River provinces +2. Cavalry uses 0.5 slots when grazing (plains/steppe, spring�
 
 *Extra multiplier for crossing a link of this kind, by season.*
 
+### Ships at sea by season (× speed)
+
+| Waters | spring | summer | autumn | winter |
+|---|---|---|---|---|
+| open | 1 | 1 | 0.9 | 0.6 |
+| sheltered | 1 | 1 | 1 | 0.85 |
+
+### Losses at sea by season (× the share lost)
+
+| Waters | spring | summer | autumn | winter |
+|---|---|---|---|---|
+| open | 1 | 1 | 1.2 | 1.6 |
+| sheltered | 1 | 1 | 1 | 1.2 |
+
 ### Climate zones (weather intensity)
 
 | Zone | winterSeverity | springSeverity | summerHeat | growingSeason |

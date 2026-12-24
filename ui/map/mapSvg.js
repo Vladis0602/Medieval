@@ -9,6 +9,7 @@ import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath 
 import { layoutLabels } from "./labels.js";
 import { clearOfCapital, layoutRealmName } from "./realmNames.js";
 import { roadLinks } from "./roads.js";
+import { seaMarks } from "./seaLanes.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
 export const PALETTE = Object.freeze({
@@ -301,6 +302,7 @@ ${defs(model, ppu)}
 <rect width="${proj.width}" height="${proj.height}" fill="${PALETTE.sea}"/>
 <path d="${offMap}" fill="${PALETTE.offMap}" fill-rule="evenodd"/>
 <path class="coast-shade" d="${coast}" fill="none" stroke="${PALETTE.seaShade}" stroke-width="${SCREEN.coastShade}" stroke-opacity="0.45" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<g class="sea" pointer-events="none">${seaMarks(model, ppu)}</g>
 <g class="provinces" fill-rule="evenodd">${provinces.join("\n")}</g>
 <g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" vector-effect="non-scaling-stroke">
 <path class="internal-borders" d="${borders.internal}" stroke-width="${SCREEN.internalBorder}" stroke-opacity="0.5" stroke-dasharray="3 2.5" vector-effect="non-scaling-stroke"/>
@@ -309,6 +311,7 @@ ${defs(model, ppu)}
 </g>
 <g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.42" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
 <g class="built-roads" fill="none" stroke-linecap="round" pointer-events="none"></g>
+<g class="trade-ways" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
 <g class="badges" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>

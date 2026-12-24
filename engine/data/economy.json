@@ -11,13 +11,16 @@
   "notes": "Horses were 20 in GDD v0.3; lowered because every plains/steppe province now produces some horses and Horse Pastures paid back in 4 h at 20."
  },
  "trade": {
-  "notes": "Trade between allies (D-142). shipmentHours: a contract sends its goods this often. longContractDays: contracts at least this long earn trust when kept (diplomacy.json trust.changes.contractKept).",
+  "notes": "Trade between allies (D-142). caravanSpeedKmh: on land; seaSpeedKmh: ships, times terrain.json seasons.sea. seaRouteDistanceFactor: a ship's way between two Ports of the same sea zone, or from a Port to the zone's middle, against the straight distance. harbourToll: the share of the goods an independent harbour keeps for letting them through (D-186). laneMinValuePerHour: contracts between two realms must be worth this much gold an hour, both ways together, for their lane to pay harbour dues (buildings.json port goldPerLane, D-187). shipmentHours: a contract sends its goods this often. longContractDays: contracts at least this long earn trust when kept (diplomacy.json trust.changes.contractKept).",
   "resources": ["gold", "grain", "timber", "iron", "horses"],
   "shipmentHours": 6,
   "maxContractDays": 28,
   "longContractDays": 3,
   "maxContractsPerPair": 5,
   "caravanSpeedKmh": 8,
+  "seaSpeedKmh": 12,
+  "harbourToll": 0.1,
+  "laneMinValuePerHour": 5,
   "carriageLossPer500Km": 0.05,
   "carriageLossCap": 0.25,
   "seaRouteDistanceFactor": 1.3,

@@ -344,7 +344,8 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ## v2 candidates (not yet scheduled — see GDD §23)
 - 1240 Mongol Invasion scenario (first), 1066 and 1340 scenarios
-- Naval layer, mercenary companies, rebellions
+- Naval layer in five stages (D-185): [x] 1 sea lanes and trade · [ ] 2 warships and raids · [ ] 3 blockades · [ ] 4 landings · [ ] 5 balance and the big map
+- Mercenary companies, rebellions
 - New regions: Iberia, Holy Land, British Isles, Baltic, Rus, added by extending the Europe map (D-076)
 - Dynasties & marriages; religion & crusades
 - Random maps following the asymmetry rules

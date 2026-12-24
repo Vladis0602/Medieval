@@ -198,11 +198,12 @@
    "effects": {
     "enablesSeaTrade": true,
     "seaRouteLossReductionPct": 0.25,
+    "goldPerLane": 1.5,
     "productionPct": {
      "gold": 0.05
     }
    },
-   "description": "Quays and a harbour. Sea trade routes must start and end at a Port; level 2 cuts sea carriage loss by a further 25%. Naval units later (v2)."
+   "description": "Quays and a harbour. Goods sail along the sea lanes from Port to Port. Every ally you trade with through it pays harbour dues, more at level 2, which also cuts sea losses by 25%."
   },
   "church": {
    "name": "Church / Monastery",

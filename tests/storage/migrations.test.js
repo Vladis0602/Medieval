@@ -252,3 +252,12 @@ test("v18 → v19: no army waits to leave (D-171)", () => {
   assert.deepEqual([s.schemaVersion, s.armies], [19, { army_1: { id: "army_1", move: null, wait: null } }]);
   assert.ok(!("wait" in v18.armies.army_1), "the old state is untouched");
 });
+
+test("v22 → v23: an old sea route was a straight line and must be found anew; land routes stay (D-185)", () => {
+  const land = { path: ["a", "b"], sea: [], km: 5, hours: 1, loss: 0 };
+  const sea = { ...land, sea: [["a", "b"]] };
+  const v22 = { schemaVersion: 22, trades: { x: { id: "x", route: land }, y: { id: "y", route: sea }, z: { id: "z", route: null } } };
+  const more = { harbours: [], toll: 0 };
+  assert.deepEqual(MIGRATIONS[22](v22), { schemaVersion: 23, trades: { x: { id: "x", route: { ...land, ...more, lanes: [] } }, y: { id: "y", route: { ...sea, ...more, lanes: null } }, z: { id: "z", route: null } } });
+  assert.ok(!("lanes" in v22.trades.x.route), "the old state is untouched");
+});

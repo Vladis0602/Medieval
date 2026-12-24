@@ -1572,3 +1572,22 @@ Suggestion Q5, chosen by the developer.
 - **Kept in the browser,** for the last game played, not in the save: it is an aid of the interface and no order.
 - **By the key's place,** not its character, so it works on keyboards whose digits need Shift.
 - **PC only.** On a phone the loop button and the double tap stay.
+
+### D-185 · 🟡 · Sea zones and lanes; the naval layer comes into scope, one stage at a time (2026-12-24)
+Asked for by the developer after a review of naval rules in other games. Five stages: 1 sea lanes and trade (this one), 2 warships and trade raids, 3 blockades, 4 landings in hired ships, 5 balance and the big map. Stages 1 to 3 are played before stage 4 is decided.
+- **Before:** two Ports were joined by a straight line, even across a continent. 70% of the sea routes in 12 bot matches joined a northern to a southern Port over land. Such a route can't be seen, guarded or cut.
+- **Now:** `map.json` has `seas`: zones, the coasts on them and the lanes between them. Europe 1200 has 12, the draft of all Europe 31. Goods sail zone by zone; the map shows the lanes, and the player's own trade in gold.
+- **The lane round Spain** joins the Channel and the Ionian Sea, for goods only. It counts as 2,400 km, about half its real length. Without it the share of allied pairs that can trade would have fallen from 67% to 42% (8 bot matches).
+- **Speed:** ships 12 km/h, caravans 8 as before. The quickest way is chosen, no longer the shortest.
+- **Winter at sea** by the kind of waters: open (the north and the Black Sea) or sheltered.
+- **Bots** don't trade when the goods would be more than 14 days on the way or arrive after the match.
+- **Saves:** schema v23. Old sea routes are looked for anew at the next tick; if there is none, the contract waits.
+
+### D-186 · 🟡 · Independent harbours take a toll (2026-12-24)
+- **The rule:** an independent coastal province lets goods change between land and sea and keeps 10% of them, unless somebody besieges it. It needs no Port building. Goods can't cross independent land, and rebels let nothing through.
+- **Why:** realms without a coast could otherwise never use the sea. Attacking such a harbour now has a price.
+- A route pays a toll only when there is none without, even if it would be quicker. Bots build a Port of their own when it saves a toll.
+
+### D-187 · 🟡 · Ports earn harbour dues (2026-12-24)
+- **The rule:** 1.5 gold/h per level for every ally the owner trades with through the Port, if those contracts are worth at least 5 gold/h together. Without the minimum, tiny contracts would pay for themselves.
+- Taxes, morale and seasons don't change the dues; an enemy in the city stops them.

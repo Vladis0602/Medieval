@@ -1,0 +1,73 @@
+// The sea on the map (D-185): the names of its zones, the lanes between them, and the ways the
+// player's own trade goes. Pure markup and path data on the base map (D-083): lanes never change
+// during a match, and the trade ways only when a contract starts, ends or finds another way.
+
+import { linesPath } from "./geometry.js";
+
+export const SEA_INK = "#486a64";
+/** Sizes on screen (CSS px). */
+export const SEA_SCREEN = Object.freeze({ lane: 1.4, nameSize: 13, halo: 3, way: 4.6, wayCore: 2.4 });
+
+const point = (z) => [z.lon, z.lat];
+
+/** Every lane as polylines [lon, lat], from its zone `a` to its zone `b`. One that leaves the map comes in pieces. */
+function laneLines(seas) {
+  const zones = Object.fromEntries(seas.zones.map((z) => [z.id, z]));
+  return seas.links.map((l) => ({ a: l.a, b: l.b, lines: l.stubs ?? [[point(zones[l.a]), ...(l.via ?? []), point(zones[l.b])]] }));
+}
+
+/** Lanes and names of the sea zones; "" for a map without any. */
+export function seaMarks(model, ppu) {
+  const { seas } = model.mapData;
+  if (!seas) return "";
+  const d = linesPath(laneLines(seas).flatMap((l) => l.lines), model.proj);
+  const names = seas.zones.map((z) => {
+    const [x, y] = model.proj.toXY(z.lon, z.lat);
+    // In two lines where there are two words: most seas are narrow.
+    const words = z.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").split(" ");
+    const lines = words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)] : words;
+    return `<text transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${lines.map((t, i) => `<tspan x="0" dy="${i ? 1 : 0.35 - (lines.length - 1) / 2}em">${t}</tspan>`).join("")}</text>`;
+  }).join("");
+  return `<path class="lanes" d="${d}" fill="none" stroke="${SEA_INK}" stroke-opacity="0.55" stroke-width="${SEA_SCREEN.lane}" stroke-dasharray="1 5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` +
+    `<g class="sea-names" fill="${SEA_INK}" font-style="italic" text-anchor="middle" stroke="#b8c9c2" stroke-opacity="0.8" paint-order="stroke" stroke-linejoin="round" ${seaNameSize(ppu)}>${names}</g>`;
+}
+
+/** Font size and halo of the sea names at `ppu`, as attributes. */
+export const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).toFixed(2)}" stroke-width="${(SEA_SCREEN.halo / ppu).toFixed(2)}"`;
+
+/**
+ * The ways one realm's contracts go now, as path data: seat to seat on land, along the lanes at sea.
+ * Each stretch is drawn once, however many contracts use it.
+ * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
+ * @param {any} state  the player's view
+ * @param {string|null} realmId
+ */
+export function tradeWays(model, state, realmId) {
+  const { seas, provinces } = model.mapData;
+  const seat = Object.fromEntries(provinces.map((p) => [p.id, point(p)]));
+  const zone = Object.fromEntries((seas?.zones ?? []).map((z) => [z.id, point(z)]));
+  const lanes = seas ? laneLines(seas) : [];
+  const drawn = new Map();
+  const add = (a, b, lines) => { const key = a < b ? `${a}|${b}` : `${b}|${a}`; if (!drawn.has(key)) drawn.set(key, lines); };
+  for (const t of Object.values(state.trades ?? {})) {
+    if (!t.route?.lanes || t.suspended !== null || (t.from !== realmId && t.to !== realmId)) continue;
+    const { path, sea, lanes: zonesOf } = t.route;
+    for (let i = 1; i < path.length; i++) {
+      const [a, b] = [path[i - 1], path[i]];
+      const leg = sea.findIndex(([x, y]) => x === a && y === b);
+      if (leg < 0) { add(a, b, [[seat[a], seat[b]]]); continue; }
+      const zs = zonesOf[leg];
+      add(a, zs[0], [[seat[a], zone[zs[0]]]]);
+      for (let k = 1; k < zs.length; k++) add(zs[k - 1], zs[k], lanes.find((l) => (l.a === zs[k - 1] && l.b === zs[k]) || (l.b === zs[k - 1] && l.a === zs[k]))?.lines ?? []);
+      add(zs.at(-1), b, [[zone[zs.at(-1)], seat[b]]]);
+    }
+  }
+  return linesPath([...drawn.values()].flat(), model.proj);
+}
+
+/** Markup of the trade ways: a dark edge and a bright core. */
+export function tradeWayMarks(d) {
+  if (!d) return "";
+  const line = (color, width, dash) => `<path d="${d}" stroke="${color}" stroke-width="${width}"${dash} vector-effect="non-scaling-stroke"/>`;
+  return line("#3b2f1e", SEA_SCREEN.way, "") + line("#f2c230", SEA_SCREEN.wayCore, "");
+}
