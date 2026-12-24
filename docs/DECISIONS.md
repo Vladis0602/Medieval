@@ -1581,6 +1581,7 @@ Asked for by the developer after a review of naval rules in other games. Five st
 - **Speed:** ships 12 km/h, caravans 8 as before. The quickest way is chosen, no longer the shortest.
 - **Winter at sea** by the kind of waters: open (the north and the Black Sea) or sheltered.
 - **Bots** don't trade when the goods would be more than 14 days on the way or arrive after the match.
+- **Measured** (100 matches each, averages against D-182): Classic meets all 5 targets, the most frequent winner 1.85 → 1.97 times its fair share (now the Empire, 64 of 100; limit 2); provinces taken from another realm 6 → 5, trades agreed 17 as before. Swift meets 4 of 5: the winner 1.81 → 1.86 times (France, 61 of 100), building slots used 59% as before, just under the target of 60. Differences this small may be chance. The commonest winner is close to the limit: look again before stage 3.
 - **Saves:** schema v23. Old sea routes are looked for anew at the next tick; if there is none, the contract waits.
 
 ### D-186 · 🟡 · Independent harbours take a toll (2026-12-24)
