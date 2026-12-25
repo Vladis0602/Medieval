@@ -7,8 +7,8 @@
  "newGamePace": "swift",
  "paces": {
   "classic": { "name": "Classic", "text": "Armies march at a historical pace; a campaign takes weeks.", "marchSpeed": 1, "buildTime": 1 },
-  "swift": { "name": "Swift", "text": "Armies march 2.5 times as fast and building takes twice as long: more war, less waiting.", "marchSpeed": 2.5, "buildTime": 2 },
-  "blitz": { "name": "Blitz", "text": "Armies march 5 times as fast and building takes 3 times as long: front lines move every day.", "marchSpeed": 5, "buildTime": 3 }
+  "swift": { "name": "Swift", "text": "Armies march 5 times as fast and building takes twice as long: more war, less waiting.", "marchSpeed": 5, "buildTime": 2 },
+  "blitz": { "name": "Blitz", "text": "Armies march 10 times as fast and building takes 3 times as long: front lines move every day.", "marchSpeed": 10, "buildTime": 3 }
  },
  "gameSpeeds": {
   "notes": "GAME_SPEED = game time per real time. Single-player presets (X3 Evening format) and the debug maximum; multiplayer always runs at x1 (Classic) or its format speed. Only /host reads these.",

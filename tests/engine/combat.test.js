@@ -134,7 +134,7 @@ test("fixed seed gives a fixed battle; fightRound never changes its input", () =
   const s = battleSummary(rules, a);
   assert.equal(s.rounds, 3);
   assert.equal(s.winner, "a");
-  close(s.efficiency, 1.086042913952729);
+  close(s.efficiency, 1.0839745769217044);
   const start = createBattle(rules, setup);
   const snapshot = structuredClone(start);
   fightRound(rules, start, random(1));

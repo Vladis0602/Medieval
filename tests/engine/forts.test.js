@@ -68,7 +68,7 @@ test("fort cost, time and food match tools/maplib.py on every Europe province an
     });
   }
   want.food.forEach((row, lvl) => row.forEach((d, g) => assert.ok(near(foodMaxDays(B, lvl, { granary: g }), d), `food ${lvl} ${g}`)));
-  assert.deepEqual(fortLevelCost(B, T, 3, { terrain: "mountains" }), { gold: 350, timber: 84, iron: 56 });
+  assert.deepEqual(fortLevelCost(B, T, 3, { terrain: "mountains" }), { gold: 525, timber: 126, iron: 84 });
   assert.ok(near(fortLevelHours(B, T, 3, { terrain: "mountains" }), 24 * 1.4));
 });
 
@@ -77,9 +77,11 @@ test("the next fort level is built through the queue, uses no slot and adds the 
   s = ok(s, "Build", fort(G));
   const [job] = s.provinces[G].construction;
   assert.equal(job.level, 2);
-  assert.deepEqual(job.paid, { gold: 100, timber: 100 }); // forest ×1.0
+  assert.deepEqual(job.paid, { gold: 150, timber: 150 }); // forest ×1.0
   assert.equal(job.finishAt, hours(12));
   assert.equal(usedSlots(B, s.provinces[G]), 0);
+  s = structuredClone(s);
+  s.realms.west.resources.timber += 200; // enough for all three
   // Three buildings queued behind it take three slots; the fort takes none.
   for (const b of ["lumber_camp", "market_town", "church"]) s = ok(s, "Build", { provinceId: G, building: b });
   assert.equal(usedSlots(B, s.provinces[G]), 3);
@@ -133,7 +135,7 @@ test("fort orders follow the usual checks: resources, owner, enemy army, cancel 
   no(war, "Build", fort(G), "ConstructionBlocked");
   const s = ok(fresh(), "Build", fort(G));
   const c = ok(s, "CancelConstruction", { provinceId: G, jobId: s.provinces[G].construction[0].id });
-  assert.equal(c.realms.west.resources.timber, s.realms.west.resources.timber + 75);
+  assert.equal(c.realms.west.resources.timber, s.realms.west.resources.timber + 150 * 0.75);
   assert.equal(c.provinces[G].fortLevel, 1);
 });
 

@@ -120,6 +120,8 @@ export function mountAlerts(el, { ctx, onGo }) {
   });
   return {
     next,
+    /** What needs the player now, as last looked at. */
+    list: () => list,
     refresh() {
       const c = ctx();
       lookAtSome(c);

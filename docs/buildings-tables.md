@@ -27,21 +27,21 @@ Level n costs level-1 cost × 1.6^(n−1) and takes build time × 1.4^(n−1). T
 
 | Building | Category | Max | Cost L1 → max | Time L1 → max | Upkeep/h per level | Where | Effects per level |
 |---|---|---|---|---|---|---|---|
-| **Farmland** | economy | 3 | 65 gold, 35 timber → 166 gold, 90 timber | 4 h → 7.8 h | — | terrain ≥ average for grain, or main resource | Open fields and mills. Feeds armies and adds levies. |
-| **Lumber Camp** | economy | 3 | 70 gold, 20 grain → 179 gold, 51 grain | 4 h → 7.8 h | — | terrain ≥ average for timber, or main resource | Woodcutters and sawpits. |
-| **Mine** | economy | 3 | 80 gold, 35 timber → 205 gold, 90 timber | 6 h → 11.8 h | — | terrain ≥ average for iron, or main resource | Ore pits, smelters and forges. |
-| **Horse Pastures** | economy | 3 | 220 gold, 50 grain, 40 timber → 563 gold, 128 grain, 102 timber | 6 h → 11.8 h | — | terrain ≥ average for horses, or main resource | Studs and grazing grounds. Expensive, because horses are the scarcest resource. |
-| **Market Town** | economy | 3 | 70 gold, 30 timber → 179 gold, 77 timber | 8 h → 15.7 h | — | any | Chartered market, fairs and tolls. |
-| **Trading Post** | trade | 2 | 90 gold, 40 timber → 144 gold, 64 timber | 6 h → 8.4 h | 0.3 gold | any | Warehouses and a merchants' hall. Each level on a trade route's path (start, end or transit, own or allied) cuts that route's carriage loss by 15% (relative), up to −60% in total. |
-| **Port** | trade | 2 | 100 gold, 80 timber → 160 gold, 128 timber | 8 h → 11.2 h | 0.3 gold | coastal only | Quays and a harbour. Goods sail along the sea lanes from Port to Port. Armies board hired ships here to cross the sea. Every ally you trade with through it pays harbour dues, more at level 2, which also cuts sea losses by 25%. |
-| **Church / Monastery** | stability | 2 | 70 gold, 30 timber → 112 gold, 48 timber | 8 h → 11.2 h | — | any | Parish church and monastery: stability and slower morale loss under war and occupation. |
-| **Granary** | logistics | 2 | 50 gold, 40 timber → 80 gold, 64 timber | 6 h → 8.4 h | — | any | Stored grain: +50% castle food stock per level; each level removes 25% of the winter grain penalty in the province; +1 supply. |
-| **Road** | logistics | 2 | 30 gold, 20 timber → 48 gold, 32 timber | 3 h → 4.2 h | — | any (no slot) | Paved and maintained roads. Each level removes 40% of the terrain and season movement penalty in the province. Uses no slot. |
-| **Training Grounds** | military | 3 | 60 gold, 30 timber → 154 gold, 77 timber | 6 h → 11.8 h | 0.3 gold | any | Drill yard and armoury. Required for professional infantry; level 3 adds one commander slot to the realm. |
-| **Shipyard** | military | 2 | 120 gold, 140 timber → 192 gold, 224 timber | 10 h → 14 h | 0.5 gold | coastal only, beside a Port | Slipways beside the Port. Level 1 builds Raiders and Cogs, level 2 War Galleys. |
-| **Archery Range** | military | 2 | 50 gold, 40 timber → 80 gold, 64 timber | 6 h → 8.4 h | 0.3 gold | any | Butts and a bowyer's workshop. Level 1 lets the province raise Levy Bowmen; level 2 trains crossbowmen and elite archers. |
-| **Stables** | military | 3 | 80 gold, 30 timber, 5 horses → 205 gold, 77 timber, 13 horses | 8 h → 15.7 h | 0.5 gold | any | Stables, farriers and tilting yard. Required for all cavalry. |
-| **Siege Workshop** | military | 2 | 100 gold, 60 timber, 20 iron → 160 gold, 96 timber, 32 iron | 10 h → 14 h | 0.5 gold | any | Engineers' yard. Builds siege engines, and its level anywhere in the realm is also the know-how needed to build engines on site at a siege (GDD §14). |
+| **Farmland** | economy | 3 | 100 gold, 55 timber → 256 gold, 141 timber | 6 h → 11.8 h | — | terrain ≥ average for grain, or main resource | Open fields and mills. Feeds armies and adds levies. |
+| **Lumber Camp** | economy | 3 | 105 gold, 30 grain → 269 gold, 77 grain | 6 h → 11.8 h | — | terrain ≥ average for timber, or main resource | Woodcutters and sawpits. |
+| **Mine** | economy | 3 | 120 gold, 55 timber → 307 gold, 141 timber | 9 h → 17.6 h | — | terrain ≥ average for iron, or main resource | Ore pits, smelters and forges. |
+| **Horse Pastures** | economy | 3 | 330 gold, 75 grain, 60 timber → 845 gold, 192 grain, 154 timber | 9 h → 17.6 h | — | terrain ≥ average for horses, or main resource | Studs and grazing grounds. Expensive, because horses are the scarcest resource. |
+| **Market Town** | economy | 3 | 105 gold, 45 timber → 269 gold, 115 timber | 12 h → 23.5 h | — | any | Chartered market, fairs and tolls. |
+| **Trading Post** | trade | 2 | 135 gold, 60 timber → 216 gold, 96 timber | 9 h → 12.6 h | 0.3 gold | any | Warehouses and a merchants' hall. Each level on a trade route's path (start, end or transit, own or allied) cuts that route's carriage loss by 15% (relative), up to −60% in total. |
+| **Port** | trade | 2 | 150 gold, 120 timber → 240 gold, 192 timber | 12 h → 16.8 h | 0.3 gold | coastal only | Quays and a harbour. Goods sail along the sea lanes from Port to Port. Armies board hired ships here to cross the sea. Every ally you trade with through it pays harbour dues, more at level 2, which also cuts sea losses by 25%. |
+| **Church / Monastery** | stability | 2 | 105 gold, 45 timber → 168 gold, 72 timber | 12 h → 16.8 h | — | any | Parish church and monastery: stability and slower morale loss under war and occupation. |
+| **Granary** | logistics | 2 | 75 gold, 60 timber → 120 gold, 96 timber | 9 h → 12.6 h | — | any | Stored grain: +50% castle food stock per level; each level removes 25% of the winter grain penalty in the province; +1 supply. |
+| **Road** | logistics | 2 | 45 gold, 30 timber → 72 gold, 48 timber | 4.5 h → 6.3 h | — | any (no slot) | Paved and maintained roads. Each level removes 40% of the terrain and season movement penalty in the province. Uses no slot. |
+| **Training Grounds** | military | 3 | 90 gold, 45 timber → 230 gold, 115 timber | 9 h → 17.6 h | 0.3 gold | any | Drill yard and armoury. Required for professional infantry; level 3 adds one commander slot to the realm. |
+| **Shipyard** | military | 2 | 180 gold, 210 timber → 288 gold, 336 timber | 15 h → 21 h | 0.5 gold | coastal only, beside a Port | Slipways beside the Port. Level 1 builds Raiders and Cogs, level 2 War Galleys. |
+| **Archery Range** | military | 2 | 75 gold, 60 timber → 120 gold, 96 timber | 9 h → 12.6 h | 0.3 gold | any | Butts and a bowyer's workshop. Level 1 lets the province raise Levy Bowmen; level 2 trains crossbowmen and elite archers. |
+| **Stables** | military | 3 | 120 gold, 45 timber, 8 horses → 307 gold, 115 timber, 20 horses | 12 h → 23.5 h | 0.5 gold | any | Stables, farriers and tilting yard. Required for all cavalry. |
+| **Siege Workshop** | military | 2 | 150 gold, 90 timber, 30 iron → 240 gold, 144 timber, 48 iron | 15 h → 21 h | 0.5 gold | any | Engineers' yard. Builds siege engines, and its level anywhere in the realm is also the know-how needed to build engines on site at a siege (GDD §14). |
 
 ## 3. Payback of economy buildings (Europe 1200)
 
@@ -49,11 +49,11 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Building | Allowed in | L1 suited | L2 suited | L3 suited | L1 elsewhere (median) |
 |---|---|---|---|---|---|
-| Farmland | 39 provinces | 35 h | 56 h | 89 h | 73 h |
-| Lumber Camp | 37 provinces | 36 h | 58 h | 92 h | 206 h |
-| Mine | 27 provinces | 43 h | 69 h | 111 h | 176 h |
-| Horse Pastures | 36 provinces | 38 h | 60 h | 97 h | 248 h |
-| Market Town | 73 provinces | 55 h | 88 h | 141 h | 168 h |
+| Farmland | 39 provinces | 54 h | 86 h | 138 h | 113 h |
+| Lumber Camp | 37 provinces | 54 h | 86 h | 138 h | 310 h |
+| Mine | 27 provinces | 66 h | 106 h | 169 h | 268 h |
+| Horse Pastures | 36 provinces | 57 h | 91 h | 145 h | 372 h |
+| Market Town | 73 provinces | 83 h | 133 h | 212 h | 254 h |
 
 ## 4. Units and the buildings they need
 
@@ -88,10 +88,10 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Free garrison | Food |
 |---|---|---|---|---|---|---|---|
-| 1 | Palisade | 40 gold, 60 timber | 6 h | 0.2 gold | +25% | 1 levies | 1 days |
-| 2 | Motte-and-Bailey | 100 gold, 100 timber | 12 h | 0.5 gold | +50% | 2 levies | 2 days |
-| 3 | Stone Keep | 250 gold, 60 timber, 40 iron | 24 h | 1.2 gold | +100% | 3 levies | 4 days |
-| 4 | Concentric Castle | 500 gold, 100 timber, 80 iron | 48 h | 3 gold | +150% | 4 levies | 6 days |
+| 1 | Palisade | 60 gold, 90 timber | 6 h | 0.2 gold | +25% | 1 levies | 1 days |
+| 2 | Motte-and-Bailey | 150 gold, 150 timber | 12 h | 0.5 gold | +50% | 2 levies | 2 days |
+| 3 | Stone Keep | 375 gold, 90 timber, 60 iron | 24 h | 1.2 gold | +100% | 3 levies | 4 days |
+| 4 | Concentric Castle | 750 gold, 150 timber, 120 iron | 48 h | 3 gold | +150% | 4 levies | 6 days |
 
 Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP. If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full. Fort HP × terrain multiplier (terrain.json). Built one level at a time in the province's construction queue; cost and time × the terrain construction multiplier and slower in winter, as for other buildings (§2). Outside a siege the garrison's food refills by one day every 6 game hours; each Granary level adds 50% food.
 
@@ -99,9 +99,9 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |
 |---|---|---|---|---|---|---|
-| 1 | Watchtower | 30 gold, 40 timber | 5 h | 0.1 gold | +25% | 6 h |
-| 2 | Blockhouse | 70 gold, 80 timber | 10 h | 0.3 gold | +50% | 12 h |
-| 3 | Border Keep | 140 gold, 60 timber, 30 iron | 18 h | 0.6 gold | +75% | 24 h |
+| 1 | Watchtower | 45 gold, 60 timber | 5 h | 0.1 gold | +25% | 6 h |
+| 2 | Blockhouse | 105 gold, 120 timber | 10 h | 0.3 gold | +50% | 12 h |
+| 3 | Border Keep | 210 gold, 90 timber, 45 iron | 18 h | 0.6 gold | +75% | 24 h |
 
 ### Starting upkeep (forts + capital buildings) vs gold income
 
@@ -131,12 +131,12 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 | Culture | Landmark | Cost | Time | Effect |
 |---|---|---|---|---|
-| western | Gothic Cathedral | 600 gold, 200 timber | 72 h | +10 morale in all provinces; Church effects ×1.5 |
-| central | Miners' Guild Hall | 500 gold, 150 timber, 50 iron | 60 h | +25% iron and gold in all hills/mountain provinces |
-| nordic | Leidang Harbour | 400 gold, 250 timber | 48 h | Levies muster in half the time; raiding loot +50% |
-| byzantine | Theodosian Walls | 800 gold, 100 timber, 120 iron | 96 h | Capital fort HP ×1.5; garrison +4 levies |
-| italian | Arsenal | 600 gold, 300 timber | 72 h | Siege engines −30% cost; all trade routes −25% carriage loss |
-| iberian | Commandery of the Order | 500 gold, 80 iron | 60 h | Knights and Jinetes −20% cost; +10% damage when defending own territory |
-| british | Royal Exchequer | 600 gold, 100 timber | 60 h | +10% gold realm-wide; upkeep −20% |
-| rus | Kremlin | 400 gold, 400 timber | 60 h | Forts in forest provinces +25% HP; winter attrition in own land 0 |
-| middle_eastern | Caravanserai Network | 600 gold, 150 timber | 72 h | Trade routes travel 50% faster; +1 supply in all owned provinces |
+| western | Gothic Cathedral | 900 gold, 300 timber | 72 h | +10 morale in all provinces; Church effects ×1.5 |
+| central | Miners' Guild Hall | 750 gold, 225 timber, 75 iron | 60 h | +25% iron and gold in all hills/mountain provinces |
+| nordic | Leidang Harbour | 600 gold, 375 timber | 48 h | Levies muster in half the time; raiding loot +50% |
+| byzantine | Theodosian Walls | 1200 gold, 150 timber, 180 iron | 96 h | Capital fort HP ×1.5; garrison +4 levies |
+| italian | Arsenal | 900 gold, 450 timber | 72 h | Siege engines −30% cost; all trade routes −25% carriage loss |
+| iberian | Commandery of the Order | 750 gold, 120 iron | 60 h | Knights and Jinetes −20% cost; +10% damage when defending own territory |
+| british | Royal Exchequer | 900 gold, 150 timber | 60 h | +10% gold realm-wide; upkeep −20% |
+| rus | Kremlin | 600 gold, 600 timber | 60 h | Forts in forest provinces +25% HP; winter attrition in own land 0 |
+| middle_eastern | Caravanserai Network | 900 gold, 225 timber | 72 h | Trade routes travel 50% faster; +1 supply in all owned provinces |

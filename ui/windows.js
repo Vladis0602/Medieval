@@ -209,6 +209,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     openTip: tips.open,
     /** Go to the next case of an alert (Tab). @param {string} id */
     nextAlert(id) { alerts.refresh(); return alerts.next(id); },
+    alerts: () => alerts.list(),
     toggleOutliner: () => outliner.toggle(),
     courtView,
     /** The window of the realm (PC). */

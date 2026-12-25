@@ -34,6 +34,8 @@ import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
 import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
+import { mountHome } from "./pc/homePanel.js";
+import { mountMinimap } from "./pc/minimap.js";
 import { mountNotifications } from "./notifications/view.js";
 
 const params = new URLSearchParams(location.search);
@@ -146,6 +148,8 @@ function coveredBy(panelEl, courtEl, barEl, listEl, sheetEl, mapEl) {
 
 /** Width of the province window with its margin on a PC (styles.css .side-panel). */
 const WINDOW_PX = 384;
+/** News entries in the overview. */
+const HOME_NEWS = 4;
 /** Up to this height the list of the realm is only its folded title. */
 const LIST_FOLDED_PX = 60;
 /** Width of that list with its margin on a PC. */
@@ -342,6 +346,8 @@ async function start() {
   /** A button on a page of the realm that is no link. */
   const atCourt = (b) => pressRealm(b, { selection, orders, openPage, refresh: () => windows.refresh(), ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }) });
 
+  /** @type {ReturnType<typeof mountMinimap>|null} */
+  let minimap = null;
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
     buildingOrder: Object.keys(rules.data.buildings.buildings),
@@ -384,6 +390,7 @@ async function start() {
       if (target) { const way = wayInfo(selection.army, target, { world, engine, state: host.getState(), playerId: PLAYER_ID }); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
     },
     onLasso: pickArmies,
+    onView: (area) => minimap?.setView(area),
     onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
   });
   const commandOne = armyCommands({
@@ -534,6 +541,12 @@ async function start() {
     ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
     onOpen: goTo, onGo: (page) => openPage(page),
   });
+  minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
+  const home = mountHome(document.getElementById("home-panel"), {
+    ctx: () => ({ world, engine, state: host.getState(), playerId: PLAYER_ID }), alerts: windows.alerts, news: () => notices.latest(HOME_NEWS),
+    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true),
+    onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },
+  });
   if (debug) mountFriendlyBots(host);
   if (debug) mountFullMap(host, () => { notices.skip(); map.update(host.getState()); windows.refresh(); modes.refresh(); });
   tabBar = mountTabBar({
@@ -551,7 +564,7 @@ async function start() {
   windows.refresh();
   startClock({
     host, engine,
-    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => steward.refresh()]),
+    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
     onOver: () => victory.toggle(true),
     onTrouble: mountTrouble(),
   });

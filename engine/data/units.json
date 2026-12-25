@@ -66,7 +66,7 @@
    "charge": 0,
    "speed": 4,
    "musterHours": 2,
-   "balanceValue": 900
+   "balanceValue": 540
   },
   "levy_bowmen": {
    "name": "Levy Bowmen",
@@ -88,7 +88,7 @@
    "charge": 0,
    "speed": 4,
    "musterHours": 2,
-   "balanceValue": 975
+   "balanceValue": 585
   },
   "men_at_arms": {
    "name": "Men-at-Arms",
@@ -110,9 +110,9 @@
    "speed": 3.5,
    "buildHours": 6,
    "cost": {
-    "gold": 1050,
-    "iron": 150,
-    "grain": 150
+    "gold": 630,
+    "iron": 90,
+    "grain": 90
    },
    "manpower": 100
   },
@@ -136,10 +136,10 @@
    "speed": 3.5,
    "buildHours": 5,
    "cost": {
-    "gold": 910,
-    "timber": 150,
-    "iron": 120,
-    "grain": 60
+    "gold": 546,
+    "timber": 90,
+    "iron": 72,
+    "grain": 36
    },
    "manpower": 100
   },
@@ -162,9 +162,9 @@
    "speed": 8,
    "buildHours": 4,
    "cost": {
-    "gold": 810,
-    "grain": 250,
-    "horses": 20
+    "gold": 486,
+    "grain": 150,
+    "horses": 12
    },
    "manpower": 50,
    "vision": 1
@@ -186,9 +186,9 @@
    "speed": 6,
    "buildHours": 10,
    "cost": {
-    "gold": 2030,
-    "iron": 250,
-    "horses": 40
+    "gold": 1218,
+    "iron": 150,
+    "horses": 24
    },
    "manpower": 50
   },
@@ -210,8 +210,8 @@
    "speed": 2,
    "buildHours": 6,
    "cost": {
-    "gold": 900,
-    "timber": 900
+    "gold": 540,
+    "timber": 540
    },
    "manpower": 50
   },
@@ -234,9 +234,9 @@
    "speed": 1.5,
    "buildHours": 12,
    "cost": {
-    "gold": 2200,
-    "timber": 1500,
-    "iron": 350
+    "gold": 1320,
+    "timber": 900,
+    "iron": 210
    },
    "manpower": 80
   }

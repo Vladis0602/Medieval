@@ -138,6 +138,7 @@ test("nine bots play a week on Europe 1200: nothing refused, land built up, hard
     const own = world.provinceIds.filter((p) => s.provinces[p].owner === realmId);
     const slots = own.reduce((n, p) => n + provinceSlots(r.buildings, world.provinces[p], s.realms[realmId].capital === p), 0);
     const used = own.reduce((n, p) => n + usedSlots(r.buildings, s.provinces[p]), 0);
-    assert.ok(used / slots > 0.4 && used / slots < 0.9, `${realmId} ${used}/${slots}`);
+    // Dearer buildings since D-211: the largest realm has filled 30% of its slots after a week.
+    assert.ok(used / slots > 0.25 && used / slots < 0.9, `${realmId} ${used}/${slots}`);
   }
 });
