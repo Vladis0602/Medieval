@@ -1725,3 +1725,12 @@ With landings the Empire won 69 of 100 bot matches at Classic, 2.08 times its fa
   - In the first 6 days a bot built a Port for an ally overseas in 4 of 8 matches (8 of 8 before).
 - **Still open:** building slots used at Swift are 59% (goal 60%) as before; Bulgaria wins only 6 of 100 at Swift and 14 at Classic; Poland now wins 55 at Swift.
 - *Not chosen:* without the friendship Hungary takes the Empire's place; better starts for the two weakest change next to nothing.
+
+### D-206 · 🟡 · Raiding fleets plunder enemy coasts (2026-12-25)
+The user's go-ahead, after D-205 showed that raiders on station had no enemy goods anywhere at sea 72% of the time.
+- **The rule:** a fleet on Raid also takes part of what each hostile realm's province on its sea produces: half its share of a cargo (`fleet.coastShare`), so 5% per Raider, at most 15% for a province however many raiders and seas there are. The owner never gets it, the raiders keep half (`raidKept`).
+- **Left alone:** manpower, harbour dues (blockades are for those), independent towns, buildings, morale and land.
+- **What stops it:** peace, or a battle: a fleet on guard, blockade or escort there fights raiders or chases them off.
+- **Exact and visible:** the loss is part of `provinceProductionNow`, so the income shown, the tooltip and what comes in agree, in the owner's view too. It is worked out from where fleets are, so the shape of saves is unchanged.
+- **Reports:** the first once 3 of a resource are taken (`raidReportFrom`), so nobody reads "took nothing", then once a day as before.
+- **Bots** already valued hostile coasts when choosing where to raid. New: a hostile coast in reach is reason enough for more than two ships.

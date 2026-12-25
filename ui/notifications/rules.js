@@ -345,8 +345,8 @@ const RULES = {
   },
   GoodsRaided(p, me, n) {
     const at = { provinceId: p.zoneId };
-    if (p.realm === me) return urgent("ship", `Raiders in the ${n.sea(p.zoneId)}`, `${n.realm(p.by)} took ${lootText(p.goods)} from your trade. A fleet on guard there would stop them.`, at);
-    return p.by === me ? info("ship", `Prizes in the ${n.sea(p.zoneId)}`, `Your raiders brought home ${lootText(p.kept)} of ${n.realm(p.realm)}'s trade.`, at) : null;
+    if (p.realm === me) return urgent("ship", `Raiders in the ${n.sea(p.zoneId)}`, `${n.realm(p.by)} took ${lootText(p.goods)} from your trade and coasts. A fleet on guard there would stop them.`, at);
+    return p.by === me ? info("ship", `Prizes in the ${n.sea(p.zoneId)}`, `Your raiders brought home ${lootText(p.kept)} from ${n.realm(p.realm)}'s trade and coasts.`, at) : null;
   },
   BlockadeBegan(p, me, n) {
     const at = { provinceId: p.provinceId };

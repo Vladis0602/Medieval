@@ -17,7 +17,7 @@ export { armyRecovery } from "./recovery.js";
 export { SIEGE_ORDER_KINDS } from "./orders/siegeorders.js";
 export { hulls, portClosed, portShut, portsToClose, siegeHunger, straitClosed } from "./blockades.js";
 export { siegeStatus, nextSallyAt, SIEGE_STANCES } from "./siege.js";
-export { RESOURCES, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
+export { RESOURCES, PLUNDERED, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor, penaltyActive } from "./economy.js";
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm, easyProvinces, sizePenalty } from "./morale.js";
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn } from "./orders/construction.js";
@@ -40,7 +40,7 @@ export { FLEET_TASKS, isZone, shipCount, placeName, fleetSpeed, portOpen, seaBat
 export { ashorePct, comeAshore, isAshore, seafarer } from "./ashore.js";
 export { HUNTING_TASKS, allArmies, armyAnywhere, boardingMs, canBoard, hunters, landingHours, nearestShore, openShore, passage, planCrossing, planVoyage, sunkShare, voyageZone } from "./voyages.js";
 export { shipRoster, shipCost, shipHours, hasPort, missingForShip, watersAt } from "./ships.js";
-export { raidShare, raidVictim, cargoZone } from "./seaRaids.js";
+export { raidShare, raidVictim, cargoZone, coastPlunder, coastsToPlunder } from "./seaRaids.js";
 export { levyLimit, levyStatus, levyRegenPerDay, readyLevies, levyCost, leviesIn } from "./levies.js";
 export { disbandPlan } from "./orders/levies.js";
 export { raisedLevies, isLevied, levyPenalty } from "./raised.js";

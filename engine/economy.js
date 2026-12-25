@@ -12,6 +12,7 @@
 //   levy penalty:   gold and grain only, while the province has levies raised (engine/raised.js)
 
 import { taxGold } from "./taxes.js";
+import { coastPlunder } from "./seaRaids.js";
 import { harbourDues } from "./trade.js";
 import { MS_PER_HOUR } from "./time.js";
 import { MINOR_PREFIX } from "./world.js";
@@ -20,6 +21,9 @@ import { isLevied, levyPenalty, raisedLevies } from "./raised.js";
 
 /** The resources a province produces, in a fixed order. */
 export const RESOURCES = Object.freeze(["gold", "grain", "timber", "iron", "horses", "manpower"]);
+
+/** What raiding fleets carry off from a coast (engine/seaRaids.js, D-206). */
+export const PLUNDERED = Object.freeze(RESOURCES.filter((r) => r !== "manpower"));
 
 /**
  * Base production per game hour, before buildings, morale and season (maplib.production, unrounded).
@@ -141,22 +145,25 @@ export function provinceProduction(rules, prov, { season, buildings = {}, morale
 }
 
 /**
- * Production per game hour of a province as it is in a state, with the dues its Port takes (D-187).
+ * Production per game hour of a province as it is in a state, with the dues its Port takes (D-187)
+ * and without what raiding fleets carry off from its coast (D-206).
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {any} state
  * @param {string} pid
- * @param {{levied?: boolean, except?: string|null}} [opts]  levied: as if levies were raised or not;
- *   except: leave out penalties from this source
+ * @param {{levied?: boolean, except?: string|null, plundered?: boolean, dues?: boolean}} [opts]  levied: as if levies were raised or not;
+ *   except: leave out penalties from this source; plundered, dues: false leaves raiders at sea or harbour dues out
  */
-export function provinceProductionNow(rules, world, state, pid, { levied = isLevied(state, pid), except = null } = {}) {
+export function provinceProductionNow(rules, world, state, pid, { levied = isLevied(state, pid), except = null, plundered = true, dues = true } = {}) {
   const p = state.provinces[pid];
   const out = provinceProduction(rules, world.provinces[pid], {
     season: seasonAt(rules.terrain, state.time, world.scenario.startSeason),
     buildings: p.buildings, morale: p.morale, levied, outputFactor: outputFactor(p, state.time, except),
     taxes: taxGold(rules, state, p.owner),
   });
-  out.gold += harbourDues(rules, world, state, pid);
+  const lost = plundered ? coastPlunder(rules, world, state, pid).share : 0;
+  if (lost) for (const r of PLUNDERED) out[r] *= 1 - lost;
+  if (dues) out.gold += harbourDues(rules, world, state, pid);
   return out;
 }
 

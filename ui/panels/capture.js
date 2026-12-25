@@ -6,7 +6,7 @@
 // never from a separate estimate.
 
 import { icon } from "../parts/icons.js";
-import { occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
+import { coastPlunder, occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
@@ -54,6 +54,8 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     def: rules.buildings.raiding,
   };
   const myRealm = state.players[playerId]?.realmId;
+  const sea = coastPlunder(rules, world, state, pid);
+  const plunder = sea.takers.length ? { pct: Math.round(sea.share * 1000) / 10, by: [...new Set(sea.takers.map((t) => world.realms[t.fleet.owner]?.name ?? t.fleet.owner))], mine: prov.owner === myRealm } : null;
   const c = prov.captureChoice;
   const choice = c && c.realm === myRealm && prov.owner === myRealm && c.until > state.time
     ? {
@@ -66,8 +68,8 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
       }),
     }
     : null;
-  if (!occupation && !siegeSeen && !raid && !penalties.length && !choice) return null;
-  return { occupation, siegeSeen, raid, penalties, choice };
+  if (!occupation && !siegeSeen && !raid && !plunder && !penalties.length && !choice) return null;
+  return { occupation, siegeSeen, raid, plunder, penalties, choice };
 }
 
 /** The garrison's sally (D-125): what to expect and whether it can go now. Null without a garrison under siege. */
@@ -122,6 +124,12 @@ function raidHtml(r) {
 <p class="muted">${r.mine ? "Your raiders have taken" : "Raiders have taken"} ${lootText(r.loot)} so far. Morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level lost about ${esc(formatGameTime(r.nextBuildingAt))}. Morale can't recover and nothing can be built until ${num(d.penaltyLastsHoursAfter)} h after the raid.</p>`;
 }
 
+/** What fleets carry off from this coast (D-206). */
+function plunderHtml(p) {
+  return `<p><strong>${esc(p.by.join(" and "))} ${p.by.length === 1 ? "plunders" : "plunder"} this coast</strong></p>
+<p class="muted">Ships take ${p.pct}% of what the province produces, except manpower.${p.mine ? " A fleet of yours on guard in that sea would fight them." : ""}</p>`;
+}
+
 function penaltiesHtml(list) {
   if (!list.length) return "";
   return `<p class="muted">${list.map((p) => `${esc(SOURCE[p.source] ?? label(p.source))}: output −${num(p.pct * 100)}% until ${esc(formatGameTime(p.until))}`).join("<br>")}</p>`;
@@ -150,7 +158,7 @@ function optionHtml(o) {
 export function captureSectionHtml(c, notice = "") {
   if (!c) return "";
   const head = c.occupation ? (c.occupation.phase === "holding" ? ["flag", "Occupied"] : ["castle", "Siege"])
-    : c.raid ? ["flame", "Raid"] : c.choice ? ["flag", "Captured"]
+    : c.raid ? ["flame", "Raid"] : c.choice ? ["flag", "Captured"] : c.plunder ? ["ship", "Raiders at sea"]
       : c.penalties.every((p) => p.source === "raid") ? ["flame", "After the raid"] : ["flag", "After the capture"];
   const choice = c.choice
     ? `<h4>Choose before ${esc(formatGameTime(c.choice.until))} <span class="muted">(Occupy if you don't)</span></h4>
@@ -158,7 +166,7 @@ ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 <ul class="plain cards build-list">${c.choice.options.map(optionHtml).join("")}</ul>`
     : "";
   return `<section class="capture-section" id="capture-section"><h3>${icon(head[0])} ${head[1]}</h3>
-${c.occupation ? occupationHtml(c.occupation) + sallyHtml(c.occupation.sally, notice) : ""}${c.raid ? raidHtml(c.raid) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
+${c.occupation ? occupationHtml(c.occupation) + sallyHtml(c.occupation.sally, notice) : ""}${c.raid ? raidHtml(c.raid) : ""}${c.plunder ? plunderHtml(c.plunder) : ""}${penaltiesHtml(c.penalties)}${choice}</section>`;
 }
 
 /** The most pressing thing here in a few words, for the other tabs of the window, or "". Plain text. */
@@ -167,7 +175,7 @@ export function captureAlert(c) {
   if (c.choice) return "Occupy, pillage or raze: your choice";
   if (c.occupation) return `${c.occupation.phase === "holding" ? "Occupied" : "Besieged"} by ${c.occupation.realmName}`;
   if (c.siegeSeen) return `Besieged by ${c.siegeSeen}`;
-  return c.raid ? `Raided by ${c.raid.realmName}` : "";
+  return c.raid ? `Raided by ${c.raid.realmName}` : c.plunder ? `Plundered from the sea by ${c.plunder.by.join(" and ")}` : "";
 }
 
 /** One line for the hover tooltip, or "". */
@@ -177,7 +185,8 @@ export function captureTooltipHtml(c) {
   const occ = o ? `<br><strong class="fight">${o.phase === "holding" ? `${icon("flag")} Occupied` : `${icon("castle")} Besieged`} by ${esc(o.realmName)}</strong>` : "";
   const far = c.siegeSeen ? `<br><strong class="fight">${icon("castle")} Besieged by ${esc(c.siegeSeen)}</strong>` : "";
   const raid = c.raid ? `<br><strong class="fight">${icon("flame")} Raided by ${esc(c.raid.realmName)}</strong>` : "";
+  const sea = c.plunder ? `<br><strong class="fight">${icon("ship")} Plundered from the sea by ${esc(c.plunder.by.join(" and "))}</strong>` : "";
   const w = o?.siege;
   const facts = w ? `<br>${o.phase === "starving" ? "Garrison starving" : `Food for ${daysText(o.foodLasts)}`} · ${w.breached ? "walls breached" : `walls ${Math.ceil((w.hp / w.fullHp) * 100)}%`}` : "";
-  return occ + facts + far + raid;
+  return occ + facts + far + raid + sea;
 }

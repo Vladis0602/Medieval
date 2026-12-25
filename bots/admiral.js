@@ -1,7 +1,7 @@
 // What a bot does at sea (stage 2 of the naval layer, D-193). At war it keeps a
 // fleet, and a smaller one in peace while it trades by sea: a Shipyard in the Port that lies best, and the ship that does best
 // against the hostile fleets it sees, tried out with the real combat code. The fleet guards the zones its own
-// goods pass, hunts hostile fleets it can beat, blockades hostile Ports, or raids where hostile goods pass or probably do, whichever is worth more; it goes home to repair, and
+// goods pass, hunts hostile fleets it can beat, blockades hostile Ports, or raids hostile coasts and where hostile goods pass or probably do, whichever is worth more; it goes home to repair, and
 // when there is peace. A behaviour of bots/index.js.
 
 import { allied, alliesOf, atWar } from "../engine/diplomacy.js";
@@ -30,7 +30,8 @@ export function admiral(bot) {
   const lanes = likelyLanes(bot, foes);
   const war = Object.keys(coasts).some((z) => (coasts[z] || lanes[z]) && (reach[z] || mine.some((f) => f.at === z)));
   const share = war ? A.shareAtWar : Object.keys(tradeIn(bot)).length ? A.shareAtPeace : 0;
-  return [...(share && ports.length ? shipwrights(bot, mine, ports, reach, share) : []), ...command(bot, mine, war ? { coasts, lanes } : null)];
+  const plunder = Object.keys(coasts).some((z) => coasts[z] && reach[z]);
+  return [...(share && ports.length ? shipwrights(bot, mine, ports, reach, share, plunder) : []), ...command(bot, mine, war ? { coasts, lanes } : null)];
 }
 
 /**
@@ -89,14 +90,14 @@ const raidedZones = ({ rules, state, realmId }) => new Set(state.events.filter((
 
 // ---- Ships
 
-function shipwrights(bot, mine, ports, reach, share) {
+function shipwrights(bot, mine, ports, reach, share, plunder) {
   const { rules, world, state, realmId, purse, allowed } = bot;
   const A = rules.data.bots.global.admiral;
   if (state.realms[realmId].upkeepUnpaid) return [];
   const coming = ports.flatMap((pid) => state.provinces[pid].slipway.map((j) => ({ ships: { [j.ship]: 1 } })));
   const pays = [...mine, ...coming].reduce((s, f) => s + fleetUpkeep(rules, f).gold, 0);
-  const use = Object.keys(tradeIn(bot)).length || state.cargoes.length || hostile(bot).length;
-  if (!use && shipCount(shipsOf(mine)) >= A.idleShips) return []; // nothing seen to take, guard or fight
+  const use = plunder || Object.keys(tradeIn(bot)).length || state.cargoes.length || hostile(bot).length;
+  if (!use && shipCount(shipsOf(mine)) >= A.idleShips) return []; // nothing to plunder, take, guard or fight
   if (coming.length || pays >= share * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
   const yard = (pid) => state.provinces[pid].buildings.shipyard ?? 0;
   const [site] = [...ports].sort((a, b) => yard(b) - yard(a) || (reach[b] ? reach[b].hours : 0) - (reach[a] ? reach[a].hours : 0) || (a < b ? -1 : 1));
@@ -129,7 +130,7 @@ function choose(bot, roster, site, have) {
     // More raiders than can take a full share are no use; and raided goods want a guard.
     const raiders = Object.entries(have).reduce((s, [id, n]) => s + (units[id].tags.includes("Light") ? n : 0), 0);
     const enough = raiders * units[light].raidShare >= rules.sea.fleet.raidShareMax - 1e-9;
-    if (!enough && !raidedZones(bot).size) return { ship: light, why: "to raid their trade" };
+    if (!enough && !raidedZones(bot).size) return { ship: light, why: "to raid their coasts and trade" };
     const ship = roster.find((id) => units[id].tags.includes(world.seas.zones[zone].waters === "open" ? "Tall" : "Oared"));
     return { ship, why: "the best fighter on these waters" };
   }
@@ -224,7 +225,7 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
     const block = closing(zone);
     if (block) plans.push({ zone, task: "blockade", score: block - far, why: `Blockade ${name}: close the enemy Ports there` });
     if (guard) plans.push({ zone, task: "guard", score: guard - far, why: shipCount(foes) ? `Hunt the hostile ships in ${name}: we are stronger` : prey[zone] ? `Catch the hostile army in ${name}` : `Guard ${name}: our goods pass there` });
-    if (raid) plans.push({ zone, task: "raid", score: raid - far, why: `Raid ${name}: our enemies trade there` });
+    if (raid) plans.push({ zone, task: "raid", score: raid - far, why: coasts[zone] ? `Raid ${name}: plunder the enemy coast` : `Raid ${name}: our enemies trade there` });
   }
   const free = plans.filter((p) => !taken.has(`${p.zone}/${p.task}`)).sort((a, b) => b.score - a.score || (a.zone < b.zone ? -1 : 1));
   const now = free.find((p) => p.zone === f.at && p.task === f.task);

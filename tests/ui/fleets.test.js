@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { blockadeMarkers, fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
 import { fleetBarHtml, fleetInfo, seaTipHtml, voyageTipHtml } from "../../ui/panels/fleet.js";
+import { captureAlert, captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
 import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
 import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
 import { newWorks, worksHtml, worksInfo } from "../../ui/panels/works.js";
@@ -147,4 +148,20 @@ test("a blockade: what it would close, its button, the mark at the Port and the 
   const p = { provinceId: WM, realm: "west", by: "east", zoneId: W, shut: true };
   assert.equal(say("BlockadeBegan", p, "west").level, "urgent");
   assert.ok(say("BlockadeBegan", p, "east") && say("BlockadeLifted", p, "west") && !say("BlockadeBegan", p, "north"));
+});
+
+test("plundered coasts show in the fleet bar, the province, its output and the owner's tab line (D-206)", () => {
+  const s = war();
+  const id = fleet(s, "west", E, { raider: 2 }, "raid");
+  const mine = fleetInfo(id, null, ctx(see(s)));
+  assert.match(fleetBarHtml(mine), /10% of what enemy provinces on this sea produce/);
+  assert.match(fleetBarHtml(mine), /Plunders the coast of Ironhold/);
+  const theirs = { world, engine, state: engine.visibleState(s, "p_east"), playerId: "p_east" };
+  const c = captureInfo(IH, theirs);
+  assert.match(captureSectionHtml(c), /plunders this coast[\s\S]*Ships take 10%[\s\S]*on guard/);
+  assert.match(captureAlert(c), /^Plundered from the sea by /);
+  assert.match(tipHtml(`output:${IH}:gold`, theirs), /Plundered from the sea<\/dt><dd>−10%/);
+  assert.doesNotMatch(tipHtml(`output:${IH}:manpower`, theirs), /Plundered/);
+  s.fleets[id].at = WM;
+  assert.match(fleetBarHtml(fleetInfo(id, E, ctx(see(s))), { mode: "move" }), /Raid: plunders Ironhold/);
 });

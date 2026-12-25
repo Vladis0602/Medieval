@@ -2,7 +2,7 @@
 // sea, raids on trade, repairs and what others see. The world is tests/fixtures/seaWorld.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fleetRoute, fleetSpeed, fleetUpkeep, realmUpkeep, seaForecast, shipCount, shipRoster, sailingTimes, visibleState, buildWorld, createEngine } from "../../engine/index.js";
+import { coastPlunder, provinceProductionNow, realmIncome, PLUNDERED, fleetRoute, fleetSpeed, fleetUpkeep, realmUpkeep, seaForecast, shipCount, shipRoster, sailingTimes, visibleState, buildWorld, createEngine } from "../../engine/index.js";
 import { rules, order } from "../helpers.js";
 import { WM, GW, FM, IH, HC, W, E, setup, fleet, send, ok, no, later, of, world, engine, map, scenario } from "../fixtures/seaWorld.js";
 
@@ -312,4 +312,51 @@ test("fleets are deterministic, and catching up in one go gives the same as smal
   for (let t = go.time; t < 96 * H; t += 37 * 60_000) small = engine.advanceTo(small, Math.min(96 * H, t + 37 * 60_000));
   assert.deepEqual(engine.advanceTo(small, 96 * H), engine.advanceTo(go, 96 * H));
   assert.ok(of(small, "SeaBattleResolved").length + of(small, "FleetSlippedAway").length > 0);
+});
+
+// ---- Plundering coasts (D-206)
+
+const raidOf = (ships, wars = [["north", "east"]], task = "raid") => { const s = setup({ wars }); return { s, id: fleet(s, "north", E, ships, task) }; };
+
+test("raiders take half their share of what a hostile coast produces; the owner loses it, they keep half", () => {
+  const { s } = raidOf({ raider: 2 });
+  const share = 2 * rules.sea.units.raider.raidShare * F.coastShare;
+  near(coastPlunder(rules, world, s, IH).share, share);
+  const calm = raidOf({ raider: 2 }, undefined, "escort").s;
+  const made = provinceProductionNow(rules, world, calm, IH);
+  assert.ok(made.gold > 0 && made.manpower > 0);
+  const [a, b] = [later(s, 1), later(calm, 1)];
+  const gap = (realm, r) => a.realms[realm].resources[r] - b.realms[realm].resources[r];
+  for (const r of PLUNDERED) {
+    near(gap("east", r), -made[r] * share);
+    near(gap("north", r), made[r] * share * F.raidKept);
+  }
+  near(gap("east", "manpower"), 0);
+  near(gap("north", "manpower"), 0);
+  near(realmIncome(rules, world, s).east.gold, made.gold * (1 - share), "the income shown is what comes in");
+  near(realmIncome(rules, world, visibleState(rules, world, s, "p_east")).east.gold, made.gold * (1 - share), "in the owner's own view too");
+});
+
+test("a coast loses no more than the limit; peace, guards, a sea battle and independence protect it", () => {
+  near(coastPlunder(rules, world, raidOf({ raider: 9 }).s, IH).share, F.raidShareMax * F.coastShare);
+  assert.equal(coastPlunder(rules, world, raidOf({ raider: 2 }, []).s, IH).share, 0);
+  assert.equal(coastPlunder(rules, world, raidOf({ raider: 2 }, undefined, "guard").s, IH).share, 0);
+  assert.equal(coastPlunder(rules, world, raidOf({ raider: 2 }).s, FM).share, 0, "an independent town");
+  const { s, id } = raidOf({ cog: 3 });
+  fleet(s, "east", E, { cog: 3 });
+  const t = later(s, 2);
+  assert.ok(Object.values(t.seaBattles).some((x) => Object.values(x.sides).some((y) => y.fleets.includes(id))));
+  assert.equal(coastPlunder(rules, world, t, IH).share, 0);
+});
+
+test("plunder is reported once there is something to tell, then once per report time, and catches up the same in steps", () => {
+  const { s } = raidOf({ raider: 3 });
+  const s1 = later(s, F.raidReportHours * 2 + 12);
+  const told = s1.events.filter((e) => e.type === "GoodsRaided");
+  assert.equal(told.length, 3);
+  assert.deepEqual([told[0].payload.by, told[0].payload.realm, told[0].payload.zoneId], ["north", "east", E]);
+  assert.ok(Object.values(told[0].payload.goods).some((n) => n >= F.raidReportFrom));
+  let step = s;
+  for (let h = 0; h < F.raidReportHours * 2 + 12; h++) step = later(step, 1);
+  assert.deepEqual(step, s1);
 });

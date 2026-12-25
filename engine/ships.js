@@ -17,8 +17,8 @@ export function seaRules(raw) {
     if (!CLASSES.every((c) => waters[k]?.[c] > 0)) throw new Error(`rules: ships.json waters.${k} is missing or bad`);
   }
   const F = S.fleet;
-  for (const k of ["upkeepPctOfValuePerHour", "repairPctPerDay", "raidReportHours", "holdShips"]) if (!(F?.[k] > 0)) throw new Error(`rules: ships.json fleet.${k} must be a positive number`);
-  for (const k of ["upkeepGoldShare", "sunkShare", "raidShareMax", "raidKept", "openPortFood"]) if (!(F[k] >= 0 && F[k] <= 1)) throw new Error(`rules: ships.json fleet.${k} must be a share from 0 to 1`);
+  for (const k of ["upkeepPctOfValuePerHour", "repairPctPerDay", "raidReportHours", "raidReportFrom", "holdShips"]) if (!(F?.[k] > 0)) throw new Error(`rules: ships.json fleet.${k} must be a positive number`);
+  for (const k of ["upkeepGoldShare", "sunkShare", "raidShareMax", "raidKept", "coastShare", "openPortFood"]) if (!(F[k] >= 0 && F[k] <= 1)) throw new Error(`rules: ships.json fleet.${k} must be a share from 0 to 1`);
   const T = S.transport;
   for (const k of ["goldPerCompany", "speedKmh", "boardHours", "portHours", "shoreHours"]) if (!(T?.[k] > 0)) throw new Error(`rules: ships.json transport.${k} must be a positive number`);
   for (const k of ["lossPerShip", "maxLoss"]) if (!(T[k] >= 0 && T[k] <= 1)) throw new Error(`rules: ships.json transport.${k} must be a share from 0 to 1`);

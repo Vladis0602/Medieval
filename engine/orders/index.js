@@ -45,7 +45,7 @@ import { TAX_ORDERS } from "./taxes.js";
 import { FLEET_ORDERS, FLEET_SCHEDULED, fleetTick } from "./fleets.js";
 import { VOYAGE_ORDERS, VOYAGE_SCHEDULED, voyageTick } from "./voyages.js";
 import { SEA_BATTLE_SCHEDULED } from "./seaBattles.js";
-import { seaRaidTick } from "../seaRaids.js";
+import { coastRaidTick, seaRaidTick } from "../seaRaids.js";
 import { blockadeTick } from "../blockades.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
@@ -62,6 +62,7 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
  * M4: production with the morale at the start of the tick, then morale drift, then upkeep, then
  * fort repair (or unpaid decay) and food refill;
+ * right after production, raiders at sea get what the coasts they plunder lost (engine/seaRaids.js, D-206);
  * M5: occupations, blockades and captures (engine/capture.js) before the forts, so a blockaded
  * fort neither repairs nor refills; M7: then standing siege orders (engine/orders/siegeorders.js, D-126); then raids (engine/raids.js, D-099);
  * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114);
@@ -73,4 +74,4 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
