@@ -132,7 +132,8 @@ test("nine bots on Europe 1200 trade within five days, build Ports for allies ov
   const e = createEngine(r, { world });
   const bots = createBots(e);
   let ms = 0;
-  const host = createLocalHost({ engine: e, state: e.createGame({ gameSeed: 1, players: [] }), speed: 1000, now: () => ms, bots });
+  // A match in which allies overseas have no Port yet: about half of all matches since D-205.
+  const host = createLocalHost({ engine: e, state: e.createGame({ gameSeed: 2, players: [] }), speed: 1000, now: () => ms, bots });
   ms = days(6) / 1000;
   const s = host.update();
   assert.ok(s.events.filter((x) => x.type === "TradeAgreed").length >= 2);
