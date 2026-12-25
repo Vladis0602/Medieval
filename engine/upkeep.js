@@ -8,6 +8,7 @@
 // repairing (engine/forts.js), and its military buildings stop recruiting (Recruit, M5).
 
 import { allArmies } from "./voyages.js";
+import { borderFortUpkeep } from "./borderForts.js";
 import { MS_PER_HOUR } from "./time.js";
 
 /** Add `mult` × every entry of `src` into `into`. */
@@ -96,6 +97,7 @@ export function realmUpkeep(rules, world, state) {
     if (!r) continue; // minors
     for (const [bid, lvl] of Object.entries(p.buildings)) addInto(r.buildings, buildingUpkeep(rules.buildings, bid, lvl));
     addInto(r.forts, fortUpkeep(rules.buildings, p.fortLevel));
+    addInto(r.forts, borderFortUpkeep(rules.buildings, p));
   }
   for (const army of allArmies(state)) {
     if (out[army.owner]) addInto(out[army.owner].armies, armyUpkeep(rules, army));

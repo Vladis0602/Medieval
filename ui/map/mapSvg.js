@@ -313,6 +313,7 @@ ${defs(model, ppu)}
 </g>
 <g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.42" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
 <g class="built-roads" fill="none" stroke-linecap="butt" stroke-linejoin="round" pointer-events="none"></g>
+<g class="border-forts" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="trade-ways" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>

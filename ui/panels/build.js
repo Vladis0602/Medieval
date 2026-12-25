@@ -8,10 +8,11 @@ import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
-  usedSlots, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
+  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortBorders, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
+import { borderFortName, buildKey, crewOf, isBorderFort } from "../parts/borderForts.js";
 
 /**
  * @typedef {object} BuildOption
@@ -64,11 +65,8 @@ function sumGold(upkeep) {
   return upkeep.gold ?? 0;
 }
 
-/** Level a new Build would reach (built + queued + 1), as the engine counts it. */
-function nextLevel(prov, bid) {
-  const built = bid === FORT_ID ? prov.fortLevel : prov.buildings[bid] ?? 0;
-  return built + prov.construction.filter((j) => j.kind === "build" && j.building === bid).length + 1;
-}
+/** Is this a fort of either kind: named by its level, never demolished? */
+const isFort = (bid) => bid === FORT_ID || isBorderFort(bid);
 
 /**
  * Everything the build menu shows for one province, or null if it isn't the player's.
@@ -90,17 +88,17 @@ export function buildInfo(id, { world, engine, state, playerId }) {
 
   /** @type {BuildOption[]} */
   const options = [];
-  const consider = (bid, name, maxLevel, costOf, hoursOf, upkeepOf, paybackOf) => {
-    const level = nextLevel(prov, bid);
+  const consider = (bid, name, maxLevel, costOf, hoursOf, upkeepOf, paybackOf, toward = null) => {
+    const level = nextLevel(prov, bid, toward);
     if (level > maxLevel) return;
     const cost = costOf(level);
     const work = hoursOf(level) * paceOf(rules, state).buildTime;
     const winterMult = winterTimeMultiplier(B, T, geo.climate);
     const end = finishTime(T, now, work, winterMult, startSeason);
     const hours = (end - now) / MS_PER_HOUR;
-    const rej = check("Build", { provinceId: id, building: bid });
+    const rej = check("Build", { provinceId: id, building: bid, ...(toward && { toward }) });
     options.push({
-      building: bid, name, level, cost, repair: bid !== FORT_ID && isRepair(prov, bid, level), hours, winter: hours > work + 1e-6,
+      building: bid, toward, key: buildKey(bid, toward), name, level, cost, repair: !isFort(bid) && isRepair(prov, bid, level), hours, winter: hours > work + 1e-6,
       upkeep: sumGold(upkeepOf(level)) - sumGold(upkeepOf(level - 1)),
       payback: paybackOf(level),
       blocked: rej ? blockedText(rej, cost, resources) : null, code: rej?.code ?? null,
@@ -114,17 +112,24 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   }
   consider(FORT_ID, "Fortifications", maxFortLevel(B),
     (l) => fortLevelCost(B, T, l, geo), (l) => fortLevelHours(B, T, l, geo), (l) => fortUpkeep(B, l), () => null);
+  const facing = fortBorders(geo, B);
+  for (const to of facing) {
+    const upkeep = (l) => (l ? borderFortDef(B, l).upkeep : {});
+    consider(BORDER_FORT_ID, "", B.borderForts.levels.length, (l) => borderFortCost(B, T, l, geo), (l) => borderFortHours(B, T, l, geo), upkeep, () => null, to);
+  }
+  for (const o of options) if (o.toward) o.name = borderFortName(rules, o.level);
   for (const o of options) if (o.building === FORT_ID) o.name = fortLevelDef(B, o.level).name;
 
   const queue = prov.construction.map((j) => {
     const name = B.buildings[j.building]?.name ?? label(j.building);
     const title = j.kind === "demolish" ? `Demolish ${name}`
       : j.repair ? `Repair ${name} ${j.level}`
+      : j.toward ? `${borderFortName(rules, j.level)} towards ${world.provinces[j.toward].name}`
       : j.building === FORT_ID ? fortLevelDef(B, j.level).name : `${name} ${j.level}`;
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
     return {
-      jobId: j.id, kind: j.kind, building: j.building, title, active,
+      jobId: j.id, kind: j.kind, building: j.building, toward: j.toward, title, active,
       progress: active && span > 0 ? Math.min(1, (now - j.startedAt) / span) : 0,
       hoursLeft: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : null,
       refundPct: active ? B.construction.cancelRefund : 1,
@@ -147,9 +152,22 @@ export function buildInfo(id, { world, engine, state, playerId }) {
       demolish: fort || level === 0 ? null : { blocked: rej ? blockedText(rej, {}, resources) : null },
     };
   };
+  /** A border by land: the fort there, or the place for one. Borders with others come first, enemies before all. */
+  const border = (to) => {
+    const { owner } = state.provinces[to];
+    const own = owner === player.realmId || allied(state, owner, player.realmId);
+    const level = prov.borderForts[to]?.level ?? 0;
+    const job = queue.find((q) => q.toward === to);
+    return {
+      building: BORDER_FORT_ID, key: buildKey(BORDER_FORT_ID, to), toward: to, level, maxLevel: B.borderForts.levels.length, demolish: null,
+      name: world.provinces[to].name, fort: level ? borderFortName(rules, level) : "", inner: own, rank: atWar(state, owner, player.realmId) && !world.realms[owner]?.minor ? 0 : own ? 2 : 1,
+      crew: level ? crewOf(world, state, id, to) : [], text: "",
+      work: job ? { active: job.active, progress: job.progress } : null, next: options.find((o) => o.toward === to) ?? null,
+    };
+  };
   const here = [...Object.keys(prov.buildings).filter((bid) => prov.buildings[bid] > 0), ...prov.construction.filter((j) => j.kind === "build").map((j) => j.building)]
     .filter((bid, i, all) => all.indexOf(bid) === i);
-  const tiles = here.filter((bid) => bid !== FORT_ID && !slotExempt(B, bid)).map(tile);
+  const tiles = here.filter((bid) => !isFort(bid) && !slotExempt(B, bid)).map(tile);
   /** The fort, and buildings that use no slot. */
   const extras = [FORT_ID, ...Object.keys(B.buildings).filter((bid) => bid !== FORT_ID && slotExempt(B, bid))].map(tile);
   const known = new Set([...tiles, ...extras].map((x) => x.building));
@@ -163,8 +181,9 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     options,
     tiles,
     extras,
+    borders: facing.map(border).sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1)),
     /** Buildings not here yet: those that pay back first, then those without a payback, then poor ones. */
-    fresh: sortFresh(options.filter((o) => !known.has(o.building) && !o.repair), B.payback.poorInvestmentHours),
+    fresh: sortFresh(options.filter((o) => !known.has(o.building) && !o.toward && !o.repair), B.payback.poorInvestmentHours),
     /** Levels lost to raiders or a pillage: cheaper to put up again (D-181). */
     damaged: options.filter((o) => o.repair),
     repairPct: B.construction.repair.costPct,
@@ -198,12 +217,12 @@ function optionHtml(o, poorHours, stock, { verb = "Build", quiet = false } = {})
     o.payback === null ? null : Number.isFinite(o.payback) ? `pays back in ${hoursText(o.payback)}` : "adds nothing here",
   ].filter(Boolean).join(" · ");
   const slow = isPoor(o, poorHours);
-  const title = o.building === FORT_ID ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : o.repair ? `${esc(o.name)} ${o.level}` : esc(o.name);
+  const title = isFort(o.building) ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : o.repair ? `${esc(o.name)} ${o.level}` : esc(o.name);
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="building:${esc(o.building)}:${verb === "Upgrade" ? o.level - 1 : 0}">
 ${buildingIcon(o.building, { cls: "icon-lg" })}<div class="build-text"><strong>${title}</strong>
 <br>${costHtml(o.cost, stock)}
 <br><span class="muted${slow ? " warn" : ""}">${facts}${slow && verb === "Upgrade" ? " · poor investment" : ""}</span>${o.blocked && !quiet ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-build="${esc(o.building)}"${o.blocked ? " disabled" : ""} aria-label="${verb} ${esc(o.name)}${o.building === FORT_ID ? "" : ` level ${o.level}`}">${verb}</button>
+<button type="button" class="btn" data-build="${esc(o.key)}"${o.blocked ? " disabled" : ""} aria-label="${verb} ${esc(o.name)}${isFort(o.building) ? "" : ` level ${o.level}`}">${verb}</button>
 </li>`;
 }
 
@@ -228,8 +247,29 @@ function tileHtml(t, picked) {
 ${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${can && t.level ? `<span class="tile-up">${icon("up")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
 }
 
+/** One border: the neighbour's name, and the fort's level if there is one. */
+function borderTileHtml(t, picked) {
+  const state = t.work ? "work in progress" : t.level ? `${t.fort}, ${t.crew.length ? "manned" : "empty"}` : "no fort";
+  return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.key)}" data-tip="building:${esc(t.building)}:${t.level}" aria-pressed="${picked === t.key}" aria-label="Border fort towards ${esc(t.name)}: ${state}">
+${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${t.crew.length ? `<span class="tile-up">${icon("flag")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
+}
+
+function bordersHtml(b, picked, open) {
+  if (!b.borders.length) return "";
+  const tiles = (list) => `<div class="tiles">${list.map((t) => borderTileHtml(t, picked)).join("")}</div>`;
+  const outer = b.borders.filter((t) => !t.inner), inner = b.borders.filter((t) => t.inner);
+  return `<h3>Border forts <span class="muted">no slot needed</span></h3>${outer.length ? tiles(outer) : `<p class="muted">Only you and your allies live around here.</p>`}${
+    inner.length ? foldHtml("borders", `Towards your own and allied land (${inner.length})`, open, tiles(inner)) : ""}`;
+}
+
 /** What a picked tile can do: its next level, and demolishing it. */
 function tileDetailHtml(b, t) {
+  if (t.toward) {
+    const now = !t.level ? "It works only while an army stands in it: empty, the enemy walks past."
+      : t.crew.length ? `Manned by ${t.crew.join(" and ")}: it holds up whoever comes down this road.` : `Empty: it does nothing. To man it, select an army and aim at the tower on the map, or at ${t.name} and choose "Man the fort".`;
+    return `<h3>${t.level ? `${esc(t.fort)} towards ${esc(t.name)}` : `Border fort towards ${esc(t.name)}`} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3><p class="muted">${esc(now)}</p>
+<ul class="plain cards build-list">${t.next ? optionHtml(t.next, b.poorInvestmentHours, b.stock, { verb: t.level || t.work ? "Upgrade" : "Build" }) : `<li class="muted">Highest level${t.work ? " queued" : ""}.</li>`}</ul>`;
+  }
   const top = `<h3>${esc(t.name)} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3>${t.text ? `<p class="muted">${esc(t.text)}</p>` : ""}`;
   const next = t.next ? optionHtml(t.next, b.poorInvestmentHours, b.stock, { verb: t.next.repair ? "Repair" : t.level || t.work ? "Upgrade" : "Build" }) : `<li class="muted">Highest level${t.work ? " queued" : ""}.</li>`;
   const demolish = t.demolish ? `<li class="build-option"><div class="build-text">Demolish<br><span class="muted">${hoursText(b.demolishHours)}, no refund, frees the slot</span>${t.demolish.blocked ? `<br><span class="blocked">${esc(t.demolish.blocked)}</span>` : ""}</div>
@@ -264,7 +304,7 @@ ${poor.length ? foldHtml("poor", `Poor investment here (${poor.length})`, showPo
  * @param {{picked?: string|null, folds?: Record<string, boolean>}} [view]  the picked tile and open folds
  */
 export function buildSectionHtml(b, notice = "", { picked = null, folds = {} } = {}) {
-  const detail = [...b.tiles, ...b.extras].find((t) => t.building === picked);
+  const detail = [...b.tiles, ...b.extras, ...b.borders].find((t) => (t.key ?? t.building) === picked);
   const empty = Array.from({ length: Math.max(0, b.slots.total - b.slots.used) }, (_, i) =>
     `<button type="button" class="tile is-empty" data-slot="new" aria-pressed="${!detail && i === 0}" aria-label="Empty slot: choose a building">${icon("plus")}<span class="tile-name">Build</span></button>`).join("");
   return `<section class="build" id="build-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
@@ -273,6 +313,7 @@ ${queueHtml(b)}${damagedHtml(b)}
 <div class="tiles">${b.tiles.map((t) => tileHtml(t, detail?.building)).join("")}${empty}</div>
 <h3>Fort and roads <span class="muted">no slot needed</span></h3>
 <div class="tiles">${b.extras.map((t) => tileHtml(t, detail?.building)).join("")}</div>
+${bordersHtml(b, detail?.key, Boolean(folds.borders))}
 <div id="build-detail">${detail ? tileDetailHtml(b, detail) : freshHtml(b, Boolean(folds.poor))}</div>
 </section>`;
 }

@@ -11,6 +11,7 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
+import { FORT_MARK, fortMarks, fortMarksSvg, fortNear } from "./borderForts.js";
 import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart, voyageLine, voyageMarkers } from "./fleets.js";
 import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
@@ -107,6 +108,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const realmNames = svg.querySelector("g.realm-names");
   const roads = svg.querySelector("g.roads");
   const builtRoads = svg.querySelector("g.built-roads");
+  const fortLayer = svg.querySelector("g.border-forts");
   const seaNames = svg.querySelector("g.sea-names");
   const wayLayer = svg.querySelector("g.trade-ways");
   const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
@@ -131,7 +133,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const badges = createBadgeLayer(badgeGroup, { model, world, seats, order: buildingOrder, nameRows: debug ? 2 : 1 });
   const roadLevel = (v, id) => v.provinces[id]?.buildings?.road ?? 0;
   /** What the badges and built roads show; they are redrawn only when it changes. */
-  const worksKey = (v) => model.provinces.map((p) => `${v.provinces[p.id]?.fortLevel}${Object.entries(v.provinces[p.id]?.buildings ?? {})}`).join("|");
+  const worksKey = (v) => model.provinces.map((p) => `${v.provinces[p.id]?.fortLevel}${Object.entries(v.provinces[p.id]?.buildings ?? {})}${JSON.stringify(v.provinces[p.id]?.borderForts ?? {})}`).join("|");
   let ways = "";
   /** The ways of the player's own trade; drawn anew only when they change. */
   function drawTrade(v) {
@@ -140,12 +142,24 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     ways = d;
     wayLayer.innerHTML = tradeWayMarks(d);
   }
+  /** Border forts, and the zoom they are drawn for (D-208). */
+  let forts = [];
+  let fortsAt = "";
+  function drawForts(ppu = lastPpu) {
+    if (!ppu) return;
+    const key = `${ppu}|${works}`;
+    if (key === fortsAt) return;
+    fortsAt = key;
+    fortLayer.innerHTML = fortMarksSvg(forts, ppu);
+  }
   let works = null;
   function drawWorks(v, ppu = lastPpu) {
     const key = worksKey(v);
     if (key === works) return;
     works = key;
     builtRoads.innerHTML = builtRoadMarks(model, (id) => roadLevel(v, id));
+    forts = fortMarks(v, roadWays);
+    drawForts(ppu);
     badges.setView(v);
     if (ppu && badgeGroup.style.display !== "none") badges.draw(ppu);
   }
@@ -198,6 +212,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     show(realmNames, far);
     if (seaNames) show(seaNames, ppu >= REALM_NAMES_PPU);
     show(builtRoads, !far);
+    show(fortLayer, !far);
+    if (!far) drawForts(ppu);
     if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
     if (!far) badges.draw(ppu);
     // Names carry their own visibility, so the group is taken out as a whole.
@@ -367,6 +383,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return near && near.d * pxPerUnit(cam, mapSize, boxSize()) <= ZONE_HIT ? near.id : null;
   }
 
+  /** The border fort under a screen point, or null; none while they are not drawn. */
+  function fortAtClient(clientX, clientY) {
+    if (fortLayer.getAttribute("visibility") === "hidden") return null;
+    const [sx, sy] = toBox(clientX, clientY);
+    return fortNear(forts, toScreen, sx, sy, coarse.matches ? FORT_MARK.hitTouch : FORT_MARK.hitMouse);
+  }
   /** Road point near a screen point, or null. */
   function roadAtClient(clientX, clientY, radius) {
     const [sx, sy] = toBox(clientX, clientY);
@@ -385,6 +407,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       return at && { place: at };
     }
     if (!chosen.size) return null;
+    const fort = armyView.voyages?.[[...chosen][0]] ? null : fortAtClient(clientX, clientY);
+    if (fort) return { road: fort.point };
     if (shift && !armyView.voyages?.[[...chosen][0]]) {
       const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
       return road && { road };

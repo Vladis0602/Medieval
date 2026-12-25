@@ -4,6 +4,7 @@
 // Each province is seen on one of these levels:
 //   "own"   the realm's own land
 //   "full"  one of its armies is there, or one that scouts (units.json `vision`) is that near
+//           or one of its armies mans a border fort that faces it (D-208)
 //   "rough" near its own land: only that armies are there, and how big
 //   "none"  out of sight
 // Allies see what each of them sees, their own land as "full" (D-141).
@@ -12,6 +13,7 @@
 
 import { allied, alliesOf } from "./diplomacy.js";
 import { fleetPlace, isZone, seaSight } from "./fleets.js";
+import { canMan, fortAt } from "./borderForts.js";
 import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
@@ -95,6 +97,11 @@ function realmSight(rules, world, state, realmId) {
   for (const a of Object.values(state.armies)) {
     if (a.owner !== realmId) continue;
     for (const id of within(world, armyProvince(a, state.time), scoutRange(rules, a))) sight[id] = "full";
+  }
+  // A manned border fort overlooks the province across the border (D-208).
+  for (const a of Object.values(state.armies)) {
+    const fort = a.owner === realmId && a.role === "field" && !a.move ? fortAt(state, a.road) : null;
+    if (fort && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full";
   }
   for (const pid of own) sight[pid] = "own";
   return sight;

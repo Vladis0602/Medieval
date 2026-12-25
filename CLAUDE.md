@@ -100,6 +100,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 - Everything about buildings (slots, costs, growth, effects, placement, upkeep, unit requirements, capture, raiding) comes from `engine/data/buildings.json`; resource values and trade constants from `engine/data/economy.json`. No building numbers in JS.
 - The engine validates every `Build` order: slot available, placement allowed, level ≤ max, no construction blocked (siege, enemy present, recently pillaged), resources available.
+- Border forts (D-208): `engine/borderForts.js` (pure reads), numbers in `buildings.json` `borderForts`. One works only while an army stands exactly at its road point; code that asks whether an enemy is in a province uses `enemyArmyIn`, which leaves out those held up at a fort.
 - Keep `tools/maplib.py` building functions (`slots`, `placement_ok`, `level_cost`, `level_hours`, `payback_hours`) in sync with the engine, with a comparison test.
 
 ## Asymmetry & diplomacy rules

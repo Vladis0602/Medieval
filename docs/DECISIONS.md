@@ -1747,3 +1747,17 @@ The user's rule, for every map: a route is a line between two bordering province
 - **Built roads were drawn wrongly:** to the middle of the line, while the border was more than a tenth away from the middle on about half of the roads. So they stopped short of the border or ran past it. The engine's rule was right all along: a Road speeds up its own province's half. The first half is now drawn up to the border and the second half after it, for armies, battles and clicks too.
 - **Look (the user's wish):** a built road is one bold black line, wider at level 2, without the pale core.
 - **Only a drawing:** distances, times and saves are unchanged.
+
+## D-208 🟡 Border forts (2026-12-25)
+The user's wish: forts on province borders that buy time, manned by armies, three levels, no slot, useless when empty, with a view across the border, and a refuge for armies coming home.
+
+- **Where:** on the road to a neighbour by land or pass, at 0.4 of the way (the border is at 0.5), so that two forts facing each other don't overlap on the map. Position is kept with the fort, so a later change of the number moves no fort in a save.
+- **Manned means an army standing at that point** (positions on roads, D-097). No new kind of army place, no garrison: the existing meeting and battle rules do the rest.
+- **Buys time in two ways:** attackers need 6, 12 or 24 hours (Classic) before the fighting begins, and the province behind goes on building and raising levies while the fort holds.
+- **Bonus +25, +50, +75%**, less than castles (+25 to +150%), because it comes without walls to breach or starve. In a test with equal troops, 3 companies beat 4 only in a level 3 fort, and no level saves 3 against 5.
+- **A stormed fort loses a level.** Otherwise a border would change hands with its forts intact, and a lost battle would cost nothing.
+- **Zones of control left out:** a fort bars only its own road, not the neighbouring ones. The one road between two provinces (D-207) makes that enough.
+- **Looked at** (through search summaries): [Civilization VI](https://civilization.fandom.com/wiki/Fort_(Civ6)), where a fort helps only the unit in it; [Imperator: Rome](https://www.gamepressure.com/imperator-rome/forts-and-control-zone/z8c2a2), with border lines of forts; [Supremacy 1914](https://www.playsupremacy.com/en/forums/1914/1914-news-updates/release-notes-2024-09-04-f0f043d8), with fortress levels; [Medieval II: Total War](https://forums.totalwar.org/vb/archive/index.php/t-90411.html), with watchtowers that see far.
+- **Bots:** they weigh a manned fort on their way with the forecast. They don't build or man any (the user wants no more bot work for now), so forts favour the player.
+- **State:** `province.borderForts`, `job.toward`, `battle.fort` (schema v27).
+- **Checked:** 12 Swift bot matches came out identical, match by match, to the same seeds before border forts.

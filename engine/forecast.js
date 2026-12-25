@@ -19,6 +19,7 @@ import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, com
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf, lineUp, sideToJoin, relieves, sideRealms } from "./battles.js";
 import { samePoint, pointSide } from "./roads.js";
+import { defendedFort, stormHours } from "./borderForts.js";
 import { MS_PER_HOUR } from "./time.js";
 
 /**
@@ -47,7 +48,8 @@ import { MS_PER_HOUR } from "./time.js";
  * @property {"attacker"|"defender"|null} [winner]  null: both sides break together
  * @property {boolean} [timedOut]  no side broke within the round limit: the attacker falls back
  * @property {number} [rounds]     rounds still to fight
- * @property {number} [hours]
+ * @property {number} [hours]    until it is decided, the time to prepare the storm of a border fort included
+ * @property {{provinceId: string, to: string, level: number, hours: number}} [fort]  the border fort the defenders hold; hours: before the fighting begins (D-208)
  * @property {Modifier[]} [modifiers]
  * @property {{realm: string, companies: number|null, fortLevel: number}} [walls]  companies: null when the garrison can't be seen
  * @property {{realm: string, size: string}[]} [seen]  unknown: the hostile armies seen there, by rough size
@@ -106,9 +108,11 @@ export function forecastBattle(rules, world, state, armyId, place, withIds = [])
   const lines = lineUp(state, [...here, ...others.filter((a) => !here.includes(a)), army], me, defender);
   const ids = { a: lines.a.map((a) => a.id), b: lines.b.map((a) => a.id) };
   const geo = world.provinces[pid];
+  const fort = road ? defendedFort(state, road, defender) : null;
+  if (fort) base.fort = { ...fort, hours: stormHours(rules, state, fort.level) };
   const start = createBattle(rules, {
     attacker: sideOf(rules, state, ids.a, pid),
-    defender: sideOf(rules, state, ids.b, pid),
+    defender: sideOf(rules, state, ids.b, pid, fort),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
     fortLevel: 0,
@@ -169,9 +173,10 @@ export function forecastSally(rules, world, state, pid) {
 /** These armies joining the battle under way on their realm's side. */
 function joinForecast(rules, state, battle, key, joining, base) {
   const armies = [...battle.sides[key].armies, ...joining.map((a) => a.id)];
-  const combat = setCommand(rules, joining.reduce((c, a) => reinforceSide(rules, c, key, a.units), battle.combat), key, sideOf(rules, state, armies, battle.provinceId));
+  const combat = setCommand(rules, joining.reduce((c, a) => reinforceSide(rules, c, key, a.units), battle.combat), key, sideOf(rules, state, armies, battle.provinceId, key === "b" ? battle.fort : null));
   const all = { ...battle.sides, [key]: { realm: battle.sides[key].realm, armies } };
   const sides = Object.fromEntries(["a", "b"].map((k) => [k, { ...all[k], realms: sideRealms(state, all[k]) }]));
+  if (battle.fort) base.fort = { ...battle.fort, hours: Math.max(0, battle.fort.stormAt - state.time) / MS_PER_HOUR };
   return finish(rules, combat, sides, { ...base, kind: "join", mine: key === "a" ? "attacker" : "defender" });
 }
 
@@ -205,7 +210,7 @@ function finish(rules, start, sides, base, step = (b) => fightRound(rules, b, nu
     winner: winner === null ? null : winner === "a" ? "attacker" : "defender",
     timedOut,
     rounds,
-    hours: (rounds * rules.time.combatRoundMs) / MS_PER_HOUR,
+    hours: (rounds * rules.time.combatRoundMs) / MS_PER_HOUR + (base.fort?.hours ?? 0),
     modifiers: modifiers(rules, start),
   };
 }
@@ -252,7 +257,8 @@ function modifiers(rules, start) {
     if (back) out.push({ kind: screensBackLine(rules, units) ? "screened" : "exposed", side: ROLE[k] });
     const m = commanderMultiplier(rules.combat, start.sides[k].martial);
     const traits = Object.entries(traitEffectsFelt(rules, start, k));
-    const { vengeancePct, ashorePct } = start.sides[k].effects;
+    const { vengeancePct, ashorePct, borderFortBonus } = start.sides[k].effects;
+    if (borderFortBonus) out.push({ kind: "borderFort", side: ROLE[k], value: 1 + borderFortBonus });
     if (ashorePct) out.push({ kind: "landing", side: ROLE[k], value: 1 + ashorePct });
     if (vengeancePct) out.push({ kind: "vengeance", side: ROLE[k], value: vengeancePct });
     if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
@@ -265,7 +271,7 @@ function modifiers(rules, start) {
 function traitEffectsFelt(rules, start, k) {
   const { effects, morale, units } = start.sides[k];
   const has = (tag) => Object.entries(units).some(([id, n]) => n > 0 && rules.units[id].tags.includes(tag));
-  const { cavalryDamagePct, levyDamagePct, fortDamagePct, vengeancePct: _, ashorePct: __, ...rest } = effects;
+  const { cavalryDamagePct, levyDamagePct, fortDamagePct, vengeancePct: _, ashorePct: __, borderFortBonus: ___, ...rest } = effects;
   return {
     ...rest, ...(morale !== 1 && { armyMoraleAdd: Math.round((morale - 1) * 100) }),
     ...(cavalryDamagePct && has("Cav") && { cavalryDamagePct }), ...(levyDamagePct && has("Levy") && { levyDamagePct }),

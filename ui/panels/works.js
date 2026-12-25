@@ -5,7 +5,8 @@
 import { costHtml } from "../parts/cost.js";
 import { buildingIcon, icon } from "../parts/icons.js";
 import { foldHtml } from "../parts/window.js";
-import { FORT_ID } from "../../engine/index.js";
+import { BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
+import { buildPayload, isBorderFort } from "../parts/borderForts.js";
 import { esc } from "../html.js";
 import { buildInfo, hoursText, isPoor } from "./build.js";
 import { recruitOptions } from "./recruit.js";
@@ -30,13 +31,16 @@ function buildTiles(mine, ctx) {
   const { buildings } = ctx.engine.rules.buildings;
   const rows = mine.flatMap((pid) => {
     const b = buildInfo(pid, ctx);
-    return (b?.options ?? []).map((o) => ({ ...o, pid, province: ctx.world.provinces[pid].name, poor: isPoor(o, b.poorInvestmentHours) }));
+    // A fort towards our own or an ally's land is built in the province's window.
+    const inner = new Set(b?.borders.filter((t) => t.inner).map((t) => t.toward));
+    return (b?.options ?? []).filter((o) => !inner.has(o.toward)).map((o) => ({ ...o, pid, facing: o.toward ? ctx.world.provinces[o.toward].name : "", province: ctx.world.provinces[pid].name, poor: isPoor(o, b.poorInvestmentHours) }));
   });
   const tile = (id, name, list) => ({ id, name, glyph: id === REPAIR ? icon("build") : buildingIcon(id), tip: id === REPAIR ? "" : `building:${id}:0`, rows: list.sort(byPayback) });
   return [
     tile(REPAIR, "Repairs", rows.filter((r) => r.repair)),
     ...Object.entries(buildings).map(([id, def]) => tile(id, def.name, rows.filter((r) => r.building === id && !r.repair))),
     tile(FORT_ID, "Fort", rows.filter((r) => r.building === FORT_ID)),
+    tile(BORDER_FORT_ID, "Border fort", rows.filter((r) => r.toward)),
   ].filter((t) => t.rows.length);
 }
 
@@ -75,7 +79,7 @@ ${t.glyph}<span class="tile-name">${esc(t.name)}</span>${t.ready ? `<span class=
 }
 
 /** What the order would do there: "Level 2", "Stone Keep", "Farmland 1". */
-const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "in training"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
+const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "in training"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.toward ? `${esc(r.name)} towards ${esc(r.facing)}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
 
 function rowHtml(r, id, stock) {
   const what = whatHtml(r, id);
@@ -84,11 +88,11 @@ function rowHtml(r, id, stock) {
     !r.unit && r.upkeep > 0 ? `+${r.upkeep.toFixed(1)} gold/h upkeep` : null,
     r.unit || r.payback === null ? null : Number.isFinite(r.payback) ? `pays back in ${hoursText(r.payback)}` : "adds nothing here",
   ].filter(Boolean).join(" · ");
-  const verb = r.ship ? "Build" : r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID ? "Upgrade" : "Build";
+  const verb = r.ship ? "Build" : r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID && !isBorderFort(r.building) ? "Upgrade" : "Build";
   return `<li class="build-option${r.blocked ? " is-blocked" : ""}"><div class="build-text"><button type="button" class="link" data-go="look:${esc(r.pid)}" data-hint="Show it on the map"><strong>${esc(r.province)}</strong></button>${what ? ` <span class="muted">${what}</span>` : ""}
 <br>${costHtml(r.cost, stock)}
 <br><span class="muted${r.poor ? " warn" : ""}">${facts}${r.poor && Number.isFinite(r.payback) ? " · poor investment" : ""}</span>${r.blocked ? `<br><span class="blocked">${esc(r.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-works="${r.ship ? "ship" : r.unit ? "recruit" : "build"}:${esc(r.pid)}:${esc(r.unit ?? r.building)}"${r.blocked ? " disabled" : ""} aria-label="${verb} ${esc(r.name)} in ${esc(r.province)}">${verb}</button></li>`;
+<button type="button" class="btn" data-works="${r.ship ? "ship" : r.unit ? "recruit" : "build"}:${esc(r.pid)}:${esc(r.unit ?? r.key)}"${r.blocked ? " disabled" : ""} aria-label="${verb} ${esc(r.name)} in ${esc(r.province)}">${verb}</button></li>`;
 }
 
 function listHtml(w, t, open) {
@@ -124,7 +128,8 @@ export function pressWorks(button, { selection, orders, refresh, now = () => per
   const { works } = selection;
   if (button.dataset.fold === "works") { selection.works = { ...works, blocked: button.getAttribute("aria-expanded") !== "true" }; refresh(); return true; }
   if (!button.dataset.works) return false;
-  const [what, a, b] = button.dataset.works.split(":");
+  const [what, a, ...rest] = button.dataset.works.split(":");
+  const b = rest.join(":");
   if (what === "kind" || what === "pick") {
     orders.clearNotice("works");
     selection.works = what === "kind" ? { ...newWorks(), kind: a } : { ...works, pick: a, blocked: null };
@@ -134,6 +139,6 @@ export function pressWorks(button, { selection, orders, refresh, now = () => per
   const at = now();
   const again = what === "build" && at - works.at < DOUBLE_CLICK_MS;
   selection.works = { ...works, at };
-  if (!again) orders.give(what === "build" ? { type: "Build", payload: { provinceId: a, building: b }, section: "works" } : what === "ship" ? { type: "BuildShip", payload: { provinceId: a, ship: b }, section: "works" } : { type: "Recruit", payload: { provinceId: a, unit: b }, section: "works" });
+  if (!again) orders.give(what === "build" ? { type: "Build", payload: buildPayload(a, b), section: "works" } : what === "ship" ? { type: "BuildShip", payload: { provinceId: a, ship: b }, section: "works" } : { type: "Recruit", payload: { provinceId: a, unit: b }, section: "works" });
   return true;
 }

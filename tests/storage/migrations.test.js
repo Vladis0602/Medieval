@@ -156,7 +156,7 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
 
 test("v9 → v10 gives every province foraged: {}", () => {
   const v9 = { ...engine.createState(testSetup), schemaVersion: 9, provinces: { prov_a: { id: "prov_a", morale: 50 } } };
-  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, construction: [], slipway: [] });
+  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, borderForts: {}, construction: [], slipway: [] });
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
 test("v10 → v11: sieges go on as blockades, battles are not assaults", () => {

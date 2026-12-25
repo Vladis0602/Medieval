@@ -5,6 +5,7 @@
 
 import { readyLevies } from "../engine/index.js";
 import { armyName } from "./map/armies.js";
+import { buildPayload } from "./parts/borderForts.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
 /** Orders of the fleet bar (D-193). */
@@ -66,7 +67,7 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
   }
   if (type === "CancelRecruitment") return order("recruit", { provinceId: province, jobId: value });
   if (type === "CancelConstruction") return order("build", { provinceId: province, jobId: value });
-  return order("build", { provinceId: province, building: value }); // Build, Demolish
+  return order("build", buildPayload(province, value)); // Build, Demolish
 }
 
 /** Orders after which their card stays open, for the next one. */

@@ -417,6 +417,16 @@
    "archery_range": 2
   }
  },
+ "borderForts": {
+  "notes": "Small forts on the road to a neighbouring province, just inside the border (GDD §7, D-208): at `position`, the share of the road from the own city by marching time (the border is at 0.5). Built one level at a time in the province's construction queue (Build with building \"borderFort\" and toward), cost and time × the terrain construction multiplier, slower in winter; one per road in `links`, no slot. No garrison: a fort works only while an army of its owner or its owner's ally stands in it. Its defenders then take damage ÷ (1 + defenderBonus), and attackers need stormHours (÷ the pace's marchSpeed) before the fighting begins. Taken by storm it loses a level; razed with the province it is gone. Upkeep is per hour for the current level.",
+  "position": 0.4,
+  "links": ["land", "pass"],
+  "levels": [
+   { "name": "Watchtower", "cost": { "gold": 30, "timber": 40 }, "buildHours": 5, "upkeep": { "gold": 0.1 }, "defenderBonus": 0.25, "stormHours": 6 },
+   { "name": "Blockhouse", "cost": { "gold": 70, "timber": 80 }, "buildHours": 10, "upkeep": { "gold": 0.3 }, "defenderBonus": 0.5, "stormHours": 12 },
+   { "name": "Border Keep", "cost": { "gold": 140, "timber": 60, "iron": 30 }, "buildHours": 18, "upkeep": { "gold": 0.6 }, "defenderBonus": 0.75, "stormHours": 24 }
+  ]
+ },
  "fortifications": {
   "notes": "Built one level at a time in the province's construction queue (Build with building \"fortifications\"); cost and time × the terrain construction multiplier, slower in winter, like other buildings. Outside a siege the food stock refills by one day of food every foodRefillHoursPerDay game hours. Uses no slot. Upkeep is per hour for the current level. The free garrison is separate from the levy pool, stays in the province, and costs no extra upkeep: garrisonLevies companies of garrisonUnit, there from the start in every fortified realm province and filled up to the new level's count when a level is finished (D-097). It sallies out to fight beside its realm's army in the city, and falls back behind the walls if they lose. What is left of a garrison recovers for free outside a siege, one company every garrisonRefillHoursPerCompany game hours, up to its full strength (minors: the scenario's garrison); not while upkeep is unpaid. A garrison that is gone doesn't come back this way (D-122). A besieged garrison may sally out: one combat round in the open, then again after sallyCooldownHours at the earliest (D-125). An army ordered to storm castles (stormOrder) does so once the forecast says it wins with at least minStrengthLeft of its strength; it looks every checkEveryHours of the siege (D-126).",
   "garrisonUnit": "levy_spearmen",

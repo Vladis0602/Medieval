@@ -154,9 +154,10 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Vision (fog of war, D-135):** each province is seen on one of four levels.
   - **Own land:** everything, including enemy armies in it.
   - **Full:** one of your armies is there, or scouting cavalry (Light Cavalry, Jinetes, Cuman Horse Archers) is in a neighbouring province. You see exact units, commander, buildings, morale, food, walls and garrison, but not its realm's plans (recruitment, levy pool, where an army marches next).
+  - **Full, from a border fort (D-208):** the province across the border from a border fort that one of your armies mans.
   - **Rough:** provinces bordering your land. You see that an army is there and whether it is small (up to 5 companies), medium (up to 14) or large, and who besieges the castle.
   - **Out of sight:** no armies. An army you lose sight of leaves a faded "last seen" marker with its age where you last saw it, for 3 game days or until you see that it isn't there any more (D-137).
-  - **Always known:** owner, fort level, wars, and who rules and serves each realm (not where they are).
+  - **Always known:** owner, fort level, border forts, wars, and who rules and serves each realm (not where they are).
   - **On screen (D-136):** provinces out of sight are darker, an army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
   - Owned hill and mountain provinces with a fort see one province further.
   - Armies in forest or marsh can't be seen roughly: only with an army in the same province, scouting cavalry next to it, or if the land is your own.
@@ -201,7 +202,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 ### Slots
 - Base slots by terrain: **plains 5, steppe/forest/hills 4, marsh/mountains 3**; +1 each for river, coast, rich city and capital.
 - Europe 1200 provinces have 3–8 slots.
-- Each building type uses one slot at any level. **Fortifications and Roads use no slot.**
+- Each building type uses one slot at any level. **Fortifications, border forts and Roads use no slot.**
 - Demolishing frees a slot (1 h, no refund).
 
 ### Catalogue
@@ -247,6 +248,25 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - Forts repair 2% HP per hour when not besieged. A fort captured after a breach keeps 25% HP.
 - Fort HP, armor and siege rules are in §10 and §14; terrain modifiers in §5a.
 - **Building forts never adds victory points.** Only the scenario's fixed list of **strongholds** gives fort VP (§20).
+
+### Border forts ✅ (D-208)
+Small forts on the road to a neighbouring province, on your own side just before the border. They buy time against an invasion.
+
+| Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |
+|---|---|---|---|---|---|---|
+| 1 | Watchtower | 30 g, 40 timber | 5 h | 0.1 | +25% | 6 h |
+| 2 | Blockhouse | 70 g, 80 timber | 10 h | 0.3 | +50% | 12 h |
+| 3 | Border Keep | 140 g, 60 timber, 30 iron | 18 h | 0.6 | +75% | 24 h |
+
+- One for each border by land or over a pass (not across a strait). **No building slot**; built through the province's construction queue, with the terrain and Winter rules of other forts.
+- **No garrison.** A fort works only while it is **manned**: a field army of the province's owner, or of its ally, stands in it. An **empty fort does nothing**: the enemy marches past.
+- **Manned, it holds the enemy up:** whoever comes down that road must storm it. The attackers first need the hours in the table (divided by the pace's marching speed) before the fighting begins; armies can join either side meanwhile. Its defenders take less damage: damage ÷ (1 + bonus).
+- **The province behind it stays free:** while the fort holds, the enemy in front of it doesn't count as being in the province, so it goes on building and raising levies.
+- **It sees across the border:** a manned fort sees the neighbouring province in full, friend or foe.
+- **A refuge:** a beaten army on its way home stops at its own fort on the last road and mans it.
+- **Taken by storm** it loses a level (level 1 is destroyed). A captured province keeps its border forts; razing it destroys them. They can't be demolished.
+- Everyone knows where border forts stand and their level; whether one is manned shows only if the army in it is seen.
+- **Bots** weigh a manned fort on their way with the battle forecast, but don't build or man forts yet.
 
 ### Capture, pillage and raze
 When you capture a province, you choose:

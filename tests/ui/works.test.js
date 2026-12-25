@@ -22,7 +22,8 @@ test("a tile per building, with the number of provinces where the engine allows 
   const { tiles } = info(s);
   assert.ok(tiles.length > 3 && !tiles.some((t) => t.id === "repair"), "nothing is damaged");
   for (const t of tiles) {
-    const ok = own.filter((provinceId) => !engine.checkOrder(s, order("player_1", "Build", { provinceId, building: t.id })));
+    // Border forts have a row for every border instead (borderForts.test.js).
+    const ok = t.id === "borderFort" ? t.rows.filter((r) => !r.blocked) : own.filter((provinceId) => !engine.checkOrder(s, order("player_1", "Build", { provinceId, building: t.id })));
     assert.equal(t.ready, ok.length, t.id);
     assert.ok(t.rows.every((r) => own.includes(r.pid)));
   }

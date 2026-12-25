@@ -10,7 +10,7 @@ import { icon, unitIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
-import { armyAnywhere, isAshore, planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
+import { armyAnywhere, canMan, fortPoint, isAshore, planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime } from "../format.js";
@@ -22,6 +22,7 @@ import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
+import { fortText } from "../parts/borderForts.js";
 import { refusal } from "./refusal.js";
 import { roughArmy } from "./sight.js";
 import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
@@ -109,11 +110,12 @@ export function armyStatus(a, { world, engine, state, playerId }) {
   if (a.move) {
     const goal = marchGoal(a);
     const r = a.owner === state.players?.[playerId]?.realmId ? planMove(engine.rules, world, state, a, state.time, goal) : null;
-    const where = goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
+    const fort = goal.toward === undefined ? "" : fortText(engine.rules, world, state, { a: goal.province, b: goal.toward, f: goal.frac });
+    const where = fort ? `the ${fort}` : goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
     return { text: `${a.move.retreat ? "Retreating to" : r || !state.sight ? a.forced ? "Hurrying to" : "Marching to" : "On the road to"} ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
   }
   const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
-    : a.road ? roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
+    : a.road ? (fortText(engine.rules, world, state, a.road) && `In the ${fortText(engine.rules, world, state, a.road)}`) || roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
   if (a.wait && !battle) { // it leaves later, to arrive with others (D-171)
     const t = a.wait.target;
     const where = t.toward === undefined ? provName(t.province) : `the road from ${provName(t.province)} to ${provName(t.toward)}`;
@@ -208,15 +210,22 @@ function blockedCommands(a, fighting, ctx) {
 
 /**
  * Holding a road instead of marching all the way: the spot picked if it is beside a road of the
- * route, else the last road of the route, just short of the border. Null when the engine wouldn't allow it.
+ * route, else the last road of the route, just short of the border. A border fort on that last road that
+ * the realm may man comes before both (D-208). Null when the engine wouldn't allow it.
  */
+function ownFort({ state, playerId }, a, b) {
+  const { realmId } = state.players[playerId];
+  const [pid, to] = [[b, a], [a, b]].find(([p, q]) => canMan(state, realmId, p) && fortPoint(state, p, q)) ?? [];
+  return pid ? fortPoint(state, pid, to) : null;
+}
 function holdOption(a, goal, near, straight, ctx) {
   if (goal.road) return null;
   const next = ctx.world.provinces[a.location]?.neighbors.some((n) => n.id === goal.province);
   const path = straight?.path ?? [];
   const last = path.slice(-2);
   const onRoute = near && (!path.length || path.some((id, i) => i && [near.a, near.b].includes(id) && [near.a, near.b].includes(path[i - 1])));
-  const road = onRoute ? near : (last.length === 2 ? { a: last[0], b: last[1], f: HOLD_SHARE } : next ? { a: a.location, b: goal.province, f: HOLD_SHARE } : null);
+  const ends = last.length === 2 ? last : next ? [a.location, goal.province] : null;
+  const road = (ends && ownFort(ctx, ...ends)) ?? (onRoute ? near : (last.length === 2 ? { a: last[0], b: last[1], f: HOLD_SHARE } : next ? { a: a.location, b: goal.province, f: HOLD_SHARE } : null));
   const preview = road && routePreviewInfo(a.id, { road }, ctx);
   return preview && !preview.blocked ? preview : null;
 }
@@ -387,11 +396,11 @@ function moveCard(a) {
   if (!o) return { body: `<h3>${esc(a.name)} is already there or on its way</h3>`, foot: cancelBtn };
   const attack = o.forecast?.kind === "battle";
   const verb = attack ? "Attack" : o.type === "Redirect" ? "Redirect" : o.type === "Embark" ? "Cross" : o.type === "RedirectVoyage" ? "Sail" : "Move";
-  const title = o.road ? `${attack ? "Attack on" : "Hold"} ${o.provinceName}` : `${verb}${attack ? "" : " to"} ${o.provinceName}`;
+  const title = o.road ? `${attack ? "Attack on" : o.fort ? "Man" : "Hold"} ${o.provinceName}` : `${verb}${attack ? "" : " to"} ${o.provinceName}`;
   const choice = a.holdRoad
     ? `<div class="army-choice" role="group" aria-label="Where to stop">
 <button type="button" class="btn btn-secondary" data-hold="0" aria-pressed="${!a.hold}">Go to ${esc(a.aimedAt.name)}</button>
-<button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon("road")} Hold the road</button></div>` : "";
+<button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon(a.holdRoad.fort ? "tower" : "road")} ${a.holdRoad.fort ? "Man the fort" : "Hold the road"}</button></div>` : "";
   const side = o.road && !o.blocked ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
     body: `<h3>${esc(title)}</h3>${waySwitchHtml(o)}${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${wayDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,

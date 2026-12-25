@@ -92,7 +92,8 @@ export function groupMarch(ids, target, ctx, { together = false } = {}) {
 /** The battle with all of them there at once, or null when nobody waits for them. */
 function forecastTogether(going, target, { world, engine, state }) {
   if (!going.some((a) => a.preview.forecast)) return null;
-  const place = target.road ? { province: pointSide(target.road), road: target.road } : { province: target.province, road: null };
+  const bar = going.find((a) => a.preview.barred)?.preview.barred.point;
+  const place = bar ? { province: pointSide(bar), road: bar } : target.road ? { province: pointSide(target.road), road: target.road } : { province: target.province, road: null };
   const ids = going.map((a) => a.id).sort();
   return forecastInfo(cachedForecast(engine.rules, world, state, ids[0], place, ids), { world, rules: engine.rules, raiding: ids.every((id) => state.armies[id].raiding) });
 }

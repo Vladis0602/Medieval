@@ -266,7 +266,7 @@ export function fightRound(rules, battle, random) {
   const chargeA = round === 1 && shareWithTag(rules, B.units, "Spear") < c.spearChargeNegationShare;
   const chargeB = round === 1 && shareWithTag(rules, A.units, "Spear") < c.spearChargeNegationShare;
   for (const phase of PHASES) {
-    const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (A.effects.ashorePct ?? 0)) * (1 + (B.effects.damageTakenPct ?? 0));
+    const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (A.effects.ashorePct ?? 0)) * (1 + (B.effects.damageTakenPct ?? 0)) * (1 / (1 + (B.effects.borderFortBonus ?? 0)));
     const mB = c.combatScale * cmB * r() * B.morale * (1 + (B.effects.ashorePct ?? 0)) * (1 + (A.effects.damageTakenPct ?? 0));
     // While the walls stand, the attacker's engines hit them (engine/siege.js), not the garrison (GDD §10).
     const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects);

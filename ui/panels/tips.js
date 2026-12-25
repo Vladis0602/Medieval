@@ -5,6 +5,7 @@
 
 import { coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
+import { BORDER_FORT_ID } from "../../engine/borderForts.js";
 import { countText } from "../map/armies.js";
 import { esc, label } from "../html.js";
 import { seasonText } from "../notifications/rules.js";
@@ -70,6 +71,11 @@ export function buildingTipHtml(rules, id, level = 0) {
     const levels = B.fortifications.levels;
     return `<strong>Fort</strong>${rows(levels.map((f) => [`${f.level === level ? "<b>" : ""}${f.level} ${esc(f.name)}${f.level === level ? "</b>" : ""}`,
       `defence ${percent(f.defenderBonus)}, garrison ${f.garrisonLevies}, food ${f.foodDays} d`]))}${note("The garrison costs nothing and fills up by itself.")}`;
+  }
+  if (id === BORDER_FORT_ID) {
+    const now = (l, text) => (l === level ? `<b>${text}</b>` : text);
+    return `<strong>Border fort</strong>${rows(B.borderForts.levels.map((f, i) => [now(i + 1, `${i + 1} ${esc(f.name)}`), `defence ${percent(f.defenderBonus)}, holds attackers up ${f.stormHours} h (at Classic pace)`]))}${
+      note("Works only while your army, or an ally's, stands in it. Then your province goes on building while the enemy is held up, and you see the land across the border. Empty, it does nothing. Taken by storm, it loses a level.")}`;
   }
   const b = B.buildings[id];
   if (!b) return "";
