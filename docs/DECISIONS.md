@@ -1782,3 +1782,17 @@ Found by the user on day 2 as Poland: the game froze, and its save didn't open.
 - **Cause:** since D-207 every road has an entry in `ways`, but a straight one has no `via`. Drawing the player's own trade (`ui/map/seaLanes.js`) didn't expect that when the trade went against the direction of the entry. The game and its saves were fine; only the picture failed. A test now sends a trade along every road of both maps, both ways.
 - **Why nothing was said:** an error while drawing ended the frame loop. Now the other parts of the screen are still drawn, the clock and the autosaves go on, and a message says what happened (`ui/trouble.js`). If the game itself breaks, it stops and says so.
 - **Why the checks missed it:** bot matches draw nothing, and the browser checks were short and had no trade between allies.
+
+## D-211 🟡 Faster marches, dearer buildings, cheaper professionals (2026-12-25)
+From the user's first match: armies too slow, buildings too cheap and fast next to professional companies.
+
+- **Marches:** Swift ×2.5 → ×5, Blitz ×5 → ×10. Building times keep their pace (×2, ×3); Classic is unchanged. A typical road takes men-at-arms about 17.5 game hours at Swift. The pace is read from the data, so running matches speed up too.
+- **Buildings:** every price ×1.5 (forts, border forts and landmarks too), ordinary buildings take ×1.5 as long. A level-1 economy building pays back in ~54 h instead of ~36.
+- **Professionals:** every price ×0.6, and so their upkeep, which follows from the price. Levies and ships are unchanged.
+- **Not in 3% steps:** all professional prices, the levies' comparison value and the simulator's budget were scaled by the same factor, so no unit became better value against another. The simulator meets all targets.
+- **Short check (12 Swift matches):** no refused orders, 48 battles and 12 provinces taken between realms per match, as before. **Building slots used fell to 49.5%** (target 60%, 59% before): the expected effect of dearer buildings. The target is not changed; that is for the user to decide.
+
+## D-212 ✅ Clearer fog, and a PC screen that isn't empty (2026-12-25)
+- **Fog:** a layer of its own over provinces out of sight (dark, hatched, a heavy edge). It is redrawn only when sight changes.
+- **Overview:** Europa Universalis IV, Crusader Kings III and Supremacy 1914 keep the realm's pages, alerts and the ranking always on screen. Ours fills the left side while no window is open there. The round alert icons hide meanwhile, because it says the same in words. Phones have the bottom tabs for this.
+- **Small map:** from 1400 px width. It draws the big map's own shapes; moving the view moves only a frame.

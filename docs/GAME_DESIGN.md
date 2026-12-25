@@ -69,8 +69,8 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Pace | Marching speed | Building time |
 |---|---|---|
 | Classic | ×1 | ×1 |
-| **Swift** (proposed for new games) | ×2.5 | ×2 |
-| Blitz | ×5 | ×3 |
+| **Swift** (proposed for new games) | ×5 | ×2 |
+| Blitz | ×10 | ×3 |
 
 - **Calendar:** a match covers **one compressed year** of 4 seasons × 7 game days (§13).
 - **Movement:** continuous timestamps (departure and arrival times).
@@ -158,7 +158,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
   - **Rough:** provinces bordering your land. You see that an army is there and whether it is small (up to 5 companies), medium (up to 14) or large, and who besieges the castle.
   - **Out of sight:** no armies. An army you lose sight of leaves a faded "last seen" marker with its age where you last saw it, for 3 game days or until you see that it isn't there any more (D-137).
   - **Always known:** owner, fort level, border forts, wars, and who rules and serves each realm (not where they are).
-  - **On screen (D-136):** provinces out of sight are darker, an army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
+  - **On screen (D-136):** provinces out of sight are dark and hatched, with a heavy edge where sight ends (D-212; in the coloured map modes only the hatching and the edge), an army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
   - Owned hill and mountain provinces with a fort see one province further.
   - Armies in forest or marsh can't be seen roughly: only with an army in the same province, scouting cavalry next to it, or if the land is your own.
 
@@ -221,7 +221,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - Level n costs **level-1 cost × 1.6^(n−1)** and takes **build time × 1.4^(n−1)**.
 - Terrain construction multipliers apply (mountains ×1.4, marsh ×1.3, hills ×1.15, steppe ×1.1).
 - **Winter build time** × (1 + 0.5 × winter severity): ×1.5 continental, ×1.75 northern, ×1.25 mediterranean.
-- **Calibration:** in a province that suits it, a level-1 economy building pays back in **~36 game hours**, level 2 in ~58 h, level 3 in ~92 h. In unsuited provinces it takes 150–250+ h: still allowed, but a poor investment.
+- **Calibration:** in a province that suits it, a level-1 economy building pays back in **~54 game hours**, level 2 in ~86 h, level 3 in ~138 h (D-211). In unsuited provinces it takes 225–375+ h: still allowed, but a poor investment.
 - **Upkeep (gold per hour):**
   - Military and trade buildings: 0.3–0.5 per level.
   - Forts: 0.2 / 0.5 / 1.2 / 3.0.
@@ -732,6 +732,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 
 **PC (primary):**
 - Pan by drag or WASD, zoom with the wheel. Left-click selects; **right-click moves or attacks** the province (the tooltip shows route, ETA, warnings and forecast). Shift + right-click on a road holds it (D-108). **Shift + drag draws around several armies** to order them together, Shift + click adds or removes one (D-170); a double-click on one selects all in view, and the middle button drags the map (D-172). The armies of a group **arrive together** unless that is switched off: the nearer ones wait and leave later (D-171).
+- **Overview** at the left while no window is open there (D-212, PC): buttons for the realm's pages, the race for victory points, what needs the player, the latest news; it folds. **Small map** at the bottom right on wide screens.
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.

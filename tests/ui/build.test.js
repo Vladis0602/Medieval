@@ -30,12 +30,12 @@ test("options: only buildings allowed here, next level's cost, time, upkeep and 
   assert.ok(!ids.includes("farmland") && !ids.includes("mine") && !ids.includes("port"), "placement rules");
   assert.ok(ids.includes("lumber_camp"));
   const camp = b.options.find((o) => o.building === "lumber_camp");
-  assert.deepEqual([camp.level, camp.cost, camp.hours, camp.winter, camp.upkeep, camp.blocked], [1, { gold: 70, grain: 20 }, 4, false, 0, null]);
+  assert.deepEqual([camp.level, camp.cost, camp.hours, camp.winter, camp.upkeep, camp.blocked], [1, { gold: 105, grain: 30 }, 6, false, 0, null]);
   assert.ok(camp.payback > 0 && Number.isFinite(camp.payback));
   assert.equal(b.options.find((o) => o.building === "church").payback, null, "no production bonus");
   assert.ok(Math.abs(b.options.find((o) => o.building === "stables").upkeep - 0.5) < 1e-9);
   const fort = b.options.find((o) => o.building === FORT_ID);
-  assert.deepEqual([fort.name, fort.level, fort.cost], [rules.fortLevels[1].name, 2, { gold: 100, timber: 100 }]);
+  assert.deepEqual([fort.name, fort.level, fort.cost], [rules.fortLevels[1].name, 2, { gold: 150, timber: 150 }]);
   assert.ok(Math.abs(fort.upkeep - 0.3) < 1e-9, "Motte-and-Bailey 0.5 − Palisade 0.2");
   assert.deepEqual(b.slots, { used: 0, total: 4 });
   assert.equal(b.season, "spring");
@@ -45,7 +45,7 @@ test("a blocked option says why, in the engine's terms", () => {
   const s = structuredClone(fresh());
   s.realms.west.resources.timber = 10;
   const market = buildInfo(G, ctx(s)).options.find((o) => o.building === "market_town");
-  assert.equal(market.blocked, "Need 20 more timber");
+  assert.equal(market.blocked, "Need 35 more timber");
   assert.equal(engine.checkOrder(s, order("player_1", "Build", { provinceId: G, building: "market_town" })).code, "NotEnoughResources");
 });
 
@@ -57,8 +57,8 @@ test("the queue shows progress and refunds; built buildings can be demolished un
   assert.deepEqual(b.queue.map((q) => [q.title, q.active, q.refundPct]), [
     ["Lumber Camp 1", true, rules.buildings.construction.cancelRefund], [rules.fortLevels[1].name, false, 1],
   ]);
-  assert.ok(Math.abs(b.queue[0].progress - 0.25) < 1e-9);
-  assert.ok(Math.abs(b.queue[0].hoursLeft - 3) < 1e-9);
+  assert.ok(Math.abs(b.queue[0].progress - 1 / 6) < 1e-9);
+  assert.ok(Math.abs(b.queue[0].hoursLeft - 5) < 1e-9);
   assert.equal(b.options.find((o) => o.building === "lumber_camp").level, 2, "next level after the queued one");
   assert.equal(b.slots.used, 1);
   const w = buildInfo("prov_westmarch", ctx(s));

@@ -346,9 +346,9 @@ test("engines queue one after another; cancelling refunds all of a waiting one, 
   assert.ok(a.startedAt !== null && b.startedAt === null);
   no(s, "UnknownJob", "east", "CancelEngine", { armyId: "army_2", jobId: "eng_99" });
   s = ok(s, "east", "CancelEngine", { armyId: "army_2", jobId: c.id });
-  assert.equal(s.realms.east.resources.gold, gold - 2 * 900);
+  assert.equal(s.realms.east.resources.gold, gold - 2 * 540);
   s = ok(s, "east", "CancelEngine", { armyId: "army_2", jobId: a.id });
-  assert.equal(s.realms.east.resources.gold, gold - 900 - 900 * (1 - rules.buildings.recruitment.cancelRefund));
+  assert.equal(s.realms.east.resources.gold, gold - 540 - 540 * (1 - rules.buildings.recruitment.cancelRefund));
   assert.equal(s.provinces[WM].occupation.works[0].startedAt, s.time, "the next one starts at once");
   assert.equal(engine.advanceTo(s, s.time + ramMs).armies.army_2.units.battering_ram, 1);
 });
@@ -358,7 +358,7 @@ test("engines on order are refunded when the besiegers leave or the castle falls
   const left = engine.advanceTo(ok(s, "east", "Move", { armyId: "army_2", provinceId: IH }), s.time + minutes(20));
   const e = eventsOf(left, "EnginesAbandoned")[0].payload;
   assert.deepEqual(e.units, ["battering_ram", "battering_ram"]);
-  assert.equal(e.refund.gold, 900 + 900 * 0.75);
+  assert.equal(e.refund.gold, 540 + 540 * 0.75);
   assert.ok(!left.scheduled.some((x) => x.type === "EngineDone"));
   s = structuredClone(s);
   delete s.armies[garrison(s).id];

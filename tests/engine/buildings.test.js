@@ -98,19 +98,19 @@ test("Build pays the full cost, starts at once and completes at its finish time"
   const s0 = fresh();
   const s1 = ok(s0, "Build", { provinceId: G, building: "lumber_camp" });
   const cost = levelCost(B, T, "lumber_camp", 1, world.provinces[G]);
-  assert.deepEqual(cost, { gold: 70, grain: 20 });
-  assert.equal(s1.realms.west.resources.gold, s0.realms.west.resources.gold - 70);
-  assert.equal(s1.realms.west.resources.grain, s0.realms.west.resources.grain - 20);
+  assert.deepEqual(cost, { gold: 105, grain: 30 });
+  assert.equal(s1.realms.west.resources.gold, s0.realms.west.resources.gold - 105);
+  assert.equal(s1.realms.west.resources.grain, s0.realms.west.resources.grain - 30);
   const [job] = s1.provinces[G].construction;
   assert.equal(job.kind, "build");
   assert.equal(job.level, 1);
   assert.equal(job.startedAt, 0);
-  assert.equal(job.finishAt, hours(4)); // forest: ×1.0
+  assert.equal(job.finishAt, hours(6)); // forest: ×1.0
   assert.deepEqual(lastEvent(s1, "ConstructionQueued").payload.cost, cost);
-  assert.equal(lastEvent(s1, "ConstructionStarted").payload.finishAt, hours(4));
-  const before = engine.advanceTo(s1, hours(4) - 1);
+  assert.equal(lastEvent(s1, "ConstructionStarted").payload.finishAt, hours(6));
+  const before = engine.advanceTo(s1, hours(6) - 1);
   assert.equal(before.provinces[G].buildings.lumber_camp, undefined);
-  const done = engine.advanceTo(s1, hours(4));
+  const done = engine.advanceTo(s1, hours(6));
   assert.equal(done.provinces[G].buildings.lumber_camp, 1);
   assert.deepEqual(done.provinces[G].construction, []);
   assert.equal(lastEvent(done, "BuildingCompleted").payload.level, 1);
@@ -118,14 +118,14 @@ test("Build pays the full cost, starts at once and completes at its finish time"
 
 test("level costs and times grow per level; hills and winter make them longer", () => {
   const hills = { terrain: "hills" };
-  assert.deepEqual(levelCost(B, T, "mine", 1, hills), { gold: 92, timber: 40 });
-  assert.deepEqual(levelCost(B, T, "mine", 2, hills), { gold: 147, timber: 64 });
-  assert.ok(Math.abs(levelHours(B, T, "mine", 2, hills) - 6 * 1.4 * 1.15) < 1e-9);
+  assert.deepEqual(levelCost(B, T, "mine", 1, hills), { gold: 138, timber: 63 });
+  assert.deepEqual(levelCost(B, T, "mine", 2, hills), { gold: 221, timber: 101 });
+  assert.ok(Math.abs(levelHours(B, T, "mine", 2, hills) - 9 * 1.4 * 1.15) < 1e-9);
   // Level 2 queued behind level 1 is the level-2 price.
   let s = ok(fresh(), "Build", { provinceId: W, building: "farmland" });
   s = ok(s, "Build", { provinceId: W, building: "farmland" });
   assert.deepEqual(s.provinces[W].construction.map((j) => [j.level, j.paid]), [
-    [1, { gold: 65, timber: 35 }], [2, { gold: 104, timber: 56 }],
+    [1, { gold: 100, timber: 55 }], [2, { gold: 160, timber: 88 }],
   ]);
   // A build that starts 1 h before winter finishes later than one that starts in summer.
   const winterStart = days(3 * T.seasons.lengthDays);
@@ -147,11 +147,11 @@ test("the queue holds 1 active + 3 waiting; jobs run one after another", () => {
   assert.deepEqual(q.map((j) => j.startedAt !== null), [true, false, false, false]);
   no(s, "Build", { provinceId: G, building: "road" }, "QueueFull");
   // The second job starts when the first finishes, and so on.
-  const s2 = engine.advanceTo(s, hours(4));
+  const s2 = engine.advanceTo(s, hours(6));
   const next = s2.provinces[G].construction[0];
   assert.equal(next.building, "market_town");
-  assert.equal(next.startedAt, hours(4));
-  assert.equal(next.finishAt, hours(4 + 8));
+  assert.equal(next.startedAt, hours(6));
+  assert.equal(next.finishAt, hours(6 + 12));
   const end = engine.advanceTo(s, days(2));
   assert.deepEqual(end.provinces[G].buildings, { lumber_camp: 1, market_town: 1, church: 1, granary: 1 });
   assert.deepEqual(end.provinces[G].construction, []);
@@ -226,21 +226,21 @@ test("an enemy army on the road blocks construction only on its side of the bord
 
 test("cancel: a waiting job refunds everything, the active one 75% and the next one starts", () => {
   let s = fresh();
-  s = ok(s, "Build", { provinceId: G, building: "lumber_camp" }); // 70 gold, 20 grain
-  s = ok(s, "Build", { provinceId: G, building: "church" }); // 70 gold, 30 timber
+  s = ok(s, "Build", { provinceId: G, building: "lumber_camp" }); // 105 gold, 30 grain
+  s = ok(s, "Build", { provinceId: G, building: "church" }); // 105 gold, 45 timber
   const [active, waiting] = s.provinces[G].construction;
   const later = engine.advanceTo(s, hours(1));
   const c1 = ok(later, "CancelConstruction", { provinceId: G, jobId: waiting.id });
-  assert.equal(c1.realms.west.resources.gold, later.realms.west.resources.gold + 70);
-  assert.equal(c1.realms.west.resources.timber, later.realms.west.resources.timber + 30);
-  assert.deepEqual(lastEvent(c1, "ConstructionCancelled").payload.refund, { gold: 70, timber: 30 });
+  assert.equal(c1.realms.west.resources.gold, later.realms.west.resources.gold + 105);
+  assert.equal(c1.realms.west.resources.timber, later.realms.west.resources.timber + 45);
+  assert.deepEqual(lastEvent(c1, "ConstructionCancelled").payload.refund, { gold: 105, timber: 45 });
   const c2 = ok(later, "CancelConstruction", { provinceId: G, jobId: active.id });
-  assert.equal(c2.realms.west.resources.gold, later.realms.west.resources.gold + 70 * 0.75);
-  assert.equal(c2.realms.west.resources.grain, later.realms.west.resources.grain + 20 * 0.75);
+  assert.equal(c2.realms.west.resources.gold, later.realms.west.resources.gold + 105 * 0.75);
+  assert.equal(c2.realms.west.resources.grain, later.realms.west.resources.grain + 30 * 0.75);
   const [next] = c2.provinces[G].construction;
   assert.equal(next.id, waiting.id);
   assert.equal(next.startedAt, hours(1));
-  assert.equal(next.finishAt, hours(1 + 8));
+  assert.equal(next.finishAt, hours(1 + 12));
   assert.ok(!c2.scheduled.some((x) => x.payload.jobId === active.id), "the cancelled job's end is unscheduled");
   const end = engine.advanceTo(c2, days(1));
   assert.deepEqual(end.provinces[G].buildings, { church: 1 });

@@ -80,5 +80,5 @@ export function mapMode(mode, ctx) {
     };
   }
   const dark = (pid) => state.sight?.[pid] === "none";
-  return { fills: each((pid) => provinceFill(world, state.provinces[pid].owner, dark(pid))), legend: ids.some(dark) ? [{ color: provinceFill(world, null, true), text: "Darker: out of sight, armies there are hidden" }] : [] };
+  return { fills: each((pid) => provinceFill(world, state.provinces[pid].owner)), legend: ids.some(dark) ? [{ color: provinceFill(world, null, true), text: "Dark and hatched: out of sight. Armies there are hidden" }] : [] };
 }

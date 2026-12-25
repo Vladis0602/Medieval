@@ -15,9 +15,9 @@ test("every core and unique unit is resolved", () => {
 });
 
 test("cost value = resource values from economy.json (levies use balanceValue)", () => {
-  assert.equal(rules.units.men_at_arms.value, 1050 + 150 * 2 + 150 + 100 * 0.1);
-  assert.equal(rules.units.knights.value, 2935);
-  assert.equal(rules.units.levy_spearmen.value, 900);
+  assert.equal(rules.units.men_at_arms.value, 630 + 90 * 2 + 90 + 100 * 0.1);
+  assert.equal(rules.units.knights.value, 1763);
+  assert.equal(rules.units.levy_spearmen.value, 540);
 });
 
 test("unique units are changes from their base unit (delta, set, costMultiplier)", () => {
@@ -28,14 +28,14 @@ test("unique units are changes from their base unit (delta, set, costMultiplier)
   assert.equal(ch.charge, kn.charge + 50);
   assert.equal(ch.meleeArmor, kn.meleeArmor - 10);
   assert.equal(ch.hp, kn.hp, "unchanged stats follow the base unit");
-  // Prices round half to even like the Python reference: 250 × 1.05 = 262.5 → 262.
-  assert.deepEqual(ch.cost, { gold: 2132, iron: 262, horses: 42 });
-  assert.equal(ch.value, 3081);
+  // Prices round half to even like the Python reference: 150 × 1.05 = 157.5 → 158.
+  assert.deepEqual(ch.cost, { gold: 1279, iron: 158, horses: 25 });
+  assert.equal(ch.value, 1850);
   assert.deepEqual(rules.units.longbowmen.bonus, { Spear: 7, Heavy: 20 });
   assert.equal(rules.units.schiltron_spearmen.speed, 3);
   assert.deepEqual(rules.units.jinetes.tags, ["Cav", "Ranged"]);
   // Values from tools/combat_sim.py.
-  const expected = { cataphracts: 3667, jinetes: 1454, naffatun: 1029, almogavars: 1060, teutonic_knights: 3228, druzhina: 2789 };
+  const expected = { cataphracts: 2203, jinetes: 876, naffatun: 623, almogavars: 640, teutonic_knights: 1935, druzhina: 1676 };
   for (const [id, v] of Object.entries(expected)) assert.equal(rules.units[id].value, v, id);
 });
 

@@ -13,8 +13,8 @@
 
 import { FORT_MARK, fortMarks, fortMarksSvg, fortNear } from "./borderForts.js";
 import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart, voyageLine, voyageMarkers } from "./fleets.js";
-import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
-import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
+import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
+import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
@@ -89,13 +89,14 @@ const FILLS_MS = 1000;
  * @param {(target: Target|null) => void} [opts.onCommand]  right-click (PC) with an army selected; null = nothing to aim at there
  * @param {(target: Target|null) => void} [opts.onAim]      what a right-click would go to, while an army is selected
  * @param {(ids: string[]) => void} [opts.onLasso]  the player drew around these armies of his own (D-170); may be empty
+ * @param {(area: [number, number, number, number]) => void} [opts.onView]  what is on screen now, [x, y, width, height] in map units; once per frame at most
  * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
  * @param {string[]} [opts.buildingOrder]  building ids in the order their tiles are shown
  * @param {() => import("./camera.js").Pad} [opts.room]  how far the map may be pulled past its edges, so that no
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, playerRealm = null, buildingOrder = [], foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -230,15 +231,23 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     fillsAt = performance.now();
     const fills = fillsFor?.(state);
     for (const [id, el] of uses) {
-      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner, state.sight?.[id] === "none");
+      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner);
       if (el.getAttribute("fill") !== next) el.setAttribute("fill", next);
     }
   }
-  /** The provinces out of sight, drawn dimmed: it changes only when an army enters a province. */
+  const fogLayer = svg.querySelector("g.fog");
+  let fogKey = "";
+  /** The fog of war: drawn anew only when sight changes, or the map mode. */
+  function drawFog(state) {
+    const key = `${darkKey(state)}|${Boolean(fillsFor)}`;
+    if (key === fogKey) return;
+    fogKey = key;
+    fogLayer.innerHTML = fogMarks(model, (id) => state.sight?.[id] === "none", Boolean(fillsFor));
+  }
+  /** The provinces out of sight: it changes only when an army enters a province. */
   const darkKey = (state) => (state.sight ? model.provinces.filter((p) => state.sight[p.id] === "none").map((p) => p.id).join() : "");
-  let unseen = null;
   /** Colour the provinces another way, or by realm with null. */
-  function setFills(fn) { fillsFor = fn; paint(armyView); }
+  function setFills(fn) { fillsFor = fn; paint(armyView); drawFog(armyView); }
 
   /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
   function setTerrainTile(next) {
@@ -256,6 +265,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       margin = m;
       for (const el of layers) Object.assign(el.style, { left: `${-m}px`, top: `${-m}px`, width: `${box.width + 2 * m}px`, height: `${box.height + 2 * m}px` });
     }
+    onView(viewBoxOf(cam, mapSize, box));
     const area = overscanViewBox(cam, mapSize, box, margin);
     badges.setArea(area);
     const vb = area.map((v) => v.toFixed(2)).join(" ");
@@ -276,6 +286,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const t = drawn && gestureTransform(drawn, c, mapSize, box, margin);
     if (!t || !t.ok) { apply(c); return; }
     cam = c;
+    onView(viewBoxOf(cam, mapSize, box));
     const tf = `translate(${t.tx.toFixed(2)}px, ${t.ty.toFixed(2)}px) scale(${t.scale.toFixed(5)})`;
     for (const el of layers) el.style.transform = tf;
   }
@@ -1059,6 +1070,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   resize.observe(container);
   drawWorks(view, null);
   drawTrade(view);
+  drawFog(view);
   apply(openingCamera());
 
   /**
@@ -1070,9 +1082,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     drawArmies();
     drawWorks(next);
     drawTrade(next);
-    const dark = darkKey(next);
-    const seen = dark !== unseen;
-    unseen = dark;
+    drawFog(next);
     let changed = false;
     for (const p of model.provinces) {
       const owner = next.provinces[p.id]?.owner;
@@ -1080,7 +1090,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       owners = { ...owners, [p.id]: owner };
       changed = true;
     }
-    if (changed || seen || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
+    if (changed || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
     const caps = capitalKey(next);
     if (caps !== capitals) { // a capital moved (D-098): rare, so the seat dots are simply redrawn
       capitals = caps;
@@ -1120,10 +1130,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     selected: () => selected,
     hovered: () => hovered,
     camera: () => cam,
+    /** What is on screen, [x, y, width, height] in map units. */
+    view: () => viewBoxOf(cam, mapSize, boxSize()),
     setCamera: (c) => { stopGlide(); apply(c); },
     zoomBy,
     fit,
     centerOn,
+    /** Put a point of the map in the middle, at once (the small map). */
+    lookAt(x, y) { stopGlide(); apply({ ...cam, cx: x, cy: y }); },
     reveal,
     setPadding,
   };

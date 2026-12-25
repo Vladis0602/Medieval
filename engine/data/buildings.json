@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "notes": "Single source of truth for buildings. Read by the JS engine and tools/maplib.py. Costs are for level 1; level n costs base × costGrowth^(n−1) and takes buildHours × timeGrowth^(n−1). Terrain construction multipliers (terrain.json) and the winter rule below apply on top. Design: GDD §7. Values are placeholders, calibrated so that a level-1 economy building pays back in ~36 game hours in a province that suits it.",
+ "notes": "Single source of truth for buildings. Read by the JS engine and tools/maplib.py. Costs are for level 1; level n costs base × costGrowth^(n−1) and takes buildHours × timeGrowth^(n−1). Terrain construction multipliers (terrain.json) and the winter rule below apply on top. Design: GDD §7. Values are placeholders, calibrated so that a level-1 economy building pays back in ~54 game hours in a province that suits it.",
  "slots": {
   "notes": "Each building type (at any level) uses one slot. Fortifications and Roads use no slot. Slots force provinces to specialise.",
   "base": {
@@ -28,8 +28,8 @@
   "upkeepGrowth": 1.0
  },
  "payback": {
-  "poorInvestmentHours": 150,
-  "notes": "The build menu marks an economy building as a poor investment when one level takes longer than this to repay its cost (GDD §7: 150–250+ h in provinces that don't suit it, ~36–92 h in ones that do)."
+  "poorInvestmentHours": 225,
+  "notes": "The build menu marks an economy building as a poor investment when one level takes longer than this to repay its cost (GDD §7: 225–375+ h in provinces that don't suit it, ~54–138 h in ones that do)."
  },
  "construction": {
   "activePerProvince": 1,
@@ -66,10 +66,10 @@
    "category": "economy",
    "maxLevel": 3,
    "cost": {
-    "gold": 65,
-    "timber": 35
+    "gold": 100,
+    "timber": 55
    },
-   "buildHours": 4,
+   "buildHours": 6,
    "placement": {
     "extraction": "grain"
    },
@@ -87,10 +87,10 @@
    "category": "economy",
    "maxLevel": 3,
    "cost": {
-    "gold": 70,
-    "grain": 20
+    "gold": 105,
+    "grain": 30
    },
-   "buildHours": 4,
+   "buildHours": 6,
    "placement": {
     "extraction": "timber"
    },
@@ -106,10 +106,10 @@
    "category": "economy",
    "maxLevel": 3,
    "cost": {
-    "gold": 80,
-    "timber": 35
+    "gold": 120,
+    "timber": 55
    },
-   "buildHours": 6,
+   "buildHours": 9,
    "placement": {
     "extraction": "iron"
    },
@@ -125,11 +125,11 @@
    "category": "economy",
    "maxLevel": 3,
    "cost": {
-    "gold": 220,
-    "grain": 50,
-    "timber": 40
+    "gold": 330,
+    "grain": 75,
+    "timber": 60
    },
-   "buildHours": 6,
+   "buildHours": 9,
    "placement": {
     "extraction": "horses"
    },
@@ -145,10 +145,10 @@
    "category": "economy",
    "maxLevel": 3,
    "cost": {
-    "gold": 70,
-    "timber": 30
+    "gold": 105,
+    "timber": 45
    },
-   "buildHours": 8,
+   "buildHours": 12,
    "placement": {},
    "effects": {
     "productionPct": {
@@ -164,10 +164,10 @@
    "category": "trade",
    "maxLevel": 2,
    "cost": {
-    "gold": 90,
-    "timber": 40
+    "gold": 135,
+    "timber": 60
    },
-   "buildHours": 6,
+   "buildHours": 9,
    "upkeep": {
     "gold": 0.3
    },
@@ -185,10 +185,10 @@
    "category": "trade",
    "maxLevel": 2,
    "cost": {
-    "gold": 100,
-    "timber": 80
+    "gold": 150,
+    "timber": 120
    },
-   "buildHours": 8,
+   "buildHours": 12,
    "upkeep": {
     "gold": 0.3
    },
@@ -210,10 +210,10 @@
    "category": "stability",
    "maxLevel": 2,
    "cost": {
-    "gold": 70,
-    "timber": 30
+    "gold": 105,
+    "timber": 45
    },
-   "buildHours": 8,
+   "buildHours": 12,
    "placement": {},
    "effects": {
     "moraleAdd": 8,
@@ -226,10 +226,10 @@
    "category": "logistics",
    "maxLevel": 2,
    "cost": {
-    "gold": 50,
-    "timber": 40
+    "gold": 75,
+    "timber": 60
    },
-   "buildHours": 6,
+   "buildHours": 9,
    "placement": {},
    "effects": {
     "fortFoodPct": 0.5,
@@ -243,10 +243,10 @@
    "category": "logistics",
    "maxLevel": 2,
    "cost": {
-    "gold": 30,
-    "timber": 20
+    "gold": 45,
+    "timber": 30
    },
-   "buildHours": 3,
+   "buildHours": 4.5,
    "placement": {},
    "effects": {
     "movementPenaltyReductionPct": 0.4
@@ -258,10 +258,10 @@
    "category": "military",
    "maxLevel": 3,
    "cost": {
-    "gold": 60,
-    "timber": 30
+    "gold": 90,
+    "timber": 45
    },
-   "buildHours": 6,
+   "buildHours": 9,
    "upkeep": {
     "gold": 0.3
    },
@@ -277,10 +277,10 @@
    "category": "military",
    "maxLevel": 2,
    "cost": {
-    "gold": 120,
-    "timber": 140
+    "gold": 180,
+    "timber": 210
    },
-   "buildHours": 10,
+   "buildHours": 15,
    "upkeep": {
     "gold": 0.5
    },
@@ -298,10 +298,10 @@
    "category": "military",
    "maxLevel": 2,
    "cost": {
-    "gold": 50,
-    "timber": 40
+    "gold": 75,
+    "timber": 60
    },
-   "buildHours": 6,
+   "buildHours": 9,
    "upkeep": {
     "gold": 0.3
    },
@@ -316,11 +316,11 @@
    "category": "military",
    "maxLevel": 3,
    "cost": {
-    "gold": 80,
-    "timber": 30,
-    "horses": 5
+    "gold": 120,
+    "timber": 45,
+    "horses": 8
    },
-   "buildHours": 8,
+   "buildHours": 12,
    "upkeep": {
     "gold": 0.5
    },
@@ -335,11 +335,11 @@
    "category": "military",
    "maxLevel": 2,
    "cost": {
-    "gold": 100,
-    "timber": 60,
-    "iron": 20
+    "gold": 150,
+    "timber": 90,
+    "iron": 30
    },
-   "buildHours": 10,
+   "buildHours": 15,
    "upkeep": {
     "gold": 0.5
    },
@@ -422,9 +422,9 @@
   "position": 0.4,
   "links": ["land", "pass"],
   "levels": [
-   { "name": "Watchtower", "cost": { "gold": 30, "timber": 40 }, "buildHours": 5, "upkeep": { "gold": 0.1 }, "defenderBonus": 0.25, "stormHours": 6 },
-   { "name": "Blockhouse", "cost": { "gold": 70, "timber": 80 }, "buildHours": 10, "upkeep": { "gold": 0.3 }, "defenderBonus": 0.5, "stormHours": 12 },
-   { "name": "Border Keep", "cost": { "gold": 140, "timber": 60, "iron": 30 }, "buildHours": 18, "upkeep": { "gold": 0.6 }, "defenderBonus": 0.75, "stormHours": 24 }
+   { "name": "Watchtower", "cost": { "gold": 45, "timber": 60 }, "buildHours": 5, "upkeep": { "gold": 0.1 }, "defenderBonus": 0.25, "stormHours": 6 },
+   { "name": "Blockhouse", "cost": { "gold": 105, "timber": 120 }, "buildHours": 10, "upkeep": { "gold": 0.3 }, "defenderBonus": 0.5, "stormHours": 12 },
+   { "name": "Border Keep", "cost": { "gold": 210, "timber": 90, "iron": 45 }, "buildHours": 18, "upkeep": { "gold": 0.6 }, "defenderBonus": 0.75, "stormHours": 24 }
   ]
  },
  "fortifications": {
@@ -435,8 +435,8 @@
     "level": 1,
     "name": "Palisade",
     "cost": {
-     "gold": 40,
-     "timber": 60
+     "gold": 60,
+     "timber": 90
     },
     "buildHours": 6,
     "upkeep": {
@@ -450,8 +450,8 @@
     "level": 2,
     "name": "Motte-and-Bailey",
     "cost": {
-     "gold": 100,
-     "timber": 100
+     "gold": 150,
+     "timber": 150
     },
     "buildHours": 12,
     "upkeep": {
@@ -465,9 +465,9 @@
     "level": 3,
     "name": "Stone Keep",
     "cost": {
-     "gold": 250,
-     "timber": 60,
-     "iron": 40
+     "gold": 375,
+     "timber": 90,
+     "iron": 60
     },
     "buildHours": 24,
     "upkeep": {
@@ -481,9 +481,9 @@
     "level": 4,
     "name": "Concentric Castle",
     "cost": {
-     "gold": 500,
-     "timber": 100,
-     "iron": 80
+     "gold": 750,
+     "timber": 150,
+     "iron": 120
     },
     "buildHours": 48,
     "upkeep": {
@@ -569,8 +569,8 @@
   "western": {
    "name": "Gothic Cathedral",
    "cost": {
-    "gold": 600,
-    "timber": 200
+    "gold": 900,
+    "timber": 300
    },
    "buildHours": 72,
    "effects": "+10 morale in all provinces; Church effects ×1.5"
@@ -578,9 +578,9 @@
   "central": {
    "name": "Miners' Guild Hall",
    "cost": {
-    "gold": 500,
-    "timber": 150,
-    "iron": 50
+    "gold": 750,
+    "timber": 225,
+    "iron": 75
    },
    "buildHours": 60,
    "effects": "+25% iron and gold in all hills/mountain provinces"
@@ -588,8 +588,8 @@
   "nordic": {
    "name": "Leidang Harbour",
    "cost": {
-    "gold": 400,
-    "timber": 250
+    "gold": 600,
+    "timber": 375
    },
    "buildHours": 48,
    "effects": "Levies muster in half the time; raiding loot +50%"
@@ -597,9 +597,9 @@
   "byzantine": {
    "name": "Theodosian Walls",
    "cost": {
-    "gold": 800,
-    "timber": 100,
-    "iron": 120
+    "gold": 1200,
+    "timber": 150,
+    "iron": 180
    },
    "buildHours": 96,
    "effects": "Capital fort HP ×1.5; garrison +4 levies"
@@ -607,8 +607,8 @@
   "italian": {
    "name": "Arsenal",
    "cost": {
-    "gold": 600,
-    "timber": 300
+    "gold": 900,
+    "timber": 450
    },
    "buildHours": 72,
    "effects": "Siege engines −30% cost; all trade routes −25% carriage loss"
@@ -616,8 +616,8 @@
   "iberian": {
    "name": "Commandery of the Order",
    "cost": {
-    "gold": 500,
-    "iron": 80
+    "gold": 750,
+    "iron": 120
    },
    "buildHours": 60,
    "effects": "Knights and Jinetes −20% cost; +10% damage when defending own territory"
@@ -625,8 +625,8 @@
   "british": {
    "name": "Royal Exchequer",
    "cost": {
-    "gold": 600,
-    "timber": 100
+    "gold": 900,
+    "timber": 150
    },
    "buildHours": 60,
    "effects": "+10% gold realm-wide; upkeep −20%"
@@ -634,8 +634,8 @@
   "rus": {
    "name": "Kremlin",
    "cost": {
-    "gold": 400,
-    "timber": 400
+    "gold": 600,
+    "timber": 600
    },
    "buildHours": 60,
    "effects": "Forts in forest provinces +25% HP; winter attrition in own land 0"
@@ -643,8 +643,8 @@
   "middle_eastern": {
    "name": "Caravanserai Network",
    "cost": {
-    "gold": 600,
-    "timber": 150
+    "gold": 900,
+    "timber": 225
    },
    "buildHours": 72,
    "effects": "Trade routes travel 50% faster; +1 supply in all owned provinces"

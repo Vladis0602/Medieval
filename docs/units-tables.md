@@ -38,14 +38,14 @@ Upkeep for professionals = 0.3% of value per game hour (50% of the price per 7-d
 
 | Unit | Class | Tags | HP | Melee | Pierce | M.Arm | P.Arm | Bonus | Charge | Speed | Cost | Value | Upkeep/h | MP | Build | Requires |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Levy Spearmen** | light infantry | Inf, Spear, Levy | 800 | 72 | 0 | 6 | 0 | +70 vs Cav | 0 | 4 | levy pool | 900 | 1.0 grain | — | 2 h | — |
-| **Levy Bowmen** | ranged | Inf, Archer, Ranged, Levy | 696 | 20 | 80 | 1 | 7 | +7 vs Spear | 0 | 4 | levy pool | 975 | 1.0 grain | — | 2 h | Archery Range 1 |
-| **Men-at-Arms** | heavy infantry | Inf, Heavy | 915 | 133 | 0 | 40 | 30 | +0 vs Spear, +40 vs Fort | 0 | 3.5 | 1050 gold, 150 iron, 150 grain | 1510 | 4.5 | 100 | 6 h | Training Grounds 2 |
-| **Crossbowmen** | ranged | Inf, Archer, Ranged | 604 | 50 | 90 | 20 | 19 | +40 vs Heavy | 0 | 3.5 | 910 gold, 150 timber, 120 iron, 60 grain | 1370 | 4.1 | 100 | 5 h | Archery Range 2 |
-| **Light Cavalry** | light cavalry | Cav | 1216 | 90 | 0 | 11 | 20 | +40 vs Archer, +80 vs Siege | 0 | 8 | 810 gold, 250 grain, 20 horses | 1265 | 3.8 | 50 | 4 h | Stables 1 |
-| **Knights** | heavy cavalry | Cav, Heavy | 1938 | 200 | 0 | 40 | 60 | — | 51 | 6 | 2030 gold, 250 iron, 40 horses | 2935 | 8.8 | 50 | 10 h | Stables 2 |
-| **Battering Ram** | siege | Siege | 1500 | 20 | 0 | 0 | 150 | +330 vs Fort | 0 | 2 | 900 gold, 900 timber | 1805 | 5.4 | 50 | 6 h | Siege Workshop 1 |
-| **Trebuchet** | siege | Siege, Ranged | 1200 | 0 | 80 | 0 | 40 | +750 vs Fort | 0 | 1.5 | 2200 gold, 1500 timber, 350 iron | 4408 | 13.2 | 80 | 12 h | Siege Workshop 2 |
+| **Levy Spearmen** | light infantry | Inf, Spear, Levy | 800 | 72 | 0 | 6 | 0 | +70 vs Cav | 0 | 4 | levy pool | 540 | 1.0 grain | — | 2 h | — |
+| **Levy Bowmen** | ranged | Inf, Archer, Ranged, Levy | 696 | 20 | 80 | 1 | 7 | +7 vs Spear | 0 | 4 | levy pool | 585 | 1.0 grain | — | 2 h | Archery Range 1 |
+| **Men-at-Arms** | heavy infantry | Inf, Heavy | 915 | 133 | 0 | 40 | 30 | +0 vs Spear, +40 vs Fort | 0 | 3.5 | 630 gold, 90 iron, 90 grain | 910 | 2.7 | 100 | 6 h | Training Grounds 2 |
+| **Crossbowmen** | ranged | Inf, Archer, Ranged | 604 | 50 | 90 | 20 | 19 | +40 vs Heavy | 0 | 3.5 | 546 gold, 90 timber, 72 iron, 36 grain | 826 | 2.5 | 100 | 5 h | Archery Range 2 |
+| **Light Cavalry** | light cavalry | Cav | 1216 | 90 | 0 | 11 | 20 | +40 vs Archer, +80 vs Siege | 0 | 8 | 486 gold, 150 grain, 12 horses | 761 | 2.3 | 50 | 4 h | Stables 1 |
+| **Knights** | heavy cavalry | Cav, Heavy | 1938 | 200 | 0 | 40 | 60 | — | 51 | 6 | 1218 gold, 150 iron, 24 horses | 1763 | 5.3 | 50 | 10 h | Stables 2 |
+| **Battering Ram** | siege | Siege | 1500 | 20 | 0 | 0 | 150 | +330 vs Fort | 0 | 2 | 540 gold, 540 timber | 1085 | 3.3 | 50 | 6 h | Siege Workshop 1 |
+| **Trebuchet** | siege | Siege, Ranged | 1200 | 0 | 80 | 0 | 40 | +750 vs Fort | 0 | 1.5 | 1320 gold, 900 timber, 210 iron | 2648 | 7.9 | 80 | 12 h | Siege Workshop 2 |
 
 ## 4. Unique units
 
@@ -53,55 +53,55 @@ Defined as **changes from their base unit**, so they follow any rebalancing. Pro
 
 | Unit | Culture | Replaces / adds | Changes | Cost × | Value | Median vs base | Best matchup vs base | Why |
 |---|---|---|---|---|---|---|---|---|
-| **Chevaliers** | western | replaces knights | melee +20, charge +50, meleeArmor -10 | 1.05 | 3081 | 1.05 | 1.10 | Heaviest-hitting charge in Europe, slightly less armoured |
-| **Longbowmen** | british | replaces levy bowmen | hp +50, vs Heavy +20 | — | 975 | 1.12 | 4.19 | Heavier arrows that punish armour; needs Archery Range 2. +12% over levy bowmen at equal count |
-| **Schiltron Spearmen** | british | replaces levy spearmen | meleeArmor +10, vs Cav +10, speed = 3 | — | 900 | 1.17 | 1.30 | Dense spear ring: tougher, slower |
-| **Genoese Crossbowmen** | italian | replaces crossbowmen | pierceArmor +20 | 1.0 | 1370 | 1.00 | 1.77 | Pavise shield |
-| **Jinetes** | iberian | replaces light cavalry | melee -20, tags = ['Cav', 'Ranged'], pierce = 50, speed = 10 | 1.15 | 1454 | 1.00 | 1.37 | Javelin horsemen: skirmish, then close |
-| **Almogavars** | iberian | adds (base men at arms) | hp -200, melee -30, meleeArmor -30, pierceArmor -10, tags = ['Inf'], speed = 5, javelinRound1Pierce = 40, terrainDamage {'hills': 1.25, 'mountains': 1.25} | 0.7 | 1060 | 0.92 | 3.01 | Fast light infantry, deadly in rough ground |
-| **Teutonic Knights** | central | adds (base knights) | hp +200, melee -10, meleeArmor +20, pierceArmor +10, charge -20, speed = 5, buildHours = 14, moraleLossMultiplier = 0.5 | 1.1 | 3228 | 1.01 | 1.53 | Armoured military order: endures rather than shocks |
-| **Cuman Horse Archers** | central | adds (base light cavalry) | tags = ['Cav', 'Archer', 'Ranged'], speed = 9, hp = 800, pierce = 90, melee = 40, meleeArmor = 10, pierceArmor = 40 | 1.0 | 1265 | 0.96 | 1.27 | Steppe horse archers (tuned separately: T3/T3b) |
-| **Huscarls** | nordic | replaces men at arms | melee +20, pierceArmor +20, vs Fort +20, speed = 4 | 1.1 | 1660 | 1.00 | 1.91 | Elite axemen with big shields; good at storming walls |
-| **Cataphracts** | byzantine | replaces knights | hp +400, meleeArmor +20, pierceArmor +20, speed = 5 | 1.25 | 3667 | 0.94 | 1.36 | Fully armoured horse and rider: slow, very hard to kill |
-| **Varangian Guard** | byzantine | adds (base men at arms) | hp +200, melee +40, meleeArmor +10, pierceArmor +10, capitalOnly = True, maxCount = 3 | 1.4 | 2110 | 0.99 | 1.23 | Imperial guard axemen; capital only, max 3 |
-| **Druzhina** | rus | replaces knights | charge -30, attritionMultiplier {'forest': 0.7, 'marsh': 0.7} | 0.95 | 2789 | 1.05 | 1.13 | Retinue cavalry hardened to forest and marsh |
-| **Mamluk Cavalry** | middle_eastern | replaces knights | melee -10, tags = ['Cav', 'Heavy', 'Ranged'], pierce = 50 | 1.05 | 3081 | 1.02 | 1.17 | Armoured horse archers: shoot, then charge |
-| **Naffatun** | middle_eastern | adds (base crossbowmen) | hp -100, pierce -40, vs Siege +200, fortArmorBonus = 20 | 0.75 | 1029 | 0.94 | 1.37 | Fire-throwers: burn siege engines, defend walls |
+| **Chevaliers** | western | replaces knights | melee +20, charge +50, meleeArmor -10 | 1.05 | 1850 | 1.04 | 1.10 | Heaviest-hitting charge in Europe, slightly less armoured |
+| **Longbowmen** | british | replaces levy bowmen | hp +50, vs Heavy +20 | — | 585 | 1.12 | 4.19 | Heavier arrows that punish armour; needs Archery Range 2. +12% over levy bowmen at equal count |
+| **Schiltron Spearmen** | british | replaces levy spearmen | meleeArmor +10, vs Cav +10, speed = 3 | — | 540 | 1.17 | 1.30 | Dense spear ring: tougher, slower |
+| **Genoese Crossbowmen** | italian | replaces crossbowmen | pierceArmor +20 | 1.0 | 826 | 1.00 | 1.79 | Pavise shield |
+| **Jinetes** | iberian | replaces light cavalry | melee -20, tags = ['Cav', 'Ranged'], pierce = 50, speed = 10 | 1.15 | 876 | 0.99 | 1.37 | Javelin horsemen: skirmish, then close |
+| **Almogavars** | iberian | adds (base men at arms) | hp -200, melee -30, meleeArmor -30, pierceArmor -10, tags = ['Inf'], speed = 5, javelinRound1Pierce = 40, terrainDamage {'hills': 1.25, 'mountains': 1.25} | 0.7 | 640 | 0.92 | 2.99 | Fast light infantry, deadly in rough ground |
+| **Teutonic Knights** | central | adds (base knights) | hp +200, melee -10, meleeArmor +20, pierceArmor +10, charge -20, speed = 5, buildHours = 14, moraleLossMultiplier = 0.5 | 1.1 | 1935 | 1.02 | 1.54 | Armoured military order: endures rather than shocks |
+| **Cuman Horse Archers** | central | adds (base light cavalry) | tags = ['Cav', 'Archer', 'Ranged'], speed = 9, hp = 800, pierce = 90, melee = 40, meleeArmor = 10, pierceArmor = 40 | 1.0 | 761 | 0.95 | 1.26 | Steppe horse archers (tuned separately: T3/T3b) |
+| **Huscarls** | nordic | replaces men at arms | melee +20, pierceArmor +20, vs Fort +20, speed = 4 | 1.1 | 1000 | 1.00 | 1.93 | Elite axemen with big shields; good at storming walls |
+| **Cataphracts** | byzantine | replaces knights | hp +400, meleeArmor +20, pierceArmor +20, speed = 5 | 1.25 | 2203 | 0.94 | 1.36 | Fully armoured horse and rider: slow, very hard to kill |
+| **Varangian Guard** | byzantine | adds (base men at arms) | hp +200, melee +40, meleeArmor +10, pierceArmor +10, capitalOnly = True, maxCount = 3 | 1.4 | 1270 | 1.00 | 1.23 | Imperial guard axemen; capital only, max 3 |
+| **Druzhina** | rus | replaces knights | charge -30, attritionMultiplier {'forest': 0.7, 'marsh': 0.7} | 0.95 | 1676 | 1.05 | 1.13 | Retinue cavalry hardened to forest and marsh |
+| **Mamluk Cavalry** | middle_eastern | replaces knights | melee -10, tags = ['Cav', 'Heavy', 'Ranged'], pierce = 50 | 1.05 | 1850 | 1.02 | 1.17 | Armoured horse archers: shoot, then charge |
+| **Naffatun** | middle_eastern | adds (base crossbowmen) | hp -100, pierce -40, vs Siege +200, fortArmorBonus = 20 | 0.75 | 623 | 0.92 | 1.34 | Fire-throwers: burn siege engines, defend walls |
 
 ## 5. Balance targets — results (100 seeds each)
 
 | | ID | Result | Target | Goal | Reference |
 |---|---|---|---|---|---|
-| ✅ | M01 | 2.70 | 2.0–3.0 | Core anti-cavalry counter | AoE2 spearman>knight; CK3 pikemen counter heavy cav |
-| ✅ | M02 | 2.44 | 1.5–2.5 | Spears beat all cavalry |  |
-| ✅ | M03 | 2.73 | 2.0–3.0 | Cavalry runs down archers | CK3 heavy cav counters bowmen |
-| ✅ | M04 | 1.94 | 1.5–2.5 | Cheap archer answer | CK3 light cav counters bowmen |
+| ✅ | M01 | 2.71 | 2.0–3.0 | Core anti-cavalry counter | AoE2 spearman>knight; CK3 pikemen counter heavy cav |
+| ✅ | M02 | 2.45 | 1.5–2.5 | Spears beat all cavalry |  |
+| ✅ | M03 | 2.72 | 2.0–3.0 | Cavalry runs down archers | CK3 heavy cav counters bowmen |
+| ✅ | M04 | 1.92 | 1.5–2.5 | Cheap archer answer | CK3 light cav counters bowmen |
 | ✅ | M05 | ∞ | 3.0– | Siege must be escorted |  |
-| ✅ | M05b | 74.22 | 3.0– | Siege must be escorted |  |
+| ✅ | M05b | 74.00 | 3.0– | Siege must be escorted |  |
 | ✅ | M06 | 1.85 | 1.5–2.0 | Archers punish slow levies | AoE2 archer>spearman |
 | ✅ | M07 | 1.79 | 1.5–2.0 | Armour-piercing counter to heavy infantry | CK3 crossbows counter heavy infantry |
-| ✅ | M08 | 1.10 | 0.9–1.2 | Plain bows don't hard-counter armour |  |
-| ✅ | M09 | 1.98 | 1.5–2.1 | Professionals beat levies | CK3: heavy infantry counters pikemen (−45%…−90% damage); widened from 2.0 after tuning showed the 2.0 edge conflicts with O1 |
-| ✅ | M10 | 1.50 | 1.2–1.7 | Armour holds against light horse | AoE2: Man-at-Arms 'strong vs Scout Cavalry-line' (widened from 1.5) |
-| ✅ | M11 | 0.98 | 0.9–1.3 | Roughly even: crossbows are the knights' main threat besides spears, but knights close the distance | CK3: crossbowmen counter heavy cavalry (corrected from 1.2–1.5 in GDD v0.3) |
-| ✅ | M12 | 1.18 | 0.9–1.25 | Premium vs premium | AoE2 knight line is all-purpose; CK3 heavy cav has no counter vs heavy infantry. Widened from 1.2 (same O1 conflict) |
-| ✅ | M13 | 1.39 | 1.3–1.7 | Heavy beats light |  |
+| ✅ | M08 | 1.12 | 0.9–1.2 | Plain bows don't hard-counter armour |  |
+| ✅ | M09 | 1.95 | 1.5–2.1 | Professionals beat levies | CK3: heavy infantry counters pikemen (−45%…−90% damage); widened from 2.0 after tuning showed the 2.0 edge conflicts with O1 |
+| ✅ | M10 | 1.49 | 1.2–1.7 | Armour holds against light horse | AoE2: Man-at-Arms 'strong vs Scout Cavalry-line' (widened from 1.5) |
+| ✅ | M11 | 0.99 | 0.9–1.3 | Roughly even: crossbows are the knights' main threat besides spears, but knights close the distance | CK3: crossbowmen counter heavy cavalry (corrected from 1.2–1.5 in GDD v0.3) |
+| ✅ | M12 | 1.19 | 0.9–1.25 | Premium vs premium | AoE2 knight line is all-purpose; CK3 heavy cav has no counter vs heavy infantry. Widened from 1.2 (same O1 conflict) |
+| ✅ | M13 | 1.40 | 1.3–1.7 | Heavy beats light |  |
 | ✅ | M15 | 1.20 | 1.1–1.4 | Combined arms is rewarded; never badly countered |  |
 | ✅ | T1 (forest) | 0.16 | –0.5 | No charge, no room: knights must not attack spears in forest |  |
-| ✅ | T2 (plains) | 1.70 | 1.5– | On open ground, a charge into a thin spear screen wins |  |
-| ✅ | T3 (steppe) | 1.60 | 1.5– | Horse archers rule the steppe | CK3 horse archers: plains/steppe favourable |
+| ✅ | T2 (plains) | 1.69 | 1.5– | On open ground, a charge into a thin spear screen wins |  |
+| ✅ | T3 (steppe) | 1.61 | 1.5– | Horse archers rule the steppe | CK3 horse archers: plains/steppe favourable |
 | ✅ | T3b (forest) | 0.31 | –0.7 | …but not the forest |  |
-| ✅ | T4 (hills) | 0.45 | –0.83 | Bowmen holding hills beat MaA (bowmen efficiency ≥ 1.2) | CK3 bowmen: hills favourable |
+| ✅ | T4 (hills) | 0.44 | –0.83 | Bowmen holding hills beat MaA (bowmen efficiency ≥ 1.2) | CK3 bowmen: hills favourable |
 | ✅ | T5 (mountains) | 0.57 | –0.7 | Attacking into defended mountains is a losing trade |  |
 | ✅ | O1 | see §4 / §6 | 0.85–1.2 | No dominant unit and no trap unit: each core unit's geometric-mean cost efficiency against all core units (attacking and defending) stays in 0.85–1.2 | Rock-paper-scissors balance as in CK3 counters / AoE2 trash vs gold units |
 | ✅ | R1 | 4.50 | 4–6 | Sets COMBAT_SCALE: the typical (median) mirror battle lasts 4–6 game hours; any single mirror 3–8 (ranged fights are short, spear lines grind) |  |
-| ✅ | F1 | 4.55 | 2.0– | Defender in a Motte-and-Bailey ≥ 2× efficient vs an equal-cost assault without siege |  |
-| ✅ | F2 | 11.77 | 2.0– | The same against an unbreached Stone Keep: the attacker's efficiency is 0.5 or less |  |
+| ✅ | F1 | 4.58 | 2.0– | Defender in a Motte-and-Bailey ≥ 2× efficient vs an equal-cost assault without siege |  |
+| ✅ | F2 | 11.87 | 2.0– | The same against an unbreached Stone Keep: the attacker's efficiency is 0.5 or less |  |
 | ✅ | C1 | 1.26 | 1.15–1.3 | Commanders matter but don't dominate |  |
 | ✅ | C2 | 1.23 | 1.05–1.35 | A battle trait is felt but doesn't decide: equal armies, both commanders martial 5, one with the trait, on troops it suits (D-130) |  |
 | ✅ | S1 | 8.82 h | 8–12 h |  |  |
 | ✅ | S2 | 7.79 h | 6–10 h |  |  |
-| ✅ | S3 | 44.42 h | 24– h | Non-siege army vs Stone Keep is impractical |  |
+| ✅ | S3 | 44.53 h | 24– h | Non-siege army vs Stone Keep is impractical |  |
 | ✅ | U1 | see §4 / §6 | – | Unique units within ±20% cost efficiency of the core unit they replace (median over the core matchups); better at their specialty, not overall |  |
 
 **31/31 targets met.** Efficiency = enemy value destroyed ÷ own value lost, equal-cost armies, A attacks B.
@@ -110,12 +110,12 @@ Defined as **changes from their base unit**, so they follow any rebalancing. Pro
 
 | | levy spearmen | levy bowmen | men at arms | crossbowmen | light cavalry | knights | **Overall** |
 |---|---|---|---|---|---|---|---|
-| **levy spearmen** | 1.01 | 0.54 | 0.52 | 0.95 | 2.44 | 2.70 | **1.09** |
-| **levy bowmen** | 1.85 | 0.99 | 1.10 | 1.57 | 0.52 | 0.37 | **0.92** |
-| **men at arms** | 1.98 | 0.92 | 1.01 | 0.56 | 1.50 | 0.87 | **1.04** |
-| **crossbowmen** | 1.07 | 0.64 | 1.79 | 0.99 | 0.42 | 1.04 | **0.90** |
-| **light cavalry** | 0.41 | 1.94 | 0.68 | 2.41 | 1.01 | 0.73 | **0.99** |
-| **knights** | 0.38 | 2.73 | 1.18 | 0.98 | 1.39 | 1.01 | **1.08** |
+| **levy spearmen** | 1.01 | 0.54 | 0.52 | 0.97 | 2.45 | 2.71 | **1.10** |
+| **levy bowmen** | 1.85 | 0.99 | 1.12 | 1.59 | 0.52 | 0.37 | **0.93** |
+| **men at arms** | 1.95 | 0.91 | 1.01 | 0.56 | 1.49 | 0.86 | **1.03** |
+| **crossbowmen** | 1.05 | 0.63 | 1.79 | 0.99 | 0.42 | 1.03 | **0.89** |
+| **light cavalry** | 0.41 | 1.92 | 0.68 | 2.42 | 1.01 | 0.73 | **0.99** |
+| **knights** | 0.38 | 2.72 | 1.19 | 0.99 | 1.40 | 1.01 | **1.08** |
 
 Overall = geometric mean of attacking and defending efficiency against every core unit. Target 0.85–1.2: no must-build unit, no trap unit.
 
@@ -123,54 +123,51 @@ Overall = geometric mean of attacking and defending efficiency against every cor
 
 | Matchup | plains | forest | hills | mountains | marsh | steppe |
 |---|---|---|---|---|---|---|
-| knights → men at arms | 1.20 | 0.43 | 0.59 | 0.26 | 0.39 | 1.61 |
+| knights → men at arms | 1.21 | 0.43 | 0.59 | 0.26 | 0.40 | 1.62 |
 | knights → levy spearmen | 0.38 | 0.16 | 0.23 | 0.10 | 0.13 | 0.50 |
-| light cavalry → levy bowmen | 1.94 | 1.70 | 0.73 | 0.44 | 0.70 | 2.43 |
-| men at arms → levy bowmen | 0.91 | 1.40 | 0.45 | 0.42 | 0.48 | 1.10 |
-| cuman horse archers → men at arms | 0.84 | 0.31 | 0.41 | 0.20 | 0.38 | 1.63 |
+| light cavalry → levy bowmen | 1.92 | 1.69 | 0.73 | 0.44 | 0.69 | 2.41 |
+| men at arms → levy bowmen | 0.89 | 1.38 | 0.44 | 0.42 | 0.47 | 1.08 |
+| cuman horse archers → men at arms | 0.85 | 0.31 | 0.41 | 0.21 | 0.39 | 1.64 |
 | men at arms → men at arms | 1.03 | 0.78 | 0.69 | 0.58 | 0.77 | 1.22 |
-| almogavars → men at arms | 0.86 | 0.80 | 0.87 | 0.87 | 1.05 | 0.86 |
+| almogavars → men at arms | 0.85 | 0.79 | 0.87 | 0.86 | 1.04 | 0.85 |
 
 ## 8. Robustness & balance-critical stats
 
-- **±1 point** on any single core stat breaks a target in **3 of 62** cases.
-- **±5%** on a single stat breaks a target in 17 stats. These are the **balance-critical stats**: change them only in small steps and always re-run the simulator.
+- **±1 point** on any single core stat breaks a target in **0 of 62** cases.
+- **±5%** on a single stat breaks a target in 14 stats. These are the **balance-critical stats**: change them only in small steps and always re-run the simulator.
 
 | Stat | Targets affected by a ±5% change |
 |---|---|
-| crossbowmen.hp | M11, O1 |
-| crossbowmen.pierce | M11 |
+| crossbowmen.hp | O1 |
 | knights.hp | M11, M12, M13 |
-| knights.melee | M11, M12, M13 |
+| knights.melee | M12, M13 |
 | knights.pierceArmor | M03 |
 | levy_bowmen.hp | M08, M15 |
 | levy_bowmen.pierce | M03, M06, M08, M15, O1, T2 |
 | levy_spearmen.bonus.Cav | M02 |
-| levy_spearmen.hp | M06, M09 |
+| levy_spearmen.hp | M06 |
 | levy_spearmen.melee | M02, M06, M09 |
 | light_cavalry.hp | M13 |
 | light_cavalry.melee | M13 |
-| light_cavalry.meleeArmor | M02 |
 | men_at_arms.hp | M07, M08, M12, T3 |
-| men_at_arms.melee | M08, M09, M12, T3 |
-| men_at_arms.meleeArmor | M09 |
+| men_at_arms.melee | M08, M12 |
 | men_at_arms.pierceArmor | M08 |
 
 ## 9. Military economy (Europe 1200)
 
-Average professional unit value 1770; upkeep 5.3/h. Targets: a war army of 2 professional units per province costs ~35–50% of income in upkeep; rebuilding it takes 5–7 game days (under a season).
+Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 professional units per province costs ~35–50% of income in upkeep; rebuilding it takes 5–7 game days (under a season).
 
 | Realm | Provinces | Income/h | War army | Upkeep share | Pros/day (gold) | Pros/day (manpower) | Rebuild |
 |---|---|---|---|---|---|---|---|
-| Kingdom of France | 4 | 94 | 8 | 45% | 1.3 | 2.2 | 6.3 days |
-| Holy Roman Empire (Hohenstaufen) | 12 | 247 | 24 | 52% | 3.3 | 5.4 | 7.2 days |
-| Welf Germany (Otto IV) | 5 | 96 | 10 | 56% | 1.3 | 2.4 | 7.7 days |
-| Kingdom of Denmark | 5 | 133 | 10 | 40% | 1.8 | 2.9 | 5.6 days |
-| Duchy of Poland | 5 | 106 | 10 | 50% | 1.4 | 2.5 | 7.0 days |
-| Kingdom of Hungary | 11 | 267 | 22 | 44% | 3.6 | 5.0 | 6.1 days |
-| Republic of Venice | 2 | 42 | 4 | 50% | 0.6 | 0.8 | 7.0 days |
-| Tsardom of Bulgaria | 4 | 114 | 8 | 37% | 1.5 | 1.9 | 5.2 days |
-| Byzantine Empire | 10 | 237 | 20 | 45% | 3.2 | 4.9 | 6.2 days |
+| Kingdom of France | 4 | 94 | 8 | 27% | 2.1 | 2.2 | 3.8 days |
+| Holy Roman Empire (Hohenstaufen) | 12 | 247 | 24 | 31% | 5.6 | 5.4 | 4.5 days |
+| Welf Germany (Otto IV) | 5 | 96 | 10 | 33% | 2.2 | 2.4 | 4.6 days |
+| Kingdom of Denmark | 5 | 133 | 10 | 24% | 3.0 | 2.9 | 3.5 days |
+| Duchy of Poland | 5 | 106 | 10 | 30% | 2.4 | 2.5 | 4.2 days |
+| Kingdom of Hungary | 11 | 267 | 22 | 26% | 6.0 | 5.0 | 4.4 days |
+| Republic of Venice | 2 | 42 | 4 | 30% | 1.0 | 0.8 | 4.9 days |
+| Tsardom of Bulgaria | 4 | 114 | 8 | 22% | 2.6 | 1.9 | 4.2 days |
+| Byzantine Empire | 10 | 237 | 20 | 27% | 5.3 | 4.9 | 4.1 days |
 
 ## 10. Warships (engine/data/ships.json, D-189)
 

@@ -9,10 +9,10 @@
     "knights": 1
    },
    "seed": null,
-   "eff": 2.6788745641671605,
+   "eff": 2.686149656461637,
    "rounds": 2,
-   "lostA": 8944.986508578411,
-   "lostB": 23962.496834649122
+   "lostA": 5359.17803630609,
+   "lostB": 14395.554241140353
   },
   {
    "a": {
@@ -22,10 +22,10 @@
     "knights": 1
    },
    "seed": 3,
-   "eff": 2.5738103830066423,
+   "eff": 2.5807376678570506,
    "rounds": 2,
-   "lostA": 8956.415722652964,
-   "lostB": 23052.115781488137
+   "lostA": 5366.161953298217,
+   "lostB": 13848.656284698074
   },
   {
    "a": {
@@ -35,10 +35,10 @@
     "knights": 1
    },
    "seed": 42,
-   "eff": 2.7686285941001847,
+   "eff": 2.776059218538642,
    "rounds": 2,
-   "lostA": 8429.16065469908,
-   "lostB": 23337.215212864106
+   "lostA": 5050.266213762955,
+   "lostB": 14019.838078790895
   },
   {
    "a": {
@@ -49,10 +49,10 @@
     "levy_spearmen": 0.15
    },
    "seed": null,
-   "eff": 1.6765797113291498,
+   "eff": 1.670878069313953,
    "rounds": 4,
-   "lostA": 13550.014371895533,
-   "lostB": 22717.679184138444
+   "lostA": 8144.705025254307,
+   "lostB": 13608.809007728567
   },
   {
    "a": {
@@ -63,10 +63,10 @@
     "levy_spearmen": 0.15
    },
    "seed": 3,
-   "eff": 1.6472388225557801,
+   "eff": 1.6416738515110074,
    "rounds": 4,
-   "lostA": 13600.464331402536,
-   "lostB": 22403.2128514714
+   "lostA": 8174.715779942135,
+   "lostB": 13420.217139465414
   },
   {
    "a": {
@@ -77,10 +77,10 @@
     "levy_spearmen": 0.15
    },
    "seed": 42,
-   "eff": 1.798886462318692,
+   "eff": 1.792832421692383,
    "rounds": 4,
-   "lostA": 12876.741997664107,
-   "lostB": 23163.79685836851
+   "lostA": 7739.971700218141,
+   "lostB": 13876.472207132601
   },
   {
    "a": {
@@ -94,10 +94,10 @@
     "crossbowmen": 1
    },
    "seed": null,
-   "eff": 0.9448134580599461,
+   "eff": 0.9548256337934118,
    "rounds": 3,
-   "lostA": 22148.793184541835,
-   "lostB": 20926.477880541537
+   "lostA": 13223.10987340404,
+   "lostB": 12625.764265592934
   },
   {
    "a": {
@@ -111,10 +111,10 @@
     "crossbowmen": 1
    },
    "seed": 3,
-   "eff": 0.8690579348217824,
+   "eff": 0.8783170961455441,
    "rounds": 3,
-   "lostA": 22878.156181717077,
-   "lostB": 19882.443163813237
+   "lostA": 13660.596336232826,
+   "lostB": 11998.335305656474
   },
   {
    "a": {
@@ -128,10 +128,10 @@
     "crossbowmen": 1
    },
    "seed": 42,
-   "eff": 1.084519552242358,
+   "eff": 1.0955944361161023,
    "rounds": 3,
-   "lostA": 20310.42892440595,
-   "lostB": 22027.057282946982
+   "lostA": 12125.500789518474,
+   "lostB": 13284.631200117845
   },
   {
    "a": {
@@ -142,10 +142,10 @@
    },
    "terrain": "mountains",
    "seed": null,
-   "eff": 0.8404024286011882,
+   "eff": 0.8352879191809134,
    "rounds": 4,
-   "lostA": 23490.728990404357,
-   "lostB": 19741.66569314816
+   "lostA": 14136.928376676524,
+   "lostB": 11808.405487363741
   },
   {
    "a": {
@@ -156,10 +156,10 @@
    },
    "terrain": "mountains",
    "seed": 3,
-   "eff": 0.8459284418646674,
+   "eff": 0.8408454302031629,
    "rounds": 4,
-   "lostA": 23014.32196887038,
-   "lostB": 19468.469523698306
+   "lostA": 13848.948945125081,
+   "lostB": 11644.825433625338
   },
   {
    "a": {
@@ -170,10 +170,10 @@
    },
    "terrain": "mountains",
    "seed": 42,
-   "eff": 0.8894485948393056,
+   "eff": 0.884064745180771,
    "rounds": 4,
-   "lostA": 22730.004230039223,
-   "lostB": 20217.17032309986
+   "lostA": 13679.414005449105,
+   "lostB": 12093.487656949634
   },
   {
    "a": {
@@ -184,10 +184,10 @@
    },
    "terrain": "hills",
    "seed": null,
-   "eff": 0.9667115146609135,
+   "eff": 0.9521849803681917,
    "rounds": 4,
-   "lostA": 21232.371122885972,
-   "lostB": 20525.57764804774
+   "lostA": 12829.57817352751,
+   "lostB": 12216.131641292473
   },
   {
    "a": {
@@ -198,10 +198,10 @@
    },
    "terrain": "hills",
    "seed": 3,
-   "eff": 0.880837151689947,
+   "eff": 0.8674622000277162,
    "rounds": 4,
-   "lostA": 22191.976109842046,
-   "lostB": 19547.51702696462
+   "lostA": 13407.061205822693,
+   "lostB": 11630.118809509198
   },
   {
    "a": {
@@ -212,10 +212,10 @@
    },
    "terrain": "hills",
    "seed": 42,
-   "eff": 1.1473113565984956,
+   "eff": 1.1305711483987042,
    "rounds": 4,
-   "lostA": 19209.554387314016,
-   "lostB": 22039.339903761826
+   "lostA": 11608.145327018141,
+   "lostB": 13123.834193145953
   },
   {
    "a": {
@@ -226,10 +226,10 @@
    },
    "fort": 2,
    "seed": null,
-   "eff": 0.21130628745674446,
-   "rounds": 6,
-   "lostA": 24707.12348539678,
-   "lostB": 5220.770537434534
+   "eff": 0.22756716746694972,
+   "rounds": 5,
+   "lostA": 12603.284363010735,
+   "lostB": 2868.0937232708525
   },
   {
    "a": {
@@ -240,10 +240,10 @@
    },
    "fort": 2,
    "seed": 3,
-   "eff": 0.2197294636985349,
+   "eff": 0.2171312239100546,
    "rounds": 6,
-   "lostA": 24159.004045122718,
-   "lostB": 5308.44500232555
+   "lostA": 14567.43542753448,
+   "lostB": 3163.045083611251
   },
   {
    "a": {
@@ -254,10 +254,10 @@
    },
    "fort": 2,
    "seed": 42,
-   "eff": 0.21796669482030345,
+   "eff": 0.2154040586031751,
    "rounds": 6,
-   "lostA": 24296.39336837144,
-   "lostB": 5295.804558557862
+   "lostA": 14650.390011812944,
+   "lostB": 3155.7534686639265
   },
   {
    "a": {
@@ -270,10 +270,10 @@
    "fort": 4,
    "terrain": "hills",
    "seed": null,
-   "eff": 0.011493695497139732,
+   "eff": 0.011512579452324399,
    "rounds": 2,
-   "lostA": 24500.6767171005,
-   "lostB": 281.6033176602143
+   "lostA": 14690.254505005481,
+   "lostB": 169.12272216374203
   },
   {
    "a": {
@@ -286,10 +286,10 @@
    "fort": 4,
    "terrain": "hills",
    "seed": 3,
-   "eff": 0.01088212652240823,
+   "eff": 0.010900195181227743,
    "rounds": 2,
-   "lostA": 24639.478350204867,
-   "lostB": 268.12992085306774
+   "lostA": 14773.42931085799,
+   "lostB": 161.03326298442295
   },
   {
    "a": {
@@ -302,10 +302,10 @@
    "fort": 4,
    "terrain": "hills",
    "seed": 42,
-   "eff": 0.012619380368387188,
+   "eff": 0.012639477756368627,
    "rounds": 2,
-   "lostA": 22534.92030216497,
-   "lostB": 284.3767308643105
+   "lostA": 13511.63002504541,
+   "lostB": 170.77994715384392
   },
   {
    "a": {
@@ -321,10 +321,10 @@
     5
    ],
    "seed": null,
-   "eff": 1.2394139613000477,
+   "eff": 1.2394803210018905,
    "rounds": 4,
-   "lostA": 17915.206846328638,
-   "lostB": 22204.357484917913
+   "lostA": 10742.87070810081,
+   "lostB": 13315.5768337586
   },
   {
    "a": {
@@ -340,10 +340,10 @@
     5
    ],
    "seed": 3,
-   "eff": 1.2586255640915622,
+   "eff": 1.2587080380872402,
    "rounds": 4,
-   "lostA": 17510.043006630538,
-   "lostB": 22038.587756487876
+   "lostA": 10499.760340461442,
+   "lostB": 13216.132738528435
   },
   {
    "a": {
@@ -359,10 +359,10 @@
     5
    ],
    "seed": 42,
-   "eff": 1.3010715713239451,
+   "eff": 1.3011545106105538,
    "rounds": 4,
-   "lostA": 17367.59592736864,
-   "lostB": 22596.485323340865
+   "lostA": 10414.43093556499,
+   "lostB": 13550.783787252476
   },
   {
    "a": {
@@ -375,7 +375,7 @@
    "eff": "inf",
    "rounds": 1,
    "lostA": 0.0,
-   "lostB": 30000.0
+   "lostB": 18000.0
   },
   {
    "a": {
@@ -388,7 +388,7 @@
    "eff": "inf",
    "rounds": 1,
    "lostA": 0.0,
-   "lostB": 30000.0
+   "lostB": 18000.0
   },
   {
    "a": {
@@ -401,7 +401,7 @@
    "eff": "inf",
    "rounds": 1,
    "lostA": 0.0,
-   "lostB": 30000.0
+   "lostB": 18000.0
   },
   {
    "a": {
@@ -423,60 +423,60 @@
     ]
    ],
    "seed": null,
-   "eff": 0.6433066822726656,
-   "rounds": 2,
-   "lostA": 20934.53834409002,
-   "lostB": 13467.328407046454
-  },
-  {
-   "a": {
-    "knights": 0.5,
-    "levy_bowmen": 0.5
-   },
-   "b": {
-    "men_at_arms": 0.5,
-    "levy_spearmen": 0.5
-   },
-   "traits": [
-    [
-     "brave",
-     "cavalry_master"
-    ],
-    [
-     "defender",
-     "inspiring"
-    ]
-   ],
-   "seed": 3,
-   "eff": 0.6058930014265971,
-   "rounds": 2,
-   "lostA": 21029.26537264019,
-   "lostB": 12741.48471442537
-  },
-  {
-   "a": {
-    "knights": 0.5,
-    "levy_bowmen": 0.5
-   },
-   "b": {
-    "men_at_arms": 0.5,
-    "levy_spearmen": 0.5
-   },
-   "traits": [
-    [
-     "brave",
-     "cavalry_master"
-    ],
-    [
-     "defender",
-     "inspiring"
-    ]
-   ],
-   "seed": 42,
-   "eff": 0.628660761978238,
+   "eff": 0.572895754908172,
    "rounds": 3,
-   "lostA": 26338.969456039034,
-   "lostB": 16558.276607955035
+   "lostA": 16775.46195390659,
+   "lostB": 9610.590940016635
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [
+     "brave",
+     "cavalry_master"
+    ],
+    [
+     "defender",
+     "inspiring"
+    ]
+   ],
+   "seed": 3,
+   "eff": 0.6081696943661776,
+   "rounds": 2,
+   "lostA": 12591.545186142856,
+   "lostB": 7657.796187454416
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [
+     "brave",
+     "cavalry_master"
+    ],
+    [
+     "defender",
+     "inspiring"
+    ]
+   ],
+   "seed": 42,
+   "eff": 0.6317372686811765,
+   "rounds": 3,
+   "lostA": 15763.42585524686,
+   "lostB": 9958.34359485189
   },
   {
    "a": {
@@ -496,10 +496,10 @@
     ]
    ],
    "seed": null,
-   "eff": 0.2563192809863464,
+   "eff": 0.253339671044688,
    "rounds": 5,
-   "lostA": 23458.79247651286,
-   "lostB": 6012.940820387688
+   "lostA": 14145.694866929472,
+   "lostB": 3583.6656842864445
   },
   {
    "a": {
@@ -519,10 +519,10 @@
     ]
    ],
    "seed": 3,
-   "eff": 0.2692484355743799,
+   "eff": 0.2661258119301943,
    "rounds": 5,
-   "lostA": 22617.195389621764,
-   "lostB": 6089.644475735738
+   "lostA": 13637.989888255108,
+   "lostB": 3629.4211321076705
   },
   {
    "a": {
@@ -542,10 +542,10 @@
     ]
    ],
    "seed": 42,
-   "eff": 0.26910063235812326,
+   "eff": 0.266012839606143,
    "rounds": 5,
-   "lostA": 22596.47965848135,
-   "lostB": 6080.726965164799
+   "lostA": 13625.701195660446,
+   "lostB": 3624.6114666824533
   },
   {
    "a": {
@@ -557,10 +557,10 @@
    },
    "terrain": "steppe",
    "seed": null,
-   "eff": 1.5114186604128073,
+   "eff": 1.5181572177372435,
    "rounds": 6,
-   "lostA": 14772.410630773533,
-   "lostB": 22327.297086631646
+   "lostA": 8843.602866270237,
+   "lostB": 13425.979522229936
   },
   {
    "a": {
@@ -572,10 +572,10 @@
    },
    "terrain": "steppe",
    "seed": 3,
-   "eff": 1.5032393386304912,
+   "eff": 1.5099379601672622,
    "rounds": 6,
-   "lostA": 14825.076565757627,
-   "lostB": 22285.63829185589
+   "lostA": 8875.237240209333,
+   "lostB": 13401.057614482203
   },
   {
    "a": {
@@ -587,37 +587,37 @@
    },
    "terrain": "steppe",
    "seed": 42,
-   "eff": 1.6212768929647041,
+   "eff": 1.6284608511115635,
    "rounds": 6,
-   "lostA": 14035.735516220871,
-   "lostB": 22755.813668212922
+   "lostA": 8402.28737485247,
+   "lostB": 13682.796049736198
   }
  ],
  "targetsUnseeded": [
   {
    "id": "M01",
-   "value": 2.6788745641671605,
+   "value": 2.686149656461637,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M02",
-   "value": 2.2754103071651683,
+   "value": 2.2895164818557223,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M03",
-   "value": 2.729697336861292,
+   "value": 2.7204949439647756,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M04",
-   "value": 1.9131230496957046,
+   "value": 1.897801914149574,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -631,119 +631,119 @@
   },
   {
    "id": "M05b",
-   "value": 73.97187557654466,
+   "value": 73.75913192972854,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M06",
-   "value": 1.8679615081923773,
+   "value": 1.8679615081923777,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M07",
-   "value": 1.792701972873888,
+   "value": 1.7899878978015629,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M08",
-   "value": 1.1084389757877249,
+   "value": 1.1283088446445086,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M09",
-   "value": 1.9488144748799332,
+   "value": 1.9246733872311805,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M10",
-   "value": 1.4894724406069426,
+   "value": 1.4811387842701822,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M11",
-   "value": 0.968836187564392,
+   "value": 0.9817563536057035,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M12",
-   "value": 1.1673512938437494,
+   "value": 1.179208365459269,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M13",
-   "value": 1.3868617814842794,
+   "value": 1.3937781499975361,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M15",
-   "value": 1.184455792368039,
+   "value": 1.185004122987234,
    "ok": true,
    "detail": {
-    "levy_spearmen": 1.143278056651997,
-    "levy_bowmen": 0.8333480462752759,
-    "men_at_arms": 1.2256335280840807,
-    "crossbowmen": 0.9448134580599461,
-    "light_cavalry": 1.2486580724776437,
-    "knights": 1.4452168501784657
+    "levy_spearmen": 1.1354073057926823,
+    "levy_bowmen": 0.8270854770666608,
+    "men_at_arms": 1.2346009401817852,
+    "crossbowmen": 0.9548256337934118,
+    "light_cavalry": 1.2517075543307938,
+    "knights": 1.4407845790654112
    },
    "matrix": null
   },
   {
    "id": "T1",
-   "value": 0.1605664428597681,
+   "value": 0.1601304918345626,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T2",
-   "value": 1.6765797113291498,
+   "value": 1.670878069313953,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T3",
-   "value": 1.6251199219248265,
+   "value": 1.6361073876439822,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T3b",
-   "value": 0.3066929858760995,
+   "value": 0.3081888576240908,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T4",
-   "value": 0.44497247443061133,
+   "value": 0.43807443559235754,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T5",
-   "value": 0.5612536714285934,
+   "value": 0.5612536714285931,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -753,49 +753,49 @@
    "value": null,
    "ok": true,
    "detail": {
-    "levy_spearmen": 1.0777358170039908,
-    "levy_bowmen": 0.9158131417576844,
-    "men_at_arms": 1.0380786342456076,
-    "crossbowmen": 0.9061250507197336,
-    "light_cavalry": 0.996141927313128,
-    "knights": 1.0812875514411577
+    "levy_spearmen": 1.085177400697477,
+    "levy_bowmen": 0.9223407051673518,
+    "men_at_arms": 1.0304193987369803,
+    "crossbowmen": 0.8980080371870264,
+    "light_cavalry": 0.9948616582911749,
+    "knights": 1.0853028420363768
    },
    "matrix": {
     "levy_spearmen|levy_spearmen": 1.0,
     "levy_spearmen|levy_bowmen": 0.535342937000719,
-    "levy_spearmen|men_at_arms": 0.5131324776626621,
-    "levy_spearmen|crossbowmen": 0.9358370118612087,
-    "levy_spearmen|light_cavalry": 2.2754103071651683,
-    "levy_spearmen|knights": 2.6788745641671605,
-    "levy_bowmen|levy_spearmen": 1.8679615081923773,
+    "levy_spearmen|men_at_arms": 0.5195686741627326,
+    "levy_spearmen|crossbowmen": 0.9546747349137509,
+    "levy_spearmen|light_cavalry": 2.2895164818557223,
+    "levy_spearmen|knights": 2.686149656461637,
+    "levy_bowmen|levy_spearmen": 1.8679615081923777,
     "levy_bowmen|levy_bowmen": 1.0,
-    "levy_bowmen|men_at_arms": 1.1084389757877249,
-    "levy_bowmen|crossbowmen": 1.4880547716306411,
-    "levy_bowmen|light_cavalry": 0.5227055312302347,
-    "levy_bowmen|knights": 0.3663409809198251,
-    "men_at_arms|levy_spearmen": 1.9488144748799332,
-    "men_at_arms|levy_bowmen": 0.9021696474443607,
+    "levy_bowmen|men_at_arms": 1.1283088446445086,
+    "levy_bowmen|crossbowmen": 1.5081729299654245,
+    "levy_bowmen|light_cavalry": 0.5269253827516087,
+    "levy_bowmen|knights": 0.36758017221036515,
+    "men_at_arms|levy_spearmen": 1.9246733872311805,
+    "men_at_arms|levy_bowmen": 0.8862821600189315,
     "men_at_arms|men_at_arms": 1.0,
-    "men_at_arms|crossbowmen": 0.5578172028208882,
-    "men_at_arms|light_cavalry": 1.4894724406069426,
-    "men_at_arms|knights": 0.8566401607414079,
-    "crossbowmen|levy_spearmen": 1.0685621399085112,
-    "crossbowmen|levy_bowmen": 0.6720182745048957,
-    "crossbowmen|men_at_arms": 1.792701972873888,
+    "men_at_arms|crossbowmen": 0.5586629950002374,
+    "men_at_arms|light_cavalry": 1.4811387842701822,
+    "men_at_arms|knights": 0.8480265483959043,
+    "crossbowmen|levy_spearmen": 1.0474771808959038,
+    "crossbowmen|levy_bowmen": 0.6630539377357246,
+    "crossbowmen|men_at_arms": 1.7899878978015629,
     "crossbowmen|crossbowmen": 1.0,
-    "crossbowmen|light_cavalry": 0.416572131191866,
-    "crossbowmen|knights": 1.0321662349482963,
-    "light_cavalry|levy_spearmen": 0.43948117702158745,
-    "light_cavalry|levy_bowmen": 1.9131230496957046,
-    "light_cavalry|men_at_arms": 0.671378652425762,
-    "light_cavalry|crossbowmen": 2.400544647907368,
+    "crossbowmen|light_cavalry": 0.41413462097812714,
+    "crossbowmen|knights": 1.0185826619071963,
+    "light_cavalry|levy_spearmen": 0.4367734444914193,
+    "light_cavalry|levy_bowmen": 1.897801914149574,
+    "light_cavalry|men_at_arms": 0.6751561775439843,
+    "light_cavalry|crossbowmen": 2.414673754244796,
     "light_cavalry|light_cavalry": 1.0,
-    "light_cavalry|knights": 0.7210523884577429,
-    "knights|levy_spearmen": 0.373291087748594,
-    "knights|levy_bowmen": 2.729697336861292,
-    "knights|men_at_arms": 1.1673512938437494,
-    "knights|crossbowmen": 0.968836187564392,
-    "knights|light_cavalry": 1.3868617814842794,
+    "light_cavalry|knights": 0.7174742981885373,
+    "knights|levy_spearmen": 0.37228007664966145,
+    "knights|levy_bowmen": 2.7204949439647756,
+    "knights|men_at_arms": 1.179208365459269,
+    "knights|crossbowmen": 0.9817563536057035,
+    "knights|light_cavalry": 1.3937781499975361,
     "knights|knights": 1.0
    }
   },
@@ -815,34 +815,34 @@
   },
   {
    "id": "F1",
-   "value": 4.732466847228602,
+   "value": 4.394307013313918,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "F2",
-   "value": 11.820071738368059,
+   "value": 11.949271483360512,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "C1",
-   "value": 1.2394139613000477,
+   "value": 1.2394803210018905,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "C2",
-   "value": 1.226609203090684,
+   "value": 1.2267821568554105,
    "ok": true,
    "detail": {
-    "brave": 1.1497177421202516,
-    "cavalry_master": 1.134209153355821,
-    "inspiring": 1.3035006640611169,
-    "defender": 1.3130878323000452
+    "brave": 1.1497557377844778,
+    "cavalry_master": 1.1343509557353468,
+    "inspiring": 1.303808575926343,
+    "defender": 1.3131809437458934
    },
    "matrix": null
   },
@@ -862,7 +862,7 @@
   },
   {
    "id": "S3",
-   "value": 44.419385678915496,
+   "value": 44.53325720810734,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -873,74 +873,74 @@
    "ok": true,
    "detail": {
     "chevaliers": {
-     "median": 1.042863602559048,
-     "max": 1.1052713761764423,
-     "min": 0.8514768196432538
+     "median": 1.0435952721515176,
+     "max": 1.1065866232209738,
+     "min": 0.8523521708907542
     },
     "longbowmen": {
-     "median": 1.1119891328704277,
-     "max": 4.219370262096299,
-     "min": 1.089937112075733
+     "median": 1.1119197771631184,
+     "max": 4.222536422157218,
+     "min": 1.0898380432932846
     },
     "schiltron_spearmen": {
-     "median": 1.1739535050369183,
-     "max": 1.298523706298964,
+     "median": 1.173632247099007,
+     "max": 1.2985237062989643,
      "min": 1.0638695667794467
     },
     "genoese_crossbowmen": {
      "median": 1.0,
-     "max": 1.668813612770295,
+     "max": 1.7084838742286983,
      "min": 1.0
     },
     "jinetes": {
-     "median": 0.9892421711395947,
-     "max": 1.3846713606023489,
-     "min": 0.5689875043948055
+     "median": 0.9845798589948349,
+     "max": 1.3782874985176894,
+     "min": 0.5672326680901338
     },
     "almogavars": {
-     "median": 0.9208440271521676,
-     "max": 3.018815874698475,
-     "min": 0.7412782041082043
+     "median": 0.9151998355344234,
+     "max": 3.0021308834317186,
+     "min": 0.7372168876024682
     },
     "teutonic_knights": {
-     "median": 1.0094461786511826,
-     "max": 1.5159906270986552,
-     "min": 0.8395419400916095
+     "median": 1.015657092062275,
+     "max": 1.5240857237052858,
+     "min": 0.8483790305782485
     },
     "cuman_horse_archers": {
-     "median": 0.9456287511282262,
-     "max": 1.2136118930508053,
-     "min": 0.521838933147246
+     "median": 0.9458589503053014,
+     "max": 1.2151243466905348,
+     "min": 0.5223385901502031
     },
     "huscarls": {
-     "median": 0.9996765673320887,
-     "max": 1.8768615631824108,
-     "min": 0.9557567751754941
+     "median": 1.0007269205095597,
+     "max": 1.8881286042515661,
+     "min": 0.9567924921377051
     },
     "cataphracts": {
-     "median": 0.9447354133788843,
-     "max": 1.3370205309549243,
-     "min": 0.8024393660558674
+     "median": 0.9429778421571384,
+     "max": 1.3355694756472174,
+     "min": 0.8020926905606774
     },
     "varangian_guard": {
-     "median": 1.0005985491992013,
-     "max": 1.2279067862487414,
-     "min": 0.8502206156343002
+     "median": 1.0054824420729986,
+     "max": 1.2326981021178265,
+     "min": 0.853972359394256
     },
     "druzhina": {
-     "median": 1.050024098665728,
-     "max": 1.1293026048495427,
-     "min": 1.0341273403401936
+     "median": 1.0483409344133,
+     "max": 1.1281972171336718,
+     "min": 1.0326907879854093
     },
     "mamluk_cavalry": {
-     "median": 1.0169400580308527,
-     "max": 1.1596575844176047,
-     "min": 0.8644367867362611
+     "median": 1.0180472411723707,
+     "max": 1.1606240428314187,
+     "min": 0.8655742694019816
     },
     "naffatun": {
-     "median": 0.9177259707173345,
-     "max": 1.3655536660288052,
-     "min": 0.7246322769607467
+     "median": 0.9069050701041199,
+     "max": 1.345416139824733,
+     "min": 0.7140178364984682
     }
    },
    "matrix": null
@@ -949,28 +949,28 @@
  "targetsSeeded": [
   {
    "id": "M01",
-   "value": 2.704660442824398,
+   "value": 2.7119531924029134,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M02",
-   "value": 2.4431771591146214,
+   "value": 2.4473028299451203,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M03",
-   "value": 2.725076288281804,
+   "value": 2.7243467045297844,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M04",
-   "value": 1.9364626938499914,
+   "value": 1.9210550741676327,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -984,7 +984,7 @@
   },
   {
    "id": "M05b",
-   "value": 74.21675322293729,
+   "value": 74.00133181439641,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -998,98 +998,98 @@
   },
   {
    "id": "M07",
-   "value": 1.790263602025961,
+   "value": 1.7875780279322548,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M08",
-   "value": 1.0973177165502184,
+   "value": 1.1168872895573716,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M09",
-   "value": 1.9776345777730238,
+   "value": 1.953314514311339,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M10",
-   "value": 1.4967675012051709,
+   "value": 1.4929935953423004,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M11",
-   "value": 0.9751332179955934,
+   "value": 0.9885756983597338,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M12",
-   "value": 1.1816665674682687,
+   "value": 1.1936513514530165,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M13",
-   "value": 1.3927448180840352,
+   "value": 1.3993251227307386,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "M15",
-   "value": 1.2007633550576609,
+   "value": 1.202467295242493,
    "ok": true,
    "detail": {
-    "levy_spearmen": 1.160991919331223,
-    "levy_bowmen": 0.8446699821823416,
-    "men_at_arms": 1.240534790784099,
-    "crossbowmen": 0.9448287212425492,
-    "light_cavalry": 1.2616728329090878,
-    "knights": 1.4610464906534988
+    "levy_spearmen": 1.1553245088940887,
+    "levy_bowmen": 0.8382299356258298,
+    "men_at_arms": 1.2496100815908977,
+    "crossbowmen": 0.9549749624806865,
+    "light_cavalry": 1.2637234524384402,
+    "knights": 1.4565183802427333
    },
    "matrix": null
   },
   {
    "id": "T1",
-   "value": 0.16203332737357568,
+   "value": 0.1615965758387358,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T2",
-   "value": 1.697622270207156,
+   "value": 1.6918355541977153,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T3",
-   "value": 1.599975219873441,
+   "value": 1.6106278897160613,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T3b",
-   "value": 0.3056472288261129,
+   "value": 0.30715262612241817,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "T4",
-   "value": 0.45127073107737875,
+   "value": 0.4442955102239714,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -1106,50 +1106,50 @@
    "value": null,
    "ok": true,
    "detail": {
-    "levy_spearmen": 1.0936497396359552,
-    "levy_bowmen": 0.9199449930010587,
-    "men_at_arms": 1.0401282191773922,
-    "crossbowmen": 0.8969801470501695,
-    "light_cavalry": 0.9868330106400394,
-    "knights": 1.0795593107950883
+    "levy_spearmen": 1.100720911070048,
+    "levy_bowmen": 0.9258847928689644,
+    "men_at_arms": 1.0329693553623784,
+    "crossbowmen": 0.8896529460123629,
+    "light_cavalry": 0.9858492477320935,
+    "knights": 1.0830468996584521
    },
    "matrix": {
     "levy_spearmen|levy_spearmen": 1.0105562942691422,
     "levy_spearmen|levy_bowmen": 0.5401025958350486,
-    "levy_spearmen|men_at_arms": 0.5181895388078286,
-    "levy_spearmen|crossbowmen": 0.946399160962868,
-    "levy_spearmen|light_cavalry": 2.4431771591146214,
-    "levy_spearmen|knights": 2.704660442824398,
+    "levy_spearmen|men_at_arms": 0.5247702945127612,
+    "levy_spearmen|crossbowmen": 0.9655037258512686,
+    "levy_spearmen|light_cavalry": 2.4473028299451203,
+    "levy_spearmen|knights": 2.7119531924029134,
     "levy_bowmen|levy_spearmen": 1.8453256270470768,
     "levy_bowmen|levy_bowmen": 0.9884427517025207,
-    "levy_bowmen|men_at_arms": 1.0973177165502184,
-    "levy_bowmen|crossbowmen": 1.5734868149947236,
-    "levy_bowmen|light_cavalry": 0.5204081175714617,
-    "levy_bowmen|knights": 0.3700028745977332,
-    "men_at_arms|levy_spearmen": 1.9776345777730238,
-    "men_at_arms|levy_bowmen": 0.9215751778183512,
-    "men_at_arms|men_at_arms": 1.013812665195445,
-    "men_at_arms|crossbowmen": 0.5574106485929999,
-    "men_at_arms|light_cavalry": 1.4967675012051709,
-    "men_at_arms|knights": 0.8653320205711625,
-    "crossbowmen|levy_spearmen": 1.0675926660906834,
-    "crossbowmen|levy_bowmen": 0.6357414378005126,
-    "crossbowmen|men_at_arms": 1.790263602025961,
-    "crossbowmen|crossbowmen": 0.9905386938469258,
-    "crossbowmen|light_cavalry": 0.4191621970262205,
-    "crossbowmen|knights": 1.0392022849957798,
-    "light_cavalry|levy_spearmen": 0.4079784207841615,
-    "light_cavalry|levy_bowmen": 1.9364626938499914,
-    "light_cavalry|men_at_arms": 0.6822030921578073,
-    "light_cavalry|crossbowmen": 2.410541692747519,
-    "light_cavalry|light_cavalry": 1.014169648089446,
-    "light_cavalry|knights": 0.7293842683758326,
-    "knights|levy_spearmen": 0.37610237879183805,
-    "knights|levy_bowmen": 2.725076288281804,
-    "knights|men_at_arms": 1.1816665674682687,
-    "knights|crossbowmen": 0.9751332179955934,
-    "knights|light_cavalry": 1.3927448180840352,
-    "knights|knights": 1.0112392692734697
+    "levy_bowmen|men_at_arms": 1.1168872895573716,
+    "levy_bowmen|crossbowmen": 1.5907711103402558,
+    "levy_bowmen|light_cavalry": 0.5246190058339157,
+    "levy_bowmen|knights": 0.3711718083608969,
+    "men_at_arms|levy_spearmen": 1.953314514311339,
+    "men_at_arms|levy_bowmen": 0.9053110823606342,
+    "men_at_arms|men_at_arms": 1.0138126651954447,
+    "men_at_arms|crossbowmen": 0.5582557331895107,
+    "men_at_arms|light_cavalry": 1.4929935953423004,
+    "men_at_arms|knights": 0.8566700312950979,
+    "crossbowmen|levy_spearmen": 1.0466062210737939,
+    "crossbowmen|levy_bowmen": 0.6285637824912189,
+    "crossbowmen|men_at_arms": 1.7875780279322548,
+    "crossbowmen|crossbowmen": 0.9905386938469257,
+    "crossbowmen|light_cavalry": 0.4167145577126302,
+    "crossbowmen|knights": 1.0310331858929667,
+    "light_cavalry|levy_spearmen": 0.4057848667007422,
+    "light_cavalry|levy_bowmen": 1.9210550741676327,
+    "light_cavalry|men_at_arms": 0.6840760392844478,
+    "light_cavalry|crossbowmen": 2.424693029734466,
+    "light_cavalry|light_cavalry": 1.0141696480894458,
+    "light_cavalry|knights": 0.7285783947514453,
+    "knights|levy_spearmen": 0.3750752519613363,
+    "knights|levy_bowmen": 2.7243467045297844,
+    "knights|men_at_arms": 1.1936513514530165,
+    "knights|crossbowmen": 0.9885756983597338,
+    "knights|light_cavalry": 1.3993251227307386,
+    "knights|knights": 1.0112392692734695
    }
   },
   {
@@ -1168,34 +1168,34 @@
   },
   {
    "id": "F1",
-   "value": 4.547917523178403,
+   "value": 4.575029941532612,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "F2",
-   "value": 11.766444367130505,
+   "value": 11.873472828851936,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "C1",
-   "value": 1.256683039768205,
+   "value": 1.256761363811709,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "C2",
-   "value": 1.2325797628242907,
+   "value": 1.2326451985592224,
    "ok": true,
    "detail": {
-    "brave": 1.1653840325561622,
-    "cavalry_master": 1.1454098249354376,
-    "inspiring": 1.3203397029322237,
-    "defender": 1.2997754930924195
+    "brave": 1.1654292257756316,
+    "cavalry_master": 1.1455451940431065,
+    "inspiring": 1.3206588483223545,
+    "defender": 1.2998611713428132
    },
    "matrix": null
   },
@@ -1215,7 +1215,7 @@
   },
   {
    "id": "S3",
-   "value": 44.419385678915496,
+   "value": 44.53325720810734,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -1226,74 +1226,74 @@
    "ok": true,
    "detail": {
     "chevaliers": {
-     "median": 1.0457973555958031,
-     "max": 1.1003000462135168,
-     "min": 0.8593042273917337
+     "median": 1.0449127792820518,
+     "max": 1.1016109806587435,
+     "min": 0.860442391117712
     },
     "longbowmen": {
      "median": 1.1167072893288,
-     "max": 4.190645712343551,
-     "min": 1.0857229513607145
+     "max": 4.1934186331339385,
+     "min": 1.0733536226606815
     },
     "schiltron_spearmen": {
-     "median": 1.1715501535579793,
+     "median": 1.1739151213501562,
      "max": 1.3021506486705308,
-     "min": 1.0679381933444783
+     "min": 1.0679381933444785
     },
     "genoese_crossbowmen": {
      "median": 1.0,
-     "max": 1.7729599542224992,
+     "max": 1.7907290776467792,
      "min": 1.0
     },
     "jinetes": {
-     "median": 0.9970270069200307,
-     "max": 1.373265726742168,
-     "min": 0.5581610977417211
+     "median": 0.9942004777064066,
+     "max": 1.3669614625764464,
+     "min": 0.557443197797118
     },
     "almogavars": {
-     "median": 0.9191542477912238,
-     "max": 3.007336961058784,
-     "min": 0.7373462487695595
+     "median": 0.9153499922833668,
+     "max": 2.99071210723564,
+     "min": 0.7331252934270195
     },
     "teutonic_knights": {
-     "median": 1.0130940042008834,
-     "max": 1.5269277314698046,
-     "min": 0.8594583089860279
+     "median": 1.019336201846603,
+     "max": 1.5355505157919758,
+     "min": 0.8598543404766498
     },
     "cuman_horse_archers": {
-     "median": 0.9563909296328007,
-     "max": 1.2667070546478327,
-     "min": 0.5015549260644372
+     "median": 0.949322115395453,
+     "max": 1.2640481165465407,
+     "min": 0.4999614750738816
     },
     "huscarls": {
-     "median": 0.9997783318688793,
-     "max": 1.9121565320006622,
-     "min": 0.936066742376732
+     "median": 1.000790938590339,
+     "max": 1.927576109591929,
+     "min": 0.934980947647621
     },
     "cataphracts": {
-     "median": 0.9444138332636045,
-     "max": 1.359219359601494,
-     "min": 0.8001590152644658
+     "median": 0.9441354611947197,
+     "max": 1.3561309652273603,
+     "min": 0.7998117414605699
     },
     "varangian_guard": {
-     "median": 0.992202136461863,
-     "max": 1.2280976463433613,
-     "min": 0.8471606226708809
+     "median": 0.9998602889582198,
+     "max": 1.2327450779681846,
+     "min": 0.8508507212596441
     },
     "druzhina": {
-     "median": 1.0538397260083756,
-     "max": 1.12514617920992,
-     "min": 1.0355472771966794
+     "median": 1.050827379972622,
+     "max": 1.1280282523850031,
+     "min": 1.03410432182416
     },
     "mamluk_cavalry": {
-     "median": 1.0240811373919552,
-     "max": 1.1652283177543168,
-     "min": 0.8663851132046927
+     "median": 1.0236611748596378,
+     "max": 1.166240404251408,
+     "min": 0.8675262886218428
     },
     "naffatun": {
-     "median": 0.9391693400308373,
-     "max": 1.3682244606370249,
-     "min": 0.7286713023351428
+     "median": 0.9234899646821417,
+     "max": 1.3407560061006487,
+     "min": 0.7180970549872373
     }
    },
    "matrix": null
@@ -1302,7 +1302,7 @@
  "seaUnseeded": [
   {
    "id": "N1",
-   "value": 1.6034457891516434,
+   "value": 1.6034457891516423,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -1316,21 +1316,21 @@
   },
   {
    "id": "N3",
-   "value": 2.1960199358769557,
+   "value": 2.196019935876954,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "N4",
-   "value": 0.7230736785911083,
+   "value": 0.7230736785911082,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "N5",
-   "value": 1.2693320334722007,
+   "value": 1.269332033472201,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -1340,9 +1340,9 @@
    "value": null,
    "ok": true,
    "detail": {
-    "raider": 0.9787204250694296,
+    "raider": 0.978720425069429,
     "war_galley": 1.1543521976553754,
-    "cog": 0.8851217528265389
+    "cog": 0.8851217528265396
    },
    "matrix": null
   },
@@ -1351,8 +1351,8 @@
    "value": null,
    "ok": true,
    "detail": {
-    "raider": 0.9826014818480063,
-    "war_galley": 0.9164214649566276,
+    "raider": 0.9826014818480058,
+    "war_galley": 0.9164214649566282,
     "cog": 1.1105224238359799
    },
    "matrix": null
@@ -1373,9 +1373,9 @@
    "value": null,
    "ok": true,
    "detail": {
-    "longship": 1.0886755487770212,
-    "venetian_galley": 1.002890509536866,
-    "dromon": 1.0036931750001998
+    "longship": 1.088675548777022,
+    "venetian_galley": 1.0028905095368665,
+    "dromon": 1.0036931750002005
    },
    "matrix": null
   }
@@ -1383,14 +1383,14 @@
  "seaSeeded": [
   {
    "id": "N1",
-   "value": 1.6155780653584562,
+   "value": 1.615578065358457,
    "ok": true,
    "detail": null,
    "matrix": null
   },
   {
    "id": "N2",
-   "value": 2.1735365420789754,
+   "value": 2.173536542078975,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -1411,7 +1411,7 @@
   },
   {
    "id": "N5",
-   "value": 1.27965774723117,
+   "value": 1.2796577472311708,
    "ok": true,
    "detail": null,
    "matrix": null
@@ -1421,7 +1421,7 @@
    "value": null,
    "ok": true,
    "detail": {
-    "raider": 0.9707143478616336,
+    "raider": 0.9707143478616338,
     "war_galley": 1.1596202445053259,
     "cog": 0.8883677057358018
    },
@@ -1432,9 +1432,9 @@
    "value": null,
    "ok": true,
    "detail": {
-    "raider": 0.9833179319397213,
-    "war_galley": 0.9156498734932278,
-    "cog": 1.110648415000885
+    "raider": 0.9833179319397214,
+    "war_galley": 0.9156498734932279,
+    "cog": 1.1106484150008848
    },
    "matrix": null
   },
@@ -1454,9 +1454,9 @@
    "value": null,
    "ok": true,
    "detail": {
-    "longship": 1.086106317561177,
-    "venetian_galley": 1.007297331336753,
-    "dromon": 1.0039476690663471
+    "longship": 1.0861063175611765,
+    "venetian_galley": 1.0072973313367521,
+    "dromon": 1.0039476690663478
    },
    "matrix": null
   }

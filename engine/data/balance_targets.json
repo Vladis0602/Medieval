@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "notes": "Machine-readable balance targets (GDD §22). tools/combat_sim.py runs every entry; the M2 JS simulator must run the same file. Armies are given as value shares and scaled to equal cost (budget). 'attacker' is side A; the defender (B) gets the terrain defender bonus. Efficiency = value of B destroyed ÷ value of A lost (median over seeds).",
- "budget": 30000,
+ "budget": 18000,
  "seeds": 100,
  "mixedArmy": {
   "levy_spearmen": 0.2,

@@ -39,7 +39,7 @@ Project context and rules for Claude Code. Read this before every task.
 /ui/dom        In-place page updates (patch.js): every panel that refreshes while the game runs uses patchHtml (D-104).
 /ui/map        The map: mapSvg.js (base map), ways.js (the lines of the roads, D-204), mapView.js (page, input), armies.js, badges.js (resource and building marks, D-169), lasso.js (selecting several armies, D-170).
 /ui/parts      Shared pieces: icons.js (the SVG icon set), cost.js, window.js (window heads, tabs), tooltip.js. Colours, sizes, fonts and button types are variables and classes in ui/theme.css: use them, no emoji icons or one-off colours (D-105).
-/ui/pc         PC-specific layout pieces (side panels, hotkeys).
+/ui/pc         PC-specific layout pieces (side panels, hotkeys, the overview homePanel.js and the small map minimap.js, D-212).
 /ui/mobile     Mobile-specific layout pieces (bottom sheets, long-press).
 /bots          Bot decision logic. Produces orders like a player would: index.js asks each behaviour in turn, every order carries its reason (D-146).
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load). playerHost.js wraps it and hands out only visibleState (D-136). Both run in a Web Worker (worker.js, session.js); the UI talks to gameHost.js, whose submit() returns a promise (D-157). friendlyBots.js is a debug helper (D-145).
