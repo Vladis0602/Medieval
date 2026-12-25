@@ -1738,3 +1738,12 @@ The user's go-ahead, after D-205 showed that raiders on station had no enemy goo
 - **Short check** (12 Swift matches): 3 of 5 targets. Bulgaria never won and 59% of building slots were used (goal 60%). No order refused.
 - **Full run** (100 matches at each pace, same seeds as D-205): the balance hardly moves. Swift 4 of 5 targets as before (59% of building slots used, goal 60%), the most frequent winner 1.67 → 1.71 times its fair share (Poland, 56 of 100). Classic 5 of 5, 1.45 as before, and every realm wins as often as before. Conquest and battles are the same at both.
   - Byzantium, with the longest coast, wins 35 → 31 at Swift (−4 ± 3.9). With nine realms compared at two paces, one such result can be chance; at Classic it is 36 as before.
+
+### D-207 · ✅ · One road joins two bordering provinces only (2026-12-25)
+The user's rule, for every map: a route is a line between two bordering provinces and never cuts through a third.
+- **Before:** 39 of 171 roads on Europe and 71 of 400 on the draft ran through a third province, some for more than half of their length.
+- **Now:** `tools/build_ways.py` checks every road and bends it where the straight line leaves its two provinces, crosses their border more than once or crosses water: 55 roads on Europe, 118 on the draft. It also notes where each road crosses the border (`border` in `ways`).
+- **Guarded:** `validate_map.py` and a test fail if a road breaks the rule. Up to 4% of a line is allowed, for places where the shapes leave no other way: Flanders to Holland, and on the draft also Narbonne to Provence, touch a neighbour for 2 to 3 km.
+- **Built roads were drawn wrongly:** to the middle of the line, while the border was more than a tenth away from the middle on about half of the roads. So they stopped short of the border or ran past it. The engine's rule was right all along: a Road speeds up its own province's half. The first half is now drawn up to the border and the second half after it, for armies, battles and clicks too.
+- **Look (the user's wish):** a built road is one bold black line, wider at level 2, without the pale core.
+- **Only a drawing:** distances, times and saves are unchanged.

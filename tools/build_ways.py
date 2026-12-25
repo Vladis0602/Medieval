@@ -1,12 +1,14 @@
-"""Bend the roads on the map so that they stay on land (D-204).
+"""Draw the roads of a map: each stays inside its two provinces and crosses their border once (D-207).
 
-A road between two neighbouring seats is drawn as a straight line. Where that line would cross water, this
-tool looks for the shortest way over land and stores its bends in map.json:
+A road between two neighbouring seats is a straight line where that line runs through the first province and
+then the second, and nothing else. Where it would cut through a third province, cross the border more than once
+or cross water, this tool looks for the shortest way that doesn't. It stores in map.json, for every link:
 
-  "ways": {"prov_a|prov_b": {"via": [[lon, lat], ...], "wet": [[from, to], ...]}}     (a < b)
+  "ways": {"prov_a|prov_b": {"border": 0.42, "via": [[lon, lat], ...], "wet": [[from, to], ...]}}     (a < b)
 
-via: the points between the two seats. wet: the shares of its length that lie on water, for the straits (and
-any land link whose shapes leave no dry way). Only looks: distances and marching times stay as they are.
+border: the share of the line's length where it passes from a to b (on a strait the middle of the water).
+via: the points between the two seats. wet: the shares that lie on water, for the straits (and any land
+link whose shapes leave no dry way). Only looks: distances and marching times stay as they are.
 
 Usage (repo root):  python3 tools/build_ways.py europe [--write]
 Run it after tools/build_shapes.py (the shapes editor does). No libraries needed. validate_map.py checks the result.
@@ -15,10 +17,10 @@ import heapq, json, math, sys
 
 CELL = 0.02           # grid cell, degrees of latitude (about 2 km)
 MARGIN = 1.6          # how far around the two seats to look, degrees
-OTHER_LAND = 3.0      # cost of going through a third province or off-map land
+OTHER_LAND = 150.0    # cost of going through a third province, off-map land or back over the border: only if there is no other way
 WATER = {"land": 200.0, "pass": 200.0, "strait": 9.0}
-SHORE = {1: 1.5, 2: 0.9, 3: 0.5, 4: 0.3, 5: 0.15}   # extra cost close to water, by cells
-STRAIGHT_OK = 0.006   # share of a straight line on water that nobody sees
+SHORE = {1: 1.5, 2: 0.9, 3: 0.5, 4: 0.3, 5: 0.15}   # extra cost close to water or other land, by cells
+STRAIGHT_OK = 0.006   # share of a straight line in the wrong place that nobody sees
 
 
 def in_rings(rings, x, y):
@@ -43,6 +45,8 @@ class Land:
         for name, rings in m.get("background", {}).get("offMap", {}).items():
             self._add("offmap:" + name, rings)
         self.rows = {}
+        fr = m["background"]["frame"]
+        self.kx = math.cos(math.radians((fr["latMin"] + fr["latMax"]) / 2))   # lengths as the map draws them
 
     def _add(self, name, rings):
         xs = [x for r in rings for x, _ in r]; ys = [y for r in rings for _, y in r]
@@ -75,26 +79,40 @@ class Land:
         return self.rows[iy]
 
 
-def wet_share(land, line, step=0.01):
-    """Where a line lies on water: (share of its length, [[from, to], ...] as shares)."""
-    k = math.cos(math.radians(line[0][1]))
+def walk(land, line, step=0.01):
+    """What a line runs over: [(from, to, name of the land or None for water)], as shares of its length."""
+    k = land.kx
     lens = [math.hypot((b[0] - a[0]) * k, b[1] - a[1]) for a, b in zip(line, line[1:])]
-    total = sum(lens) or 1; done = 0; marks = []
+    total = sum(lens) or 1; done = 0; out = []
     for (a, b), d in zip(zip(line, line[1:]), lens):
         n = max(1, int(d / step))
         for i in range(n):
             f = (i + 0.5) / n
-            marks.append(((done + d * i / n) / total, (done + d * (i + 1) / n) / total, land.at(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) is None))
+            out.append(((done + d * i / n) / total, (done + d * (i + 1) / n) / total, land.at(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)))
         done += d
-    spans = []
-    for s, e, wet in marks:
-        if not wet:
-            continue
-        if spans and s - spans[-1][1] < 1e-9:
-            spans[-1][1] = e
-        else:
-            spans.append([s, e])
-    return sum(e - s for s, e in spans), spans
+    return out
+
+
+def judge(land, line, a, b, step=0.01):
+    """How a line from seat a to seat b lies: {wet, spans, astray, border}. astray: the share in a third land, or in
+    a or b on the wrong side of the one place where it should pass from a to b (border)."""
+    marks = walk(land, line, step); spans = []
+    for s, e, name in marks:
+        if name is None:
+            if spans and s - spans[-1][1] < 1e-9:
+                spans[-1][1] = e
+            else:
+                spans.append([s, e])
+    third = sum(e - s for s, e, name in marks if name not in (None, a, b))
+    # The border is where the least of the line is on the wrong side.
+    wrong = sum(e - s for s, e, name in marks if name == a); best, border, tie = wrong, 0.0, 0.0
+    for s, e, name in marks:
+        wrong += (e - s) * ((name == b) - (name == a))
+        if wrong < best - 1e-12:
+            best, border, tie = wrong, e, e
+        elif wrong <= best + 1e-12 and name is None and abs(tie - s) < 1e-9:
+            tie = e                       # water after a's shore: the border is in the middle of it
+    return {"wet": sum(e - s for s, e in spans), "spans": spans, "astray": third + best, "border": (border + tie) / 2}
 
 
 def find_way(land, p, q, link):
@@ -103,26 +121,32 @@ def find_way(land, p, q, link):
     x0 = min(p["lon"], q["lon"]) - MARGIN / k; y0 = min(p["lat"], q["lat"]) - MARGIN
     ix0, iy0 = int(math.floor(x0 / cx)), int(math.floor(y0 / CELL))
     w = int((abs(p["lon"] - q["lon"]) + 2 * MARGIN / k) / cx) + 2; h = int((abs(p["lat"] - q["lat"]) + 2 * MARGIN) / CELL) + 2
-    own = {p["id"], q["id"]}
-    cost = [[None] * w for _ in range(h)]
+    owner = [[None] * w for _ in range(h)]
     for r in range(h):
         for a, b, name in land.row(iy0 + r):
             for c in range(max(0, int(math.ceil(a / cx - 0.5)) - ix0), min(w, int(math.floor(b / cx - 0.5)) - ix0 + 1)):
-                cost[r][c] = 1.0 if name in own else OTHER_LAND
-    # Distance to water, a few cells far.
-    edge = [(r, c) for r in range(h) for c in range(w) if cost[r][c] is None]
-    far = {rc: 0 for rc in edge}
-    for d in SHORE:
-        nxt = []
-        for r, c in edge:
-            for rr, cc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
-                if 0 <= rr < h and 0 <= cc < w and (rr, cc) not in far:
-                    far[(rr, cc)] = d; nxt.append((rr, cc))
-        edge = nxt
-    for (r, c), d in far.items():
-        cost[r][c] = WATER[link] if d == 0 else cost[r][c] + SHORE[d]
+                owner[r][c] = name
+
+    def costs(home):
+        """Going through one of the two provinces: its own land is cheap, less so near its shores and other lands."""
+        away = {p["id"], q["id"]} - {home}
+        cost = [[WATER[link] if n is None else 1.0 if n == home else OTHER_LAND for n in row] for row in owner]
+        edge = [(r, c) for r in range(h) for c in range(w) if owner[r][c] != home and owner[r][c] not in away]
+        far = {rc: 0 for rc in edge}
+        for d in SHORE:
+            nxt = []
+            for r, c in edge:
+                for rr, cc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= rr < h and 0 <= cc < w and (rr, cc) not in far:
+                        far[(rr, cc)] = d; nxt.append((rr, cc))
+            edge = nxt
+        for (r, c), d in far.items():
+            if d:
+                cost[r][c] += SHORE[d]
+        return cost
+    cost = [costs(p["id"]), costs(q["id"])]     # before and after the border
     cell = lambda s: (int(math.floor(s["lat"] / CELL)) - iy0, int(math.floor(s["lon"] / cx)) - ix0)
-    start, goal = cell(p), cell(q)
+    start, goal = (*cell(p), 0), (*cell(q), 1)
     best = {start: 0.0}; came = {}; heap = [(0.0, start)]
     steps = [(a, b, math.hypot(a, b)) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) if (a or b) and math.gcd(a, b) == 1]
     while heap:
@@ -131,22 +155,30 @@ def find_way(land, p, q, link):
             break
         if d > best[at]:
             continue
+        ph = at[2]
         for a, b, ln in steps:
             r, c = at[0] + a, at[1] + b
             if not (0 <= r < h and 0 <= c < w):
                 continue
-            mid = cost[at[0] + int(a / 2)][at[1] + int(b / 2)] if ln > 1.5 else 0
-            nd = d + ln * max(mid, (cost[at[0]][at[1]] + cost[r][c]) / 2)
-            if nd < best.get((r, c), 1e18):
-                best[(r, c)] = nd; came[(r, c)] = at; heapq.heappush(heap, (nd, (r, c)))
+            for to in ((0, 1) if ph == 0 and owner[r][c] == q["id"] else (ph,)):
+                C = cost[to]; mr, mc = at[0] + int(a / 2), at[1] + int(b / 2)
+                mid = min(cost[ph][mr][mc], C[mr][mc]) if ln > 1.5 else 0
+                nd = d + ln * max(mid, (cost[ph][at[0]][at[1]] + C[r][c]) / 2)
+                if nd < best.get((r, c, to), 1e18):
+                    best[(r, c, to)] = nd; came[(r, c, to)] = at; heapq.heappush(heap, (nd, (r, c, to)))
     cells = [goal]
     while cells[-1] != start:
         cells.append(came[cells[-1]])
     cells.reverse()
 
     def along(a, b):
-        n = max(2, int(math.hypot(b[0] - a[0], b[1] - a[1]) * 3)); ln = math.hypot(b[0] - a[0], b[1] - a[1])
-        return sum(cost[int(round(a[0] + (b[0] - a[0]) * (i + 0.5) / n))][int(round(a[1] + (b[1] - a[1]) * (i + 0.5) / n))] for i in range(n)) / n * ln
+        ln = math.hypot(b[0] - a[0], b[1] - a[1]); n = max(2, int(ln * 3)); ph = a[2]; s = 0
+        for i in range(n):
+            r, c = int(round(a[0] + (b[0] - a[0]) * (i + 0.5) / n)), int(round(a[1] + (b[1] - a[1]) * (i + 0.5) / n))
+            if b[2] and owner[r][c] == q["id"]:
+                ph = 1
+            s += cost[ph][r][c]
+        return s / n * ln
     # Pull the string tight: leave out every cell that a straight line does without, at hardly more cost.
     kept = [0]; i = 0
     while i < len(cells) - 1:
@@ -168,35 +200,39 @@ def rounded(pts):
 
 
 def build(m):
-    land = Land(m); by = {p["id"]: p for p in m["provinces"]}; ways = {}; left = []
+    land = Land(m); by = {p["id"]: p for p in m["provinces"]}; ways = {}; wet = []; astray = []
     for p in sorted(m["provinces"], key=lambda x: x["id"]):
         for n in sorted(p["neighbors"], key=lambda x: x["id"]):
             if p["id"] > n["id"]:
                 continue
             q = by[n["id"]]
-            straight = [[p["lon"], p["lat"]], [q["lon"], q["lat"]]]
-            if wet_share(land, straight)[0] <= STRAIGHT_OK:
-                continue
-            line = find_way(land, p, q, n["link"]); wet, spans = wet_share(land, line)
-            for _ in range(2):
-                r = rounded(line); w, s = wet_share(land, r)
-                if len(line) > 2 and w <= wet + 0.003:
-                    line, wet, spans = r, w, s
-            way = {"via": [[round(x, 3), round(y, 3)] for x, y in line[1:-1]]}
-            spans = [[round(a, 3), round(b, 3)] for a, b in spans if b - a > 0.004]
+            line = [[p["lon"], p["lat"]], [q["lon"], q["lat"]]]; j = judge(land, line, p["id"], q["id"])
+            strait = n["link"] == "strait"
+            if j["astray"] + (0 if strait and j["astray"] == 0 and len(j["spans"]) == 1 else j["wet"]) > STRAIGHT_OK:
+                line = find_way(land, p, q, n["link"]); j = judge(land, line, p["id"], q["id"])
+                for _ in range(2):
+                    r = rounded(line); k = judge(land, r, p["id"], q["id"])
+                    if len(line) > 2 and k["wet"] + k["astray"] <= j["wet"] + j["astray"] + 0.003:
+                        line, j = r, k
+            way = {"border": round(j["border"], 3)}
+            if len(line) > 2:
+                way["via"] = [[round(x, 3), round(y, 3)] for x, y in line[1:-1]]
+            spans = [[round(a, 3), round(b, 3)] for a, b in j["spans"] if b - a > 0.004]
             if spans:
                 way["wet"] = spans
-                if n["link"] != "strait":
-                    left.append((p["id"], q["id"], round(wet * n["km"])))
+                if not strait:
+                    wet.append((p["id"], q["id"], round(j["wet"] * n["km"])))
+            if j["astray"] > 0.01:
+                astray.append((p["id"], q["id"], round(j["astray"] * n["km"])))
             ways[p["id"] + "|" + q["id"]] = way
-    return ways, left
+    return ways, wet, astray
 
 
 if __name__ == "__main__":
     mid = sys.argv[1]; path = f"map/{mid}/map.json"
     m = json.load(open(path, encoding="utf-8"))
-    ways, left = build(m)
-    print(f"{mid}: {len(ways)} roads bent, {sum(len(w['via']) for w in ways.values())} points; land links with water left: {left or 'none'}")
+    ways, wet, astray = build(m); bent = [w["via"] for w in ways.values() if "via" in w]
+    print(f"{mid}: {len(ways)} roads, {len(bent)} bent, {sum(len(v) for v in bent)} points; km on water off the straits: {wet or 'none'}; km outside their two provinces: {astray or 'none'}")
     if "--write" in sys.argv:
         m["ways"] = ways
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -1,6 +1,7 @@
-// The lines the roads follow on the map (D-204): straight from seat to seat, or bent where that would
-// cross water (map.json `ways`, made by tools/build_ways.py). Pure functions (no DOM), tested in Node.
-// The engine knows only distances: a share f of a road is drawn at the same share of the line's length.
+// The lines the roads follow on the map (D-204, D-207): from seat to seat through these two provinces only,
+// straight or bent (map.json `ways`, made by tools/build_ways.py). Pure functions (no DOM), tested in Node.
+// The engine knows only shares of a road, and that its first half lies in one province and its second in the
+// other. So the first half is drawn from the seat to the border, wherever that is, and the second from there on.
 
 /** @typedef {[number, number]} XY  a point in map units */
 /**
@@ -9,6 +10,7 @@
  * @property {(a: string, b: string, f: number) => XY|null} at  the point a share f of the way from a to b
  * @property {(a: string, b: string, f0: number, f1: number) => XY[]} part  the stretch between two shares, backwards if f1 < f0
  * @property {(a: string, b: string) => [number, number][]} wet  the shares from a to b that lie on water
+ * @property {(a: string, b: string, s: number) => number} share  the share of the road at a share s of the line's length
  */
 
 const lerp = ([x, y], [u, v], f) => /** @type {XY} */ ([x + (u - x) * f, y + (v - y) * f]);
@@ -20,30 +22,33 @@ const lerp = ([x, y], [u, v], f) => /** @type {XY} */ ([x + (u - x) * f, y + (v 
  */
 export function createWays(seats, model = null) {
   const bent = model?.mapData.ways ?? {};
-  /** Lines by "a|b", with the length up to each point. @type {Map<string, {pts: XY[], sum: number[]}|null>} */
+  /** Lines by "a|b", with the length up to each point and up to the border. @type {Map<string, {pts: XY[], sum: number[], border: number}|null>} */
   const known = new Map();
   const get = (a, b) => {
     const key = `${a}|${b}`;
     if (known.has(key)) return known.get(key);
     let out = null;
     if (seats[a] && seats[b]) {
-      const via = (bent[key]?.via ?? bent[`${b}|${a}`]?.via.toReversed() ?? []).map(([lon, lat]) => model.proj.toXY(lon, lat));
+      const via = (bent[key]?.via ?? bent[`${b}|${a}`]?.via?.toReversed() ?? []).map(([lon, lat]) => model.proj.toXY(lon, lat));
       const pts = [seats[a], ...via, seats[b]];
       const sum = [0];
       for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      out = { pts, sum };
+      const at = bent[key]?.border ?? (bent[`${b}|${a}`]?.border === undefined ? 0.5 : 1 - bent[`${b}|${a}`].border);
+      out = { pts, sum, border: Math.max(0.01, Math.min(0.99, at)) };
     }
     known.set(key, out);
     return out;
   };
   /** The point at a share, and the index of the first point after it. */
-  const spot = ({ pts, sum }, f) => {
-    if (pts.length === 2) return { xy: lerp(pts[0], pts[1], f), next: 1 };
-    const go = Math.max(0, Math.min(1, f)) * sum.at(-1);
+  const spot = ({ pts, sum, border }, f) => {
+    const s = f <= 0.5 ? 2 * f * border : border + (2 * f - 1) * (1 - border);
+    if (pts.length === 2) return { xy: lerp(pts[0], pts[1], s), next: 1 };
+    const go = Math.max(0, Math.min(1, s)) * sum.at(-1);
     let i = 1;
     while (i < pts.length - 1 && sum[i] < go) i++;
     return { xy: lerp(pts[i - 1], pts[i], (go - sum[i - 1]) / (sum[i] - sum[i - 1] || 1)), next: i };
   };
+  const toShare = (border, s) => (s <= border ? s / border / 2 : 0.5 + (s - border) / (1 - border) / 2);
   return {
     line: (a, b) => get(a, b)?.pts ?? null,
     at: (a, b, f) => { const w = get(a, b); return w && spot(w, f).xy; },
@@ -54,7 +59,11 @@ export function createWays(seats, model = null) {
       const from = spot(w, f0), to = spot(w, f1);
       return [from.xy, ...w.pts.slice(from.next, to.next), to.xy];
     },
-    wet: (a, b) => /** @type {[number, number][]} */ (bent[`${a}|${b}`]?.wet ?? (bent[`${b}|${a}`]?.wet ?? []).map(([x, y]) => [1 - y, 1 - x]).reverse()),
+    share: (a, b, s) => toShare(get(a, b)?.border ?? 0.5, s),
+    wet(a, b) {
+      const spans = bent[`${a}|${b}`]?.wet ?? (bent[`${b}|${a}`]?.wet ?? []).map(([x, y]) => [1 - y, 1 - x]).reverse();
+      return spans.map(([x, y]) => /** @type {[number, number]} */ ([this.share(a, b, x), this.share(a, b, y)]));
+    },
   };
 }
 

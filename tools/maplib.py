@@ -126,19 +126,25 @@ def validate_map(m):
 
 
 def validate_ways(m):
-    """No road by land may be drawn over water (D-204). Maps without `ways` (test fixtures) are drawn straight."""
+    """Every road runs through its two provinces only, crosses their border once, and no road by land lies on water
+    (D-204, D-207). Maps without `ways` (test fixtures) are drawn straight."""
     if "ways" not in m:
         return []
-    from build_ways import Land, wet_share
+    from build_ways import Land, judge
     land = Land(m); P = {p["id"]: p for p in m["provinces"]}; out = []; links = set()
     for p in m["provinces"]:
         for n in p["neighbors"]:
             if p["id"] > n["id"] or n["id"] not in P:
                 continue
-            key = p["id"] + "|" + n["id"]; links.add(key); q = P[n["id"]]; way = m["ways"].get(key, {})
+            key = p["id"] + "|" + n["id"]; links.add(key); q = P[n["id"]]; way = m["ways"].get(key, {}); redo = f"; run tools/build_ways.py {m['id']} --write"
             line = [[p["lon"], p["lat"]], *way.get("via", []), [q["lon"], q["lat"]]]
-            if wet_share(land, line, 0.03)[0] > sum(b - a for a, b in way.get("wet", [])) + 0.03:
-                out.append(f"road {key} is drawn over water; run tools/build_ways.py {m['id']} --write")
+            j = judge(land, line, p["id"], q["id"])
+            if j["wet"] > sum(b - a for a, b in way.get("wet", [])) + 0.03:
+                out.append(f"road {key} is drawn over water" + redo)
+            if j["astray"] > 0.04:
+                out.append(f"road {key} runs through a third province or crosses the border more than once" + redo)
+            if abs(j["border"] - way.get("border", -1)) > 0.06:
+                out.append(f"road {key}: its border is not where the shapes have it" + redo)
     return out + [f"ways: {k} is no link; run tools/build_ways.py {m['id']} --write" for k in m["ways"] if k not in links]
 
 

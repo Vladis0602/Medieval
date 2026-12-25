@@ -25,7 +25,7 @@ export const PALETTE = Object.freeze({
   tintShare: 0.5, // how much of the realm colour shows over the parchment
   select: "#c9a227",
   hover: "#fffaf0",
-  paving: "#f0d9a0", // built roads
+  builtRoad: "#17110a", // roads built in a province (D-207)
   star: "#f2c230", // capitals
 });
 
@@ -63,8 +63,7 @@ export const SCREEN = Object.freeze({
   select: 3,
   frame: 2,
   road: 1.6, // ways between seats (D-097): where armies march and can stop
-  builtRoad: [0, 5, 7.5], // roads built in a province (D-169), by level: the dark edge…
-  builtRoadCore: [0, 2.6, 4.6], // …and the pale paving on it
+  builtRoad: [0, 3.6, 5.6], // roads built in a province (D-169, D-207), by level
   capitalRadius: 8, // the points of a capital's star
   seatRadius: 2.6,
   labelHalo: 2.6,
@@ -203,9 +202,9 @@ function roadMarks(model) {
 }
 
 /**
- * The roads built in provinces (D-169), one path per level: from the city half way along each land
- * link and pass, the half that the engine speeds up. So a province with a road shows as a bold web
- * around its city, and a bold line all the way means a road at both ends.
+ * The roads built in provinces (D-169), one path per level: from the city to the border along
+ * each land link and pass, the half that the engine speeds up. So a province with a road shows as a bold
+ * black web that ends at its borders (D-207), and a bold line all the way means a road at both ends.
  * @param {ReturnType<typeof createMapModel>} model
  * @param {(provinceId: string) => number} levelOf  the Road building's level, 0 for none or unknown
  * @returns {string[]}  path data by level (index 0 unused)
@@ -224,11 +223,10 @@ export function builtRoadPaths(model, levelOf) {
   return d;
 }
 
-/** Markup of the built roads: every dark edge first, so that crossings join up. */
+/** Markup of the built roads: one bold black line, cut off square at the border. */
 export function builtRoadMarks(model, levelOf) {
   const lines = builtRoadPaths(model, levelOf).map((d, level) => ({ d, level })).filter((l) => l.d);
-  const path = (l, width, color) => `<path class="built-road" data-level="${l.level}" d="${l.d}" stroke="${color}" stroke-width="${width[l.level]}" vector-effect="non-scaling-stroke"/>`;
-  return lines.map((l) => path(l, SCREEN.builtRoad, PALETTE.ink)).join("") + lines.map((l) => path(l, SCREEN.builtRoadCore, PALETTE.paving)).join("");
+  return lines.map((l) => `<path class="built-road" data-level="${l.level}" d="${l.d}" stroke="${PALETTE.builtRoad}" stroke-width="${SCREEN.builtRoad[l.level]}" vector-effect="non-scaling-stroke"/>`).join("");
 }
 
 /**
@@ -314,7 +312,7 @@ ${defs(model, ppu)}
 <path class="realm-borders" d="${borders.realm}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
 <g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.42" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
-<g class="built-roads" fill="none" stroke-linecap="round" pointer-events="none"></g>
+<g class="built-roads" fill="none" stroke-linecap="butt" stroke-linejoin="round" pointer-events="none"></g>
 <g class="trade-ways" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>

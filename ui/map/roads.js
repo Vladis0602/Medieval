@@ -3,8 +3,8 @@
 // base map draws the lines once (mapSvg.js) and mapView.js uses roadAt to aim at a point on one.
 //
 // A road point is {a, b, f}: f is the share of the way from a's seat to b's seat. The engine
-// measures f by marching time, the map by distance on the line; both go from 0 at a to 1 at b,
-// so a point is drawn and aimed at the same share of the line.
+// measures f by marching time; both halves of it are drawn on their own side of the border
+// (ui/map/ways.js), so a point always lies in the province it belongs to.
 
 /** Ends of a road this close to a seat (share of the line) count as the city, not the road. */
 export const ROAD_END = 0.12;
@@ -58,7 +58,7 @@ export function roadAt(links, ways, toScreen, sx, sy, radius) {
       done += lens[i];
       if (f < ROAD_END || f > 1 - ROAD_END) continue;
       const d = Math.hypot(ax + dx * g - sx, ay + dy * g - sy);
-      if (d <= bestD) { best = { a, b, f: Math.round(f * 1000) / 1000 }; bestD = d; }
+      if (d <= bestD) { best = { a, b, f: Math.round(ways.share(a, b, f) * 1000) / 1000 }; bestD = d; }
     }
   }
   return best;
