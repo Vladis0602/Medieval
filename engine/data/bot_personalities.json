@@ -133,7 +133,7 @@
   "lords": {
    "notes": "Captives (D-131): a bot pays a ransom up to maxRansomMultiple times the default price, if keepGold is left afterwards. Commanders (D-150): one rides to an army of general.minCompanies without a leader if he gets there within maxRideHours; if nobody can, an army worth appointFrom gets a new one, keepGold left (from saveFromShare of the price on, nothing else is bought first), or first a Training Grounds of the level that gives a place.",
    "maxRideHours": 120,
-   "appointFrom": 6000,
+   "appointFrom": 3600,
    "saveFromShare": 0.5,
    "maxRansomMultiple": 1.25,
    "keepGold": 200
@@ -162,7 +162,7 @@
   "intel": {
    "notes": "What a bot makes of armies seen only roughly (bots/intel.js, D-148): sizeGuess companies of companyValue each.",
    "sizeGuess": { "small": 3, "medium": 10, "large": 20 },
-   "companyValue": 1100
+   "companyValue": 660
   },
   "general": {
    "notes": "Leading armies (bots/general.js, D-148). An army attacks with at least minCompanies, if it is worth margin − marginPerRisk × riskTolerance times the enemies there, and that times nearbyShare the other enemies near our land. minLeft − perRisk × riskTolerance: strength a forecast must leave us. maxLossPctPerHour: only as many companies go as lose no more than this to weather and hunger at first (in Winter × (1 − winterCaution)); above leaveLossPctPerHour they go home, unless the garrison has nearlyStarvedDays of food left. minorGarrison: companies expected in an unseen independent city. landWorth: a province's worth beside its victory points. starveHours: a blockade after the food is gone. Seasons and land (D-153): soldiers whose terrain multiplier is below poorFit stay home if enough others go; no campaign that weather and hunger make cost more than maxCampaignLossPct × (1 + riskTolerance), Winter counting (1 + winterCaution) times; armies abroad go home winterMarginHours before Winter would catch them. Armies at home that lose more than homeLossPctPerHour to hunger spread over own provinces up to maxQuartersHours away. Raids (D-151): from this much plunder on, with at least minRaiders companies, for raidHours, if the loot is worth raidMinPerHour gold per hour, both ways included. Every landingEveryHours it also looks at hostile coasts out of reach by land (D-201): it crosses if that takes at most landingMaxHours and leaves landingKeepGold, and counts such a target at landingWorth of its score.",
@@ -192,7 +192,7 @@
   },
   "spoils": {
    "notes": "Captured provinces (bots/spoils.js, D-151). An option is worth its loot × (0.5 + plunder), × brokeLoot with upkeep unpaid; less the chance to keep the province × (1 − plunder/2) × (ruined buildings, lost output, moralePoint gold per point of morale); plus denied × what is ruined × the chance to lose it; trust costs trustPoint × honor per point. unseenPower: enemy strength assumed next to a province that borders an enemy.",
-   "unseenPower": 2000,
+   "unseenPower": 1200,
    "moralePoint": 5,
    "brokeLoot": 2,
    "denied": 0.5,
@@ -305,7 +305,7 @@
    "queue": 2,
    "keepGold": 150,
    "scoutFrom": 6,
-   "investValue": 4000,
+   "investValue": 2400,
    "grounds": 2,
    "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
   },
