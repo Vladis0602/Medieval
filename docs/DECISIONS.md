@@ -1734,3 +1734,5 @@ The user's go-ahead, after D-205 showed that raiders on station had no enemy goo
 - **Exact and visible:** the loss is part of `provinceProductionNow`, so the income shown, the tooltip and what comes in agree, in the owner's view too. It is worked out from where fleets are, so the shape of saves is unchanged.
 - **Reports:** the first once 3 of a resource are taken (`raidReportFrom`), so nobody reads "took nothing", then once a day as before.
 - **Bots** already valued hostile coasts when choosing where to raid. New: a hostile coast in reach is reason enough for more than two ships.
+- **Measured** (16 Swift matches each way on the same seeds, averages, ± is a 95% interval): goods taken by raiders 124 → 1,063 a match (+939 ± 663); matches without any raid 8 → 3. Ships built, wars, sea trade and how many fleets raid are the same. The bots now raid with effect, but don't fight for the sea more: ships on guard are as few as before.
+- **Short check** (12 Swift matches): 3 of 5 targets. Bulgaria never won and 59% of building slots were used (goal 60%). No order refused. The full 200 are still to come before a merge.
