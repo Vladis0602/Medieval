@@ -120,7 +120,45 @@ def validate_map(m):
                 if n["id"] in P and n["id"] not in seen:
                     seen.add(n["id"]); dq.append(n["id"])
         if len(seen) != len(P): errors.append(f"map not connected: {sorted(set(P) - seen)}")
+    errors += validate_seas(m)
     return errors, warnings
+
+
+def lane_km(link, zones):
+    """Length of a sea lane (engine/sea.js laneKm): along its via points, unless it says how much it counts."""
+    if "km" in link: return link["km"]
+    pts = [zones[link["a"]], *({"lon": x, "lat": y} for x, y in link["via"]), zones[link["b"]]]
+    return sum(km(a, b) for a, b in zip(pts, pts[1:]))
+
+
+def validate_seas(m):
+    """The sea zones and lanes of a map (D-185). A map without `seas` has no trade by sea."""
+    if "seas" not in m: return []
+    errors, P = [], {p["id"]: p for p in m["provinces"]}
+    zones = {z["id"]: z for z in m["seas"]["zones"]}
+    if len(zones) != len(m["seas"]["zones"]): errors.append("duplicate sea zone ids")
+    touched = set()
+    for z in zones.values():
+        if not z["id"].startswith("sea_"): errors.append(f"{z['id']}: sea zone ids must start with sea_")
+        if z["waters"] not in T["seasons"]["sea"]["speed"]: errors.append(f"{z['id']}: unknown waters {z['waters']}")
+        for pid in z["coasts"]:
+            if "coastal" not in P.get(pid, {}).get("features", []): errors.append(f"{z['id']}: {pid} is not a coastal province")
+            touched.add(pid)
+    for p in m["provinces"]:
+        if "coastal" in p.get("features", []) and p["id"] not in touched: errors.append(f"{p['id']}: coastal, but on no sea zone")
+    near = {zid: set() for zid in zones}
+    for l in m["seas"]["links"]:
+        if l["a"] not in zones or l["b"] not in zones or l["a"] == l["b"]:
+            errors.append(f"sea lane {l['a']} - {l['b']}: unknown zones"); continue
+        if l["b"] in near[l["a"]]: errors.append(f"sea lane {l['a']} - {l['b']}: listed twice")
+        if "km" not in l and "via" not in l: errors.append(f"sea lane {l['a']} - {l['b']}: needs via points, or km")
+        near[l["a"]].add(l["b"]); near[l["b"]].add(l["a"])
+    if zones:
+        first = next(iter(zones)); seen, dq = {first}, deque([first])
+        while dq:
+            for n in near[dq.popleft()] - seen: seen.add(n); dq.append(n)
+        if len(seen) != len(zones): errors.append(f"seas not connected: {sorted(set(zones) - seen)}")
+    return errors
 
 
 def validate_scenario(m, s):
@@ -508,7 +546,7 @@ def slots(p, is_capital=False):
 
 
 def placement_ok(bid, p):
-    """Extraction buildings: allowed where the terrain is at least average for that resource, or it is the main resource."""
+    """Land only; a building that needs another one beside it (requiresBuilding) is the engine's to check. Extraction buildings: allowed where the terrain is at least average for that resource, or it is the main resource."""
     pl = B["buildings"][bid]["placement"]
     r = pl.get("extraction")
     if r and not (T["production"]["multiplier"][p["terrain"]][r] >= 1.0 or p["resource"] == r):
@@ -593,6 +631,8 @@ def validate_buildings(m, s):
     for bid, b in B["buildings"].items():
         r = b["placement"].get("extraction")
         if r and r not in RESOURCES: errors.append(f"buildings.json: {bid} extracts unknown resource {r}")
+        q = b["placement"].get("requiresBuilding")
+        if q and q not in B["buildings"]: errors.append(f"buildings.json: {bid} needs unknown building {q}")
     prov = merged_provinces(m, s)
     cap = {k: v for k, v in s["defaults"].get("startBuildings", {}).get("capital", {}).items() if k != "notes"}
     for p in prov:

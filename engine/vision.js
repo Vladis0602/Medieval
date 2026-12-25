@@ -11,6 +11,9 @@
 // war with whom, and who rules and serves the realms. Numbers: terrain.json `vision`.
 
 import { allied, alliesOf } from "./diplomacy.js";
+import { fleetPlace, isZone, seaSight } from "./fleets.js";
+import { cargoZone } from "./seaRaids.js";
+import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
@@ -126,7 +129,7 @@ function visibleArmy(rules, a, full) {
 /** Another realm's province: with a rough look only who besieges it, out of sight only owner and fort level. */
 function visibleProvince(p, sight, realmId) {
   const own = p.foraged[realmId];
-  const base = { ...p, recruitment: null, muster: null, levyPool: null, captureChoice: null, garrisonDue: null, foraged: own === undefined ? {} : { [realmId]: own } };
+  const base = { ...p, recruitment: null, slipway: null, muster: null, levyPool: null, captureChoice: null, garrisonDue: null, foraged: own === undefined ? {} : { [realmId]: own } };
   if (sight === "full") return base;
   const siege = sight === "rough" && p.occupation ? { realm: p.occupation.realm, since: p.occupation.since } : null;
   return { ...base, fortHp: null, food: null, buildings: null, ruins: null, construction: null, morale: null, penalties: null, raid: null, occupation: siege };
@@ -186,9 +189,26 @@ export function visibleState(rules, world, state, playerId) {
     // A castle's garrison is not seen from outside: its fort level is known anyway.
     return level === "rough" && !hides(pid) && a.role !== "garrison" ? visibleArmy(rules, a, false) : null;
   });
+  // At sea: fleets in the zones he sees, those in a Port if he sees the city; hostile cargoes there too.
+  const seaSeen = seaSight(world, state, me);
+  const fleets = mapOf(state.fleets, (f) => {
+    if (f.owner === me) return f;
+    const ally = allied(state, me, f.owner);
+    const place = fleetPlace(f, state.time);
+    if (!ally && !(isZone(world, place) ? seaSeen.has(place) : ["own", "full"].includes(sight[place]))) return null;
+    return { ...f, prizes: null, lost: ally ? f.lost : {}, move: f.move && { path: ally ? f.move.path : [], leg: f.move.leg, retreat: f.move.retreat, scheduleId: null } };
+  });
+  const cargoes = Object.values(state.shipments).map((x) => ({ id: x.id, from: x.from, to: x.to, goods: x.goods, zone: cargoZone(x, state.time) })).filter((x) => seaSeen.has(x.zone) && x.from !== me && x.to !== me);
+  const inIt = (b) => Object.values(b.sides).some((s) => s.realms.includes(me));
   return {
     ...state,
     viewer: me,
+    seaSeen: [...seaSeen].sort(),
+    // From the sea it shows which towns have a Port.
+    portsSeen: [...new Set([...seaSeen].flatMap((z) => world.seas.zones[z].coasts))].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
+    cargoes,
+    fleets,
+    seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || seaSeen.has(b.zoneId) ? b : null)),
     sight,
     gameSeed: null,
     // Whether another player is away is his secret.
@@ -205,6 +225,8 @@ export function visibleState(rules, world, state, playerId) {
     calls: mapOf(state.calls, (c) => (c.from === me || c.to === me ? c : null)),
     armies,
     characters: mapOf(state.characters, (c) => visibleCharacter(c, armies, sight, me)),
+    // Closed Ports: his own and his allies', and those on seas he sees.
+    blockades: Object.fromEntries(Object.entries(state.blockades).filter(([pid, b]) => [me, ...alliesOf(state, me)].includes(state.provinces[pid].owner) || b.zones.some((z) => seaSeen.has(z)))),
     battles: mapOf(state.battles, (b) => {
       const level = sight[b.provinceId];
       if (mine(b) || level === "own" || level === "full") return b;

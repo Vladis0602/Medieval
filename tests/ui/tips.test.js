@@ -62,3 +62,8 @@ test("placeAside: beside the window, level with the row, kept on screen", () => 
   assert.deepEqual(placeAside({ top: 500 }, { left: 12, right: 384 }, tip, box), { x: 392, y: 292 });
   assert.equal(placeAside({ top: 0 }, { left: 0, right: 390 }, tip, { width: 390, height: 800 }), null);
 });
+
+test("a building's tooltip sets each effect against the same one of the next level, and adds what only that one gives (D-187)", () => {
+  const text = buildingTipHtml(engine.rules, "port", 1).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  assert.match(text, /through it \+1\.5 gold\/h → \+3\.0 gold\/h Gold output \+5% → \+10% Sea trade loss → 25% less/);
+});

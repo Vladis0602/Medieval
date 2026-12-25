@@ -59,7 +59,7 @@ function besiege(bot, pid, siege) {
 
 /** How long starving them out still takes, and the share of our strength an hour of it costs. */
 function waiting({ rules, world, state, ...bot }, pid, armies) {
-  const hours = (occupationStatus(rules, state, pid).captureAt - state.time) / MS_PER_HOUR;
+  const hours = (occupationStatus(rules, world, state, pid).captureAt - state.time) / MS_PER_HOUR;
   const season = seasonNow({ rules, world, state, ...bot });
   const loss = Math.max(...armies.map((a) => armyLosses(rules, world, state, a, pid, season).pctPerHour)) / 100;
   return { hours, loss };
@@ -134,7 +134,7 @@ function sally(bot, pid) {
   if (!allowed("Sally", { provinceId: pid })) return [];
   const f = forecastSally(rules, world, state, pid);
   if (!f) return [];
-  const falls = (occupationStatus(rules, state, pid).captureAt - state.time) / MS_PER_HOUR;
+  const falls = (occupationStatus(rules, world, state, pid).captureAt - state.time) / MS_PER_HOUR;
   const help = Object.values(state.armies).some((a) => a.owner === realmId && a.move?.dest === pid);
   if (falls <= S.lastStandHours && !help) return [{ type: "Sally", payload: { provinceId: pid }, why: `${world.provinces[pid].name} falls within ${Math.ceil(falls)} h and no help is coming: a last blow` }];
   if (!(f.besiegersBroke || (f.attacker.strengthEnd >= S.sallyMinLeft && f.defender.lostValue >= f.attacker.lostValue * (S.sallyGain - S.sallyGainPerRisk * weights.riskTolerance)))) return [];

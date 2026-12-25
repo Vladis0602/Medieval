@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runAllTargets, battle } from "../../tools/balance.js";
+import { runAllTargets, runSeaTargets, battle } from "../../tools/balance.js";
 import { PyRandom } from "../../tools/pyrandom.js";
 import { rules } from "../helpers.js";
 
@@ -53,6 +53,19 @@ for (const [name, seeds] of [["targetsUnseeded", 0], ["targetsSeeded", targets.s
           else same(r.detail[k], v, `${r.id} ${k}`);
         }
       }
+    });
+  });
+}
+
+for (const [name, seeds] of [["seaUnseeded", 0], ["seaSeeded", targets.seeds]]) {
+  test(`every target at sea matches the reference and passes (${seeds} seeds)`, () => {
+    const js = runSeaTargets(rules, targets, { seeds });
+    assert.deepEqual(js.map((r) => r.id), ref[name].map((r) => r.id));
+    js.forEach((r, i) => {
+      assert.equal(r.ok, ref[name][i].ok, r.id);
+      assert.ok(r.ok, `${r.id} ${r.value} ${JSON.stringify(r.detail)}`);
+      if (r.value !== null) same(r.value, ref[name][i].value, r.id);
+      for (const [k, v] of Object.entries(ref[name][i].detail ?? {})) same(r.detail[k], v, `${r.id} ${k}`);
     });
   });
 }

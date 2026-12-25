@@ -19,6 +19,7 @@ import { createBattle, fightRound, fortDamagePerHour, fortHp } from "./combat.js
 import { sideOf } from "./battles.js";
 import { bestEffect } from "./characters.js";
 import { allied } from "./diplomacy.js";
+import { siegeHunger } from "./blockades.js";
 import { garrisonOf } from "./garrisons.js";
 import { MS_PER_HOUR } from "./time.js";
 
@@ -42,9 +43,9 @@ export function engineDamagePerHour(rules, units, level, terrain, effects = {}) 
   return sum * (1 + (effects.fortDamagePct ?? 0));
 }
 
-/** How much faster than a day per day a blockade eats the garrison's food and strength (Cruel). */
-export function blockadeSpeed(rules, state, armies) {
-  return 1 + bestEffect(rules, state, armies, "blockadeSpeedPct");
+/** How much faster than a day per day a blockade eats the garrison's food and strength: faster with a Cruel commander, slower while the Port brings food (D-196). */
+export function blockadeSpeed(rules, world, state, armies, pid) {
+  return (1 + bestEffect(rules, state, armies, "blockadeSpeedPct")) * siegeHunger(rules, world, state, pid);
 }
 
 /**
@@ -89,7 +90,7 @@ export function siegeStatus(rules, world, state, pid) {
   const breached = p.fortHp <= 0;
   return {
     realm: o.realm, realms: realmsOf(force), stance: o.stance, armies, garrison: garrison.id, fortLevel: p.fortLevel,
-    hp: p.fortHp, fullHp: fortHp(rules, p.fortLevel, terrain), breached, perHour, speed: blockadeSpeed(rules, state, force),
+    hp: p.fortHp, fullHp: fortHp(rules, p.fortLevel, terrain), breached, perHour, speed: blockadeSpeed(rules, world, state, force, pid),
     breachAt: o.stance === "bombard" && !breached && perHour > 0 ? state.time + (p.fortHp / perHour) * MS_PER_HOUR : null,
   };
 }

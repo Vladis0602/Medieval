@@ -8,6 +8,7 @@ import { seasonAt } from "./seasons.js";
 import { armyEffects } from "./characters.js";
 import { armyLosses, armyProvince } from "./supply.js";
 import { allied, atWar } from "./diplomacy.js";
+import { straitClosed } from "./blockades.js";
 import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
 import { paceOf } from "./pace.js";
@@ -133,6 +134,9 @@ export function canEnter(state, realmId, pid) {
   return owner === realmId || owner.startsWith(MINOR_PREFIX) || atWar(state, realmId, owner) || allied(state, realmId, owner);
 }
 
+/** May `realmId`'s armies go from one city to the next: into that land, and over that strait (D-197)? */
+export const passable = (rules, world, state, realmId, a, b) => canEnter(state, realmId, b) && !straitClosed(rules, world, state, realmId, a, b);
+
 /**
  * Is an army where it may not be, e.g. in a former enemy's land after peace (D-139), or on its way
  * home from there? It can't stay: it may only leave, or go home, and may cross any land to get there.
@@ -148,7 +152,7 @@ export const goesHome = (state, army, dest) => state.provinces[dest]?.owner === 
  * Fastest route by travel time (Dijkstra), with each link timed in the season the army would
  * start it. Starts are {province, at}: one for a standing army, two for an army redirected
  * mid-link (back to where it came from, or on to where it was going). Every province after the
- * start must be enterable, except on a way home out of closed land. Ties go to the lower province id, so routes are deterministic.
+ * start must be enterable and no strait on the way closed, except on a way home out of closed land. Ties go to the lower province id, so routes are deterministic.
  * @param {any} rules
  * @param {any} world
  * @param {any} state
@@ -181,7 +185,7 @@ export function findRoute(rules, world, state, army, starts, dest) {
     const t = best.get(cur);
     const season = seasonAt(rules.terrain, t, startSeason);
     for (const n of world.provinces[cur].neighbors) {
-      if (done.has(n.id) || (!home && !canEnter(state, army.owner, n.id))) continue;
+      if (done.has(n.id) || (!home && !passable(rules, world, state, army.owner, cur, n.id))) continue;
       const at = t + armyLinkHours(rules, world, state, army, cur, n.id, season) * MS_PER_HOUR;
       if (!best.has(n.id) || at < best.get(n.id)) {
         best.set(n.id, at);
@@ -292,7 +296,7 @@ export function planMove(rules, world, state, army, time, target) {
   if (cur) options.push({ path: [], arriveAt: time + Math.abs(f - cur.f) * cur.msPerFrac, startAt: time, point: null, direct: true });
   for (const [end, other, share] of [[p, q, f], [q, p, 1 - f]]) {
     const r = findRoute(rules, world, state, army, starts, end);
-    if (!r) continue;
+    if (!r || straitClosed(rules, world, state, army.owner, end, other)) continue;
     const arriveAt = r.arriveAt + share * roadMs(rules, world, state, army, end, other, r.arriveAt);
     options.push({ path: r.path, arriveAt, startAt: startAt(r.path), point: { a: end, b: other, f: share }, direct: false });
   }

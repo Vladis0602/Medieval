@@ -122,6 +122,7 @@ function addProvinces(state, rules, world) {
       buildings,
       construction: [],
       recruitment: [],
+      slipway: [],
       morale: startMorale(world, pid, st.owner),
       occupation: null,
       penalties: [],

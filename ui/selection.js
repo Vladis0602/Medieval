@@ -5,7 +5,7 @@ import { newDraft } from "./panels/trade.js";
 import { newWorks } from "./panels/works.js";
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
-/** @typedef {{province?: string, road?: RoadPoint}} Target */
+/** @typedef {{province?: string, road?: RoadPoint, place?: string}} Target  place: a sea zone or a Port, for a fleet */
 /** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|"commander"|null} ArmyMode  what the army bar is busy with (D-108) */
 
 export function createSelection() {
@@ -14,6 +14,8 @@ export function createSelection() {
     province: null,
     /** The selected army (D-094), own or not: the army bar shows it. @type {string|null} */
     army: null,
+    /** The selected fleet (D-193), in place of any army. @type {string|null} */
+    fleet: null,
     /** Several own armies selected together (D-170); `army` is null then. Empty or at least two. @type {string[]} */
     group: [],
     /** A group's armies wait for each other, to arrive at once (D-171). */
@@ -34,6 +36,8 @@ export function createSelection() {
     hoveredArmy: null,
     /** What a right-click would go to (PC only). @type {Target|null} */
     aim: null,
+    /** The fleet, or the sea zone, under the mouse. @type {string|null} */
+    hoveredSea: null,
     /** Ransoms being set, by captive. @type {Record<string, number>} */
     asks: {},
     /** The captive whose execution waits for a second press. @type {string|null} */
@@ -50,9 +54,13 @@ export function createSelection() {
     works: newWorks(),
 
     /** Select an army, or none; what the bar was busy with is dropped. */
-    pickArmy(id) { this.army = id; this.group = []; this.setMode(null); },
+    pickArmy(id) { this.army = id; this.fleet = null; this.group = []; this.setMode(null); },
     /** Select these armies: as a group, or the only one by itself. @param {string[]} ids */
     pickArmies(ids) { this.pickArmy(ids.length === 1 ? ids[0] : null); if (ids.length > 1) this.group = [...ids]; },
+    /** Select a fleet. */
+    pickFleet(id) { this.pickArmy(null); this.fleet = id; },
+    /** Is an army or a fleet selected? */
+    any() { return Boolean(this.fleet) || this.armies().length > 0; },
     /** Every selected army. @returns {string[]} */
     armies() { return this.group.length ? this.group : this.army ? [this.army] : []; },
     /** @param {ArmyMode} mode */

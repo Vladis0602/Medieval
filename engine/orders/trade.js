@@ -40,7 +40,7 @@ function checkDeal(state, ctx, from, to, { give, get, days }) {
   if (days && Object.values(state.trades).filter((t) => [t.from, t.to].includes(from) && [t.from, t.to].includes(to)).length >= T(ctx).maxContractsPerPair) {
     return reject("TooManyContracts", `You have ${T(ctx).maxContractsPerPair} contracts with ${nameOf(ctx, other)} already`);
   }
-  if (!tradeRoute(ctx.rules, ctx.world, state, from, to)) return reject("NoRoute", `No open route to ${nameOf(ctx, other)}: it must run through your own and allied land, or between Ports`);
+  if (!tradeRoute(ctx.rules, ctx.world, state, from, to)) return reject("NoRoute", `No open route to ${nameOf(ctx, other)}: it must run through your own and allied land, or by sea from Port to Port`);
   for (const [realm, goods] of [[from, give], [to, get]]) {
     // What an ally has in store is his secret until the deal needs it.
     if (realm !== ctx.player.realmId && ctx.order.type !== "AcceptTrade") continue;
@@ -101,7 +101,7 @@ function applyCancel(draft, order, ctx) {
 function strike(draft, ctx, from, to, { give, get, days }) {
   const route = tradeRoute(ctx.rules, ctx.world, draft, from, to);
   const id = days ? ctx.nextId("trade") : null;
-  ctx.emit("TradeAgreed", { tradeId: id, from, to, give, get, days, km: route.km, hours: route.hours, loss: route.loss });
+  ctx.emit("TradeAgreed", { tradeId: id, from, to, give, get, days, km: route.km, hours: route.hours, loss: route.loss, toll: route.toll });
   if (!days) return send(draft, ctx, from, to, give, get, route, null);
   const both = Object.keys(give).length > 0 && Object.keys(get).length > 0;
   const t = {
@@ -114,6 +114,9 @@ function strike(draft, ctx, from, to, { give, get, days }) {
   shipNext(draft, ctx, t);
 }
 
+const backwards = ({ hours, sail }) => ({ sail: sail.map((s) => ({ zone: s.zone, from: hours - s.to, to: hours - s.from })).reverse() });
+const sailAt = ({ sail }, now) => sail.map((s) => ({ zone: s.zone, from: Math.round(now + s.from * MS_PER_HOUR), to: Math.round(now + s.to * MS_PER_HOUR) }));
+
 /** Both sides' goods set out. */
 function send(draft, ctx, from, to, give, get, route, tradeId) {
   for (const [a, b, goods] of [[from, to, give], [to, from, get]]) {
@@ -121,7 +124,7 @@ function send(draft, ctx, from, to, give, get, route, tradeId) {
     for (const [r, n] of Object.entries(goods)) draft.realms[a].resources[r] -= n;
     const id = ctx.nextId("shipment");
     const arriveAt = Math.ceil(draft.time + route.hours * MS_PER_HOUR);
-    draft.shipments[id] = { id, tradeId, from: a, to: b, goods: times(goods, 1 - route.loss), sentAt: draft.time, arriveAt, scheduleId: ctx.schedule(arriveAt, "ShipmentArrived", { shipmentId: id }) };
+    draft.shipments[id] = { id, tradeId, from: a, to: b, goods: times(goods, 1 - route.loss), sentAt: draft.time, arriveAt, sail: sailAt(a === from ? route : backwards(route), draft.time), raided: [], scheduleId: ctx.schedule(arriveAt, "ShipmentArrived", { shipmentId: id }) };
   }
 }
 

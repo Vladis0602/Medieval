@@ -50,8 +50,8 @@ Not tried: a real phone, and a long game played by a person.
    provinces change hands and 61 battles in a match.
 3. **Long roads in the east.** Six links are 477–605 km, e.g. Don Steppe to Ryazan. At Classic pace such a march takes a week. More
    provinces there, or roads, would help; at Swift it is bearable.
-4. **The sea.** There are no ships, so 28 dotted sea crossings stand in for them (6 on the current map) : Channel, Irish Sea, Messina, Gotland, Sardinia, Crete ….
-   England, Sicily and Scandinavia feel this most. A naval layer is planned for v2.
+4. **The sea.** Armies have no ships, so 28 dotted sea crossings stand in for them (6 on the current map) : Channel, Irish Sea, Messina, Gotland, Sardinia, Crete ….
+   England, Sicily and Scandinavia feel this most. Goods do sail: the draft has 31 sea zones with lanes (D-185). Landings are a later stage of the naval layer.
 5. **Few starting wars.** Only the two of the current map. France against England and Castile against the Almohads are marked as
    hostile, but nobody is at war on day 1.
 6. **Alliances:** at most 4 realms (3 on the current map), a guess.

@@ -29,7 +29,7 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
   const realms = world.realmIds.filter((id) => !world.realms[id].minor).map((id) => {
     const provs = world.provinceIds.filter((pid) => state.provinces[pid].owner === id);
     const inc = income[id] ?? {};
-    const up = upkeep[id] ?? { buildings: {}, forts: {}, armies: {}, total: {} };
+    const up = upkeep[id] ?? { buildings: {}, forts: {}, armies: {}, fleets: {}, total: {} };
     return {
       id,
       name: world.realms[id].name,
@@ -48,6 +48,7 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
         buildings: up.buildings[r] ?? 0,
         forts: up.forts[r] ?? 0,
         armies: up.armies[r] ?? 0,
+        fleets: up.fleets?.[r] ?? 0,
         net: (inc[r] ?? 0) - (up.total[r] ?? 0),
       })),
       provinceList: provs
@@ -134,14 +135,14 @@ function detailHtml(o, r, k, unit) {
   const u = unit === "tick" ? "tick" : "h";
   const tick = o.nextTick;
   const resRows = r.resources.map((x) => `<tr><th scope="row">${esc(NAMES[x.id] ?? x.id)}</th><td>${num(x.stock)}</td><td>${signed(x.income * k)}</td>`
-    + `<td>${signed(-x.buildings * k)}</td><td>${signed(-x.forts * k)}</td><td>${signed(-x.armies * k)}</td>`
+    + `<td>${signed(-x.buildings * k)}</td><td>${signed(-x.forts * k)}</td><td>${signed(-x.armies * k)}</td><td>${signed(-x.fleets * k)}</td>`
     + `<td class="${x.net < 0 ? "falling" : ""}"><b>${signed(x.net * k)}</b></td>`
     + `<td>${tick ? signed(tick[x.id]) : "—"}</td></tr>`).join("");
   const provRows = r.provinceList.map((p) => `<tr><th scope="row">${esc(p.name)}</th><td>${Math.round(p.morale)}</td>${
     RESOURCES.map((res) => `<td>${(p.out[res] ?? 0) ? signed((p.out[res] ?? 0) * k) : ""}</td>`).join("")}</tr>`).join("");
   return `<section class="overview-detail" aria-label="${esc(r.name)} breakdown">
 <h3>${esc(r.name)}: income and upkeep per ${u}</h3>
-<div class="overview-scroll"><table class="overview-table detail"><tr><th scope="col">Resource</th><th scope="col">Stock</th><th scope="col">Produced</th><th scope="col">Buildings</th><th scope="col">Forts</th><th scope="col">Armies</th><th scope="col">Net</th><th scope="col" title="The real engine run one economy tick ahead (includes construction finishing, stocks never below 0)">Next tick (engine)</th></tr>${resRows}</table></div>
+<div class="overview-scroll"><table class="overview-table detail"><tr><th scope="col">Resource</th><th scope="col">Stock</th><th scope="col">Produced</th><th scope="col">Buildings</th><th scope="col">Forts</th><th scope="col">Armies</th><th scope="col">Fleets</th><th scope="col">Net</th><th scope="col" title="The real engine run one economy tick ahead (includes construction finishing, stocks never below 0)">Next tick (engine)</th></tr>${resRows}</table></div>
 <h3>Provinces: production per ${u} <span class="muted">(after morale, season and capture penalties)</span></h3>
 <div class="overview-scroll"><table class="overview-table detail"><tr><th scope="col">Province</th><th scope="col">Morale</th>${
     RESOURCES.map((res) => `<th scope="col">${esc(SHORT[res] ?? res)}</th>`).join("")}</tr>${provRows}</table></div></section>`;

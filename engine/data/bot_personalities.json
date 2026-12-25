@@ -206,6 +206,23 @@
    "roadUnit": "men_at_arms",
    "minRoadHours": 24
   },
+  "admiral": {
+   "notes": "Ships (bots/admiral.js, D-193), looked at every everyHours, from fromDay on. The fleet's upkeep may take shareAtWar of the gold income, or shareAtPeace while the realm trades by sea; keepGold stays in the chest. A fleet leaves with minShips. While there is no own sea trade and no foreign cargo or hostile fleet in sight, it stops at idleShips. A place is worth: to guard, guardTrade per own contract through it + guardRaided if raiders were at work there in the last raidedDays + hunt if hostile ships are there that it would beat + relief per own or allied Port they close; to blockade (from fleet.holdShips ships on), blockadePort per hostile Port + blockadeSiege if we or an ally besiege it, an unseen town counting unseenPort; to raid, raidCoast per hostile coast + raidLane per trade between an enemy and its ally that probably crosses it + raidCargo per hostile cargo seen, × (0.5 + aggression); less one point per hoursPerPoint of sailing. It stays unless another is better by `change`. Home to repair once lostToRepair of it is damage.",
+   "fromDay": 2,
+   "everyHours": 6,
+   "shareAtWar": 0.2, "shareAtPeace": 0.05,
+   "keepGold": 200,
+   "minShips": 1,
+   "idleShips": 2,
+   "guardTrade": 1,
+   "guardRaided": 2,
+   "raidedDays": 3,
+   "hunt": 2, "relief": 3, "blockadePort": 4, "blockadeSiege": 3, "unseenPort": 0.4, "raidCoast": 1, "raidLane": 1,
+   "raidCargo": 2,
+   "hoursPerPoint": 96,
+   "change": 0.5,
+   "lostToRepair": 0.35
+  },
   "alliance": {
    "notes": "Allies (bots/diplomat.js, D-154), looked for once a day from fromDay on. Score = seeking × allianceSeeking + goods × complementarity (full at goodsFull) × (0.5 + tradeEagerness) if a trade route would be open + commonEnemy, or commonNeighbour + affinity per point + trust × (trust − 50) / 50 − competition × share of our border both want × (aggression + expansionFocus) − leader × balanceOfPower if their side holds leaderThresholdShare of all VP ± rapport at most: how well two rulers get on, drawn once per match and pair (D-161). From propose on it offers, from accept on it says yes; a refused offer is made againAfterDays later at the earliest.",
    "fromDay": 1,
@@ -224,7 +241,7 @@
    "againAfterDays": 4
   },
   "trade": {
-   "notes": "Trade with allies (bots/merchant.js, D-155). target: the stock a bot wants. Cover = its stock after horizonHours of contracts and losses ÷ target; income doesn't count, bots spend it as it comes. Once a day it asks an ally whose land gives at least sellsFrom × the average of it for a good with cover below 1, and pays with one above plenty, in a contract of `days` days worth at least minValue gold an hour. It offers the fair rate × (1 + band × (2 × tradeEagerness − 1)) and accepts from 1 − band × tradeEagerness on, if enough cover is left of what it gives and it hasn't more than glut of what it gets. The same goods are offered to the same ally againAfterDays after a refusal. A contract is cancelled when its road was cut for cutDays, after `missed` missed shipments of ours, or when the upkeep can't be paid for lack of what it takes.",
+   "notes": "Trade with allies (bots/merchant.js, D-155). target: the stock a bot wants. Cover = its stock after horizonHours of contracts and losses ÷ target; income doesn't count, bots spend it as it comes. Once a day it asks an ally whose land gives at least sellsFrom × the average of it for a good with cover below 1, and pays with one above plenty, in a contract of `days` days worth at least minValue gold an hour. It offers the fair rate × (1 + band × (2 × tradeEagerness − 1)) and accepts from 1 − band × tradeEagerness on, if enough cover is left of what it gives and it hasn't more than glut of what it gets. It leaves allies alone whose goods would be longer than maxRouteDays on the way, or arrive after the match. The same goods are offered to the same ally againAfterDays after a refusal. A contract is cancelled when its road was cut for cutDays, after `missed` missed shipments of ours, or when the upkeep can't be paid for lack of what it takes.",
    "target": { "gold": 500, "grain": 800, "timber": 600, "iron": 500, "horses": 80 },
    "horizonHours": 48,
    "plenty": 1.5,
@@ -234,6 +251,7 @@
    "band": 0.1,
    "days": 4,
    "minValue": 1,
+   "maxRouteDays": 14,
    "againAfterDays": 3,
    "cutDays": 2,
    "missed": 2

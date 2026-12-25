@@ -8,6 +8,7 @@
 // this file checks what the engine relies on to run safely.
 
 import { pairKey } from "./diplomacy.js";
+import { buildSeas, checkSeas } from "./sea.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -63,6 +64,7 @@ export const REBELS = `${MINOR_PREFIX}rebels`;
  * @property {string} scenarioId
  * @property {string[]} provinceIds              in map file order
  * @property {Record<string, MapProvince>} provinces
+ * @property {{zones: Record<string, import("./sea.js").SeaZone>, ofProvince: Record<string, string[]>}} seas  sea zones, and which ones a province lies on (engine/sea.js)
  * @property {string[]} realmIds                 major realms (scenario order), then minors (map order)
  * @property {Record<string, RealmInfo>} realms
  * @property {number} vpTotal                     victory points of the whole map (fixed)
@@ -356,6 +358,7 @@ export function buildWorld(rules, mapData, scenarioData) {
   const err = (msg) => { errors.push(msg); };
   const voc = vocabulary(rules);
   const byId = checkMap(mapData, voc, err) ?? {};
+  if (isObj(mapData)) checkSeas(rules, mapData, byId, err);
   const s = scenarioData;
   if (!isObj(s)) err("scenario: not an object");
   else {
@@ -388,6 +391,7 @@ export function buildWorld(rules, mapData, scenarioData) {
     scenarioId: s.id,
     provinceIds: mapData.provinces.map((p) => p.id),
     provinces,
+    seas: buildSeas(mapData.seas),
     realmIds: Object.keys(realms),
     realms: {
       ...realms,

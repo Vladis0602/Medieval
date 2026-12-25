@@ -156,7 +156,7 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
 
 test("v9 → v10 gives every province foraged: {}", () => {
   const v9 = { ...engine.createState(testSetup), schemaVersion: 9, provinces: { prov_a: { id: "prov_a", morale: 50 } } };
-  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, construction: [] });
+  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, construction: [], slipway: [] });
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
 test("v10 → v11: sieges go on as blockades, battles are not assaults", () => {
@@ -251,4 +251,23 @@ test("v18 → v19: no army waits to leave (D-171)", () => {
   const s = MIGRATIONS[18](v18);
   assert.deepEqual([s.schemaVersion, s.armies], [19, { army_1: { id: "army_1", move: null, wait: null } }]);
   assert.ok(!("wait" in v18.armies.army_1), "the old state is untouched");
+});
+
+test("v22 → v23: an old sea route was a straight line and must be found anew; land routes stay (D-185)", () => {
+  const land = { path: ["a", "b"], sea: [], km: 5, hours: 1, loss: 0 };
+  const sea = { ...land, sea: [["a", "b"]] };
+  const v22 = { schemaVersion: 22, trades: { x: { id: "x", route: land }, y: { id: "y", route: sea }, z: { id: "z", route: null } } };
+  const more = { harbours: [], toll: 0 };
+  assert.deepEqual(MIGRATIONS[22](v22), { schemaVersion: 23, trades: { x: { id: "x", route: { ...land, ...more, lanes: [] } }, y: { id: "y", route: { ...sea, ...more, lanes: null } }, z: { id: "z", route: null } } });
+  assert.ok(!("lanes" in v22.trades.x.route), "the old state is untouched");
+});
+
+test("v23 → v24: no ships yet, and goods under way can't be raided (D-189, D-192)", () => {
+  const v23 = { schemaVersion: 23, provinces: { a: { id: "a" } }, shipments: { s: { id: "s" } }, trades: { t: { route: { km: 1 } }, u: { route: null } } };
+  assert.deepEqual(MIGRATIONS[23](v23), { schemaVersion: 24, fleets: {}, seaBattles: {}, provinces: { a: { id: "a", slipway: [] } }, shipments: { s: { id: "s", sail: [], raided: [] } }, trades: { t: { route: { km: 1, sail: [] } }, u: { route: null } } });
+  assert.deepEqual(v23.provinces, { a: { id: "a" } }, "the old state is untouched");
+});
+
+test("v24 → v25: no blockade stands yet (D-195)", () => {
+  assert.deepEqual(MIGRATIONS[24]({ schemaVersion: 24, provinces: {} }), { schemaVersion: 25, provinces: {}, blockades: {} });
 });

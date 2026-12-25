@@ -21,6 +21,7 @@
 //   If the next province can no longer be entered when the army gets there, it stops.
 
 import { reject } from "./validate.js";
+import { straitClosed } from "../blockades.js";
 import { canEnter, planDeparture, planMove, standingAt } from "../movement.js";
 import { battleOf } from "../battles.js";
 import { armyProvince } from "../supply.js";
@@ -92,6 +93,7 @@ function checkTarget(state, ctx, army, target) {
     return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${provName(ctx, dest)}`);
   }
   if (!planMove(ctx.rules, ctx.world, state, army, state.time, target)) {
+    if (planMove(ctx.rules, ctx.world, { ...state, fleets: {} }, army, state.time, target)) return reject("StraitClosed", `Hostile ships close the strait on the way to ${provName(ctx, dest)}. Beat them at sea first`);
     return reject("NoRoute", `No way to ${provName(ctx, dest)}: every route crosses the land of a realm you are at peace with`);
   }
   return null;
@@ -253,8 +255,9 @@ function armyArrived(draft, item, ctx) {
   army.move = move;
   const next = move.path[0] ?? move.point.b;
   const nextSide = move.path.length ? next : pointSide(move.point);
-  if (!move.passage && !canEnter(draft, army.owner, nextSide)) {
-    ctx.emit("ArmyMoveBlocked", { realm: army.owner, armyId: army.id, provinceId: here, blockedAt: nextSide, dest: move.dest });
+  const strait = !move.passage && straitClosed(ctx.rules, ctx.world, draft, army.owner, here, next);
+  if (strait || (!move.passage && !canEnter(draft, army.owner, nextSide))) {
+    ctx.emit("ArmyMoveBlocked", { realm: army.owner, armyId: army.id, provinceId: here, blockedAt: nextSide, dest: move.dest, ...(strait && { strait }) });
     army.move = null;
     army.forced = false;
     return;

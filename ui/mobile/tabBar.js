@@ -7,7 +7,7 @@ import { windowHead } from "../parts/window.js";
 import { pageTabsHtml, REALM_PAGES, realmPageHtml } from "../panels/realmPages.js";
 import { goFrom, outlinerHtml, outlinerInfo } from "../panels/outliner.js";
 
-const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies"] } };
+const LISTS = { realm: { title: "Your realm", sections: ["crisis", "wars", "work", "provinces"] }, armies: { title: "Armies", sections: ["armies", "fleets"] } };
 
 const PAGES = [{ id: "affairs", name: "Affairs" }, ...REALM_PAGES];
 

@@ -1298,5 +1298,167 @@
    },
    "matrix": null
   }
+ ],
+ "seaUnseeded": [
+  {
+   "id": "N1",
+   "value": 1.6034457891516434,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N2",
+   "value": 2.127318170724794,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N3",
+   "value": 2.1960199358769557,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N4",
+   "value": 0.7230736785911083,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N5",
+   "value": 1.2693320334722007,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N6",
+   "value": null,
+   "ok": true,
+   "detail": {
+    "raider": 0.9787204250694296,
+    "war_galley": 1.1543521976553754,
+    "cog": 0.8851217528265389
+   },
+   "matrix": null
+  },
+  {
+   "id": "N7",
+   "value": null,
+   "ok": true,
+   "detail": {
+    "raider": 0.9826014818480063,
+    "war_galley": 0.9164214649566276,
+    "cog": 1.1105224238359799
+   },
+   "matrix": null
+  },
+  {
+   "id": "N8",
+   "value": 14,
+   "ok": true,
+   "detail": {
+    "raider": 14,
+    "war_galley": 12,
+    "cog": 14
+   },
+   "matrix": null
+  },
+  {
+   "id": "N9",
+   "value": null,
+   "ok": true,
+   "detail": {
+    "longship": 1.0886755487770212,
+    "venetian_galley": 1.002890509536866,
+    "dromon": 1.0036931750001998
+   },
+   "matrix": null
+  }
+ ],
+ "seaSeeded": [
+  {
+   "id": "N1",
+   "value": 1.6155780653584562,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N2",
+   "value": 2.1735365420789754,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N3",
+   "value": 2.2123604687011604,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N4",
+   "value": 0.7293296278964523,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N5",
+   "value": 1.27965774723117,
+   "ok": true,
+   "detail": null,
+   "matrix": null
+  },
+  {
+   "id": "N6",
+   "value": null,
+   "ok": true,
+   "detail": {
+    "raider": 0.9707143478616336,
+    "war_galley": 1.1596202445053259,
+    "cog": 0.8883677057358018
+   },
+   "matrix": null
+  },
+  {
+   "id": "N7",
+   "value": null,
+   "ok": true,
+   "detail": {
+    "raider": 0.9833179319397213,
+    "war_galley": 0.9156498734932278,
+    "cog": 1.110648415000885
+   },
+   "matrix": null
+  },
+  {
+   "id": "N8",
+   "value": 13.0,
+   "ok": true,
+   "detail": {
+    "raider": 13.0,
+    "war_galley": 11.0,
+    "cog": 14.0
+   },
+   "matrix": null
+  },
+  {
+   "id": "N9",
+   "value": null,
+   "ok": true,
+   "detail": {
+    "longship": 1.086106317561177,
+    "venetian_galley": 1.007297331336753,
+    "dromon": 1.0039476690663471
+   },
+   "matrix": null
+  }
  ]
 }

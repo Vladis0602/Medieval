@@ -1572,3 +1572,85 @@ Suggestion Q5, chosen by the developer.
 - **Kept in the browser,** for the last game played, not in the save: it is an aid of the interface and no order.
 - **By the key's place,** not its character, so it works on keyboards whose digits need Shift.
 - **PC only.** On a phone the loop button and the double tap stay.
+
+### D-185 · 🟡 · Sea zones and lanes; the naval layer comes into scope, one stage at a time (2026-12-24)
+Asked for by the developer after a review of naval rules in other games. Five stages: 1 sea lanes and trade (this one), 2 warships and trade raids, 3 blockades, 4 landings in hired ships, 5 balance and the big map. Stages 1 to 3 are played before stage 4 is decided.
+- **Before:** two Ports were joined by a straight line, even across a continent. 70% of the sea routes in 12 bot matches joined a northern to a southern Port over land. Such a route can't be seen, guarded or cut.
+- **Now:** `map.json` has `seas`: zones, the coasts on them and the lanes between them. Europe 1200 has 12, the draft of all Europe 31. Goods sail zone by zone; the map shows the lanes, and the player's own trade in gold.
+- **The lane round Spain** joins the Channel and the Ionian Sea, for goods only. It counts as 2,400 km, about half its real length. Without it the share of allied pairs that can trade would have fallen from 67% to 42% (8 bot matches).
+- **Speed:** ships 12 km/h, caravans 8 as before. The quickest way is chosen, no longer the shortest.
+- **Winter at sea** by the kind of waters: open (the north and the Black Sea) or sheltered.
+- **Bots** don't trade when the goods would be more than 14 days on the way or arrive after the match.
+- **Measured** (100 matches each, averages against D-182): Classic meets all 5 targets, the most frequent winner 1.85 → 1.97 times its fair share (now the Empire, 64 of 100; limit 2); provinces taken from another realm 6 → 5, trades agreed 17 as before. Swift meets 4 of 5: the winner 1.81 → 1.86 times (France, 61 of 100), building slots used 59% as before, just under the target of 60. Differences this small may be chance. The commonest winner is close to the limit: look again before stage 3.
+- **Saves:** schema v23. Old sea routes are looked for anew at the next tick; if there is none, the contract waits.
+
+### D-186 · 🟡 · Independent harbours take a toll (2026-12-24)
+- **The rule:** an independent coastal province lets goods change between land and sea and keeps 10% of them, unless somebody besieges it. It needs no Port building. Goods can't cross independent land, and rebels let nothing through.
+- **Why:** realms without a coast could otherwise never use the sea. Attacking such a harbour now has a price.
+- A route pays a toll only when there is none without, even if it would be quicker. Bots build a Port of their own when it saves a toll.
+
+### D-187 · 🟡 · Ports earn harbour dues (2026-12-24)
+- **The rule:** 1.5 gold/h per level for every ally the owner trades with through the Port, if those contracts are worth at least 5 gold/h together. Without the minimum, tiny contracts would pay for themselves.
+- Taxes, morale and seasons don't change the dues; an enemy in the city stops them.
+
+### D-188 · ✅ · Fewer bot matches (2026-12-24)
+Chosen by the developer: the full run took over an hour after every change.
+- **The rule:** no bot matches for interface changes; 12 Swift matches after a change to rules, bots, scenario or numbers; the full 200 (100 Swift, 100 Classic) once before a merge.
+- **The price:** a small shift in balance shows only before the merge, and then it isn't clear at once which change caused it.
+- The ordinary tests run every time, as before.
+
+### D-189 · 🟡 · Warships and the Shipyard (2026-12-24)
+Stage 2 of the naval layer (D-185), chosen by the developer before the sea trade is merged.
+- **The Shipyard** stands on the coast beside a Port and has two levels. It uses a slot, so a harbour province gives up something else for ships.
+- **Three ships in a triangle:** Raider beats Cog, Cog beats War Galley, War Galley beats Raider. Waters and winter shift it. Specialities for the Norse, Italian and Byzantine cultures.
+- **The same combat code** as on land (`rules.sea` in place of `rules`), so the forecast, the simulator and the parity test cover it. 9 sea targets (N1 to N9) in `balance_targets.json`, all met.
+- Ship upkeep is 0.2% of the value per hour. Ships are paid off only in an own Port, for nothing.
+
+### D-190 · 🟡 · Fleets move from zone to zone and have one task (2026-12-24)
+- **No steering:** a fleet is sent to a zone or a Port and guards or raids there until told otherwise. Few zones and standing tasks keep the sea from needing constant care.
+- **Orders of their own**, not army orders: a fleet has no province, no supply and no commander.
+- **The lane round Spain** stays for goods only: a fleet that vanishes from the map for days can be neither seen nor met.
+- A fleet whose Port is lost puts to sea.
+
+### D-191 · 🟡 · Battles at sea (2026-12-24)
+- Hostile fleets in the same zone fight if at least one is on guard. Two guards can't both hold a zone.
+- **Raiders slip away** before a battle they would lose, if they are faster than every hunter there. Against slow Cogs a guard drives raiders off; to catch them it takes galleys or Raiders.
+- Half of a battle's cost is sunk for good (`sunkShare`), the rest repairs in Port at 20% a day.
+
+### D-192 · 🟡 · Raids on trade (2026-12-24)
+- **The rule:** each raiding ship takes 5 to 10% of every hostile cargo that passes its zone, all raiders there together at most 30%, once per cargo and zone. Half goes to the raider's realm, half is lost. Only in war.
+- One notice for the first catch, then one a day, so a raid doesn't flood the news.
+
+### D-193 · 🟡 · Fleets on screen, and bots at sea (2026-12-24)
+- **On the map** ships are drawn on the overlay layer with the owner's sail and a number; a black pennant means that it raids. The army bar shows the selected fleet. PC: right-click a sea or a Port. Phone: tap the fleet, Move, tap the target, then Guard or Raid.
+- **Ships are ordered** on the Recruit tab and on the Build page ("Ships").
+- **Bots** (`bots/admiral.js`, numbers `admiral` in `bot_personalities.json`): at war with a realm on the same seas they build a Shipyard and ships for up to 10% of their gold income, raid where hostile goods pass, guard where their own do, and go home to repair or at peace. They try the ships against the hostile fleets they see with the real combat code.
+
+### D-194 · 🟡 · Bots are bolder at sea (2026-12-24)
+Asked for by the developer: in three matches bots had caught goods once and fought no sea battle.
+- **They guess where enemy goods sail:** from the sea nearest to an enemy's capital to those of its allies, by the shortest lanes. Alliances and capitals are known to all, so this is no cheating. Before, they only went where an enemy had a coast.
+- **They hunt** hostile fleets they see and would beat, not only where their own goods pass.
+- **More money:** ships may take 20% of the gold income in war (10% before) and 5% in peace while the realm trades by sea.
+- **No heaps of Raiders:** three take the full share of a cargo, so after that, or once they were raided, bots build fighting ships.
+- **Measured** in 4 Swift matches (seeds 1, 2, 4, 5): raids were reported 8, 0, 22 and 0 times (0, 0 and 3 before, seeds 1, 2 and 4), no refused orders. Still no battles: two fleets of raiders leave each other alone.
+- **Room for a Shipyard:** Venice never built a ship, because its Port's town filled every building slot first. A realm on the coast without a Shipyard now keeps room for one, and for its Port, in one town. Ships also need only 200 gold left in the chest instead of 500.
+
+### D-195 · 🟡 · Blockades close Ports (2026-12-24)
+Stage 3 of the naval layer, from the approved plan. Rules in GDD §10a; numbers in `ships.json`, `engine/blockades.js`.
+- **A third task, not a side effect of guarding:** closing a Port is an attack, so the player chooses it.
+- **3 ships** (`holdShips`), counted as hulls, allies' included. Fewer would let one cheap Raider shut a capital.
+- **Per Port and sea:** a Port on two seas needs a fleet on each. Goods that only cross the zone pass, or raiding would have no purpose.
+- **A blockading fleet can't avoid battle,** unlike two raiders. That is what makes fleets meet.
+- **Fighting holds a blockade that stood, but can't begin one,** so it doesn't flicker during a battle.
+- **State:** `state.blockades`, brought up to date each economy tick, schema 25. The view shows closed Ports of your own, your allies and the seas you see, and `portsSeen`: which towns on seen seas have a Port.
+- **Bots** blockade where they have the ships, first where they besiege, and sail to relieve closed Ports of their own and their allies.
+
+### D-196 · 🟡 · An open Port feeds a besieged castle (2026-12-24)
+Its stock lasts twice as long (`openPortFood` 0.5) while its Port is open on some side. This makes coastal castles harder to starve than before, unless the besieger brings ships. Bombarding and storming are unchanged.
+
+### D-197 · 🟡 · Ships close straits (2026-12-24)
+3 ships on guard or blockading close the straits on their zone to armies of realms at war with them. Raiders don't: they come and go. Marches look for another way; an army already on its way waits before the strait. Armies going home from land they may not stay in are exempt, so nobody is trapped.
+
+**Measured, stages D-194 to D-197 together.** 4 Swift matches (seeds 1, 2, 4, 5): 17 sea battles started, 7 blockades, 31 to 36 ships built per match, no refused orders; nearly all battles are between Venice and Hungary. Short check of 12 Swift matches: 3 of 5 targets met; Bulgaria never won (as in the last short check) and 58% of building slots used (goal 60%, 59% in the last full Swift run).
+
+**Full run before the merge** (100 matches each, against the run with sea trade only): the same targets are met, 4 of 5 at Swift and 5 of 5 at Classic. The most frequent winner has 1.67 times its fair share at Swift (1.86 before) and 1.85 at Classic (1.97). Building slots used: 59% at Swift, which misses the goal of 60% as before, and 61% at Classic. Provinces taken between realms are unchanged (13 and 5), no refused orders.

@@ -11,6 +11,7 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
+import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart } from "./fleets.js";
 import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
@@ -22,6 +23,7 @@ import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
+import { SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
@@ -75,7 +77,7 @@ const FILLS_MS = 1000;
  * @param {any} opts.view          the state the player may see (visibleState from M9)
  * @param {boolean} [opts.debug]   show province ids
  * @param {boolean} [opts.keyboard]  WASD / arrows pan, + / − / Home zoom (default true)
- * @param {(id: string|null, army: string|null) => void} [opts.onHover]   the province and army marker under the mouse
+ * @param {(id: string|null, army: string|null, sea: string|null) => void} [opts.onHover]   the province, army marker, and fleet or sea name under the mouse
  * @param {(at: {province: string|null, army: string|null, x: number, y: number}) => void} [opts.onHold]   a long press on a touch screen
  * @param {(id: string|null) => void} [opts.onSelect]  the province marked as selected, by select()
  * @param {(tap: {province: string|null, army: string|null, target: Target|null, road: Target["road"]|null, shift: boolean}) => void} [opts.onTap]
@@ -103,6 +105,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const realmNames = svg.querySelector("g.realm-names");
   const roads = svg.querySelector("g.roads");
   const builtRoads = svg.querySelector("g.built-roads");
+  const seaNames = svg.querySelector("g.sea-names");
+  const wayLayer = svg.querySelector("g.trade-ways");
   const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
   const seatEls = {};
@@ -116,6 +120,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const hoverMark = overlay.querySelector(".hover-mark");
   const selectMark = overlay.querySelector(".select-mark");
   const armyLayer = overlay.querySelector("g.armies");
+  const chart = seaChart(model);
   const routeLayer = overlay.querySelector("g.routes");
   const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
@@ -124,6 +129,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const roadLevel = (v, id) => v.provinces[id]?.buildings?.road ?? 0;
   /** What the badges and built roads show; they are redrawn only when it changes. */
   const worksKey = (v) => model.provinces.map((p) => `${v.provinces[p.id]?.fortLevel}${Object.entries(v.provinces[p.id]?.buildings ?? {})}`).join("|");
+  let ways = "";
+  /** The ways of the player's own trade; drawn anew only when they change. */
+  function drawTrade(v) {
+    const d = tradeWays(model, v, playerRealm);
+    if (d === ways) return;
+    ways = d;
+    wayLayer.innerHTML = tradeWayMarks(d);
+  }
   let works = null;
   function drawWorks(v, ppu = lastPpu) {
     const key = worksKey(v);
@@ -159,6 +172,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     for (const el of seatEls.capital) el.setAttribute("transform", starTransform(Number(el.dataset.x), Number(el.dataset.y), r.capital));
     setTerrainTile(terrainTile(ppu, tile, gesturing));
     labelGroup.setAttribute("stroke-width", (SCREEN.labelHalo / ppu).toFixed(2));
+    seaNames?.setAttribute("font-size", (SEA_SCREEN.nameSize / ppu).toFixed(2));
+    seaNames?.setAttribute("stroke-width", (SEA_SCREEN.halo / ppu).toFixed(2));
     const layout = layoutLabels(model.labels, ppu);
     for (const el of labelEls) {
       const l = layout[el.dataset.label];
@@ -178,6 +193,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
     show(roads, ppu >= ROADS_PPU || chosen.size > 0);
     show(realmNames, far);
+    if (seaNames) show(seaNames, ppu >= REALM_NAMES_PPU);
     show(builtRoads, !far);
     if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
     if (!far) badges.draw(ppu);
@@ -273,8 +289,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   /** Slide a province out from under a window; nothing moves when it is already in the open. */
   function reveal(id) {
-    const area = provinceArea(id);
-    if (area) glideTo(revealCamera(cam, mapSize, boxSize(), { spots: [seats[id], labelXY(id)], area }, pad));
+    const zone = chart?.zones[id];
+    const r = FLEET.belowName * 1.5 / (lastPpu || 1);
+    const area = zone ? /** @type {[number, number, number, number]} */ ([zone[0] - r, zone[1] - r, zone[0] + r, zone[1] + r]) : provinceArea(id);
+    if (area) glideTo(revealCamera(cam, mapSize, boxSize(), { spots: zone ? [zone] : [seats[id], labelXY(id)], area }, pad));
   }
 
   const labelXY = (id) => model.proj.toXY(model.labels[id].at[0], model.labels[id].at[1]);
@@ -296,6 +314,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   /** A client point (pointer events) in the visible box's px. */
+  const ZONE_HIT = 45; // px around the point of a zone where its name is
   const toBox = (clientX, clientY) => {
     const r = container.getBoundingClientRect();
     return /** @type {[number, number]} */ ([clientX - r.left, clientY - r.top]);
@@ -324,6 +343,27 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return markerAt(markers, toScreen, sx, sy, coarse.matches ? MARKER.hitTouch : MARKER.hitMouse);
   }
 
+  /** The fleet under a screen point, or null. */
+  function fleetAtClient(clientX, clientY) {
+    const [sx, sy] = toBox(clientX, clientY);
+    return markerAt(ships, toScreen, sx, sy, coarse.matches ? FLEET.hitTouch : FLEET.hitMouse);
+  }
+  /** The place on the sea chart at a screen point: a province, or on water the nearest zone. */
+  function placeAtClient(clientX, clientY) {
+    const pid = provinceAtClient(clientX, clientY);
+    if (pid || !chart) return pid;
+    const [sx, sy] = toBox(clientX, clientY);
+    const [x, y] = screenToMap(cam, mapSize, boxSize(), sx, sy);
+    return x < 0 || y < 0 || x > model.proj.width || y > model.proj.height ? null : chart.nearest(x, y)?.id ?? null;
+  }
+  /** The zone whose name is under the mouse, or null. */
+  function zoneAtClient(clientX, clientY) {
+    if (!chart || provinceAtClient(clientX, clientY)) return null;
+    const [sx, sy] = toBox(clientX, clientY);
+    const near = chart.nearest(...screenToMap(cam, mapSize, boxSize(), sx, sy));
+    return near && near.d * pxPerUnit(cam, mapSize, boxSize()) <= ZONE_HIT ? near.id : null;
+  }
+
   /** Road point near a screen point, or null. */
   function roadAtClient(clientX, clientY, radius) {
     const [sx, sy] = toBox(clientX, clientY);
@@ -336,6 +376,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
    * @returns {Target|null}
    */
   function aimAt(clientX, clientY, shift = false) {
+    if (fleet) {
+      const other = armyView.fleets?.[fleetAtClient(clientX, clientY)];
+      const at = other && other.id !== fleet && !other.move ? other.at : placeAtClient(clientX, clientY);
+      return at && { place: at };
+    }
     if (!chosen.size) return null;
     if (shift) {
       const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
@@ -350,7 +395,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let aim = null;
   let mouse = null; // the last mouse position over the map, for Shift pressed while it rests
   function setAim(next) {
-    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.province ?? "");
+    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.province ?? t?.place ?? "");
     if (key(next) === key(aim)) return;
     aim = next;
     svg.classList.toggle("over-road", Boolean(next?.road));
@@ -365,6 +410,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let chosen = new Set();
   /** @type {Set<string>} */
   let caught = new Set();
+  /** The selected fleet, and the voyage proposed for it. @type {string|null} */
+  let fleet = null;
+  /** @type {{path: string[], back: boolean}|null} */
+  let voyage = null;
+  let ships = [];
   const markerEls = new Map();
   const routeEls = new Map();
   /** The proposed marches being previewed (D-095): {armyId, path, point} (point: a road target, D-097). @type {any[]} */
@@ -401,6 +451,100 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return g;
   }
 
+  const fleetEls = new Map();
+  /** Closed Ports: a no-entry mark on the way to the sea (D-195). */
+  const closedEls = new Map();
+  const seaFightEls = new Map();
+  /** Put a drawing at a point of the map, at its size on screen. */
+  const placeEl = (el, x, y, ppu) => {
+    const tf = `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+    if (el.getAttribute("transform") !== tf) el.setAttribute("transform", tf);
+  };
+  const newG = (cls, html, layer) => { const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class", cls); g.innerHTML = html; layer.append(g); return g; };
+
+  /** Ships, their battles and the ways of the player's own fleets (D-193). */
+  function drawFleets(ppu) {
+    if (!chart) return;
+    ships = fleetMarkers(chart, armyView);
+    for (const m of ships) {
+      let g = fleetEls.get(m.id);
+      if (!g) {
+        const color = world.realms[m.owner]?.color;
+        const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+        g = newG("fleet", `<g stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"><path d="M0 -20V4" fill="none"/><path class="pennant" d="${PENNANT}" fill="#2b2116" stroke="none"/><path d="${HULL}" fill="#7a5532"/><path d="${SAIL}" fill="${fill}"/></g>` +
+          `<text x="1.500" y="-5" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>`, armyLayer);
+        g.dataset.fleet = m.id;
+        fleetEls.set(m.id, g);
+      }
+      placeEl(g, m.x + m.dx / ppu, m.y + m.dy / ppu, ppu);
+      const text = g.lastElementChild;
+      if (text.textContent !== m.text) text.textContent = m.text;
+      const look = `${m.id === fleet ? "sel" : m.fighting ? "fight" : ""}|${m.raiding}`;
+      if (g.dataset.look === look) continue;
+      g.dataset.look = look;
+      g.classList.toggle("selected", m.id === fleet);
+      g.firstElementChild.setAttribute("stroke", m.id === fleet ? "#c9a227" : m.fighting ? FIGHT : "#2b2116");
+      g.firstElementChild.setAttribute("stroke-width", m.id === fleet ? "2.5" : "1.5");
+      g.querySelector(".pennant").setAttribute("visibility", m.raiding ? "inherit" : "hidden"); // the black pennant: it raids
+      if (m.id === fleet) armyLayer.append(g);
+    }
+    for (const [id, g] of fleetEls) if (!armyView.fleets[id]) { g.remove(); fleetEls.delete(id); }
+    const closed = blockadeMarkers(chart, armyView);
+    for (const b of closed) {
+      let g = closedEls.get(b.id);
+      if (!g) {
+        g = newG("blockade", `<circle r="7.500" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/><path d="M-4.500 4.500L4.500 -4.500" stroke="${FIGHT}" stroke-width="2.200" stroke-linecap="round"/>`, battleLayer);
+        closedEls.set(b.id, g);
+      }
+      placeEl(g, b.x + b.dx / ppu, b.y + b.dy / ppu, ppu);
+    }
+    for (const [id, g] of closedEls) if (!closed.some((b) => b.id === id)) { g.remove(); closedEls.delete(id); }
+    const fights = seaBattleMarkers(chart, armyView);
+    for (const b of fights) {
+      let g = seaFightEls.get(b.id);
+      if (!g) {
+        g = newG("battle", `<circle r="11" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/><path d="${swords}" fill="none" stroke="${FIGHT}" stroke-width="2.2" stroke-linecap="round"/>`, battleLayer);
+        seaFightEls.set(b.id, g);
+      }
+      placeEl(g, b.x, b.y, ppu);
+    }
+    for (const [id, g] of seaFightEls) if (!fights.some((b) => b.id === id)) { g.remove(); seaFightEls.delete(id); }
+    drawVoyages();
+  }
+
+  const voyageEls = new Map();
+  /** The ways of the player's own fleets under way, and the one proposed (key ""). */
+  function drawVoyages() {
+    if (!chart) return;
+    const lines = new Map();
+    for (const f of Object.values(armyView.fleets ?? {})) if (f.move && f.owner === playerRealm) lines.set(f.id, fleetLine(chart, f, armyView.time));
+    const chosenFleet = armyView.fleets?.[fleet];
+    if (chosenFleet && voyage) lines.set("", fleetLine(chart, chosenFleet, armyView.time, voyage));
+    for (const [id, line] of lines) {
+      let el = voyageEls.get(id);
+      if (!el) {
+        el = document.createElementNS(SVGNS, "path");
+        el.setAttribute("vector-effect", "non-scaling-stroke");
+        el.setAttribute("class", id ? "voyage" : "route-preview");
+        el.setAttribute("stroke-dasharray", id ? "7 5" : "2 7");
+        if (!id) { el.setAttribute("stroke", PALETTE.select); el.setAttribute("stroke-width", "3.5"); }
+        routeLayer.append(el);
+        voyageEls.set(id, el);
+      }
+      const d = linePath(line);
+      if (el.getAttribute("d") !== d) el.setAttribute("d", d);
+      if (id) { el.setAttribute("stroke-width", id === fleet ? "3" : "1.8"); el.setAttribute("stroke-opacity", id === fleet ? "0.9" : "0.55"); }
+    }
+    for (const [id, el] of voyageEls) if (!lines.has(id)) { el.remove(); voyageEls.delete(id); }
+  }
+  /** Show a proposed voyage of the selected fleet; none with null. */
+  function setVoyage(next) {
+    const key = (v) => (v ? `${v.back}:${v.path.join()}` : "");
+    if (key(next) === key(voyage)) return;
+    voyage = next;
+    drawVoyages();
+  }
+
   /** Position every marker and route for the current zoom and game time. Once per frame at most. */
   function drawArmies(ppu = lastPpu) {
     if (!ppu) return;
@@ -435,6 +579,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     for (const [id, g] of markerEls) if (!seen.has(id)) { g.remove(); markerEls.delete(id); }
     drawBattles(ppu);
     drawRoutes();
+    drawFleets(ppu);
   }
 
   /** Crossed swords over every province with a battle under way, at a fixed size on screen. */
@@ -588,9 +733,17 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   /** Mark these armies as selected; none with []. @param {string[]} ids */
   function selectArmies(ids) {
+    fleet = voyage = null;
     chosen = new Set(ids);
     if (!ids.length) setAim(null);
     show(roads, lastPpu >= ROADS_PPU || ids.length > 0);
+    drawArmies();
+  }
+
+  /** Mark this fleet as selected, in place of any army. @param {string} id */
+  function selectFleet(id) {
+    selectArmies([]);
+    fleet = id;
     drawArmies();
   }
 
@@ -648,12 +801,15 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   let hoveredArmy = null;
-  function setHover(id, army = null) {
-    if (id === hovered && army === hoveredArmy) return;
+  /** The fleet, or the name of a sea, under the mouse. @type {string|null} */
+  let hoveredSea = null;
+  function setHover(id, army = null, sea = null) {
+    if (id === hovered && army === hoveredArmy && sea === hoveredSea) return;
     if (id !== hovered) mark(hoverMark, id);
     hovered = id;
     hoveredArmy = army;
-    onHover(id, army);
+    hoveredSea = sea;
+    onHover(id, army, sea);
   }
 
   function select(id) {
@@ -687,7 +843,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
       onTap({
-        x: g.x, y: g.y, province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), shift: tapShift,
+        x: g.x, y: g.y, province: provinceAtClient(g.x, g.y), army: armyAtClient(g.x, g.y), fleet: fleetAtClient(g.x, g.y), shift: tapShift,
         target: aimAt(g.x, g.y, tapShift), road: chosen.size ? roadAtClient(g.x, g.y, ROAD_HIT_TAP) : null,
       });
       return;
@@ -717,7 +873,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     holdTimer = setTimeout(() => {
       if (gestures.mode() !== "press") return;
       gestures.reset();
-      onHold({ province: provinceAtClient(e.clientX, e.clientY), army: armyAtClient(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
+      onHold({ province: provinceAtClient(e.clientX, e.clientY), army: armyAtClient(e.clientX, e.clientY), sea: fleetAtClient(e.clientX, e.clientY) ?? zoneAtClient(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
     }, LONG_PRESS_MS);
   }
   let middle = false; // the middle button only moves the map: its click is no tap
@@ -763,8 +919,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const army = armyAtClient(e.clientX, e.clientY);
       mouse = [e.clientX, e.clientY];
       setAim(aimAt(e.clientX, e.clientY, e.shiftKey));
-      setHover(provinceAtClient(e.clientX, e.clientY), army);
-      svg.classList.toggle("over-army", !!army);
+      const ship = army ? null : fleetAtClient(e.clientX, e.clientY);
+      setHover(provinceAtClient(e.clientX, e.clientY), army, ship ?? zoneAtClient(e.clientX, e.clientY));
+      svg.classList.toggle("over-army", Boolean(army ?? ship));
     }
   });
   let tapShift = false;
@@ -786,7 +943,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if (chosen.size && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
+    if ((chosen.size || fleet) && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
@@ -810,7 +967,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   };
   /** Slide the view to centre a province (its label point) in the open, keeping the zoom. */
   const centerOn = (id) => {
-    if (model.labels[id]) glideTo(centerCamera(cam, mapSize, boxSize(), labelXY(id), pad));
+    const at = model.labels[id] ? labelXY(id) : chart?.zones[id];
+    if (at) glideTo(centerCamera(cam, mapSize, boxSize(), at, pad));
   };
   const fit = () => { stopGlide(); apply(fitCamera(mapSize)); };
   lassoBtn.addEventListener("click", () => armLasso(!lassoArmed));
@@ -860,6 +1018,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const resize = new ResizeObserver(() => { box = null; apply(cam); });
   resize.observe(container);
   drawWorks(view, null);
+  drawTrade(view);
   apply(openingCamera());
 
   /**
@@ -870,6 +1029,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     armyView = next;
     drawArmies();
     drawWorks(next);
+    drawTrade(next);
     const dark = darkKey(next);
     const seen = dark !== unseen;
     unseen = dark;
@@ -914,7 +1074,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     svg, overlay, model, update, select,
     /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
     setBadges(next) { badges.setShown(next); badges.draw(lastPpu); },
-    selectArmies, armiesInView, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
+    selectArmies, selectFleet, setVoyage, armiesInView, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
     /** Stop waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,

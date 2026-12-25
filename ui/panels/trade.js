@@ -78,6 +78,7 @@ export function tradeInfo(ctx, draft) {
   const me = state.players[playerId].realmId;
   const T = rules.data.economy.trade;
   const name = (r) => world.realms[r]?.name ?? r;
+  const place = (pid) => world.provinces[pid]?.name ?? pid;
   const table = offerOnTable(ctx, draft);
   const route = table && tradeRoute(rules, world, state, me, table.to);
   const theirs = table && realmProfile(rules, world, state, table.to);
@@ -89,21 +90,25 @@ export function tradeInfo(ctx, draft) {
     partner: table && name(table.to), needs: theirs?.deficits ?? [], plenty: theirs?.surpluses ?? [],
     stock: state.realms[me].resources, resources: T.resources, shipmentHours: T.shipmentHours, maxDays: T.maxContractDays, longDays: T.longContractDays,
     trust: rules.data.diplomacy.trust.changes.contractKept,
-    route: route && { ...route, text: routeText(world, route) },
+    route: route && { ...route, text: routeText(world, route), harbours: route.harbours.map((id) => ({ id, name: place(id) })) },
     blocked: table ? refusal("ProposeTrade", table.payload, ctx)?.reason ?? "" : "",
     waiting: waitingInfo(ctx),
     contracts: Object.values(state.trades).map((t) => ({
       ...mine(t), id: t.id, days: (t.left * T.shipmentHours * MS_PER_HOUR) / MS_PER_DAY, suspended: t.suspended !== null, short: t.short,
       next: shipments.find((s) => s.tradeId === t.id && s.to === me)?.arriveAt ?? null, missed: Object.values(t.missed).reduce((a, b) => a + b, 0),
     })).map((t) => ({ ...t, next: t.next === null ? null : until(t.next) })),
-    shipments: shipments.filter((s) => !s.tradeId).map((s) => ({ id: s.id, incoming: s.to === me, realm: name(s.to === me ? s.from : s.to), goods: s.goods, hours: until(s.arriveAt) })),
+    shipments: shipments.filter((s) => !s.tradeId).map((s) => ({ id: s.id, incoming: s.to === me, realm: name(s.to === me ? s.from : s.to), goods: s.goods, hours: until(s.arriveAt), raided: Boolean(s.raided?.length) })),
   };
 }
 
-/** The way in words: "By land through Champagne and Upper Lorraine". */
+/** The way in words: "By land through Lombardy, by sea from Venice to Zara across the Upper Adriatic and the Lower Adriatic". */
 export function routeText(world, route) {
   const name = (pid) => world.provinces[pid]?.name ?? pid;
-  const sea = route.sea.map(([a, b]) => `by sea from ${name(a)} to ${name(b)}`);
+  const sea = route.sea.map(([a, b], i) => {
+    const zones = (route.lanes?.[i] ?? []).map((z) => world.seas.zones[z]?.name).filter(Boolean).map((n) => `the ${n}`);
+    const long = (route.lanes?.[i] ?? []).map((z, k, all) => world.seas.zones[z]?.lanes.find((l) => l.id === all[k + 1])?.name).find(Boolean);
+    return `by sea from ${name(a)} to ${name(b)}${long ? `, the long way ${long},` : ""}${zones.length ? ` across ${listed(zones)}` : ""}`;
+  });
   const ports = route.sea.flat();
   const land = route.path.slice(1, -1).filter((pid) => !ports.includes(pid)).map(name);
   const parts = [land.length ? `by land through ${listed(land)}` : sea.length ? "" : "by land", ...sea].filter(Boolean).join(", ");
@@ -124,9 +129,9 @@ function sideHtml(side, t, title, note) {
 }
 
 function routeHtml(t) {
-  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}: goods go from capital to capital, through your own and allied land or between two Ports.</p>`;
+  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}: goods go from capital to capital, through your own and allied land, or by sea from Port to Port. Independent harbours nobody besieges let goods through for a toll.</p>`;
   const lost = Math.round(t.route.loss * 1000) / 10;
-  return `<p>${icon(t.route.sea.length ? "anchor" : "road")} ${esc(t.route.text)}: ${Math.round(t.route.km)} km, ${roughHours(t.route.hours)}. ${lost ? `${lost}% is lost on the way.` : ""}</p>`;
+  return `<p>${icon(t.route.sea.length ? "anchor" : "road")} ${esc(t.route.text)}: ${Math.round(t.route.km)} km, ${roughHours(t.route.hours)}. ${lost ? `${lost}% is lost on the way.` : ""}</p>${t.route.harbours.length ? `<p class="muted">${esc(listed(t.route.harbours.map((h) => h.name)))} ${t.route.harbours.length === 1 ? "is" : "are"} independent and ${t.route.harbours.length === 1 ? "takes" : "take"} a toll: ${Math.round(t.route.toll * 100)}% of the goods, counted in the loss. Your own or an ally's Port would save it.</p>` : ""}`;
 }
 
 /** What each side has in the end. */
@@ -157,7 +162,7 @@ ${sideHtml("give", t, "You give", esc(have))}${sideHtml("get", t, "You get", x.g
 
 function contractsHtml(t) {
   const rows = t.contracts.map((c) => {
-    const state = c.suspended ? `<span class="blocked">Suspended: no open route. It goes on when there is one.</span>`
+    const state = c.suspended ? `<span class="blocked">Suspended: no open route, because of lost land, a siege or a blockade. It goes on when there is one.</span>`
       : c.short ? `<span class="blocked">The last shipment was missed: not enough goods.</span>`
         : c.next === null ? "" : `<span class="muted">Next goods for you in ${roughHours(c.next)}.</span>`;
     return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${Math.round(c.days * 10) / 10} days to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${esc(dealText({ give: c.give, get: c.get, days: null }))} per hour.</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;
@@ -166,7 +171,7 @@ function contractsHtml(t) {
 }
 
 function shipmentsHtml(t) {
-  const rows = t.shipments.map((s) => `<li data-key="${esc(s.id)}">${esc(goodsText(Object.fromEntries(Object.entries(s.goods).map(([r, n]) => [r, Math.round(n)]))))} ${s.incoming ? "from" : "to"} ${esc(s.realm)} <span class="muted">in ${roughHours(s.hours)}</span></li>`);
+  const rows = t.shipments.map((s) => `<li data-key="${esc(s.id)}">${esc(goodsText(Object.fromEntries(Object.entries(s.goods).map(([r, n]) => [r, Math.round(n)]))))} ${s.incoming ? "from" : "to"} ${esc(s.realm)} <span class="muted">in ${roughHours(s.hours)}</span>${s.raided ? ` <span class="blocked">Raiders took part of it.</span>` : ""}</li>`);
   return rows.length ? `<section><h3>On the way</h3><ul class="plain members">${rows.join("")}</ul></section>` : "";
 }
 

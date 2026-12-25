@@ -98,11 +98,12 @@ export function nextCapital(world, state, realmId, lost) {
 /**
  * Where an occupation stands, with estimates for the panel (foodLasts: days until the food is gone). Null if nobody occupies the province.
  * @param {import("./rules.js").Rules} rules
+ * @param {any} world
  * @param {any} state
  * @param {string} pid
  * @returns {null|{realm: string, realms: string[], phase: "blockade"|"starving"|"holding", food: number, foodLasts: number, starvedPct: number, captureAt: number}}
  */
-export function occupationStatus(rules, state, pid) {
+export function occupationStatus(rules, world, state, pid) {
   const p = state.provinces[pid];
   const o = p.occupation;
   if (!o || o.holdSince === undefined) return null; // or seen only from a distance (engine/vision.js)
@@ -111,7 +112,7 @@ export function occupationStatus(rules, state, pid) {
   const rate = rules.buildings.fortifications.starvingLossPctPerHour / 100;
   const force = besiegers(state, pid, o.realm);
   const realms = [...new Set([o.realm, ...realmsOf(force)])];
-  const speed = blockadeSpeed(rules, state, force);
+  const speed = blockadeSpeed(rules, world, state, force, pid);
   if (o.holdSince !== null) return { realm: o.realm, realms, phase: "holding", food: p.food, foodLasts: p.food, starvedPct: 0, captureAt: o.holdSince + hold };
   const lost = o.starving?.lost ?? 0;
   const starveAt = state.time + (p.food / speed) * 24 * H;
@@ -161,7 +162,7 @@ export function captureTick(draft, ctx) {
 function startOccupation(draft, ctx, p, occ) {
   const garrison = garrisonOf(draft, p.id, p.owner);
   p.occupation = { realm: occ.realm, since: draft.time, holdSince: garrison ? null : draft.time, starving: null, stance: "blockade", works: [], salliedAt: null };
-  if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food / blockadeSpeed(ctx.rules, draft, occ.armies.map((id) => draft.armies[id])) });
+  if (garrison) ctx.emit("SiegeStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies, food: p.food / blockadeSpeed(ctx.rules, ctx.world, draft, occ.armies.map((id) => draft.armies[id]), p.id) });
   else ctx.emit("OccupationStarted", { provinceId: p.id, realm: occ.realm, owner: p.owner, armyIds: occ.armies });
 }
 
@@ -179,7 +180,7 @@ function advanceOccupation(draft, ctx, p, occ) {
   const there = new Set(occ.armies.map((id) => draft.armies[id].owner));
   closeYards(draft, ctx, p, (r) => !garrison || !there.has(r)); // no siege left, or the realm has gone
   if (garrison) {
-    const eaten = tickHours * blockadeSpeed(ctx.rules, draft, occ.armies.map((id) => draft.armies[id]));
+    const eaten = tickHours * blockadeSpeed(ctx.rules, ctx.world, draft, occ.armies.map((id) => draft.armies[id]), p.id);
     o.holdSince = null;
     if (o.stance === "bombard") bombard(draft, ctx, p, occ, tickHours);
     if (p.food > 0) {
@@ -227,10 +228,11 @@ function alliesIn(draft, occ) {
 
 /** A province gets a new owner: work and training under way there are lost, and its levies. */
 export function changeHands(draft, ctx, p, to) {
-  for (const j of [...p.construction, ...p.recruitment, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
-  const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length };
+  for (const j of [...p.construction, ...p.recruitment, ...p.slipway, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
+  const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length + p.slipway.length };
   p.construction = [];
   p.recruitment = [];
+  p.slipway = [];
   p.muster = [];
   p.garrisonDue = null;
   p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)

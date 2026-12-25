@@ -171,3 +171,23 @@ Average professional unit value 1770; upkeep 5.3/h. Targets: a war army of 2 pro
 | Republic of Venice | 2 | 42 | 4 | 50% | 0.6 | 0.8 | 7.0 days |
 | Tsardom of Bulgaria | 4 | 114 | 8 | 37% | 1.5 | 1.9 | 5.2 days |
 | Byzantine Empire | 10 | 237 | 20 | 45% | 3.2 | 4.9 | 6.2 days |
+
+## 10. Warships (engine/data/ships.json, D-189)
+
+| Ship | Culture | HP | Boarding | Shooting | Bonus | Speed (km/h) | Takes as a raider | Cost | Manpower | Hours | Shipyard |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Raider** | all | 1350 | 56 | 0 | +26 vs Tall | 15 | 10% | 260 gold, 300 timber | 40 | 8 | 1 |
+| **War Galley** | all | 2400 | 126 | 0 | +32 vs Light | 15 | 5% | 650 gold, 550 timber | 150 | 14 | 2 |
+| **Cog** | all | 2700 | 51 | 70 | +15 vs Oared | 11 | 5% | 450 gold, 650 timber, 50 iron | 80 | 12 | 1 |
+| **Longship** | nordic, in place of Raider | 1350 | 63 | 0 | +26 vs Tall | 17 | 10% | 273 gold, 315 timber | 40 | 8 | 1 |
+| **Venetian Galley** | italian, in place of War Galley | 2600 | 129 | 0 | +32 vs Light | 15 | 5% | 682 gold, 578 timber | 150 | 14 | 2 |
+| **Dromon** | byzantine, in place of War Galley | 2500 | 121 | 16 | +32 vs Light | 15 | 5% | 682 gold, 578 timber | 150 | 14 | 2 |
+
+Damage by waters:
+
+| Waters | Light | Oared | Tall |
+|---|---|---|---|
+| open | 1.0 | 0.9 | 1.1 |
+| sheltered | 1.0 | 1.1 | 0.95 |
+| open, winter | 0.85 | 0.7 | 1.1 |
+| sheltered, winter | 0.95 | 1.0 | 1.0 |

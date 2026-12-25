@@ -13,6 +13,7 @@ import { placementOk, workCost } from "../engine/buildings.js";
 import { realmIncome } from "../engine/economy.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { matchEnd } from "../engine/victory.js";
 import { dealFairness, fairPrice, fairValues, tradeRoute } from "../engine/trade.js";
 import { realmUpkeep } from "../engine/upkeep.js";
 import { itsHour, tradePerHour } from "./intel.js";
@@ -82,6 +83,13 @@ function cancel({ rules, world, state, realmId, allowed }, mine, stock) {
   });
 }
 
+/** Would goods come too late from (or to) an ally to be worth anything? */
+function tooFar({ rules, world, state, realmId }, ally) {
+  const route = tradeRoute(rules, world, state, realmId, ally);
+  const ms = (route?.hours ?? 0) * MS_PER_HOUR;
+  return ms > rules.data.bots.global.trade.maxRouteDays * MS_PER_DAY || state.time + ms > matchEnd(rules, world);
+}
+
 // ---- Offers to us
 
 /** Why a deal is not for us, or null. */
@@ -103,7 +111,7 @@ function answer(bot, offers, stock) {
     const deal = { give: o.get, get: o.give, days: o.days };
     const payload = { proposalId: o.id };
     const name = world.realms[o.from].name;
-    const no = objection(bot, deal, stock) ?? (allowed("AcceptTrade", payload) ? null : "it can't be done now");
+    const no = objection(bot, deal, stock) ?? (o.days && tooFar(bot, o.from) ? "the goods would be too long on the way" : null) ?? (allowed("AcceptTrade", payload) ? null : "it can't be done now");
     if (no) return allowed("DeclineProposal", payload) ? [{ type: "DeclineProposal", payload, why: `No trade with ${name}: ${no}` }] : [];
     if (taken) return []; // the next one in an hour, with this one counted
     taken = true;
@@ -141,7 +149,7 @@ function propose(bot, stock) {
   const deals = [];
   for (const ally of alliesOf(state, realmId)) {
     const land = realmProfile(rules, world, state, ally)?.relative;
-    if (!land) continue;
+    if (!land || tooFar(bot, ally)) continue;
     for (const get of lack) for (const give of offer) {
       if (land[get] < sellsFrom || refused.has(dealKey(ally, get, give))) continue;
       deals.push({ ally, get, give, score: (1 - stock.cover(get)) * Math.min(2, land[get]) * (2 - Math.min(1.5, land[give])) });
@@ -175,7 +183,7 @@ function withPorts(state, port, pids) {
   return { ...state, provinces };
 }
 
-/** Once a day: if goods can reach an ally only by sea, build the Port at our end. He builds his. */
+/** Once a day: if goods can reach an ally only by sea, or a Port of ours saves the toll of a foreign harbour, build it at our end. He builds his. */
 function harbour(bot) {
   const { rules, world, state, realmId, allowed, purse } = bot;
   const B = rules.buildings;
@@ -187,13 +195,15 @@ function harbour(bot) {
   const ready = mine.filter((pid) => state.provinces[pid].buildings[port] || state.provinces[pid].construction.some((j) => j.building === port));
   const way = (ally, ours) => tradeRoute(rules, world, withPorts(state, port, [...ours, ...coast(ally)]), realmId, ally);
   for (const ally of alliesOf(state, realmId)) {
-    if (tradeRoute(rules, world, state, realmId, ally) || way(ally, ready)) continue;
-    const [best] = mine.map((pid) => ({ pid, km: way(ally, [pid])?.km })).filter((x) => x.km !== undefined && allowed("Build", { provinceId: x.pid, building: port })).sort((a, b) => a.km - b.km || (a.pid < b.pid ? -1 : 1));
+    const now = way(ally, ready) ?? tradeRoute(rules, world, state, realmId, ally);
+    if (now && !now.harbours.length) continue;
+    const [best] = mine.map((pid) => ({ pid, route: way(ally, [...ready, pid]) })).filter((x) => x.route && (!now || x.route.harbours.length < now.harbours.length) && allowed("Build", { provinceId: x.pid, building: port }))
+      .sort((a, b) => a.route.harbours.length - b.route.harbours.length || a.route.hours - b.route.hours || (a.pid < b.pid ? -1 : 1));
     if (!best) continue;
     const cost = workCost(rules, world.provinces[best.pid], state.provinces[best.pid], port, 1);
     if (!purse.covers(cost)) continue;
     purse.pay(cost);
-    return [{ type: "Build", payload: { provinceId: best.pid, building: port }, why: `${B.buildings[port].name} in ${world.provinces[best.pid].name}: our goods reach ${world.realms[ally].name} only by sea` }];
+    return [{ type: "Build", payload: { provinceId: best.pid, building: port }, why: `${B.buildings[port].name} in ${world.provinces[best.pid].name}: ${now ? `it saves the toll on goods for ${world.realms[ally].name}` : `our goods reach ${world.realms[ally].name} only by sea`}` }];
   }
   return [];
 }

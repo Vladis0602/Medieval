@@ -68,19 +68,26 @@ export function armyUpkeep(rules, army) {
   return out;
 }
 
+/** Upkeep per hour of a fleet's ships (ships.json fleet, D-189). */
+export function fleetUpkeep(rules, fleet) {
+  const { upkeepPctOfValuePerHour, upkeepGoldShare } = rules.sea.fleet;
+  const perHour = Object.entries(fleet.ships).reduce((s, [id, n]) => s + rules.sea.units[id].value * n, 0) * upkeepPctOfValuePerHour;
+  return { gold: perHour * upkeepGoldShare, grain: perHour * (1 - upkeepGoldShare) };
+}
+
 /**
  * Upkeep per hour of every realm (minors pay none), split by source. In a player's view only his
  * own realm is there (D-136).
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {import("./state.js").GameState} state
- * @returns {Record<string, {buildings: Record<string, number>, forts: Record<string, number>, armies: Record<string, number>, total: Record<string, number>}>}
+ * @returns {Record<string, {buildings: Record<string, number>, forts: Record<string, number>, armies: Record<string, number>, fleets: Record<string, number>, total: Record<string, number>}>}
  */
 export function realmUpkeep(rules, world, state) {
   /** @type {ReturnType<typeof realmUpkeep>} */
   const out = {};
   for (const realmId of world.realmIds) {
-    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, total: {} };
+    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, fleets: {}, total: {} };
   }
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
@@ -92,7 +99,8 @@ export function realmUpkeep(rules, world, state) {
   for (const army of Object.values(state.armies)) {
     if (out[army.owner]) addInto(out[army.owner].armies, armyUpkeep(rules, army));
   }
-  for (const r of Object.values(out)) for (const part of [r.buildings, r.forts, r.armies]) addInto(r.total, part);
+  for (const f of Object.values(state.fleets ?? {})) if (out[f.owner]) addInto(out[f.owner].fleets, fleetUpkeep(rules, f));
+  for (const r of Object.values(out)) for (const part of [r.buildings, r.forts, r.armies, r.fleets]) addInto(r.total, part);
   return out;
 }
 

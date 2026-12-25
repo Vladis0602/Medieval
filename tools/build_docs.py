@@ -8,7 +8,7 @@ A run over all maps also writes map/index.json, the list the new-game screen off
 """
 import json, os, sys
 from collections import defaultdict
-from maplib import list_maps, validate_map, validate_scenario, merged_provinces, province_vp, production, climate, realm_profiles, fair_values, home_terrain_fit
+from maplib import list_maps, validate_map, validate_scenario, merged_provinces, province_vp, production, climate, realm_profiles, fair_values, home_terrain_fit, lane_km
 
 only = sys.argv[1] if len(sys.argv) > 1 else None
 LINK = {"land": "", "pass": " (pass)", "strait": " (strait)"}
@@ -93,6 +93,13 @@ for mdir, m, scenarios in list_maps():
         if nminor:
             L.append("### Independent minors\n"); L += HEAD
             L += [row(p) for p in sorted(prov, key=lambda p: p["name"]) if p["realm"].startswith("minor_")]; L.append("")
+        if m.get("seas"):
+            zones = {z["id"]: z for z in m["seas"]["zones"]}; near = {i: [] for i in zones}
+            for l in m["seas"]["links"]:
+                note = f"{lane_km(l, zones):.0f} km" + (f", {l['name']}" if l.get("name") else "")
+                near[l["a"]].append(f"{zones[l['b']]['name']} ({note})"); near[l["b"]].append(f"{zones[l['a']]['name']} ({note})")
+            L += ["## Seas\n", "Goods sail between the Ports of these waters (D-185).\n", "| Sea | Waters | Coasts | Lanes to |", "|---|---|---|---|"]
+            L += [f"| {z['name']} | {z['waters']} | {', '.join(P[i]['name'] for i in z['coasts'])} | {', '.join(near[z['id']])} |" for z in zones.values()]; L.append("")
         if s.get("simplifications"):
             L.append("## Simplifications to know about\n")
             L += [f"- {x}" for x in s["simplifications"]]; L.append("")
@@ -147,6 +154,8 @@ D += ["## 4. Seasons & weather\n"]
 D += _table("Movement by season", "Terrain", T["seasons"]["movement"], T["seasons"]["order"])
 D += _table("Attrition by season (% HP / game hour, outside own territory)", "Terrain", T["seasons"]["attrition"], T["seasons"]["order"])
 D += _table("Crossing links by season (× speed)", "Link", T["seasons"]["linkMovement"], T["seasons"]["order"])
+D += _table("Ships at sea by season (× speed)", "Waters", T["seasons"]["sea"]["speed"], T["seasons"]["order"])
+D += _table("Losses at sea by season (× the share lost)", "Waters", T["seasons"]["sea"]["loss"], T["seasons"]["order"])
 D += _table("Climate zones (weather intensity)", "Zone", T["climate"]["effects"], ["winterSeverity", "springSeverity", "summerHeat", "growingSeason"])
 D += [f"*{T['climate']['severityRule']}*\n", "Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise continental.\n"]
 
@@ -217,7 +226,7 @@ for bid, b in B["buildings"].items():
     costs = " → ".join(_c(level_cost(bid, l)) for l in (1, b["maxLevel"]))
     times = " → ".join(f"{level_hours(bid, l):g} h" for l in (1, b["maxLevel"]))
     pl = b["placement"]
-    where = (f"terrain ≥ average for {pl['extraction']}, or main resource" if pl.get("extraction") else "") + (f"{pl['requiresFeature']} only" if pl.get("requiresFeature") else "") or "any"
+    where = (f"terrain ≥ average for {pl['extraction']}, or main resource" if pl.get("extraction") else "") + (f"{pl['requiresFeature']} only" if pl.get("requiresFeature") else "") + (f", beside a {B['buildings'][pl['requiresBuilding']]['name']}" if pl.get("requiresBuilding") else "") or "any"
     if bid == "road": where = "any (no slot)"
     up = _c(b.get("upkeep", {})) or "—"
     G.append(f"| **{b['name']}** | {b['category']} | {b['maxLevel']} | {costs} | {times} | {up} | {where} | {b['description']} |")

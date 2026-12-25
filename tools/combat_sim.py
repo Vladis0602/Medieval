@@ -54,6 +54,7 @@ def unit(uid, units=None):
 
 
 def unit_class(u):
+    if u.get("terrainClass"): return u["terrainClass"]
     tags = set(u["tags"])
     for rule in T["unitClasses"]["order"]:
         if set(rule["if"]) <= tags:
@@ -274,6 +275,47 @@ def run_all(units=None, seeds=None, skip=()):
     return res
 
 
+SHIPS = load(D("engine", "data", "ships.json"))
+FLEET_UNITS = {"units": SHIPS["ships"], "uniqueUnits": SHIPS["uniqueShips"], "combat": {**C, **SHIPS["combat"]}}
+_WATERS = [w for w in SHIPS["waters"] if w != "notes"]
+SEA_TERRAIN = {"combat": {c: {w: SHIPS["waters"][w][c] for w in _WATERS} for c in ("Light", "Oared", "Tall")},
+               "defenderBonus": {w: 1.0 for w in _WATERS}, "charge": {w: 0.0 for w in _WATERS}}
+
+
+def sea_battle(a, b, waters, seeds=None):
+    """The same battle at sea (ships.json): waters in place of terrain (mirrors engine/ships.js seaRules)."""
+    global T
+    land, T = T, SEA_TERRAIN
+    try:
+        return median_battle(a, b, seeds=seeds, terrain=waters, units=FLEET_UNITS)
+    finally:
+        T = land
+
+
+def run_sea(seeds=None):
+    res = []
+    eff = lambda a, b, w: sea_battle({a: 1}, {b: 1}, w, seeds)["eff"]
+    for t in TG["seaTargets"]:
+        w = t["waters"]
+        if t["type"] == "matchup":
+            v = sea_battle(t["a"], t["b"], w, seeds)["eff"]
+            res.append({**t, "value": v, "ok": t["min"] <= v <= t["max"]})
+        elif t["type"] == "overall":
+            S = t["ships"]
+            M = {(a, b): eff(a, b, w) for a in S for b in S}
+            det = {a: math.exp(statistics.mean([math.log(M[(a, b)]) for b in S] + [-math.log(M[(b, a)]) for b in S])) for a in S}
+            res.append({**t, "value": None, "detail": det, "ok": all(t["min"] <= v <= t["max"] for v in det.values()) and max(det, key=det.get) == t["best"]})
+        elif t["type"] == "mirror_rounds":
+            det = {a: sea_battle({a: 1}, {a: 1}, w, seeds)["rounds"] for a in t["ships"]}
+            res.append({**t, "value": statistics.median(det.values()), "detail": det, "ok": all(t["min"] <= v <= t["max"] for v in det.values())})
+        elif t["type"] == "unique":
+            det = {}
+            for uid, spec in SHIPS["uniqueShips"].items():
+                det[uid] = statistics.median(eff(uid, o, w) / eff(spec["replaces"], o, w) for o in SHIPS["ships"])
+            res.append({**t, "value": None, "detail": det, "ok": all(1 - t["tolerance"] <= v <= 1 + t["tolerance"] for v in det.values())})
+    return res
+
+
 def print_report(res):
     bad = 0
     for r in res:
@@ -282,6 +324,8 @@ def print_report(res):
         rng = f"[{r.get('min', r.get('minHours', '')):}–{r.get('max', r.get('maxHours', ''))}]"
         print(f"{'✅' if r['ok'] else '❌'} {r['id']:5} {vs:>6} {rng:14} {r.get('why', '')}")
         if not r["ok"]: bad += 1
+        if r["id"].startswith("N") and r.get("detail"):
+            print("        " + ", ".join(f"{k} {v:.2f}" for k, v in r["detail"].items()))
         if r["id"] == "O1":
             for k, d in r["detail"].items():
                 print(f"        {k:22} overall {d:.2f}{'' if r['min'] <= d <= r['max'] else '  ← outside'}")
@@ -294,7 +338,7 @@ def print_report(res):
 
 
 if __name__ == "__main__":
-    res = run_all()
+    res = run_all() + run_sea()
     if "--json" in sys.argv:
         print(json.dumps(res, default=str, ensure_ascii=False))
     else:

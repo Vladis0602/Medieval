@@ -137,6 +137,32 @@ function runOther(rules, targets, o, mb, opts) {
   }
 }
 
+/** Every target at sea (seaTargets): the JS twin of run_sea() in combat_sim.py. */
+export function runSeaTargets(rules, targets, opts = {}) {
+  const mb = (a, b, waters) => medianBattle(rules.sea, targets, a, b, { ...opts, terrain: waters });
+  const eff = (a, b, waters) => mb({ [a]: 1 }, { [b]: 1 }, waters).eff;
+  const allIn = (t, det) => Object.values(det).every((v) => t.min <= v && v <= t.max);
+  const run = {
+    matchup(t) { const value = mb(t.a, t.b, t.waters).eff; return { value, ok: within(value, t.min, t.max) }; },
+    overall(t) {
+      const mean = (list) => list.reduce((s, x) => s + x, 0) / list.length;
+      const detail = Object.fromEntries(t.ships.map((a) => [a, Math.exp(mean([...t.ships.map((b) => Math.log(eff(a, b, t.waters))), ...t.ships.map((b) => -Math.log(eff(b, a, t.waters)))]))]));
+      return { value: null, detail, ok: allIn(t, detail) && t.ships.every((s) => detail[s] <= detail[t.best]) };
+    },
+    mirror_rounds(t) {
+      const detail = Object.fromEntries(t.ships.map((a) => [a, mb({ [a]: 1 }, { [a]: 1 }, t.waters).rounds]));
+      return { value: median(Object.values(detail)), detail, ok: allIn(t, detail) };
+    },
+    unique(t) {
+      const all = Object.values(rules.sea.units);
+      const base = all.filter((u) => !u.baseUnit).map((u) => u.id);
+      const detail = Object.fromEntries(all.filter((u) => u.baseUnit).map((u) => [u.id, median(base.map((o) => eff(u.id, o, t.waters) / eff(u.baseUnit, o, t.waters)))]));
+      return { value: null, detail, ok: Object.values(detail).every((v) => Math.abs(v - 1) <= t.tolerance) };
+    },
+  };
+  return targets.seaTargets.map((t) => ({ ...t, ...run[t.type](t) })).map((r) => ({ ...r, status: status(r) }));
+}
+
 /**
  * Run every target in balance_targets.json.
  * @param {import("../engine/rules.js").Rules} rules

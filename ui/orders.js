@@ -7,6 +7,16 @@ import { readyLevies } from "../engine/index.js";
 import { armyName } from "./map/armies.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
+/** Orders of the fleet bar (D-193). */
+function fleetOrder(value, fleet, split) {
+  const [what, a, b] = value.split(":");
+  if (what === "go") return { type: "MoveFleet", payload: { fleetId: fleet, to: b, ...(a && { task: a }) } };
+  if (what === "task") return { type: "SetFleetTask", payload: { fleetId: fleet, task: a } };
+  if (what === "merge") return { type: "MergeFleets", payload: { fleetId: a, intoFleetId: fleet } };
+  if (what === "split") return { type: "SplitFleet", payload: { fleetId: fleet, ships: { ...split } } };
+  return { type: "DisbandFleet", payload: { fleetId: fleet } };
+}
+
 /** Army orders that take only the army (Halt, the raiding stance, D-099, and the forced march, D-177). */
 const ARMY_ONLY = new Set(["Halt", "Disband", "Assault", "Pillage", "StopPillage", "ForceMarch", "StopForceMarch", "ClearStandingOrder"]);
 
@@ -22,8 +32,11 @@ function buttonTarget(value) {
  * @param {{province: string|null, army: string|null, split?: Record<string, number>}} selected
  * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"|"captives"|"court"}}
  */
-export function orderFor(type, value, { province, army, split = {} }) {
+export function orderFor(type, value, { province, army, fleet = null, split = {} }) {
   const order = (section, payload) => ({ type, payload, section });
+  if (type === "Fleet") return { ...fleetOrder(value, fleet, split), section: "army" };
+  if (type === "BuildShip") return order("recruit", { provinceId: province, ship: value });
+  if (type === "CancelShip") return order("recruit", { provinceId: province, jobId: value });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
   if (type === "AppointCommander") return order(value === "court" ? "court" : "army", {});
@@ -68,6 +81,10 @@ const DONE_MS = 4000;
  */
 export function doneText(type, payload) {
   if (type === "Move" || type === "Redirect") return "Order given: the army is on its way.";
+  if (type === "MoveFleet") return "Order given: the fleet sets sail.";
+  if (type === "SetFleetTask") return payload.task === "raid" ? "The fleet hunts hostile goods." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
+  if (type === "MergeFleets") return "The fleets have joined.";
+  if (type === "SplitFleet") return "A new fleet lies beside this one.";
   if (type === "Halt") return "The army has halted.";
   if (type === "Merge") return `${armyName({ id: payload.armyId })} has joined.`;
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;

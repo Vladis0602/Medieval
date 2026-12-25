@@ -1,0 +1,72 @@
+{
+ "schemaVersion": 1,
+ "notes": "Warships (stage 2 of the naval layer, D-189 to D-193). Stats work as in units.json, in the same combat code, on `waters` in place of terrain. Tuned with tools/combat_sim.py against balance_targets.json seaTargets. `raidShare`: the share of a passing cargo one ship at full strength takes.",
+ "ships": {
+  "raider": {
+   "name": "Raider", "kind": "pro", "tags": ["Ship", "Light"], "terrainClass": "Light",
+   "hp": 1350, "melee": 56, "pierce": 0, "meleeArmor": 10, "pierceArmor": 20, "bonus": {"Tall": 26}, "charge": 0,
+   "speedKmh": 15, "raidShare": 0.1, "buildHours": 8,
+   "cost": {"gold": 260, "timber": 300}, "manpower": 40,
+   "text": "Fast and cheap. Takes most from passing goods, and slips away from slower fleets."
+  },
+  "war_galley": {
+   "name": "War Galley", "kind": "pro", "tags": ["Ship", "Oared"], "terrainClass": "Oared",
+   "hp": 2400, "melee": 126, "pierce": 0, "meleeArmor": 20, "pierceArmor": 10, "bonus": {"Light": 32}, "charge": 0,
+   "speedKmh": 15, "raidShare": 0.05, "buildHours": 14,
+   "cost": {"gold": 650, "timber": 550}, "manpower": 150,
+   "text": "Rams and boards. As fast as a Raider, strongest in sheltered seas, weak in open ones and in winter."
+  },
+  "cog": {
+   "name": "Cog", "kind": "pro", "tags": ["Ship", "Tall", "Ranged"], "terrainClass": "Tall",
+   "hp": 2700, "melee": 51, "pierce": 70, "meleeArmor": 20, "pierceArmor": 20, "bonus": {"Oared": 15}, "charge": 0,
+   "speedKmh": 11, "raidShare": 0.05, "buildHours": 12,
+   "cost": {"gold": 450, "timber": 650, "iron": 50}, "manpower": 80,
+   "text": "Tall and tough. Shoots down on galleys, and holds its own in open seas and in winter. Slow."
+  }
+ },
+ "uniqueShips": {
+  "longship": {
+   "name": "Longship", "culture": "nordic", "replaces": "raider", "costMultiplier": 1.05,
+   "delta": {"speedKmh": 2, "melee": 7}, "why": "The Norse way: faster than anything that hunts it.",
+   "text": "The Norse raider: the fastest ship there is, and a little stronger."
+  },
+  "venetian_galley": {
+   "name": "Venetian Galley", "culture": "italian", "replaces": "war_galley", "costMultiplier": 1.05,
+   "delta": {"hp": 200, "melee": 3}, "why": "Built by the Arsenal, the best yard in Europe.",
+   "text": "From the great shipyards of Italy: tougher and hits harder."
+  },
+  "dromon": {
+   "name": "Dromon", "culture": "byzantine", "replaces": "war_galley", "costMultiplier": 1.05,
+   "delta": {"pierce": 16, "melee": -5, "hp": 100}, "set": {"tags": ["Ship", "Oared", "Ranged"]}, "why": "Greek fire burns before the ships touch.",
+   "text": "Greek fire: it burns the enemy before it boards."
+  }
+ },
+ "requirements": {
+  "raider": {"shipyard": 1}, "longship": {"shipyard": 1}, "cog": {"shipyard": 1},
+  "war_galley": {"shipyard": 2}, "venetian_galley": {"shipyard": 2}, "dromon": {"shipyard": 2}
+ },
+ "waters": {
+  "notes": "Damage by ship class on each kind of waters (map.json seas), with a row for winter.",
+  "open": {"Light": 1.0, "Oared": 0.9, "Tall": 1.1},
+  "sheltered": {"Light": 1.0, "Oared": 1.1, "Tall": 0.95},
+  "open_winter": {"Light": 0.85, "Oared": 0.7, "Tall": 1.1},
+  "sheltered_winter": {"Light": 0.95, "Oared": 1.0, "Tall": 1.0}
+ },
+ "combat": {
+  "notes": "Changes to units.json combat for battles at sea: no commanders and no line to stand behind.",
+  "noCommanderPenalty": 0,
+  "screen": {"weight": 1, "minMeleeShare": 1.1}
+ },
+ "fleet": {
+  "upkeepPctOfValuePerHour": 0.002,
+  "upkeepGoldShare": 0.7,
+  "repairPctPerDay": 20,
+  "sunkShare": 0.5,
+  "raidShareMax": 0.3,
+  "raidKept": 0.5,
+  "raidReportHours": 24,
+  "holdShips": 3,
+  "openPortFood": 0.5,
+  "notes": "Fleets repair in an own or allied Port. Half of the strength lost in a battle is sunk for good, the rest can be repaired. A raiding fleet takes the sum of its ships' raidShare from each hostile cargo, all raiders in the zone together at most raidShareMax, and keeps raidKept of it. holdShips ships in a zone, damaged ones included, close the enemies' Ports there (task blockade) and its straits to their armies (guard or blockade). A besieged castle eats its food at openPortFood of the speed while its Port is open."
+ }
+}

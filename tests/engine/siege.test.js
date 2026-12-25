@@ -185,7 +185,7 @@ test("determinism and catch-up: bombard, then assault, in one jump or in small s
   const a = run(hours(40)), b = run(minutes(25));
   assert.deepEqual(a, b);
   assert.ok(eventsOf(a, "BattleResolved").length);
-  assert.equal(occupationStatus(rules, a, IH), null);
+  assert.equal(occupationStatus(rules, world, a, IH), null);
 });
 
 // --- Allies (D-123). The tiny map has two realms, so a third one is added next to them. ---

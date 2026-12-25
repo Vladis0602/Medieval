@@ -12,6 +12,7 @@ import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyBarHtml, armyInfo } from "./panels/army.js";
 import { groupBarHtml, groupInfo, groupMarch, groupTooltipHtml } from "./panels/armyGroup.js";
+import { fleetBarHtml, fleetInfo, fleetTipHtml, seaTipHtml, voyageTipHtml } from "./panels/fleet.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
@@ -91,6 +92,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
 
   /** Show the selected army in the bar, or close it. */
   function refreshArmy() {
+    if (selection.fleet) return refreshFleet();
     if (selection.group.length) return refreshGroup();
     const { army, target, near, hold, mode, split } = selection;
     const info = army && armyInfo(army, target, context(), { near, hold, assault: mode === "assault", commander: mode === "commander" });
@@ -99,6 +101,16 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (!info) { bar.hide(); return null; }
     bar.show(army, armyBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return info;
+  }
+
+  /** The selected fleet in the bar (D-193). */
+  function refreshFleet() {
+    const { fleet, target, mode, split } = selection;
+    const info = fleetInfo(fleet, target?.place ?? null, context());
+    if (!info) { selection.pickArmy(null); map.selectArmies([]); bar.hide(); return null; } // sunk, or out of sight
+    map.setAiming(selection.isAiming() && info.commandable);
+    bar.show(fleet, fleetBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    return null;
   }
 
   /** Several armies in the bar (D-170). Those that are gone drop out; the last one left is shown by itself. */
@@ -134,8 +146,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
    * the map; the tooltip then starts with its length and warnings, and right-click confirms.
    * Without a route, the tooltip is hidden over the selected province, which the window shows.
    */
+  /** A fleet, or a sea. */
+  const seaTip = (id, ctx) => (ctx.state.fleets?.[id] ? fleetTipHtml(fleetInfo(id, null, ctx)) : seaTipHtml(id, ctx));
+
   /** What a long press shows: the army there, or the province. */
   function tileTip(at, ctx) {
+    if (at.sea) return seaTip(at.sea, ctx);
     const lost = lastSeenInfo(seenArmy(at.army), { world, view: ctx.state });
     if (lost) return lastSeenTipHtml(lost);
     if (at.army && ctx.state.armies[at.army]) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
@@ -149,6 +165,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const ctx = context();
     const { army, group, hovered, aim, mode } = selection;
     const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
+    const sailing = selection.fleet && ctx.state.fleets?.[selection.fleet]?.owner === realmId ? fleetInfo(selection.fleet, (aim ?? selection.target)?.place ?? null, ctx) : null;
+    map.setVoyage(sailing?.order && !sailing.order.blocked ? { path: sailing.order.path, back: sailing.order.back } : null);
     const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
     if (group.length) map.setRoutePreview((march?.going ?? []).map((a) => ({ armyId: a.id, path: a.preview.path, point: a.preview.point })));
@@ -158,6 +176,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       if (html) tooltip.showAt(html, held.x, held.y); else held = null;
       return;
     }
+    if (sailing?.order && aim?.place && !selection.hoveredArmy) {
+      const { hoveredSea } = selection;
+      tooltip.show(voyageTipHtml(sailing) + (hoveredSea && hoveredSea !== selection.fleet ? seaTip(hoveredSea, ctx) : ""));
+      return;
+    }
+    if (selection.hoveredSea && !selection.hoveredArmy && !hoverRoute && !(march && aim)) { tooltip.show(seaTip(selection.hoveredSea, ctx)); return; }
     if (selection.hoveredArmy && !hoverRoute && !(march && aim)) {
       const lost = lastSeenInfo(seenArmy(selection.hoveredArmy), { world, view: ctx.state });
       tooltip.show(lost ? lastSeenTipHtml(lost) : armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));

@@ -6,7 +6,7 @@
 // never from a separate estimate.
 
 import { icon } from "../parts/icons.js";
-import { occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays } from "../../engine/index.js";
+import { occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
@@ -28,7 +28,7 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
   const prov = state.provinces[pid];
   if (!prov) return null;
   const { rules } = engine;
-  const status = occupationStatus(rules, state, pid);
+  const status = occupationStatus(rules, world, state, pid);
   const realm = status && world.realms[status.realm];
   const occupation = status && {
     ...status,
@@ -38,6 +38,7 @@ export function captureInfo(pid, { world, engine, state, playerId }) {
     joined: status.realms.includes(state.players[playerId]?.realmId),
     allies: status.realms.filter((r) => r !== status.realm).map((r) => world.realms[r]?.name ?? r),
     siege: siegeStatus(rules, world, state, pid),
+    byShip: siegeHunger(rules, world, state, pid) < 1,
     foodMax: foodMaxDays(rules.buildings, prov.fortLevel, prov.buildings),
     sally: prov.owner === state.players[playerId]?.realmId ? sallyInfo(pid, { world, engine, state, playerId }) : null,
   };
@@ -103,7 +104,7 @@ function occupationHtml(o) {
   const bar = (name, pct, kind) => `<div class="siege-bar"><span>${name}</span><span class="meter ${kind}" role="img" aria-label="${name} ${Math.round(pct)}%"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></span></div>`;
   const bars = (o.phase === "starving" ? bar("Garrison", 100 - o.starvedPct, "strength") : bar("Food", o.foodMax > 0 ? (o.food / o.foodMax) * 100 : 0, "food")) + (w ? bar("Walls", wallPct, "walls") : "");
   return `<p><strong>Besieged by ${who}</strong></p>
-${bars}<p class="muted">${state}${walls}${o.joined ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.</p>`;
+${bars}<p class="muted">${state}${walls}${o.joined ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.${o.byShip ? ` Ships bring food into its open Port, so it lasts longer; a fleet that blockades the Port would stop that.` : ""}</p>`;
 }
 
 function sallyHtml(s, notice) {

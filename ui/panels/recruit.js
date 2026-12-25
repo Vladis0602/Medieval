@@ -10,6 +10,7 @@ import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatu
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
+import { shipsHtml, shipsInfo } from "./ships.js";
 
 /** Short, player-facing text for an engine rejection. */
 function blockedText(rej, cost, resources) {
@@ -85,7 +86,7 @@ export function recruitInfo(id, { world, engine, state, playerId }) {
       held: !active && j === prov.recruitment[0] ? trainingHeld(rules, world, state, prov.owner, j.unit) : null,
     };
   });
-  return { provinceId: id, stock: resources, queue, options, levies: levyInfo(id, { world, engine, state, playerId }), max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
+  return { provinceId: id, stock: resources, queue, options, levies: levyInfo(id, { world, engine, state, playerId }), ships: shipsInfo(id, { world, engine, state, playerId }), max: rules.buildings.recruitment.activePerProvince + rules.buildings.recruitment.queuePerProvince };
 }
 
 /**
@@ -180,7 +181,7 @@ function queueHtml(r) {
 
 /**
  * The Recruit tab's HTML. Buttons carry data-recruit, data-cancel-recruit, data-raise (with
- * data-count), data-raise-realm or data-fold.
+ * data-count), data-raise-realm, data-ship, data-cancel-ship or data-fold.
  * @param {NonNullable<ReturnType<typeof recruitInfo>>} r
  * @param {string} [notice]  the last recruit order's problem, if any
  * @param {{folds?: Record<string, boolean>}} [view]
@@ -195,5 +196,6 @@ ${leviesHtml(r.levies, folds)}
 <h3>Companies</h3>
 ${open.length ? list(open) : `<p class="muted">Nothing can be trained here yet. The Build tab has what the companies below need.</p>`}
 ${locked.length ? foldHtml("locked", `Not available here yet (${locked.length})`, folds.locked ?? !open.length, list(locked)) : ""}
+${shipsHtml(r.ships, folds)}
 </section>`;
 }

@@ -132,5 +132,21 @@ for r in s["realms"]:
     inc = sum(value_of(production(p)) for p in ps); mp = sum(production(p)["manpower"] for p in ps)
     war = 2 * n; buy = inc * 24 / avg; mpd = mp * 24 / 100
     L.append(f"| {r['name']} | {n} | {inc:.0f} | {war} | {war*avg*up['professionalPctOfValuePerHour']/inc:.0%} | {buy:.1f} | {mpd:.1f} | {war/min(buy, mpd):.1f} days |")
+# 10. warships
+S = load_json("engine/data/ships.json")
+have = {}
+for sid, v in S["ships"].items(): have[sid] = {**v, "of": ""}
+for sid, v in S["uniqueShips"].items():
+    b = S["ships"][v["replaces"]]
+    have[sid] = {**b, **v.get("set", {}), **{k: b[k] + d for k, d in v["delta"].items()}, "name": v["name"], "of": f"{v['culture']}, in place of {b['name']}",
+                 "cost": {k: round(n * v["costMultiplier"]) for k, n in b["cost"].items()}}
+L += ["\n## 10. Warships (engine/data/ships.json, D-189)\n",
+      "| Ship | Culture | HP | Boarding | Shooting | Bonus | Speed (km/h) | Takes as a raider | Cost | Manpower | Hours | Shipyard |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+for sid, v in have.items():
+    bonus = ", ".join(f"+{n} vs {t}" for t, n in v["bonus"].items())
+    cost = ", ".join(f"{n} {r}" for r, n in v["cost"].items())
+    L.append(f"| **{v['name']}** | {v['of'] or 'all'} | {v['hp']} | {v['melee']} | {v['pierce']} | {bonus} | {v['speedKmh']} | {v['raidShare']:.0%} | {cost} | {v['manpower']} | {v['buildHours']} | {S['requirements'][sid]['shipyard']} |")
+L += ["\nDamage by waters:\n", "| Waters | Light | Oared | Tall |", "|---|---|---|---|"]
+L += [f"| {w.replace('_', ', ')} | {v['Light']} | {v['Oared']} | {v['Tall']} |" for w, v in S["waters"].items() if w != "notes"]
 open("docs/units-tables.md", "w", encoding="utf-8").write("\n".join(L) + "\n")
 print("wrote docs/units-tables.md")
