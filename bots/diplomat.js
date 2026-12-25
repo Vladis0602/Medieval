@@ -2,7 +2,7 @@
 // day, each realm at its own hour. A match is judged by what both sides bring:
 //   goods one has and the other lacks, if a trade route would be open; a common enemy, or at least a
 //   common neighbour; old friendship or grudge; how far the other can be trusted; less for land both
-//   want, and for a side that is winning already. Whether two rulers get on is a matter of chance, drawn
+//   want, for a realm stronger than most (D-205), and for a side that is winning already. Whether two rulers get on is a matter of chance, drawn
 //   once per match and pair (D-161), so that matches differ. How much the realm wants allies at all is its
 //   personality's allianceSeeking.
 // A call to arms is answered out of honour and trust, less by a realm with wars of its own, and far sooner
@@ -59,6 +59,8 @@ export function allyScore(bot, other) {
   const wanted = mine.filter((pid) => state.provinces[pid].owner === other || (isMinor(state.provinces[pid].owner) && yours.includes(pid)));
   const shares = vpShares(world, state);
   const side = [other, ...alliesOf(state, other)].filter((r) => !allied(state, realmId, r)).reduce((s, r) => s + shares[r], 0);
+  const majors = world.realmIds.filter((r) => !isMinor(r) && state.realms[r].status === "active");
+  const mean = majors.reduce((s, r) => s + shares[r], 0) / majors.length;
   const leader = leaderAgainst(bot);
   const rapport = 2 * bot.chance(`rapport/${pairKey(realmId, other)}`) - 1;
   const terms = [
@@ -69,6 +71,7 @@ export function allyScore(bot, other) {
     [A.trust * (trust - rules.data.diplomacy.trust.start) / rules.data.diplomacy.trust.start, trust >= rules.data.diplomacy.trust.start ? "they keep their word" : "their word is worth little"],
     [-A.competition * (wanted.length / Math.max(1, mine.length)) * (weights.aggression + weights.expansionFocus), "we want the same land"],
     [side >= rules.data.bots.global.leaderThresholdShare ? -A.leader * weights.balanceOfPower : 0, "they are too powerful already"],
+    [-A.strong * weights.balanceOfPower * Math.max(0, shares[other] / mean - 1), "they are stronger than most and would lead us"],
     [leader && !leader.realms.includes(other) ? rules.data.bots.global.balance.ally * weights.balanceOfPower : 0, leader ? `we must stand together against ${leader.realms.map((r) => nameOf(bot, r)).join(" and ")}` : ""],
   ];
   const score = A.seeking * weights.allianceSeeking + terms.reduce((s, [x]) => s + x, 0);

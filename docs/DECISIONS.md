@@ -1704,3 +1704,21 @@ The user's wish: land routes shouldn't cross water on the map, now that sea lane
 - **Generated, not drawn by hand:** `tools/build_ways.py` finds the shortest way over land for each road whose straight line crosses water and writes its bends to `ways` in `map.json`: 17 of 171 roads on Europe, 47 of 400 on the draft. Everything on a road follows them (armies, routes, trade, improved roads, clicks): `ui/map/ways.js`.
 - **Only a drawing:** distances, times and positions (share of the road) are unchanged, so no save or balance is touched.
 - **What still crosses water:** the straits, with a dotted ferry on the water, and a few kilometres where a province lies on islands or a lagoon (Rügen, Venice; on the draft also Dyrrhachium to Epirus). `validate_map.py` and a test check it.
+
+### D-205 · 🟡 · Bots are wary of allying with strong realms (2026-12-25)
+With landings the Empire won 69 of 100 bot matches at Classic, 2.08 times its fair share (limit 2, D-203). Its land had hardly grown: it was in an alliance of three in 82 of 100 matches, most often with France.
+- **The rule:** an ally is worth less the further its victory points are above those of an average major realm (`alliance.strong` × `balanceOfPower`). Before, size only counted once a side held 30% of all points; the Empire starts with 15%. It counts for every realm, a player's too, and needs no change to saves.
+- **Measured** (100 matches each on the same seeds; the number is how often the most frequent winner wins against its fair share):
+
+| | Classic | Swift |
+|---|---|---|
+| Before | 2.08 (Empire), 4 of 5 targets | 1.79 (France), 4 of 5 |
+| **Wary of strong realms** | **1.45 (France), 5 of 5** | **1.67 (France and Poland), 4 of 5** |
+| No friendship between France and the Empire | 1.85 (Hungary), 5 of 5 | not measured |
+| 1,000 gold and 2 Men-at-Arms more for Bulgaria and the Welfs | 2.11 (Empire), 3 of 5 | not measured |
+
+- **The Empire** wins 24 ± 12 fewer matches of 100 at Classic and 27 ± 12 at Swift; the Welfs win 21 and 23 (7 and 12 before).
+- **The price:** a little less war at Swift, on average 42 battles a match (47 before) and 10.7 provinces taken between realms (12.2).
+- **Less happens at sea between bots** (16 Swift matches each way on the same seeds, averages, ± is a 95% interval): goods raided at sea 26 → 10 times a match (−16 ± 10), Ports at the end 6.1 → 4.9 (−1.2 ± 0.8). In the first 6 days a bot built a Port for an ally overseas in 4 of 8 matches (8 of 8 before). Ships built 26 → 20 and sea battles 3.4 → 1.3 may be chance. Sea trade (days of contracts by sea) and crossings are about the same.
+- **Still open:** building slots used at Swift are 59% (goal 60%) as before; Bulgaria wins only 6 of 100 at Swift and 14 at Classic; Poland now wins 55 at Swift.
+- *Not chosen:* without the friendship Hungary takes the Empire's place; better starts for the two weakest change next to nothing.

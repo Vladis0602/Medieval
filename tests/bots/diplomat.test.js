@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { allied, atWar, buildWorld, createEngine, days, hours, realmProfile } from "../../engine/index.js";
 import { createBots } from "../../bots/index.js";
+import { vpShares } from "../../engine/victory.js";
 import { allyScore, complementarity, diplomat } from "../../bots/diplomat.js";
 import { general } from "../../bots/general.js";
 import { createLocalHost } from "../../host/localHost.js";
@@ -72,6 +73,22 @@ test("friendship, trust, a common enemy raise the score; grudges and a winning s
   const big = start(plain);
   for (const p of Object.values(big.provinces)) if (p.id !== "prov_westmarch") p.owner = "north";
   assert.ok(score(plain, big, "west", "north").against.includes("they are too powerful already"));
+});
+
+test("a realm with more victory points than most is a less welcome ally (D-205)", () => {
+  const { alliance } = evenRules.data.bots.global;
+  const without = { ...evenRules, data: { ...evenRules.data, bots: { ...evenRules.data.bots, global: { ...evenRules.data.bots.global, alliance: { ...alliance, strong: 0 } } } } };
+  const [plain, old] = [make(), make([], {}, without)];
+  const s = start(plain);
+  const shares = vpShares(plain.world, s);
+  const realms = ["west", "north", "east", "south"].sort((a, b) => shares[b] - shares[a]);
+  const mean = realms.reduce((n, r) => n + shares[r], 0) / 4;
+  const [big, small] = [realms[0], realms[3]];
+  assert.ok(shares[big] > mean);
+  const less = (bot, other) => score(old, s, bot, other).score - score(plain, s, bot, other).score;
+  assert.ok(Math.abs(less(small, big) - alliance.strong * rules.data.bots.defaults.balanceOfPower * (shares[big] / mean - 1)) < 1e-9);
+  assert.ok(score(plain, s, small, big).against.includes("they are stronger than most and would lead us"));
+  assert.equal(less(big, small), 0, "a small one isn't feared");
 });
 
 test("once a day a bot asks the best match; a refused offer isn't made again for days", () => {
