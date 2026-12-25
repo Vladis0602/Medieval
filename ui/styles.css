@@ -958,3 +958,9 @@ body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 1 auto; min-width: 
 .works .build-text .link { min-height: 0; }
 body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
 .army-number { display: inline-block; min-width: 16px; margin-right: 5px; padding: 0 4px; font-size: var(--size-xs); line-height: 1.4; text-align: center; color: var(--ink); background: var(--parchment-deep); border: 1px solid var(--gold); border-radius: 3px; }
+
+/* Something broke (ui/trouble.js): above everything, with a way out. */
+#trouble { position: fixed; z-index: 100; left: 50%; top: 30%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 16px; background: var(--parchment); color: var(--ink); border: 2px solid var(--bad); border-radius: var(--radius); box-shadow: var(--shadow); }
+#trouble[hidden] { display: none; }
+#trouble p { margin: 0 0 12px; overflow-wrap: anywhere; }
+#trouble .btn + .btn { margin-left: 8px; }

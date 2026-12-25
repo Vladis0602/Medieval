@@ -5,11 +5,12 @@ import { isTyping } from "./keys.js";
 import { speedIndex } from "./speedKeys.js";
 
 /**
- * @param {{host: any, engine: any, onState: (state: any) => void, onOver: () => void}} o
+ * @param {{host: any, engine: any, onState: (state: any) => void, onOver: () => void, onTrouble?: (err: Error, stopped: boolean) => void}} o
  *   onOver: a clock button was pressed after the match ended
  *   onState runs at most once per frame, only when the state changed
+ *   onTrouble: the screen could not be drawn (the clock goes on), or the game itself broke (stopped)
  */
-export function startClock({ host, engine, onState, onOver }) {
+export function startClock({ host, engine, onState, onOver, onTrouble = () => {} }) {
   const speeds = engine.rules.time.gameSpeeds;
   const timeEl = document.getElementById("clock-time");
   const detailEl = document.getElementById("clock-detail");
@@ -20,8 +21,13 @@ export function startClock({ host, engine, onState, onOver }) {
   const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
 
   function render() {
-    const s = host.update();
-    if (s !== last) { onState(s); last = s; }
+    let s;
+    try { s = host.update(); } catch (err) { onTrouble(err, true); return; }
+    if (s !== last) {
+      last = s;
+      // A piece of the screen that can't be drawn must not stop the game, nor its saves.
+      try { onState(s); } catch (err) { onTrouble(err, false); }
+    }
     setText(timeEl, formatGameTime(s.time));
     setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${host.seed} · in the ${host.where}`); // only with ?debug=1
     if (host.isPaused() !== shownPaused) {

@@ -44,7 +44,7 @@ export const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).to
 
 /**
  * The ways one realm's contracts go now, as path data: along the roads on land (D-204), along the lanes at sea.
- * Each stretch is drawn once, however many contracts use it.
+ * Each stretch is drawn once, however many contracts use it. A straight road has a `ways` entry without `via`.
  * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
  * @param {any} state  the player's view
  * @param {string|null} realmId
@@ -62,7 +62,7 @@ export function tradeWays(model, state, realmId) {
     for (let i = 1; i < path.length; i++) {
       const [a, b] = [path[i - 1], path[i]];
       const leg = sea.findIndex(([x, y]) => x === a && y === b);
-      if (leg < 0) { add(a, b, [[seat[a], ...(ways[`${a}|${b}`]?.via ?? ways[`${b}|${a}`]?.via.toReversed() ?? []), seat[b]]]); continue; }
+      if (leg < 0) { add(a, b, [[seat[a], ...(ways[`${a}|${b}`]?.via ?? ways[`${b}|${a}`]?.via?.toReversed() ?? []), seat[b]]]); continue; }
       const zs = zonesOf[leg];
       add(a, zs[0], [[seat[a], zone[zs[0]]]]);
       for (let k = 1; k < zs.length; k++) add(zs[k - 1], zs[k], lanes.find((l) => (l.a === zs[k - 1] && l.b === zs[k]) || (l.b === zs[k - 1] && l.a === zs[k]))?.lines ?? []);

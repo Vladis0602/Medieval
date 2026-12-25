@@ -30,6 +30,17 @@ test("own contracts are drawn from seat to seat and along the lanes, each stretc
   assert.ok(tradeWayMarks(d).includes(d));
 });
 
+test("a contract can go along every road of every map, in both directions", async () => {
+  for (const id of ["europe", "europe_full"]) {
+    const files = await loadMapFiles(id, "1200");
+    const m = createMapModel(files.map);
+    for (const p of files.map.provinces) for (const n of p.neighbors) {
+      const route = { path: [p.id, n.id], sea: [], lanes: [] };
+      assert.equal(count(tradeWays(m, { trades: { a: { from: "x", to: "y", suspended: null, route } } }, "x")), 1, `${p.id} → ${n.id}`);
+    }
+  }
+});
+
 test("the lane that leaves the map is drawn in its pieces", () => {
   const route = { path: ["prov_flanders", "prov_venice"], sea: [["prov_flanders", "prov_venice"]], lanes: [["sea_channel", "sea_ionian_sea", "sea_lower_adriatic", "sea_upper_adriatic"]] };
   assert.equal(count(tradeWays(model, { trades: { a: { from: "france", to: "venice", suspended: null, route } } }, "france")), 6);

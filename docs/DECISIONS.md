@@ -1775,3 +1775,10 @@ The user approved `docs/V1_PROPOSAL.md` with all recommendations.
 - **Kept:** one ally makes peace for the whole alliance (D-139, to be watched in the matches), a strong ally can win alone (D-144), Roads help their owner only (D-093).
 - **New hints for the first game (D-166):** raiders off the coast, the sea (Ports, crossings, Shipyards), and border forts when at war with a neighbour by land.
 - **The name (D-018)** is decided before the game is shared widely.
+
+## D-210 ✅ A drawing error doesn't stop the game (2026-12-25)
+Found by the user on day 2 as Poland: the game froze, and its save didn't open.
+
+- **Cause:** since D-207 every road has an entry in `ways`, but a straight one has no `via`. Drawing the player's own trade (`ui/map/seaLanes.js`) didn't expect that when the trade went against the direction of the entry. The game and its saves were fine; only the picture failed. A test now sends a trade along every road of both maps, both ways.
+- **Why nothing was said:** an error while drawing ended the frame loop. Now the other parts of the screen are still drawn, the clock and the autosaves go on, and a message says what happened (`ui/trouble.js`). If the game itself breaks, it stops and says so.
+- **Why the checks missed it:** bot matches draw nothing, and the browser checks were short and had no trade between allies.
