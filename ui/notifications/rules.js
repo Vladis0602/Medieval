@@ -10,6 +10,8 @@
 // Only events that involve the player's realm are shown, plus world news that every ruler would
 // hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
 
+import { BORDER_FORT_ID } from "../../engine/index.js";
+import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../map/armies.js";
 import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
@@ -34,7 +36,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 function namers({ world, rules }) {
   const prov = (id) => world.provinces[id]?.name ?? id;
   const realm = (id) => world.realms[id]?.name ?? id;
-  const building = (id) => (id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
+  const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
   const army = (id) => armyName({ id });
   const isSea = (id) => Object.hasOwn(world.seas?.zones ?? {}, id);
@@ -102,6 +104,10 @@ const RULES = {
       return mine === "attacker" ? info("swords", `Assault on ${n.prov(p.provinceId)}`, "Your army storms the walls.")
         : urgent("swords", `${n.prov(p.provinceId)} under assault`, `${foe} storms the walls.`, { pause: true });
     }
+    if (p.fort) {
+      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.prov(p.fort.to)}`;
+      return urgent("tower", `${n.prov(p.fort.provinceId)}: ${mine === "attacker" ? "storming the border fort" : "border fort attacked"}`, mine === "attacker" ? `Your army prepares to storm the ${fort}, held by ${foe}.` : `${foe} prepares to storm the ${fort}. There is time to send help.`, { pause: true });
+    }
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
   },
   BattleResolved(p, me, n) {
@@ -113,6 +119,12 @@ const RULES = {
       const where = n.prov(p.provinceId);
       if (mine === "attacker") return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
       return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
+    }
+    if (p.fort && p.winnerRealm) {
+      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.prov(p.fort.to)}`;
+      if (p.winner === "b") return mine === "defender" ? news("tower", `The border fort holds`, `${foe} is thrown back from the ${fort}.`) : urgent("swords", "Storm of the border fort fails", `Your army falls back from the ${fort}.`);
+      const left = p.fort.left ? "It is damaged and one level lower." : "It is destroyed.";
+      return mine === "attacker" ? news("crown", "Border fort taken", `The ${fort} is yours to pass. ${left}`) : urgent("tower", "Border fort lost", `${foe} has stormed the ${fort}. ${left}`);
     }
     if (p.winnerRealm === p[mine].realm) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
@@ -279,7 +291,7 @@ const RULES = {
     return p.realm === me ? urgent("skull", `${n.army(p.armyId)} destroyed`, p.reason === "attrition" ? `Hunger and weather wore it away ${placeOf(n, p)}.` : `Lost ${placeOf(n, p)}.`) : null;
   },
   ArmyRetreated(p, me, n) {
-    return p.realm === me ? news("retreat", `${n.army(p.armyId)} retreats`, `Falling back to ${n.prov(p.dest)}.`, { provinceId: p.dest }) : null;
+    return p.realm === me ? news("retreat", `${n.army(p.armyId)} retreats`, p.toFort ? `Falling back to the border fort of ${n.prov(p.dest)}.` : `Falling back to ${n.prov(p.dest)}.`, { provinceId: p.dest }) : null;
   },
   ArmyWithdrew(p, me, n) {
     // A standing order fired (D-102): the army fell back from a stronger enemy instead of fighting.
@@ -300,6 +312,7 @@ const RULES = {
   },
   BuildingCompleted(p, me, n) {
     if (p.realm !== me) return null;
+    if (p.toward) return info("tower", `${n.prov(p.provinceId)}: ${borderFortName(n.rules, p.level)} finished`, `It faces ${n.prov(p.toward)}. It works only while an army stands in it.`);
     return info("build", `${n.prov(p.provinceId)}: ${n.building(p.building)} ${p.level}`, "Construction finished.");
   },
   UnitRecruited(p, me, n) {

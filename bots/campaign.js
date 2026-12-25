@@ -29,7 +29,7 @@ export function hoursToTake({ rules, state }, pid) {
 /**
  * The march to a province: when it ends, what weather and hunger cost on the way (as lossBetween),
  * and if it goes over a pass while it is Winter there.
- * @returns {{arriveAt: number, hours: number, lossPct: number, winterPass: boolean}|null}  null if there is no way
+ * @returns {{arriveAt: number, hours: number, lossPct: number, winterPass: boolean, path: string[]}|null}  null if there is no way
  */
 export function marchTo(bot, army, pid) {
   const { rules, world, state } = bot;
@@ -47,7 +47,7 @@ export function marchTo(bot, army, pid) {
     lossPct += lossBetween(bot, army, a, start, (start + t) / 2) + lossBetween(bot, army, b, (start + t) / 2, t);
     if (world.provinces[a].neighbors.find((n) => n.id === b).link === "pass" && [start, t].some((x) => seasonThen(bot, x).season === "winter")) winterPass = true;
   }
-  return { arriveAt: plan.arriveAt, hours: (plan.arriveAt - state.time) / MS_PER_HOUR, lossPct, winterPass };
+  return { arriveAt: plan.arriveAt, hours: (plan.arriveAt - state.time) / MS_PER_HOUR, lossPct, winterPass, path: plan.path };
 }
 
 /**

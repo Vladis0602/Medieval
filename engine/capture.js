@@ -355,7 +355,7 @@ export function applyCaptureOption(draft, ctx, pid, option) {
   const stock = draft.realms[p.owner].resources;
   for (const [r, v] of Object.entries(out.loot)) stock[r] = (stock[r] ?? 0) + v;
   // What was pillaged can be repaired; what was razed is gone (D-181).
-  if (rules.buildings.capture.options[option].buildingLevelsLost === "all") p.ruins = {};
+  if (rules.buildings.capture.options[option].buildingLevelsLost === "all") Object.assign(p, { ruins: {}, borderForts: {} });
   else for (const [bid, level] of Object.entries(p.buildings)) if ((out.buildings[bid] ?? 0) < level) noteRuin(p, bid, level);
   p.buildings = out.buildings;
   if (out.fortLevel !== p.fortLevel) {

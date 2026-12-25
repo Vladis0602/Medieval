@@ -42,6 +42,7 @@ export const ICONS = Object.freeze({
   target: `<circle cx="11" cy="13" r="8.500"/><circle cx="11" cy="13" r="4.500"/><circle cx="11" cy="13" r="1" ${F}/><path d="M11 13L21 3M18 3v3h3"/>`,
   stable: `<path d="M2 10l10-7 10 7M4 9v12h16V9"/><path d="M9 21c0-3 1.500-4 1.500-6L8 16l-1-1.500 3-3.500 1-1.500 1.500 1c3 1 4 4 3.500 10.500"/>`,
   gear: `<circle cx="12" cy="12" r="3"/><path d="M12 2.500v3.500M12 18v3.500M2.500 12H6M18 12h3.500M5.300 5.300l2.400 2.400M16.300 16.300l2.400 2.400M5.300 18.700l2.400-2.400M16.300 7.700l2.400-2.400"/><circle cx="12" cy="12" r="6.500"/>`,
+  tower: `<path d="M7 21V10H5V4h3v2h2.500V4h3v2H16V4h3v6h-2v11zM7 10h10M10.500 21v-4a1.500 1.500 0 0 1 3 0v4"/>`,
   castle: `<path d="M4 21V9H3V4h3v2h3V4h2v2h2V4h2v2h3V4h3v5h-1v12zM4 9h16M10 21v-5a2 2 0 0 1 4 0v5"/>`,
   // Orders and states
   build: `<path d="M4 20l9-9" stroke-width="3"/><path d="M9 6l4-3 8 8-3 4-3-3-3-1z" ${F}/>`,
@@ -103,7 +104,7 @@ export function icon(name, { label = "", cls = "" } = {}) {
 const BUILDING_ICONS = {
   farmland: "farm", lumber_camp: "axe", mine: "pick", horse_pastures: "horseshoe", market_town: "market",
   trading_post: "scales", port: "anchor", shipyard: "shipyard", church: "church", granary: "granary", road: "road",
-  training_grounds: "swords", archery_range: "target", stables: "stable", siege_workshop: "gear", fortifications: "castle",
+  training_grounds: "swords", archery_range: "target", stables: "stable", siege_workshop: "gear", fortifications: "castle", borderFort: "tower",
 };
 const UNIT_ICONS = {
   levy_spearmen: "spear", levy_bowmen: "bow", men_at_arms: "sword", crossbowmen: "crossbow",

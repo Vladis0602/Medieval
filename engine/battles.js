@@ -6,6 +6,7 @@ import { ashorePct } from "./ashore.js";
 import { allied, atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { samePoint } from "./roads.js";
+import { borderFortDef } from "./borderForts.js";
 import { battleEffects, bestEffect } from "./characters.js";
 import { deedEffect } from "./deeds.js";
 
@@ -135,9 +136,10 @@ export function battleIn(state, pid) {
  * @param {any} state
  * @param {string[]} armyIds
  * @param {string} pid  where they fight, for effects on own land
+ * @param {{level: number}|null} [held]  the border fort they defend (engine/borderForts.js)
  * @returns {import("./combat.js").SideSetup & {units: Record<string, number>, martial: number|null}}
  */
-export function sideOf(rules, state, armyIds, pid) {
+export function sideOf(rules, state, armyIds, pid, held = null) {
   const units = {};
   let lead = null;
   const armies = armyIds.map((id) => state.armies[id]);
@@ -153,6 +155,7 @@ export function sideOf(rules, state, armyIds, pid) {
   if (anger) side.effects.vengeancePct = anger;
   const ashore = ashorePct(rules, state, armies, pid);
   if (ashore) side.effects.ashorePct = ashore;
+  if (held) side.effects.borderFortBonus = borderFortDef(rules.buildings, held.level).defenderBonus;
   return side;
 }
 

@@ -16,6 +16,7 @@ import { riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
+import { borderFortName, crewOf } from "../parts/borderForts.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
 import { characterHtml, characterInfo } from "./characters.js";
@@ -52,7 +53,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {number|null} garrisonDue  own province without a garrison: hours until a new one comes (D-180)
  * @property {ReturnType<typeof garrisonRecovery>} garrison  how its garrison recovers, or null: full, gone, besieged or unpaid
  * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
- * @property {{id: string, name: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
+ * @property {{id: string, name: string, fort: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
  */
 
 function ownerOf(world, realmId) {
@@ -133,7 +134,11 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
       .map((c) => characterInfo(rules, c)),
     neighbors: geo.neighbors.map((n) => {
       const o = ownerOf(world, view.provinces?.[n.id]?.owner);
-      return { id: n.id, name: world.provinces[n.id].name, link: n.link, km: n.km, ownerName: o?.name ?? null, ownerColor: o?.color ?? null };
+      // Its own fort towards that neighbour, and whether anyone is seen in it (D-208).
+      const level = view.provinces?.[id]?.borderForts?.[n.id]?.level ?? 0;
+      const crew = level ? crewOf(world, view, id, n.id) : [];
+      const fort = level ? `${borderFortName(rules, level)}, ${crew.length ? `manned by ${crew.join(" and ")}` : known ? "empty" : "nobody seen in it"}` : "";
+      return { id: n.id, fort, name: world.provinces[n.id].name, link: n.link, km: n.km, ownerName: o?.name ?? null, ownerColor: o?.color ?? null };
     }),
   };
 }
@@ -234,14 +239,14 @@ function battleSection(p) {
   const sides = b.sides.map((s) => `<li><strong>${swatch(s.color)}${esc(s.realmName)}</strong> <span class="muted">(${s.role.toLowerCase()})</span>
 <br>${s.armies} ${s.armies === 1 ? "army" : "armies"}${s.companies === null ? "</li>" : ` · ${s.companies} ${s.companies === 1 ? "company" : "companies"}
 <br>Strength ${num(s.strength * 100)}%${meter(pct(s.strength, 1), "strength")}<span class="muted">Breaks below ${num(s.breaksAt * 100)}%</span></li>`}`).join("");
-  const when = b.round === null ? "Too far away to see how it goes" : b.round ? `Round ${b.round} fought · next round ${esc(formatGameTime(b.nextRoundAt))}` : `First round ${esc(formatGameTime(b.nextRoundAt))}`;
+  const when = b.round === null ? "Too far away to see how it goes" : b.round ? `Round ${b.round} fought · next round ${esc(formatGameTime(b.nextRoundAt))}` : b.fort ? `The attackers prepare the storm: first round ${esc(formatGameTime(b.nextRoundAt))}` : `First round ${esc(formatGameTime(b.nextRoundAt))}`;
   const where = b.roadToName ? `<p class="muted">On the road to ${esc(b.roadToName)}</p>` : "";
-  return `<section class="battle-section"><h3>${icon("swords")} ${b.assault ? "Assault on the walls" : "Battle"}</h3>${where}<p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
+  return `<section class="battle-section"><h3>${icon("swords")} ${b.assault ? "Assault on the walls" : b.fort ? `Battle for the ${esc(b.fort.name)}` : "Battle"}</h3>${where}<p class="muted">${when}</p><ul class="plain cards">${sides}</ul></section>`;
 }
 
 function bordersSection(p) {
   const items = p.neighbors.map((n) => `<li><button type="button" class="link-btn" data-province="${esc(n.id)}">${swatch(n.ownerColor)}${esc(n.name)}</button>
-<span class="muted">${n.link === "land" ? "" : `${esc(label(n.link))} · `}${num(n.km)} km</span></li>`).join("");
+<span class="muted">${n.link === "land" ? "" : `${esc(label(n.link))} · `}${num(n.km)} km${n.fort ? ` · ${esc(n.fort)}` : ""}</span></li>`).join("");
   return `<section><h3>Borders</h3><ul class="plain neighbors">${items}</ul></section>`;
 }
 

@@ -6,6 +6,7 @@ import { patchHtml } from "../dom/patch.js";
 import { allArmies, atWar, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
+import { borderFortName } from "../parts/borderForts.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
@@ -97,7 +98,7 @@ function jobsIn(pid, provinceName, rules, state) {
   const p = state.provinces[pid];
   const job = (j, kind, name, glyph) => ({ ...progressOf(j, state.time), id: j.id, kind, go: `${kind}:${pid}`, name, glyph, province: pid, provinceName });
   const building = (j) => {
-    const title = j.building === FORT_ID ? fortLevelDef(rules.buildings, j.level)?.name ?? "Fort" : `${rules.buildings.buildings[j.building]?.name ?? label(j.building)}${j.kind === "demolish" ? "" : ` ${j.level}`}`;
+    const title = j.toward ? borderFortName(rules, j.level) : j.building === FORT_ID ? fortLevelDef(rules.buildings, j.level)?.name ?? "Fort" : `${rules.buildings.buildings[j.building]?.name ?? label(j.building)}${j.kind === "demolish" ? "" : ` ${j.level}`}`;
     return job(j, "build", j.kind === "demolish" ? `Demolish ${title}` : title, buildingIcon(j.building));
   };
   const mustering = (p.muster ?? []).map((j) => job(j, "recruit", "Levies mustering", icon("flag")));

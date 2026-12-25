@@ -27,6 +27,8 @@ import { raidLootFactor, recentlyRaided } from "../engine/raids.js";
 import { seafarer } from "../engine/ashore.js";
 import { terrainMultiplier } from "../engine/combat.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
+import { fortsOnWay } from "../engine/borderForts.js";
+import { pointSide } from "../engine/roads.js";
 import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { crossTo, hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
@@ -142,6 +144,17 @@ function defend(orders, armies, threats) {
 function wins(bot, army, pid, f = forecastBattle(bot.rules, bot.world, bot.state, army.id, { province: pid })) {
   const { minLeft, perRisk } = bot.rules.data.bots.global.general;
   return Boolean(f?.winner) && f.winner === f.mine && f[f.mine].strengthEnd >= minLeft - perRisk * bot.weights.riskTolerance;
+}
+
+/** Can it take every manned border fort on its way (D-208)? */
+function passes(bot, going, way) {
+  if (!way.path) return true;
+  const { rules, world, state } = bot;
+  const view = { ...state, armies: { ...state.armies, [going.id]: going } };
+  return fortsOnWay(state, going, way.path, null, (a, b) => hostile(state, a, b)).every(({ point, provinceId }) => {
+    const f = forecastBattle(rules, world, view, going.id, { province: pointSide(point), road: point });
+    return f?.winner === undefined || wins(bot, going, provinceId, f);
+  });
 }
 
 /** An army abroad goes home when the land wastes it, the harvest calls for its levies, or there is nothing to take. */
@@ -269,7 +282,7 @@ function raid(orders, army, targets, overseas, known) {
       const force = party(bot, army, pid, wayTo);
       if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
       const way = wayTo(bot, { ...army, units: force.units, raiding: true }, pid);
-      if (!way || way.winterPass || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
+      if (!way || way.winterPass || !passes(bot, { ...army, units: force.units }, way) || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
       const order = way.sea?.shore ? sails.ashoreDamage : 1; // strength counts squared, damage once
       if (power(rules, force) * Math.sqrt(order) < G.margin * guardsOf(bot, pid)) return { perHour: 0 };
       const loot = prize - 2 * (way.sea?.cost ?? 0);
@@ -375,6 +388,7 @@ function appraise(bot, army, pid, nearPower, total, wayTo = marchTo) {
   if (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold)) return null;
   const seen = forecastBattle(rules, world, { ...state, armies: { ...state.armies, [army.id]: going } }, army.id, { province: pid, landing: Boolean(way.sea?.shore) });
   if (seen?.winner !== undefined && !wins(bot, army, pid, seen)) return null;
+  if (!passes(bot, going, way)) return null;
   const hours = way.hours + hoursToTake(bot, pid);
   if (way.lossPct + lossBetween(bot, going, pid, way.arriveAt, state.time + hours * MS_PER_HOUR) > G.maxCampaignLossPct * (1 + weights.riskTolerance)) return null;
   const zeal = minor ? 0.5 + weights.expansionFocus : 0.5 + weights.aggression;

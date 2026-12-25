@@ -36,19 +36,36 @@ test("a road is aimed at along its bends", () => {
   assert.equal(at(5, 0), null, "not along the straight line");
 });
 
+test("half a road is the border, wherever it lies on the line, both ways round (D-207)", () => {
+  const w = createWays(seats, { ...model, mapData: { ways: { "a|b": { border: 0.2 }, "b|c": { border: 0.8, wet: [[0.4, 0.9]] } } } });
+  assert.deepEqual(w.at("a", "b", 0.5), [2, 0]);
+  assert.deepEqual(w.at("b", "a", 0.5), [2, 0]);
+  assert.deepEqual(w.at("a", "b", 0.25), [1, 0]);
+  assert.deepEqual(w.at("a", "b", 0.75).map(Math.round), [6, 0]);
+  assert.deepEqual(w.part("a", "b", 0, 0.5), [[0, 0], [2, 0]]);
+  for (const s of [0.1, 0.2, 0.6]) assert.ok(Math.abs(w.at("a", "b", w.share("a", "b", s))[0] - 10 * s) < 1e-9);
+  assert.deepEqual(w.wet("b", "c").map((x) => x.map((y) => Math.round(y * 1000) / 1000)), [[0.25, 0.75]]);
+  assert.deepEqual(roadAt([{ a: "a", b: "b" }], w, (u, v) => [u, v], 6, 0.3, 1), { a: "a", b: "b", f: 0.75 });
+});
+
 for (const id of ["europe", "europe_full"]) {
-  test(`no road on the map of ${id} crosses water; only straits have a ferry`, () => {
+  test(`every road of ${id} runs through its two provinces only, crosses their border once and stays dry`, () => {
     const map = JSON.parse(readFileSync(new URL(`../../map/${id}/map.json`, import.meta.url), "utf8"));
     const all = { provinces: [...map.provinces, ...Object.entries(map.background.offMap).map(([k, polygon]) => ({ id: k, polygon }))] };
-    const m = createMapModel(map), dry = createHitTester(all), way = createWays(Object.fromEntries(map.provinces.map((p) => [p.id, [p.lon, p.lat]])), { mapData: map, proj: { toXY: (x, y) => [x, y] } });
-    const wet = [];
+    const m = createMapModel(map), over = createHitTester(all), way = m.ways;
+    const bad = [];
     for (const { a, b, link } of roadLinks(map)) {
-      let n = 0;
-      for (let i = 0; i < 60; i++) if (!dry(...way.at(a, b, (i + 0.5) / 60))) n++;
-      if (link !== "strait" && n > 3) wet.push(`${a} ${b} ${n}`);
-      if (link !== "strait") assert.ok(way.wet(a, b).reduce((s, [x, y]) => s + y - x, 0) < 0.06, `${a} ${b}`);
+      const { border } = map.ways[`${a}|${b}`];
+      let astray = 0, wet = 0;
+      const n = 120;
+      for (let i = 0; i < n; i++) {
+        const s = (i + 0.5) / n, at = over(...m.proj.toLonLat(...way.at(a, b, way.share(a, b, s))));
+        if (!at) wet++;
+        else if (at !== (s < border ? a : b)) astray++;
+      }
+      if (astray > 4 || (link !== "strait" && wet > 8)) bad.push(`${a} ${b}: astray ${astray}, wet ${wet} of ${n}`);
     }
-    assert.deepEqual(wet, []);
+    assert.deepEqual(bad, []);
     assert.ok(roadPaths(m).ferry.length > 0);
   });
 }

@@ -95,6 +95,14 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP. If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full. Fort HP × terrain multiplier (terrain.json). Built one level at a time in the province's construction queue; cost and time × the terrain construction multiplier and slower in winter, as for other buildings (§2). Outside a siege the garrison's food refills by one day every 6 game hours; each Granary level adds 50% food.
 
+### Border forts (GDD §7, D-208)
+
+| Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |
+|---|---|---|---|---|---|---|
+| 1 | Watchtower | 30 gold, 40 timber | 5 h | 0.1 gold | +25% | 6 h |
+| 2 | Blockhouse | 70 gold, 80 timber | 10 h | 0.3 gold | +50% | 12 h |
+| 3 | Border Keep | 140 gold, 60 timber, 30 iron | 18 h | 0.6 gold | +75% | 24 h |
+
 ### Starting upkeep (forts + capital buildings) vs gold income
 
 | Realm | Upkeep/h | Gold/h | Share |

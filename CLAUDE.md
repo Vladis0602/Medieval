@@ -70,7 +70,7 @@ Project context and rules for Claude Code. Read this before every task.
 - After any edit to map data, run `python3 tools/validate_map.py` then `python3 tools/build_docs.py` from the repo root. Both must pass. Commit the regenerated files in `docs/maps/<mapId>/`, which must never be edited by hand.
 - **Seas (D-185):** `seas` in `map.json` holds the sea zones and lanes. Every coastal province is on at least one zone; a map without `seas` has no trade by sea.
 - Province ids (`prov_*`) are permanent once used in saves. Rename with a migration only.
-- **Province shapes** are generated: edit `map/<id>/shapes_src.json` (extra seeds, off-map seeds; the coastline is imported from Natural Earth with `python3 tools/import_coast.py <id> --write`, D-077) and the `assign` section of `map/<id>/regions_src.json` (which real regional unit goes to which province; the units are imported with `python3 tools/import_regions.py <id> --write`, D-080), then run `python3 tools/build_shapes.py <id> --write`, or do both from the shapes editor (`python3 tools/shapes_server.py`, D-075). Never hand-edit `polygon` in `map.json`. Then run `python3 tools/build_ways.py <id> --write` (the editor does): it bends roads around water into `ways`, which is never edited by hand either (D-204). `build_shapes.py` must report 0 mismatches between shared borders and land/pass links before committing.
+- **Province shapes** are generated: edit `map/<id>/shapes_src.json` (extra seeds, off-map seeds; the coastline is imported from Natural Earth with `python3 tools/import_coast.py <id> --write`, D-077) and the `assign` section of `map/<id>/regions_src.json` (which real regional unit goes to which province; the units are imported with `python3 tools/import_regions.py <id> --write`, D-080), then run `python3 tools/build_shapes.py <id> --write`, or do both from the shapes editor (`python3 tools/shapes_server.py`, D-075). Never hand-edit `polygon` in `map.json`. Then run `python3 tools/build_ways.py <id> --write` (the editor does): it keeps every road inside its two provinces, on land and across their border only once (`ways`, never edited by hand either; D-204, D-207; the validator checks it). `build_shapes.py` must report 0 mismatches between shared borders and land/pass links before committing.
 
 ## Terrain rules
 
@@ -100,6 +100,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 - Everything about buildings (slots, costs, growth, effects, placement, upkeep, unit requirements, capture, raiding) comes from `engine/data/buildings.json`; resource values and trade constants from `engine/data/economy.json`. No building numbers in JS.
 - The engine validates every `Build` order: slot available, placement allowed, level ≤ max, no construction blocked (siege, enemy present, recently pillaged), resources available.
+- Border forts (D-208): `engine/borderForts.js` (pure reads), numbers in `buildings.json` `borderForts`. One works only while an army stands exactly at its road point; code that asks whether an enemy is in a province uses `enemyArmyIn`, which leaves out those held up at a fort.
 - Keep `tools/maplib.py` building functions (`slots`, `placement_ok`, `level_cost`, `level_hours`, `payback_hours`) in sync with the engine, with a comparison test.
 
 ## Asymmetry & diplomacy rules

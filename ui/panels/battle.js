@@ -4,6 +4,7 @@
 // below its retreat threshold (30%). Pure function of the state, tested in Node.
 
 import { battlesIn, sideRealms } from "../../engine/battles.js";
+import { borderFortName } from "../parts/borderForts.js";
 import { wholeCompanies } from "../map/armies.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -21,9 +22,9 @@ function sideHead(b, k, { world, view }) {
 }
 
 /** The road a battle is fought on, or nulls for one in the city. */
-function onRoad(b, pid, world) {
+function onRoad(b, pid, { world, rules }) {
   const roadTo = b.road ? (b.road.a === pid ? b.road.b : b.road.a) : null;
-  return { roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null };
+  return { roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null, fort: b.fort ? { name: borderFortName(rules, b.fort.level), stormAt: b.fort.stormAt } : null };
 }
 
 /**
@@ -37,7 +38,7 @@ export function battleInfo(pid, { world, rules, view }) {
   const all = battlesIn(view, pid).sort((x, y) => Number(Boolean(x.road)) - Number(Boolean(y.road)) || (x.id < y.id ? -1 : 1));
   const b = all[0];
   if (!b) return null;
-  if (!b.combat) return { id: b.id, assault: Boolean(b.assault), round: null, nextRoundAt: null, sides: ["a", "b"].map((k) => ({ ...sideHead(b, k, { world, view }), companies: null, strength: null, breaksAt: null })), ...onRoad(b, pid, world) }; // seen from a distance
+  if (!b.combat) return { id: b.id, assault: Boolean(b.assault), round: null, nextRoundAt: null, sides: ["a", "b"].map((k) => ({ ...sideHead(b, k, { world, view }), companies: null, strength: null, breaksAt: null })), ...onRoad(b, pid, { world, rules }) }; // seen from a distance
   const sides = ["a", "b"].map((k) => {
     const side = b.combat.sides[k];
     let hp = 0, whole = 0;
@@ -53,7 +54,7 @@ export function battleInfo(pid, { world, rules, view }) {
     };
   });
   return {
-    id: b.id, assault: Boolean(b.assault), round: b.combat.round, nextRoundAt: b.startedAt + (b.combat.round + 1) * rules.time.combatRoundMs, sides,
-    ...onRoad(b, pid, world),
+    id: b.id, assault: Boolean(b.assault), round: b.combat.round, nextRoundAt: (b.fort?.stormAt ?? b.startedAt) + (b.combat.round + 1) * rules.time.combatRoundMs, sides,
+    ...onRoad(b, pid, { world, rules }),
   };
 }

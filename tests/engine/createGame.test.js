@@ -29,7 +29,7 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
     id: "prov_westmarch", owner: "west", fortLevel: 3, fortHp: fortHp(rules, 3, "plains"), food: 4,
     buildings: { market_town: 1, training_grounds: 1 }, construction: [], recruitment: [], slipway: [], morale: 70,
     occupation: null, penalties: [], captureChoice: null, raid: null,
-    levyPool: rules.terrain.levyPool.plains * 70 / 100, muster: [], foraged: {}, ruins: {}, garrisonDue: null, // full at the start (D-114)
+    levyPool: rules.terrain.levyPool.plains * 70 / 100, muster: [], foraged: {}, ruins: {}, borderForts: {}, garrisonDue: null, // full at the start (D-114)
   });
   assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
   assert.deepEqual(p.prov_greenwood.buildings, {});

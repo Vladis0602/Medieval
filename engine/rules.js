@@ -167,6 +167,9 @@ export function buildRules(data) {
   for (const k of ["pro", "levy"]) positive(R?.pctPerDay?.[k], `economy.recovery.pctPerDay.${k}`);
   positive(R.alliedMultiplier, "economy.recovery.alliedMultiplier");
   positive(raw.buildings.fortifications.newGarrisonAfterHours, "buildings.fortifications.newGarrisonAfterHours");
+  const BF = raw.buildings.borderForts;
+  if (!(BF?.position > 0 && BF.position < 0.5) || !Array.isArray(BF.links) || !BF.levels?.length) throw new Error("rules: buildings.json borderForts is missing or bad (position must be between 0 and 0.5)");
+  BF.levels.forEach((l, i) => { for (const k of ["buildHours", "defenderBonus", "stormHours"]) positive(l[k], `buildings.borderForts.levels[${i}].${k}`); });
   for (const k of ["costPct", "timePct"]) positive(raw.buildings.construction?.repair?.[k], `buildings.construction.repair.${k}`);
   const T = raw.economy.trade;
   for (const k of ["caravanSpeedKmh", "seaSpeedKmh", "seaRouteDistanceFactor", "laneMinValuePerHour", "shipmentHours", "maxContractDays", "longContractDays", "maxContractsPerPair"]) positive(T?.[k], `economy.trade.${k}`);

@@ -132,6 +132,7 @@ function addProvinces(state, rules, world) {
       muster: [],
       foraged: {},
       ruins: {},
+      borderForts: {},
       garrisonDue: null,
     };
     state.provinces[pid].levyPool = levyLimit(rules, world.provinces[pid], state.provinces[pid]); // full at the start

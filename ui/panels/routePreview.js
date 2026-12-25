@@ -7,9 +7,10 @@
 // the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
-import { enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide } from "../../engine/index.js";
+import { enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide, fortsOnWay, stormHours } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
+import { borderFortName, fortText } from "../parts/borderForts.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { lossText } from "./losses.js";
@@ -38,6 +39,8 @@ export const strengthPct = (pct) => (pct < 1 ? "under 1%" : `about ${Math.round(
  * @property {string} provinceId      the target province (a road point's: the side it is on)
  * @property {string} provinceName    "Westmarch", or "the road from Westmarch to Greenwood"
  * @property {{a: string, b: string, f: number}|null} road   a road target, or null
+ * @property {string} fort            the border fort at a road target, or ""
+ * @property {{point: any, name: string}|null} [barred]  the first hostile manned border fort on the way (D-208)
  * @property {string} sideName        the target province's name
  * @property {string} target          the Move button's data-target: a province id, or "road:" + roadKey
  * @property {string|null} blocked   the engine's reason the order would be refused
@@ -73,7 +76,8 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const problem = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type, payload }); // null = accepted
   const base = {
     type, provinceId, road, target: road ? `road:${roadKey(road)}` : provinceId,
-    provinceName: road ? `the road from ${name(road.a)} to ${name(road.b)}` : name(provinceId),
+    fort: fortText(engine.rules, world, state, road),
+    provinceName: road && fortText(engine.rules, world, state, road) ? `the ${fortText(engine.rules, world, state, road)}` : road ? `the road from ${name(road.a)} to ${name(road.b)}` : name(provinceId),
     sideName: name(provinceId),
     blocked: problem ? problem.reason : null, path: [], point: null, hours: null, steps: [], warnings: [],
   };
@@ -84,11 +88,15 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const steps = p.steps.map((s) => ({ province: s.province, name: name(s.province), hours: (s.arriveAt - now) / MS_PER_HOUR }));
   if (road) steps.push({ province: provinceId, name: base.provinceName, hours: (p.arriveAt - now) / MS_PER_HOUR });
   // Where the line on the map ends: the road point (for a city target, the last city).
-  const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
+  // A manned border fort on the way is fought for first.
+  const [bar] = fortsOnWay(state, a, p.path, road, (x, y) => hostile(state, x, y));
+  const barred = bar ? { point: bar.point, name: `${borderFortName(engine.rules, bar.level)} on the road from ${name(bar.provinceId)} to ${name(bar.to)}`, hours: stormHours(engine.rules, state, bar.level) } : null;
+  const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, bar ? { province: pointSide(bar.point), road: bar.point } : { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
   const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
     .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
   const forcedPct = forcedCost(engine.rules, world, state, a, now, p);
-  return { ...base, forcedPct, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
+  const bars = barred ? [`The ${barred.name} is manned and bars the way: ${roughHours(barred.hours)} to prepare the storm, then a battle`] : [];
+  return { ...base, forcedPct, barred, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...bars, ...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */
@@ -135,7 +143,7 @@ export function routeTooltipHtml(r) {
   if (r.blocked) return `<div class="route-tip blocked">Can't march to ${esc(r.provinceName)}: ${esc(r.blocked)}</div>`;
   if (r.road) {
     const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-    return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} and hold ${esc(r.provinceName)}</strong>
+    return `<div class="route-tip"><strong class="route-verb">Right-click: ${r.fort ? "Man" : `${verb} and hold`} ${esc(r.provinceName)}</strong>
 <br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${forced}${warn}${forecastHtml(r.forecast)}</div>`;
   }
   const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");

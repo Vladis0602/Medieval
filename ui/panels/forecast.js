@@ -6,6 +6,7 @@
 import { icon } from "../parts/icons.js";
 import { esc, label } from "../html.js";
 import { EFFECTS } from "./characters.js";
+import { borderFortName } from "../parts/borderForts.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { forecastBattle, battlesIn } from "../../engine/index.js";
@@ -25,7 +26,7 @@ export function cachedForecast(rules, world, state, armyId, place, withIds = [])
     .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.size, a.raiding, a.commanderId, state.characters[a.commanderId]?.martial, state.realms[a.owner]?.deeds?.length, a.road, a.move ? [a.move.dest, a.move.point] : null]);
   const battles = battlesIn(state, pid).map((b) => [b.id, b.combat?.round, b.sides]);
   const p = state.provinces[pid];
-  const key = JSON.stringify([armyId, state.voyages?.[armyId]?.army.units, withIds, place, near, battles, p?.owner, p?.fortLevel, state.sight?.[pid], state.relations]);
+  const key = JSON.stringify([armyId, state.voyages?.[armyId]?.army.units, withIds, place, near, battles, p?.owner, p?.fortLevel, place.road && [state.provinces[place.road.a]?.borderForts, state.provinces[place.road.b]?.borderForts], state.sight?.[pid], state.relations]);
   const hit = cache.get(key);
   if (hit) return hit.value;
   const value = forecastBattle(rules, world, state, armyId, place, withIds);
@@ -105,7 +106,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     losses: { mine: losses(mine), theirs: losses(theirs) },
     modifiers: modifierTexts(f, { mine, unit, rules }).slice(0, MAX_MODIFIERS),
     join: f.kind === "join",
-    note: storm && f.breachedAfter > 0 ? `Your engines breach the walls after ${roughHours(f.breachedAfter)}` : "",
+    note: f.fort ? `${f.fort.hours > 0 ? `${roughHours(f.fort.hours)} to prepare the storm of the ${borderFortName(rules, f.fort.level)} included` : `The battle is for the ${borderFortName(rules, f.fort.level)}`}` : storm && f.breachedAfter > 0 ? `Your engines breach the walls after ${roughHours(f.breachedAfter)}` : "",
   };
 }
 
@@ -142,6 +143,7 @@ function modifierTexts(f, { mine, unit, rules }) {
     if (twin && m.side !== mine) continue; // said once, from the player's side
     if (m.kind === "walls") out.push({ w: 12, text: `The walls cut your damage to ${pct(m.value)}` });
     else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage behind the walls` });
+    else if (m.kind === "borderFort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage in the border fort` });
     else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
     else if (m.kind === "landing") out.push({ w: 9.8, text: `Just off the ships: ${own(m.side) ? "you deal" : "they deal"} ${pct(1 - m.value)} less damage` });
@@ -171,7 +173,7 @@ export function forecastHtml(info, { full = false } = {}) {
   const mods = info.modifiers?.length ? `<br><span class="muted">${info.modifiers.map(esc).join(" · ")}</span>` : "";
   const warn = info.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
   const note = ["battle", "join", "assault", "sally"].includes(info.kind)
-    ? `<br><span class="muted forecast-note">${info.join ? "Joining the battle under way. " : info.note ? `${esc(info.note)}. ` : ""}Expected result with no luck either way.</span>`
+    ? `<br><span class="muted forecast-note">${info.join ? `Joining the battle under way. ${info.note ? `${esc(info.note)}. ` : ""}` : info.note ? `${esc(info.note)}. ` : ""}Expected result with no luck either way.</span>`
     : "";
   return `<div class="forecast ${info.outcome}"><strong>${mark} ${esc(info.headline)}</strong>${lines}${losses}${mods}${warn}${note}</div>`;
 }

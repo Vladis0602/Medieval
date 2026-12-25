@@ -70003,7 +70003,86 @@
   "notes": "Real coastline (tools/import_coast.py) and real regional units (tools/import_regions.py, regions_src.json), split by nearest seed where a unit is shared. Refine with extraSeeds in the shapes editor and 'assign' in regions_src.json."
  },
  "ways": {
+  "prov_abruzzo|prov_apulia": {
+   "border": 0.4
+  },
+  "prov_abruzzo|prov_naples": {
+   "border": 0.516
+  },
+  "prov_abruzzo|prov_rome": {
+   "border": 0.604
+  },
+  "prov_abruzzo|prov_spoleto": {
+   "border": 0.331
+  },
+  "prov_adrianople|prov_constantinople": {
+   "border": 0.669
+  },
+  "prov_adrianople|prov_dristra": {
+   "border": 0.539,
+   "via": [
+    [
+     26.609,
+     41.776
+    ],
+    [
+     26.707,
+     41.967
+    ],
+    [
+     26.854,
+     42.254
+    ],
+    [
+     27.049,
+     42.636
+    ],
+    [
+     27.191,
+     42.98
+    ],
+    [
+     27.279,
+     43.285
+    ],
+    [
+     27.312,
+     43.551
+    ],
+    [
+     27.291,
+     43.779
+    ],
+    [
+     27.276,
+     43.949
+    ],
+    [
+     27.265,
+     44.063
+    ]
+   ]
+  },
+  "prov_adrianople|prov_philippopolis": {
+   "border": 0.688
+  },
+  "prov_adrianople|prov_tarnovo": {
+   "border": 0.408
+  },
+  "prov_adrianople|prov_thessalonica": {
+   "border": 0.678
+  },
+  "prov_algarve|prov_badajoz": {
+   "border": 0.571,
+   "via": [
+    [
+     -6.981,
+     38.31
+    ]
+   ]
+  },
   "prov_algarve|prov_lisbon": {
+   "border": 0.299,
    "via": [
     [
      -8.232,
@@ -70063,7 +70142,29 @@
     ]
    ]
   },
+  "prov_algarve|prov_seville": {
+   "border": 0.324
+  },
+  "prov_anjou|prov_berry": {
+   "border": 0.605
+  },
+  "prov_anjou|prov_brittany": {
+   "border": 0.517
+  },
+  "prov_anjou|prov_normandy": {
+   "border": 0.467
+  },
+  "prov_anjou|prov_paris": {
+   "border": 0.386
+  },
+  "prov_anjou|prov_poitou": {
+   "border": 0.355
+  },
+  "prov_apulia|prov_calabria": {
+   "border": 0.489
+  },
   "prov_apulia|prov_dyrrhachium": {
+   "border": 0.549,
    "via": [
     [
      18.502,
@@ -70084,12 +70185,407 @@
    ],
    "wet": [
     [
-     0.473,
-     0.659
+     0.46,
+     0.639
     ]
    ]
   },
+  "prov_apulia|prov_naples": {
+   "border": 0.496
+  },
+  "prov_aragon|prov_castile": {
+   "border": 0.316
+  },
+  "prov_aragon|prov_catalonia": {
+   "border": 0.483
+  },
+  "prov_aragon|prov_cuenca": {
+   "border": 0.484,
+   "via": [
+    [
+     -0.957,
+     41.462
+    ],
+    [
+     -1.071,
+     41.386
+    ],
+    [
+     -1.242,
+     41.271
+    ],
+    [
+     -1.47,
+     41.119
+    ],
+    [
+     -1.666,
+     40.968
+    ],
+    [
+     -1.828,
+     40.817
+    ],
+    [
+     -1.958,
+     40.669
+    ],
+    [
+     -2.055,
+     40.521
+    ],
+    [
+     -2.127,
+     40.411
+    ],
+    [
+     -2.176,
+     40.337
+    ]
+   ]
+  },
+  "prov_aragon|prov_gascony": {
+   "border": 0.437
+  },
+  "prov_aragon|prov_navarre": {
+   "border": 0.68
+  },
+  "prov_aragon|prov_teruel": {
+   "border": 0.373
+  },
+  "prov_aragon|prov_toulouse": {
+   "border": 0.575
+  },
+  "prov_austria|prov_bavaria": {
+   "border": 0.476,
+   "via": [
+    [
+     16.206,
+     48.234
+    ],
+    [
+     15.878,
+     48.281
+    ],
+    [
+     15.387,
+     48.352
+    ],
+    [
+     14.731,
+     48.448
+    ],
+    [
+     14.137,
+     48.545
+    ],
+    [
+     13.603,
+     48.645
+    ],
+    [
+     13.13,
+     48.748
+    ],
+    [
+     12.718,
+     48.852
+    ],
+    [
+     12.409,
+     48.931
+    ],
+    [
+     12.203,
+     48.984
+    ]
+   ]
+  },
+  "prov_austria|prov_bohemia": {
+   "border": 0.427,
+   "via": [
+    [
+     16.294,
+     48.267
+    ],
+    [
+     16.141,
+     48.383
+    ],
+    [
+     15.912,
+     48.555
+    ],
+    [
+     15.607,
+     48.785
+    ],
+    [
+     15.333,
+     49.017
+    ],
+    [
+     15.089,
+     49.251
+    ],
+    [
+     14.876,
+     49.486
+    ],
+    [
+     14.694,
+     49.724
+    ],
+    [
+     14.557,
+     49.902
+    ],
+    [
+     14.466,
+     50.021
+    ]
+   ]
+  },
+  "prov_austria|prov_fehervar": {
+   "border": 0.182,
+   "via": [
+    [
+     16.359,
+     47.81
+    ],
+    [
+     17.578,
+     47.33
+    ]
+   ]
+  },
+  "prov_austria|prov_moravia": {
+   "border": 0.369
+  },
+  "prov_austria|prov_pozsony": {
+   "border": 0.872
+  },
+  "prov_austria|prov_styria": {
+   "border": 0.539
+  },
+  "prov_auvergne|prov_berry": {
+   "border": 0.463
+  },
+  "prov_auvergne|prov_burgundy": {
+   "border": 0.296,
+   "via": [
+    [
+     2.98,
+     45.448
+    ],
+    [
+     3.141,
+     45.544
+    ],
+    [
+     3.383,
+     45.689
+    ],
+    [
+     3.705,
+     45.881
+    ],
+    [
+     3.999,
+     46.097
+    ],
+    [
+     4.267,
+     46.337
+    ],
+    [
+     4.507,
+     46.601
+    ],
+    [
+     4.72,
+     46.889
+    ],
+    [
+     4.88,
+     47.104
+    ],
+    [
+     4.987,
+     47.248
+    ]
+   ]
+  },
+  "prov_auvergne|prov_gascony": {
+   "border": 0.442
+  },
+  "prov_auvergne|prov_narbonne": {
+   "border": 0.639
+  },
+  "prov_auvergne|prov_poitou": {
+   "border": 0.345
+  },
+  "prov_auvergne|prov_provence": {
+   "border": 0.564,
+   "via": [
+    [
+     3.039,
+     45.316
+    ],
+    [
+     3.317,
+     45.147
+    ],
+    [
+     3.735,
+     44.894
+    ],
+    [
+     4.291,
+     44.556
+    ],
+    [
+     4.72,
+     44.288
+    ],
+    [
+     5.02,
+     44.087
+    ],
+    [
+     5.191,
+     43.956
+    ],
+    [
+     5.235,
+     43.894
+    ],
+    [
+     5.267,
+     43.847
+    ],
+    [
+     5.289,
+     43.816
+    ]
+   ]
+  },
+  "prov_auvergne|prov_savoy": {
+   "border": 0.322
+  },
+  "prov_auvergne|prov_toulouse": {
+   "border": 0.557
+  },
+  "prov_badajoz|prov_cordoba": {
+   "border": 0.55
+  },
+  "prov_badajoz|prov_leon": {
+   "border": 0.342
+  },
+  "prov_badajoz|prov_lisbon": {
+   "border": 0.188
+  },
+  "prov_badajoz|prov_porto": {
+   "border": 0.508,
+   "via": [
+    [
+     -7.0,
+     39.89
+    ]
+   ]
+  },
+  "prov_badajoz|prov_seville": {
+   "border": 0.596
+  },
+  "prov_badajoz|prov_toledo": {
+   "border": 0.602
+  },
+  "prov_bavaria|prov_bohemia": {
+   "border": 0.301
+  },
+  "prov_bavaria|prov_carinthia": {
+   "border": 0.824,
+   "via": [
+    [
+     13.854,
+     46.83
+    ]
+   ]
+  },
+  "prov_bavaria|prov_franconia": {
+   "border": 0.506
+  },
+  "prov_bavaria|prov_styria": {
+   "border": 0.61,
+   "via": [
+    [
+     13.565,
+     47.37
+    ]
+   ]
+  },
+  "prov_bavaria|prov_swabia": {
+   "border": 0.493
+  },
+  "prov_bavaria|prov_tyrol": {
+   "border": 0.622
+  },
+  "prov_beloozero|prov_bezhetsk": {
+   "border": 0.752,
+   "via": [
+    [
+     37.653,
+     59.587
+    ],
+    [
+     36.96,
+     58.962
+    ],
+    [
+     36.604,
+     58.64
+    ],
+    [
+     36.584,
+     58.62
+    ],
+    [
+     36.565,
+     58.6
+    ],
+    [
+     36.546,
+     58.58
+    ],
+    [
+     36.526,
+     58.56
+    ],
+    [
+     36.507,
+     58.54
+    ],
+    [
+     36.423,
+     58.448
+    ],
+    [
+     36.274,
+     58.283
+    ]
+   ]
+  },
+  "prov_beloozero|prov_ladoga": {
+   "border": 0.478
+  },
+  "prov_beloozero|prov_novgorod": {
+   "border": 0.501
+  },
+  "prov_beloozero|prov_rostov": {
+   "border": 0.432
+  },
   "prov_bergen|prov_trondelag": {
+   "border": 0.402,
    "via": [
     [
      6.38,
@@ -70108,32 +70604,49 @@
      60.806
     ],
     [
-     7.528,
-     61.042
+     7.371,
+     60.932
     ],
     [
-     8.066,
-     61.392
+     7.595,
+     61.061
     ],
     [
-     8.712,
-     61.856
+     7.771,
+     61.193
     ],
     [
-     9.467,
-     62.434
+     7.898,
+     61.328
     ],
     [
-     10.034,
-     62.867
+     8.15,
+     61.539
     ],
     [
-     10.411,
-     63.156
+     8.528,
+     61.828
+    ],
+    [
+     9.031,
+     62.194
+    ],
+    [
+     9.658,
+     62.636
+    ],
+    [
+     10.129,
+     62.968
+    ],
+    [
+     10.443,
+     63.189
     ]
    ]
   },
   "prov_bergen|prov_viken": {
+   "border": 0.327,
    "via": [
     [
      6.344,
@@ -70177,7 +70690,309 @@
     ]
    ]
   },
+  "prov_berry|prov_burgundy": {
+   "border": 0.698
+  },
+  "prov_berry|prov_paris": {
+   "border": 0.328
+  },
+  "prov_berry|prov_poitou": {
+   "border": 0.646
+  },
+  "prov_bezhetsk|prov_moscow": {
+   "border": 0.531,
+   "via": [
+    [
+     37.74,
+     56.81
+    ]
+   ]
+  },
+  "prov_bezhetsk|prov_novgorod": {
+   "border": 0.22,
+   "via": [
+    [
+     36.088,
+     58.203
+    ],
+    [
+     35.865,
+     58.209
+    ],
+    [
+     35.531,
+     58.219
+    ],
+    [
+     35.085,
+     58.231
+    ],
+    [
+     34.568,
+     58.244
+    ],
+    [
+     33.98,
+     58.256
+    ],
+    [
+     33.322,
+     58.269
+    ],
+    [
+     32.593,
+     58.281
+    ],
+    [
+     32.047,
+     58.291
+    ],
+    [
+     31.682,
+     58.297
+    ]
+   ]
+  },
+  "prov_bezhetsk|prov_rostov": {
+   "border": 0.385
+  },
+  "prov_bezhetsk|prov_tver": {
+   "border": 0.494
+  },
+  "prov_biscay|prov_castile": {
+   "border": 0.079,
+   "via": [
+    [
+     -3.304,
+     42.87
+    ]
+   ]
+  },
+  "prov_biscay|prov_navarre": {
+   "border": 0.51
+  },
+  "prov_bohemia|prov_franconia": {
+   "border": 0.592
+  },
+  "prov_bohemia|prov_meissen": {
+   "border": 0.605
+  },
+  "prov_bohemia|prov_moravia": {
+   "border": 0.846
+  },
+  "prov_bohemia|prov_silesia": {
+   "border": 0.584
+  },
+  "prov_bologna|prov_genoa": {
+   "border": 0.769,
+   "via": [
+    [
+     10.906,
+     44.46
+    ],
+    [
+     9.919,
+     44.48
+    ],
+    [
+     9.306,
+     44.48
+    ],
+    [
+     9.068,
+     44.46
+    ],
+    [
+     8.944,
+     44.443
+    ],
+    [
+     8.935,
+     44.427
+    ]
+   ]
+  },
+  "prov_bologna|prov_lombardy": {
+   "border": 0.586
+  },
+  "prov_bologna|prov_spoleto": {
+   "border": 0.463,
+   "via": [
+    [
+     11.48,
+     44.396
+    ],
+    [
+     11.639,
+     44.289
+    ],
+    [
+     11.877,
+     44.128
+    ],
+    [
+     12.195,
+     43.913
+    ],
+    [
+     12.454,
+     43.721
+    ],
+    [
+     12.654,
+     43.552
+    ],
+    [
+     12.795,
+     43.406
+    ],
+    [
+     12.877,
+     43.284
+    ],
+    [
+     12.939,
+     43.192
+    ],
+    [
+     12.98,
+     43.131
+    ]
+   ]
+  },
+  "prov_bologna|prov_tuscany": {
+   "border": 0.253
+  },
+  "prov_bologna|prov_verona": {
+   "border": 0.307,
+   "via": [
+    [
+     11.374,
+     44.89
+    ]
+   ]
+  },
+  "prov_bosnia|prov_croatia": {
+   "border": 0.465
+  },
+  "prov_bosnia|prov_serbia": {
+   "border": 0.468
+  },
+  "prov_bosnia|prov_slavonia": {
+   "border": 0.404
+  },
+  "prov_bosnia|prov_syrmia": {
+   "border": 0.568
+  },
+  "prov_brabant|prov_champagne": {
+   "border": 0.356
+  },
+  "prov_brabant|prov_flanders": {
+   "border": 0.36
+  },
+  "prov_brabant|prov_holland": {
+   "border": 0.914
+  },
+  "prov_brabant|prov_lorraine": {
+   "border": 0.445
+  },
+  "prov_brabant|prov_rhineland": {
+   "border": 0.441
+  },
+  "prov_brandenburg|prov_greater_poland": {
+   "border": 0.619
+  },
+  "prov_brandenburg|prov_magdeburg": {
+   "border": 0.508
+  },
+  "prov_brandenburg|prov_mecklenburg": {
+   "border": 0.669
+  },
+  "prov_brandenburg|prov_meissen": {
+   "border": 0.804
+  },
+  "prov_brandenburg|prov_pomerania": {
+   "border": 0.835
+  },
+  "prov_brandenburg|prov_saxony": {
+   "border": 0.676,
+   "via": [
+    [
+     12.489,
+     52.43
+    ],
+    [
+     12.367,
+     52.47
+    ],
+    [
+     12.183,
+     52.53
+    ],
+    [
+     11.939,
+     52.61
+    ],
+    [
+     11.708,
+     52.676
+    ],
+    [
+     11.492,
+     52.729
+    ],
+    [
+     11.289,
+     52.767
+    ],
+    [
+     11.101,
+     52.793
+    ],
+    [
+     10.95,
+     52.806
+    ],
+    [
+     10.835,
+     52.809
+    ],
+    [
+     10.757,
+     52.8
+    ],
+    [
+     10.716,
+     52.78
+    ],
+    [
+     10.677,
+     52.735
+    ],
+    [
+     10.64,
+     52.665
+    ],
+    [
+     10.604,
+     52.57
+    ],
+    [
+     10.571,
+     52.45
+    ],
+    [
+     10.545,
+     52.36
+    ],
+    [
+     10.528,
+     52.3
+    ]
+   ]
+  },
   "prov_brittany|prov_devon": {
+   "border": 0.606,
    "via": [
     [
      -3.52,
@@ -70186,127 +71001,544 @@
    ],
    "wet": [
     [
-     0.374,
-     0.844
+     0.369,
+     0.843
     ]
    ]
+  },
+  "prov_brittany|prov_normandy": {
+   "border": 0.312
+  },
+  "prov_brittany|prov_poitou": {
+   "border": 0.54,
+   "via": [
+    [
+     -2.135,
+     48.037
+    ],
+    [
+     -2.006,
+     47.892
+    ],
+    [
+     -1.811,
+     47.675
+    ],
+    [
+     -1.552,
+     47.385
+    ],
+    [
+     -1.273,
+     47.133
+    ],
+    [
+     -0.973,
+     46.919
+    ],
+    [
+     -0.652,
+     46.744
+    ],
+    [
+     -0.311,
+     46.606
+    ],
+    [
+     -0.056,
+     46.503
+    ],
+    [
+     0.115,
+     46.434
+    ]
+   ]
+  },
+  "prov_budjak|prov_cumania": {
+   "border": 0.559
+  },
+  "prov_budjak|prov_dnieper_steppe": {
+   "border": 0.769
+  },
+  "prov_budjak|prov_dristra": {
+   "border": 0.591,
+   "via": [
+    [
+     30.054,
+     46.846
+    ],
+    [
+     29.762,
+     46.537
+    ],
+    [
+     29.324,
+     46.074
+    ],
+    [
+     28.741,
+     45.456
+    ],
+    [
+     28.265,
+     44.968
+    ],
+    [
+     27.897,
+     44.608
+    ],
+    [
+     27.638,
+     44.376
+    ],
+    [
+     27.487,
+     44.274
+    ],
+    [
+     27.373,
+     44.197
+    ],
+    [
+     27.298,
+     44.146
+    ]
+   ]
+  },
+  "prov_budjak|prov_kiev": {
+   "border": 0.345
+  },
+  "prov_budjak|prov_podolia": {
+   "border": 0.49
+  },
+  "prov_burgundy|prov_champagne": {
+   "border": 0.661
+  },
+  "prov_burgundy|prov_lorraine": {
+   "border": 0.497
+  },
+  "prov_burgundy|prov_paris": {
+   "border": 0.248,
+   "via": [
+    [
+     3.937,
+     47.43
+    ],
+    [
+     2.65,
+     48.47
+    ]
+   ]
+  },
+  "prov_burgundy|prov_savoy": {
+   "border": 0.729
+  },
+  "prov_burgundy|prov_swabia": {
+   "border": 0.086
   },
   "prov_calabria|prov_sicily": {
-   "via": [
-    [
-     16.292,
-     38.73
-    ],
-    [
-     15.857,
-     38.23
-    ],
-    [
-     15.627,
-     38.21
-    ],
-    [
-     15.576,
-     38.25
-    ],
-    [
-     14.784,
-     37.89
-    ]
-   ],
+   "border": 0.477,
    "wet": [
     [
-     0.451,
-     0.467
+     0.115,
+     0.839
     ]
    ]
+  },
+  "prov_carinthia|prov_croatia": {
+   "border": 0.486,
+   "via": [
+    [
+     14.384,
+     46.72
+    ],
+    [
+     14.432,
+     46.62
+    ],
+    [
+     14.503,
+     46.47
+    ],
+    [
+     14.599,
+     46.27
+    ],
+    [
+     14.748,
+     46.03
+    ],
+    [
+     14.953,
+     45.75
+    ],
+    [
+     15.212,
+     45.43
+    ],
+    [
+     15.525,
+     45.07
+    ],
+    [
+     15.773,
+     44.769
+    ],
+    [
+     15.955,
+     44.528
+    ],
+    [
+     16.072,
+     44.346
+    ],
+    [
+     16.123,
+     44.224
+    ],
+    [
+     16.162,
+     44.132
+    ],
+    [
+     16.187,
+     44.071
+    ]
+   ]
+  },
+  "prov_carinthia|prov_friuli": {
+   "border": 0.44,
+   "via": [
+    [
+     14.319,
+     46.741
+    ],
+    [
+     14.238,
+     46.684
+    ],
+    [
+     14.117,
+     46.598
+    ],
+    [
+     13.954,
+     46.483
+    ],
+    [
+     13.815,
+     46.383
+    ],
+    [
+     13.699,
+     46.298
+    ],
+    [
+     13.605,
+     46.228
+    ],
+    [
+     13.535,
+     46.172
+    ],
+    [
+     13.483,
+     46.131
+    ],
+    [
+     13.448,
+     46.104
+    ]
+   ]
+  },
+  "prov_carinthia|prov_istria": {
+   "border": 0.813
+  },
+  "prov_carinthia|prov_slavonia": {
+   "border": 0.755,
+   "via": [
+    [
+     14.747,
+     45.97
+    ],
+    [
+     15.557,
+     45.73
+    ]
+   ]
+  },
+  "prov_carinthia|prov_styria": {
+   "border": 0.547
+  },
+  "prov_carinthia|prov_tyrol": {
+   "border": 0.607
+  },
+  "prov_castile|prov_cuenca": {
+   "border": 0.469
+  },
+  "prov_castile|prov_leon": {
+   "border": 0.746
+  },
+  "prov_castile|prov_navarre": {
+   "border": 0.645,
+   "via": [
+    [
+     -3.603,
+     42.219
+    ],
+    [
+     -3.41,
+     42.258
+    ],
+    [
+     -3.121,
+     42.316
+    ],
+    [
+     -2.734,
+     42.394
+    ],
+    [
+     -2.41,
+     42.464
+    ],
+    [
+     -2.147,
+     42.526
+    ],
+    [
+     -1.947,
+     42.581
+    ],
+    [
+     -1.808,
+     42.629
+    ],
+    [
+     -1.704,
+     42.664
+    ],
+    [
+     -1.635,
+     42.688
+    ]
+   ]
+  },
+  "prov_castile|prov_toledo": {
+   "border": 0.53
   },
   "prov_catalonia|prov_mallorca": {
-   "via": [],
+   "border": 0.517,
    "wet": [
     [
-     0.164,
-     0.873
+     0.163,
+     0.871
     ]
    ]
   },
-  "prov_constantinople|prov_nicaea": {
+  "prov_catalonia|prov_narbonne": {
+   "border": 0.435
+  },
+  "prov_catalonia|prov_teruel": {
+   "border": 0.588
+  },
+  "prov_catalonia|prov_toulouse": {
+   "border": 0.493,
    "via": [
     [
-     29.042,
-     41.0
+     1.877,
+     41.683
     ],
     [
-     29.165,
-     40.98
+     1.832,
+     41.849
     ],
     [
-     29.349,
-     40.95
+     1.764,
+     42.099
     ],
     [
-     29.595,
-     40.91
+     1.673,
+     42.431
     ],
     [
-     29.783,
-     40.874
+     1.602,
+     42.729
     ],
     [
-     29.913,
-     40.841
+     1.552,
+     42.991
     ],
     [
-     29.984,
-     40.812
+     1.523,
+     43.219
     ],
     [
-     29.997,
-     40.787
+     1.514,
+     43.411
     ],
     [
-     30.004,
-     40.762
+     1.507,
+     43.556
     ],
     [
-     30.004,
-     40.738
-    ],
-    [
-     29.997,
-     40.713
-    ],
-    [
-     29.984,
-     40.688
-    ],
-    [
-     29.959,
-     40.655
-    ],
-    [
-     29.922,
-     40.615
-    ],
-    [
-     29.873,
-     40.567
-    ],
-    [
-     29.812,
-     40.513
-    ],
-    [
-     29.766,
-     40.471
-    ],
-    [
-     29.735,
-     40.444
+     1.502,
+     43.652
     ]
    ]
   },
+  "prov_champagne|prov_flanders": {
+   "border": 0.601
+  },
+  "prov_champagne|prov_lorraine": {
+   "border": 0.493
+  },
+  "prov_champagne|prov_paris": {
+   "border": 0.363
+  },
+  "prov_chernigov|prov_kiev": {
+   "border": 0.671
+  },
+  "prov_chernigov|prov_minsk": {
+   "border": 0.575,
+   "via": [
+    [
+     29.72,
+     53.49
+    ]
+   ]
+  },
+  "prov_chernigov|prov_pereyaslavl": {
+   "border": 0.653
+  },
+  "prov_chernigov|prov_severia": {
+   "border": 0.307
+  },
+  "prov_chernigov|prov_smolensk": {
+   "border": 0.468
+  },
+  "prov_chernigov|prov_turov": {
+   "border": 0.394
+  },
+  "prov_chernigov|prov_vyatichi": {
+   "border": 0.725,
+   "via": [
+    [
+     32.218,
+     51.802
+    ],
+    [
+     32.654,
+     52.006
+    ],
+    [
+     33.308,
+     52.311
+    ],
+    [
+     34.18,
+     52.719
+    ],
+    [
+     34.891,
+     53.041
+    ],
+    [
+     35.441,
+     53.279
+    ],
+    [
+     35.83,
+     53.431
+    ],
+    [
+     36.058,
+     53.499
+    ],
+    [
+     36.229,
+     53.549
+    ],
+    [
+     36.343,
+     53.583
+    ]
+   ]
+  },
+  "prov_connacht|prov_leinster": {
+   "border": 0.362
+  },
+  "prov_connacht|prov_munster": {
+   "border": 0.493
+  },
+  "prov_connacht|prov_ulster": {
+   "border": 0.747
+  },
+  "prov_constantinople|prov_nicaea": {
+   "border": 0.28,
+   "wet": [
+    [
+     0.027,
+     0.533
+    ]
+   ]
+  },
+  "prov_cordoba|prov_granada": {
+   "border": 0.675
+  },
+  "prov_cordoba|prov_murcia": {
+   "border": 0.645,
+   "via": [
+    [
+     -4.416,
+     38.101
+    ],
+    [
+     -4.049,
+     38.102
+    ],
+    [
+     -3.499,
+     38.104
+    ],
+    [
+     -2.765,
+     38.106
+    ],
+    [
+     -2.198,
+     38.101
+    ],
+    [
+     -1.798,
+     38.089
+    ],
+    [
+     -1.565,
+     38.069
+    ],
+    [
+     -1.499,
+     38.041
+    ],
+    [
+     -1.449,
+     38.021
+    ],
+    [
+     -1.416,
+     38.007
+    ]
+   ]
+  },
+  "prov_cordoba|prov_seville": {
+   "border": 0.583
+  },
+  "prov_cordoba|prov_toledo": {
+   "border": 0.575
+  },
   "prov_corsica|prov_sardinia": {
+   "border": 0.383,
    "via": [
     [
      9.109,
@@ -70357,6 +71589,7 @@
    ]
   },
   "prov_corsica|prov_tuscany": {
+   "border": 0.351,
    "via": [
     [
      9.507,
@@ -70373,20 +71606,21 @@
    ],
    "wet": [
     [
-     0.234,
-     0.468
+     0.241,
+     0.462
     ],
     [
-     0.55,
-     0.555
+     0.541,
+     0.546
     ],
     [
-     0.579,
-     0.637
+     0.572,
+     0.63
     ]
    ]
   },
   "prov_crete|prov_morea": {
+   "border": 0.405,
    "via": [
     [
      24.123,
@@ -70411,88 +71645,228 @@
    ],
    "wet": [
     [
-     0.308,
-     0.55
+     0.281,
+     0.53
     ]
    ]
   },
+  "prov_crimea|prov_dnieper_steppe": {
+   "border": 0.343
+  },
   "prov_croatia|prov_istria": {
+   "border": 0.915,
    "via": [
     [
-     16.176,
-     44.079
+     15.867,
+     44.73
     ],
     [
-     16.127,
-     44.158
-    ],
-    [
-     16.054,
-     44.276
-    ],
-    [
-     15.957,
-     44.434
-    ],
-    [
-     15.8,
-     44.598
-    ],
-    [
-     15.582,
-     44.769
-    ],
-    [
-     15.305,
-     44.948
-    ],
-    [
-     14.968,
-     45.133
-    ],
-    [
-     14.702,
-     45.271
-    ],
-    [
-     14.509,
-     45.364
-    ],
-    [
-     14.388,
+     14.434,
      45.41
     ],
     [
-     14.339,
-     45.41
+     14.181,
+     45.35
+    ]
+   ]
+  },
+  "prov_croatia|prov_slavonia": {
+   "border": 0.633
+  },
+  "prov_croatia|prov_zara": {
+   "border": 0.5
+  },
+  "prov_cuenca|prov_murcia": {
+   "border": 0.536
+  },
+  "prov_cuenca|prov_teruel": {
+   "border": 0.345
+  },
+  "prov_cuenca|prov_toledo": {
+   "border": 0.472
+  },
+  "prov_cuenca|prov_valencia": {
+   "border": 0.594
+  },
+  "prov_cumania|prov_dristra": {
+   "border": 0.453
+  },
+  "prov_cumania|prov_galicia": {
+   "border": 0.739,
+   "via": [
+    [
+     26.506,
+     45.449
     ],
     [
-     14.282,
-     45.399
+     26.518,
+     45.548
     ],
     [
-     14.216,
-     45.378
+     26.536,
+     45.696
     ],
     [
-     14.143,
-     45.346
+     26.56,
+     45.894
     ],
     [
-     14.062,
-     45.304
+     26.461,
+     46.225
     ],
     [
-     14.001,
-     45.272
+     26.238,
+     46.69
     ],
     [
-     13.96,
-     45.251
+     25.893,
+     47.289
+    ],
+    [
+     25.424,
+     48.021
+    ],
+    [
+     25.072,
+     48.571
+    ],
+    [
+     24.837,
+     48.937
+    ]
+   ]
+  },
+  "prov_cumania|prov_great_plain": {
+   "border": 0.558,
+   "via": [
+    [
+     22.702,
+     45.15
+    ]
+   ]
+  },
+  "prov_cumania|prov_podolia": {
+   "border": 0.696,
+   "via": [
+    [
+     26.583,
+     45.598
+    ],
+    [
+     26.748,
+     45.994
+    ],
+    [
+     26.997,
+     46.589
+    ],
+    [
+     27.328,
+     47.381
+    ],
+    [
+     27.606,
+     48.015
+    ],
+    [
+     27.831,
+     48.49
+    ],
+    [
+     28.003,
+     48.806
+    ],
+    [
+     28.122,
+     48.964
+    ],
+    [
+     28.211,
+     49.082
+    ],
+    [
+     28.27,
+     49.161
+    ]
+   ]
+  },
+  "prov_cumania|prov_tarnovo": {
+   "border": 0.672
+  },
+  "prov_cumania|prov_transylvania": {
+   "border": 0.151
+  },
+  "prov_cumania|prov_vidin": {
+   "border": 0.956
+  },
+  "prov_dalarna|prov_norrland": {
+   "border": 0.749
+  },
+  "prov_dalarna|prov_ostergotland": {
+   "border": 0.306
+  },
+  "prov_dalarna|prov_trondelag": {
+   "border": 0.583,
+   "via": [
+    [
+     14.554,
+     60.942
+    ],
+    [
+     14.061,
+     61.226
+    ],
+    [
+     13.322,
+     61.651
+    ],
+    [
+     12.337,
+     62.219
+    ],
+    [
+     11.582,
+     62.659
+    ],
+    [
+     11.057,
+     62.971
+    ],
+    [
+     10.762,
+     63.156
+    ],
+    [
+     10.697,
+     63.214
+    ],
+    [
+     10.649,
+     63.257
+    ],
+    [
+     10.616,
+     63.286
+    ]
+   ]
+  },
+  "prov_dalarna|prov_uppland": {
+   "border": 0.645
+  },
+  "prov_dalarna|prov_vastergotland": {
+   "border": 0.289
+  },
+  "prov_dalarna|prov_viken": {
+   "border": 0.433,
+   "via": [
+    [
+     12.389,
+     61.13
     ]
    ]
   },
   "prov_devon|prov_wales": {
+   "border": 0.49,
    "via": [
     [
      -3.53,
@@ -70506,7 +71880,32 @@
     ]
    ]
   },
+  "prov_devon|prov_wessex": {
+   "border": 0.511
+  },
+  "prov_dnieper_steppe|prov_don_steppe": {
+   "border": 0.692
+  },
+  "prov_dnieper_steppe|prov_kiev": {
+   "border": 0.437
+  },
+  "prov_dnieper_steppe|prov_pereyaslavl": {
+   "border": 0.621
+  },
+  "prov_don_steppe|prov_pereyaslavl": {
+   "border": 0.387
+  },
+  "prov_don_steppe|prov_ryazan": {
+   "border": 0.585
+  },
+  "prov_don_steppe|prov_severia": {
+   "border": 0.486
+  },
+  "prov_dristra|prov_tarnovo": {
+   "border": 0.578
+  },
   "prov_dyrrhachium|prov_epirus": {
+   "border": 0.528,
    "via": [
     [
      19.53,
@@ -70556,31 +71955,60 @@
     ]
    ]
   },
+  "prov_dyrrhachium|prov_ohrid": {
+   "border": 0.517
+  },
+  "prov_dyrrhachium|prov_serbia": {
+   "border": 0.339
+  },
+  "prov_east_anglia|prov_london": {
+   "border": 0.507
+  },
+  "prov_east_anglia|prov_mercia": {
+   "border": 0.339
+  },
   "prov_epirus|prov_morea": {
+   "border": 0.136,
    "via": [
     [
-     21.121,
-     39.102
+     20.99,
+     39.158
     ],
     [
-     21.403,
-     38.986
+     21.009,
+     39.154
     ],
     [
-     21.825,
-     38.811
+     21.039,
+     39.149
     ],
     [
-     22.388,
-     38.579
+     21.078,
+     39.141
     ],
     [
-     22.814,
-     38.397
+     21.238,
+     39.079
     ],
     [
-     23.102,
-     38.266
+     21.52,
+     38.963
+    ],
+    [
+     21.923,
+     38.793
+    ],
+    [
+     22.447,
+     38.568
+    ],
+    [
+     22.843,
+     38.391
+    ],
+    [
+     23.112,
+     38.264
     ],
     [
      23.253,
@@ -70632,7 +72060,20 @@
     ]
    ]
   },
+  "prov_epirus|prov_ohrid": {
+   "border": 0.561
+  },
+  "prov_epirus|prov_thessaly": {
+   "border": 0.269
+  },
+  "prov_estonia|prov_livonia": {
+   "border": 0.471
+  },
+  "prov_estonia|prov_pskov": {
+   "border": 0.648
+  },
   "prov_estonia|prov_tavastia": {
+   "border": 0.335,
    "via": [
     [
      24.445,
@@ -70641,12 +72082,123 @@
    ],
    "wet": [
     [
-     0.246,
-     0.42
+     0.245,
+     0.425
+    ]
+   ]
+  },
+  "prov_estonia|prov_vodia": {
+   "border": 0.619
+  },
+  "prov_esztergom|prov_fehervar": {
+   "border": 0.397
+  },
+  "prov_esztergom|prov_great_plain": {
+   "border": 0.327
+  },
+  "prov_esztergom|prov_kassa": {
+   "border": 0.393,
+   "via": [
+    [
+     18.834,
+     47.819
+    ],
+    [
+     19.023,
+     47.876
+    ],
+    [
+     19.307,
+     47.962
+    ],
+    [
+     19.685,
+     48.078
+    ],
+    [
+     20.035,
+     48.181
+    ],
+    [
+     20.357,
+     48.272
+    ],
+    [
+     20.652,
+     48.351
+    ],
+    [
+     20.919,
+     48.419
+    ],
+    [
+     21.12,
+     48.469
+    ],
+    [
+     21.253,
+     48.503
+    ]
+   ]
+  },
+  "prov_esztergom|prov_nyitra": {
+   "border": 0.515
+  },
+  "prov_esztergom|prov_pozsony": {
+   "border": 0.319,
+   "via": [
+    [
+     17.669,
+     47.71
+    ]
+   ]
+  },
+  "prov_fehervar|prov_great_plain": {
+   "border": 0.257
+  },
+  "prov_fehervar|prov_pozsony": {
+   "border": 0.315
+  },
+  "prov_fehervar|prov_slavonia": {
+   "border": 0.635
+  },
+  "prov_fehervar|prov_styria": {
+   "border": 0.77
+  },
+  "prov_fehervar|prov_syrmia": {
+   "border": 0.545
+  },
+  "prov_finland|prov_tavastia": {
+   "border": 0.223,
+   "via": [
+    [
+     22.894,
+     60.698
+    ],
+    [
+     23.481,
+     60.892
+    ],
+    [
+     23.796,
+     60.995
+    ],
+    [
+     23.837,
+     61.005
+    ],
+    [
+     24.193,
+     61.157
+    ],
+    [
+     24.864,
+     61.453
     ]
    ]
   },
   "prov_finland|prov_uppland": {
+   "border": 0.67,
    "via": [
     [
      22.539,
@@ -70739,44 +72291,100 @@
    ],
    "wet": [
     [
-     0.219,
+     0.223,
      0.469
     ],
     [
-     0.574,
-     0.587
+     0.571,
+     0.586
     ],
     [
-     0.602,
+     0.604,
      0.737
     ]
    ]
   },
   "prov_flanders|prov_holland": {
+   "border": 0.468,
    "via": [
     [
-     4.129,
+     3.84,
+     51.19
+    ],
+    [
+     3.904,
+     51.21
+    ],
+    [
+     3.969,
+     51.23
+    ],
+    [
+     4.033,
+     51.25
+    ],
+    [
+     4.097,
+     51.27
+    ],
+    [
+     4.161,
      51.29
     ],
     [
+     4.226,
+     51.33
+    ],
+    [
      4.258,
-     51.37
+     51.39
     ],
     [
-     4.354,
-     51.55
+     4.226,
+     51.43
     ],
     [
-     4.354,
-     51.69
+     4.129,
+     51.45
     ],
     [
-     4.419,
-     51.73
+     4.065,
+     51.47
+    ],
+    [
+     4.033,
+     51.51
+    ],
+    [
+     4.097,
+     51.57
+    ],
+    [
+     4.194,
+     51.59
+    ],
+    [
+     4.194,
+     51.61
+    ],
+    [
+     4.194,
+     51.63
+    ],
+    [
+     4.322,
+     51.79
+    ]
+   ],
+   "wet": [
+    [
+     0.627,
+     0.647
     ]
    ]
   },
   "prov_flanders|prov_london": {
+   "border": 0.516,
    "via": [
     [
      2.29,
@@ -70797,112 +72405,189 @@
    ],
    "wet": [
     [
-     0.448,
+     0.453,
      0.579
     ]
    ]
   },
-  "prov_friuli|prov_istria": {
+  "prov_flanders|prov_normandy": {
+   "border": 0.744
+  },
+  "prov_flanders|prov_paris": {
+   "border": 0.689
+  },
+  "prov_franconia|prov_lorraine": {
+   "border": 0.705,
    "via": [
     [
-     13.459,
-     46.064
-    ],
-    [
-     13.517,
-     46.011
-    ],
-    [
-     13.604,
-     45.932
-    ],
-    [
-     13.72,
-     45.828
-    ],
-    [
-     13.807,
-     45.746
-    ],
-    [
-     13.865,
-     45.689
-    ],
-    [
-     13.894,
-     45.655
-    ],
-    [
-     13.894,
-     45.645
-    ],
-    [
-     13.892,
-     45.635
-    ],
-    [
-     13.889,
-     45.625
-    ],
-    [
-     13.883,
-     45.615
-    ],
-    [
-     13.876,
-     45.605
-    ],
-    [
-     13.876,
-     45.576
-    ],
-    [
-     13.881,
-     45.527
-    ],
-    [
-     13.893,
-     45.459
-    ],
-    [
-     13.912,
-     45.371
-    ],
-    [
-     13.926,
-     45.306
-    ],
-    [
-     13.935,
-     45.262
+     6.915,
+     49.05
     ]
    ]
   },
-  "prov_friuli|prov_venice": {
+  "prov_franconia|prov_meissen": {
+   "border": 0.463
+  },
+  "prov_franconia|prov_rhineland": {
+   "border": 0.74
+  },
+  "prov_franconia|prov_swabia": {
+   "border": 0.492
+  },
+  "prov_franconia|prov_thuringia": {
+   "border": 0.506
+  },
+  "prov_franconia|prov_westphalia": {
+   "border": 0.68,
    "via": [
     [
-     13.244,
-     45.975
+     10.89,
+     49.575
     ],
     [
-     12.872,
+     10.509,
+     49.825
+    ],
+    [
+     9.939,
+     50.2
+    ],
+    [
+     9.178,
+     50.7
+    ],
+    [
+     8.582,
+     51.107
+    ],
+    [
+     8.151,
+     51.421
+    ],
+    [
+     7.884,
+     51.641
+    ],
+    [
+     7.783,
+     51.769
+    ],
+    [
+     7.706,
+     51.864
+    ],
+    [
+     7.655,
+     51.928
+    ]
+   ]
+  },
+  "prov_friuli|prov_istria": {
+   "border": 0.531,
+   "via": [
+    [
+     13.455,
+     46.065
+    ],
+    [
+     13.506,
+     46.015
+    ],
+    [
+     13.583,
+     45.94
+    ],
+    [
+     13.684,
+     45.84
+    ],
+    [
+     13.762,
      45.745
     ],
     [
-     12.607,
-     45.61
+     13.817,
+     45.655
     ],
     [
-     12.45,
+     13.848,
      45.57
     ],
     [
-     12.357,
+     13.855,
+     45.49
+    ],
+    [
+     13.865,
+     45.422
+    ],
+    [
+     13.878,
+     45.366
+    ],
+    [
+     13.893,
+     45.321
+    ],
+    [
+     13.912,
+     45.289
+    ],
+    [
+     13.926,
+     45.264
+    ],
+    [
+     13.935,
+     45.248
+    ]
+   ]
+  },
+  "prov_friuli|prov_tyrol": {
+   "border": 0.523
+  },
+  "prov_friuli|prov_venice": {
+   "border": 0.618,
+   "via": [
+    [
+     13.237,
+     45.96
+    ],
+    [
+     12.851,
+     45.7
+    ],
+    [
+     12.622,
+     45.57
+    ],
+    [
+     12.55,
+     45.57
+    ],
+    [
+     12.5,
+     45.565
+    ],
+    [
+     12.471,
+     45.555
+    ],
+    [
+     12.435,
+     45.545
+    ],
+    [
+     12.392,
      45.535
     ],
     [
+     12.357,
+     45.52
+    ],
+    [
      12.328,
-     45.505
+     45.5
     ],
     [
      12.315,
@@ -70915,12 +72600,178 @@
    ],
    "wet": [
     [
-     0.976,
+     0.975,
      0.988
     ]
    ]
   },
+  "prov_friuli|prov_verona": {
+   "border": 0.343
+  },
+  "prov_galicia|prov_kassa": {
+   "border": 0.465
+  },
+  "prov_galicia|prov_lesser_poland": {
+   "border": 0.57
+  },
+  "prov_galicia|prov_masovia": {
+   "border": 0.633,
+   "via": [
+    [
+     23.45,
+     51.53
+    ],
+    [
+     22.405,
+     52.15
+    ]
+   ]
+  },
+  "prov_galicia|prov_podolia": {
+   "border": 0.417
+  },
+  "prov_galicia|prov_transylvania": {
+   "border": 0.386,
+   "via": [
+    [
+     24.72,
+     49.043
+    ],
+    [
+     24.72,
+     48.889
+    ],
+    [
+     24.72,
+     48.659
+    ],
+    [
+     24.72,
+     48.351
+    ],
+    [
+     24.648,
+     48.007
+    ],
+    [
+     24.506,
+     47.626
+    ],
+    [
+     24.292,
+     47.208
+    ],
+    [
+     24.007,
+     46.753
+    ],
+    [
+     23.794,
+     46.411
+    ],
+    [
+     23.651,
+     46.184
+    ]
+   ]
+  },
+  "prov_galicia|prov_turov": {
+   "border": 0.497,
+   "via": [
+    [
+     24.641,
+     49.274
+    ],
+    [
+     24.483,
+     49.583
+    ],
+    [
+     24.246,
+     50.046
+    ],
+    [
+     23.931,
+     50.664
+    ],
+    [
+     23.7,
+     51.132
+    ],
+    [
+     23.554,
+     51.451
+    ],
+    [
+     23.493,
+     51.62
+    ],
+    [
+     23.516,
+     51.64
+    ],
+    [
+     23.597,
+     51.676
+    ],
+    [
+     23.735,
+     51.729
+    ],
+    [
+     23.93,
+     51.797
+    ],
+    [
+     24.183,
+     51.882
+    ],
+    [
+     24.562,
+     51.958
+    ],
+    [
+     25.068,
+     52.024
+    ],
+    [
+     25.701,
+     52.081
+    ],
+    [
+     26.461,
+     52.129
+    ],
+    [
+     27.03,
+     52.164
+    ],
+    [
+     27.41,
+     52.188
+    ]
+   ]
+  },
+  "prov_galicia|prov_volhynia": {
+   "border": 0.691
+  },
+  "prov_gascony|prov_navarre": {
+   "border": 0.82
+  },
+  "prov_gascony|prov_poitou": {
+   "border": 0.293
+  },
+  "prov_gascony|prov_toulouse": {
+   "border": 0.642
+  },
+  "prov_genoa|prov_lombardy": {
+   "border": 0.457
+  },
+  "prov_genoa|prov_piedmont": {
+   "border": 0.483
+  },
   "prov_genoa|prov_tuscany": {
+   "border": 0.53,
    "via": [
     [
      8.944,
@@ -70981,49 +72832,57 @@
    ]
   },
   "prov_gotland|prov_livonia": {
+   "border": 0.257,
    "via": [
     [
-     19.477,
-     57.295
+     19.44,
+     57.3
     ],
     [
-     21.43,
-     56.985
+     21.32,
+     57.0
     ],
     [
-     23.008,
-     56.87
+     22.878,
+     56.88
     ],
     [
-     24.208,
-     56.95
+     24.116,
+     56.94
     ],
     [
-     24.832,
+     24.776,
+     56.977
+    ],
+    [
+     24.859,
      56.992
-    ],
-    [
-     24.877,
-     56.998
     ]
    ],
    "wet": [
     [
-     0.063,
-     0.452
+     0.062,
+     0.451
     ]
    ]
   },
   "prov_gotland|prov_ostergotland": {
-   "via": [],
+   "border": 0.367,
+   "via": [
+    [
+     15.687,
+     58.39
+    ]
+   ],
    "wet": [
     [
-     0.121,
-     0.61
+     0.12,
+     0.614
     ]
    ]
   },
   "prov_gotland|prov_smaland": {
+   "border": 0.31,
    "via": [
     [
      18.196,
@@ -71048,16 +72907,319 @@
    ],
    "wet": [
     [
-     0.153,
-     0.467
+     0.145,
+     0.474
     ],
     [
-     0.705,
-     0.742
+     0.699,
+     0.736
     ]
    ]
   },
+  "prov_granada|prov_murcia": {
+   "border": 0.707
+  },
+  "prov_granada|prov_seville": {
+   "border": 0.531
+  },
+  "prov_great_plain|prov_kassa": {
+   "border": 0.615
+  },
+  "prov_great_plain|prov_serbia": {
+   "border": 0.529,
+   "via": [
+    [
+     21.629,
+     45.01
+    ]
+   ]
+  },
+  "prov_great_plain|prov_syrmia": {
+   "border": 0.535
+  },
+  "prov_great_plain|prov_transylvania": {
+   "border": 0.697
+  },
+  "prov_greater_poland|prov_kuyavia": {
+   "border": 0.564
+  },
+  "prov_greater_poland|prov_lesser_poland": {
+   "border": 0.736,
+   "via": [
+    [
+     20.012,
+     50.73
+    ],
+    [
+     20.108,
+     50.27
+    ]
+   ]
+  },
+  "prov_greater_poland|prov_masovia": {
+   "border": 0.828,
+   "via": [
+    [
+     17.072,
+     52.399
+    ],
+    [
+     17.355,
+     52.376
+    ],
+    [
+     17.779,
+     52.342
+    ],
+    [
+     18.345,
+     52.297
+    ],
+    [
+     18.78,
+     52.267
+    ],
+    [
+     19.083,
+     52.252
+    ],
+    [
+     19.256,
+     52.252
+    ],
+    [
+     19.297,
+     52.268
+    ],
+    [
+     19.349,
+     52.295
+    ],
+    [
+     19.412,
+     52.335
+    ],
+    [
+     19.486,
+     52.387
+    ],
+    [
+     19.572,
+     52.453
+    ],
+    [
+     19.636,
+     52.501
+    ],
+    [
+     19.679,
+     52.534
+    ]
+   ]
+  },
+  "prov_greater_poland|prov_meissen": {
+   "border": 0.377,
+   "via": [
+    [
+     16.772,
+     52.346
+    ],
+    [
+     16.456,
+     52.219
+    ],
+    [
+     15.982,
+     52.028
+    ],
+    [
+     15.351,
+     51.773
+    ],
+    [
+     14.819,
+     51.567
+    ],
+    [
+     14.386,
+     51.411
+    ],
+    [
+     14.053,
+     51.304
+    ],
+    [
+     13.82,
+     51.246
+    ],
+    [
+     13.645,
+     51.203
+    ],
+    [
+     13.528,
+     51.174
+    ]
+   ]
+  },
+  "prov_greater_poland|prov_pomerania": {
+   "border": 0.56
+  },
+  "prov_greater_poland|prov_pomerelia": {
+   "border": 0.659
+  },
+  "prov_greater_poland|prov_silesia": {
+   "border": 0.685
+  },
+  "prov_holland|prov_rhineland": {
+   "border": 0.392,
+   "via": [
+    [
+     4.684,
+     51.818
+    ],
+    [
+     4.711,
+     51.833
+    ],
+    [
+     4.751,
+     51.855
+    ],
+    [
+     4.805,
+     51.885
+    ],
+    [
+     4.894,
+     51.906
+    ],
+    [
+     5.017,
+     51.919
+    ],
+    [
+     5.174,
+     51.922
+    ],
+    [
+     5.367,
+     51.918
+    ],
+    [
+     5.533,
+     51.906
+    ],
+    [
+     5.673,
+     51.889
+    ],
+    [
+     5.787,
+     51.865
+    ],
+    [
+     5.875,
+     51.835
+    ],
+    [
+     6.001,
+     51.759
+    ],
+    [
+     6.164,
+     51.638
+    ],
+    [
+     6.365,
+     51.471
+    ],
+    [
+     6.603,
+     51.259
+    ],
+    [
+     6.781,
+     51.099
+    ],
+    [
+     6.9,
+     50.993
+    ]
+   ]
+  },
+  "prov_holland|prov_westphalia": {
+   "border": 0.502,
+   "via": [
+    [
+     4.681,
+     51.818
+    ],
+    [
+     4.703,
+     51.833
+    ],
+    [
+     4.735,
+     51.855
+    ],
+    [
+     4.779,
+     51.885
+    ],
+    [
+     4.909,
+     51.934
+    ],
+    [
+     5.125,
+     52.001
+    ],
+    [
+     5.427,
+     52.087
+    ],
+    [
+     5.816,
+     52.193
+    ],
+    [
+     6.185,
+     52.247
+    ],
+    [
+     6.533,
+     52.251
+    ],
+    [
+     6.861,
+     52.204
+    ],
+    [
+     7.169,
+     52.106
+    ],
+    [
+     7.399,
+     52.033
+    ],
+    [
+     7.553,
+     51.984
+    ]
+   ]
+  },
+  "prov_holstein|prov_mecklenburg": {
+   "border": 0.536
+  },
+  "prov_holstein|prov_saxony": {
+   "border": 0.176
+  },
+  "prov_holstein|prov_schleswig": {
+   "border": 0.542
+  },
   "prov_jutland|prov_schleswig": {
+   "border": 0.299,
    "via": [
     [
      9.398,
@@ -71102,119 +73264,41 @@
    ]
   },
   "prov_jutland|prov_viken": {
+   "border": 0.418,
    "via": [
     [
-     9.465,
-     56.525
+     9.984,
+     57.11
     ],
     [
-     9.595,
-     56.675
+     9.984,
+     57.59
     ],
     [
-     9.79,
-     56.9
-    ],
-    [
-     10.05,
-     57.2
-    ],
-    [
-     10.312,
-     57.486
-    ],
-    [
-     10.575,
-     57.759
-    ],
-    [
-     10.84,
-     58.017
-    ],
-    [
-     11.106,
-     58.263
-    ],
-    [
-     11.303,
-     58.485
-    ],
-    [
-     11.432,
-     58.685
-    ],
-    [
-     11.491,
-     58.863
-    ],
-    [
-     11.482,
-     59.017
-    ],
-    [
-     11.429,
-     59.179
-    ],
-    [
-     11.334,
-     59.346
-    ],
-    [
-     11.196,
-     59.52
-    ],
-    [
-     11.016,
-     59.7
-    ],
-    [
-     10.865,
-     59.843
-    ],
-    [
-     10.744,
-     59.949
-    ],
-    [
-     10.653,
-     60.019
-    ],
-    [
-     10.592,
-     60.051
-    ],
-    [
-     10.546,
-     60.076
-    ],
-    [
-     10.515,
-     60.092
+     8.805,
+     58.63
     ]
    ],
    "wet": [
     [
-     0.354,
-     0.533
-    ],
-    [
-     0.556,
-     0.561
+     0.287,
+     0.55
     ]
    ]
   },
   "prov_jutland|prov_zealand": {
+   "border": 0.293,
    "via": [
     [
      9.686,
-     55.59
+     55.61
     ],
     [
-     9.937,
-     55.43
+     9.829,
+     55.49
     ],
     [
-     10.868,
+     10.832,
      55.31
     ],
     [
@@ -71224,16 +73308,168 @@
    ],
    "wet": [
     [
-     0.387,
-     0.399
+     0.36,
+     0.372
     ],
     [
-     0.674,
-     0.734
+     0.658,
+     0.725
     ]
    ]
   },
+  "prov_kassa|prov_lesser_poland": {
+   "border": 0.571
+  },
+  "prov_kassa|prov_nyitra": {
+   "border": 0.582
+  },
+  "prov_kassa|prov_transylvania": {
+   "border": 0.638,
+   "via": [
+    [
+     23.163,
+     46.99
+    ]
+   ]
+  },
+  "prov_kiev|prov_pereyaslavl": {
+   "border": 0.485
+  },
+  "prov_kiev|prov_podolia": {
+   "border": 0.638
+  },
+  "prov_kiev|prov_turov": {
+   "border": 0.666,
+   "via": [
+    [
+     30.23,
+     50.412
+    ],
+    [
+     29.891,
+     50.636
+    ],
+    [
+     29.383,
+     50.971
+    ],
+    [
+     28.704,
+     51.419
+    ],
+    [
+     28.19,
+     51.761
+    ],
+    [
+     27.84,
+     51.999
+    ],
+    [
+     27.654,
+     52.131
+    ],
+    [
+     27.633,
+     52.159
+    ],
+    [
+     27.616,
+     52.179
+    ],
+    [
+     27.605,
+     52.193
+    ]
+   ]
+  },
+  "prov_kiev|prov_volhynia": {
+   "border": 0.591
+  },
+  "prov_kuyavia|prov_masovia": {
+   "border": 0.8
+  },
+  "prov_kuyavia|prov_pomerelia": {
+   "border": 0.548
+  },
+  "prov_kuyavia|prov_prussia": {
+   "border": 0.471
+  },
+  "prov_ladoga|prov_novgorod": {
+   "border": 0.356
+  },
+  "prov_ladoga|prov_tavastia": {
+   "border": 0.496,
+   "via": [
+    [
+     32.534,
+     59.953
+    ],
+    [
+     32.401,
+     60.059
+    ],
+    [
+     32.202,
+     60.219
+    ],
+    [
+     31.936,
+     60.431
+    ],
+    [
+     31.581,
+     60.633
+    ],
+    [
+     31.136,
+     60.824
+    ],
+    [
+     30.601,
+     61.005
+    ],
+    [
+     29.977,
+     61.175
+    ],
+    [
+     29.269,
+     61.313
+    ],
+    [
+     28.477,
+     61.419
+    ],
+    [
+     27.601,
+     61.494
+    ],
+    [
+     26.64,
+     61.536
+    ],
+    [
+     25.92,
+     61.568
+    ],
+    [
+     25.44,
+     61.589
+    ]
+   ]
+  },
+  "prov_ladoga|prov_vodia": {
+   "border": 0.431
+  },
+  "prov_leinster|prov_munster": {
+   "border": 0.488
+  },
+  "prov_leinster|prov_ulster": {
+   "border": 0.514
+  },
   "prov_leinster|prov_wales": {
+   "border": 0.384,
    "via": [
     [
      -4.658,
@@ -71251,11 +73487,94 @@
    "wet": [
     [
      0.173,
-     0.587
+     0.594
     ]
    ]
   },
+  "prov_leon|prov_porto": {
+   "border": 0.545
+  },
+  "prov_leon|prov_santiago": {
+   "border": 0.38
+  },
+  "prov_leon|prov_toledo": {
+   "border": 0.534,
+   "via": [
+    [
+     -5.228,
+     40.59
+    ]
+   ]
+  },
+  "prov_lesser_poland|prov_masovia": {
+   "border": 0.436,
+   "via": [
+    [
+     19.994,
+     50.166
+    ],
+    [
+     20.103,
+     50.377
+    ],
+    [
+     20.266,
+     50.694
+    ],
+    [
+     20.484,
+     51.116
+    ],
+    [
+     20.639,
+     51.441
+    ],
+    [
+     20.732,
+     51.667
+    ],
+    [
+     20.762,
+     51.795
+    ],
+    [
+     20.73,
+     51.825
+    ],
+    [
+     20.645,
+     51.89
+    ],
+    [
+     20.506,
+     51.99
+    ],
+    [
+     20.314,
+     52.125
+    ],
+    [
+     20.068,
+     52.295
+    ],
+    [
+     19.884,
+     52.422
+    ],
+    [
+     19.761,
+     52.507
+    ]
+   ]
+  },
+  "prov_lesser_poland|prov_nyitra": {
+   "border": 0.265
+  },
+  "prov_lesser_poland|prov_silesia": {
+   "border": 0.201
+  },
   "prov_lisbon|prov_porto": {
+   "border": 0.727,
    "via": [
     [
      -8.99,
@@ -71274,32 +73593,302 @@
      38.919
     ],
     [
-     -8.827,
-     39.016
+     -8.828,
+     39.014
     ],
     [
-     -8.715,
-     39.204
+     -8.718,
+     39.198
     ],
     [
-     -8.565,
-     39.481
+     -8.572,
+     39.47
     ],
     [
-     -8.379,
-     39.849
+     -8.39,
+     39.83
     ],
     [
-     -8.24,
-     40.124
+     -8.253,
+     40.102
     ],
     [
-     -8.147,
-     40.308
+     -8.16,
+     40.286
+    ],
+    [
+     -8.111,
+     40.381
+    ],
+    [
+     -8.107,
+     40.389
+    ],
+    [
+     -8.103,
+     40.394
+    ],
+    [
+     -8.101,
+     40.398
     ]
    ]
   },
+  "prov_lithuania|prov_livonia": {
+   "border": 0.581
+  },
+  "prov_lithuania|prov_masovia": {
+   "border": 0.497,
+   "via": [
+    [
+     24.748,
+     54.777
+    ],
+    [
+     24.245,
+     54.531
+    ],
+    [
+     23.491,
+     54.161
+    ],
+    [
+     22.484,
+     53.669
+    ],
+    [
+     21.65,
+     53.276
+    ],
+    [
+     20.987,
+     52.982
+    ],
+    [
+     20.497,
+     52.787
+    ],
+    [
+     20.178,
+     52.692
+    ],
+    [
+     19.939,
+     52.621
+    ],
+    [
+     19.78,
+     52.574
+    ]
+   ]
+  },
+  "prov_lithuania|prov_minsk": {
+   "border": 0.38
+  },
+  "prov_lithuania|prov_polotsk": {
+   "border": 0.317
+  },
+  "prov_lithuania|prov_prussia": {
+   "border": 0.515
+  },
+  "prov_lithuania|prov_samogitia": {
+   "border": 0.4
+  },
+  "prov_lithuania|prov_turov": {
+   "border": 0.545,
+   "via": [
+    [
+     25.0,
+     54.777
+    ],
+    [
+     24.999,
+     54.531
+    ],
+    [
+     24.998,
+     54.161
+    ],
+    [
+     24.997,
+     53.669
+    ],
+    [
+     24.998,
+     53.297
+    ],
+    [
+     25.002,
+     53.046
+    ],
+    [
+     25.008,
+     52.915
+    ],
+    [
+     25.016,
+     52.905
+    ],
+    [
+     25.026,
+     52.894
+    ],
+    [
+     25.039,
+     52.881
+    ],
+    [
+     25.054,
+     52.867
+    ],
+    [
+     25.071,
+     52.852
+    ],
+    [
+     25.24,
+     52.802
+    ],
+    [
+     25.561,
+     52.716
+    ],
+    [
+     26.035,
+     52.594
+    ],
+    [
+     26.661,
+     52.436
+    ],
+    [
+     27.13,
+     52.318
+    ],
+    [
+     27.443,
+     52.239
+    ]
+   ]
+  },
+  "prov_livonia|prov_polotsk": {
+   "border": 0.566
+  },
+  "prov_livonia|prov_pskov": {
+   "border": 0.687
+  },
+  "prov_livonia|prov_samogitia": {
+   "border": 0.519
+  },
+  "prov_lombardy|prov_piedmont": {
+   "border": 0.229
+  },
+  "prov_lombardy|prov_savoy": {
+   "border": 0.376,
+   "via": [
+    [
+     9.16,
+     45.509
+    ],
+    [
+     9.099,
+     45.608
+    ],
+    [
+     9.009,
+     45.756
+    ],
+    [
+     8.888,
+     45.954
+    ],
+    [
+     8.785,
+     46.116
+    ],
+    [
+     8.699,
+     46.242
+    ],
+    [
+     8.632,
+     46.332
+    ],
+    [
+     8.582,
+     46.388
+    ],
+    [
+     8.532,
+     46.43
+    ],
+    [
+     8.482,
+     46.46
+    ],
+    [
+     8.432,
+     46.478
+    ],
+    [
+     8.382,
+     46.482
+    ],
+    [
+     8.207,
+     46.418
+    ],
+    [
+     7.906,
+     46.284
+    ],
+    [
+     7.48,
+     46.081
+    ],
+    [
+     6.928,
+     45.809
+    ],
+    [
+     6.514,
+     45.604
+    ],
+    [
+     6.238,
+     45.468
+    ]
+   ]
+  },
+  "prov_lombardy|prov_swabia": {
+   "border": 0.36,
+   "via": [
+    [
+     8.567,
+     46.69
+    ]
+   ]
+  },
+  "prov_lombardy|prov_tyrol": {
+   "border": 0.371
+  },
+  "prov_lombardy|prov_verona": {
+   "border": 0.713
+  },
+  "prov_london|prov_mercia": {
+   "border": 0.707
+  },
+  "prov_london|prov_wessex": {
+   "border": 0.434
+  },
+  "prov_lorraine|prov_rhineland": {
+   "border": 0.53
+  },
+  "prov_lorraine|prov_swabia": {
+   "border": 0.285
+  },
   "prov_lothian|prov_moray": {
+   "border": 0.738,
    "via": [
     [
      -3.427,
@@ -71343,7 +73932,11 @@
     ]
    ]
   },
+  "prov_lothian|prov_northumbria": {
+   "border": 0.687
+  },
   "prov_lothian|prov_ulster": {
+   "border": 0.623,
    "via": [
     [
      -3.504,
@@ -71404,12 +73997,64 @@
    ],
    "wet": [
     [
-     0.57,
-     0.697
+     0.559,
+     0.686
     ]
    ]
   },
+  "prov_magdeburg|prov_meissen": {
+   "border": 0.503,
+   "via": [
+    [
+     11.704,
+     52.083
+    ],
+    [
+     11.852,
+     51.988
+    ],
+    [
+     12.073,
+     51.845
+    ],
+    [
+     12.368,
+     51.655
+    ],
+    [
+     12.631,
+     51.499
+    ],
+    [
+     12.861,
+     51.378
+    ],
+    [
+     13.058,
+     51.291
+    ],
+    [
+     13.223,
+     51.239
+    ],
+    [
+     13.347,
+     51.199
+    ],
+    [
+     13.429,
+     51.173
+    ]
+   ]
+  },
+  "prov_magdeburg|prov_saxony": {
+   "border": 0.514
+  },
+  "prov_magdeburg|prov_thuringia": {
+   "border": 0.535
+  },
   "prov_mallorca|prov_sardinia": {
+   "border": 0.569,
    "via": [
     [
      3.369,
@@ -71422,64 +74067,382 @@
    ],
    "wet": [
     [
-     0.086,
-     0.167
+     0.089,
+     0.172
     ],
     [
-     0.233,
-     0.899
+     0.238,
+     0.9
     ]
    ]
   },
   "prov_mallorca|prov_valencia": {
+   "border": 0.658,
    "via": [
     [
      2.552,
      39.61
     ],
     [
-     1.153,
-     38.87
+     1.179,
+     38.89
     ],
     [
-     -0.039,
-     38.83
-    ],
-    [
-     -0.557,
-     39.21
+     -0.194,
+     38.95
     ]
    ],
    "wet": [
     [
-     0.138,
-     0.381
+     0.135,
+     0.391
     ],
     [
-     0.485,
-     0.755
+     0.499,
+     0.817
+    ]
+   ]
+  },
+  "prov_masovia|prov_prussia": {
+   "border": 0.399
+  },
+  "prov_masovia|prov_turov": {
+   "border": 0.454
+  },
+  "prov_mecklenburg|prov_pomerania": {
+   "border": 0.535,
+   "via": [
+    [
+     11.581,
+     53.625
+    ],
+    [
+     11.924,
+     53.615
+    ],
+    [
+     12.437,
+     53.6
+    ],
+    [
+     13.122,
+     53.58
+    ],
+    [
+     13.66,
+     53.558
+    ],
+    [
+     14.053,
+     53.532
+    ],
+    [
+     14.299,
+     53.505
+    ],
+    [
+     14.4,
+     53.475
+    ],
+    [
+     14.475,
+     53.453
+    ],
+    [
+     14.525,
+     53.438
     ]
    ]
   },
   "prov_mecklenburg|prov_rugen": {
+   "border": 0.547,
    "via": [
     [
-     13.193,
-     54.25
+     11.511,
+     53.666
     ],
     [
-     13.397,
-     54.39
+     11.712,
+     53.739
+    ],
+    [
+     12.015,
+     53.848
+    ],
+    [
+     12.418,
+     53.992
+    ],
+    [
+     12.731,
+     54.104
+    ],
+    [
+     12.954,
+     54.181
+    ],
+    [
+     13.087,
+     54.225
+    ],
+    [
+     13.129,
+     54.235
+    ],
+    [
+     13.174,
+     54.251
+    ],
+    [
+     13.221,
+     54.274
+    ],
+    [
+     13.27,
+     54.302
+    ],
+    [
+     13.321,
+     54.337
+    ],
+    [
+     13.359,
+     54.366
+    ],
+    [
+     13.385,
+     54.387
+    ],
+    [
+     13.398,
+     54.401
+    ],
+    [
+     13.399,
+     54.409
+    ],
+    [
+     13.399,
+     54.414
+    ],
+    [
+     13.4,
+     54.418
     ]
    ],
    "wet": [
     [
      0.858,
-     0.865
+     0.875
     ]
    ]
   },
+  "prov_mecklenburg|prov_saxony": {
+   "border": 0.354,
+   "via": [
+    [
+     11.36,
+     53.573
+    ],
+    [
+     11.259,
+     53.458
+    ],
+    [
+     11.108,
+     53.285
+    ],
+    [
+     10.907,
+     53.055
+    ],
+    [
+     10.751,
+     52.855
+    ],
+    [
+     10.64,
+     52.685
+    ],
+    [
+     10.574,
+     52.545
+    ],
+    [
+     10.552,
+     52.435
+    ],
+    [
+     10.536,
+     52.353
+    ],
+    [
+     10.525,
+     52.297
+    ]
+   ]
+  },
+  "prov_meissen|prov_silesia": {
+   "border": 0.424
+  },
+  "prov_meissen|prov_thuringia": {
+   "border": 0.301,
+   "via": [
+    [
+     13.373,
+     51.141
+    ],
+    [
+     13.179,
+     51.102
+    ],
+    [
+     12.889,
+     51.044
+    ],
+    [
+     12.501,
+     50.966
+    ],
+    [
+     12.11,
+     50.916
+    ],
+    [
+     11.717,
+     50.894
+    ],
+    [
+     11.32,
+     50.899
+    ],
+    [
+     10.92,
+     50.931
+    ],
+    [
+     10.62,
+     50.956
+    ],
+    [
+     10.42,
+     50.972
+    ]
+   ]
+  },
+  "prov_mercia|prov_wales": {
+   "border": 0.696
+  },
+  "prov_mercia|prov_wessex": {
+   "border": 0.501,
+   "via": [
+    [
+     -1.631,
+     52.691
+    ],
+    [
+     -1.692,
+     52.574
+    ],
+    [
+     -1.784,
+     52.398
+    ],
+    [
+     -1.907,
+     52.162
+    ],
+    [
+     -1.968,
+     51.939
+    ],
+    [
+     -1.968,
+     51.728
+    ],
+    [
+     -1.907,
+     51.529
+    ],
+    [
+     -1.784,
+     51.341
+    ],
+    [
+     -1.692,
+     51.201
+    ],
+    [
+     -1.631,
+     51.107
+    ]
+   ]
+  },
+  "prov_mercia|prov_york": {
+   "border": 0.496
+  },
+  "prov_minsk|prov_polotsk": {
+   "border": 0.548
+  },
+  "prov_minsk|prov_smolensk": {
+   "border": 0.501,
+   "via": [
+    [
+     27.848,
+     53.748
+    ],
+    [
+     28.345,
+     53.844
+    ],
+    [
+     29.091,
+     53.989
+    ],
+    [
+     30.084,
+     54.181
+    ],
+    [
+     30.881,
+     54.34
+    ],
+    [
+     31.481,
+     54.465
+    ],
+    [
+     31.884,
+     54.556
+    ],
+    [
+     32.091,
+     54.614
+    ],
+    [
+     32.245,
+     54.657
+    ],
+    [
+     32.348,
+     54.686
+    ]
+   ]
+  },
+  "prov_minsk|prov_turov": {
+   "border": 0.8
+  },
+  "prov_moravia|prov_nyitra": {
+   "border": 0.565
+  },
+  "prov_moravia|prov_pozsony": {
+   "border": 0.521
+  },
+  "prov_moravia|prov_silesia": {
+   "border": 0.526
+  },
   "prov_morea|prov_thessaly": {
+   "border": 0.756,
    "via": [
     [
      23.26,
@@ -71495,73 +74458,343 @@
     ]
    ]
   },
-  "prov_narbonne|prov_provence": {
+  "prov_moscow|prov_rostov": {
+   "border": 0.594,
    "via": [
     [
-     3.164,
-     43.369
+     37.365,
+     55.674
     ],
     [
-     3.293,
-     43.406
+     37.495,
+     55.823
     ],
     [
-     3.485,
-     43.462
+     37.691,
+     56.046
     ],
     [
-     3.742,
-     43.538
+     37.951,
+     56.344
     ],
     [
-     4.008,
-     43.603
+     38.206,
+     56.599
     ],
     [
-     4.283,
-     43.659
+     38.456,
+     56.811
     ],
     [
-     4.567,
-     43.706
+     38.701,
+     56.981
     ],
     [
-     4.86,
-     43.744
+     38.941,
+     57.109
     ],
     [
-     5.08,
-     43.772
+     39.12,
+     57.204
     ],
     [
-     5.227,
-     43.791
+     39.24,
+     57.268
     ]
    ]
   },
-  "prov_normandy|prov_wessex": {
+  "prov_moscow|prov_ryazan": {
+   "border": 0.718
+  },
+  "prov_moscow|prov_smolensk": {
+   "border": 0.398
+  },
+  "prov_moscow|prov_tver": {
+   "border": 0.857
+  },
+  "prov_moscow|prov_vladimir": {
+   "border": 0.504
+  },
+  "prov_moscow|prov_vyatichi": {
+   "border": 0.264
+  },
+  "prov_murcia|prov_toledo": {
+   "border": 0.535,
    "via": [
     [
-     1.736,
-     50.33
+     -1.543,
+     38.096
     ],
     [
-     1.673,
-     50.81
+     -1.829,
+     38.287
     ],
     [
-     1.142,
-     51.11
+     -2.259,
+     38.574
+    ],
+    [
+     -2.831,
+     38.956
+    ],
+    [
+     -3.281,
+     39.264
+    ],
+    [
+     -3.61,
+     39.496
+    ],
+    [
+     -3.817,
+     39.654
+    ],
+    [
+     -3.902,
+     39.736
+    ],
+    [
+     -3.966,
+     39.798
+    ],
+    [
+     -4.009,
+     39.839
+    ]
+   ]
+  },
+  "prov_murcia|prov_valencia": {
+   "border": 0.604
+  },
+  "prov_naples|prov_rome": {
+   "border": 0.502,
+   "via": [
+    [
+     14.418,
+     40.952
+    ],
+    [
+     14.254,
+     41.056
+    ],
+    [
+     14.009,
+     41.211
+    ],
+    [
+     13.681,
+     41.419
+    ],
+    [
+     13.399,
+     41.588
+    ],
+    [
+     13.161,
+     41.719
+    ],
+    [
+     12.969,
+     41.813
+    ],
+    [
+     12.821,
+     41.867
+    ],
+    [
+     12.711,
+     41.909
+    ],
+    [
+     12.637,
+     41.936
+    ]
+   ]
+  },
+  "prov_narbonne|prov_provence": {
+   "border": 0.702,
+   "via": [
+    [
+     3.357,
+     43.425
+    ],
+    [
+     3.87,
+     43.575
+    ],
+    [
+     4.42,
+     43.688
+    ],
+    [
+     5.007,
+     43.762
+    ]
+   ]
+  },
+  "prov_narbonne|prov_toulouse": {
+   "border": 0.296
+  },
+  "prov_normandy|prov_paris": {
+   "border": 0.455
+  },
+  "prov_normandy|prov_wessex": {
+   "border": 0.72,
+   "via": [
+    [
+     -0.328,
+     49.19
+    ],
+    [
+     -1.267,
+     49.33
+    ],
+    [
+     -1.423,
+     49.47
+    ],
+    [
+     -1.329,
+     50.75
+    ],
+    [
+     -1.392,
+     50.79
     ]
    ],
    "wet": [
     [
-     0.411,
-     0.508
+     0.584,
+     0.856
+    ],
+    [
+     0.898,
+     0.911
     ]
    ]
   },
+  "prov_norrland|prov_trondelag": {
+   "border": 0.753
+  },
+  "prov_northumbria|prov_york": {
+   "border": 0.411
+  },
+  "prov_novgorod|prov_pskov": {
+   "border": 0.492
+  },
+  "prov_novgorod|prov_tver": {
+   "border": 0.479
+  },
+  "prov_novgorod|prov_vodia": {
+   "border": 0.397
+  },
+  "prov_nyitra|prov_pozsony": {
+   "border": 0.508
+  },
+  "prov_nyitra|prov_silesia": {
+   "border": 0.381,
+   "via": [
+    [
+     18.975,
+     49.65
+    ]
+   ]
+  },
+  "prov_ohrid|prov_serbia": {
+   "border": 0.493
+  },
+  "prov_ohrid|prov_sredets": {
+   "border": 0.5
+  },
+  "prov_ohrid|prov_thessalonica": {
+   "border": 0.462
+  },
+  "prov_ohrid|prov_thessaly": {
+   "border": 0.497
+  },
+  "prov_ostergotland|prov_smaland": {
+   "border": 0.417
+  },
+  "prov_ostergotland|prov_uppland": {
+   "border": 0.314
+  },
+  "prov_ostergotland|prov_vastergotland": {
+   "border": 0.429
+  },
+  "prov_pereyaslavl|prov_severia": {
+   "border": 0.411
+  },
+  "prov_philippopolis|prov_sredets": {
+   "border": 0.514
+  },
+  "prov_philippopolis|prov_tarnovo": {
+   "border": 0.491
+  },
+  "prov_philippopolis|prov_thessalonica": {
+   "border": 0.499,
+   "via": [
+    [
+     24.662,
+     42.094
+    ],
+    [
+     24.486,
+     41.981
+    ],
+    [
+     24.222,
+     41.812
+    ],
+    [
+     23.87,
+     41.588
+    ],
+    [
+     23.58,
+     41.381
+    ],
+    [
+     23.354,
+     41.192
+    ],
+    [
+     23.191,
+     41.021
+    ],
+    [
+     23.091,
+     40.869
+    ],
+    [
+     23.015,
+     40.754
+    ],
+    [
+     22.965,
+     40.678
+    ]
+   ]
+  },
+  "prov_piedmont|prov_provence": {
+   "border": 0.366
+  },
+  "prov_piedmont|prov_savoy": {
+   "border": 0.525
+  },
+  "prov_podolia|prov_volhynia": {
+   "border": 0.592
+  },
+  "prov_polotsk|prov_pskov": {
+   "border": 0.267
+  },
+  "prov_polotsk|prov_smolensk": {
+   "border": 0.589
+  },
+  "prov_pomerania|prov_pomerelia": {
+   "border": 0.573
+  },
   "prov_pomerania|prov_rugen": {
+   "border": 0.758,
    "via": [
     [
      14.495,
@@ -71653,7 +74886,59 @@
     ]
    ]
   },
+  "prov_pomerelia|prov_prussia": {
+   "border": 0.323
+  },
+  "prov_porto|prov_santiago": {
+   "border": 0.73
+  },
+  "prov_provence|prov_savoy": {
+   "border": 0.577
+  },
+  "prov_prussia|prov_samogitia": {
+   "border": 0.665
+  },
+  "prov_pskov|prov_smolensk": {
+   "border": 0.624
+  },
+  "prov_pskov|prov_tver": {
+   "border": 0.348,
+   "via": [
+    [
+     29.392,
+     57.337
+    ],
+    [
+     30.377,
+     57.013
+    ],
+    [
+     31.952,
+     56.788
+    ],
+    [
+     34.117,
+     56.663
+    ]
+   ]
+  },
+  "prov_pskov|prov_vodia": {
+   "border": 0.635
+  },
+  "prov_rhineland|prov_westphalia": {
+   "border": 0.518
+  },
+  "prov_rome|prov_spoleto": {
+   "border": 0.385
+  },
+  "prov_rome|prov_tuscany": {
+   "border": 0.564
+  },
+  "prov_rostov|prov_vladimir": {
+   "border": 0.497
+  },
   "prov_rugen|prov_zealand": {
+   "border": 0.435,
    "via": [
     [
      13.243,
@@ -71682,12 +74967,36 @@
    ],
    "wet": [
     [
-     0.338,
-     0.506
+     0.088,
+     0.093
+    ],
+    [
+     0.301,
+     0.305
+    ],
+    [
+     0.347,
+     0.523
     ]
    ]
   },
+  "prov_ryazan|prov_severia": {
+   "border": 0.576,
+   "via": [
+    [
+     37.437,
+     52.31
+    ]
+   ]
+  },
+  "prov_ryazan|prov_vladimir": {
+   "border": 0.556
+  },
+  "prov_ryazan|prov_vyatichi": {
+   "border": 0.602
+  },
   "prov_sardinia|prov_sicily": {
+   "border": 0.505,
    "via": [
     [
      9.54,
@@ -71700,12 +75009,70 @@
    ],
    "wet": [
     [
-     0.199,
-     0.787
+     0.217,
+     0.792
+    ]
+   ]
+  },
+  "prov_savoy|prov_swabia": {
+   "border": 0.472
+  },
+  "prov_saxony|prov_thuringia": {
+   "border": 0.527
+  },
+  "prov_saxony|prov_westphalia": {
+   "border": 0.431
+  },
+  "prov_scania|prov_smaland": {
+   "border": 0.579
+  },
+  "prov_scania|prov_vastergotland": {
+   "border": 0.566,
+   "via": [
+    [
+     13.175,
+     55.838
+    ],
+    [
+     13.144,
+     56.114
+    ],
+    [
+     13.098,
+     56.529
+    ],
+    [
+     13.036,
+     57.081
+    ],
+    [
+     13.006,
+     57.52
+    ],
+    [
+     13.008,
+     57.845
+    ],
+    [
+     13.04,
+     58.056
+    ],
+    [
+     13.104,
+     58.154
+    ],
+    [
+     13.152,
+     58.227
+    ],
+    [
+     13.184,
+     58.276
     ]
    ]
   },
   "prov_scania|prov_zealand": {
+   "border": 0.5,
    "via": [
     [
      13.18,
@@ -71815,90 +75182,263 @@
    "wet": [
     [
      0.484,
-     0.513
+     0.515
     ]
    ]
   },
   "prov_schleswig|prov_zealand": {
+   "border": 0.395,
    "via": [
     [
-     9.498,
-     54.683
+     9.311,
+     55.17
     ],
     [
-     9.373,
-     55.008
+     9.521,
+     55.45
     ],
     [
-     9.364,
-     55.24
+     9.626,
+     55.47
     ],
     [
-     9.468,
-     55.38
+     9.695,
+     55.51
     ],
     [
-     9.547,
-     55.455
+     10.744,
+     55.33
     ],
     [
-     9.599,
-     55.465
-    ],
-    [
-     9.643,
-     55.48
-    ],
-    [
-     9.678,
-     55.5
-    ],
-    [
-     9.958,
-     55.465
-    ],
-    [
-     10.482,
-     55.375
-    ],
-    [
-     10.883,
-     55.34
-    ],
-    [
-     11.163,
-     55.36
-    ],
-    [
-     11.497,
-     55.438
-    ],
-    [
-     11.886,
-     55.573
+     11.303,
+     55.37
     ]
    ],
    "wet": [
     [
-     0.406,
-     0.421
+     0.387,
+     0.402
     ],
     [
-     0.683,
-     0.747
+     0.679,
+     0.741
     ]
    ]
   },
+  "prov_serbia|prov_sredets": {
+   "border": 0.497
+  },
+  "prov_serbia|prov_syrmia": {
+   "border": 0.475
+  },
+  "prov_serbia|prov_vidin": {
+   "border": 0.682
+  },
+  "prov_severia|prov_vyatichi": {
+   "border": 0.505
+  },
+  "prov_slavonia|prov_styria": {
+   "border": 0.338
+  },
+  "prov_slavonia|prov_syrmia": {
+   "border": 0.775
+  },
+  "prov_smaland|prov_vastergotland": {
+   "border": 0.652
+  },
+  "prov_smolensk|prov_tver": {
+   "border": 0.697
+  },
+  "prov_smolensk|prov_vyatichi": {
+   "border": 0.315
+  },
+  "prov_spoleto|prov_tuscany": {
+   "border": 0.451
+  },
   "prov_spoleto|prov_zara": {
-   "via": [],
+   "border": 0.648,
    "wet": [
     [
      0.312,
-     0.984
+     0.983
+    ]
+   ]
+  },
+  "prov_sredets|prov_tarnovo": {
+   "border": 0.353
+  },
+  "prov_sredets|prov_thessalonica": {
+   "border": 0.493
+  },
+  "prov_sredets|prov_vidin": {
+   "border": 0.322,
+   "via": [
+    [
+     23.287,
+     42.778
+    ],
+    [
+     23.22,
+     42.934
+    ],
+    [
+     23.119,
+     43.169
+    ],
+    [
+     22.986,
+     43.481
+    ],
+    [
+     22.891,
+     43.718
+    ],
+    [
+     22.836,
+     43.879
+    ],
+    [
+     22.821,
+     43.965
+    ],
+    [
+     22.844,
+     43.975
+    ],
+    [
+     22.862,
+     43.983
+    ],
+    [
+     22.874,
+     43.987
+    ]
+   ]
+  },
+  "prov_swabia|prov_tyrol": {
+   "border": 0.455,
+   "via": [
+    [
+     10.026,
+     48.341
+    ],
+    [
+     10.098,
+     48.222
+    ],
+    [
+     10.206,
+     48.044
+    ],
+    [
+     10.35,
+     47.806
+    ],
+    [
+     10.526,
+     47.583
+    ],
+    [
+     10.735,
+     47.373
+    ],
+    [
+     10.976,
+     47.176
+    ],
+    [
+     11.25,
+     46.994
+    ],
+    [
+     11.455,
+     46.857
+    ],
+    [
+     11.592,
+     46.766
+    ]
+   ]
+  },
+  "prov_tarnovo|prov_vidin": {
+   "border": 0.679,
+   "via": [
+    [
+     25.451,
+     43.128
+    ],
+    [
+     25.094,
+     43.224
+    ],
+    [
+     24.559,
+     43.369
+    ],
+    [
+     23.845,
+     43.561
+    ],
+    [
+     23.311,
+     43.712
+    ],
+    [
+     22.958,
+     43.821
+    ],
+    [
+     22.784,
+     43.888
+    ],
+    [
+     22.791,
+     43.913
+    ],
+    [
+     22.8,
+     43.934
+    ],
+    [
+     22.81,
+     43.951
+    ],
+    [
+     22.822,
+     43.965
+    ],
+    [
+     22.836,
+     43.975
+    ],
+    [
+     22.848,
+     43.983
+    ],
+    [
+     22.858,
+     43.987
+    ],
+    [
+     22.865,
+     43.99
+    ],
+    [
+     22.871,
+     43.99
+    ],
+    [
+     22.876,
+     43.99
+    ],
+    [
+     22.879,
+     43.99
     ]
    ]
   },
   "prov_tavastia|prov_vodia": {
+   "border": 0.46,
    "via": [
     [
      29.06,
@@ -71914,7 +75454,11 @@
     ]
    ]
   },
+  "prov_teruel|prov_valencia": {
+   "border": 0.505
+  },
   "prov_thessalonica|prov_thessaly": {
+   "border": 0.685,
    "via": [
     [
      22.931,
@@ -71990,79 +75534,42 @@
     ]
    ]
   },
+  "prov_thuringia|prov_westphalia": {
+   "border": 0.51
+  },
+  "prov_trondelag|prov_viken": {
+   "border": 0.425
+  },
+  "prov_turov|prov_volhynia": {
+   "border": 0.332
+  },
+  "prov_tyrol|prov_verona": {
+   "border": 0.8
+  },
+  "prov_vastergotland|prov_viken": {
+   "border": 0.528
+  },
+  "prov_venice|prov_verona": {
+   "border": 0.153
+  },
   "prov_wales|prov_wessex": {
+   "border": 0.387,
    "via": [
     [
-     -3.66,
-     52.561
+     -3.091,
+     51.89
     ],
     [
-     -3.58,
-     52.482
+     -2.767,
+     51.75
     ],
     [
-     -3.459,
-     52.364
+     -2.476,
+     51.77
     ],
     [
-     -3.299,
-     52.206
-    ],
-    [
-     -3.158,
-     52.079
-    ],
-    [
-     -3.038,
-     51.983
-    ],
-    [
-     -2.937,
-     51.918
-    ],
-    [
-     -2.856,
-     51.883
-    ],
-    [
-     -2.775,
-     51.851
-    ],
-    [
-     -2.694,
-     51.824
-    ],
-    [
-     -2.613,
-     51.8
-    ],
-    [
-     -2.532,
-     51.78
-    ],
-    [
-     -2.421,
-     51.722
-    ],
-    [
-     -2.279,
-     51.626
-    ],
-    [
-     -2.107,
-     51.491
-    ],
-    [
-     -1.904,
-     51.319
-    ],
-    [
-     -1.752,
-     51.189
-    ],
-    [
-     -1.651,
-     51.103
+     -1.893,
+     51.43
     ]
    ]
   }
