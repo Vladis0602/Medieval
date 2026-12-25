@@ -88,11 +88,12 @@ Project context and rules for Claude Code. Read this before every task.
 - Unique units are `delta`/`set` changes from their base unit; never give them absolute copies of base stats.
 - The **battle forecast** calls the real combat code with randomness off. Never write a separate estimate formula. The forecast only uses what the player can see (`visibleState`).
 
-## Ship rules (D-189 to D-197)
+## Ship rules (D-189 to D-201)
 
 - Ships, their costs, waters and fleet numbers come from `engine/data/ships.json`; sea battle goals from `seaTargets` in `balance_targets.json`. No ship numbers in JS.
 - A battle at sea is `engine/combat.js` with `rules.sea` in place of `rules`. `run_sea` in `tools/combat_sim.py` mirrors it, and the parity test compares both. After a change to a ship run the simulator: all targets must pass.
 - Fleets are not armies: `state.fleets`, their own orders (`engine/orders/fleets.js`), a place (`at`) that is a sea zone or a Port's province.
+- Armies cross on hired ships (D-198): `engine/voyages.js` (pure reads), `engine/orders/voyages.js`. An army at sea is in `state.voyages`, **not** in `state.armies`: code about every army of a realm (upkeep, commanders, levies) uses `allArmies` or `armyAnywhere`.
 
 ## Building rules
 
@@ -183,4 +184,4 @@ Add new dev pages here as they appear.
 
 ## Out of scope for v1
 
-Real multiplayer networking, accounts, chat, diplomacy beyond war/peace/ransom, family trees, religion, monetization, sound. The architecture rules above keep multiplayer possible. Do not build networking code unless a task asks. The naval layer is in scope since D-185, one stage at a time; sea lanes, trade, warships, trade raids and blockades are built; landings are not.
+Real multiplayer networking, accounts, chat, diplomacy beyond war/peace/ransom, family trees, religion, monetization, sound. The architecture rules above keep multiplayer possible. Do not build networking code unless a task asks. The naval layer is in scope since D-185, one stage at a time; sea lanes, trade, warships, trade raids and blockades and landings are built; balance and the big map are next.

@@ -47,6 +47,7 @@ function validateAssign(state, order, ctx) {
   if (c.travel) return reject("OnTheWay", `${c.name} is already riding to an army`);
   if (c.armyId) {
     const old = state.armies[c.armyId];
+    if (state.voyages?.[c.armyId]) return reject("AtSea", `${c.name} is at sea with an army`);
     if (old?.move) return reject("ArmyMoving", `${c.name}'s army is marching: halt it first`);
     if (battleOf(state, c.armyId)) return reject("InBattle", `${c.name} is fighting a battle`);
   }

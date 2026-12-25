@@ -53,11 +53,14 @@ export const ownArmies = ({ state, realmId }) => Object.values(state.armies).fil
 export function threatsTo({ rules, world, state, realmId }) {
   const { sizeGuess } = rules.data.bots.global.intel;
   const mine = (pid) => state.provinces[pid].owner === realmId;
+  // Ships about to land on our coast count as an army that stands there already.
+  const landing = Object.values(state.voyages ?? {}).filter((v) => atWar(state, realmId, v.owner) && state.provinces[v.leg?.to]?.owner === realmId)
+    .map((v) => ({ id: v.id, at: v.leg.to, owner: v.owner, power: power(rules, v.army), companies: v.army.units ? sum(v.army.units) : sizeGuess[v.army.size], inside: true, landing: true }));
   return Object.values(state.armies)
     .filter((a) => a.role === "field" && atWar(state, realmId, a.owner))
     .map((a) => ({ id: a.id, at: armyProvince(a, state.time), owner: a.owner, power: power(rules, a), companies: a.units ? sum(a.units) : sizeGuess[a.size] }))
     .filter((t) => around(world, t.at).some(mine))
-    .map((t) => ({ ...t, inside: mine(t.at) }));
+    .map((t) => ({ ...t, inside: mine(t.at) })).concat(landing);
 }
 
 export const seasonNow = ({ rules, world, state }) => seasonAt(rules.terrain, state.time, world.scenario.startSeason);

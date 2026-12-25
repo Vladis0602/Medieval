@@ -82,3 +82,14 @@ test("it hunts hostile ships it beats, and stops building Raiders when three can
   const built = orders(t).find((x) => x.type === "BuildShip");
   if (built) assert.notEqual(built.payload.ship, "raider");
 });
+
+test("it sees an own army across, and catches a hostile one at sea", () => {
+  const s = war();
+  const id = fleet(s, "west", WM, { cog: 2 });
+  s.armies.army_x = { id: "army_x", owner: "west", role: "field", units: { knights: 4 }, location: WM, move: null, lost: {}, homes: {} };
+  s.embarks.army_x = { port: WM, dest: IH, boardedAt: null, scheduleId: null };
+  assert.deepEqual(orders(s).find((t) => t.payload.fleetId === id).payload, { fleetId: id, task: "escort" });
+  s.embarks = {};
+  s.voyages.army_e = { id: "army_e", owner: "east", army: { id: "army_e", owner: "east", role: "field", units: { knights: 4 }, location: IH, move: null, lost: {}, homes: {} }, from: IH, dest: WM, at: W, path: [], leg: null, retreat: false, scheduleId: null };
+  assert.deepEqual(orders(s).find((t) => t.payload.fleetId === id).payload, { fleetId: id, to: W, task: "guard" });
+});

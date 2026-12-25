@@ -12,6 +12,7 @@ import { icon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
+import { wayInfo } from "./crossing.js";
 import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -54,7 +55,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const { state, world } = ctx;
   const armies = ids.map((id) => state.armies[id]).filter(Boolean).map((a) => {
     const { text, etaAt, fighting } = armyStatus(a, ctx);
-    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait), forced: Boolean(a.forced) };
+    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait || state.embarks?.[a.id]), forced: Boolean(a.forced) };
   }).sort((a, b) => b.companies - a.companies);
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
   const free = armies.filter((a) => !a.fighting);
@@ -72,13 +73,16 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
  */
 export function groupMarch(ids, target, ctx, { together = false } = {}) {
   const all = ids.map((id) => {
-    const fresh = routePreviewInfo(id, target, ctx);
+    const fresh = wayInfo(id, target, ctx);
     return { id, name: armyName({ id }), onWay: !fresh, preview: fresh ?? (together ? routePreviewInfo(id, target, ctx, { again: true }) : null) };
   }).filter((a) => a.preview);
   const spread = (list) => Math.max(...list.map((a) => a.preview.hours)) - Math.min(...list.map((a) => a.preview.hours));
   if (!all.length || (all.every((a) => a.onWay) && spread(all) < SAME_HOURS)) return null;
   const going = all.filter((a) => !a.preview.blocked).sort((a, b) => a.preview.hours - b.preview.hours);
+  const ships = going.filter((a) => a.preview.sea);
+  if (ships.length) together = false; // nobody waits for those who go by ship
   return {
+    ships: ships.length, cost: ships.reduce((s, a) => s + a.preview.cost, 0), hunted: ships.some((a) => a.preview.danger.foes.length),
     name: all[0].preview.provinceName, together: together && going.length > 1, going, refused: all.filter((a) => a.preview.blocked).map((a) => ({ ...a, why: a.preview.blocked })),
     first: going[0]?.preview.hours ?? 0, last: going.at(-1)?.preview.hours ?? 0,
     forecast: together && going.length > 1 ? forecastTogether(going, target, ctx) : null,
@@ -128,8 +132,9 @@ function marchHtml(m) {
   }
   const apart = m.last - m.first >= APART_HOURS;
   const enemy = m.going.find((a) => a.preview.forecast);
+  const sea = m.ships ? `<br>${icon("ship")} ${m.ships === m.going.length ? "By ship" : `${armiesText(m.ships)} by ship`}: ${m.cost} gold${m.hunted ? `<br><span class="warn">${icon("warning")} Hostile fleets on the way would sink part of them and turn them back</span>` : ""}` : "";
   const when = !m.going.length ? "" : apart ? `The first arrives in ${roughHours(m.first)}, the last in ${roughHours(m.last)}` : `${m.going.length > 1 ? "They arrive" : "Arrives"} in ${roughHours(m.last)}`;
-  return `${when}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${forcedHtml(m)}${
+  return `${when}${sea}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${forcedHtml(m)}${
     stay}${
     enemy ? `<br><span class="muted">${esc(enemy.name)} alone:</span>${forecastHtml(enemy.preview.forecast)}` : ""}`;
 }

@@ -57,6 +57,16 @@
   "noCommanderPenalty": 0,
   "screen": {"weight": 1, "minMeleeShare": 1.1}
  },
+ "transport": {
+  "goldPerCompany": 15,
+  "speedKmh": 10,
+  "boardHours": 6,
+  "portHours": 4,
+  "shoreHours": 12,
+  "lossPerShip": 0.12,
+  "maxLoss": 0.6,
+  "notes": "Hired ships that carry armies (D-198). Boarding takes boardHours in a Port, landing portHours in an own or allied Port and shoreHours on an open shore. Each hostile ship at full strength sinks lossPerShip of an army it catches unescorted, all together at most maxLoss."
+ },
  "fleet": {
   "upkeepPctOfValuePerHour": 0.002,
   "upkeepGoldShare": 0.7,

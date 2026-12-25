@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 25;
+export const SCHEMA_VERSION = 26;
 
 /**
  * @typedef {object} Player
@@ -61,6 +61,8 @@ export const SCHEMA_VERSION = 25;
  * @property {Record<string, object>} shipments   goods on their way (v15): {id, tradeId (null: a single deal), from, to, goods (what will arrive), sentAt, arriveAt, scheduleId; since v24: sail [{zone, from, to}], when it is in which sea zone, and raided, the zones where raiders took from it, engine/seaRaids.js, D-192}
  * @property {Record<string, import("./fleets.js").Fleet>} fleets  (v24, engine/fleets.js, D-190)
  * @property {Record<string, object>} seaBattles  battles at sea (v24): {id, zoneId, startedAt, sides: {a, b: {realm, realms, fleets}}, combat, scheduleId} (engine/orders/seaBattles.js, D-191)
+ * @property {Record<string, object>} voyages  armies at sea, not in `armies` (v26): {id, owner, army, from, dest, at, path, leg, retreat, scheduleId} (engine/voyages.js, D-198)
+ * @property {Record<string, {port: string, dest: string, boardedAt: number|null, scheduleId: string|null}>} embarks  armies on their way to ships, or boarding (v26, D-198)
  * @property {Record<string, {zones: string[], by: string, since: number}>} blockades  closed Ports by province (v25, engine/blockades.js, D-195)
  * @property {Record<string, object>} battles     battles under way (v5): {id, provinceId, startedAt, sides: {a, b: {realm, armies}}, combat, scheduleId} (engine/orders/battles.js)
  * @property {{reason: "alliance"|"solo"|"yearEnd", allianceId: string|null, winners: string[], at: number}|null} result  (v15) null until somebody has won (engine/victory.js, D-144)
@@ -134,6 +136,8 @@ export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.d
     fleets: {},
     seaBattles: {},
     blockades: {},
+    voyages: {},
+    embarks: {},
     characters: {},
     relations: {},
     alliances: {},

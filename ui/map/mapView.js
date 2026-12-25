@@ -11,7 +11,7 @@
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
-import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart } from "./fleets.js";
+import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart, voyageLine, voyageMarkers } from "./fleets.js";
 import { buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
@@ -382,7 +382,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       return at && { place: at };
     }
     if (!chosen.size) return null;
-    if (shift) {
+    if (shift && !armyView.voyages?.[[...chosen][0]]) {
       const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
       return road && { road };
     }
@@ -437,10 +437,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const g = document.createElementNS(SVGNS, "g");
     g.setAttribute("class", "army");
     g.dataset.army = m.id;
+    g.dataset.sea = m.sea ? "1" : "";
     const color = world.realms[m.owner]?.color;
     const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
     g.innerHTML = `<path d="${shield}" fill="${fill}" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` +
       `<text y="${(-MARKER.height * 0.42).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>` +
+      (m.sea ? `<path d="${HULL}" transform="translate(0 2)" fill="#7a5532" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` : "") +
       (m.age === null ? "" : `<text class="age" y="7" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="bold" fill="#2b2116" stroke="#f4ecd8" stroke-width="3" paint-order="stroke"></text>`);
     if (m.age !== null) { // last seen (D-137): faded and dashed, with its age
       g.classList.add("last-seen");
@@ -518,6 +520,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (!chart) return;
     const lines = new Map();
     for (const f of Object.values(armyView.fleets ?? {})) if (f.move && f.owner === playerRealm) lines.set(f.id, fleetLine(chart, f, armyView.time));
+    for (const v of Object.values(armyView.voyages ?? {})) if (v.owner === playerRealm) lines.set(v.id, voyageLine(chart, v, armyView.time));
     const chosenFleet = armyView.fleets?.[fleet];
     if (chosenFleet && voyage) lines.set("", fleetLine(chart, chosenFleet, armyView.time, voyage));
     for (const [id, line] of lines) {
@@ -533,7 +536,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       }
       const d = linePath(line);
       if (el.getAttribute("d") !== d) el.setAttribute("d", d);
-      if (id) { el.setAttribute("stroke-width", id === fleet ? "3" : "1.8"); el.setAttribute("stroke-opacity", id === fleet ? "0.9" : "0.55"); }
+      if (id) { const sel = id === fleet || chosen.has(id); el.setAttribute("stroke-width", sel ? "3" : "1.8"); el.setAttribute("stroke-opacity", sel ? "0.9" : "0.55"); }
     }
     for (const [id, el] of voyageEls) if (!lines.has(id)) { el.remove(); voyageEls.delete(id); }
   }
@@ -548,11 +551,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Position every marker and route for the current zoom and game time. Once per frame at most. */
   function drawArmies(ppu = lastPpu) {
     if (!ppu) return;
-    markers = armyMarkers(seats, armyView, armyView.time);
+    markers = [...armyMarkers(seats, armyView, armyView.time), ...voyageMarkers(chart, armyView)];
     const seen = new Set();
     for (const m of markers) {
       seen.add(m.id);
       let g = markerEls.get(m.id);
+      if (g && (g.dataset.sea === "1") !== Boolean(m.sea)) { g.remove(); g = null; } // it went on board, or ashore
       if (!g) { g = markerEl(m); markerEls.set(m.id, g); }
       const tf = `translate(${(m.x + m.dx / ppu).toFixed(2)} ${(m.y + m.dy / ppu).toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
       if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
@@ -705,7 +709,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function drawOnePreview(i, wish) {
     const m = wish && markers.find((x) => x.id === wish.armyId);
     const endPoint = wish?.point ? pointXY(seats, wish.point) : null;
-    if (!m || (wish.path.length < 2 && !endPoint)) {
+    if (!m || (wish.path.length < 2 && !endPoint && !wish.line)) {
       for (const el of previewEls[i] ?? []) el.setAttribute("visibility", "hidden");
       return;
     }
@@ -713,9 +717,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const army = armyView.armies?.[wish.armyId];
     // A standing army's route starts in its own province: start the line at the marker instead.
     const path = !army?.move && wish.path[0] === army?.location ? wish.path.slice(1) : wish.path;
-    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean), ...(endPoint ? [endPoint] : [])]);
+    const v = armyView.voyages?.[wish.armyId];
+    let sea = [];
+    if (wish.line && v) sea = voyageLine(chart, v, armyView.time, wish).slice(1);
+    else if (wish.line) { // by ship: from its Port through the seas
+      let last = wish.path.at(-1) ?? army.location;
+      for (const p of wish.line) { sea.push(...chart.way(last, p).slice(1)); last = p; }
+    }
+    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean), ...sea, ...(endPoint ? [endPoint] : [])]);
     if (line.getAttribute("d") !== d) line.setAttribute("d", d);
-    const end = endPoint ?? seats[wish.path.at(-1)];
+    const end = endPoint ?? seats[(wish.line ?? wish.path).at(-1)];
     dot.setAttribute("cx", end[0].toFixed(1));
     dot.setAttribute("cy", end[1].toFixed(1));
     dot.setAttribute("r", (5 / (lastPpu || 1)).toFixed(2));
@@ -725,7 +736,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Show proposed marches on the map: one, several, or none with null. Cheap when nothing changed. */
   function setRoutePreview(next) {
     const list = Array.isArray(next) ? next : next ? [next] : [];
-    const key = (l) => l.map((p) => `${p.armyId}:${p.path.join()}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}`).join(";");
+    const key = (l) => l.map((p) => `${p.armyId}:${p.path.join()}:${p.back ?? ""}${p.line?.join() ?? ""}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}`).join(";");
     if (key(list) === key(proposed)) return;
     proposed = list;
     drawPreview();
@@ -760,7 +771,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     svg.classList.toggle("lassoing", on);
   }
   /** The player's own field armies whose shields are inside a shape. */
-  const armiesIn = (shape) => markers.filter((m) => m.owner === playerRealm && m.age === null && inside(shape, markerCentre(m, toScreen))).map((m) => m.id);
+  const armiesIn = (shape) => markers.filter((m) => m.owner === playerRealm && m.age === null && !m.sea && inside(shape, markerCentre(m, toScreen))).map((m) => m.id);
   /** The player's own field armies in the part of the map no window covers. */
   function armiesInView() {
     const b = boxSize();

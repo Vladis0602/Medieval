@@ -7,6 +7,7 @@
 // unpaid, its forts lose fortifications.unpaidDecayPctPerHour of their full HP per hour instead of
 // repairing (engine/forts.js), and its military buildings stop recruiting (Recruit, M5).
 
+import { allArmies } from "./voyages.js";
 import { MS_PER_HOUR } from "./time.js";
 
 /** Add `mult` × every entry of `src` into `into`. */
@@ -96,7 +97,7 @@ export function realmUpkeep(rules, world, state) {
     for (const [bid, lvl] of Object.entries(p.buildings)) addInto(r.buildings, buildingUpkeep(rules.buildings, bid, lvl));
     addInto(r.forts, fortUpkeep(rules.buildings, p.fortLevel));
   }
-  for (const army of Object.values(state.armies)) {
+  for (const army of allArmies(state)) {
     if (out[army.owner]) addInto(out[army.owner].armies, armyUpkeep(rules, army));
   }
   for (const f of Object.values(state.fleets ?? {})) if (out[f.owner]) addInto(out[f.owner].fleets, fleetUpkeep(rules, f));

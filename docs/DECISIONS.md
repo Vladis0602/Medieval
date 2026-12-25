@@ -1654,3 +1654,27 @@ Its stock lasts twice as long (`openPortFood` 0.5) while its Port is open on som
 **Measured, stages D-194 to D-197 together.** 4 Swift matches (seeds 1, 2, 4, 5): 17 sea battles started, 7 blockades, 31 to 36 ships built per match, no refused orders; nearly all battles are between Venice and Hungary. Short check of 12 Swift matches: 3 of 5 targets met; Bulgaria never won (as in the last short check) and 58% of building slots used (goal 60%, 59% in the last full Swift run).
 
 **Full run before the merge** (100 matches each, against the run with sea trade only): the same targets are met, 4 of 5 at Swift and 5 of 5 at Classic. The most frequent winner has 1.67 times its fair share at Swift (1.86 before) and 1.85 at Classic (1.97). Building slots used: 59% at Swift, which misses the goal of 60% as before, and 61% at Classic. Provinces taken between realms are unchanged (13 and 5), no refused orders.
+
+### D-198 · 🟡 · Armies cross the sea on hired ships (2026-12-25)
+Stage 4 of the naval layer, from the approved plan. Numbers: `transport` in `ships.json`; code: `engine/voyages.js`, `engine/orders/voyages.js`.
+- **No transport ships to build or manage.** Other games had to add automatic transport because moving armies by hand was tedious. The price is gold per company, and the need for a Port.
+- **It needs a Port to embark, none to land.** That makes Ports worth building and worth closing: a blockaded Port lets no army out.
+- **At sea an army is in `state.voyages`, not in `state.armies`,** so no rule about armies on land (battles, sieges, supplies, sight) can meet it by mistake. `state.embarks` holds crossings that haven't sailed. Schema 26.
+- **On screen** the march card compares the road and the ship, and either can be chosen. By itself it proposes the ship if no road leads there, or if it takes at most three quarters of the time and no hostile fleet is known on the way. This is only a proposal of the interface; the engine has separate orders (`Embark`, `RedirectVoyage`).
+- **Others see** an army at sea only in the seas they watch, and never where it is going.
+
+### D-199 · 🟡 · Escorts and interception (2026-12-25)
+- **An army at sea has no defence of its own:** 12% sunk per hostile ship, at most 60%, then it is turned back. So a few ships are a real danger, but a landing that fails doesn't cost the whole army.
+- **A fourth fleet task, Escort,** not a side effect of guarding: a guard should stay where it was put. Any own fleet that fights the hunters protects the army too.
+- **Turned back means let go:** the same fleet doesn't sink it a second time on the way home.
+
+### D-200 · 🟡 · Landing on an open shore is a disadvantage (2026-12-25)
+The defender takes 1/1.25 of the damage (`landingDefenderBonus`) in the battle that begins with the landing, on top of the terrain. The forecast counts it. Like the river bonus it isn't in `combat_sim.py`: no unit target depends on it.
+
+### D-201 · 🟡 · Bots land, escort and defend (2026-12-25)
+- **They land** on hostile coasts that don't border on their land, compared with targets by land by worth per hour (× `landingWorth`), if the crossing takes at most 120 h and 150 gold stay in the chest. Not when they see a fleet waiting on the way.
+- **They escort** with fleets that reach the army within 24 h, hunt armies they see at sea, and march to a coast where a landing is under way.
+- **Measured** in 4 Swift matches (seeds 1 to 4): 2 to 5 landings in each, by Denmark, France, Byzantium, Hungary and Venice; about half of those on an open shore took the province; one was intercepted; no refused orders.
+- **Venice is not weaker** since warships came, though it won less often (24 to 15 of 100 at Swift, 28 to 17 at Classic). It ends with as much land and as many victory points as before (12.3 against 12.2 points, 5.3 provinces against 5.2). A win is shared by the alliance, and its allies did worse; at Classic it was also allied less often with the Empire and more often with the Welfs.
+- **Short check** of 12 Swift matches: 3 of 5 targets met, the same as in the last short check (Bulgaria never won; 58% of building slots used, goal 60%). The most frequent winner has 1.75 times its fair share, and no order was refused. The full run is due before the merge (D-188).
+- **Speed:** the emulated slow phone stays at 60 frames per second with armies and fleets at sea.

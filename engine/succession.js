@@ -5,6 +5,7 @@
 // realm is in crisis for some days: lower morale (engine/deeds.js) and revolts (engine/revolts.js).
 // Numbers: traits.json succession.
 
+import { armyAnywhere } from "./voyages.js";
 import { addCharacter } from "./characters.js";
 import { realmCharacters } from "./commanders.js";
 import { addDeed, crisisOf } from "./deeds.js";
@@ -40,7 +41,7 @@ export function agingTick(draft, ctx) {
  * @param {"age"|"battle"|"executed"} cause
  */
 export function rulerDies(draft, ctx, ruler, cause) {
-  const army = draft.armies[ruler.armyId];
+  const army = armyAnywhere(draft, ruler.armyId);
   if (army?.commanderId === ruler.id) army.commanderId = null;
   if (ruler.travel) ctx.cancel(ruler.travel.scheduleId);
   Object.assign(ruler, { status: "dead", armyId: null, travel: null, captivity: null });

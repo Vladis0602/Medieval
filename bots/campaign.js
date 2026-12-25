@@ -7,6 +7,7 @@ import { armyLinkHours, planMove } from "../engine/movement.js";
 import { seasonInfo } from "../engine/seasons.js";
 import { armyLosses } from "../engine/supply.js";
 import { MS_PER_HOUR } from "../engine/time.js";
+import { hunters, planCrossing } from "../engine/voyages.js";
 
 export const seasonThen = ({ rules, world }, time) => seasonInfo(rules.terrain, time, world.scenario.startSeason);
 
@@ -48,6 +49,17 @@ export function marchTo(bot, army, pid) {
   }
   return { arriveAt: plan.arriveAt, hours: (plan.arriveAt - state.time) / MS_PER_HOUR, lossPct, winterPass };
 }
+
+/**
+ * The crossing to a coast, told as marchTo tells a march, with `sea`: the plan (engine/voyages.js). Null without a way, or if
+ * hostile ships we see wait on it and none of ours is there. `known` keeps the sailing times for the next question.
+ */
+export const crossTo = (known) => (bot, army, pid) => {
+  const { rules, world, state } = bot;
+  const sea = planCrossing(rules, world, state, army, pid, known);
+  if (!sea || sea.path.some((z) => hunters(state, z, army.owner).length)) return null;
+  return { arriveAt: sea.arriveAt, hours: (sea.arriveAt - state.time) / MS_PER_HOUR, lossPct: 0, winterPass: false, sea };
+};
 
 /** % of its strength an army loses to weather and hunger in a province between two times, season by season. Cautious bots count Winter for more. */
 export function lossBetween(bot, army, pid, from, to) {

@@ -12,6 +12,7 @@
 //   and the army blockades it (D-098).
 //   Fog of war (M9) will hide enemy troops the player can't see: callers then pass visibleState.
 
+import { armyAnywhere } from "./voyages.js";
 import { armiesHidden } from "./vision.js";
 import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
@@ -68,7 +69,7 @@ import { MS_PER_HOUR } from "./time.js";
  * @returns {Forecast|null}
  */
 export function forecastBattle(rules, world, state, armyId, place, withIds = []) {
-  const army = state.armies[armyId];
+  const army = armyAnywhere(state, armyId);
   if (!army || army.role !== "field") return null;
   const road = place.road ?? null;
   const pid = road ? pointSide(road) : place.province;
@@ -104,6 +105,7 @@ export function forecastBattle(rules, world, state, armyId, place, withIds = [])
     defender: sideOf(rules, state, ids.b, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
+    landing: Boolean(place.landing),
     fortLevel: 0,
   });
   return finish(rules, start, { a: { realm: me, armies: ids.a, realms: sideRealms(state, { realm: me, armies: ids.a }) }, b: { realm: defender, armies: ids.b, realms: sideRealms(state, { realm: defender, armies: ids.b }) } }, { ...base, kind: "battle" });
@@ -220,6 +222,7 @@ function modifiers(rules, start) {
   const { terrain } = start;
   const bonus = defenderTerrainBonus(rules, terrain, start.river);
   if (bonus !== 1) out.push({ kind: "terrainDefense", side: "defender", value: bonus, text: terrain, river: Boolean(start.river) });
+  if (start.landing) out.push({ kind: "landing", side: "defender", value: 1 + rules.combat.landingDefenderBonus });
   if (start.fortLevel) {
     const { fortDef, wall } = battlefield(rules, start);
     out.push({ kind: "walls", side: "attacker", value: wall }, { kind: "fort", side: "defender", value: fortDef });

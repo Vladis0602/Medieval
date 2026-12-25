@@ -2,7 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
-import { taxLevel } from "../engine/index.js";
+import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { seenArmy } from "./map/armies.js";
 import { lastSeenInfo, lastSeenTipHtml } from "./panels/sight.js";
 import { patchHtml } from "./dom/patch.js";
@@ -15,7 +15,7 @@ import { groupBarHtml, groupInfo, groupMarch, groupTooltipHtml } from "./panels/
 import { fleetBarHtml, fleetInfo, fleetTipHtml, seaTipHtml, voyageTipHtml } from "./panels/fleet.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
-import { routePreviewInfo, routeTooltipHtml } from "./panels/routePreview.js";
+import { wayInfo, wayTooltipHtml } from "./panels/crossing.js";
 import { createChores } from "./chores.js";
 import { mountAlerts } from "./panels/alerts.js";
 import { mountHints } from "./panels/hints.js";
@@ -95,7 +95,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (selection.fleet) return refreshFleet();
     if (selection.group.length) return refreshGroup();
     const { army, target, near, hold, mode, split } = selection;
-    const info = army && armyInfo(army, target, context(), { near, hold, assault: mode === "assault", commander: mode === "commander" });
+    const info = army && armyInfo(army, target, context(), { near, hold, by: selection.by, assault: mode === "assault", commander: mode === "commander" });
     if (army && !info) { selection.pickArmy(null); map.selectArmies([]); } // destroyed
     map.setAiming(Boolean(info) && selection.isAiming());
     if (!info) { bar.hide(); return null; }
@@ -154,7 +154,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (at.sea) return seaTip(at.sea, ctx);
     const lost = lastSeenInfo(seenArmy(at.army), { world, view: ctx.state });
     if (lost) return lastSeenTipHtml(lost);
-    if (at.army && ctx.state.armies[at.army]) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
+    if (at.army && armyAnywhere(ctx.state, at.army)) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
     const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state, realmId });
     return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
   }
@@ -167,10 +167,10 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
     const sailing = selection.fleet && ctx.state.fleets?.[selection.fleet]?.owner === realmId ? fleetInfo(selection.fleet, (aim ?? selection.target)?.place ?? null, ctx) : null;
     map.setVoyage(sailing?.order && !sailing.order.blocked ? { path: sailing.order.path, back: sailing.order.back } : null);
-    const hoverRoute = army && aim && mode !== "retreat" ? routePreviewInfo(army, aim, ctx) : null;
+    const hoverRoute = army && aim && mode !== "retreat" ? wayInfo(army, aim, ctx) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
-    if (group.length) map.setRoutePreview((march?.going ?? []).map((a) => ({ armyId: a.id, path: a.preview.path, point: a.preview.point })));
-    else map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point) ? { armyId: army, path: shown.path, point: shown.point } : null);
+    if (group.length) map.setRoutePreview((march?.going ?? []).map((a) => ({ armyId: a.id, path: a.preview.path, point: a.preview.point, line: a.preview.line })));
+    else map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point || shown.line) ? { armyId: army, path: shown.path, point: shown.point, line: shown.line, back: shown.back } : null);
     if (held) { // a long press on a touch screen: stays until the next touch
       const html = tileTip(held, ctx);
       if (html) tooltip.showAt(html, held.x, held.y); else held = null;
@@ -189,7 +189,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     }
     const info = hovered && (hovered !== selection.province || hoverRoute || (march && aim)) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
     if (!info) { tooltip.hide(); return; }
-    tooltip.show((hoverRoute ? routeTooltipHtml(hoverRoute) : march && aim ? groupTooltipHtml(march) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
+    tooltip.show((hoverRoute ? wayTooltipHtml(hoverRoute) : march && aim ? groupTooltipHtml(march) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
   }
 
   const chores = createChores([

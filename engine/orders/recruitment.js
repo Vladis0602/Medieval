@@ -10,6 +10,7 @@
 // A finished company joins one of its realm's field armies standing in the province (the first
 // by creation), or forms a new army there.
 
+import { allArmies } from "../voyages.js";
 import { reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
 import { battleOf } from "../battles.js";
@@ -66,7 +67,7 @@ function validateRecruit(state, order, ctx) {
 /** Companies of `unit` a realm has: in its armies plus queued in its provinces. */
 function realmCount(state, realmId, unit) {
   let n = 0;
-  for (const a of Object.values(state.armies)) if (a.owner === realmId) n += a.units[unit] ?? 0;
+  for (const a of allArmies(state)) if (a.owner === realmId) n += a.units[unit] ?? 0;
   for (const p of Object.values(state.provinces)) if (p.owner === realmId) n += p.recruitment.filter((j) => j.unit === unit).length;
   return n;
 }

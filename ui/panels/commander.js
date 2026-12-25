@@ -35,7 +35,7 @@ export function whereabouts(c, { world, state }) {
   if (c.travel) return `Riding to ${armyName({ id: c.travel.armyId })}`;
   const pid = lordProvince(state, c);
   const place = world.provinces[pid]?.name ?? pid;
-  return c.armyId ? `Leads ${armyName({ id: c.armyId })} in ${place}` : `In ${place}`;
+  return state.voyages?.[c.armyId] ? `Leads ${armyName({ id: c.armyId })} at sea` : c.armyId ? `Leads ${armyName({ id: c.armyId })} in ${place}` : `In ${place}`;
 }
 
 /** Everyone who could lead the army, and what a new commander costs. */

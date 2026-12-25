@@ -37,6 +37,7 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
   if (type === "Fleet") return { ...fleetOrder(value, fleet, split), section: "army" };
   if (type === "BuildShip") return order("recruit", { provinceId: province, ship: value });
   if (type === "CancelShip") return order("recruit", { provinceId: province, jobId: value });
+  if (type === "Embark" || type === "RedirectVoyage") return order("army", { armyId: army, provinceId: value });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
   if (type === "AppointCommander") return order(value === "court" ? "court" : "army", {});
@@ -81,8 +82,10 @@ const DONE_MS = 4000;
  */
 export function doneText(type, payload) {
   if (type === "Move" || type === "Redirect") return "Order given: the army is on its way.";
+  if (type === "Embark") return "Order given: ships will take the army across.";
+  if (type === "RedirectVoyage") return "Order given: the ships change course.";
   if (type === "MoveFleet") return "Order given: the fleet sets sail.";
-  if (type === "SetFleetTask") return payload.task === "raid" ? "The fleet hunts hostile goods." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
+  if (type === "SetFleetTask") return payload.task === "escort" ? "The fleet sails along with your armies." : payload.task === "raid" ? "The fleet hunts hostile goods." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
   if (type === "MergeFleets") return "The fleets have joined.";
   if (type === "SplitFleet") return "A new fleet lies beside this one.";
   if (type === "Halt") return "The army has halted.";
@@ -142,8 +145,9 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
       notice = { section: "recruit", text: refused?.reason ?? "" };
       onDone();
     },
-    /** March the selected army to {province} or {road}: Redirect if it is already moving. */
-    march: (target) => {
+    /** March the selected army to {province} or {road}: Redirect if it is already moving. By ship: `type`. */
+    march: (target, type = null) => {
+      if (type) return send({ type, payload: { armyId: selection.army, provinceId: target.province }, section: "army" });
       const a = host.getState().armies[selection.army];
       return send({ type: a?.move ? "Redirect" : "Move", payload: { armyId: selection.army, ...targetPayload(target) }, section: "army" });
     },

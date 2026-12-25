@@ -19,6 +19,7 @@ const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
 
 /** The order's own field army, or a rejection. */
 export function ownArmy(state, ctx, id) {
+  if (Object.hasOwn(state.voyages ?? {}, id)) return { error: reject("AtSea", "This army is at sea") };
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
