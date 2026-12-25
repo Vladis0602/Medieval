@@ -30,6 +30,16 @@ test("at war it builds a Shipyard, then Raiders, within its budget", () => {
   assert.ok(!orders(s).some((t) => t.type === "BuildShip"), "too dear already");
 });
 
+test("a hostile coast in reach is worth more ships than the idle two (D-206)", () => {
+  const s = war();
+  fleet(s, "west", WM, { raider: A.idleShips });
+  for (const p of Object.values(s.provinces)) if (p.id !== IH) p.owner = "west"; // rich enough for a third
+  s.realms.west.resources.gold = 90000;
+  const t = orders(s).find((x) => x.type === "BuildShip");
+  assert.equal(t.payload.ship, "raider");
+  assert.match(t.why, /coasts/);
+});
+
 test("against ships it has seen it builds the one that beats them", () => {
   const s = war();
   fleet(s, "east", W, { war_galley: 2 }, "raid");

@@ -85,7 +85,7 @@ export function doneText(type, payload) {
   if (type === "Embark") return "Order given: ships will take the army across.";
   if (type === "RedirectVoyage") return "Order given: the ships change course.";
   if (type === "MoveFleet") return "Order given: the fleet sets sail.";
-  if (type === "SetFleetTask") return payload.task === "escort" ? "The fleet sails along with your armies." : payload.task === "raid" ? "The fleet hunts hostile goods." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
+  if (type === "SetFleetTask") return payload.task === "escort" ? "The fleet sails along with your armies." : payload.task === "raid" ? "The fleet hunts hostile goods and plunders enemy coasts." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
   if (type === "MergeFleets") return "The fleets have joined.";
   if (type === "SplitFleet") return "A new fleet lies beside this one.";
   if (type === "Halt") return "The army has halted.";

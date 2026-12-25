@@ -3,7 +3,7 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
-import { harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
+import { coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { countText } from "../map/armies.js";
 import { esc, label } from "../html.js";
@@ -31,7 +31,7 @@ export function shipTipHtml(rules, id) {
   return `<strong>${esc(u.name)}</strong>${rows([
     ["Health", u.hp], u.melee && ["Boarding", u.melee], u.pierce && ["Shooting", u.pierce], ["Speed", `${u.speedKmh} km/h`],
     ...Object.entries(u.bonus).filter(([, v]) => v > 0).map(([tag, v]) => ["Bonus against", `${esc(name[tag] ?? label(tag))} ${signed(v)}`]),
-    ["Takes as a raider", `${Math.round(u.raidShare * 100)}% of a cargo`],
+    ["Takes as a raider", `${Math.round(u.raidShare * 100)}% of a cargo, ${Math.round(u.raidShare * rules.sea.fleet.coastShare * 1000) / 10}% of a coast's output`],
   ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
 }
 
@@ -120,12 +120,13 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
   const seasonal = seasonFactors(terrain, buildings, geo, season, p.buildings)[resource];
   const damage = outputFactor(p, state.time);
   const now = provinceProductionNow(engine.rules, world, state, pid)[resource];
+  const plunder = PLUNDERED.includes(resource) ? coastPlunder(engine.rules, world, state, pid).share : 0;
   const taxes = resource === "gold" ? taxLevel(engine.rules, state, p.owner) : null;
   const dues = resource === "gold" ? harbourDues(engine.rules, world, state, pid) : 0;
   const levies = isLevied(state, pid) ? levyPenalty(engine.rules, season)[resource] ?? 0 : 0;
   return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
     ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
-    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], taxes && taxes.gold !== 1 && [`${taxes.name} taxes`, percent(taxes.gold - 1)], damage < 1 && ["Raided or pillaged", percent(damage - 1)],
+    [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], taxes && taxes.gold !== 1 && [`${taxes.name} taxes`, percent(taxes.gold - 1)], damage < 1 && ["Raided or pillaged", percent(damage - 1)], plunder > 0 && ["Plundered from the sea", `−${Math.round(plunder * 1000) / 10}%`],
     dues && [`Harbour dues, ${lanesAt(engine.rules, world, state, pid).length} trade ${lanesAt(engine.rules, world, state, pid).length === 1 ? "lane" : "lanes"}`, signed(dues, 1)],
   ])}${note("Before upkeep.")}`;
 }

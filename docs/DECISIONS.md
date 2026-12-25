@@ -1719,6 +1719,22 @@ With landings the Empire won 69 of 100 bot matches at Classic, 2.08 times its fa
 
 - **The Empire** wins 24 ± 12 fewer matches of 100 at Classic and 27 ± 12 at Swift; the Welfs win 21 and 23 (7 and 12 before).
 - **The price:** a little less war at Swift, on average 42 battles a match (47 before) and 10.7 provinces taken between realms (12.2).
-- **Less happens at sea between bots** (16 Swift matches each way on the same seeds, averages, ± is a 95% interval): goods raided at sea 26 → 10 times a match (−16 ± 10), Ports at the end 6.1 → 4.9 (−1.2 ± 0.8). In the first 6 days a bot built a Port for an ally overseas in 4 of 8 matches (8 of 8 before). Ships built 26 → 20 and sea battles 3.4 → 1.3 may be chance. Sea trade (days of contracts by sea) and crossings are about the same.
+- **Less happens at sea between bots** (corrected with 32 Swift matches each way on the same seeds; the first 16 alone had shown 26 → 10; ± is a 95% interval): reports of raids 17 → 8 a match (−9 ± 7), ships afloat 10.0 → 7.6 (−2.4 ± 1.5). The goods taken, 295 → 158 a match (−137 ± 177), may be chance. Sea trade is the same (0.87 → 0.85 contracts at a time).
+  - *Why, probably:* bots have fewer alliances (7.3 → 6.0 allied pairs at a time, −1.3 ± 0.5), so fewer are drawn into wars (5.0 → 4.2 pairs at war, −0.9 ± 0.75) and fewer build ships. Not, as first thought, less trade overseas.
+  - *The older problem:* raiding was thin before too: no raid at all in 14 of 32 matches (18 now). In 16 matches with the new bots, raiders on station had enemy goods in their sea 15% of the time and nowhere at sea 72% of the time (8% in another sea they could reach, 5% out of reach). They mostly wait for trade that doesn't exist.
+  - In the first 6 days a bot built a Port for an ally overseas in 4 of 8 matches (8 of 8 before).
 - **Still open:** building slots used at Swift are 59% (goal 60%) as before; Bulgaria wins only 6 of 100 at Swift and 14 at Classic; Poland now wins 55 at Swift.
 - *Not chosen:* without the friendship Hungary takes the Empire's place; better starts for the two weakest change next to nothing.
+
+### D-206 · 🟡 · Raiding fleets plunder enemy coasts (2026-12-25)
+The user's go-ahead, after D-205 showed that raiders on station had no enemy goods anywhere at sea 72% of the time.
+- **The rule:** a fleet on Raid also takes part of what each hostile realm's province on its sea produces: half its share of a cargo (`fleet.coastShare`), so 5% per Raider, at most 15% for a province however many raiders and seas there are. The owner never gets it, the raiders keep half (`raidKept`).
+- **Left alone:** manpower, harbour dues (blockades are for those), independent towns, buildings, morale and land.
+- **What stops it:** peace, or a battle: a fleet on guard, blockade or escort there fights raiders or chases them off.
+- **Exact and visible:** the loss is part of `provinceProductionNow`, so the income shown, the tooltip and what comes in agree, in the owner's view too. It is worked out from where fleets are, so the shape of saves is unchanged.
+- **Reports:** the first once 3 of a resource are taken (`raidReportFrom`), so nobody reads "took nothing", then once a day as before.
+- **Bots** already valued hostile coasts when choosing where to raid. New: a hostile coast in reach is reason enough for more than two ships.
+- **Measured** (16 Swift matches each way on the same seeds, averages, ± is a 95% interval): goods taken by raiders 124 → 1,063 a match (+939 ± 663); matches without any raid 8 → 3. Ships built, wars, sea trade and how many fleets raid are the same. The bots now raid with effect, but don't fight for the sea more: ships on guard are as few as before.
+- **Short check** (12 Swift matches): 3 of 5 targets. Bulgaria never won and 59% of building slots were used (goal 60%). No order refused.
+- **Full run** (100 matches at each pace, same seeds as D-205): the balance hardly moves. Swift 4 of 5 targets as before (59% of building slots used, goal 60%), the most frequent winner 1.67 → 1.71 times its fair share (Poland, 56 of 100). Classic 5 of 5, 1.45 as before, and every realm wins as often as before. Conquest and battles are the same at both.
+  - Byzantium, with the longest coast, wins 35 → 31 at Swift (−4 ± 3.9). With nine realms compared at two paces, one such result can be chance; at Classic it is 36 as before.

@@ -3,7 +3,7 @@
 // fleetBarHtml() words them, both pure. What is allowed comes from engine.checkOrder, and the
 // forecast from the real combat code (engine/fleets.js seaForecast).
 
-import { atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
+import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -58,6 +58,10 @@ function catches(fleet, zone, { state }) {
   return (state.cargoes ?? []).filter((c) => c.zone === zone && raidVictim(state, fleet.owner, c)).length;
 }
 
+/** The hostile towns whose coast the fleet would plunder in a zone. */
+const coasts = (fleet, zone, { world, state }) => coastsToPlunder(world, state, fleet.owner, zone).map((pid) => world.provinces[pid].name);
+const list = (names) => new Intl.ListFormat("en").format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
+
 /** Hostile armies seen at sea in a zone. */
 const armiesAfloat = (fleet, zone, { world, state }) => Object.values(state.voyages ?? {}).filter((v) => atWar(state, fleet.owner, v.owner) && voyageZone(world, v, state.time) === zone).length;
 const afloatText = (n) => `${plural(n, "enemy army is", "enemy armies are")} at sea there: any task but Raid attacks ${n === 1 ? "it" : "them"}`;
@@ -91,14 +95,14 @@ export function fleetInfo(id, target, ctx) {
   if (own && target) {
     const blocked = check("MoveFleet", { fleetId: id, to: target });
     const way = blocked ? null : fleetRoute(rules, world, state, f, target);
-    order = { to: target, name: placeName(world, target), the: the(world, target), zone: isZone(world, target), blocked, hours: way?.hours ?? 0, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, target) ? meeting(f, target, ctx) : null, catches: isZone(world, target) ? catches(f, target, ctx) : 0, armies: isZone(world, target) ? armiesAfloat(f, target, ctx) : 0, closing: isZone(world, target) ? closing(f, target, ctx) : null };
+    order = { to: target, name: placeName(world, target), the: the(world, target), zone: isZone(world, target), blocked, hours: way?.hours ?? 0, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, target) ? meeting(f, target, ctx) : null, catches: isZone(world, target) ? catches(f, target, ctx) : 0, coasts: isZone(world, target) ? coasts(f, target, ctx) : [], armies: isZone(world, target) ? armiesAfloat(f, target, ctx) : 0, closing: isZone(world, target) ? closing(f, target, ctx) : null };
   }
   return {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
     status: `${status.text}${status.etaAt === null ? "" : `, there in ${roughHours((status.etaAt - state.time) / MS_PER_HOUR)}`}`, fighting: status.fighting,
     ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0 })),
     count: shipsIn(f.ships), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
-    speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
+    speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
     here: atSea && !status.fighting ? meeting(f, f.at, ctx) : null, catches: atSea ? catches(f, f.at, ctx) : 0, closing: atSea ? closing(f, f.at, ctx) : null, holdShips: rules.sea.fleet.holdShips,
     together: together.map((x) => ({ id: x.id, name: fleetName(x.id), ships: shipsIn(x.ships) })), order,
     blocked: {
@@ -133,7 +137,7 @@ function moveCard(a) {
   if (o.blocked) return { body: `<h3>${esc(o.name)}</h3><p class="blocked">${esc(o.blocked)}</p>`, foot: cancelBtn };
   const go = (task, glyph, text, secondary) => `<button type="button" class="btn${secondary ? " btn-secondary" : ""}" data-fleet="go:${task}">${icon(glyph)} ${text}</button>`;
   return {
-    body: `<h3>Sail to ${esc(o.the)}</h3><div class="army-route">Arrives in ${roughHours(o.hours)}${o.path.length > 1 ? ` <span class="muted">· ${o.path.length} stretches</span>` : ""}${o.zone && o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.armies ? `<br>${icon("shield")} ${afloatText(o.armies)}` : ""}${o.closing?.ports.length ? `<br>${icon("anchor")} Blockade: ${closingText(o.closing).replace(/^C/, "c")}` : ""}${meetingHtml(o.meeting, a.task)}</div>`,
+    body: `<h3>Sail to ${esc(o.the)}</h3><div class="army-route">Arrives in ${roughHours(o.hours)}${o.path.length > 1 ? ` <span class="muted">· ${o.path.length} stretches</span>` : ""}${o.zone && o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.coasts.length ? `<br>${icon("flame")} Raid: plunders ${esc(list(o.coasts))}` : ""}${o.armies ? `<br>${icon("shield")} ${afloatText(o.armies)}` : ""}${o.closing?.ports.length ? `<br>${icon("anchor")} Blockade: ${closingText(o.closing).replace(/^C/, "c")}` : ""}${meetingHtml(o.meeting, a.task)}</div>`,
     foot: `${cancelBtn}${o.zone ? `${o.closing.ports.length || a.task === "blockade" ? go("blockade", "anchor", "Blockade", a.task !== "blockade") : ""}${go("raid", "flame", "Raid there", a.task !== "raid")}${go("guard", "shield", "Guard it", a.task !== "guard")}${a.task === "escort" ? go("escort", "flag", "Escort", false) : ""}` : go("", "anchor", "Enter Port", false)}`,
   };
 }
@@ -155,7 +159,7 @@ const disbandCard = (a) => ({ body: `<h3>Pay off ${esc(a.name)}</h3><p>${a.count
 
 const TASKS = {
   guard: { name: "Guard", glyph: "shield", text: () => "Fights every hostile fleet that comes here, so your goods pass safely. Enough ships also close a strait to enemy armies." },
-  raid: { name: "Raid", glyph: "flame", text: (a) => `Takes ${pct(a.share)} of every hostile cargo that passes and keeps ${a.kept === 0.5 ? "half" : pct(a.kept)} of it. Seeks no battle, and slips away from stronger but slower fleets.` },
+  raid: { name: "Raid", glyph: "flame", text: (a) => `Takes ${pct(a.share)} of every hostile cargo that passes and ${Math.round(a.share * a.coastShare * 1000) / 10}% of what enemy provinces on this sea produce, and keeps ${a.kept === 0.5 ? "half" : pct(a.kept)} of it. Seeks no battle, and slips away from stronger but slower fleets.` },
   blockade: { name: "Blockade", glyph: "anchor", text: (a) => `Closes the enemy Ports on this sea: no trade through them, and no food for a besieged castle. Takes ${a.holdShips} ships, and fights whoever comes.${a.closing ? ` <strong>${closingText(a.closing)}</strong>` : ""}` },
   escort: { name: "Escort", glyph: "flag", text: (a) => `Sails along with your armies that leave from here by ship, and fights whoever is after them.${a.inPort ? "" : " Best in the Port where they board."}` },
 };
@@ -188,7 +192,7 @@ export function fleetBarHtml(a, { mode = null, split = {}, notice = "", done = "
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const damage = !a.own || !a.damaged ? "" : note(a.inPort ? "muted" : "warn", `Strength ${pct(a.strength)}. ${a.inPort ? `Repairs ${a.repairPct}% a day.` : "Repairs only in your own or an ally's Port."}`);
-  const now = `${a.own ? damage : ""}${a.here ? meetingHtml(a.here, a.task) : ""}${a.catches && a.task === "raid" ? note("", `${plural(a.catches, "hostile cargo is", "hostile cargoes are")} passing now.`) : ""}`;
+  const now = `${a.own ? damage : ""}${a.here ? meetingHtml(a.here, a.task) : ""}${a.catches && a.task === "raid" ? note("", `${plural(a.catches, "hostile cargo is", "hostile cargoes are")} passing now.`) : ""}${a.own && a.task === "raid" && a.coasts.length && !a.fighting ? note("", `Plunders the coast of ${esc(list(a.coasts))}.`) : ""}`;
   const below = !a.commandable ? "" : mode === "move"
     ? `<div class="army-foot"><p class="army-prompt" role="status">${input === "pc" ? "Click a sea or a Port. Right-click sails at once." : "Tap a sea or a Port."}</p>${cancelBtn}</div>` : commandsHtml(a, mode);
   return `${head}<div class="army-body">${unitsHtml(a)}${now}${a.commandable && mode !== "move" ? tasksHtml(a) : ""}</div>${messages}${below}`;
@@ -199,7 +203,7 @@ export function voyageTipHtml(a) {
   const o = a?.order;
   if (!o) return "";
   if (o.blocked) return `<div class="route-tip blocked">Can't sail to ${esc(o.name)}: ${esc(o.blocked)}</div>`;
-  return `<div class="route-tip"><strong class="route-verb">Right-click: ${o.zone ? ({ raid: "raid in", guard: "guard", blockade: "blockade", escort: "escort in" })[a.task] : "sail to"} ${esc(o.the)}</strong><br>Arrives in ${roughHours(o.hours)}${o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.armies ? `<br>${afloatText(o.armies)}` : ""}${meetingHtml(o.meeting, a.task)}</div>`;
+  return `<div class="route-tip"><strong class="route-verb">Right-click: ${o.zone ? ({ raid: "raid in", guard: "guard", blockade: "blockade", escort: "escort in" })[a.task] : "sail to"} ${esc(o.the)}</strong><br>Arrives in ${roughHours(o.hours)}${o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.coasts.length && a.task === "raid" ? `<br>Plunders ${esc(list(o.coasts))}` : ""}${o.armies ? `<br>${afloatText(o.armies)}` : ""}${meetingHtml(o.meeting, a.task)}</div>`;
 }
 
 /** A fleet on the map. */
