@@ -1806,3 +1806,11 @@ From the user's first match: armies too slow, buildings too cheap and fast next 
 - **Fog:** a layer of its own over provinces out of sight (dark, hatched, a heavy edge). It is redrawn only when sight changes.
 - **Overview:** Europa Universalis IV, Crusader Kings III and Supremacy 1914 keep the realm's pages, alerts and the ranking always on screen. Ours fills the left side while no window is open there. The round alert icons hide meanwhile, because it says the same in words. Phones have the bottom tabs for this.
 - **Small map:** from 1400 px width. It draws the big map's own shapes; moving the view moves only a frame.
+
+## D-213 ✅ The bots' guesses follow the prices (2026-12-25)
+D-211 made professionals 40% cheaper, and Classic matches lost half their battles.
+
+- **Cause:** bots measure armies by their value, which comes from the price. Four fixed numbers in `bot_personalities.json` kept the old prices, above all `intel.companyValue` (what a company is worth in an army seen only roughly). Unseen armies looked about 1.7 times too strong, so bots didn't attack.
+- **Fix:** all four × 0.6: `companyValue` 660, `investValue` 2,400, `appointFrom` 3,600, `unseenPower` 1,200. A test fails if prices change without them.
+- **Measured, 100 Classic matches on the same seeds, averages per match** (before D-211 / after it / with the fix): battles 21.9 / 12.8 / **19.5**; provinces taken between realms 6.0 / 3.4 / **6.1**; all provinces changing hands 19.4 / 16.4 / **19.1**.
+- **Not changed by it:** building slots used stay at 48% (target 60%), the effect of dearer buildings.
