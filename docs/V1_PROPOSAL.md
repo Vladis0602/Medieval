@@ -1,6 +1,8 @@
 # Version 1: proposal (2026-12-25)
 
-Status: 🟡 **proposal, waiting for your answer.** Nothing in the game or in `DECISIONS.md` has changed.
+Status: ✅ **approved with all recommendations on 2026-12-25** (D-209). M5 to M7 are done.
+
+*Corrected after the approval: Venice and Bulgaria are played by bots only, so match 2 is Denmark or Byzantium, and only the labels of France and Poland are seen on the new-game screen.*
 
 **In short:** the features of version 1 are done, and more than planned (the naval layer, taxes, recovery, border forts). What's missing is proof that a person enjoys playing it. I propose to add **no new features until version 1 is out**: you play three matches, I fix what you find, and we tidy up.
 
@@ -54,9 +56,9 @@ At Swift, one match takes 4, 2 or 1 hours of play without pauses, at the first, 
 
 | Match | Play as | Look at |
 |---|---|---|
-| 1. Land war | Hungary or France | Is Swift the right pace? Do high taxes tempt you? Does resting an army at home pay? Does a manned border fort buy enough time? |
-| 2. The sea | Denmark or Venice | Are raids worth the ships? Do landings feel fair? Is the sea too quiet between bots? |
-| 3. Conquest | Byzantium or the Empire | Do you feel the limit of 12 provinces? Do the bots turn on you at a fair moment? |
+| 1. Land war | France or Poland | Is Swift the right pace? Do high taxes tempt you? Does resting an army at home pay? Does a manned border fort buy enough time? |
+| 2. The sea | Denmark or Byzantium | Are raids worth the ships? Do landings feel fair? Is the sea too quiet between bots? |
+| 3. Conquest | The Empire or Hungary | Do you feel the limit of 12 provinces? Do the bots turn on you at a fair moment? |
 
 Write down only three kinds of things: what **confused** you, what **bored** you, and what felt **unfair**.
 

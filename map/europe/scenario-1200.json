@@ -44,7 +44,7 @@
    "culture": "western",
    "color": "#2f4f9e",
    "playable": true,
-   "difficulty": "hard",
+   "difficulty": "medium",
    "ruler": {
     "name": "Philip II Augustus",
     "age": 35,
@@ -215,7 +215,7 @@
    "culture": "central",
    "color": "#d6556b",
    "playable": true,
-   "difficulty": "hard",
+   "difficulty": "medium",
    "ruler": {
     "name": "Leszek the White",
     "age": 16,
@@ -330,7 +330,7 @@
    "culture": "balkan",
    "color": "#6b8e23",
    "playable": false,
-   "difficulty": "medium",
+   "difficulty": "hard",
    "ruler": {
     "name": "Kaloyan",
     "age": 30,

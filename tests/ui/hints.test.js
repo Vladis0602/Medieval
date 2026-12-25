@@ -5,6 +5,7 @@ import { createEngine, buildWorld, days } from "../../engine/index.js";
 import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
 import { HINT_IDS, hintHtml, learned, nextHint } from "../../ui/panels/hints.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
+import * as sea from "../fixtures/seaWorld.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const world = buildWorld(rules, files.map, files.scenario);
@@ -70,6 +71,33 @@ test("no hints under a steward, after a fall or after the end", () => {
   no((v) => { v.players.player_1.steward = { personality: "x", since: 0 }; });
   no((v) => { v.realms.west.status = "eliminated"; });
   no((v) => { v.result = { reason: "yearEnd", winners: ["east"], at: 0 }; });
+});
+
+test("at war with a neighbour: a border fort, until one is begun", () => {
+  let s = fresh();
+  s.realms.west.resources = { ...s.realms.west.resources, gold: 5000, timber: 5000 };
+  s.relations = {};
+  assert.equal(hint(s, only("fort")), null, "at peace");
+  s = fresh();
+  s.realms.west.resources = { ...s.realms.west.resources, gold: 5000, timber: 5000 };
+  const h = hint(s, only("fort"));
+  assert.equal(h.go.kind, "build");
+  assert.match(h.text, /Ironhold/);
+  assert.ok(!learned(ctx(s), []).includes("fort"));
+  s = run(s, "Build", { provinceId: h.go.id, building: "borderFort", toward: IH });
+  assert.ok(learned(ctx(s), []).includes("fort"));
+});
+
+test("the sea: Ports for those with a coast, and raiders while they are there", () => {
+  const see = (s) => ({ world: sea.world, engine: sea.engine, state: sea.engine.visibleState(s, "p_west"), playerId: "p_west" });
+  const at = (s, id) => nextHint(see(s), { seen: only(id) });
+  let s = sea.setup({ wars: [["west", "east"]] });
+  assert.deepEqual(at(s, "sea").go, { kind: "build", id: sea.WM });
+  assert.equal(at(s, "raiders"), null);
+  sea.fleet(s, "east", sea.W, { raider: 2 }, "raid");
+  assert.deepEqual(at(s, "raiders").go, { kind: "overview", id: sea.WM });
+  s.events.push({ id: "e", time: s.time, type: "ShipBuilt", payload: { realm: "west", provinceId: sea.WM } });
+  assert.ok(learned(see(s), []).includes("sea"));
 });
 
 test("every realm of the real map gets a first march, and names are escaped", async () => {

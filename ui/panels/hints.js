@@ -3,7 +3,7 @@
 // kept in the browser, not in the game. nextHint, learned and hintHtml are pure.
 
 import { MS_PER_DAY } from "../../engine/time.js";
-import { isLevied, matchEnd, occupationStatus, vpNeeded } from "../../engine/index.js";
+import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, vpNeeded } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -53,6 +53,21 @@ function restingLevies(f) {
   return f.field.find((a) => !a.move && Object.keys(a.homes ?? {}).length && f.state.provinces[a.location].owner === f.realmId) ?? null;
 }
 
+/** A province that borders a realm we are at war with, by land, and has no fort on that road yet. */
+function openBorder(f) {
+  for (const pid of f.mine()) {
+    const to = fortBorders(f.world.provinces[pid], f.rules.buildings).find((n) => atWar(f.state, f.realmId, f.state.provinces[n].owner) && !f.state.provinces[pid].borderForts?.[n]);
+    if (to) return { pid, to };
+  }
+  return null;
+}
+
+/** A province on the sea, one with a Port if there is any. */
+function harbour(f) {
+  const coast = f.mine().filter((pid) => f.world.seas.ofProvince[pid]?.length);
+  return coast.find((pid) => f.state.provinces[pid].buildings?.port) ?? coast[0] ?? null;
+}
+
 /**
  * The hints, most pressing first: what is happening now, then the first steps in order.
  * when(f): what it is about (anything truthy; null: not now). done(f): the player knows it.
@@ -88,6 +103,12 @@ const HINTS = [
     go: (_, a) => ({ kind: "overview", id: a.location }),
   },
   {
+    id: "raiders", title: "Raiders off your coast", done: () => false,
+    when: (f) => f.mine().find((pid) => coastPlunder(f.rules, f.world, f.state, pid).takers.length),
+    text: (f, pid) => `Enemy ships lie off ${f.name(pid)} and take part of what it makes, every hour. A fleet of yours on guard in that sea fights them. Ships are built where you have a Port and a Shipyard.`,
+    go: (_, pid) => ({ kind: "overview", id: pid }),
+  },
+  {
     id: "taxes", title: "Your gold is running out", when: (f) => f.broke(), done: (f) => f.own("TaxesChanged"),
     text(f) {
       const { gold, morale } = f.rules.data.economy.taxes.levels.high;
@@ -118,6 +139,17 @@ const HINTS = [
       return `Your provinces hold levies ready: farmers who come within hours and cost no gold to raise. But they eat your grain, and while any are away their province makes ${pctOf(L.productionPct.gold)}% less gold and grain${times === 2 ? `, twice that in ${harvest[0].toUpperCase()}${harvest.slice(1)}` : ""}. Call them for a war, not for good.`;
     },
     go: (f, pid) => ({ kind: "recruit", id: pid }),
+  },
+  {
+    id: "fort", title: "Guard the border", when: openBorder,
+    done: (f) => f.state.events.some((e) => e.type === "ConstructionStarted" && e.payload.realm === f.realmId && e.payload.building === BORDER_FORT_ID),
+    text: (f, { pid, to }) => `Your enemy can march from ${f.name(to)} straight into ${f.name(pid)}. A border fort on that road takes no building slot. With an army in it, it holds the enemy up while you gather troops. Empty, it does nothing.`,
+    go: (_, { pid }) => ({ kind: "build", id: pid }),
+  },
+  {
+    id: "sea", title: "The sea is a road", when: harbour, done: (f) => f.own("ShipBuilt") || f.own("ArmyEmbarked"),
+    text: () => "From a Port you trade with allies overseas, and your armies cross on hired ships: give them a distant coast as their target. A Shipyard beside the Port builds warships, which guard your waters or raid the enemy's.",
+    go: (_, pid) => ({ kind: "build", id: pid }),
   },
 ];
 

@@ -228,7 +228,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### Balance pass: more realms (not yet scheduled) ⬜
+### Balance pass: more realms (after version 1, with the all-Europe map, D-209) ⬜
 **Goal:** every realm has a fair chance to win. Decided 2026-12-23: by changing the scenario, not the bots (D-162).
 - [ ] Add more realms to the scenario
 - [ ] Rebalance starting victory points and province counts
@@ -245,7 +245,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] **Evening format (X3):** single-player speeds x168 / x336 as presets on the new-game screen (D-163)
 - [x] Standing orders panel (X2): *re-raise levies after harvest, disband levies in winter, pause recruitment above N% upkeep*; list, edit, delete (`engine/orders/realmorders.js`, `ui/panels/realmOrders.js`, D-167)
 - [x] Performance check: smooth on a mid-range phone and on PC at max zoom-out (emulated phone, `docs/PERFORMANCE.md` "Results", D-168; a real phone is still to be tried)
-- [ ] Playtest 3 full games; record balance changes in `DECISIONS.md`
+- [x] Where version 1 ends: `docs/V1_PROPOSAL.md` (D-209); difficulty labels, hints for the sea and border forts, texts brought up to date
+- [ ] Playtest 3 full games (user; what to look at: `docs/V1_PROPOSAL.md` §4); record balance changes in `DECISIONS.md`
+- [ ] A real phone and a second browser (user)
 
 **Done when:** a stranger can open the URL, pick a realm and play a full game to a win or loss on PC or mobile.
 
@@ -272,7 +274,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] Mechanics of similar games, ranked (`docs/MECHANICS_RESEARCH.md`)
 - [x] Draft of the whole of Europe, playable (`map/europe_full/`, `docs/EUROPE_FULL.md`, D-175)
 - [x] The developer picks the first mechanics: R1, R2, R3 (M12.7)
-- [ ] The developer decides on the larger map
+- [x] The developer decides on the larger map: a second map, after version 1 (D-209)
 
 **Done when:** the pace feels right in a playtest, and the next mechanics and map are chosen.
 
