@@ -9,7 +9,7 @@ All numbers in this document are **starting placeholders**. Tune them with the c
 
 ## 1. Vision
 
-**Pitch:** 🟡
+**Pitch:** ✅
 A slow-paced, real-time grand strategy game set in medieval Europe and the Near East. Players rule historical realms. They grow the economy, raise levies, build castles, appoint commanders and wage war on a shared map where armies take real time to march. The map and pacing follow Supremacy. Commanders, succession and events come from Crusader Kings; sieges, supply and battles from Total War; and unit counters and Ages from Age of Empires.
 
 **Player fantasy:** A medieval ruler deciding whether to call the levies and starve the harvest, whether to blockade a castle through winter or storm the walls, and which commander to trust with the knights.
@@ -36,10 +36,10 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Item | v1 | v1.5 | Later |
 |---|---|---|---|
 | Mode | Single-player vs up to 8 bots + 12 independent minors | + stances, battle reports, Ages, events | Multiplayer, 9 human slots per map (bots fill empty ones) |
-| Match length (real time) | ~4 h at default single-player speed | same | ~4 weeks at multiplayer speed |
+| Match length (real time) | 1, 2 or 4 h without pauses, by speed | same | ~4 weeks at multiplayer speed |
 | Platform | **PC browser first**, mobile browser supported | same | Optional app wrappers |
-| Map | "Europe c. 1200": Normandy → Constantinople, 73 provinces (`docs/maps/europe/1200.md`) | 2 maps | Full Europe + Near East |
-| Playable cultures | 4 cultures = 7 playable realms (see §8) | 6 | All 9 culture groups |
+| Map | "Europe c. 1200": Normandy → Constantinople, 73 provinces (`docs/maps/europe/1200.md`) | + all Europe (now a draft) | + Near East |
+| Playable cultures | 4 cultures = 7 playable realms; Venice and Bulgaria are played by bots (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 
 **Not in v1:** diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
@@ -372,7 +372,7 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
 - Current prices relative to the base unit: Chevaliers ×1.05, Cataphracts ×1.25, Varangian Guard ×1.4, Almogavars ×0.7, Naffatun ×0.75 (all in `units-tables.md` §4).
 - *Building requirements for every unit are in `engine/data/buildings.json` (`unitRequirements`) and `docs/buildings-tables.md` §4.*
 
-### Armies 🟡
+### Armies ✅
 - Armies are mixed stacks. Speed = the slowest unit.
 - Each army can have **one commander** (§11). An army without a commander fights at −10% damage.
 - Soft stack limit: 20 units; above it, −2% combat efficiency per extra unit. The real limit on army size is supply (§13).
@@ -448,7 +448,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 | Brave | +10% melee damage; +50% chance to be killed or captured |
 | Cautious | Retreats at 45% HP; −30% chance to be captured |
 | Cavalry Master | +15% damage for Cav units |
-| Siege Engineer | +30% fort damage, whoever leads the siege; −25% Ram and Trebuchet build time in his province |
+| Siege Engineer | +30% fort damage, whoever leads the siege; −40% Ram and Trebuchet build time in his province (D-209) |
 | Logistician | +30% supply limit for his army; −50% attrition |
 | Inspiring | +15 army morale (= +15% damage); levies fight at +10% |
 | Cruel | Blockades work 30% faster; −10 morale in a province he captures, once |
@@ -735,7 +735,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Pillage, Retreat to), **outliner** at the right (wars, armies, work in progress, provinces), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
-- **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
+- **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces, taxes, raiders off the coast, the sea, border forts). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
 - Hotkeys: Space = pause (single-player), F1, F2 and F3 = speed (F4 = x5000 with `?debug=1`); Ctrl + 1–9 keeps the selected armies as a number group, the number selects them, pressed again it shows them (D-184), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit (without a province window: the Build page of the realm, D-183); M = move, H = halt, P = pillage; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
@@ -884,10 +884,10 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 
 ## 24. Open questions ❓
 
-All proposals in `docs/DECISIONS.md` were confirmed on 2026-12-19. Still open:
+What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Still open:
 - Project name (D-018).
 - Multiplayer backend (D-016, deferred to M16).
-- Is the realm balance in `docs/maps/europe/1200.md` right? To check in the M11 bot-vs-bot tests.
+- 30 draft rules in `docs/DECISIONS.md` (🟡) wait for the user's matches and phone check (D-209).
 
 ## 25. Change log
 
@@ -904,3 +904,4 @@ All proposals in `docs/DECISIONS.md` were confirmed on 2026-12-19. Still open:
 | 2026-12-19 | v0.9 Buildings rework (§7, buildings.json): slots, terrain placement, cost/time growth, calibrated payback, upkeep, Port and Trading Post, recruitment and construction rules, capture options, raiding, strongholds for VP, landmarks (v1.5) |
 | 2026-12-19 | v1.0 Units & combat rebalanced with a simulator (§9, §10, §22): units.json, balance_targets.json, stat scale ×10, screening, fort walls, upkeep and manpower, unique units as deltas, prices ×15 to match the economy, 29/29 targets |
 | 2026-12-19 | v1.1 Roadmap & differentiators (§23): genre gaps, experience features X1–X7, content expansions, community, monetisation rules, priorities |
+| 2026-12-25 | v1.2 Everything since then is in `docs/DECISIONS.md` (D-069 to D-209): the finished single-player game, the naval layer, border forts, and where version 1 ends |

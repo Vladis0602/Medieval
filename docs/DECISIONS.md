@@ -5,6 +5,8 @@ Status: ✅ decided · 🟡 proposed (confirm or change, then mark ✅) · ⏸ d
 
 **2026-12-19:** all proposals confirmed by Vlad except D-018 (project name, still open). D-016 stays deferred to M16.
 
+**2026-12-25:** the user approved `docs/V1_PROPOSAL.md` (D-209). 90 entries went from 🟡 to ✅. Notes inside them that still say "Open (🟡)" are wishes and first guesses, not open decisions. Still 🟡: 26 that wait for the user's matches, 4 for the check on a real phone, and the name (D-018).
+
 Claude Code: record every architectural or design choice here. Never contradict a ✅ entry without asking.
 
 ---
@@ -238,7 +240,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - Still no npm dependencies and no build step (D-014), and CI stays (D-064): the reasons are now simplicity and a visible check on every commit, not the phone.
 - Every report ends with links to the dev build and the dev tools (CLAUDE.md, "Links").
 
-### D-069 · 🟡 · Loading a map + scenario into a match (M3 engine part, 2026-12-20)
+### D-069 · ✅ · Loading a map + scenario into a match (M3 engine part, 2026-12-20)
 - **The engine is bound to one world.** `buildWorld(rules, mapJson, scenarioJson)` (`engine/world.js`) checks that the map, the scenario and the rules fit together (ids, terrain / resource / feature / link vocabularies from the data files, mirrored links, owners, exactly one capital per realm, fort levels, units, start buildings, morale, wars) and returns a frozen world. `createEngine(rules, { world })` then refuses any state whose `mapId` / `scenarioId` differ. The deeper design checks (asymmetry, payback, polygons) stay in `tools/validate_map.py`. Reason: later systems (movement, supply, victory) need the map inside `advanceTo`, whose signature is fixed; one engine per match is cheap and matches "one Durable Object per match".
 - **Two `createGame`s, one pure.** `engine.createGame({gameSeed, players})` (`engine/game.js`) builds the initial state with no I/O. The host's `createGame(mapId, scenarioId, seed, {players})` (`host/loadGame.js`) reads `map/<mapId>/map.json` + `scenario-<scenarioId>.json` (fetch in the browser, fs in Node), builds the world and the engine, and returns `{engine, world, state}`. Map and scenario ids must be plain ids, never paths.
 - **Static stays in the world, dynamic goes into state (rule 6).** Realm names, colours, cultures, bot personalities, terrain, neighbours, strongholds and victory rules are read from the world. State holds:
@@ -257,7 +259,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   3. `startArmyExtra` uses the unit ids as written (e.g. France gets `knights`, not its unique Chevaliers). Alternative: swap in the culture's unique unit where one `replaces` the base unit.
   4. `diplomacy.startingAlliances` must be empty until M10 (the engine refuses a scenario that has one rather than ignoring it).
 
-### D-070 · 🟡 · Shared-border province shapes and the SVG map renderer (M3, 2026-12-20)
+### D-070 · ✅ · Shared-border province shapes and the SVG map renderer (M3, 2026-12-20)
 - **Neighbouring provinces share exact vertices.** `tools/build_shapes.py` used to simplify each province outline on its own, so the two sides of a border came out slightly different (only 74 of 154 bordering pairs shared an exact edge): thin gaps and overlaps that show when zoomed in, points that belong to no province or to two, and no way to tell a realm border from a coast. The tool now traces every border once along pixel edges, splits it at junctions (3+ regions, or a diagonal touch), smooths and simplifies each piece once (Douglas–Peucker, 0.8 px in equal-scale pixel units, the old 0.02°), and builds both neighbours from the same pieces. It also reports the result: Europe 1200 has 159 province pairs with a shared border, 0 mismatches with the pixel adjacency, and no edge used by 3+ regions. Shapes look the same; vertices went from 1,980 to 1,201 (34 KB → 20 KB). Supersedes the size figures in D-061.
 - **Stray fragments are cleaned up before tracing.** A detached piece of a region smaller than 12 px that touches other land (a nearest-seed artefact, e.g. a few pixels of Zara on the Italian coast) joins the land it touches most. Pieces surrounded by sea are islands and stay (Zealand, Rügen, Constantinople keep theirs).
 - **Known tiny touch:** Great Plain and Vidin share about one pixel of border without a link (D-062 removed that link). Below `MIN_TOUCH` (3 px) it doesn't count as adjacency; the test allows it.
@@ -268,7 +270,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Dev page:** `index.html` now opens the Europe 1200 map full-window under a top bar with the clock (`?map=` and `?scenario=` pick another; `?debug=1` shows province ids). All realms are bots until the new-game screen (M12). The status bar names the province under the mouse or the one selected.
 - **Open (🟡):** the colours and terrain marks are a first pass, to be judged on a real screen. Labels at full zoom-out are small (7.5–13 units) and overlap in dense areas; hiding labels by zoom level belongs with pan and zoom, the next M3 item.
 
-### D-071 · 🟡 · Map pan and zoom on PC (M3, 2026-12-20)
+### D-071 · ✅ · Map pan and zoom on PC (M3, 2026-12-20)
 - **The camera is the SVG viewBox.** `ui/map/camera.js` (pure, tested in Node) holds the centre and a zoom from 1 (whole map fits) to 12 (the smallest provinces fill much of a PC screen). It keeps the view on the map: along each axis the view stays inside the map, or is centred when the whole map fits that way. Changing the viewBox lets the browser do the scaling, and hit-testing keeps working unchanged (screen → `getScreenCTM` → map → polygon).
 - **Controls (PC):**
   - drag with the left mouse button to pan; a press that moves less than 8 px is still a click that selects;
@@ -304,7 +306,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Not done:** double-tap to zoom. A tap selects at once, and double-tap would delay every selection by about 300 ms; to be added only if testing on a phone asks for it. The bottom-sheet province panel (the rest of this M3 item) is still to do.
 - **Open (🟡):** to be checked by feel on a real phone (the milestone's real-device check).
 
-### D-073 · 🟡 · Province info panel (M3, 2026-12-20)
+### D-073 · ✅ · Province info panel (M3, 2026-12-20)
 - *Where it sits is replaced by D-106: it floats over the map.*
 - **Opens on select** (click or tap), and follows the selection; × or `Esc` closes it and clears the selection. Picking a neighbour in its Borders list selects that province and centres the map on it. It refreshes while the game runs, and only touches the DOM when its content changed.
 - **Where it sits** (wireframes `pc-main` / `mobile-main`): in the PC layout a 360 px side panel at the right, with the map shrinking beside it. In the mobile layout a bottom sheet of up to half the height, with the map shrinking above it rather than being covered, so the zoom buttons stay visible. The layout is chosen by `body[data-layout]` (`ui/layout.js`: width and input type).
@@ -326,7 +328,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - Panel width (360 px) and sheet height (half the screen) are first guesses.
   - The PC hover tooltip (the rest of that M3 item) is still to do.
 
-### D-074 · 🟡 · PC hover tooltip on the map (M3, 2026-12-20)
+### D-074 · ✅ · PC hover tooltip on the map (M3, 2026-12-20)
 - **Content:**
   - the name with Capital and Stronghold marks, then the owner;
   - terrain, main resource and features;
@@ -345,7 +347,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **Fix in passing:** a wheel zoom now updates the hovered province. Near the map's edges the view is clamped, so the map can shift under a still cursor.
 - **Open (🟡):** the 200 ms delay and the content are first guesses. Tooltips for armies, units, traits and modifier breakdowns (GDD §21) come with those features.
 
-### D-075 · 🟡 · Shapes editor with a local helper (M3, 2026-12-20)
+### D-075 · ✅ · Shapes editor with a local helper (M3, 2026-12-20)
 - **Choice (asked, 2026-12-20): a local helper, not a JavaScript port.** `tools/shapes/editor.html` edits `map/<id>/shapes_src.json` on the map. `tools/shapes_server.py` (Python standard library only) serves the repo and, on **Save & rebuild**:
   1. checks the source;
   2. saves the file;
@@ -373,7 +375,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
 - **When:** parked until the game is playable (after M12). v1 keeps the current map (D-002: 69 provinces, 73 since D-078) and playable cultures (D-003).
 - **What it will take (no engine changes expected):** a wider shapes frame and coastline; new provinces with links (England needs a strait while there are no ships; Iberia needs southern France first; Rus joins Galicia and Cumania); new scenario realms re-checked for asymmetry, victory points and difficulty; DECISIONS entries for any newly playable culture.
 
-### D-077 · 🟡 · Real coastline from Natural Earth (M3, 2026-12-20)
+### D-077 · ✅ · Real coastline from Natural Earth (M3, 2026-12-20)
 - **Choice (asked, 2026-12-20):** the hand-drawn coastline (247 points for the whole map) is replaced by real data: **Natural Earth 1:10m land**, v5.1.2, public domain. `tools/import_coast.py <mapId> [--write]` downloads it once (pinned URL, checked by SHA-256, cached outside the repo; `--source FILE` to use a local copy), then:
   1. keeps the land polygons that reach the map frame and drops islands under 100 km² (`--min-island-km2`);
   2. simplifies them (Douglas-Peucker, 0.012° ≈ 1.3 km, `--tolerance`);
@@ -394,7 +396,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - Lakes aren't shown, small islands under 100 km² are dropped, and the coast is today's (the Low Countries, the Po delta and the Venetian lagoon looked different in 1200).
   - Islands go to the nearest seed; some Aegean and Dalmatian islands may need seeds to land in the right province.
 
-### D-078 · 🟡 · Historical review of the Europe 1200 map; four provinces added (M3, 2026-12-20)
+### D-078 · ✅ · Historical review of the Europe 1200 map; four provinces added (M3, 2026-12-20)
 - **Why:** before the provinces get real regional borders, the map was checked against the situation around 1200. The findings are in `docs/reviews/europe-1200-history.md` (groups A–E).
 - **Names and seats (A, asked):**
   - Prussia has no seat ("—", Truso was long gone); Rügen's seat is Rugard (Arkona fell in 1168).
@@ -421,7 +423,7 @@ Development now happens on a PC instead of an Android phone. Consequences:
   - Victory points, difficulty ratings and minor garrisons for the new provinces (they use the default garrison).
   - Meissen's resource (silver, so gold) is a factual fix left for the same pass.
 
-### D-079 · 🟡 · Balance pass after the four new provinces (2026-12-20)
+### D-079 · ✅ · Balance pass after the four new provinces (2026-12-20)
 Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm profiles (§18a), victory-point shares, the military-economy table (`docs/units-tables.md` §9) and minor garrisons. No headless bot games yet.
 - **Istria back to Venice (asked):** with Istria a minor, Venice had one province (about 21 gold/h, a war army of 2) and needed timber. The Welfs were then the only timber supplier for France, Denmark, Venice and Bulgaria. No historically sensible change of one or two provinces in the HRE, Hungary or Poland fixed this (all one- and two-province resource changes were searched). Istria's coastal towns (Pola, Capodistria) were sworn to Venice from the 1140s–1150s, so counting Istria as Venetian is a fair simplification. Venice again has 2 provinces (about 42 gold/h, offers gold and timber), and every deficit has at least 2 suppliers: the validator reports no asymmetry warnings.
 - **Meissen: iron → gold:** the Freiberg silver strike (1168). HRE gold rises from 0.61 to 0.69 (still a deficit, so France–HRE stays a natural pair), its iron falls from 2.10 to 1.92 (still its surplus), and Poland becomes a second iron supplier (1.32).
@@ -432,7 +434,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - The Welfs' starting army costs 56% of income in upkeep and 7.7 days to rebuild (targets 35–50% and 5–7 days); the HRE is at 52% and 7.2 days. Both were slightly out before D-078 too (53%/7.4 and 52%/7.3). To revisit with the M4 economy and the M11 bot games.
   - Venice and its allies: Venice holds 9 of 144 VP (6%), under the 10% each alliance member needs for an early alliance win. It was the same before D-078.
 
-### D-080 · 🟡 · Real regional borders from Natural Earth (M3, 2026-12-21)
+### D-080 · ✅ · Real regional borders from Natural Earth (M3, 2026-12-21)
 - **Why:** with the real coastline (D-077), inland borders drawn halfway between seeds looked geometric. Many of today's regional borders descend from medieval ones (Bohemia's mountain border, the Drava, the Carpathians, Thuringia, Alsace).
 - **Data:** Natural Earth 1:10m admin-1 states and provinces, v5.1.2, public domain. `tools/import_regions.py <mapId> [--write]` downloads it once (pinned URL, checked by SHA-256, cached outside the repo; `--source FILE` for a local copy), cuts the units to the frame, simplifies them (0.01°) and drops pieces under 20 km². It writes `map/<mapId>/regions_src.json`, one unit per line so a re-import gives a readable diff. Standard library only.
 - **How shapes use it (`build_shapes.py`):** after the nearest-seed step, every unit is looked at as a whole:
@@ -483,7 +485,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Rejected for now:** a Canvas or WebGL renderer. It reverses D-013 and means a large rewrite with no libraries; the game's scale (dozens of armies, 73 provinces) doesn't need it. Revisit only if SVG with these rules misses the budget.
 - **Open:** a scripted version of the check (Playwright) needs the developer's OK as a dev-only dependency; until then the check is the manual DevTools one.
 
-### D-084 · 🟡 · Province production per tick (M4, 2026-12-21)
+### D-084 · ✅ · Province production per tick (M4, 2026-12-21)
 - **Formula (GDD §6):** production per game hour = base × (1 + building bonus) × morale% × season factor × (1 − levy penalty), in `engine/economy.js`. Each economy tick (10 game minutes) pays a sixth of that hour.
   - **Base:** terrain × main resource × features, exactly as `maplib.production` (unrounded in the engine; the docs round to 2 decimals).
   - **Building bonus:** `productionPct × level` summed over the province's buildings (Farmland, Mine, Market Town, Trading Post, Port…).
@@ -502,7 +504,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Measured:** 28 game days on the Europe map (4,032 ticks) take 1.6 s in Node, about 0.4 ms per tick, well inside the performance budget (D-083).
 - **Starting income per hour at 70% morale in spring (Europe 1200):** Hungary 44.6 gold, Byzantium 43.2, France 27.9, HRE 27.6, Welf 23.7, Venice 15.3, Denmark 14.6, Poland 9.7, Bulgaria 8.7.
 
-### D-085 · 🟡 · Province morale: target and drift (M4, 2026-12-21)
+### D-085 · ✅ · Province morale: target and drift (M4, 2026-12-21)
 - **Target** (`engine/morale.js`, numbers in `economy.json` → `morale`) = the realm's base morale + culture + distance + buildings, kept within 0–100:
   - **Base:** the realm's scenario `startMorale`, else `defaults.startMorale` (70); minors use the default. HRE (60) and Byzantium (55) stay more fractious than France.
   - **Lasting loyalty (developer's choice):** a realm's `moraleOverrides` entry sets that province's base for as long as the realm owns it, **in place of base, culture and distance** (buildings still add). The scenario values already weigh culture and distance (Croatian Zara 50 under Hungary); adding −15 and the distance penalty again would push Croatia to ~35. If another realm takes the province, the normal formula applies.
@@ -520,7 +522,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Open (🟡):** the numbers (−15 culture, the distance rule, drift rates) are first guesses, to be judged in play and in the bot-vs-bot reports (M11).
 - **Measured:** 0.39 ms per tick on the Europe map with production and morale together.
 
-### D-086 · 🟡 · Construction: the Build, Demolish and CancelConstruction orders (M4, 2026-12-21)
+### D-086 · ✅ · Construction: the Build, Demolish and CancelConstruction orders (M4, 2026-12-21)
 - **Orders** (`engine/orders/construction.js`; rules in `engine/buildings.js`; numbers from `buildings.json` and `terrain.json`):
   - `Build {provinceId, building}` queues the next level of a building in one of your provinces.
   - `Demolish {provinceId, building}` removes a building (all levels) after `construction.demolishHours` (1 h), with no refund; its slot is freed when the work ends.
@@ -538,7 +540,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   - Capturing a province (M5) must decide what happens to its queue and the resources paid (lost, most likely).
   - Whether demolishing should also be slowed by winter and terrain.
 
-### D-087 · 🟡 · Upkeep and unpaid upkeep (M4, 2026-12-21)
+### D-087 · ✅ · Upkeep and unpaid upkeep (M4, 2026-12-21)
 - **What costs upkeep** (`engine/upkeep.js`; numbers from `buildings.json` and `units.json` → `economy.upkeep`), per game hour, paid every economy tick after production and morale:
   - **Buildings:** their `upkeep` × level (`upkeepGrowth` 1.0: the same for every level). Only trade and military buildings have upkeep (0.3–0.5 gold per level).
   - **Forts:** the current level's upkeep: 0.2 / 0.5 / 1.2 / 3.0 gold.
@@ -564,7 +566,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Mirror:** `maplib.province_vp` mirrors the engine and `build_docs.py` now uses it. A test compares every Europe province with Python and the realm totals with the generated `docs/maps/europe/1200.md`.
 - **UI:** the province panel shows the province's victory points under Holding.
 
-### D-089 · 🟡 · The fortification ladder: fort levels, walls and food (M4, 2026-12-21)
+### D-089 · ✅ · The fortification ladder: fort levels, walls and food (M4, 2026-12-21)
 - **Building forts** (`engine/forts.js`): `Build {provinceId, building: "fortifications"}` queues the next fort level in the province's construction queue (D-086). Levels go one at a time, Palisade → Motte-and-Bailey → Stone Keep → Concentric Castle, with queued levels counted (`MaxLevel` past 4). Forts use no slot and have no placement rule. Cancelling refunds as for buildings, and forts can't be demolished (`CannotDemolishFort`); they are lost only by capture or razing (M5).
 - **Cost and time (developer's choice: same as buildings):** the listed cost and time × the terrain construction multiplier, and slower in winter. A Stone Keep in the mountains costs 350 gold, 84 timber and 56 iron, and takes 33.6 h (50.4 h in continental winter).
 - **Walls on upgrade (developer's choice: add the new stone):** when a level finishes, HP rises by the difference between the two levels' full HP; existing damage stays.
@@ -579,7 +581,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Measured:** 0.45 ms per tick on the Europe map with production, morale, upkeep and forts.
 - **Open (🟡):** the 6-hour refill rate is a first guess, to be judged with sieges in M7.
 
-### D-090 · 🟡 · Resource bar, build menu and the temporary realm picker (M4, 2026-12-21)
+### D-090 · ✅ · Resource bar, build menu and the temporary realm picker (M4, 2026-12-21)
 - **Playing as (developer's choice: picker in the top bar):** until the new-game screen (M12) the human plays one realm, picked in a "Playing as" dropdown in the top bar (default: the first playable realm, France on Europe 1200); `?realm=<id>` does the same. Changing it reloads the page as that realm. Every other realm stays a bot. Only realms marked playable in the scenario are offered.
 - **Resource bar:** under the top bar, the realm's stock of each resource and its net change per hour (income − upkeep, from the same engine functions as the tick, at the current morale and season). A realm with unpaid upkeep gets an "Upkeep unpaid" badge.
 - **Build menu (developer's choice: inside the province panel):** the player's own provinces get a Build section in the side panel (PC) / bottom sheet (mobile), after Holding:
@@ -603,7 +605,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Performance (D-083):** while open it rebuilds at most every 250 ms of real time (with a trailing update after a burst), and touches the DOM only when the text changed. At x5000 with the overview open, frames stay at 16.7 ms in Chromium.
 - **Layout:** a floating panel over the map on PC; on phones it fills the play area, the table scrolls sideways, and buttons are 44 px.
 
-### D-092 · 🟡 · Recruit, Merge and Split (M5, 2026-12-21)
+### D-092 · ✅ · Recruit, Merge and Split (M5, 2026-12-21)
 - **Scope (developer's choice):** this step adds `Recruit`, `CancelRecruitment`, `Merge` and `Split`, on armies standing in a province. `Move` and `Redirect` come with the pathfinding item, since a move needs travel times (terrain, season, links, roads) that the engine doesn't compute yet.
 - **Recruit {provinceId, unit}** (`engine/orders/recruitment.js`, rules in `engine/recruitment.js`):
   - Professionals only; levies come from the levy pool in M6 (`LevyUnit`).
@@ -621,7 +623,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Measured in play:** France must first build Training Grounds 2 in Paris (its start level is 1) and wait for manpower (it starts at 0, +6.5 per hour) before its first Men-at-Arms; iron (250 at the start, +2.1 per hour) runs short after one or two companies.
 - **Open (🟡):** whether capture should keep a province's recruitment queue (decided with capture, later in M5); whether training should pause, not just stop new orders, while upkeep is unpaid; France's starting army still lists Knights rather than Chevaliers (D-069).
 
-### D-093 · 🟡 · Movement: travel times, pathfinding, Move and Redirect (M5, 2026-12-21)
+### D-093 · ✅ · Movement: travel times, pathfinding, Move and Redirect (M5, 2026-12-21)
 - **Travel time** (`engine/movement.js`, mirrors `tools/maplib.py` `speed_in`, `link_hours`, `attrition`): crossing a link takes half its km at the speed inside each of the two provinces (unit class × terrain × season scaled by climate severity) times the link's season factor (pass, strait). An army moves at its **slowest unit** on each link, so knights alone and knights with levies can take different routes. A Road removes part of the terrain and season penalty (`construction.road.penaltyReductionPerLevel`), never a bonus. `link_hours` now takes the two road levels too; the generated tables use 0, so they are unchanged.
 - **Roads help their owner only** (🟡): an enemy marching through your Roads gets no help from them. Simple to explain, and it makes roads a defensive asset; the alternative (roads help everyone) can be switched later in one place (`roadFor`).
 - **Where an army may go (developer's choice):** its own provinces, provinces of realms it is at war with, and independent minors (which can be attacked any time). Realms at peace block the way: routes go around them. Allies (military access) come with alliances in M10. At the start of Europe 1200 France can therefore reach only its own land and the minors next to it.
@@ -637,7 +639,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Speed:** a route on the full Europe map takes about 0.06 ms.
 - **Open (🟡):** roads for the owner only; the ETA at the order doesn't foresee a season change on later steps exactly (it does in the route choice, but each step is fixed when it starts).
 
-### D-094 · 🟡 · Armies on the map: overlay layer, markers, selection and a basic move (M5, 2026-12-21)
+### D-094 · ✅ · Armies on the map: overlay layer, markers, selection and a basic move (M5, 2026-12-21)
 - **Overlay layer (D-083):** a second SVG (`svg.map-overlay`, built by `buildOverlaySvg`) above the base map, with the same viewBox and size, moved with it by the same transform during gestures. It holds the hover and selection outlines (moved out of the base map; they reuse its province shapes), route lines and army markers. It takes no pointer events: army markers are hit-tested from their positions, like provinces from their polygons, so mouse and touch behave the same.
 - **Markers (developer's choice: shield + company count):** a shield in the realm's colour with a dark outline and the number of companies, ink or white text for contrast, the same size on screen at every zoom (22 × 26 px). Its tip stands on the province's seat (city dot). Real coats of arms can replace the shield later (GDD §2).
 - **Where (`ui/map/armies.js`, pure and tested in Node):** a standing army stands on its seat; a moving army is drawn on the straight line between the two seats of the link it is crossing, at the fraction the engine's leg gives for the current game time, so it moves every frame between the engine's timestamps (D-083 rule B). Several armies standing in one province fan out side by side (26 px apart, in id order) so each can be clicked (developer's choice). **Garrisons have no marker**: the fort and the panel's "Troops here" show them (developer's choice).
@@ -652,7 +654,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Performance check (D-083 rule G), Chromium phone emulation (Pixel 7), CPU ×4, x5000:** France's army marching with the map still: 2.2 ms of drawing per frame (1.4 ms of it is the clock and resource bar ticking, as before); marching while pinching and panning: 3.1 ms per frame. Budget 4 ms: **pass**. Longest task 63 ms, at the sharp redraw when the fingers lift (budget 100 ms). Markers stay on their cities within 0.2 px through zoom and drag. A real-phone check is still to do.
 - **Open (🟡):** shield size at full zoom-out (busy on a phone with nine realms); whether other realms' armies should show their routes once fog exists; marker look until coats of arms exist.
 
-### D-095 · 🟡 · Route preview before a march (M5, 2026-12-21)
+### D-095 · ✅ · Route preview before a march (M5, 2026-12-21)
 - **What (GDD §21: "right-click moves or attacks; shows route, ETA and supply warning"):** with one of the player's armies selected, the proposed march is shown before it is confirmed.
   - **PC:** hovering a province draws the route on the map (a dotted gold line from the army's shield through every province to a dot at the destination), and the tooltip starts with "Right-click: Move to X", the march length, the number of steps and any warnings, above the usual province summary. Right-click confirms (D-094). Where the march isn't allowed, the tooltip says why and no line is drawn.
   - **Mobile (and PC after a click):** the province in the panel is the target: the same line on the map, and the army section's Move / Redirect option lists the march length, the provinces on the way with the time to reach each, and the warnings. Move confirms.
@@ -662,7 +664,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Cost:** the preview recomputes the route on every state change while an army is selected (about 0.06 ms a route on Europe). Performance check (Pixel 7 emulation, CPU ×4, x5000, army marching with a Redirect preview shown): 2.4 ms drawing per frame with the map still, 2.7 ms while pinching and panning; budget 4 ms: pass.
 - **Open (🟡):** whether the preview line should also show on hover for armies that are not the player's (enemy intent) once fog exists; whether "leaves your land" is useful or noise once alliances exist.
 
-### D-096 · 🟡 · Battles when armies meet (M5, 2026-12-21)
+### D-096 · ✅ · Battles when armies meet (M5, 2026-12-21)
 - **Trigger (GDD §10):** a battle starts when hostile troops stand in the same province. *Hostile* = realms at war, or a realm and an independent minor (minors can be attacked at any time); two minors never fight. Contact is checked when an army arrives in a province (`engine/orders/movement.js`), when a recruited company forms an army, and after a battle ends (`checkContact` in `engine/orders/battles.js`). Armies passing each other on the same link don't fight: they meet only in provinces (developer's choice, simplest; interception on roads could come with standing orders).
 - **Who fights (developer's choice, 🟡):** field armies standing in the province (not on the move), and garrisons **only where the province has no fort**. A garrison behind walls doesn't come out: taking a fort is a siege (§14, M7), so a field battle is always fought in the open (`fortLevel: 0`). On Europe 1200 that means Prussia and Cumania's garrisons fight now; Normandy, Lombardy and the other fortified minors wait for sieges.
 - **Sides:** the newcomer's realm attacks (side "a"); the troops already there defend, the province owner's first if several realms are present. All armies of one realm in the province fight as one side (units added up, best commander's martial; no commander −10% as in M2). With no alliances yet (M10), a battle has exactly two realms; a third realm present waits and fights the winner afterwards if hostile.
@@ -677,7 +679,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Checks:** a test replays a whole battle through `createBattle` + `fightRound` and gets the same rounds; determinism and catch-up tests include a battle. In Chromium on Europe 1200, HRE's starting army marched on the Welf army in Brunswick, fought 4 rounds, broke and retreated to Magdeburg at 32% strength, on PC and in phone emulation. **Performance check (D-083 rule G)**, Pixel 7 emulation, CPU ×4, x5000, the last hour of the march, the battle and the start of the retreat: 1.3 ms of drawing per frame (budget 4 ms: pass), longest task 23 ms. A real-phone check is still to do.
 - **Open (🟡):** garrisons in forts not joining field battles until sieges; how damaged companies heal (in friendly land? a Reinforce order? with supply in M6); whether the attacker should resume its march after winning; whether armies crossing on a road should fight; shield count showing whole companies (damaged ones included).
 
-### D-097 · 🟡 · Positions on roads, battles where armies meet, garrisons in city battles (M5, 2026-12-21)
+### D-097 · ✅ · Positions on roads, battles where armies meet, garrisons in city battles (M5, 2026-12-21)
 - **Why:** the developer asked for a Supremacy-style feel to war: armies that can stop short of a border and fight an incoming enemy on the road, and city battles where the garrison fights beside the army. This replaces parts of D-096 ("armies passing each other on the same link don't fight", "garrisons only where the province has no fort"). GDD §9, §10, §7 and §14 are updated.
 - **Road points:** an army can stand at any point on the road (link) between two neighbouring provinces: `army.road = {a, b, f}`, f the share of the way from a by marching time (0 < f < 1). It counts as being in the province on its side of the border (`pointSide`: f < 0.5 → a; exactly halfway → the higher province id, so it doesn't depend on how the point is written). `army.location` is that province. Points closer than `ROAD_EPS` (10⁻⁶ of the road) to a city are the city.
 - **Orders:** `Halt {armyId}` stops a marching army where it is (`ArmyHalted`). `Move` and `Redirect` take an optional road target, `toward` + `frac`: the point `frac` of the way from `provinceId` toward its neighbour `toward`. The engine refuses a target that isn't a road, a `frac` at either end, a side of the border the army may not enter, and a point the army already holds. From a road an army can go on or turn back at the speed of that road; a march to a road point goes straight along the road if the army is already on it, or through whichever city at its ends is faster (`planMove` in `engine/movement.js`, mirrored by `previewMove` for the preview).
@@ -709,7 +711,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
   Performance (D-083, Pixel 7 emulation, CPU ×4, x5000): army marching with the road lines drawn 1.7 ms of drawing per frame; city battle with the garrison 1.3 ms; battle while pinching and panning 1.9 ms (budget 4 ms).
 - **Open (🟡):** how long a garrison takes to refill after losses (today only a new fort level fills it); whether an army holding a road should also stop enemies that only cross it at a city end; whether two hostile armies standing together in a city that is not theirs should still fight at once (today: yes); roads drawn as straight lines between seats, which can cross a corner of a third province; aiming at a road near its city on a phone (the last 12% at each end count as the city).
 
-### D-098 · 🟡 · Province capture, blockade pulled forward, occupy / pillage / raze (M5, 2026-12-21)
+### D-098 · ✅ · Province capture, blockade pulled forward, occupy / pillage / raze (M5, 2026-12-21)
 - **Why:** the M5 capture rule ("no fort, or fort at 0 HP, plus 1 game hour") would leave 71 of 73 Europe provinces uncapturable until sieges (M7). The developer chose to pull the **Blockade** stance of GDD §14 forward; Bombard, Assault, sallies and siege engines stay in M7. GDD §6, §7 and §14 are updated.
 - **Occupier:** a province is occupied when hostile field armies stand in its city (not marching, not on a road, not in a battle) and none of the owner's own field armies are there. If armies of several realms qualify, the realm with the most companies occupies. A battle in the city pauses everything (contested). The occupation ends (`OccupationEnded`, reason `lifted`) when the occupier's armies leave or the owner's army arrives; a lifted blockade keeps the garrison's damage and food.
 - **Blockade:** with a garrison present, the occupation is a blockade (`SiegeStarted`). The garrison eats 1 day of food per game day; the walls don't repair and the food doesn't refill (`fortTick` skips occupied provinces). With no food left (`GarrisonStarving`) it loses `fortifications.starvingLossPctPerHour` (5%) of its strength at that moment per game hour, and surrenders at 0 (`GarrisonSurrendered`). A Palisade (1 day of food) falls after about 21 game hours of blockade plus the hold hour.
@@ -724,7 +726,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Checks:** 14 engine tests (`tests/engine/capture.test.js`): capture of a province with no fort and its timing, captured output and the penalty product, lost queues, a full blockade with the exact ETA, lifting a blockade, the owner's army preventing capture, the three options and the window expiring, capital moving and retaken, elimination, capturing a minor, construction blocked, determinism and catch-up. 4 UI tests, a v5→v6 migration test, and the production parity test with output penalties. In Node on Europe 1200, Hungary's army marched on Bosnia (fort 1): blockade at 196 h, starving at 220 h, surrender at 240 h, captured at 241 h. In Chromium on PC and in Pixel 7 emulation: the siege marker and section, the capture choice (Pillage 76×44 px on the phone), "Pillaged: output −30%" afterwards, no console errors. **Performance (D-083 rule G)**, Pixel 7 emulation, CPU ×4, x5000: siege running with the map still 1.3 ms of drawing per frame, siege while panning and pinching 2.3 ms (budget 4 ms: pass).
 - **Open (🟡):** the free refill rate after a lifted blockade (D-089); whether a captured fort should keep its walls damaged; whether an occupier should be able to start pillaging the countryside before capture (the `Pillage` order item); what happens to an eliminated realm's armies; the 24 h choice window for bots (they will choose at once in M11).
 
-### D-099 · 🟡 · Raiding the countryside: the Pillage stance (M5, 2026-12-21)
+### D-099 · ✅ · Raiding the countryside: the Pillage stance (M5, 2026-12-21)
 - **Why:** the last war order of M5's economy side (GDD §7 "Raiding", D-040). Since D-098 an army standing alone in an enemy city blockades it automatically, so "an army that is not besieging can raid" needed a rule. The developer chose the four options below.
 - **A stance (developer's choice):** `Pillage {armyId}` puts an own field army in raiding mode until `StopPillage {armyId}` (`army.raiding`; event `ArmyRaidStance`; refusals `UnknownArmy`, `NotOwner`, `NotFieldArmy`, `AlreadyRaiding`, `NotRaiding`). A raiding army **doesn't blockade or occupy** (`occupierOf` skips it): the garrison eats normally, the walls repair and nothing is captured. Stopping the raid lets the blockade start from scratch. The order is accepted while marching or fighting; it acts once the army stands still.
 - **Moving (developer's choice):** the stance stays on while the army marches, 20% slower (`raiderSlowedPct`; link times ÷ 0.8 in `armyLinkHours`, so the route preview and ETA include it). It raids every hostile province where it stands still: in the city, or holding a road on that province's side. One order can sweep several provinces.
@@ -746,7 +748,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Open (🟡):** whether work under way should pause in a raided province; whether a raiding army should stop raiding when it wins or loses a battle; raids on trade routes (M10); bots' raiding (M11, the raider personality); the balance of loot against upkeep, to be judged in bot games.
 
 
-### D-100 · 🟡 · Notifications from the event log, with single-player auto-pause (M5, 2026-12-21)
+### D-100 · ✅ · Notifications from the event log, with single-player auto-pause (M5, 2026-12-21)
 
 - **Decision:** notifications are a **UI view of the append-only event log** (rule 8): the engine emits nothing new. `ui/notifications/rules.js` turns each event into a notice for the player's realm, or none; `ui/notifications/view.js` shows them. Chosen with the user:
   - **Cards and a log:** important news pops up as a card over the map (top right on PC, under the top bar on phones, full width), at most 3 at once (urgent first, then news, then routine, newest first), each gone after 6 s real time or with ×. A card with a province opens it (select + centre). Every notice also goes into the **News** log behind the 🔔 button beside the realm picker, with an unread count (red when unread): newest first, the last 100; a floating panel on PC (hotkey N, Esc closes), a bottom sheet on phones that closes when an entry opens a province.
@@ -761,7 +763,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Checks:** 8 UI tests (`tests/ui/notifications.test.js`): who sees what for battles, sieges, occupations, raids, captures, upkeep and world news; which notices pause; routine notices for your realm only; silent order echoes; the cursor over the log (each event once, a new game starts over); card selection and log size; escaped HTML. In Chromium on Europe 1200 (?realm=hre), PC and Pixel 7 emulation: marching the HRE army into Brunswick, the clock stops at the battle with the card "⚔ Battle at Brunswick · Your army attacks Welf Germany (Otto IV). · Game paused" and the bell shows 2 unread; the card opens Brunswick; the log lists both notices and opens a province; with auto-pause off the game keeps running and shows "Defeat at Brunswick" and "Army 2 retreats"; the switch is remembered after a reload; tap targets 44 px on phones; no console errors. **Performance (D-083 rule G)**, Pixel 7 emulation, CPU ×4, x5000, raid running: 1.15 ms of drawing per frame with the map still, 2.57 ms while pinching and panning (budget 4 ms: pass). A real-phone check is still to do.
 - **Open (🟡):** the 6 s card time and the 3-card limit; whether routine notices should be filterable per type (a settings menu, M12); an "upkeep heavy" warning before it goes unpaid (the user chose no engine warning in D-087; the resource bar shows falling stocks); season change, call to arms and trade-route notices arrive with M6 and M10; whether auto-pause should also stop for a battle of your ally (M10).
 
-### D-101 · 🟡 · Battle forecast in the route preview (M5, 2026-12-21)
+### D-101 · ✅ · Battle forecast in the route preview (M5, 2026-12-21)
 
 - **Decision:** before a march into hostile troops, the route preview shows a **battle forecast** (GDD §23 X1, D-055). Chosen with the user:
   - **Where:** in the preview the player already sees before ordering: the PC hover tooltip (short: result, both sides, the effects that matter) and the army section's "Move here" option on both layouts (also losses by unit). Right-click and Move still order at once; there is no extra confirm step.
@@ -775,7 +777,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Checks:** 7 engine tests (`tests/engine/forecast.test.js`): the forecast's companies match the `BattleResolved` start of the battle the engine then fights, and its result matches the combat code run with randomness off; the modifiers; joining as attacker and as defender, from the current round; a battle of other realms; a garrison alone behind walls; a garrison sallying out beside its army; approaching armies named, not counted; the state never changes. 5 UI tests (`tests/ui/forecast.test.js`). In Chromium on Europe 1200 (?realm=hre), PC and Pixel 7 emulation: hovering Brunswick shows "You lose in about 3 h", 4 companies against 7 (Welf army and garrison), "They defend in hills: 23% less damage taken"; Thuringia (only a garrison) shows "No battle: the garrison stays behind its walls … 1 company in the Palisade"; on the phone the same in the "Move here" option with losses by unit, Move button 44 px; no console errors. A real-phone check is still to do.
 - **Open (🟡):** a confirm step for likely defeats if marching into a loss by mistake turns out to happen in play; a range (lucky / unlucky) if the single expected result misleads; counting armies that would arrive first once fog of war (M9) decides what may be seen; siege forecasts (time to starve or breach) with M7.
 
-### D-102 · 🟡 · Standing order "retreat to X if attacked by a stronger army" (M5, 2026-12-21)
+### D-102 · ✅ · Standing order "retreat to X if attacked by a stronger army" (M5, 2026-12-21)
 
 - **Decision:** the first standing order of the core set (GDD §23 X2, D-056): **RetreatIfStronger**. Chosen with the user:
   - **When it fires:** on contact. When a hostile army reaches the army's city or road point and a battle would start with the army **defending**, it doesn't fight: it marches off to X at once, with no losses. The enemy holds the place; a garrison there stays behind its walls (no sally without its field army, D-097), so a fortified city is then blockaded (D-098). An army that is itself attacking, or joining a battle under way, never withdraws.
@@ -794,20 +796,20 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Why now:** M6–M10 each add UI (supply, sieges, commanders, diplomacy). The province panel is already four screens long, and rebuilding it later would mean redoing those parts too.
 - **Choices confirmed by Vlad (2026-12-21):** windows float over the map (replaces D-073's shrinking map); holding a road takes Shift on PC or an explicit choice on mobile (changes D-097's input, not its rules); our own SVG icon set, about 40 icons; one medieval-style heading font stored in the repo. Each is built in its M5.5 task; GDD §21 is updated at the end of the milestone.
 
-### D-104 · 🟡 · Panels are updated in place (M5.5, 2026-12-21)
+### D-104 · ✅ · Panels are updated in place (M5.5, 2026-12-21)
 - **Problem:** panels replaced their whole HTML on every change. With something under construction that was about 13 times a second at the default speed, so the button was gone before the mouse came up: 0 of 10 clicks (90 ms press) gave an order.
 - **Decision:** panels still build their HTML as a string (pure, tested in Node), and `patchHtml()` in `ui/dom/patch.js` changes only the texts and attributes that differ. Buttons and list rows are matched by their `data-*` attributes, so a button never becomes one with another order under the pointer. Used by the province panel, resource bar, tooltip, News log and debug overview. **Every new panel that refreshes while the game runs must use it.** Showing another province still replaces the whole panel.
 - **Speed keys:** 1, 2, 3 pick the speed buttons from left to right (`ui/speedKeys.js`). GDD §21 says 1–4, but there are only three speeds, so 4 does nothing.
 - **Checks:** 5 tests (`tests/ui/patch.test.js`). Chromium with construction running, 90 ms presses: 10 of 10 orders on PC at x168 and x336 and in Pixel 7 emulation at x168; focus stays on its button.
 
-### D-105 · 🟡 · Visual base: one theme, own icons, one heading font (M5.5, 2026-12-21)
+### D-105 · ✅ · Visual base: one theme, own icons, one heading font (M5.5, 2026-12-21)
 - **Theme:** colours, sizes, fonts and the button types (main, secondary, danger, top bar) are defined once in `ui/theme.css`; `ui/styles.css` only does layout. New UI uses these, not one-off values.
 - **Icons:** our own line-drawn SVG set in `ui/parts/icons.js`, replacing emoji, which look different on every device. The page holds one hidden sheet of drawings; `icon(name)` points to it. A test checks that every resource, building and unit has an icon.
 - **Heading font:** Almendra (SIL Open Font License, licence file next to it in `ui/assets/fonts/`), latin and latin-ext, about 19 KB in total. Only the regular weight is stored: the bold file lacks letters such as č and š, so the browser thickens the regular one. Body text stays in the system font; map labels are unchanged.
 - **Shared parts:** costs (what you can't afford is red), window heads, tabs and tooltips. Resource tooltips open on hover, keyboard focus or tap. Tabs are first used by the province window task.
 - **Code split:** `ui/main.js` only starts the page; selection, orders, windows, clock and hotkeys have their own modules in `/ui`.
 
-### D-106 · 🟡 · Full-screen map, floating windows, one-row top bar (M5.5, 2026-12-21)
+### D-106 · ✅ · Full-screen map, floating windows, one-row top bar (M5.5, 2026-12-21)
 - **The map fills everything under the top bar and never resizes** (replaces the place in D-073). The province window floats at the left on a PC and over the lower half on a phone; News and the menu open at the right, one at a time.
 - **Camera (`ui/map/camera.js`):** opening or closing a window moves nothing. Only when the selected province's city or name is under the window (or off screen) does the map slide, by the shortest way, 0.24 s (at once with "reduce motion"). The map can always be pulled past its edge by the window's size on the window's side, so border provinces can be uncovered; this doesn't depend on whether a window is open, or closing one would shift the map.
 - **Opening view:** centred on the player's capital with the realm's provinces in view (at most zoom 4), leaving room for the province window on a PC. Home still shows the whole map.
@@ -816,7 +818,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Menu:** Playing as, auto-pause, controls (they replace the hints of the removed status bar), and a "Debug tools" switch for `?debug=1`, which phones can't easily type. x5000, Realms, tick, seed, Simulator and Headless exist only with it.
 - **Measured (Chromium):** opening the capital's window moves the map 0 px (was 180). Map share of the screen with nothing selected: 89% in Pixel 7 emulation (goal ≥ 80%, was 68%), 94% at 1440 × 900. Orders still 10 of 10 clicks. x5000 while dragging, Pixel 7, CPU ×4: 14.8 ms of main-thread work per frame (16.0 before), longest task 62 ms (71 before): still over the 50 ms budget, to be looked at in the milestone's performance check.
 
-### D-107 · 🟡 · Province window with tabs and building tiles (M5.5, 2026-12-21)
+### D-107 · ✅ · Province window with tabs and building tiles (M5.5, 2026-12-21)
 - **Always in view:** name, owner, land, and four key numbers: morale, gold per hour (production before upkeep, the engine's `provinceProduction`), fort level with walls, VP. On a phone only the tabs stay while the sheet scrolls, and the sheet is always half the map, so the tabs don't jump.
 - **Tabs:** Overview, Build, Recruit, Troops; Build and Recruit only for the player's own provinces. The window keeps the chosen tab for the next province; one without that tab shows its Overview. B and R open their tab, arrow keys move between tabs. Only the open tab is computed.
 - **Build:** one tile per slot (built with level, in progress with a bar, empty), then fort and road, which use no slot. An arrow marks what can be upgraded now. Picking a tile shows its upgrade and Demolish; an empty one shows the new buildings, those that pay back first. Work in progress is on top, with Cancel.
@@ -824,7 +826,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Battle, siege, raid, capture choice** are in the Overview; the other tabs show a red strip that leads there. The selected army stays on top of every tab until it has its own bar (next task).
 - **A double-click on Build gives one order,** because the next building moves into the ordered one's place: a second Build click within 0.3 s is ignored. (The browser's own click count was tried and dropped: it also counted quick separate taps on a phone, 7 of 10 were lost.)
 
-### D-108 · 🟡 · Army bar; orders go to provinces, roads on purpose (M5.5, 2026-12-21)
+### D-108 · ✅ · Army bar; orders go to provinces, roads on purpose (M5.5, 2026-12-21)
 - **Army bar:** selecting an army opens its own bar (bottom centre on a PC, the bottom sheet on a phone) with its companies, what it is doing, and Move, Halt, Split, Merge, Pillage and Retreat to. The province window no longer opens by itself and no longer shows the army. On a PC both can be open; a phone shows one sheet at a time. Replaces the army section of D-094, D-097, D-099 and D-102. The Troops tab can select an army too.
 - **Target (replaces D-097's input):** right-click, or Move (M) and then a click or tap, always means the **province**. An army's marker stands for the place it is at, so an army holding a road can be attacked or joined there. Holding a road takes **Shift** on a PC (right-click orders it, a click asks first) or **"Hold the road"** in the confirm card. Shift away from any road does nothing, so a miss never becomes an attack.
 - **"Hold the road"** uses the spot picked if it is beside a road of the route, else the last road of the route, 45% along it: short of the border, so the army doesn't enter the target. The first version took any road near the tap, which on a phone meant long detours (3 d 15 h instead of 21 h).
@@ -834,20 +836,20 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Esc** goes back one step: the command, then the army, then the province window.
 - **No engine or save change.** Styles avoid `:has()` in the play area: it cost about 1 ms per frame while armies move.
 
-### D-109 · 🟡 · Outliner and alerts (M5.5, 2026-12-21)
+### D-109 · ✅ · Outliner and alerts (M5.5, 2026-12-21)
 - **Outliner** ("Your realm", at the right on a PC, G hides it): Wars, Armies, In progress, Provinces. Every row goes to its place in one press; work opens the tab it belongs to. Provinces starts folded, and the whole list starts folded below 1200 px. What is open is remembered in the browser (an interface preference, not game state). On a phone it becomes the Realm and Armies tabs (mobile task).
 - **Alerts** (round icons at the top): land under attack, upkeep unpaid, capture choice, idle armies, provinces where something could be built. Pressing one goes through its cases in turn. They are only for what can be acted on now: "could build" needs an empty queue **and** something affordable that pays back in reasonable time, and an army with a standing order, on a road, raiding or in foreign land isn't idle. What already happened stays in the News.
 - **How often:** both are worked out at most every 0.4 s of real time while the game runs, and at once after an order or a selection.
 - News cards moved to the left of the list, so they never cover it.
 
-### D-110 · 🟡 · Map modes and zoom detail (M5.5, 2026-12-21)
+### D-110 · ✅ · Map modes and zoom detail (M5.5, 2026-12-21)
 - **Modes:** Realms, War and peace, Terrain, Resources, Income. One button above the zoom buttons opens the list with a legend (V goes to the next one). Supply follows in M6. War and peace shows at a glance where you may attack: independents are always open, realms at peace are not.
 - **Income** counts what each province makes now (season, buildings, morale, damage) in gold with `economy.json` resourceValue. Its steps split the map's provinces into fifths.
 - **A mode only recolours provinces.** The colours change when an owner changes, and at most once a second while the game runs, so the base map still changes rarely (D-083).
 - **Zoom detail:** while most of the map is in view, realms are named instead of provinces and roads are hidden; closer in, province names, then roads. Roads also show whenever an army is selected, because it can hold them. Independents get no name.
 - **Names on the map** drop the title and the ruler: "Kingdom of France" is written "France". Full names stay in the windows.
 
-### D-111 · 🟡 · Tooltips (M5.5, 2026-12-21)
+### D-111 · ✅ · Tooltips (M5.5, 2026-12-21)
 - **One kind of tooltip** for map, armies, resources, units, buildings, key numbers and buttons. Elements carry `data-tip="<kind>:<id>"` (explained by `ui/panels/tips.js`) or `data-hint="<text>"`; the browser's own `title` is no longer used, because it looks different everywhere and never shows on a phone.
 - **What they add:** what a number is made of. Morale lists its parts and where it is heading, output its land, buildings, season and morale, units their numbers and ground, buildings their effect now and at the next level. All from the engine's own functions, never a second formula.
 - **Touch:** a long press (0.45 s) on the map or on anything with a tooltip opens the same card and does nothing else; lifting the finger is then no tap. Things that aren't buttons also open theirs on a tap.
@@ -861,7 +863,7 @@ Follows D-078. Bots don't exist yet (M11), so this pass checks the data: realm p
 - **Held sideways** (under 900 px wide and at most 500 px high): the tabs are a strip at the left and windows open beside them at full height, because a bottom sheet would leave no map.
 - **Realm names keep clear** of the army marker at their capital (adds to D-110).
 
-### D-113 · 🟡 · Refreshing the windows while the game runs (M5.5, 2026-12-21)
+### D-113 · ✅ · Refreshing the windows while the game runs (M5.5, 2026-12-21)
 - **One part per frame:** province window and army bar at most every 0.1 s, top bar 0.25 s, lists and alerts 0.4 s, and never two in the same frame (`ui/chores.js`). Orders and selections still refresh everything at once, and when the game stops the rest catches up. The map itself moves every frame as before.
 - **Reason:** the top bar worked out the realm's income every frame, which was a quarter of all work on a slow phone.
 - "Could build" alerts look at three provinces per turn after the first look, so a large realm costs hardly more than a small one.
@@ -884,7 +886,7 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **State:** schema v9 (`v8_to_v9`): provinces get `levyPool` and `muster`, armies `homes`. Migrated pools start empty.
 - The production and morale penalty: D-115.
 
-### D-115 · 🟡 · What raised levies cost (M6, 2026-12-22)
+### D-115 · ✅ · What raised levies cost (M6, 2026-12-22)
 - **Rule (GDD §12, §13):** while any company of a province is mustering or serving, the province makes 40% less gold and grain, and its morale target is 10 lower (also in provinces with lasting loyalty). In Autumn the output loss doubles to 80%. The first company costs as much as all of them, as the design says. Numbers: `economy.json` `levies.whileRaised`; code: `engine/raised.js`, mirrored in `tools/maplib.py` (`levy_penalty`, `morale_target`).
 - **"Raised in Autumn"** is read as "raised while it is Autumn", whenever the order was given: calling them up in Summer doesn't spare the harvest.
 - **Gold and grain only.** Morale still lowers all output a little.
@@ -893,14 +895,14 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - One function, `provinceProductionNow`, now gives a province's output to the engine, the panel, tooltips, map mode and raids.
 - **Measured (Europe 1200, every ready levy raised at the start of a season, 7 days, output in gold value):** 25–37% lost in Spring, 26–38% in Summer, 43–64% in Autumn, 23–37% in Winter; §22 aims at about 25–35%. France, Byzantium and Venice are highest because gold and grain are more of their output. With the levies' grain upkeep on top it is 39–61% outside Autumn. No numbers changed; the §22 targets become a check with the simulator task.
 
-### D-116 · 🟡 · Season calendar and SeasonChanged (M6, 2026-12-22)
+### D-116 · ✅ · Season calendar and SeasonChanged (M6, 2026-12-22)
 - **Calendar** (`engine/seasons.js`): the season is worked out from the game time (`terrain.json` `seasons`: 4 × 7 days) and the scenario's `startSeason`, never stored, so saves don't change. `seasonInfo` gives the season, the next one, the year and when it starts and ends.
 - **Event:** `SeasonChanged {season, previous, year}` is logged by the first system of the economy tick, on the first tick of the new season, so output of that tick already uses it. The first season of a match has no event.
 - **Already in place and unchanged:** output (D-084), marching (D-093) and building time by season, terrain and climate.
 - **Weather attrition:** the rates by terrain and climate exist and the route preview shows them, but armies don't lose HP yet. That comes with over-supply losses in the next M6 item, because the two add up.
 - **News:** each new season is a card and a log entry, without pausing. Its text (output, marching on plains and in mountains, levies) is made from the data and gives the continental numbers.
 
-### D-117 · 🟡 · Supply limits, hunger and weather (M6, 2026-12-22)
+### D-117 · ✅ · Supply limits, hunger and weather (M6, 2026-12-22)
 - **Rules** (`engine/supply.js`, applied each economy tick by `engine/orders/supply.js`, mirrored in `maplib.supply_limit`, `supply_weight`, `attrition`): as GDD §13. Limit = (terrain + river + buildings) × season × ½ outside the realm's own land (`terrain.json` `supply.hostileMultiplier`). Loss per hour = 0.05% for each company over the limit (at home too) + weather outside own land. Every company of the army loses its share; levies' homes shrink with them, so their pools regrow.
 - **Readings of the design:**
   - A realm's field armies in a province **share** the limit, so splitting on the spot doesn't help; spreading out does. Each realm has its own share.
@@ -916,7 +918,7 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **Measured (Europe 1200):** a small army abroad loses 15% on plains, 29% in hills, 40% on steppe and 57% in mountains over a winter week (§22: 15 / 30 / 40 / 55). Ten companies of levies abroad in summer lose 26% a week on plains and 41% in mountains.
 - **Open:** Bulgaria's starting army (6 supply) is over its hill capital's limit in Spring (4.5) and loses about 2% a day standing still. Damaged companies still never heal (open since D-096).
 
-### D-118 · 🟡 · Supply and season on screen (M6, 2026-12-22)
+### D-118 · ✅ · Supply and season on screen (M6, 2026-12-22)
 - **One source:** `provinceSupply(rules, world, state, pid, realmId)` in `engine/supply.js` gives a province's limit for a realm, what its field armies there use, the parts of the limit (`supplyParts`, which `supplyLimit` is now made of) and the weather's toll. The window, tooltips and map mode all read it.
 - **Province window:** a Supply section in the Overview, in both layouts: companies fed, companies here, a warning when that is too many, and what the weather costs there. Its tooltip lists the parts. The province's hover and long-press card has one line.
 - **Numbers are for the player's armies:** half outside own land, so the map mode shows where the player can go, not what the owner has.
@@ -925,7 +927,7 @@ How it works (`engine/levies.js`, `engine/orders/levies.js`):
 - **Season indicator:** the season under the clock has a tooltip (hover or tap): what it does and when the next one starts.
 - **State unchanged:** nothing is stored.
 
-### D-119 · 🟡 · Levy and winter targets in the simulator (M6, 2026-12-22)
+### D-119 · ✅ · Levy and winter targets in the simulator (M6, 2026-12-22)
 - **What runs:** `seasonTargets` in `balance_targets.json`, by `tools/seasonTargets.js` with the real engine: in `npm run seasons`, as a second table in `tools/simulator.html`, and in the tests, so CI fails when a change breaks them. No Python twin: these need a scenario and the running economy, and the parts they rest on (production, penalty, weather) already have parity tests.
 - **L1, levy cost 25–35%:** every realm of Europe 1200 raises every ready levy at the start of a season and keeps them for all of it; the cost is the production not made, in gold value, for the median realm. Measured: 31% Spring, 32% Summer, 30% Winter.
 - **Reading of §22:** "costs 25–35% of income" is taken as **production lost**, because §12 lists the levies' grain as a separate cost. With the grain they eat the median is 50–53% (reported next to the target, not checked). To bring that total to 25–35% instead, the penalty would have to fall to about 25% **and** the grain to half.
@@ -944,7 +946,7 @@ Asked for by the developer: an army must not live off another player's province 
 - **State:** schema v10 (`v9_to_v10`): provinces get `foraged` `{realm: game ms}`, only for realms that ate there.
 - The days are starting values to tune in play.
 
-### D-121 · 🟡 · Siege stances: Bombard and Assault (M7, 2026-12-22)
+### D-121 · ✅ · Siege stances: Bombard and Assault (M7, 2026-12-22)
 - **Orders:** `SiegeStance {armyId, stance}` (`blockade` or `bombard`) and `Assault {armyId}`, given through any army in the siege; they hold for the realm's whole siege. Refusals: `NotBesieging`, `SameStance`, `NoSiegeEngines`, `AlreadyBreached`, and those of every army order.
 - **Bombard:** engines wear the walls down each economy tick, at the simulator's rate. The garrison goes on eating its food. The price of a breach is the walls themselves: the captured fort keeps 25% of its HP (GDD §7).
 - **Only siege engines bombard.** GDD §14 says so, while §10 also gave a time for Men-at-Arms (~44 h). §14 is followed; the §10 figure stays as a simulator check.
@@ -1009,7 +1011,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **On screen:** the army bar's "Retreat to" button became **Orders**, with both standing orders. The confirm card of a march to a hostile castle offers the three choices too.
 - **State:** `siegeOrder` added to schema v12 (not merged yet, no saves). The headless fingerprint stays: that game has no armies.
 
-### D-127 · 🟡 · Siege timing targets and siege display (M7, 2026-12-22)
+### D-127 · ✅ · Siege timing targets and siege display (M7, 2026-12-22)
 - **What runs:** `siegeTargets` in `balance_targets.json`, by `tools/siegeTargets.js`: a full castle on plains is besieged in the running engine until it falls or its walls are breached. In `npm run seasons`, in a table of `tools/simulator.html`, and in the tests. The assault target of §22 is combat target **F2** (Stone Keep, equal cost, no engines), in Python and JS, so there are now 30 combat targets.
 - **Measured:** blockade of a Stone Keep 4.9 days (B1), with a level 1 Granary 6.9 days (B2, new), 4 rams breach in 9.0 h (B3), defenders trade 11.8 times better than an equal-cost assault (F2, needs 2).
 - **B1, open for the developer:** §22 asked for 5–6 days, but §14 (4 days of food, then 5% an hour) can only give 4 days + 20 h + 1 h to capture. The rules stay as they are and the target accepts 4.5–6. To land inside 5–6 instead, starvation would have to slow down to 4% an hour (5.1 days).
@@ -1017,7 +1019,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **On the map,** the ring of the siege marker is the garrison's food, in eighths so the map layer rarely changes; it turns red while they starve. A cracked tower means breached walls. The province window shows food and walls as bars too, and the tooltip says both in words, so nothing depends on reading the ring.
 - **Performance check, end of M7** (docs/PERFORMANCE.md, scripted: Pixel 7 emulation, CPU ×4, x5000, panning for 22 s; no real phone): with three sieges on the map 7–8 ms of work per frame, of which 1.3 ms style and layout. Longest task 59 and 68 ms in two runs, both as x5000 starts, plus one of 51 ms; none without sieges. So slightly over the 50 ms budget at the debug speed, as in M5.5.
 
-### D-128 · 🟡 · Characters, names and traits (M8, 2026-12-22)
+### D-128 · ✅ · Characters, names and traits (M8, 2026-12-22)
 - **Data:** `engine/data/traits.json` (the 12 traits of GDD §11 with their effects as numbers, which can't go together, and the ranges for new characters) and `engine/data/names.json` (given names and bynames for all 12 cultures). JSON like every other data file, not the `.js` file the milestone named.
 - **Generator:** `engine/characters.js`. Each character is rolled from `seed(gameSeed, "<char id>/generate")`, so the same match has the same people and nothing else shifts when one is added. What the scenario gives (martial, age, traits) is kept. A name is only used twice once a culture has run out (about 200 each).
 - **Ranges, a first guess:** age 22–50, martial 3–7 (room to grow to 10), 40% chance of a second trait. **Excluded pairs,** also new: Brave or Reckless with Cautious, Cruel with Just. Scenario characters may still have any pair.
@@ -1027,7 +1029,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **State:** no new fields, still schema v12: generated commanders have a name, age and traits where they had none.
 - **Open for the developer:** §11 gives a Siege Engineer −25% build time, §14 and the data −40% (built in D-124). Left at 40%.
 
-### D-129 · 🟡 · Appointing commanders and giving them armies (M8, 2026-12-22)
+### D-129 · ✅ · Appointing commanders and giving them armies (M8, 2026-12-22)
 - **`AppointCommander {}`:** 1,000 gold, a first guess: half the default ransom of a martial-5 commander (2,000), so a captive is worth buying back only for his place or his skill. He enters service at the capital at once, made up as in D-128.
 - **Places:** 2, plus 1 per own province with Training Grounds 3, at most 4 (GDD §11). The ruler doesn't count; a captive keeps his place, the dead don't. Losing a Training Grounds sends nobody away, but nobody new can come.
 - **`AssignCommander {characterId, armyId?}`:** in the army's province at once; elsewhere he **rides** there like one Light Cavalry company, on roads his realm's armies may use. Reason: moving at once would let the best commander appear in any battle on the map. Without `armyId` he gives up his command.
@@ -1037,7 +1039,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **On screen:** a line in the army bar with who leads and what it does, and a card with every lord and the Appoint button.
 - **Data:** `appointment` in `traits.json`. **State:** schema v13, `characters[id].travel`.
 
-### D-130 · 🟡 · What traits do in play (M8, 2026-12-22)
+### D-130 · ✅ · What traits do in play (M8, 2026-12-22)
 - **In battle** the commander with the best martial leads the whole side, his traits with him (`sideOf`). Damage shares add up (Brave +10% and Cavalry Master +15% = +25% for knights in melee), then multiply the rest. The forecast runs on the same numbers and names the traits that matter.
 - **Defender:** in any battle on his own realm's land, attacking or not.
 - **Inspiring (my reading):** armies have no morale of their own, only the ×1 factor in the damage formula. +15 counts as 115 of a normal 100, so +15% damage. It is the strongest battle trait: 1.32× for a mixed army, 1.4× for levies alone. Turning it down needs only `armyMoraleAdd`.
@@ -1050,7 +1052,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **New target C2:** a battle trait on troops it suits is worth 1.05–1.35× between equal armies. Measured: Cavalry Master 1.15, Brave 1.17, Defender 1.30, Inspiring 1.32.
 - **State:** still schema v13 (not merged yet): `characters[id].wins`, and `effects` on the sides of a battle.
 
-### D-131 · 🟡 · Capture, ransom, release and execution (M8, 2026-12-22)
+### D-131 · ✅ · Capture, ransom, release and execution (M8, 2026-12-22)
 - **When:** the army is destroyed (50% captured, 20% killed, GDD §11), or beaten and falling back (10% and 4%, my first guess). GDD §11 named only destruction, §10 also "routs". Destruction alone would almost never happen: armies break at 30% strength, and in a test of 60 battles each, an army outnumbered 2, 3 or 10 to 1 always got away. A battle nobody wins in time takes nobody.
 - **Traits:** Brave ×1.5 on both chances, Cautious −30% on capture; together never above 100%. The dice come from the battle's and the commander's id.
 - **Rulers** are captured, killed and executed like commanders; what follows is D-132.
@@ -1062,7 +1064,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **On screen:** the captives are at court (D-133; at first a section in the list of the realm), an alert when a decision waits, and news of every step. Executing asks twice.
 - **Data:** `captivity` in `traits.json`, `global.lords` in `bot_personalities.json`. **State:** still schema v13 (not merged): `characters[id].captivity`, `realms[id].deeds`.
 
-### D-132 · 🟡 · Ruler death, heirs, the succession crisis and revolts (M8, 2026-12-22)
+### D-132 · ✅ · Ruler death, heirs, the succession crisis and revolts (M8, 2026-12-22)
 - **Age:** all characters turn a year older each match year (28 game days). Only rulers die of age: from 45 on, at the start of each season, 0.2% plus 0.2 points per further year, at most 15%. So Enrico Dandolo (93) has about a 1 in 3 chance to die in a year, and most rulers of 1200 are safe for a whole match unless they fight. My numbers.
 - **Heir:** GDD §11 left open when an heir is made up and when the best commander takes over. A ruler of 34 or more (a child of 16 born when he was 18) is followed by a made-up heir of 16–40; a younger one by his free commander with the best martial, who keeps his army and leaves his commander place free; without one, by a relative. The heir rules at once.
 - **Crisis:** −15 on the morale target of all provinces for 3 days. Another death in a crisis starts the days anew.
@@ -1072,7 +1074,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Executing a ruler** costs the captor the same as executing a commander; the victim gets the crisis on top of his revenge.
 - **Data:** `succession` in `traits.json`. **State:** no new fields; the crisis is one of the realm's `deeds` (`engine/deeds.js`), its daily checks are scheduled `RevoltCheck`s.
 
-### D-133 · 🟡 · The realm window: the court (M8, 2026-12-22)
+### D-133 · ✅ · The realm window: the court (M8, 2026-12-22)
 - **What it shows:** the ruler (martial, traits, where he is, who would follow him, his chance to die of age), the commanders with their places, appointing a new one, and the captives. An own lord held by others is listed with his ransom beside him.
 - **PC:** a window in the province window's place, opened by the shield in the top bar or C; the two replace each other. This is what the UI review (U2) planned for the shield; it no longer goes to the capital, which is one press away in the province list.
 - **Phone:** the Realm tab has two pages, Affairs (crisis, wars, work, provinces) and Court. The shield opens Court.
@@ -1080,14 +1082,14 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **The heir shown** comes from the function the engine uses when the ruler dies (`heirOf`). A child or relative has no name before that.
 - **Giving command** stays in the army bar, because it depends on the army.
 
-### D-134 · 🟡 · Commander targets played in the real game (M8, 2026-12-22)
+### D-134 · ✅ · Commander targets played in the real game (M8, 2026-12-22)
 - **What "#17" is:** the number comes from an older list of targets. The matchup itself (martial 8 vs 5 gives 1.15–1.3) has been C1 since the combat simulator, but only in the combat formulas.
 - **New C3–C5** use the engine: a commander is put in charge by order, his army marches into an open plain and fights. Commanders there have no traits (C2 covers traits).
 - **C3, his worth: 1.15–1.3**, the range of C1. It compares his battle with the same one under equal commanders, because a marching attacker arrives slightly worn and an even fight gives him about 0.94, not 1.
 - **C4 and C5, my reading of "matter but don't dominate":** he wins at least 75% of battles between equal armies, and at most 25% against an army a tenth bigger. So 3 martial points are worth a little less than a tenth more troops. (Against an army a fifth bigger the check would not notice commanders three times as strong.)
 - No game number changed.
 
-### D-135 · 🟡 · Fog of war: what a realm sees (M9, 2026-12-22)
+### D-135 · ✅ · Fog of war: what a realm sees (M9, 2026-12-22)
 **Confirmed by the developer:** two levels of detail (rough from the border, full only with an army there or scouting cavalry next to it), owner and fort level always known, and last-seen markers kept for 3 game days. This settles the milestone text, where armies outside vision were both invisible and shown as small, medium or large.
 **How it is built:** `engine/vision.js`, `engine.visibleState(state, playerId)`: a pure view that shares the state's objects. Unknown facts are `null`, armies out of sight are missing, and `sight` says how well each province is seen. The state itself doesn't change, so no migration. Numbers are in `terrain.json` `vision`.
 **Smaller choices:**
@@ -1101,7 +1103,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Allies' shared vision** comes with alliances (M10).
 **Screen and bots:** switched over in D-136.
 
-### D-136 · 🟡 · The game screen plays under fog of war (M9, 2026-12-22)
+### D-136 · ✅ · The game screen plays under fog of war (M9, 2026-12-22)
 **How it is built:** `host/playerHost.js` wraps the local host and hands out only `visibleState`: `getState`, `update` and the answers to orders. The UI has no other source; `tests/host/playerHost.test.js` enforces it (what the host returns, and that no UI file reaches for the real state). Orders are still checked against the real state. Bots decide from their own view too, so they play under the same fog.
 **Smaller choices:**
 - **Unknown is said, never guessed:** hidden numbers read "?" or "Unknown", with how to find out.
@@ -1112,7 +1114,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Debug:** `?debug=1` starts with the fog on, so testing shows the real game. The menu's "Full map" switch lifts it at once, without restarting. The realm overview always shows every realm.
 **Cost:** a view takes about 0.1 ms per frame on a PC.
 
-### D-137 · 🟡 · Last-seen markers (M9, 2026-12-22)
+### D-137 · ✅ · Last-seen markers (M9, 2026-12-22)
 **Confirmed by the developer (with D-135):** faded, with its age, kept 3 game days (`terrain.json` `vision.lastSeenDays`), gone as soon as you see that the army has left.
 **How it is built:** `engine/sightings.js`, `updateLastSeen(rules, world, lastSeen, before, view)`: pure, compares two views of one player. The memory is plain JSON and belongs to whoever hands out views (`host/playerHost.js` now, the server later), not to the game state: what one player remembers changes no rule, so there is no migration. Saves (M12) must store it, or the markers are lost on loading.
 **Smaller choices:**
@@ -1123,7 +1125,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **A click or tap on the marker** opens that province's Troops tab: an army you can't see can't be selected.
 - **Bots** have no memory yet; M11 can give them the same function.
 
-### D-138 · 🟡 · How relations and alliances are stored (M10, 2026-12-22)
+### D-138 · ✅ · How relations and alliances are stored (M10, 2026-12-22)
 - **State, schema v14:** `relations["a|b"]` is `{status: "war", since}` or `{status: "truce", since, until}`; a truce past its end counts as peace. `alliances[id]` is `{id, foundedAt, members: {realmId: {since}}}`. Migration v13 → v14 adds an empty `alliances`.
 - **Each member's own joining time is kept** next to the founding time. The early-win rule needs an alliance at least 4 days old so that nobody joins the leader at the last minute; with the founding time alone, a newcomer to an old alliance would get round it. The victory task decides how to use it.
 - **An alliance of one ends.** A realm without provinces leaves its alliance.
@@ -1132,7 +1134,7 @@ GDD §23 X2 asks for "blockade or assault on arrival"; these are the details.
 - **Public:** every player knows all wars, truces and alliances (`WarDeclared`, `AllianceFormed`, `AllianceLeft`, `AllianceEnded`).
 - **Not yet:** no order makes or ends an alliance, and being allied only matters for joint sieges (D-123); the next M10 items bring the rest.
 
-### D-139 · 🟡 · Diplomacy orders (M10, 2026-12-22)
+### D-139 · ✅ · Diplomacy orders (M10, 2026-12-22)
 All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomacy.js`, what they do on the map in `engine/orders/warpeace.js`. The GDD left these open:
 - **War starts at once,** with no warning time. Armies of the two realms that already stand together fight, the declarer attacking; armies marching toward each other meet.
 - **Peace sends armies home.** Battles between the two sides stop without a winner, and every army in the other's land, or about to enter it, marches to its nearest own province. It may cross any land, even of realms at peace with it (it could be stuck otherwise), but can't halt there. The same way out is open to an army whose surroundings change hands.
@@ -1147,7 +1149,7 @@ All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomac
 - **State, schema v15:** `proposals`, `calls`, `attacker` on wars, notice and votes on alliance members, `leftAlliance` on realms.
 - **Not yet:** no buttons (the UI item), and bots don't answer offers until M11.
 
-### D-140 · 🟡 · Trust (M10, 2026-12-23)
+### D-140 · ✅ · Trust (M10, 2026-12-23)
 - **One public score per realm,** `realms[id].trust`, 0–100, starting at 50; independent lands have none. Numbers in `diplomacy.json` `trust`.
 - **Affinity is between two realms, the score isn't.** "Adjusted by scenario affinities" is read as: a realm's score counts 5 points more or less per point of affinity in the eyes of the other one (`trustToward`). France and the Hohenstaufen start at 60 for each other, the Hohenstaufen and the Welfs at 35. The public score itself is the same 50 for all.
 - **From the GDD:** defensive call declined or unanswered −15, offensive call accepted +5, separate peace −10, oath-breaking −30, razing a province −5 (its number was in `buildings.json` but did nothing until now).
@@ -1157,7 +1159,7 @@ All hours are in `engine/data/diplomacy.json`; orders in `engine/orders/diplomac
 - **Kept trade contracts** follow with trade. Bots use trust from M11; players see it in the diplomacy panel.
 - **State:** added to schema v15, which isn't merged yet and has no saves.
 
-### D-141 · 🟡 · What allies gain (M10, 2026-12-23)
+### D-141 · ✅ · What allies gain (M10, 2026-12-23)
 Military access, shared vision, one supply limit and joint battles, as in GDD §18a. The open points:
 - **Who fights along:** an army at the place whose realm is allied with a side's leader **and at war with every realm on the other side**. An ally who declined the call to arms stays out, and nobody ends up fighting a realm he is at peace with. If two allies would exclude each other, the defender's comes first.
 - **Leader:** the realm that attacked, or the province's owner (else the first realm there) in defence. The best commander among all armies leads the troops (as before within a realm). Losses are shared by company; the captives go to the leader of the winning side.
@@ -1190,7 +1192,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **State:** `trades` and `shipments`, added to schema v15 (not merged yet, no saves).
 - **Not yet:** the fair rate (next item) and the trade screen (UI item).
 
-### D-143 · 🟡 · Fair exchange rate (M10, 2026-12-23)
+### D-143 · ✅ · Fair exchange rate (M10, 2026-12-23)
 - **Capital-to-capital trade routes** (D-142) were confirmed by the developer.
 - **Fair value** of a resource in gold = the map's average gold output per province ÷ its average output of that resource, from base production (land only: no buildings, morale or season). The averages are the ones `realm_profiles` compares realms with; `fair_values` in `tools/maplib.py` mirrors it and a test compares both.
 - **Europe 1200:** grain 0.88, timber 1.92, iron 3.61, horses 9.36 gold.
@@ -1198,7 +1200,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Not `resourceValue`** (`economy.json`: timber 1, iron 2, horses 10), which stays for costs, loot and balance: so iron and timber are worth more in trade than in building costs. Changing it would move the unit balance.
 - **Only a suggestion:** any rate may be agreed. `fairPrice` fills in the other side of an offer, `dealFairness` says how good a deal is; the trade screen and the bots (M11) will use them.
 
-### D-144 · 🟡 · Who wins, and the end of the match (M10, 2026-12-23)
+### D-144 · ✅ · Who wins, and the end of the match (M10, 2026-12-23)
 `engine/victory.js`, checked every economy tick; `ui/panels/victory.js`. The GDD left these open:
 - **Newcomers (open since D-138):** only members who have been in the alliance for 4 days count, for the early win and at the year's end. A newer one competes alone: he neither helps the alliance, nor blocks it with the 10% rule, nor wins with it. Alternative: a newcomer resets the whole alliance's clock; then taking in an ally late would cost everyone the win.
 - **The 10% minimum** holds for the early win only, as the GDD says.
@@ -1211,7 +1213,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Tiny test map:** its thresholds are out of reach on purpose, so that tests of other rules play on after a capture.
 - **Not yet:** a screen for a player whose realm falls before the end, and statistics (M12).
 
-### D-145 · 🟡 · Diplomacy and trade screens (M10, 2026-12-23)
+### D-145 · ✅ · Diplomacy and trade screens (M10, 2026-12-23)
 - **Place:** the realm window has three tabs, Court, Diplomacy and Trade (PC: C, F, T; the shield opens Court). On a phone they are pages of the Realm tab beside Affairs. `ui/panels/realmPages.js` serves both layouts, so they can't drift apart. D was taken by moving the map.
 - **Waiting for an answer** (calls to arms, offers, one's own offers) stands on top of Diplomacy, with what each answer costs or earns in trust. The tab shows the number due, a red bell alert stands for calls, and a hand for offers. War declared on the player and calls to arms also stop the clock when auto-pause is on.
 - **Second press** for declaring war, leaving and voting to expel: the card says what follows (who is called, the truce, a broken oath). Peace and alliance offers need the other side's yes, so one press is enough.
@@ -1219,7 +1221,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Trade builder:** starts with what the player has most of and the partner least, and the other way round, at the fair rate. "Fair" means within 5% of it. Buttons, not text fields: no keyboard on phones. Steps: 10 and 100 for one delivery, 0.1 and 1 per hour for contracts.
 - **Debug switch "Bots accept every offer"** (`host/friendlyBots.js`, only with `?debug=1`): bots don't answer offers before M11, so without it peace, alliances and trade couldn't be tried in play.
 
-### D-146 · 🟡 · Bot framework: turns, personalities and reasons (M11, 2026-12-23)
+### D-146 · ✅ · Bot framework: turns, personalities and reasons (M11, 2026-12-23)
 - **Shape:** `bots/index.js` builds one bot's view (`visibleState`) and asks a list of behaviours, each a function `(bot) => [{type, payload, why}]` in its own file. The list's order is the priority: the first behaviour gets the gold first. Orders go through `applyOrder` like a player's. A refused order is skipped and logged.
 - **Turns:** each bot still thinks once per game hour (`thinkEveryHours`), but the bots now take turns spread evenly over the hour instead of all at its start. The work of eight bots no longer falls into one frame, and a later bot sees what an earlier one did, as with human players. The times are fixed, so frames and speed change nothing.
 - **Personality:** `personalityOf` (`bots/personality.js`) lays the scenario's `botPersonality` over the defaults. The rules refuse weights outside 0..1 or without a default, and `buildWorld` refuses unknown personalities.
@@ -1227,7 +1229,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **No memory:** a bot decides from what it sees now. If scouting needs more, it can use `updateLastSeen` as the player's screen does (D-137).
 - **Bot code is checked for purity** like the engine's: no clock, no dice, no map ids, no imports from `/host` or `/ui`.
 
-### D-147 · 🟡 · The bots' economy (M11, 2026-12-23)
+### D-147 · ✅ · The bots' economy (M11, 2026-12-23)
 - **Building (`bots/builder.js`):** at most one order per bot and game hour, one work per province at a time. The bot takes the affordable building that repays its cost soonest, up to 200 h (and never later than the end of the match). The gain comes from the engine's own production rules over the coming week, at the morale the province is heading for. So Churches and Market Towns count for the morale they add, a Granary for Winter's grain, upkeep is taken off, and a resource the realm lacks or uses up is worth ×1.5.
 - **Kept back:** a small stock of everything, 400 gold × aggression more for soldiers, and one slot per province for a military building.
 - **Levies (`bots/levies.js`):** called up when an enemy field army is seen in or next to the realm's land, from the provinces around it, until there are 1.2 × its companies. A called province gives everyone, since one company costs it as much as all. In Autumn and Winter, or with less than 48 h of gold left, only for an enemy inside the land.
@@ -1236,7 +1238,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured** (nine bots, Europe 1200, a whole year, two seeds): 67–80% of slots used (target 60–90%, §22), gold income ×1.6–2.2 (Bulgaria lowest), nobody in debt at the week marks, no order refused. A think takes about 1 ms for the largest realm.
 - **Open:** all numbers are first guesses (`bot_personalities.json` `builder`, `levies`), to be judged in the 100-game report.
 
-### D-148 · 🟡 · The bots' armies (M11, 2026-12-23)
+### D-148 · ✅ · The bots' armies (M11, 2026-12-23)
 - **Campaign force:** an army takes only as many companies as lose at most 0.15% an hour to hunger and weather at the target (less in Winter, by `winterCaution`), best soldiers first. The others are split off, guard home or open a second front. Without this, large armies never left: foreign land feeds about 2–5 companies.
 - **Targets (`bots/general.js`):** (victory points + 1) × zeal ÷ hours for the march, the siege and the capture; zeal is `expansionFocus` for independent provinces, `aggression` for realms. The force must beat what is seen there by 1.8 − 0.8 × `riskTolerance`, and all armies together must match the enemies near the land. Forecasts are the real combat code. What the bot can't see it guesses (size, or 4 companies in an open independent city).
 - **Sieges** use the default order for now, a blockade. An army leaves a province that wastes it (0.45% an hour) unless the castle has half a day of food left, and in Autumn if it has levies along.
@@ -1249,7 +1251,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured** (nine bots, Europe 1200, a whole year, three seeds): 17–19 provinces change hands, the first on day 4–5, 4–6 of them between realms; no order refused. Most realms use 53–84% of their slots, but the Holy Roman Empire (Hohenstaufen) only 35%: gold is short with 17 provinces. Losing realms (Bulgaria, the Welfs) can't pay their upkeep in the second half of the year. One war a year is declared by a bot (France on the Welfs, around day 15); before that they are busy with independent provinces.
 - **Open:** all numbers are first guesses; seeds differ little, so games look alike. Judge both in the 100-game report. Siege stances, relief, engines, raiding, alliances and peace when losing are the next items; selling surplus timber and iron comes with trade.
 
-### D-149 · 🟡 · The bots' sieges (M11, 2026-12-23)
+### D-149 · ✅ · The bots' sieges (M11, 2026-12-23)
 - **Storm or wait (`bots/sieges.js`):** every hour a bot compares what an assault costs by the forecast (the real combat code) with what waiting for the surrender costs: hunger and weather, plus 0.2% of its strength per hour for the time. It storms if that is cheaper, and costs no more than 20% + 30% × `riskTolerance`. The standing siege order (D-126) stays at its default: the bot decides by itself each hour.
 - **Engines:** built at the siege if each brings the breach at least 12 h nearer than the castle's fall, and the assault through the breach would be worth it. If the gold isn't there but comes in while the engine still helps, the bot puts its gold aside. Armies leave their engines at home when they set out: they are too slow.
 - **Know-how:** a Siege Workshop at war, or when besieging a Motte-and-Bailey or stronger.
@@ -1259,14 +1261,14 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured** (nine bots, Europe 1200, a whole year, three seeds): 12–15 assaults, all won, on Palisades, Motte-and-Baileys and at most one Stone Keep; 6 surrenders; 20–23 provinces change hands (17–19 before), 7–9 of them between realms; no order refused.
 - **Open:** in those games no bot built an engine or sallied. A ram costs 900 gold and a realm at war rarely has that; lone garrisons lose more than they inflict. Both work in the tests. Bulgaria is down to one province by the end. To be judged in the 100-game report.
 
-### D-150 · 🟡 · Bots appoint commanders and send them to armies (M11, 2026-12-23)
+### D-150 · ✅ · Bots appoint commanders and send them to armies (M11, 2026-12-23)
 - **Riding first (`bots/lords.js`):** an army of 4+ companies standing without a commander gets the best one who can be there within 120 h: an idle lord, or one leading fewer than 4 companies. Until now a bot only used lords in the army's own city.
 - **Appointing:** if no lord is idle and an army without one is worth 6,000 or more, the bot buys a new commander, with 200 gold left. An average commander is worth 11% more damage than none (×1 against ×0.9) before his traits, so from about that size he is worth the 1,000 gold as much as the soldiers it would buy. From half the price on, the bot buys nothing else first; without this, soldiers always came before him.
 - **Places:** with all taken (captives keep theirs), a Training Grounds is raised step by step to level 3, where one stands already.
 - **The ruler never leads:** his death would start a succession crisis (D-132). An idle ruler with a high martial is wasted, which could be a matter of personality later.
 - **Measured** (nine bots, Europe 1200, a whole year, three seeds): one appointment per game, by Byzantium on day 13, after it raised its Training Grounds; no order refused. Other realms' second armies stay below 6,000, or they have a lord idle. Provinces changing hands: 22–24 (20–23 before).
 
-### D-151 · 🟡 · Bots plan their buildings, choose what to do with captures, and raid (M11, 2026-12-23)
+### D-151 · ✅ · Bots plan their buildings, choose what to do with captures, and raid (M11, 2026-12-23)
 - **Goods nobody needs (`bots/builder.js`):** realms ended the year with 20,000–30,000 grain and timber and no gold, because every good counted at full price. A good in store above its `glut` (grain 4,000, timber 1,500, iron 1,200, horses 200), and not being used up, now counts a quarter. To be looked at again when bots trade.
 - **Specialising:** if a province has fewer free slots than kinds of building, only those that earn most there once fully grown may take one.
 - **Holding the land (`bots/works.js`):** from day 5, once a day and with 300 gold left: a Granary in castles of level 3 or more facing an enemy, or the Road that saves most on marches from the capital to all border provinces together (24 h at least). Tried first: four times a day from the start, which cost realms too much early gold.
@@ -1284,7 +1286,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Used so far:** building (goods the land lacks) and castles (chokepoints), which had their own versions; bots play exactly as before. Home-terrain fit and climate wait for the next items: army composition and campaign timing, then alliances and trade.
 - **To see it:** the debug realm overview shows "How it sees its realm" for every bot.
 
-### D-153 · 🟡 · Bots pick soldiers for the land and time their campaigns (M11, 2026-12-23)
+### D-153 · ✅ · Bots pick soldiers for the land and time their campaigns (M11, 2026-12-23)
 - **Recruiting (`bots/barracks.js`):** the trial battles are fought on the two commonest kinds of land across the border (enemies' land and invaded provinces count double), weighted by share, instead of only the commonest.
 - **Who marches (`party` in `bots/general.js`):** those with the most fighting value on that land for the supply they eat. Soldiers whose terrain multiplier is below 0.75 stay home if at least four companies still go; scouts come along anywhere. Raised levies stay if Autumn would begin before the province is taken, because they'd be called home for the harvest.
 - **When (`bots/campaign.js`):** a campaign's losses to weather and hunger are added up season by season, march and siege, with Winter counted (1 + `winterCaution`) times. Above 15% × (1 + `riskTolerance`) it doesn't set out. No attack, raid or gathering crosses a mountain pass in Winter; marches home and against invaders still may. An army abroad leaves in time if Winter would catch it before the castle falls. No war is declared in the last 3 days before Winter.
@@ -1294,7 +1296,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **To watch:** split armies attack less. The balance report over 100 games will show whether bots are too peaceful.
 - **Speed:** trial battles are now fought with companies rounded to halves, and their results reused while the bots run. Average time per think, three games side by side: 3.6 ms → 2.6 ms, with nearly the same games.
 
-### D-154 · 🟡 · Bots choose allies and answer calls to arms (M11, 2026-12-23)
+### D-154 · ✅ · Bots choose allies and answer calls to arms (M11, 2026-12-23)
 - **Allies (`bots/diplomat.js`):** from day 1 on, once a day and each realm at its own hour, a bot scores every realm it could ally with and offers an alliance to the best one above `propose`. Score: goods that complete each other if a route would be open (the same complementarity as `tools/maplib.py`, compared by a test), a common enemy or at least a common neighbour, affinity, trust, less for land both want and for a side holding 35% of all VP; `allianceSeeking` sets how much it wants allies at all. If the other realm has allies, all of them are judged. The same score answers offers, a player's too.
 - **Calls to arms:** a call to defence weighs honor and trust, a call to attack aggression and whether the enemy is in reach. Own wars, an enemy in its land, unpaid upkeep and bad odds count against. It always answers, never lets a call lapse. Once a day it calls allies who border an enemy of its own. After a no it waits 4 days before asking the same realm again.
 - **War:** the target's allies count for 60% of their strength.
@@ -1304,7 +1306,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Not built:** opportunists leaving an alliance at a bad moment (GDD §18 point 5). Peace offers, trade and coalitions are separate M11 tasks.
 - **To watch:** the same alliances formed and the same one won in all three games: the scores depend almost only on the scenario at the start. The 100-game report will show whether that needs some chance.
 
-### D-155 · 🟡 · Bots trade with their allies (M11, 2026-12-23)
+### D-155 · ✅ · Bots trade with their allies (M11, 2026-12-23)
 - **How well supplied (`bots/merchant.js`):** stock ÷ a wanted stock per resource, after 48 h of contracts and of losses. Income doesn't count: bots spend it as it comes, and with it nobody seemed short of gold (1–5 deals a year instead of 9–15).
 - **Wanted stock is fixed numbers** (`global.trade.target`), not worked out from build plans as GDD §18 says: bots choose one building at a time and have no longer plan.
 - **Offers:** once a day a 4-day contract (long enough to earn trust) for what the realm lacks most, paid with what it has 1.5 times the wanted stock of. Price: fair rate × (1 ± 10%) by `tradeEagerness`. What an ally can sell is guessed from his land, his stock being secret. A refused pair of goods isn't offered to him again for 3 days.
@@ -1314,7 +1316,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured** (nine bots, Europe 1200, a whole year, seeds 1–3): 9 / 11 / 15 deals, 1 cancelled, no order refused, average think 3.0 ms (2.9 before). The usual reason to say no is that gold can't be spared: every realm is short of it while grain and timber pile up by the thousand.
 - **To watch:** that glut. Trade can't sell what nobody lacks. For the 100-game report.
 
-### D-156 · 🟡 · Bots join forces against the side that is winning (M11, 2026-12-23)
+### D-156 · ✅ · Bots join forces against the side that is winning (M11, 2026-12-23)
 - **Leader (`bots/coalition.js`):** the realm or alliance with most VP, from `leaderThresholdShare` (35%) on. Ownership and alliances are public, so every bot sees the same leader, a human included.
 - **What it changes, each × `balanceOfPower`:** others are worth more as allies, calls to arms against the leader are answered far sooner, and a bordering bot thinks of war on it with more will, counting its allies and everyone who already fights the leader. It may have one war more than usual for this. Bots with `balanceOfPower` 0.5 or more start no other war meanwhile.
 - **No joint order "form a coalition":** alliances (at most 3 realms) and wars already are the means. Two alliances fighting the same leader don't become allies.
@@ -1324,7 +1326,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Limits:** it isolates a single strong realm, but does not bring a leader down. A second alliance near 35% can become the leader for the third one, which then attacks it (Denmark and Venice against the Hohenstaufens, day 12).
 - **To watch:** whether 35% should be higher once an alliance of three reaches it so easily, for the 100-game report.
 
-### D-157 · 🟡 · The game runs in a Web Worker (M11, 2026-12-23)
+### D-157 · ✅ · The game runs in a Web Worker (M11, 2026-12-23)
 - **Why (D-083 C):** nine thinking bots and the economy ticks shared the screen's thread: at x5000 on a simulated slow phone 4–5 frames in 20 s took over 50 ms.
 - **Parts:** `host/session.js` holds the real game (engine, bots, clock: the unchanged `playerHost.js`) and answers messages; `host/worker.js` runs it in a Web Worker; `host/gameHost.js` is what the UI talks to, with the same methods as before.
 - **One question per frame, one at a time.** The screen shows the last view it got. If a think takes long, the game waits a moment, the screen doesn't. A hidden tab asks nothing and catches up on return, as before.
@@ -1334,7 +1336,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **No worker allowed** (old browser, strict page rules): the same session runs in the page, with a warning in the console. A crash of the game stops the screen with an error, as before.
 - **Measured** (Pixel 7 emulation, CPU ÷4, x5000, first game day, dragging the map, two runs each): frames over 50 ms 4–5 → 0 (longest 82–111 ms before); work on the screen's thread per frame 7.6–7.9 → 4.5–4.9 ms. Start of the game: about the same (0.3 s, 0.6–0.8 s on the slow phone).
 
-### D-158 · 🟡 · Vacation mode: a steward rules the realm (M11, 2026-12-23)
+### D-158 · ✅ · Vacation mode: a steward rules the realm (M11, 2026-12-23)
 - **Two orders** (`engine/orders/steward.js`): `HandOver {personality}` and `TakeBack {}`. Who rules is part of the state (`players[id].steward`), so it is saved, replayed, and works the same on a later server. Schema v16.
 - **The steward is a normal bot:** same view, same orders, given as the player, with the personality the player chose instead of the scenario's. The engine takes any personality; the menu offers four (`stewards` in `bot_personalities.json`): Steady, Cautious, Merchant, Bold.
 - **Full powers:** he may declare war, join wars and make alliances. The menu says so. Limits (such as "no new wars") are a possible later option.
@@ -1344,7 +1346,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **On screen:** a part of the menu, and a strip under the top bar with "Take back" while he rules.
 - **Not here (M16):** a realm going to a bot when a player leaves for good, and claiming a bot's seat.
 
-### D-159 · 🟡 · Bots make peace; personalities by culture (M11, 2026-12-23)
+### D-159 · ✅ · Bots make peace; personalities by culture (M11, 2026-12-23)
 - **One score, `peaceWish` (`bots/peace.js`),** decides both when a bot asks for peace and what it answers, to bots and humans alike. For: land lost to the enemy's side in this war, a stronger enemy, his army in our land, unpaid men, other wars, days in which nothing was won or lost. Against: won land, a siege of ours in his land, aggression, a winning side as the enemy (D-156). Numbers in `bot_personalities.json` `global.peace`.
 - **Only what everybody knows:** captures, wars and alliances are public; strength is the bot's usual guess (D-148).
 - **It asks once a day,** in the war it wants out of most, and waits 2 days after a refusal. Asking takes a stronger wish (0.3) than agreeing (0.2), so that a war both are tired of ends.
@@ -1354,7 +1356,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Measured** (nine bots, three seeds, a full year): 3–11 pairs of realms make peace (0 before), on days 8–19. Provinces changing hands 19–26 (24–26 before), between realms 6–13 (11–13). The same alliance as before wins every game.
 - **Open:** no terms (land or gold for peace) in v1; numbers are first guesses for the 100-game report.
 
-### D-160 · 🟡 · Full-year bot test and the 100-game report (M11, 2026-12-23)
+### D-160 · ✅ · Full-year bot test and the 100-game report (M11, 2026-12-23)
 - **Test:** `tests/tools/botGames.test.js` plays Europe 1200 for a year with nine bots (about 25 s): somebody wins, no order is refused, the state stays sound.
 - **Report:** `npm run botgames` (`tools/botGames.js`, `tools/bot_games.js`) plays 100 matches on all cores, about 13 minutes on four, checks `botGameTargets` in `balance_targets.json` and with `-- --write` writes `docs/maps/<mapId>/<scenarioId>-bots.md`. Not in CI: too long, and it fails today.
 - **Fair share** of a realm: the wins of the average realm in the same matches. With three winners a match and nine realms that is a third of the matches.
@@ -1374,7 +1376,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **Glut:** the median realm ends with thousands of grain and timber and a few hundred gold. A matter for the economy numbers, open.
 - **Not measured by these matches:** the two §22 targets about trade speeding up the first Knights, and three complementary allies against an equally strong solo realm.
 
-### D-161 · 🟡 · Chance in how bots choose allies (M11, 2026-12-23)
+### D-161 · ✅ · Chance in how bots choose allies (M11, 2026-12-23)
 - **Rapport:** how well two rulers get on is drawn once per match and pair, evenly from −0.45 to +0.45, and added to the ally score (`alliance.rapport`). The same for both sides and all match long. The thought log names it ("our rulers get on well"). It also counts towards a human's offers and those made to him.
 - **Fair and repeatable:** drawn with `engine/rng.js` from the match's seed, so the same seed plays the same match. A bot gets `chance(id)`, never the seed.
 - **Strength by trial,** 40 matches each: 0.3 / 0.45 / 0.6 give 17 / 21 / 24 different sets of winners and 2.55 / 2.37 / 2.49 times the fair share for the realm that wins most.
@@ -1397,7 +1399,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **`intro` in the scenario's realms:** a text for the player. `designNotes` stay for us.
 - **Menu:** "New game" replaces "Playing as" and asks for a second press, because the running game is lost until saving exists. Play again on the end screen leads to the same screen.
 
-### D-164 · 🟡 · Saving and loading (M12, 2026-12-23)
+### D-164 · ✅ · Saving and loading (M12, 2026-12-23)
 - **Where:** IndexedDB in the player's browser, on that device only; localStorage where IndexedDB is not allowed. If neither works the game runs on, says "Not saved" in the menu, and asks again before anything that would lose the game.
 - **Who writes:** the game's side of the line (`host/session.js`, in the worker). A save holds the real state, seed included, so the screen only ever gets its head: realm, day, difficulty, when it was saved.
 - **What is saved:** the state, the armies last seen (D-137), the speed and the player's id. Bots remember nothing between two thinks, so there is nothing of theirs to save. A test plays a week with and without a stop: the views are the same. Debug switches and what is open on the screen are not saved.
@@ -1415,7 +1417,7 @@ Military access, shared vision, one supply limit and joint battles, as in GDD §
 - **The chart** can be opened during the match too. The player is blue, the winners (or whoever is ahead) orange, the rest grey: nine realm colours can't be told apart. The two colours passed the check for colour blindness. All numbers are in the readout under the pointer or finger, and in a table.
 - **Away from the page (the user's choice):** hiding the page (another tab or app, a locked phone) pauses the game, then saves it. It stays paused on return. Before, it caught up on the missed time at once: an hour away was a game week.
 
-### D-166 · 🟡 · Hints for the first game (M12, 2026-12-23)
+### D-166 · ✅ · Hints for the first game (M12, 2026-12-23)
 The milestone only says "tutorial hints (levies, supply, sieges)"; the form is my choice.
 - **One small card at a time**, when its subject comes up, instead of a guided tour: nothing is locked, and a player who knows the game isn't held up. Siege, captured province, hunger, supply abroad and idle levies come before the first steps (goal and clock, build, march, levies).
 - **A hint goes for good** when the player does what it teaches, or presses "Got it". Its button leads to the right window. "No more hints" and the menu's switch turn them off; switched on again they start from the first.
@@ -1423,7 +1425,7 @@ The milestone only says "tutorial hints (levies, supply, sieges)"; the form is m
 - They read only the player's own view, and numbers come from the data files. No hints under a steward, after the realm has fallen or after the end.
 - On screens up to 1340 px wide a news card hides the hint until it goes.
 
-### D-167 · 🟡 · Standing orders of the realm (M12, 2026-12-23)
+### D-167 · ✅ · Standing orders of the realm (M12, 2026-12-23)
 X2 names three: re-raise levies after the harvest, disband levies in winter, pause recruitment above N% upkeep.
 - **The player picks the season.** The harvest is Autumn, so "after the harvest" and "in winter" are the same moment: both at once contradict each other. So "raise" and "send home" each take a season, e.g. home in Autumn (when a levy costs double) and raised again in Winter. Both in the same season is refused, and so is a season that won't begin again in the match.
 - **Going home:** only levies called up in the realm's provinces, which have room in their pool. Homeless levies (the starting ones) stay, because many would be lost. An army abroad, marching, fighting or facing an enemy follows as soon as it can, until the season is over.
@@ -1437,7 +1439,7 @@ X2 names three: re-raise levies after the harvest, disband levies in winter, pau
 - **One change:** place names that don't fit at a zoom are taken out of the page (`display: none`) instead of made invisible. Browsers lay out all the text of an SVG again at every zoom, seen or not. Sharp redraws over 50 ms: 6 of 72 before, 1 of 72 after (longest 60 and 57 ms).
 - **Not covered:** a real phone, and a PC with a graphics card.
 
-### D-169 · 🟡 · Resources, buildings, capitals and roads on the map (M12.5, 2026-12-23)
+### D-169 · ✅ · Resources, buildings, capitals and roads on the map (M12.5, 2026-12-23)
 From the developer's ideas; options in `docs/QOL_REVIEW.md`.
 - **Under a province's name:** its main resource as a coloured coin (the colours of the Resources map mode), then its fort and buildings as tiles with their level from 2 on (`ui/map/badges.js`, `badgeLayer.js`).
 - **Detail by zoom:** nothing beside the realm names, then the coin, then the tiles once they fit the province in two rows. Both can be switched off in the map mode window; the choice stays in the browser.
@@ -1446,14 +1448,14 @@ From the developer's ideas; options in `docs/QOL_REVIEW.md`.
 - **Built roads** are bold paved lines from the city half way to each neighbour, because the engine speeds up that half; a line paved all the way has a road at both ends. Level 2 is wider. Not drawn over straits. The Road building has no tile. Plain ways are darker and thicker than before.
 - **Speed:** marks exist only near the visible part of the map, and icons are drawn in place, not as `<use>` copies: the longest redraw after a zoom on the emulated slow phone went from 125 to 98 ms (82 without marks, budget 100).
 
-### D-170 · 🟡 · Selecting several armies (M12.5, 2026-12-23)
+### D-170 · ✅ · Selecting several armies (M12.5, 2026-12-23)
 - **Shift + left-drag** draws around armies; a more or less straight pull selects a rectangle. The loop button does the same without Shift, for touch screens. Shift + click adds or removes an army. Only the player's own field armies are caught. Plain dragging still moves the map.
 - **Group in the army bar:** Move (or right-click), Halt, Merge. Everything else is for one army at a time.
 - **The engine knows no groups.** Every army gets its own order, one after the other; a refused one is named and the rest go. So nothing changes in the state, the saves or for a later server.
 - **Merge** joins those in the same place, into the one with a commander, else the largest.
 - **They don't wait for each other:** each marches at its own speed. The bar shows the first and last arrival, and warns when they attack apart. *Since D-171 they arrive together unless that is switched off.*
 
-### D-171 · 🟡 · Armies that arrive together (M12.5, 2026-12-23)
+### D-171 · ✅ · Armies that arrive together (M12.5, 2026-12-23)
 Suggestion Q1, chosen by the developer.
 - **The rule:** Move and Redirect may carry a time of arrival (`arriveAt`). The army waits where it is, a marching one halts there, and it leaves just in time. A time it can't keep, or land where it may not stay, means: leave at once. It is any player's order, checked like the others; the engine still knows no groups.
 - **While it waits** it is an army that stands there: it defends, besieges, eats and can be attacked. Halt drops the plan, a new order or a retreat replaces it. If at the time of leaving it is fighting or the land is closed, it stays and the news say so.
@@ -1463,7 +1465,7 @@ Suggestion Q1, chosen by the developer.
 - **State:** `army.wait`, schema v19. Other realms, allies included, don't see it. Bots don't use it yet; standing orders leave a waiting army's levies alone.
 - *Not chosen:* marching slower (an army would be exposed on the road for longer), and gathering in one place first (the player can do that by hand).
 
-### D-172 · 🟡 · Tab, double-click and the middle button (M12.5, 2026-12-23)
+### D-172 · ✅ · Tab, double-click and the middle button (M12.5, 2026-12-23)
 Suggestions Q7 and Q11, chosen by the developer.
 - **Tab** goes to the next idle army, **Shift + Tab** to the next province where something worth it could be built. They step through the same lists as the round alert buttons, which do this on a phone. Without one a short card says so.
 - **The browser's own Tab** (moving through buttons) stays while a menu, the news or the victory window is open, or when a button already has the keyboard focus.
@@ -1489,7 +1491,7 @@ From the developer; Supremacy 1914 does it too, far more strongly.
 - **Shown** in the route card, already counted in the arrival time. Bots plan with the same arrival times.
 - **A side effect:** in one seed of three, a bot under attack (France) was short of grain on days 7–9 because its levies stayed out longer. It recovers by itself. The test now allows one such realm in the first week instead of none.
 
-### D-175 · 🟡 · A draft of the whole of Europe (M12.6, 2026-12-23)
+### D-175 · ✅ · A draft of the whole of Europe (M12.6, 2026-12-23)
 The developer asked to look into Europe from Portugal to Sweden and Kievan Rus.
 - **A new map, `europe_full`,** beside the current one, which doesn't change. 173 provinces: the same 73 with the same ids, and 100 new ones. 19 realms, 10 of them new. Marked "draft" in the new-game list.
 - **Why not extend `europe`:** its saves, balance and bot report stay valid, and a smaller map stays the better first game.
@@ -1559,14 +1561,14 @@ The question was how alliances should share a victory, since France, Hungary and
 - *Not chosen: a limit on the points an alliance may hold when it forms.* With a third of all points the most frequent winner wins 2.04 times its fair share, with 30% 2.13 times, and there is less conquest (8.3 and 8.1).
 - **Open:** fairer winners. To look at next: the friendship between France and the Empire (allied at the end of about half of all matches) and the starting points.
 
-### D-183 · 🟡 · One page to build and recruit in every province (M12.5, 2026-12-24)
+### D-183 · ✅ · One page to build and recruit in every province (M12.5, 2026-12-24)
 Suggestion Q3 of `docs/QOL_REVIEW.md`, chosen by the developer.
 - **What:** a fifth page of the realm, "Build". Pick a building, "Repairs", the fort or a company; it lists the own provinces with cost, time and payback, each with its button. No new order and no new rule: the same `Build` and `Recruit`, checked by `engine.checkOrder`.
 - **Order of the list:** soonest repaid first; companies by training time. A province that only lacks resources keeps its place with a disabled button, so the list doesn't jump while the stock grows. What isn't possible for another reason is folded, with the reason.
 - **Keys:** B and R open it when no province window is open; with one, they keep their old meaning.
 - **Left out:** levies, which already have "Whole realm" on the Recruit tab.
 
-### D-184 · 🟡 · Number groups; the speeds move to F1–F3 (M12.5, 2026-12-24)
+### D-184 · ✅ · Number groups; the speeds move to F1–F3 (M12.5, 2026-12-24)
 Suggestion Q5, chosen by the developer.
 - **What:** Ctrl (or Cmd) + 1–9 keeps the selected armies, the number selects them, and again moves the map there. The list of armies shows the number. Armies that are gone, or have joined another, drop out.
 - **Kept in the browser,** for the last game played, not in the save: it is an aid of the interface and no order.
@@ -1621,12 +1623,12 @@ Stage 2 of the naval layer (D-185), chosen by the developer before the sea trade
 - **The rule:** each raiding ship takes 5 to 10% of every hostile cargo that passes its zone, all raiders there together at most 30%, once per cargo and zone. Half goes to the raider's realm, half is lost. Only in war.
 - One notice for the first catch, then one a day, so a raid doesn't flood the news.
 
-### D-193 · 🟡 · Fleets on screen, and bots at sea (2026-12-24)
+### D-193 · ✅ · Fleets on screen, and bots at sea (2026-12-24)
 - **On the map** ships are drawn on the overlay layer with the owner's sail and a number; a black pennant means that it raids. The army bar shows the selected fleet. PC: right-click a sea or a Port. Phone: tap the fleet, Move, tap the target, then Guard or Raid.
 - **Ships are ordered** on the Recruit tab and on the Build page ("Ships").
 - **Bots** (`bots/admiral.js`, numbers `admiral` in `bot_personalities.json`): at war with a realm on the same seas they build a Shipyard and ships for up to 10% of their gold income, raid where hostile goods pass, guard where their own do, and go home to repair or at peace. They try the ships against the hostile fleets they see with the real combat code.
 
-### D-194 · 🟡 · Bots are bolder at sea (2026-12-24)
+### D-194 · ✅ · Bots are bolder at sea (2026-12-24)
 Asked for by the developer: in three matches bots had caught goods once and fought no sea battle.
 - **They guess where enemy goods sail:** from the sea nearest to an enemy's capital to those of its allies, by the shortest lanes. Alliances and capitals are known to all, so this is no cheating. Before, they only went where an enemy had a coast.
 - **They hunt** hostile fleets they see and would beat, not only where their own goods pass.
@@ -1673,7 +1675,7 @@ Stage 4 of the naval layer, from the approved plan. Numbers: `transport` in `shi
 ### D-200 · 🟡 · Landing on an open shore is a disadvantage (2026-12-25)
 **Replaced by D-202.** The defender takes 1/1.25 of the damage (`landingDefenderBonus`) in the battle that begins with the landing, on top of the terrain. The forecast counts it. Like the river bonus it isn't in `combat_sim.py`: no unit target depends on it.
 
-### D-201 · 🟡 · Bots land, escort and defend (2026-12-25)
+### D-201 · ✅ · Bots land, escort and defend (2026-12-25)
 - **They land** on hostile coasts that don't border on their land, compared with targets by land by worth per hour (× `landingWorth`), if the crossing takes at most 120 h and 150 gold stay in the chest. Not when they see a fleet waiting on the way.
 - **They escort** with fleets that reach the army within 24 h, hunt armies they see at sea, and march to a coast where a landing is under way.
 - **Measured** in 4 Swift matches (seeds 1 to 4): 2 to 5 landings in each, by Denmark, France, Byzantium, Hungary and Venice; about half of those on an open shore took the province; one was intercepted; no refused orders.
@@ -1699,13 +1701,13 @@ The user's idea: an advantage for cultures that raid coasts. `transport.seafarer
   - Swift: 4 of 5 targets met, as before. The most frequent winner, France, has 1.79 times its fair share (1.67 before landings); 59% of building slots used; 13 provinces taken between realms.
   - Classic: 4 of 5. **The Empire wins 69 of 100, 2.08 times its fair share (limit 2).** The last valid Classic run, with sea trade only, had it at 64 of 100 and 1.97. A step of 5 in 100 matches can be chance, but it has been close to the limit in most runs, and which stage added to it isn't known. Since before sea trade (57 of 100) it is more often in an alliance of three: 67, then 79, now 82 of 100. 60% of building slots used; 7 provinces taken between realms; no refused orders.
 
-### D-204 · 🟡 · Roads are drawn on land (2026-12-25)
+### D-204 · ✅ · Roads are drawn on land (2026-12-25)
 The user's wish: land routes shouldn't cross water on the map, now that sea lanes do.
 - **Generated, not drawn by hand:** `tools/build_ways.py` finds the shortest way over land for each road whose straight line crosses water and writes its bends to `ways` in `map.json`: 17 of 171 roads on Europe, 47 of 400 on the draft. Everything on a road follows them (armies, routes, trade, improved roads, clicks): `ui/map/ways.js`.
 - **Only a drawing:** distances, times and positions (share of the road) are unchanged, so no save or balance is touched.
 - **What still crosses water:** the straits, with a dotted ferry on the water, and a few kilometres where a province lies on islands or a lagoon (Rügen, Venice; on the draft also Dyrrhachium to Epirus). `validate_map.py` and a test check it.
 
-### D-205 · 🟡 · Bots are wary of allying with strong realms (2026-12-25)
+### D-205 · ✅ · Bots are wary of allying with strong realms (2026-12-25)
 With landings the Empire won 69 of 100 bot matches at Classic, 2.08 times its fair share (limit 2, D-203). Its land had hardly grown: it was in an alliance of three in 82 of 100 matches, most often with France.
 - **The rule:** an ally is worth less the further its victory points are above those of an average major realm (`alliance.strong` × `balanceOfPower`). Before, size only counted once a side held 30% of all points; the Empire starts with 15%. It counts for every realm, a player's too, and needs no change to saves.
 - **Measured** (100 matches each on the same seeds; the number is how often the most frequent winner wins against its fair share):
@@ -1761,3 +1763,15 @@ The user's wish: forts on province borders that buy time, manned by armies, thre
 - **Bots:** they weigh a manned fort on their way with the forecast. They don't build or man any (the user wants no more bot work for now), so forts favour the player.
 - **State:** `province.borderForts`, `job.toward`, `battle.fort` (schema v27).
 - **Checked:** the full run of bot matches (100 Swift, 100 Classic) came out identical, match by match, to the same seeds before D-207 and D-208. Bots build no border forts, so this says nothing about how forts change a game between players who use them.
+
+## D-209 ✅ Where version 1 ends (2026-12-25)
+The user approved `docs/V1_PROPOSAL.md` with all recommendations.
+
+- **No new features until version 1 is out.** Left: the user's three matches, a real phone, a second browser, and fixing what they show. A full run of bot matches only if that changes rules or numbers.
+- **After version 1, in this order:** council goals with the advisor; rally points and marches with stops; all Europe as a second map (until then a draft in the menu); event cards; battle stances and reports; Ages last. One round for bots (border forts, coasts, forced marches) only if the matches show they need it.
+- **Realm starts stay (D-078, D-079, D-162).** The labels follow the bot matches instead: France and Poland *hard* → *medium*, Bulgaria *medium* → *hard* (Bulgaria is played by a bot, so its label isn't shown yet). "More realms" is left to the all-Europe map. The draft map's labels stay until it is measured.
+- **Siege Engineer: 40% faster (D-128).** The game did this already; GDD §11 now says so too.
+- **Stone Keep:** starves in about 5 days, as measured (D-127).
+- **Kept:** one ally makes peace for the whole alliance (D-139, to be watched in the matches), a strong ally can win alone (D-144), Roads help their owner only (D-093).
+- **New hints for the first game (D-166):** raiders off the coast, the sea (Ports, crossings, Shipyards), and border forts when at war with a neighbour by land.
+- **The name (D-018)** is decided before the game is shared widely.
