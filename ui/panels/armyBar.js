@@ -15,10 +15,11 @@ import { patchHtml } from "../dom/patch.js";
  * @param {(id: string) => void} on.onDrop      take it out of the group
  * @param {() => void} on.onGroupMove           march the group to the target picked
  * @param {(what: string) => void} [on.onFleet]  a button of the fleet bar: "task:raid", "go:guard" (D-193)
+ * @param {(by: string) => void} [on.onWay]  "land" or "sea" (D-198)
  * @param {() => void} on.onTogether            switch "Arrive together" (D-171)
  * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
  */
-export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onFleet = () => {} }) {
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onFleet = () => {}, onWay = () => {} }) {
   let html = "";
   let shown = "";
   el.addEventListener("click", (e) => {
@@ -33,6 +34,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     else if (b.hasAttribute("data-group-together")) onTogether();
     else if (b.hasAttribute("data-deselect-army")) onDeselect();
     else if (b.hasAttribute("data-army-cancel")) onCancel();
+    else if (d.by && !d.splitUnit) onWay(d.by);
     else if (d.hold) onHold(d.hold === "1");
     else if (d.splitUnit) onSplit(d.splitUnit, Number(d.by), Number(d.max));
     else if (b.hasAttribute("data-split-go")) onAction({ type: "Split", value: "" });

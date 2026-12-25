@@ -369,6 +369,33 @@ const RULES = {
   FleetLeftPort(p, me, n) {
     return p.realm === me ? news("ship", `${n.fleet(p.fleetId)} had to put to sea`, `The Port of ${n.prov(p.provinceId)} is closed to it.`, { provinceId: p.zoneId }) : null;
   },
+  ArmyEmbarkFailed(p, me, n) {
+    const why = { battle: "It is fighting in the Port.", closed: "The way there is closed: no open Port, no lane, or peace with that realm.", gold: "There isn't enough gold to hire the ships." }[p.reason];
+    return p.realm === me ? urgent("ship", `${n.army(p.armyId)} didn't sail to ${n.prov(p.dest)}`, `${why} It waits in ${n.prov(p.provinceId)}.`) : null;
+  },
+  ArmyEmbarked(p, me, n) {
+    return p.realm === me ? info("ship", `${n.army(p.armyId)} sails`, `From ${n.prov(p.provinceId)} to ${n.prov(p.dest)}, for ${p.cost} gold.`) : null;
+  },
+  ArmyIntercepted(p, me, n) {
+    const at = { provinceId: p.zoneId };
+    if (p.realm === me) return p.to ? urgent("ship", `${n.army(p.armyId)} attacked at sea`, `${n.realm(p.by)}'s fleet sank ${p.sharePct}% of it in the ${n.sea(p.zoneId)}. The rest makes for ${n.prov(p.to)}. An escort would have fought for it.`, { ...at, pause: true }) : null; // else ArmyLostAtSea tells it
+    return p.by === me ? news("ship", `A landing turned back`, `Your fleet sank ${p.sharePct}% of an army of ${n.realm(p.realm)} in the ${n.sea(p.zoneId)}.`, at) : null;
+  },
+  ArmyLostAtSea(p, me, n) {
+    const at = { provinceId: p.zoneId };
+    if (p.realm === me) return urgent("skull", `${n.army(p.armyId)} lost at sea`, `In the ${n.sea(p.zoneId)}: ${p.by ? `sunk by ${n.realm(p.by)}` : "no friendly coast was left to land on"}.`, at);
+    return p.by === me ? news("crown", "An army sent to the bottom", `Your fleet sank an army of ${n.realm(p.realm)} in the ${n.sea(p.zoneId)}.`, at) : null;
+  },
+  VoyageDiverted(p, me, n) {
+    return p.realm === me ? news("ship", `${n.army(p.armyId)} can't land in ${n.prov(p.provinceId)}`, `You are at peace there now. It sails to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
+  },
+  ArmyTakenOff(p, me, n) {
+    return p.realm === me ? news("retreat", `${n.army(p.armyId)} leaves by ship`, `No way home by land from ${n.prov(p.provinceId)}: it sails to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
+  },
+  ArmyLanded(p, me, n) {
+    if (p.realm === me) return info("ship", `${n.army(p.armyId)} landed`, `In ${n.prov(p.provinceId)}.`);
+    return p.owner === me && p.hostile ? urgent("ship", `Enemy landing in ${n.prov(p.provinceId)}`, `An army of ${n.realm(p.realm)} has come ashore.`, { pause: true }) : null;
+  },
   FleetArrived(p, me, n) {
     return p.realm === me ? info("ship", `${n.fleet(p.fleetId)} arrived`, `${n.isSea(p.at) ? "In the" : "In the Port of"} ${n.isSea(p.at) ? n.sea(p.at) : n.prov(p.at)}.`, { provinceId: p.at }) : null;
   },

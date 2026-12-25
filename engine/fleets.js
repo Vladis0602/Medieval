@@ -10,7 +10,8 @@
 //   Its own and its allies' Ports take it in. There it is safe and repairs.
 //   At sea it has one task. "guard": it fights every hostile fleet in its zone. "raid": it takes
 //   from hostile cargoes that pass (engine/seaRaids.js), and seeks no battle itself. "blockade": it closes
-//   the enemies' Ports there (engine/blockades.js) and fights like a guard.
+//   the enemies' Ports there (engine/blockades.js) and fights like a guard. "escort": it fights like a guard, and
+//   sails along with the realm's armies that leave from where it lies (engine/orders/voyages.js).
 
 import { simulateBattle } from "./combat.js";
 import { allied, alliesOf, atWar } from "./diplomacy.js";
@@ -21,7 +22,7 @@ import { seasonAt } from "./seasons.js";
 import { hasPort, watersAt } from "./ships.js";
 import { MS_PER_HOUR } from "./time.js";
 
-export const FLEET_TASKS = ["guard", "raid", "blockade"];
+export const FLEET_TASKS = ["guard", "raid", "blockade", "escort"];
 
 /**
  * @typedef {object} Fleet
@@ -30,7 +31,7 @@ export const FLEET_TASKS = ["guard", "raid", "blockade"];
  * @property {string} at       province id (in its Port) or sea zone id
  * @property {Record<string, number>} ships  by type; 0.4 = one at 40% strength
  * @property {Record<string, number>} lost   strength it can win back in a Port
- * @property {"guard"|"raid"|"blockade"} task
+ * @property {"guard"|"raid"|"blockade"|"escort"} task
  * @property {null|{path: string[], leg: {from: string, to: string, startedAt: number, arriveAt: number}, retreat: boolean, scheduleId: string|null}} move  path: places after this leg
  * @property {null|{by: Record<string, Record<string, number>>, reportedAt: number|null}} prizes  what it took since the last report, by the realm that lost it
  */
@@ -53,6 +54,14 @@ export function portOpen(rules, state, realm, pid) {
 /** The sea battle a fleet is in, or null. */
 export const seaBattleOf = (state, fleetId) => Object.values(state.seaBattles ?? {}).find((b) => b.sides.a.fleets.includes(fleetId) || b.sides.b.fleets.includes(fleetId)) ?? null;
 
+/** Hours between a zone and a town on its coast, now. */
+export function coastHours(rules, world, state, speed, zone, pid) {
+  const z = world.seas.zones[zone];
+  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  const kmh = speed * paceOf(rules, state).marchSpeed * seaWeather(rules.terrain, z.waters, season).speed;
+  return (greatCircleKm(z, world.provinces[pid]) * rules.data.economy.trade.seaRouteDistanceFactor) / kmh;
+}
+
 /**
  * Hours from a place to every place a fleet can reach: {place: {hours, prev}}.
  * @param {string} realm  whose Ports are open to it
@@ -63,8 +72,7 @@ export function sailingTimes(rules, world, state, realm, speed, start) {
   const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
   const kmh = speed * paceOf(rules, state).marchSpeed;
   const wind = (z) => seaWeather(rules.terrain, zones[z].waters, season).speed;
-  const { seaRouteDistanceFactor } = rules.data.economy.trade;
-  const toPort = (z, pid) => (greatCircleKm(zones[z], world.provinces[pid]) * seaRouteDistanceFactor) / kmh / wind(z);
+  const toPort = (z, pid) => coastHours(rules, world, state, speed, z, pid);
   const steps = (place) => {
     if (!zones[place]) return place === start ? (ofProvince[place] ?? []).map((z) => [z, toPort(z, place)]) : [];
     const lanes = zones[place].lanes.filter((l) => l.name === null).map((l) => [l.id, (l.km / 2 / wind(place) + l.km / 2 / wind(l.id)) / kmh]);

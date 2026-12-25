@@ -7,6 +7,7 @@
 //   Split {armyId, units}: the listed companies leave armyId and form a new field army in the
 //         same province, without a commander but with the same siege order. At least one company must stay behind.
 
+import { mergeAshore } from "../ashore.js";
 import { samePoint } from "../roads.js";
 import { reject } from "./validate.js";
 import { battleOf } from "../battles.js";
@@ -19,6 +20,7 @@ const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
 
 /** The order's own field army, or a rejection. */
 export function ownArmy(state, ctx, id) {
+  if (Object.hasOwn(state.voyages ?? {}, id)) return { error: reject("AtSea", "This army is at sea") };
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
@@ -49,6 +51,7 @@ function applyMerge(draft, order, ctx) {
   for (const [u, n] of Object.entries(from.units)) into.units[u] = (into.units[u] ?? 0) + n;
   mergeHomes(into, from);
   mergeLost(into, from);
+  mergeAshore(draft, into, from);
   let freed = null;
   if (from.commanderId) {
     const c = draft.characters[from.commanderId];
@@ -85,7 +88,7 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, forced: false, standing: null, siegeOrder: from.siegeOrder, homes: {}, lost: {} };
+  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, forced: false, standing: null, siegeOrder: from.siegeOrder, homes: {}, lost: {}, ...(from.ashore && { ashore: { ...from.ashore } }) };
   for (const [u, n] of Object.entries(units)) {
     moveHomes(from, draft.armies[id], u, n);
     shareLost(from, u, n, (from.units[u] ?? 0) + n, draft.armies[id]);

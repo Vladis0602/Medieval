@@ -15,6 +15,7 @@
 // no home (starting armies, and those whose province was captured) serve and are disbanded alike,
 // but count as raised nowhere.
 
+import { allArmies } from "./voyages.js";
 import { MS_PER_DAY } from "./time.js";
 import { provinceProductionNow } from "./economy.js";
 import { seasonAt } from "./seasons.js";
@@ -149,7 +150,7 @@ export function scaleHomes(army, unit, ratio) {
 
 /** A province changes hands: its former owner's levies from there have no home any more. */
 export function forgetHome(state, pid) {
-  for (const a of Object.values(state.armies)) if (a.homes?.[pid]) delete a.homes[pid];
+  for (const a of allArmies(state)) if (a.homes?.[pid]) delete a.homes[pid];
 }
 
 /** The levy companies of an army, as unit counts. */

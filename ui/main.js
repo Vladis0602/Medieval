@@ -4,7 +4,7 @@
 import { pickLayout } from "./layout.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadMapList, loadWorld } from "../host/loadGame.js";
-import { createEngine, foodMaxDays } from "../engine/index.js";
+import { armyAnywhere, createEngine, foodMaxDays, voyageZone } from "../engine/index.js";
 import { openGame } from "../host/gameHost.js";
 import { createSaves } from "../storage/saves.js";
 import { mountMap } from "./map/mapView.js";
@@ -25,6 +25,7 @@ import { mountRealmOverview } from "./panels/realmOverview.js";
 import { armyInfo } from "./panels/army.js";
 import { fleetInfo } from "./panels/fleet.js";
 import { groupBlocked, groupInfo, groupMarch, groupOrders } from "./panels/armyGroup.js";
+import { wayInfo } from "./panels/crossing.js";
 import { targetPayload } from "./map/roads.js";
 import { isDoubleTap } from "./map/gestures.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
@@ -201,14 +202,13 @@ async function start() {
   const selection = createSelection();
   const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => pickArmy(id) });
   const ownArmy = () => {
-    const a = selection.army && host.getState().armies[selection.army];
+    const a = selection.army && armyAnywhere(host.getState(), selection.army);
     return a && a.owner === realmId ? a : null;
   };
   const deselectArmy = () => { selection.pickArmy(null); map.selectArmies([]); orders.clearNotice("army"); windows.refresh(); makeRoom(); };
   /** Select an army: the army bar opens, not the province window. On a phone it takes the sheet's place. */
   const pickArmy = (id) => {
-    const a = host.getState().armies[id];
-    if (!a) return;
+    if (!armyAnywhere(host.getState(), id)) return;
     if (isMobile() && selection.province) map.select(null);
     tabBar.close();
     if (selection.army !== id) orders.clearNotice("army");
@@ -216,7 +216,12 @@ async function start() {
     map.selectArmies([id]);
     windows.refresh();
     makeRoom();
-    map.reveal(a.location);
+    map.reveal(whereIs(id));
+  };
+  /** The province an army is in, or the sea. */
+  const whereIs = (id) => {
+    const state = host.getState(), v = state.voyages[id];
+    return v ? voyageZone(world, v, state.time) : state.armies[id]?.location ?? null;
   };
   /** Select a fleet (D-193): the bar shows it as it does an army. */
   const pickFleet = (id) => {
@@ -308,8 +313,7 @@ async function start() {
   const follow = (kind, id) => {
     if (kind === "army") {
       pickArmy(id);
-      const a = host.getState().armies[id];
-      if (a) map.centerOn(a.location);
+      if (whereIs(id)) map.centerOn(whereIs(id));
       return;
     }
     if (kind === "fleet") {
@@ -376,7 +380,7 @@ async function start() {
       if (selection.group.length) { if (target) marchGroup(target); return; }
       if (!ownArmy()) return;
       if (selection.mode === "retreat") { if (target) aim(target); return; }
-      if (target) orders.march(target); else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
+      if (target) { const way = wayInfo(selection.army, target, { world, engine, state: host.getState(), playerId: PLAYER_ID }); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
     },
     onLasso: pickArmies,
     onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
@@ -407,6 +411,7 @@ async function start() {
       bar: {
         onDeselect: deselectArmy, onCommand: command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: switchTogether,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
+        onWay: (by) => { selection.by = by === "sea" ? "sea" : "land"; windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
         onAction: ({ type, value }) => orders.button(type, value),

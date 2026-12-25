@@ -42,7 +42,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Playable cultures | 4 cultures = 7 playable realms (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 
-**Not in v1:** landings (trade by sea, §18, and warships and blockades, §10a, are in; the naval layer is being built in stages, D-185), diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
+**Not in v1:** diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
 
 **Monetization stance:** ✅ If the game is ever monetized, it will be **no pay-to-win** (details in §23.6).
 
@@ -268,6 +268,7 @@ Occupying keeps a valuable province intact. Pillaging pays for the war. Razing d
   - the raiders move 20% slower.
 - Raiding hurts an enemy without fighting for its castles. It's the core of the raider personality (e.g. Denmark), and a reason to keep field armies at home.
 - Not allowed in own or allied provinces.
+- **Raids from the sea** (D-203): the Pillage stance holds during a crossing, so an army can land and raid at once. Seafaring cultures take 50% more on coasts and need no Port to leave again.
 - **Since M5 (D-099):** raiding is a **stance** (Pillage / Stop raiding). A raiding army doesn't blockade or occupy, stays in the stance while it marches, and raids every enemy province where it stands. The loot is the share of production the province loses. Morale drops 10 every 12 h and can't recover while the penalty lasts; the lost building level is a random economy building (seeded). A field army of the owner in the province stops the raid.
 
 ## 8. Cultures & realms
@@ -356,6 +357,7 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
 - Soft stack limit: 20 units; above it, −2% combat efficiency per extra unit. The real limit on army size is supply (§13).
 - Armies can be redirected mid-move: they turn around from their current position.
 - **Time of arrival (D-171):** a march order may name one. The army waits where it is and leaves just in time, so that several arrive, and fight, together.
+- **Roads stay on land (D-204):** on the map a road bends around bays; only the water part of a strait is drawn as a dotted ferry. Distances and marching times don't depend on the drawing.
 - **Positions on roads (D-097, Supremacy-style):** an army can **Halt** anywhere on the road between two provinces, or march to a chosen point on a road, and **hold** it. A road point belongs to the province on its side of the border. Hostile armies on the same road fight **where they meet**: head-on, when one catches up with another, or when one walks into an army standing on the road. So a realm can meet an invader at the border instead of waiting at its city.
 
 ## 10. Combat ✅
@@ -387,7 +389,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
 
-## 10a. War at sea ✅ *(stages 2 and 3 of the naval layer, D-189 to D-197)*
+## 10a. War at sea ✅ *(stages 2 to 4 of the naval layer, D-189 to D-201)*
 Single source of truth: `engine/data/ships.json`; the generated table is in `docs/units-tables.md` §10.
 - **Ships** are built in a province with a **Port** and a **Shipyard**, one at a time. Three types that beat each other: the **Raider** (fast, cheap, takes most from trade) beats the **Cog**, the Cog (tall, tough, slow) beats the **War Galley**, the galley beats the Raider. Galleys are strong on sheltered seas and weak on open ones and in winter, Cogs the other way round. Specialities: Norse **Longship**, Italian **Venetian Galley**, Byzantine **Dromon**.
 - **Upkeep** in gold and grain, like professionals.
@@ -400,6 +402,12 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 - **Slipping away:** raiders that would lose and are faster than every hunter there flee to a Port before the battle.
 - **Losses:** half of what a battle costs is sunk for good, the rest is repaired in an own or allied Port, 20% a day. A beaten fleet flees to the nearest Port; without one it is lost.
 - **Sight:** you see the zones that touch your own or your allies' land, or where your or their fleets are.
+- **Crossing the sea** (D-198): an army can be sent to any coast it may enter, friendly or hostile. It marches to the own or allied Port that gets it there soonest, boards **hired ships** (6 h, 15 gold per company, paid when they leave) and sails at 10 km/h. It lands in 4 h in a friendly Port and in 12 h on an open shore. Boarding and landing times follow the match's pace. Halt or another march order before it sails calls the crossing off, free of charge; at sea it can be sent to another coast. It eats no supplies at sea but costs its upkeep, and doesn't recover.
+- **Armies at sea can't defend themselves** (D-199). Hostile fleets on guard, blockading or escorting sink 12% of the army per ship, at most 60%, and turn the rest back to the nearest friendly coast; one turned back is let go. Raiders are after goods and leave armies alone.
+- *Escort* (D-199): own fleets with this task sail along with every army that leaves from where they lie, and fight whoever is after it. While they fight, the army waits; if they win, it goes on.
+- **Coming ashore** (D-202): off an open shore, an army is in disorder for 12 h and deals only **half its damage** in that province, whether it attacks or is attacked. In an own or allied Port it lands in order. The forecast and the march card say so, and the enemy sees it. Merging or splitting the army doesn't end it.
+- **Seafarers** (D-203, Nordic and Baltic cultures): crossings cost them half, landing on an open shore takes half as long and leaves them 75% of their damage instead of 50%, they can board their ships on any coast where they stand, and raids on coastal provinces bring 50% more loot.
+- An army beaten on a coast without a way home by land leaves by ship.
 
 ## 11. Commanders & rulers ✅ (v1, Crusader Kings lite)
 
@@ -824,7 +832,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 |---|---|---|
 | **Scenarios on the Europe map** | 1066 Conquests; **1240 Mongol Invasion** (a coalition against a steppe superpower); 1340 Hundred Years' War | Map, units, tools: mostly a scenario file + events |
 | **New regions** | Iberia (Reconquista), Holy Land (Crusades), British Isles, Baltic (Teutonic Order), Rus, by extending the Europe map (D-076) | Map tools; cultures already defined (Iberian, Middle Eastern, British, Rus) |
-| **Naval layer** | Landings, escorts | Sea zones, trade by sea, warships, trade raids and blockades exist (D-185, D-189 to D-197) |
+| **Naval layer** | Balance of the sea, the big map | Sea zones, trade by sea, warships, trade raids, blockades and landings exist (D-185, D-189 to D-203) |
 | **Mercenary companies** | Hire veteran companies for gold: a gold-to-power valve that bypasses manpower, with loyalty risk | Unit and economy data |
 | **Dynasties & marriages** | Diplomacy beyond alliances: marriages, claims, inheritance | Characters (§11) |
 | **Religion & crusades** | Crusades as alliance-forming events; religious morale effects | Events, alliances |

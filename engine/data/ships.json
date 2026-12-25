@@ -57,6 +57,27 @@
   "noCommanderPenalty": 0,
   "screen": {"weight": 1, "minMeleeShare": 1.1}
  },
+ "transport": {
+  "goldPerCompany": 15,
+  "speedKmh": 10,
+  "boardHours": 6,
+  "portHours": 4,
+  "shoreHours": 12,
+  "ashoreHours": 12,
+  "ashoreDamage": 0.5,
+  "seafarers": {
+   "cultures": ["nordic", "baltic"],
+   "priceFactor": 0.5,
+   "shoreFactor": 0.5,
+   "ashoreDamage": 0.75,
+   "boardOnShore": true,
+   "lootFactor": 1.5,
+   "text": "Raiders from the sea: they need no Port to board and pay half for ships. On open shores they land twice as fast and in better order, and raids on coasts bring them 50% more."
+  },
+  "lossPerShip": 0.12,
+  "maxLoss": 0.6,
+  "notes": "Hired ships that carry armies (D-198). Boarding takes boardHours in a Port, landing portHours in an own or allied Port and shoreHours on an open shore. Each hostile ship at full strength sinks lossPerShip of an army it catches unescorted, all together at most maxLoss. Off an open shore the army is in disorder for ashoreHours: there it deals only ashoreDamage of its damage (D-202). seafarers (D-203): cultures that pay priceFactor of the price, take shoreFactor of the time on an open shore, deal their own ashoreDamage, board on any coast where they stand (boardOnShore) and take lootFactor of the usual loot when they raid a coastal province."
+ },
  "fleet": {
   "upkeepPctOfValuePerHour": 0.002,
   "upkeepGoldShare": 0.7,

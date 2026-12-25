@@ -43,19 +43,20 @@ import { REALM_ORDERS, realmOrderTick } from "./realmorders.js";
 import { STEWARD_ORDERS } from "./steward.js";
 import { TAX_ORDERS } from "./taxes.js";
 import { FLEET_ORDERS, FLEET_SCHEDULED, fleetTick } from "./fleets.js";
+import { VOYAGE_ORDERS, VOYAGE_SCHEDULED, voyageTick } from "./voyages.js";
 import { SEA_BATTLE_SCHEDULED } from "./seaBattles.js";
 import { seaRaidTick } from "../seaRaids.js";
 import { blockadeTick } from "../blockades.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
  * @type {Record<string, Function>}
  */
-export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED, ...SIEGEWORK_SCHEDULED, ...COMMANDER_SCHEDULED, ...REVOLT_SCHEDULED, ...DIPLOMACY_SCHEDULED, ...TRADE_SCHEDULED, ...FLEET_SCHEDULED, ...SEA_BATTLE_SCHEDULED };
+export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED, ...SIEGEWORK_SCHEDULED, ...COMMANDER_SCHEDULED, ...REVOLT_SCHEDULED, ...DIPLOMACY_SCHEDULED, ...TRADE_SCHEDULED, ...FLEET_SCHEDULED, ...SEA_BATTLE_SCHEDULED, ...VOYAGE_SCHEDULED };
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
@@ -68,8 +69,8 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M12: then the realms' standing orders, for the levies of the new season (engine/orders/realmorders.js, D-167);
  * supply and weather losses come after them (engine/orders/supply.js, D-117);
  * M12.8: then damaged companies recover (engine/recovery.js, D-179);
- * the naval layer: then fleets repair and meet, and raiders take from what passes (engine/orders/fleets.js, engine/seaRaids.js, D-190, D-192);
+ * the naval layer: then fleets repair and meet, and raiders take from what passes (engine/orders/fleets.js, engine/seaRaids.js, D-190, D-192), and armies at sea wait or go on (engine/orders/voyages.js, D-198);
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];

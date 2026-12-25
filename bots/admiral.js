@@ -14,6 +14,7 @@ import { hasPort, missingForShip, shipCost, shipRoster } from "../engine/ships.j
 import { fleetUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { isMinor } from "./intel.js";
+import { voyageZone } from "../engine/voyages.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function admiral(bot) {
@@ -165,6 +166,13 @@ function command(bot, mine, targets) {
       continue;
     }
     if (!atSea && shipCount(f.ships) < A.minShips) continue;
+    const convoy = targets && escortFor(bot, f, taken);
+    if (convoy) {
+      taken.add(convoy.id);
+      if (convoy.place !== f.at) give("MoveFleet", { fleetId: f.id, to: convoy.place, task: "escort" }, `Meet our army in ${placeName(world, convoy.place)} and see it across`);
+      else if (f.task !== "escort") give("SetFleetTask", { fleetId: f.id, task: "escort" }, "See our army across the sea");
+      continue;
+    }
     const plan = bestPlan(bot, f, targets, taken);
     if (!plan) continue;
     taken.add(`${plan.zone}/${plan.task}`);
@@ -172,6 +180,15 @@ function command(bot, mine, targets) {
     else if (plan.task !== f.task) give("SetFleetTask", { fleetId: f.id, task: plan.task }, plan.why);
   }
   return out;
+}
+
+/** An own army that boards, marches to its Port or is at sea near enough to go with: {id, place}, or null. */
+function escortFor({ rules, world, state, realmId }, f, taken) {
+  const { escortHours } = rules.data.bots.global.admiral;
+  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at);
+  const trips = [...Object.entries(state.embarks).map(([id, e]) => ({ id, place: e.port })),
+    ...Object.values(state.voyages).filter((v) => v.owner === realmId && !v.retreat).map((v) => ({ id: v.id, place: voyageZone(world, v, state.time) }))];
+  return trips.filter((t) => !taken.has(t.id) && times[t.place]?.hours <= escortHours).sort((a, b) => times[a.place].hours - times[b.place].hours || (a.id < b.id ? -1 : 1))[0] ?? null;
 }
 
 /** Where a fleet is worth most, and what it does there; null to stay as it is. */
@@ -183,6 +200,8 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
   const cargo = {};
   for (const c of state.cargoes) if (atWar(state, realmId, c.from) || atWar(state, realmId, c.to)) cargo[c.zone] = (cargo[c.zone] ?? 0) + 1;
   const raided = raidedZones(bot);
+  const prey = {};
+  for (const v of Object.values(state.voyages)) if (atWar(state, realmId, v.owner)) { const z = voyageZone(world, v, state.time); prey[z] = (prey[z] ?? 0) + 1; }
   const [strong, friends] = [hulls(f.ships) >= rules.sea.fleet.holdShips, new Set([realmId, ...alliesOf(state, realmId)])];
   /** What closing the hostile Ports of a zone is worth: most where we besiege one. Whether an unseen town has a Port is a guess. */
   const closing = (zone) => (!strong ? 0 : world.seas.zones[zone].coasts.reduce((s, pid) => {
@@ -200,11 +219,11 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
     if (shipCount(foes) && seaForecast(rules, world, state, zone, f.ships, foes).winner !== "a") continue;
     const far = times[zone].hours / A.hoursPerPoint;
     const { name } = world.seas.zones[zone];
-    const guard = (trade[zone] ?? 0) * A.guardTrade + (raided.has(zone) || (shipCount(foes) && trade[zone]) ? A.guardRaided : 0) + (shipCount(foes) ? A.hunt + closed(zone) * A.relief : 0);
+    const guard = (trade[zone] ?? 0) * A.guardTrade + (raided.has(zone) || (shipCount(foes) && trade[zone]) ? A.guardRaided : 0) + (shipCount(foes) ? A.hunt + closed(zone) * A.relief : 0) + (prey[zone] ?? 0) * A.intercept;
     const raid = (coasts[zone] * A.raidCoast + (lanes[zone] ?? 0) * A.raidLane + (cargo[zone] ?? 0) * A.raidCargo) * (0.5 + weights.aggression);
     const block = closing(zone);
     if (block) plans.push({ zone, task: "blockade", score: block - far, why: `Blockade ${name}: close the enemy Ports there` });
-    if (guard) plans.push({ zone, task: "guard", score: guard - far, why: shipCount(foes) ? `Hunt the hostile ships in ${name}: we are stronger` : `Guard ${name}: our goods pass there` });
+    if (guard) plans.push({ zone, task: "guard", score: guard - far, why: shipCount(foes) ? `Hunt the hostile ships in ${name}: we are stronger` : prey[zone] ? `Catch the hostile army in ${name}` : `Guard ${name}: our goods pass there` });
     if (raid) plans.push({ zone, task: "raid", score: raid - far, why: `Raid ${name}: our enemies trade there` });
   }
   const free = plans.filter((p) => !taken.has(`${p.zone}/${p.task}`)).sort((a, b) => b.score - a.score || (a.zone < b.zone ? -1 : 1));

@@ -165,7 +165,7 @@
    "companyValue": 1100
   },
   "general": {
-   "notes": "Leading armies (bots/general.js, D-148). An army attacks with at least minCompanies, if it is worth margin − marginPerRisk × riskTolerance times the enemies there, and that times nearbyShare the other enemies near our land. minLeft − perRisk × riskTolerance: strength a forecast must leave us. maxLossPctPerHour: only as many companies go as lose no more than this to weather and hunger at first (in Winter × (1 − winterCaution)); above leaveLossPctPerHour they go home, unless the garrison has nearlyStarvedDays of food left. minorGarrison: companies expected in an unseen independent city. landWorth: a province's worth beside its victory points. starveHours: a blockade after the food is gone. Seasons and land (D-153): soldiers whose terrain multiplier is below poorFit stay home if enough others go; no campaign that weather and hunger make cost more than maxCampaignLossPct × (1 + riskTolerance), Winter counting (1 + winterCaution) times; armies abroad go home winterMarginHours before Winter would catch them. Armies at home that lose more than homeLossPctPerHour to hunger spread over own provinces up to maxQuartersHours away. Raids (D-151): from this much plunder on, with at least minRaiders companies, for raidHours, if the loot is worth raidMinPerHour gold per hour, both ways included.",
+   "notes": "Leading armies (bots/general.js, D-148). An army attacks with at least minCompanies, if it is worth margin − marginPerRisk × riskTolerance times the enemies there, and that times nearbyShare the other enemies near our land. minLeft − perRisk × riskTolerance: strength a forecast must leave us. maxLossPctPerHour: only as many companies go as lose no more than this to weather and hunger at first (in Winter × (1 − winterCaution)); above leaveLossPctPerHour they go home, unless the garrison has nearlyStarvedDays of food left. minorGarrison: companies expected in an unseen independent city. landWorth: a province's worth beside its victory points. starveHours: a blockade after the food is gone. Seasons and land (D-153): soldiers whose terrain multiplier is below poorFit stay home if enough others go; no campaign that weather and hunger make cost more than maxCampaignLossPct × (1 + riskTolerance), Winter counting (1 + winterCaution) times; armies abroad go home winterMarginHours before Winter would catch them. Armies at home that lose more than homeLossPctPerHour to hunger spread over own provinces up to maxQuartersHours away. Raids (D-151): from this much plunder on, with at least minRaiders companies, for raidHours, if the loot is worth raidMinPerHour gold per hour, both ways included. Every landingEveryHours it also looks at hostile coasts out of reach by land (D-201): it crosses if that takes at most landingMaxHours and leaves landingKeepGold, and counts such a target at landingWorth of its score.",
    "minCompanies": 4,
    "poorFit": 0.75,
    "maxCampaignLossPct": 15,
@@ -187,7 +187,8 @@
    "minorGarrison": 4,
    "landWorth": 1,
    "starveHours": 20,
-   "maxDefendHours": 120
+   "maxDefendHours": 120,
+   "landingEveryHours": 6, "landingMaxHours": 120, "landingKeepGold": 150, "landingWorth": 0.8
   },
   "spoils": {
    "notes": "Captured provinces (bots/spoils.js, D-151). An option is worth its loot × (0.5 + plunder), × brokeLoot with upkeep unpaid; less the chance to keep the province × (1 − plunder/2) × (ruined buildings, lost output, moralePoint gold per point of morale); plus denied × what is ruined × the chance to lose it; trust costs trustPoint × honor per point. unseenPower: enemy strength assumed next to a province that borders an enemy.",
@@ -207,7 +208,7 @@
    "minRoadHours": 24
   },
   "admiral": {
-   "notes": "Ships (bots/admiral.js, D-193), looked at every everyHours, from fromDay on. The fleet's upkeep may take shareAtWar of the gold income, or shareAtPeace while the realm trades by sea; keepGold stays in the chest. A fleet leaves with minShips. While there is no own sea trade and no foreign cargo or hostile fleet in sight, it stops at idleShips. A place is worth: to guard, guardTrade per own contract through it + guardRaided if raiders were at work there in the last raidedDays + hunt if hostile ships are there that it would beat + relief per own or allied Port they close; to blockade (from fleet.holdShips ships on), blockadePort per hostile Port + blockadeSiege if we or an ally besiege it, an unseen town counting unseenPort; to raid, raidCoast per hostile coast + raidLane per trade between an enemy and its ally that probably crosses it + raidCargo per hostile cargo seen, × (0.5 + aggression); less one point per hoursPerPoint of sailing. It stays unless another is better by `change`. Home to repair once lostToRepair of it is damage.",
+   "notes": "Ships (bots/admiral.js, D-193), looked at every everyHours, from fromDay on. The fleet's upkeep may take shareAtWar of the gold income, or shareAtPeace while the realm trades by sea; keepGold stays in the chest. A fleet leaves with minShips. While there is no own sea trade and no foreign cargo or hostile fleet in sight, it stops at idleShips. A place is worth: to guard, guardTrade per own contract through it + guardRaided if raiders were at work there in the last raidedDays + hunt if hostile ships are there that it would beat + relief per own or allied Port they close + intercept per hostile army seen at sea there; to blockade (from fleet.holdShips ships on), blockadePort per hostile Port + blockadeSiege if we or an ally besiege it, an unseen town counting unseenPort; to raid, raidCoast per hostile coast + raidLane per trade between an enemy and its ally that probably crosses it + raidCargo per hostile cargo seen, × (0.5 + aggression); less one point per hoursPerPoint of sailing. It stays unless another is better by `change`. Home to repair once lostToRepair of it is damage. While an own army boards or sails, a fleet that reaches it within escortHours goes with it.",
    "fromDay": 2,
    "everyHours": 6,
    "shareAtWar": 0.2, "shareAtPeace": 0.05,
@@ -217,7 +218,7 @@
    "guardTrade": 1,
    "guardRaided": 2,
    "raidedDays": 3,
-   "hunt": 2, "relief": 3, "blockadePort": 4, "blockadeSiege": 3, "unseenPort": 0.4, "raidCoast": 1, "raidLane": 1,
+   "hunt": 2, "relief": 3, "intercept": 3, "escortHours": 24, "blockadePort": 4, "blockadeSiege": 3, "unseenPort": 0.4, "raidCoast": 1, "raidLane": 1,
    "raidCargo": 2,
    "hoursPerPoint": 96,
    "change": 0.5,

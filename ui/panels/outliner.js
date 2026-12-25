@@ -3,7 +3,7 @@
 // On a PC it floats at the right of the map; on a phone the Realm and Armies tabs show its sections.
 
 import { patchHtml } from "../dom/patch.js";
-import { atWar, occupationStatus, worksOf } from "../../engine/index.js";
+import { allArmies, atWar, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { esc, label } from "../html.js";
@@ -30,10 +30,11 @@ export function outlinerInfo(ctx) {
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const wars = world.realmIds.filter((r) => r !== realmId && atWar(state, realmId, r) && mine.length)
     .map((r) => warInfo(r, realmId, mine, ctx));
-  const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
+  const armies = allArmies(state).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
     const s = armyStatus(a, ctx);
-    const loss = lossesNow(a, ctx);
-    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: isIdle(a, s, state), fighting: s.fighting, moving: Boolean(a.move), raiding: Boolean(a.raiding),
+    const atSea = Boolean(state.voyages?.[a.id]);
+    const loss = atSea ? null : lossesNow(a, ctx);
+    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: !atSea && isIdle(a, s, state), fighting: s.fighting, moving: atSea || Boolean(a.move), raiding: Boolean(a.raiding),
       note: s.etaAt === null || a.wait ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const fleets = Object.values(state.fleets ?? {}).filter((f) => f.owner === realmId).map((f) => {
@@ -53,7 +54,7 @@ export function outlinerInfo(ctx) {
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
 export function isIdle(a, status, state) {
-  return a.role === "field" && !a.move && !a.wait && !a.road && !a.raiding && !status.fighting && !a.standing && state.provinces[a.location]?.owner === a.owner;
+  return a.role === "field" && !a.move && !a.wait && !state.embarks?.[a.id] && !a.road && !a.raiding && !status.fighting && !a.standing && state.provinces[a.location]?.owner === a.owner;
 }
 
 /** What threatens an own province now: a battle, a siege or a raid by someone else, or "". */

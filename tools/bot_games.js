@@ -45,6 +45,7 @@ async function main() {
   const [mapId = "europe", scenarioId = "1200"] = args.filter((a) => !a.startsWith("--"));
   const wanted = Array.from({ length: count }, (_, i) => from + i);
   const games = keep && existsSync(keep) ? readFileSync(keep, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((g) => wanted.includes(g.seed)) : [];
+  const reused = games.length; // from a run that was cut short, or by mistake from an older game
   const missing = wanted.filter((s) => !games.some((g) => g.seed === s));
   await playAll(missing, { mapId, scenarioId, pace }, (g) => {
     games.push(g);
@@ -58,6 +59,7 @@ async function main() {
   if (write) writeFileSync(fileURLToPath(new URL(`../docs/maps/${mapId}/${scenarioId}-bots.md`, import.meta.url)), report);
   console.log(report);
   const checks = checkBotGames(games, targets);
+  if (reused) console.log(`WARNING: ${reused} of ${games.length} matches were not played now but taken from ${keep}. Only right if the game hasn't changed since.`);
   console.log(`${checks.filter((c) => c.ok).length}/${checks.length} bot game targets met`);
 }
 

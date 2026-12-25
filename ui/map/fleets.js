@@ -3,11 +3,11 @@
 // mapView.js draws them. A fleet at sea lies below the point of its zone, clear of the zone's name;
 // one in a Port on the seaward side of the city; one under way moves along its lane.
 
-import { wholeCompanies } from "./armies.js";
+import { companies, shieldText, wholeCompanies } from "./armies.js";
 import { laneBetween } from "./seaLanes.js";
 
 /** Sizes in screen px. */
-export const FLEET = { spacing: 30, belowName: 30, offPort: 27, blockade: 20, hitMouse: 16, hitTouch: 22 };
+export const FLEET = { spacing: 30, belowName: 30, offPort: 27, aboveShip: 9, blockade: 20, hitMouse: 16, hitTouch: 22 };
 
 /** Points and lanes of the sea in map units, built once per map; null for a map without seas. */
 export function seaChart(model) {
@@ -94,6 +94,28 @@ export function fleetMarkers(chart, view) {
   for (const group of lying.values()) group.forEach((m, i) => { m.dx += (i - (group.length - 1) / 2) * FLEET.spacing; });
   return out;
 }
+
+/**
+ * Armies at sea (D-198): like the shield of an army on land (armyMarkers), above their ships.
+ * @returns {{id: string, owner: string, age: null, sea: true, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
+ */
+export function voyageMarkers(chart, view) {
+  if (!chart) return [];
+  const out = [];
+  const lying = new Map();
+  for (const v of Object.values(view.voyages ?? {}).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const at = v.leg ? restOfLine(chart.way(v.leg.from, v.leg.to), legShare(v.leg, view.time))[0] : chart.at(v.at);
+    if (!at) continue;
+    const key = v.leg ? `${v.leg.from}|${v.leg.to}|${v.leg.arriveAt}` : v.at; // those that sail together lie side by side
+    const n = lying.get(key) ?? 0;
+    lying.set(key, n + 1);
+    out.push({ id: v.id, owner: v.owner, age: null, sea: true, x: at[0], y: at[1], dx: n * FLEET.spacing, dy: -FLEET.aboveShip, moving: Boolean(v.leg), count: v.army.units ? companies(v.army) : null, text: shieldText(v.army), fighting: false, retreating: Boolean(v.retreat) });
+  }
+  return out;
+}
+
+/** The line an army at sea follows: to its coast, or to the one it might be sent to. @param {{line: string[], back: boolean}|null} [plan] */
+export const voyageLine = (chart, v, time, plan = null) => fleetLine(chart, { at: v.at, move: { leg: v.leg, path: [...v.path, ...(v.dest && v.leg?.to !== v.dest ? [v.dest] : [])] } }, time, plan && { path: plan.line, back: plan.back });
 
 /**
  * Closed Ports (D-195): a mark on the way from the city to each sea that is closed.

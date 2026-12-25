@@ -2,7 +2,7 @@
 // captives held. The window of the realm on a PC (ui/pc/realmWindow.js), the first page of the Realm
 // tab on a phone (ui/mobile/tabBar.js). Pure; the numbers come from the engine.
 
-import { commanderSlots, deathChance, heirOf, lordProvince, realmCharacters, realmVp } from "../../engine/index.js";
+import { commanderSlots, deathChance, heirOf, lordProvince, realmCharacters, realmVp, seafarer } from "../../engine/index.js";
 import { esc } from "../html.js";
 import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
@@ -30,7 +30,7 @@ export function courtInfo(ctx) {
   const ruler = state.characters[realm.rulerId];
   const heir = ruler && heirOf(rules, state, ruler);
   return {
-    taxes: taxesInfo(ctx),
+    taxes: taxesInfo(ctx), special: seafarer(rules, world, realmId)?.text ?? "",
     provinces: world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).length,
     armies: Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").length,
     vp: realmVp(world, state)[realmId] ?? 0, vpTotal: world.vpTotal,
@@ -70,6 +70,7 @@ export function courtHtml(c, v = {}) {
   const refused = v.captiveNotice ? `<p class="blocked">${esc(v.captiveNotice)}</p>` : "";
   return `<div class="court">
 ${taxesHtml(c.taxes, v.taxNotice)}
+${c.special ? `<section><h3>Your people</h3><p>${icon("ship")} ${esc(c.special)}</p></section>` : ""}
 <section><h3>Ruler</h3>${rulerHtml(c.ruler)}</section>
 <section><h3>Commanders <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
 ${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x, "helm")).join("")}</ul>` : `<p class="muted">Nobody serves you as a commander.</p>`}

@@ -31,6 +31,7 @@ import { armyStarts, nearestHome } from "../movement.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf, lineUp, sideRealms, sideToJoin, relieves } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
 import { depart, sendHome } from "./march.js";
+import { takeOff } from "./voyages.js";
 import { withdrawBeforeBattle } from "./standing.js";
 
 const SIDES = ["a", "b"];
@@ -302,7 +303,12 @@ function retreat(draft, ctx, army, battle, foe, orderly = false) {
   }
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
   const best = nearestHome(ctx.rules, ctx.world, draft, army, starts, battle.road ? null : battle.provinceId);
-  if (!best) return destroyArmy(draft, ctx, army, "noRetreat", foe);
+  if (!best) {
+    // No way home by land: from a coast it flees by ship.
+    if (battle.road || !takeOff(draft, ctx, army)) return destroyArmy(draft, ctx, army, "noRetreat", foe);
+    if (!orderly) commanderFate(draft, ctx, army, "beaten", foe);
+    return;
+  }
   if (!orderly) commanderFate(draft, ctx, army, "beaten", foe);
   depart(draft, ctx, army, { path: best.path, arriveAt: best.arriveAt, startAt: best.startAt, point: null, direct: false }, { province: best.dest }, { retreat: true });
   ctx.emit("ArmyRetreated", { realm: army.owner, armyId: army.id, from: battle.provinceId, dest: best.dest, route: best.path, etaAt: best.arriveAt, road: battle.road });

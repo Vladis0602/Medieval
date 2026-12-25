@@ -7,7 +7,7 @@ Run (from anywhere; on Windows use `py` instead of `python3`):
 It serves the repository (so the editor and the game modules load) and adds a small API:
     GET  /api/status                      maps that have a shapes_src.json, with their scenarios
     POST /api/shapes/<mapId>/rebuild      body {"src": {...}}: check the source, save map/<mapId>/shapes_src.json,
-                                          run tools/build_shapes.py <mapId> --write, then tools/validate_map.py
+                                          run tools/build_shapes.py and tools/build_ways.py <mapId> --write, then tools/validate_map.py
     POST /api/docs                        run tools/build_docs.py (do this before committing a map edit)
 
 It listens on 127.0.0.1 only and refuses requests from other web pages (Host and Origin checks), so a
@@ -146,6 +146,10 @@ def rebuild(mid, src):
         if rc != 0:
             return 200, {"ok": False, "stage": "build", "saved": True, "log": build_log}
         report = read_json(report_path)
+        rc, ways_log = run_tool([os.path.join("tools", "build_ways.py"), mid, "--write"])
+        build_log += ways_log
+        if rc != 0:
+            return 200, {"ok": False, "stage": "build", "saved": True, "log": build_log}
     finally:
         os.remove(report_path)
     vrc, vlog = run_tool([os.path.join("tools", "validate_map.py")])

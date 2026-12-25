@@ -1,6 +1,7 @@
 // The new-game screen (M12, D-163): pick the scenario, a realm on the map or in the list, the
 // difficulty and the speed. It covers the page until Start is pressed; the game doesn't exist yet.
 
+import { seafarer } from "../engine/index.js";
 import { matchEnd } from "../engine/victory.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_HOUR } from "../engine/time.js";
@@ -37,6 +38,7 @@ export function realmChoices(rules, world) {
       id: r.id, name: r.name, color: r.color ?? null, playable: world.realms[r.id].playable, rating: RATINGS[r.difficulty] ?? "",
       intro: r.intro ?? "", ruler: r.ruler ?? null,
       provinces: own.length, vp: own.reduce((n, pid) => n + world.provinces[pid].vp, 0), vpTotal: world.vpTotal,
+      special: seafarer(rules, world, r.id)?.text ?? "",
       enemies: wars.flatMap((w) => (w.a === r.id ? [name(w.b)] : w.b === r.id ? [name(w.a)] : [])),
       lacks: profile?.deficits ?? [], plenty: profile?.surpluses ?? [],
     };
@@ -63,7 +65,7 @@ ${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age}</dd><dt>Martial skill</dt><dd>
 <dt>Victory points</dt><dd>${r.vp} of ${r.vpTotal}</dd>
 <dt>At war with</dt><dd>${r.enemies.length ? list(r.enemies) : "nobody"}</dd>
 <dt>Lacks</dt><dd>${list(r.lacks)}</dd>
-<dt>Plenty of</dt><dd>${list(r.plenty)}</dd></dl></div>`;
+<dt>Plenty of</dt><dd>${list(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
 }
 
 function realmHtml(r, chosen) {

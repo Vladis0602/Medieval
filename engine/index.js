@@ -33,10 +33,12 @@ export { ROAD_EPS, canonPoint, samePoint, pointSide, legFraction, trackOn, meeti
 export { hostile, fighters, fightersAt, battleOf, battleIn, battleAt, battlesIn, sideOf } from "./battles.js";
 export { garrisonUnits, garrisonOf } from "./garrisons.js";
 export { occupierOf, occupationStatus, homeCapital, nextCapital, captureLoot, captureOutcome } from "./capture.js";
-export { raiderOf, raidStatus, recentlyRaided, RAID_PENALTY } from "./raids.js";
+export { raiderOf, raidLootFactor, raidStatus, recentlyRaided, RAID_PENALTY } from "./raids.js";
 export { createBattle, fightRound, reinforceSide, battleSummary, battleResolvedPayload, simulateBattle } from "./combat.js";
 export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHours, recruitCost } from "./recruitment.js";
 export { FLEET_TASKS, isZone, shipCount, placeName, fleetSpeed, portOpen, seaBattleOf, sailingTimes, fleetRoute, nearestPort, fleetPlace, fleetsIn, willFight, onSide, shipsOf, seaForecast, seaSight } from "./fleets.js";
+export { ashorePct, comeAshore, isAshore, seafarer } from "./ashore.js";
+export { HUNTING_TASKS, allArmies, armyAnywhere, boardingMs, canBoard, hunters, landingHours, nearestShore, openShore, passage, planCrossing, planVoyage, sunkShare, voyageZone } from "./voyages.js";
 export { shipRoster, shipCost, shipHours, hasPort, missingForShip, watersAt } from "./ships.js";
 export { raidShare, raidVictim, cargoZone } from "./seaRaids.js";
 export { levyLimit, levyStatus, levyRegenPerDay, readyLevies, levyCost, leviesIn } from "./levies.js";

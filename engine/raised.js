@@ -3,13 +3,15 @@
 // much less in Autumn, the harvest) and its morale target drops: one company costs as much as all.
 // Numbers: economy.json levies.whileRaised. Used by economy.js, morale.js and levies.js.
 
+import { allArmies } from "./voyages.js";
+
 const sum = (units) => Object.values(units).reduce((s, n) => s + n, 0);
 
 /** Raised companies per home province: in armies, and mustering. */
 export function raisedLevies(state) {
   /** @type {Record<string, number>} */
   const out = {};
-  for (const a of Object.values(state.armies ?? {})) {
+  for (const a of allArmies(state)) {
     for (const [pid, units] of Object.entries(a.homes ?? {})) out[pid] = (out[pid] ?? 0) + sum(units);
   }
   for (const p of Object.values(state.provinces)) for (const j of p.muster ?? []) out[p.id] = (out[p.id] ?? 0) + sum(j.units);
@@ -18,7 +20,7 @@ export function raisedLevies(state) {
 
 /** Does a province have levies raised? */
 export function isLevied(state, pid) {
-  return (state.provinces[pid].muster ?? []).length > 0 || Object.values(state.armies ?? {}).some((a) => a.homes?.[pid]);
+  return (state.provinces[pid].muster ?? []).length > 0 || allArmies(state).some((a) => a.homes?.[pid]);
 }
 
 /**

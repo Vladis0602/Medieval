@@ -43,14 +43,14 @@ export function seaMarks(model, ppu) {
 export const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).toFixed(2)}" stroke-width="${(SEA_SCREEN.halo / ppu).toFixed(2)}"`;
 
 /**
- * The ways one realm's contracts go now, as path data: seat to seat on land, along the lanes at sea.
+ * The ways one realm's contracts go now, as path data: along the roads on land (D-204), along the lanes at sea.
  * Each stretch is drawn once, however many contracts use it.
  * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
  * @param {any} state  the player's view
  * @param {string|null} realmId
  */
 export function tradeWays(model, state, realmId) {
-  const { seas, provinces } = model.mapData;
+  const { seas, provinces, ways = {} } = model.mapData;
   const seat = Object.fromEntries(provinces.map((p) => [p.id, point(p)]));
   const zone = Object.fromEntries((seas?.zones ?? []).map((z) => [z.id, point(z)]));
   const lanes = seas ? laneLines(seas) : [];
@@ -62,7 +62,7 @@ export function tradeWays(model, state, realmId) {
     for (let i = 1; i < path.length; i++) {
       const [a, b] = [path[i - 1], path[i]];
       const leg = sea.findIndex(([x, y]) => x === a && y === b);
-      if (leg < 0) { add(a, b, [[seat[a], seat[b]]]); continue; }
+      if (leg < 0) { add(a, b, [[seat[a], ...(ways[`${a}|${b}`]?.via ?? ways[`${b}|${a}`]?.via.toReversed() ?? []), seat[b]]]); continue; }
       const zs = zonesOf[leg];
       add(a, zs[0], [[seat[a], zone[zs[0]]]]);
       for (let k = 1; k < zs.length; k++) add(zs[k - 1], zs[k], lanes.find((l) => (l.a === zs[k - 1] && l.b === zs[k]) || (l.b === zs[k - 1] && l.a === zs[k]))?.lines ?? []);

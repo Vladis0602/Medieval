@@ -1,6 +1,7 @@
 // Commanders in service (M8, GDD §11, D-129): how many a realm may have, and how a lord gets to an
 // army that stands elsewhere. Pure queries; the orders are in engine/orders/commanders.js.
 
+import { armyAnywhere } from "./voyages.js";
 import { armyStarts, findRoute } from "./movement.js";
 import { armyProvince } from "./supply.js";
 
@@ -32,7 +33,7 @@ export function commanderSlots(rules, state, realmId) {
 /** The province a lord is in: his army's, or his own; a captive's is his captor's capital. */
 export function lordProvince(state, c) {
   if (c.status === "captured") return state.realms[c.captivity.realm]?.capital ?? c.location; // the captor keeps him close
-  const army = c.armyId ? state.armies[c.armyId] : null;
+  const army = c.armyId ? armyAnywhere(state, c.armyId) : null;
   return army ? armyProvince(army, state.time) : c.location;
 }
 

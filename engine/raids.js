@@ -18,6 +18,7 @@
 //       is destroyed (seeded, weighted by levels; buildings with queued work are spared).
 //   The province remembers the raid (province.raid) while it goes on; a pause ends it.
 
+import { seafarer } from "./ashore.js";
 import { noteRuin } from "./buildings.js";
 import { MS_PER_HOUR } from "./time.js";
 import { againstOwner, battleOf } from "./battles.js";
@@ -45,6 +46,9 @@ export function raiderOf(state, pid) {
   const realm = realms.sort((x, y) => total(y) - total(x) || (x < y ? -1 : 1))[0];
   return { realm, armies: byRealm[realm].map((a) => a.id) };
 }
+
+/** Seafarers find more to take on a coast (D-203). */
+export const raidLootFactor = (rules, world, realm, pid) => (world.seas?.ofProvince[pid] ? seafarer(rules, world, realm)?.lootFactor ?? 1 : 1);
 
 /** Is a province still under a raid penalty (raided in the last penaltyLastsHoursAfter)? */
 export function recentlyRaided(prov, time) {
@@ -109,8 +113,9 @@ function raidOnce(draft, ctx, p) {
   // Loot: what the province would produce now without the raid penalty, times the raiders' share.
   const prod = provinceProductionNow(rules, world, draft, p.id, { except: RAID_PENALTY });
   const stock = draft.realms[raid.realm]?.resources;
+  const share = R.lootPctOfProductionPerHour * raidLootFactor(rules, world, raid.realm, p.id);
   for (const res of RESOURCES) {
-    const v = prod[res] * R.lootPctOfProductionPerHour * tickHours;
+    const v = prod[res] * share * tickHours;
     if (!(v > 0)) continue;
     raid.loot[res] = (raid.loot[res] ?? 0) + v;
     if (stock) stock[res] = (stock[res] ?? 0) + v;

@@ -28,6 +28,8 @@ export function createSelection() {
     near: null,
     /** "Hold the road" is chosen instead of the province. */
     hold: false,
+    /** By land or by sea, if the player chose (D-198). @type {"land"|"sea"|null} */
+    by: null,
     /** Companies picked for a new army, by unit. @type {Record<string, number>} */
     split: {},
     /** The province under the mouse (PC only). @type {string|null} */
@@ -64,7 +66,7 @@ export function createSelection() {
     /** Every selected army. @returns {string[]} */
     armies() { return this.group.length ? this.group : this.army ? [this.army] : []; },
     /** @param {ArmyMode} mode */
-    setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.split = {}; },
+    setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.by = null; this.split = {}; },
     /** Aim the army: "move" unless the bar waits for a place to retreat to. */
     aimAt(target, near = null) {
       this.setMode(this.mode === "retreat" ? "retreat" : "move");

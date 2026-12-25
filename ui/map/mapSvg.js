@@ -9,6 +9,7 @@ import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath 
 import { layoutLabels } from "./labels.js";
 import { clearOfCapital, layoutRealmName } from "./realmNames.js";
 import { roadLinks } from "./roads.js";
+import { createWays } from "./ways.js";
 import { seaMarks } from "./seaLanes.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
@@ -138,7 +139,8 @@ export function createMapModel(mapData) {
     const area = Math.max(...p.polygon.map((r) => Math.abs(ringArea(r)))) * unitsPerDeg2; // SVG units²
     labels[p.id] = { at: labelPoint(p), name: p.name, width: Math.sqrt(area) };
   }
-  return { mapData, proj, provinces, borders: bordersOf(mapData), hitTest: createHitTester(mapData), labels };
+  const seats = Object.fromEntries(mapData.provinces.map((p) => [p.id, proj.toXY(p.lon, p.lat)]));
+  return { mapData, proj, ways: createWays(seats, { mapData, proj }), provinces, borders: bordersOf(mapData), hitTest: createHitTester(mapData), labels };
 }
 
 /**
@@ -172,25 +174,30 @@ ${shapes.join("\n")}</defs>`;
 }
 
 const u = (v) => v.toFixed(2);
+const linePath = (points) => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 
 /**
- * Road lines between neighbouring seats, one path per kind: land solid, mountain passes dashed,
- * straits dotted (D-097). Drawn once with the base map.
+ * Road lines between neighbouring seats, one path per kind: land solid, mountain passes dashed (D-097),
+ * the stretch of a strait that lies on water as a ferry, dotted (D-204). Drawn once with the base map.
  */
 export function roadPaths(model) {
-  const seat = new Map(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
-  const d = { land: "", pass: "", strait: "" };
+  const d = { land: "", pass: "", ferry: "" };
   for (const { a, b, link } of roadLinks(model.mapData)) {
-    const pa = seat.get(a), pb = seat.get(b);
-    if (!pa || !pb) continue;
-    d[link in d ? link : "land"] += `M${pa[0].toFixed(1)} ${pa[1].toFixed(1)}L${pb[0].toFixed(1)} ${pb[1].toFixed(1)}`;
+    if (!model.ways.line(a, b)) continue;
+    let from = 0;
+    for (const [f0, f1] of model.ways.wet(a, b)) {
+      if (f0 > from) d[link === "pass" ? link : "land"] += linePath(model.ways.part(a, b, from, f0));
+      d.ferry += linePath(model.ways.part(a, b, f0, f1));
+      from = f1;
+    }
+    if (from < 1) d[link === "pass" ? link : "land"] += linePath(model.ways.part(a, b, from, 1));
   }
   return d;
 }
 
 function roadMarks(model) {
   const d = roadPaths(model);
-  const dash = { land: "none", pass: "5 3", strait: "1.5 3.5" };
+  const dash = { land: "none", pass: "5 3", ferry: "1.5 4.5" };
   return Object.entries(d).filter(([, v]) => v)
     .map(([k, v]) => `<path class="road road-${k}" d="${v}" stroke-dasharray="${dash[k]}" vector-effect="non-scaling-stroke"/>`).join("");
 }
@@ -204,17 +211,14 @@ function roadMarks(model) {
  * @returns {string[]}  path data by level (index 0 unused)
  */
 export function builtRoadPaths(model, levelOf) {
-  const seat = new Map(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
   const top = SCREEN.builtRoad.length - 1;
   const d = Array.from({ length: top + 1 }, () => "");
   for (const { a, b, link } of roadLinks(model.mapData)) {
     if (link === "strait") continue;
-    const pa = seat.get(a), pb = seat.get(b);
-    if (!pa || !pb) continue;
-    const mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
-    for (const [id, from] of [[a, pa], [b, pb]]) {
+    if (!model.ways.line(a, b)) continue;
+    for (const [id, from] of [[a, 0], [b, 1]]) {
       const level = Math.min(top, levelOf(id));
-      if (level > 0) d[level] += `M${from[0].toFixed(1)} ${from[1].toFixed(1)}L${mid[0].toFixed(1)} ${mid[1].toFixed(1)}`;
+      if (level > 0) d[level] += linePath(model.ways.part(a, b, from, 0.5));
     }
   }
   return d;

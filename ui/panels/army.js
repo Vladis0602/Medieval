@@ -10,7 +10,7 @@ import { icon, unitIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
-import { planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
+import { armyAnywhere, isAshore, planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime } from "../format.js";
@@ -24,7 +24,8 @@ import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
 import { refusal } from "./refusal.js";
 import { roughArmy } from "./sight.js";
-import { roughHours, routePreviewInfo, routeDetailsHtml, strengthPct } from "./routePreview.js";
+import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
+import { crossingStatus, wayDetailsHtml, wayInfo, waySwitchHtml } from "./crossing.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
 const HOLD_SHARE = 0.45;
@@ -33,12 +34,13 @@ const HOLD_SHARE = 0.45;
  * @param {string} armyId
  * @param {import("../selection.js").Target|string|null} target  where it may be sent: a province or a road point
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
- * @param {{near?: any, hold?: boolean, assault?: boolean, commander?: boolean}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle; commander: who could lead it
+ * @param {{near?: any, hold?: boolean, assault?: boolean, commander?: boolean, by?: "land"|"sea"|null}} [aim]  the road beside the target, whether to hold it instead; assault: work out storming the castle; commander: who could lead it
  */
-export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false, commander = false } = {}) {
+export function armyInfo(armyId, target, ctx, { near = null, hold = false, assault = false, commander = false, by = null } = {}) {
   const { world, engine, state, playerId } = ctx;
-  const a = state.armies?.[armyId];
+  const a = armyAnywhere(state, armyId);
   if (!a) return null;
+  const atSea = Boolean(state.voyages?.[armyId]);
   const rules = engine.rules;
   const own = a.owner === state.players?.[playerId]?.realmId;
   const now = state.time;
@@ -48,27 +50,27 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id) }));
   const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
-  const straight = goal ? routePreviewInfo(armyId, goal, ctx) : null;
-  const road = goal && own ? holdOption(a, goal, near, straight, ctx) : null;
+  const straight = goal ? wayInfo(armyId, goal, ctx, by) : null;
+  const road = goal && own && !atSea && !straight?.sea ? holdOption(a, goal, near, straight, ctx) : null;
   const pid = goal?.province ?? null;
   const order = hold && road ? road : straight;
   return {
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
-    recovery: own ? recoveryText(a, ctx) : "",
+    atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : "",
     order, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
-    commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
-    blocked: own && a.role === "field" ? blockedCommands(a, fighting, ctx) : {},
-    together: own ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
-    levies: own && a.role === "field" ? leviesOf(a, ctx) : null,
-    losing: own && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
-    food: own && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
-    siege: own && a.role === "field" && !fighting ? siegeInfo(a, ctx, assault) : null,
+    commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
+    blocked: own && a.role === "field" ? (atSea ? atSeaCommands(state.voyages[armyId]) : blockedCommands(a, fighting, ctx)) : {},
+    together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
+    levies: own && !atSea && a.role === "field" ? leviesOf(a, ctx) : null,
+    losing: own && !atSea && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
+    food: own && !atSea && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
+    siege: own && !atSea && a.role === "field" && !fighting ? siegeInfo(a, ctx, assault) : null,
     siegeOrder: a.siegeOrder, stormMinPct: Math.round(rules.buildings.fortifications.stormOrder.minStrengthLeft * 100),
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
-    retreatTo: own && pid ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
+    retreatTo: own && pid && !atSea ? { provinceId: pid, name: provName(pid), blocked: refusal("SetStandingOrder", { armyId, kind: "RetreatIfStronger", provinceId: pid }, ctx)?.reason ?? "" } : null,
   };
 }
 
@@ -102,6 +104,8 @@ function foodLeft(a, { world, engine, state }) {
 export function armyStatus(a, { world, engine, state, playerId }) {
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   const battle = battleOf(state, a.id);
+  const ships = battle ? null : crossingStatus(a, { world, engine, state, playerId });
+  if (ships) return { ...ships, fighting: false };
   if (a.move) {
     const goal = marchGoal(a);
     const r = a.owner === state.players?.[playerId]?.realmId ? planMove(engine.rules, world, state, a, state.time, goal) : null;
@@ -177,12 +181,18 @@ function armiesTogether(a, state) {
     && (a.road || b.road ? Boolean(a.road && b.road) && samePoint(a.road, b.road) : a.location === b.location));
 }
 
+/** At sea an army can only be sent to another coast. */
+function atSeaCommands(v) {
+  const why = "It is at sea";
+  return { ...(v.retreat && { move: "These ships are turning back" }), halt: why, split: why, merge: why, disband: why, raid: why, orders: why, commander: why, force: why };
+}
+
 /** For each command that can't be used now, the reason in words. */
 function blockedCommands(a, fighting, ctx) {
   const out = {};
   const busy = fighting ? "It is fighting a battle" : a.move ? "Halt the army first" : "";
   if (fighting || a.move?.retreat) out.move = fighting ? busy : "It is retreating";
-  if ((!a.move && !a.wait) || fighting) out.halt = fighting ? busy : "It isn't marching";
+  if ((!a.move && !a.wait && !ctx.state.embarks?.[a.id]) || fighting) out.halt = fighting ? busy : "It isn't marching";
   else out.halt = refusal("Halt", { armyId: a.id }, ctx)?.reason ?? "";
   const whole = Object.entries(a.units).find(([, n]) => n >= 1);
   out.split = busy || (companies(a) < 2 || !whole ? "One company can't be split" : refusal("Split", { armyId: a.id, units: { [whole[0]]: 1 } }, ctx)?.reason ?? "");
@@ -244,7 +254,7 @@ function headHtml(a) {
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */
-const losingHtml = (a) => (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery)}.</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
+const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning")} Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.</p>` : "") + (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery)}.</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
   if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count: only an army there, or light cavalry next to it, sees its companies.</p>`;
@@ -376,7 +386,7 @@ function moveCard(a) {
   const o = a.order;
   if (!o) return { body: `<h3>${esc(a.name)} is already there or on its way</h3>`, foot: cancelBtn };
   const attack = o.forecast?.kind === "battle";
-  const verb = attack ? "Attack" : o.type === "Redirect" ? "Redirect" : "Move";
+  const verb = attack ? "Attack" : o.type === "Redirect" ? "Redirect" : o.type === "Embark" ? "Cross" : o.type === "RedirectVoyage" ? "Sail" : "Move";
   const title = o.road ? `${attack ? "Attack on" : "Hold"} ${o.provinceName}` : `${verb}${attack ? "" : " to"} ${o.provinceName}`;
   const choice = a.holdRoad
     ? `<div class="army-choice" role="group" aria-label="Where to stop">
@@ -384,8 +394,8 @@ function moveCard(a) {
 <button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon("road")} Hold the road</button></div>` : "";
   const side = o.road && !o.blocked ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
-    body: `<h3>${esc(title)}</h3>${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${routeDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
-    foot: `${cancelBtn}<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""}>${icon(attack ? "swords" : "move")} ${verb}</button>`,
+    body: `<h3>${esc(title)}</h3>${waySwitchHtml(o)}${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${wayDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
+    foot: `${cancelBtn}<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""}>${icon(attack ? "swords" : o.sea ? "ship" : "move")} ${verb}</button>`,
   };
 }
 

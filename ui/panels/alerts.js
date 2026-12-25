@@ -11,6 +11,7 @@ import { crisisInfo } from "./succession.js";
 import { captivesInfo, captiveWaits } from "./captives.js";
 import { buildInfo, isPoor } from "./build.js";
 import { isHungry, lossesNow } from "./losses.js";
+import { landingThreats } from "./crossing.js";
 import { isIdle, threatTo } from "./outliner.js";
 import { waitingInfo } from "./offers.js";
 
@@ -44,6 +45,7 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const starving = state.realms[realmId].upkeepUnpaid;
   return [
     { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: mine.filter((pid) => threatTo(pid, realmId, state)).map(place("overview")) },
+    { id: "landing", glyph: "anchor", urgent: true, title: "Hostile armies at sea off your coast", cases: landingThreats(ctx).map((t) => ({ kind: "look", id: t.zone, name: `${t.name} in the ${world.seas.zones[t.zone].name}` })) },
     { id: "calls", glyph: "bell", urgent: true, title: "Calls to arms: an ally waits for your answer", cases: waiting.calls.filter((c) => c.incoming).map((c) => ({ kind: "diplomacy", id: c.id, name: c.from })) },
     { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: starving ? [{ kind: "resources", id: "gold", name: "" }] : [] },
     { id: "choice", glyph: "flag", urgent: true, title: "Captured: occupy, pillage or raze", cases: choice.map(place("overview")) },

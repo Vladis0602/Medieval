@@ -14,6 +14,7 @@ import { seasonAt } from "../seasons.js";
 import { meetingsOf, motionSig, pointSide } from "../roads.js";
 import { armyProvince } from "../supply.js";
 import { MS_PER_HOUR } from "../time.js";
+import { callOff, takeOff } from "./voyages.js";
 
 /**
  * An army on the road starts or stops hurrying (army.forced, D-177): the rest of the stretch it is on
@@ -58,6 +59,7 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   const here = position(army, now);
   if (army.move?.scheduleId) ctx.cancel(army.move.scheduleId);
   stopWaiting(ctx, army);
+  callOff(draft, ctx, army.id);
   // A way home out of closed land may cross any land (engine/movement.js homeward, D-139).
   const passage = goesHome(draft, army, targetProvince(target)) ? { passage: true } : {};
   if (extra.retreat) army.forced = false;
@@ -138,7 +140,7 @@ export function sendHome(draft, ctx, army) {
   army.raiding = false;
   army.forced = false;
   const best = nearestHome(ctx.rules, ctx.world, draft, army, armyStarts(ctx.rules, ctx.world, draft, army, draft.time));
-  if (!best) return;
+  if (!best) { if (!army.move) takeOff(draft, ctx, army); return; }
   depart(draft, ctx, army, { ...best, point: null, direct: false }, { province: best.dest });
   ctx.emit("ArmySentHome", { realm: army.owner, armyId: army.id, from: here, dest: best.dest, route: best.path, etaAt: best.arriveAt });
 }

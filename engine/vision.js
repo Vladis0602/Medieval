@@ -15,6 +15,7 @@ import { fleetPlace, isZone, seaSight } from "./fleets.js";
 import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
+import { voyageZone } from "./voyages.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
 
@@ -121,7 +122,7 @@ function visibleMove({ leg }) {
 
 function visibleArmy(rules, a, full) {
   const { id, owner, location, role, road } = a;
-  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, wait: null, standing: null, siegeOrder: null, homes: {}, lost: {} };
+  const out = { id, owner, location, role, road, move: a.move?.leg ? visibleMove(a.move) : null, wait: null, standing: null, siegeOrder: null, homes: {}, lost: {}, ...(a.ashore && { ashore: a.ashore }) };
   if (full) return { ...out, units: a.units, commanderId: a.commanderId, raiding: a.raiding, forced: a.forced };
   return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null, forced: null };
 }
@@ -198,6 +199,13 @@ export function visibleState(rules, world, state, playerId) {
     if (!ally && !(isZone(world, place) ? seaSeen.has(place) : ["own", "full"].includes(sight[place]))) return null;
     return { ...f, prizes: null, lost: ally ? f.lost : {}, move: f.move && { path: ally ? f.move.path : [], leg: f.move.leg, retreat: f.move.retreat, scheduleId: null } };
   });
+  // Armies at sea too: another realm's shows its ships and how big it is, not where it lands.
+  const voyages = mapOf(state.voyages, (v) => {
+    if (v.owner === me) return v;
+    const ally = allied(state, me, v.owner);
+    if (!ally && !seaSeen.has(voyageZone(world, v, state.time))) return null;
+    return { ...v, from: ally ? v.from : null, dest: ally ? v.dest : null, path: ally ? v.path : [], scheduleId: null, army: visibleArmy(rules, v.army, ally) };
+  });
   const cargoes = Object.values(state.shipments).map((x) => ({ id: x.id, from: x.from, to: x.to, goods: x.goods, zone: cargoZone(x, state.time) })).filter((x) => seaSeen.has(x.zone) && x.from !== me && x.to !== me);
   const inIt = (b) => Object.values(b.sides).some((s) => s.realms.includes(me));
   return {
@@ -208,6 +216,8 @@ export function visibleState(rules, world, state, playerId) {
     portsSeen: [...new Set([...seaSeen].flatMap((z) => world.seas.zones[z].coasts))].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
     cargoes,
     fleets,
+    voyages,
+    embarks: Object.fromEntries(Object.entries(state.embarks).filter(([id]) => state.armies[id]?.owner === me)),
     seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || seaSeen.has(b.zoneId) ? b : null)),
     sight,
     gameSeed: null,

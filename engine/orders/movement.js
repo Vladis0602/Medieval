@@ -28,6 +28,7 @@ import { armyProvince } from "../supply.js";
 import { ROAD_EPS, legFraction, samePoint, pointSide, canonPoint, motionSig } from "../roads.js";
 import { depart, startNext, stopWaiting, targetProvince, scheduleMeetings, retimeLeg } from "./march.js";
 import { checkContact } from "./battles.js";
+import { callOff, startBoarding } from "./voyages.js";
 
 export { legFraction };
 
@@ -42,6 +43,7 @@ const ARMY_SCHEMA = { armyId: { type: "id" } };
 
 /** The order's own field army, or a rejection. */
 function ownArmy(state, ctx, id) {
+  if (Object.hasOwn(state.voyages ?? {}, id)) return { error: reject("AtSea", "This army is at sea") };
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
   if (army.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${id} is not your army`) };
@@ -125,6 +127,7 @@ function waitToArrive(draft, ctx, army, target, arriveAt) {
   const planned = () => planDeparture(ctx.rules, ctx.world, draft, army, draft.time, target, arriveAt);
   if (planned().leaveAt <= draft.time) return false;
   stopWaiting(ctx, army);
+  callOff(draft, ctx, army.id);
   if (army.move) halt(draft, ctx, army);
   if (battleOf(draft, army.id)) return true; // it halted beside an enemy
   army.forced = forced; // the halt is part of the plan
@@ -181,7 +184,7 @@ const roadField = (t) => (t.toward === undefined ? {} : { road: { a: t.province,
 function validateHalt(state, order, ctx) {
   const { army, error } = ownArmy(state, ctx, order.payload.armyId);
   if (error) return error;
-  if (!army.move && !army.wait) return reject("NotMoving", `${army.id} is not moving`);
+  if (!army.move && !army.wait && !state.embarks?.[army.id]) return reject("NotMoving", `${army.id} is not moving`);
   if (army.move && !canEnter(state, army.owner, armyProvince(army, state.time))) return reject("ClosedLand", "This army is crossing land you are at peace with: it can't stop here");
   return null;
 }
@@ -190,6 +193,7 @@ function validateHalt(state, order, ctx) {
 function applyHalt(draft, order, ctx) {
   const army = draft.armies[order.payload.armyId];
   army.forced = false;
+  callOff(draft, ctx, army.id);
   if (army.move) { halt(draft, ctx, army); return; }
   stopWaiting(ctx, army);
   ctx.emit("ArmyHalted", { realm: army.owner, armyId: army.id, provinceId: army.location, road: army.road && { ...army.road } });
@@ -251,7 +255,7 @@ function armyArrived(draft, item, ctx) {
     if (!final) ctx.emit("ArmyStopped", { realm: army.owner, armyId: army.id, provinceId: here, dest: move.dest, reason: "battle" });
     return;
   }
-  if (final) { army.forced = false; return; }
+  if (final) { army.forced = false; startBoarding(draft, ctx, army); return; }
   army.move = move;
   const next = move.path[0] ?? move.point.b;
   const nextSide = move.path.length ? next : pointSide(move.point);
