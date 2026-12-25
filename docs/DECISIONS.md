@@ -1791,6 +1791,16 @@ From the user's first match: armies too slow, buildings too cheap and fast next 
 - **Professionals:** every price ×0.6, and so their upkeep, which follows from the price. Levies and ships are unchanged.
 - **Not in 3% steps:** all professional prices, the levies' comparison value and the simulator's budget were scaled by the same factor, so no unit became better value against another. The simulator meets all targets.
 - **Short check (12 Swift matches):** no refused orders, 48 battles and 12 provinces taken between realms per match, as before. **Building slots used fell to 49.5%** (target 60%, 59% before): the expected effect of dearer buildings. The target is not changed; that is for the user to decide.
+- **Full run (100 matches each, against the run before D-209):** no refused orders, no realm that never wins. Medians per match:
+
+| | Swift before | Swift now | Classic before | Classic now |
+|---|---|---|---|---|
+| Battles | 43 | 60 | 22 | **11** |
+| Provinces taken between realms | 11 | 14 | 6 | **3** |
+| Most frequent winner, against its fair share (limit 2) | 1.71× | 1.56× | 1.45× | 1.61× |
+| Building slots used (target 60%) | 59% | **49%** | 60% | **48%** |
+
+- **Open:** Classic has half the fighting it had. It got the new prices without the faster marches; the cause has not been looked into.
 
 ## D-212 ✅ Clearer fog, and a PC screen that isn't empty (2026-12-25)
 - **Fog:** a layer of its own over provinces out of sight (dark, hatched, a heavy edge). It is redrawn only when sight changes.
