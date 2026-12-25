@@ -1653,7 +1653,9 @@ Its stock lasts twice as long (`openPortFood` 0.5) while its Port is open on som
 
 **Measured, stages D-194 to D-197 together.** 4 Swift matches (seeds 1, 2, 4, 5): 17 sea battles started, 7 blockades, 31 to 36 ships built per match, no refused orders; nearly all battles are between Venice and Hungary. Short check of 12 Swift matches: 3 of 5 targets met; Bulgaria never won (as in the last short check) and 58% of building slots used (goal 60%, 59% in the last full Swift run).
 
-**Full run before the merge** (100 matches each, against the run with sea trade only): the same targets are met, 4 of 5 at Swift and 5 of 5 at Classic. The most frequent winner has 1.67 times its fair share at Swift (1.86 before) and 1.85 at Classic (1.97). Building slots used: 59% at Swift, which misses the goal of 60% as before, and 61% at Classic. Provinces taken between realms are unchanged (13 and 5), no refused orders.
+**Full run before the merge** (100 Swift matches, against the run with sea trade only): 4 of 5 targets met, as before. The most frequent winner has 1.67 times its fair share (1.86 before). 59% of building slots used, which misses the goal of 60% as before. 13 provinces taken between realms, unchanged; no refused orders.
+
+**Correction (2026-12-25):** this entry also gave Classic numbers (5 of 5 targets, 1.85 times). They were wrong: the run reused a result file from before sea trade (D-182), so no Classic match was played with warships and blockades before that merge. The first Classic run with them is the one in D-203. `bot_games.js` now says when it takes matches from a file.
 
 ### D-198 · 🟡 · Armies cross the sea on hired ships (2026-12-25)
 Stage 4 of the naval layer, from the approved plan. Numbers: `transport` in `ships.json`; code: `engine/voyages.js`, `engine/orders/voyages.js`.
@@ -1675,7 +1677,7 @@ Stage 4 of the naval layer, from the approved plan. Numbers: `transport` in `shi
 - **They land** on hostile coasts that don't border on their land, compared with targets by land by worth per hour (× `landingWorth`), if the crossing takes at most 120 h and 150 gold stay in the chest. Not when they see a fleet waiting on the way.
 - **They escort** with fleets that reach the army within 24 h, hunt armies they see at sea, and march to a coast where a landing is under way.
 - **Measured** in 4 Swift matches (seeds 1 to 4): 2 to 5 landings in each, by Denmark, France, Byzantium, Hungary and Venice; about half of those on an open shore took the province; one was intercepted; no refused orders.
-- **Venice is not weaker** since warships came, though it won less often (24 to 15 of 100 at Swift, 28 to 17 at Classic). It ends with as much land and as many victory points as before (12.3 against 12.2 points, 5.3 provinces against 5.2). A win is shared by the alliance, and its allies did worse; at Classic it was also allied less often with the Empire and more often with the Welfs.
+- **Venice is not weaker** since warships came, though it won less often at Swift in that run (24 to 15 of 100). It ended with as much land and as many victory points as before, and its allies did worse. In the full run with landings it wins 27 of 100 at Swift and 29 at Classic (28 with sea trade only). An earlier version of this note also named a drop at Classic; that came from the wrong file (see D-197).
 - **Short check** of 12 Swift matches: 3 of 5 targets met, the same as in the last short check (Bulgaria never won; 58% of building slots used, goal 60%). The most frequent winner has 1.75 times its fair share, and no order was refused. The full run is due before the merge (D-188).
 - **Speed:** the emulated slow phone stays at 60 frames per second with armies and fleets at sea.
 
@@ -1692,7 +1694,10 @@ The user's idea: an advantage for cultures that raid coasts. `transport.seafarer
 - **Models:** in Crusader Kings 3 raiding belongs to some cultures and faiths, and the Norse land cheaper; the Danes of Total War: Attila get more from raids and sacking. In the 12th century Danish fleets and Baltic Slavs raided each other's coasts.
 - **Playable seafarers in 1200:** Denmark; on the draft of all Europe also Sweden. The new-game screen and the Court page name the advantage.
 - **Bots** of these cultures compare the road and the ship for each raid and go home by ship. In 7 watched Swift matches Denmark raided a coast from the sea in 3. Two faults showed up and are fixed: raiders ignored the garrison of towns without walls, and left at once where another realm was besieging the town.
-- **Short check** of 12 Swift matches with D-202 and D-203: 4 of 5 targets met (58% of building slots used, goal 60%), the most frequent winner has 1.85 times its fair share, no refused orders. The full run is due before the merge (D-188).
+- **Short check** of 12 Swift matches with D-202 and D-203: 4 of 5 targets met (58% of building slots used, goal 60%), the most frequent winner has 1.85 times its fair share, no refused orders.
+- **Full run** (100 matches each, with warships, blockades and landings):
+  - Swift: 4 of 5 targets met, as before. The most frequent winner, France, has 1.79 times its fair share (1.67 before landings); 59% of building slots used; 13 provinces taken between realms.
+  - Classic: 4 of 5. **The Empire wins 69 of 100, 2.08 times its fair share (limit 2).** The last valid Classic run, with sea trade only, had it at 64 of 100 and 1.97. A step of 5 in 100 matches can be chance, but it has been close to the limit in most runs, and which stage added to it isn't known. Since before sea trade (57 of 100) it is more often in an alliance of three: 67, then 79, now 82 of 100. 60% of building slots used; 7 provinces taken between realms; no refused orders.
 
 ### D-204 · 🟡 · Roads are drawn on land (2026-12-25)
 The user's wish: land routes shouldn't cross water on the map, now that sea lanes do.
