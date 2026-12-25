@@ -1,0 +1,39 @@
+// When something breaks while a game runs: say so instead of standing still without a word.
+// eachOf and troubleText are pure; mountTrouble puts the message on the page.
+
+/** Do all of them, even if one fails; then throw the first error. */
+export function eachOf(steps) {
+  let first = null;
+  for (const step of steps) try { step(); } catch (err) { first ??= err; }
+  if (first) throw first;
+}
+
+/** @param {Error} err @param {boolean} stopped  the game itself broke, not only its picture */
+export function troubleText(err, stopped) {
+  return stopped
+    ? `The game has stopped because of an error. Reload the page and continue from your last save. (${err.message})`
+    : `Part of the screen can't be drawn because of an error. The game goes on and is still saved. Reloading the page may help. (${err.message})`;
+}
+
+/** @returns {(err: Error, stopped: boolean) => void}  shows each kind of trouble once */
+export function mountTrouble(page = document) {
+  let el = null;
+  let shown = "";
+  return (err, stopped) => {
+    const text = troubleText(err, stopped);
+    if (text === shown) return;
+    shown = text;
+    console.error(err);
+    if (!el) {
+      el = page.createElement("div");
+      el.id = "trouble";
+      el.setAttribute("role", "alert");
+      page.body.append(el);
+    }
+    const p = page.createElement("p");
+    p.textContent = text;
+    const button = (label, cls, press) => { const b = page.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", press); return b; };
+    el.replaceChildren(p, button("Reload", "btn", () => page.defaultView.location.reload()), button("Close", "btn btn-secondary", () => { el.hidden = true; }));
+    el.hidden = false;
+  };
+}

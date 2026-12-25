@@ -1,6 +1,7 @@
 // Starts the game page: reads the URL, creates the match and connects the parts. The parts live in
 // ui/selection.js, orders.js, windows.js, clock.js, map/, panels/ and notifications/.
 
+import { eachOf, mountTrouble } from "./trouble.js";
 import { pickLayout } from "./layout.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadMapList, loadWorld } from "../host/loadGame.js";
@@ -550,8 +551,9 @@ async function start() {
   windows.refresh();
   startClock({
     host, engine,
-    onState: (s) => { map.update(s); windows.tick(); overview?.refresh(); notices.refresh(); victory.refresh(); steward.refresh(); },
+    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => steward.refresh()]),
     onOver: () => victory.toggle(true),
+    onTrouble: mountTrouble(),
   });
 }
 
