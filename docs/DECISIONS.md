@@ -1814,3 +1814,5 @@ D-211 made professionals 40% cheaper, and Classic matches lost half their battle
 - **Fix:** all four × 0.6: `companyValue` 660, `investValue` 2,400, `appointFrom` 3,600, `unseenPower` 1,200. A test fails if prices change without them.
 - **Measured, 100 Classic matches on the same seeds, averages per match** (before D-211 / after it / with the fix): battles 21.9 / 12.8 / **19.5**; provinces taken between realms 6.0 / 3.4 / **6.1**; all provinces changing hands 19.4 / 16.4 / **19.1**.
 - **Not changed by it:** building slots used stay at 48% (target 60%), the effect of dearer buildings.
+- **Measured, 100 Swift matches, averages per match** (before D-211 / after it / with the fix): battles 42 / 59 / **77**; provinces taken between realms 10.7 / 14.2 / **22.0**; realms eliminated 0.07 / 0.19 / **0.44**. Most frequent winner 1.71× / 1.56× / 1.66× its fair share; no refused orders.
+- **Open:** Swift now sees twice the conquest it had before D-211. Whether that is too much is for the user's match to say; the first number to turn down would be Swift's `marchSpeed` (5).
