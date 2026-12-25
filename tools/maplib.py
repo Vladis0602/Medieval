@@ -121,7 +121,25 @@ def validate_map(m):
                     seen.add(n["id"]); dq.append(n["id"])
         if len(seen) != len(P): errors.append(f"map not connected: {sorted(set(P) - seen)}")
     errors += validate_seas(m)
+    errors += validate_ways(m)
     return errors, warnings
+
+
+def validate_ways(m):
+    """No road by land may be drawn over water (D-204). Maps without `ways` (test fixtures) are drawn straight."""
+    if "ways" not in m:
+        return []
+    from build_ways import Land, wet_share
+    land = Land(m); P = {p["id"]: p for p in m["provinces"]}; out = []; links = set()
+    for p in m["provinces"]:
+        for n in p["neighbors"]:
+            if p["id"] > n["id"] or n["id"] not in P:
+                continue
+            key = p["id"] + "|" + n["id"]; links.add(key); q = P[n["id"]]; way = m["ways"].get(key, {})
+            line = [[p["lon"], p["lat"]], *way.get("via", []), [q["lon"], q["lat"]]]
+            if wet_share(land, line, 0.03)[0] > sum(b - a for a, b in way.get("wet", [])) + 0.03:
+                out.append(f"road {key} is drawn over water; run tools/build_ways.py {m['id']} --write")
+    return out + [f"ways: {k} is no link; run tools/build_ways.py {m['id']} --write" for k in m["ways"] if k not in links]
 
 
 def lane_km(link, zones):

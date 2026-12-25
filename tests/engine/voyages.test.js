@@ -1,8 +1,8 @@
-// Sea transport and landings (D-198 to D-201).
+// Sea transport and landings (D-198 to D-203).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armyAnywhere, createBattle, forecastBattle, passage, planCrossing, planMove, realmUpkeep, visibleState, fightRound } from "../../engine/index.js";
-import { rules } from "../helpers.js";
+import { armyAnywhere, ashorePct, createBattle, createEngine, raidLootFactor, forecastBattle, passage, planCrossing, planMove, realmUpkeep, visibleState, fightRound } from "../../engine/index.js";
+import { order, rules } from "../helpers.js";
 import { GW, HC, IH, W, WM, engine, fleet, later, no, of, ok, setup, world } from "../fixtures/seaWorld.js";
 
 const T = rules.sea.transport;
@@ -140,24 +140,70 @@ test("peace while it is at sea: it lands on its own coast instead", () => {
   assert.equal(of(s, "VoyageDiverted").length, 1);
 });
 
-test("the defender fights better against troops that come off their ships, and the forecast says so", () => {
+test("off an open shore an army fights at half strength for a while, whoever attacks, and the forecast says so", () => {
   let s = setup({ wars: [["west", "north"]] });
   const id = army(s, "west", WM, { men_at_arms: 6 });
-  army(s, "north", GW, { men_at_arms: 6 });
+  const foe = army(s, "north", GW, { men_at_arms: 4 });
   const at = (landing) => forecastBattle(rules, world, s, id, { province: GW, landing });
-  assert.equal(at(true).winner !== at(true).mine, true);
-  assert.ok(at(true).modifiers.some((m) => m.kind === "landing"));
+  assert.equal(at(false).winner, at(false).mine);
+  assert.notEqual(at(true).winner, at(true).mine);
+  assert.equal(at(true).modifiers.find((m) => m.kind === "landing").value, T.ashoreDamage);
   assert.ok(!at(false).modifiers.some((m) => m.kind === "landing"));
-  const side = (u) => ({ units: u, martial: null });
-  const hurt = (landing) => fightRound(rules, createBattle(rules, { attacker: side({ men_at_arms: 6 }), defender: side({ men_at_arms: 6 }), terrain: "plains", landing }), null).rounds[0].dealt;
-  assert.ok(Math.abs(hurt(false).a / hurt(true).a - (1 + rules.combat.landingDefenderBonus)) < 1e-9);
-  assert.equal(hurt(false).b, hurt(true).b);
+  const side = (effects) => ({ units: { men_at_arms: 6 }, martial: null, effects });
+  const hurt = (effects) => fightRound(rules, createBattle(rules, { attacker: side(effects), defender: side({}), terrain: "plains" }), null).rounds[0].dealt;
+  assert.ok(Math.abs(hurt({ ashorePct: -0.5 }).a / hurt({}).a - 0.5) < 1e-9);
+  assert.equal(hurt({ ashorePct: -0.5 }).b, hurt({}).b);
   s = embark(s, "west", id, GW);
+  let calm = structuredClone(s);
   s = until(s, (x) => of(x, "BattleStarted").length > 0);
-  assert.equal(Object.values(s.battles)[0].combat.landing, true);
+  assert.equal(Object.values(s.battles)[0].combat.sides.a.effects.ashorePct, T.ashoreDamage - 1);
   s = until(s, (x) => of(x, "BattleResolved").length > 0);
   assert.equal(of(s, "BattleResolved")[0].winnerRealm, "north");
   assert.ok(armyAnywhere(s, id), "beaten, but not lost: it flees by land or by ship");
+  // Nobody there: it is attacked while it gets in order, and no longer after that.
+  delete calm.armies[foe];
+  calm = until(calm, landed(id));
+  assert.deepEqual([calm.armies[id].ashore.provinceId, calm.armies[id].ashore.damage], [GW, T.ashoreDamage]);
+  assert.equal(ashorePct(rules, calm, [calm.armies[id]], GW), T.ashoreDamage - 1);
+  assert.equal(ashorePct(rules, calm, [calm.armies[id]], WM), 0, "only on that shore");
+  assert.equal(visibleState(rules, world, calm, "p_north").armies[id].ashore.provinceId, GW, "the enemy sees it");
+  const other = army(calm, "west", GW, calm.armies[id].units);
+  assert.ok(Math.abs(ashorePct(rules, calm, [calm.armies[id], calm.armies[other]], GW) - (T.ashoreDamage - 1) / 2) < 1e-9, "by strength");
+  const merged = ok(calm, "west", "Merge", { armyId: id, intoArmyId: other });
+  assert.deepEqual(merged.armies[other].ashore, calm.armies[id].ashore, "merging doesn't end it");
+  const half = ok(calm, "west", "Split", { armyId: id, units: { men_at_arms: 3 } });
+  assert.deepEqual(half.armies[of(half, "ArmySplit")[0].newArmyId].ashore, calm.armies[id].ashore);
+  assert.equal(later(calm, T.ashoreHours + 1).armies[id].ashore, undefined);
+});
+
+test("seafarers pay less, land faster and in better order, board without a Port, and take more from coasts", () => {
+  const S = T.seafarers;
+  const w = { ...world, realms: { ...world.realms, west: { ...world.realms.west, culture: S.cultures[0] } } };
+  const norse = createEngine(rules, { world: w });
+  let s = setup({ wars: [["west", "north"]] });
+  const id = army(s, "west", WM);
+  const [plan, usual] = [w, world].map((x) => planCrossing(rules, x, s, s.armies[id], GW));
+  assert.equal(plan.cost, usual.cost * S.priceFactor);
+  assert.ok(Math.abs((usual.arriveAt - plan.arriveAt) / 3_600_000 - T.shoreHours * (1 - S.shoreFactor)) < 0.01);
+  assert.equal(forecastBattle(rules, w, { ...s, armies: { ...s.armies, foe: { ...s.armies[id], id: "foe", owner: "north", location: GW } } }, id, { province: GW, landing: true }).modifiers.find((m) => m.kind === "landing").value, S.ashoreDamage);
+  s.armies[id].location = GW;
+  assert.equal(planCrossing(rules, w, s, s.armies[id], WM).port, GW, "from the beach where it stands");
+  const r = norse.applyOrder(s, order("p_west", "Embark", { armyId: id, provinceId: WM }), s.time);
+  assert.ok(r.ok, r.reason);
+  const sea = norse.advanceTo(r.state, r.state.time + (T.boardHours + 0.5) * 3_600_000);
+  assert.ok(sea.voyages[id], "it sails home without a Port");
+  assert.equal(raidLootFactor(rules, w, "west", GW), S.lootFactor);
+  assert.equal(raidLootFactor(rules, w, "west", HC), 1, "no coast");
+  assert.equal(raidLootFactor(rules, world, "west", GW), 1);
+});
+
+test("a raiding stance outlasts the crossing", () => {
+  let s = setup({ wars: [["west", "north"]] });
+  const id = army(s, "west", WM);
+  s = ok(s, "west", "Pillage", { armyId: id });
+  s = until(embark(s, "west", id, GW), landed(id));
+  s = until(s, (x) => Boolean(x.provinces[GW].raid));
+  assert.equal(s.provinces[GW].raid.realm, "west");
 });
 
 test("beaten on a coast without a way home by land, it flees by ship", () => {

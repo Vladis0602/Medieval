@@ -25,7 +25,6 @@
    1.1
   ],
   "fortWallMultiplier2": 0.33,
-  "landingDefenderBonus": 0.25,
   "screen": {
    "weight": 0.3,
    "minMeleeShare": 0.3,

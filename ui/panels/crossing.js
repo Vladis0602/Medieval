@@ -2,7 +2,7 @@
 // land (routePreview.js), and what an army does that boards or sails. crossingInfo() and wayInfo() gather
 // the facts from the engine, the *Html functions word them; all pure. Shared by both layouts.
 
-import { armyAnywhere, atWar, boardingMs, fleetsIn, hunters, landingHours, openShore, planCrossing, planVoyage, shipCount, sunkShare, voyageZone } from "../../engine/index.js";
+import { armyAnywhere, atWar, comeAshore, boardingMs, fleetsIn, hunters, landingHours, openShore, planCrossing, planVoyage, shipCount, sunkShare, voyageZone } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -41,10 +41,17 @@ export function crossingInfo(armyId, provinceId, ctx) {
   const forecast = forecastInfo(cachedForecast(rules, world, state, armyId, { province: provinceId, road: null, landing: shore }), { world, rules });
   const hours = (t) => (t - state.time) / MS_PER_HOUR;
   return {
-    ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, landing: landingHours(rules, state, me, provinceId), forecast,
+    ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, landing: landingHours(rules, world, state, me, provinceId), forecast,
     path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
+    ashore: shore ? ashoreFacts(rules, world, state, me, provinceId) : null,
     hours: v ? plan.hours : hours(plan.arriveAt), cost: v ? 0 : plan.cost, danger: dangerOn(new Set(zones), v ? v.at : plan.port, a, ctx),
   };
+}
+
+/** How badly it fights after a landing, and for how long. */
+function ashoreFacts(rules, world, state, me, pid) {
+  const { damage, until } = comeAshore(rules, world, state, me, pid);
+  return { damage, hours: (until - state.time) / MS_PER_HOUR };
 }
 
 /** Hostile fleets known on the way, what they would do, and who sails along. */
@@ -96,7 +103,7 @@ function crossingHtml(r, full) {
     `sail ${roughHours(Math.max(0, r.hours - r.march - (r.type === "Embark" ? r.boarding : 0) - r.landing))}`, `land ${roughHours(r.landing)}`].filter(Boolean).join(" → ");
   const price = r.cost ? ` · ${icon("gold")} ${r.cost} for the ships` : "";
   const fights = ["battle", "unknown"].includes(r.forecast?.kind);
-  const shore = r.shore && (full || fights) ? `<br><span class="muted">Open shore, no Port: landing is slow${fights ? ", and whoever stands there fights better against you" : ""}.</span>` : "";
+  const shore = r.shore && (full || fights) ? `<br><span class="muted">Open shore, no Port: landing is slow${fights ? ", and your army fights at ${Math.round(r.ashore.damage * 100)}% until it is in order again, ${roughHours(r.ashore.hours)} after it lands" : ""}.</span>` : "";
   return `Arrives in ${roughHours(r.hours)}${price}<br><span class="muted">${stages}</span>${shore}${dangerHtml(r.danger)}${forecastHtml(r.forecast, { full })}`;
 }
 

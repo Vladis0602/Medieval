@@ -144,7 +144,7 @@ function modifierTexts(f, { mine, unit, rules }) {
     else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage behind the walls` });
     else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
-    else if (m.kind === "landing") out.push({ w: 9.8, text: `Straight off the ships: ${own(m.side) ? "you take" : "they take"} ${Math.round((1 - 1 / m.value) * 100)}% less damage` });
+    else if (m.kind === "landing") out.push({ w: 9.8, text: `Just off the ships: ${own(m.side) ? "you deal" : "they deal"} ${pct(1 - m.value)} less damage` });
     else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });

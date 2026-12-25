@@ -12,6 +12,7 @@
 //   and the army blockades it (D-098).
 //   Fog of war (M9) will hide enemy troops the player can't see: callers then pass visibleState.
 
+import { comeAshore } from "./ashore.js";
 import { armyAnywhere } from "./voyages.js";
 import { armiesHidden } from "./vision.js";
 import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
@@ -64,13 +65,18 @@ import { MS_PER_HOUR } from "./time.js";
  * @param {any} state
  * @param {string} armyId
  * @param {{province: string, road?: {a: string, b: string, f: number}|null}} place
- *   a city ({province}) or a road point ({road}; province is then its side)
+ *   a city ({province}, `landing`: from the sea onto its open shore) or a road point ({road}; province is then its side)
  * @param {string[]} [withIds]  own armies that arrive together with it (D-171)
  * @returns {Forecast|null}
  */
 export function forecastBattle(rules, world, state, armyId, place, withIds = []) {
-  const army = armyAnywhere(state, armyId);
-  if (!army || army.role !== "field") return null;
+  const found = armyAnywhere(state, armyId);
+  if (!found || found.role !== "field") return null;
+  if (place.landing) {
+    const landed = { ...found, ashore: comeAshore(rules, world, state, found.owner, place.province) };
+    return forecastBattle(rules, world, { ...state, armies: { ...state.armies, [armyId]: landed } }, armyId, { province: place.province }, withIds);
+  }
+  const army = found;
   const road = place.road ?? null;
   const pid = road ? pointSide(road) : place.province;
   const at = road ? { province: pid, road } : { province: pid };
@@ -105,7 +111,6 @@ export function forecastBattle(rules, world, state, armyId, place, withIds = [])
     defender: sideOf(rules, state, ids.b, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
-    landing: Boolean(place.landing),
     fortLevel: 0,
   });
   return finish(rules, start, { a: { realm: me, armies: ids.a, realms: sideRealms(state, { realm: me, armies: ids.a }) }, b: { realm: defender, armies: ids.b, realms: sideRealms(state, { realm: defender, armies: ids.b }) } }, { ...base, kind: "battle" });
@@ -222,7 +227,6 @@ function modifiers(rules, start) {
   const { terrain } = start;
   const bonus = defenderTerrainBonus(rules, terrain, start.river);
   if (bonus !== 1) out.push({ kind: "terrainDefense", side: "defender", value: bonus, text: terrain, river: Boolean(start.river) });
-  if (start.landing) out.push({ kind: "landing", side: "defender", value: 1 + rules.combat.landingDefenderBonus });
   if (start.fortLevel) {
     const { fortDef, wall } = battlefield(rules, start);
     out.push({ kind: "walls", side: "attacker", value: wall }, { kind: "fort", side: "defender", value: fortDef });
@@ -248,7 +252,8 @@ function modifiers(rules, start) {
     if (back) out.push({ kind: screensBackLine(rules, units) ? "screened" : "exposed", side: ROLE[k] });
     const m = commanderMultiplier(rules.combat, start.sides[k].martial);
     const traits = Object.entries(traitEffectsFelt(rules, start, k));
-    const { vengeancePct } = start.sides[k].effects;
+    const { vengeancePct, ashorePct } = start.sides[k].effects;
+    if (ashorePct) out.push({ kind: "landing", side: ROLE[k], value: 1 + ashorePct });
     if (vengeancePct) out.push({ kind: "vengeance", side: ROLE[k], value: vengeancePct });
     if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
     for (const [effect, value] of traits) out.push({ kind: "trait", side: ROLE[k], text: effect, value });
@@ -260,7 +265,7 @@ function modifiers(rules, start) {
 function traitEffectsFelt(rules, start, k) {
   const { effects, morale, units } = start.sides[k];
   const has = (tag) => Object.entries(units).some(([id, n]) => n > 0 && rules.units[id].tags.includes(tag));
-  const { cavalryDamagePct, levyDamagePct, fortDamagePct, vengeancePct: _, ...rest } = effects;
+  const { cavalryDamagePct, levyDamagePct, fortDamagePct, vengeancePct: _, ashorePct: __, ...rest } = effects;
   return {
     ...rest, ...(morale !== 1 && { armyMoraleAdd: Math.round((morale - 1) * 100) }),
     ...(cavalryDamagePct && has("Cav") && { cavalryDamagePct }), ...(levyDamagePct && has("Levy") && { levyDamagePct }),

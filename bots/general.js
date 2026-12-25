@@ -23,7 +23,8 @@ import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
 import { baseProduction } from "../engine/economy.js";
-import { recentlyRaided } from "../engine/raids.js";
+import { raidLootFactor, recentlyRaided } from "../engine/raids.js";
+import { seafarer } from "../engine/ashore.js";
 import { terrainMultiplier } from "../engine/combat.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
 import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
@@ -121,8 +122,9 @@ function defend(orders, armies, threats) {
     // The free armies that can be in a place in time, the first there first.
     const free = (pid) => armies.filter((a) => !orders.busy.has(a.id) && a.location !== t.at && a.location !== pid)
       .map((a) => ({ a, hours: hoursTo(bot, a, pid) })).filter((x) => x.hours <= maxDefendHours).sort((x, y) => x.hours - y.hours);
-    // Those who still land can't be tried out: as strong as they are is enough, they come off their ships.
-    const beats = (a) => (t.landing ? power(rules, a) >= t.power : wins(bot, a, t.at));
+    // Those who still land can't be tried out: but they come off their ships in disorder.
+    // Half the damage they deal is made good by a smaller army: strength counts squared.
+    const beats = (a) => (t.landing ? power(rules, a) >= t.power * Math.sqrt(rules.sea.transport.ashoreDamage) : wins(bot, a, t.at));
     if (t.landing && armies.some((a) => (a.move?.dest ?? a.location) === t.at && beats(a))) continue;
     const hero = free(t.at).find(({ a }) => beats(a));
     if (hero) {
@@ -150,13 +152,17 @@ function leave(orders, army) {
   if (army.move || army.road || p.owner === realmId) return;
   const G = rules.data.bots.global.general;
   const ourSiege = p.occupation?.realm === realmId;
-  const useless = !hostile(state, realmId, p.owner) || (p.occupation && !ourSiege);
+  const robbing = army.raiding && (p.raid?.realm ?? realmId) === realmId; // also beside another realm's siege
+  const useless = !hostile(state, realmId, p.owner) || (p.occupation && !ourSiege && !robbing);
   const nearlyDone = ourSiege && p.food !== null && p.food <= G.nearlyStarvedDays;
   const loss = armyLosses(rules, world, state, army, army.location, seasonNow(bot)).pctPerHour;
   const harvest = sum(army.homes) > 0 && rules.data.bots.global.levies.onlyIfInvaded.includes(seasonNow(bot));
-  if (army.raiding && p.raid?.realm === realmId && state.time - p.raid.since >= G.raidHours * MS_PER_HOUR) {
+  if (robbing && p.raid && state.time - p.raid.since >= G.raidHours * MS_PER_HOUR) {
     const back = nearestHome(rules, world, state, army, armyStarts(rules, world, state, army, state.time));
-    if (back) march(orders, army, back.dest, `${nameOf(bot, army.location)} is robbed bare: bring the loot home`);
+    const why = `${nameOf(bot, army.location)} is robbed bare: bring the loot home`;
+    if (seafarer(rules, world, realmId) && shipHome(orders, army, why, back ? hoursTo(bot, army, back.dest) : Infinity)) return;
+    if (back) march(orders, army, back.dest, why);
+    else shipHome(orders, army, why);
     return;
   }
   const home = nearestHome(rules, world, state, army, armyStarts(rules, world, state, army, state.time));
@@ -166,14 +172,14 @@ function leave(orders, army) {
   if (home) march(orders, army, home.dest, useless ? "Nothing is left to do here" : harvest ? "The levies are needed for the harvest" : snow ? `Winter would catch us in ${nameOf(bot, army.location)} before it falls: go home while the roads are good` : `${nameOf(bot, army.location)} wastes our army: ${loss.toFixed(2)}% an hour`);
 }
 
-/** No way home by land: take ship to the nearest own coast. */
-function shipHome(orders, army) {
+/** Take ship to the nearest own coast, if it gets there in less than `within` hours. True if ordered. */
+function shipHome(orders, army, why = "Nothing is left to do here", within = Infinity) {
   const { bot } = orders;
   const { world, state, realmId } = bot;
   const known = {};
   const [best] = Object.keys(world.seas.ofProvince).filter((pid) => state.provinces[pid].owner === realmId)
     .map((pid) => ({ pid, way: crossTo(known)(bot, army, pid) })).filter((x) => x.way).sort((a, b) => a.way.hours - b.way.hours);
-  if (best) order(orders, army, "Embark", { armyId: army.id, provinceId: best.pid }, `Nothing is left to do here: sail home to ${nameOf(bot, best.pid)}`);
+  return Boolean(best) && best.way.hours < within && order(orders, army, "Embark", { armyId: army.id, provinceId: best.pid }, `${why}, by ship to ${nameOf(bot, best.pid)}`);
 }
 
 /** Is it time to go because Winter, which would waste the army here, begins before the castle falls? */
@@ -227,7 +233,7 @@ function attack(orders, home, armies, threats) {
       .filter(Boolean).sort((a, b) => b.score - a.score);
     const [best] = plans;
     if (!best) {
-      if (!raid(orders, army, targets.filter((pid) => !taken.has(pid)))) idle = true;
+      if (!raid(orders, army, targets.filter(free), seafarer(rules, world, realmId) ? overseas.filter(free) : [], known)) idle = true;
       continue;
     }
     if (!split(orders, army, best)) continue;
@@ -247,28 +253,40 @@ function coastsToTake({ rules, world, state, realmId, purse }, border) {
   return Object.keys(world.seas.ofProvince).filter((pid) => !border.includes(pid) && canEnter(state, realmId, pid) && hostile(state, realmId, state.provinces[pid].owner)).sort();
 }
 
-/** An army with nothing to take robs the richest province in reach, if its ruler is a plunderer. It keeps the stance until it is home. */
-function raid(orders, army, targets) {
+/** An army with nothing to take robs the richest province in reach, if its ruler is a plunderer. Seafarers rob coasts across the sea too (`overseas`, D-203). It keeps the stance until it is home. */
+function raid(orders, army, targets, overseas, known) {
   const { bot } = orders;
   const { rules, world, state, weights } = bot;
   const G = rules.data.bots.global.general;
   if (weights.plunder < G.raidFrom || !bot.allowed("Pillage", { armyId: army.id })) return false;
   const { notes, ...price } = rules.data.economy.resourceValue;
   const { lootPctOfProductionPerHour: share } = rules.buildings.raiding;
-  const plans = targets.filter((pid) => !recentlyRaided({ penalties: state.provinces[pid].penalties ?? [] }, state.time)
+  const sails = seafarer(rules, world, bot.realmId);
+  const plans = [...targets, ...overseas].filter((pid) => !recentlyRaided({ penalties: state.provinces[pid].penalties ?? [] }, state.time)
     && !Object.values(state.armies).some((a) => a.role === "field" && armyProvince(a, state.time) === pid)).map((pid) => {
-    const force = party(bot, army, pid);
-    if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
-    const way = marchTo(bot, { ...army, units: force.units, raiding: true }, pid);
-    if (!way || way.winterPass) return { perHour: 0 };
-    const hours = 2 * way.hours + G.raidHours;
-    const loot = Object.entries(baseProduction(rules.terrain, world.provinces[pid])).reduce((s, [r, v]) => s + v * (price[r] ?? 0), 0) * share * G.raidHours;
-    return { pid, loot, rest: force.rest, stay: force.stay, perHour: loot / hours };
+    const prize = Object.entries(baseProduction(rules.terrain, world.provinces[pid])).reduce((s, [r, v]) => s + v * (price[r] ?? 0), 0) * share * raidLootFactor(rules, world, bot.realmId, pid) * G.raidHours;
+    const by = (wayTo) => {
+      const force = party(bot, army, pid, wayTo);
+      if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
+      const way = wayTo(bot, { ...army, units: force.units, raiding: true }, pid);
+      if (!way || way.winterPass || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
+      const order = way.sea?.shore ? sails.ashoreDamage : 1; // strength counts squared, damage once
+      if (power(rules, force) * Math.sqrt(order) < G.margin * guardsOf(bot, pid)) return { perHour: 0 };
+      const loot = prize - 2 * (way.sea?.cost ?? 0);
+      return { pid, loot, sea: way.sea ?? null, rest: force.rest, stay: force.stay, perHour: loot / (2 * way.hours + G.raidHours) };
+    };
+    // Seafarers take whichever way pays better, also to a coast on their own border.
+    const ways = [targets.includes(pid) && marchTo, sails && world.seas.ofProvince[pid] && crossTo(known)].filter(Boolean).map(by);
+    return ways.reduce((a, b) => (b.perHour > a.perHour ? b : a), { perHour: 0 });
   }).filter((x) => x.perHour >= G.raidMinPerHour).sort((a, b) => b.perHour - a.perHour);
   const [best] = plans;
   if (!best) return false;
   if (!split(orders, army, best)) return false;
   orders.out.push({ type: "Pillage", payload: { armyId: army.id }, why: "Nothing we can take is in reach: live off our neighbours instead" });
+  if (best.sea) {
+    bot.purse.pay({ gold: best.sea.cost });
+    return order(orders, army, "Embark", { armyId: army.id, provinceId: best.pid }, `Raid the coast of ${nameOf(bot, best.pid)} from the sea: about ${Math.round(best.loot)} gold worth of loot in ${G.raidHours} h`);
+  }
   return march(orders, army, best.pid, `Raid ${nameOf(bot, best.pid)}: about ${Math.round(best.loot)} gold worth of loot in ${G.raidHours} h`);
 }
 
@@ -328,6 +346,15 @@ function party(bot, army, pid, wayTo = marchTo) {
   return { units, rest, stay };
 }
 
+/** The garrison that fights in the open: behind walls it is starved out, or lets raiders pass. Unseen, it is a guess. */
+function guardsOf({ rules, state }, pid) {
+  const { owner, fortLevel } = state.provinces[pid];
+  const garrison = Object.values(state.armies).find((a) => a.role === "garrison" && a.location === pid && a.owner === owner && a.units);
+  if (fortLevel > 0) return 0;
+  if (garrison) return power(rules, garrison);
+  return isMinor(owner) ? rules.data.bots.global.general.minorGarrison * rules.data.bots.global.intel.companyValue : 0;
+}
+
 /** What a province is worth per hour it takes to win it, and who goes; null if it is too strong or too poor. */
 function appraise(bot, army, pid, nearPower, total, wayTo = marchTo) {
   const { rules, world, state, realmId, weights } = bot;
@@ -339,9 +366,7 @@ function appraise(bot, army, pid, nearPower, total, wayTo = marchTo) {
   const margin = G.margin - G.marginPerRisk * weights.riskTolerance;
   const strength = power(rules, force);
   const field = Object.values(state.armies).filter((a) => a.role === "field" && hostile(state, realmId, a.owner) && armyProvince(a, state.time) === pid).reduce((s, a) => s + power(rules, a), 0);
-  const garrison = Object.values(state.armies).find((a) => a.role === "garrison" && a.location === pid && a.owner === p.owner && a.units);
-  // Behind walls the garrison is starved out, not fought.
-  const guards = p.fortLevel > 0 ? 0 : garrison ? power(rules, garrison) : minor ? G.minorGarrison * rules.data.bots.global.intel.companyValue : 0;
+  const guards = guardsOf(bot, pid);
   // Enemy armies next to our land may come after us, or fall on it behind our back: all we have counts against them.
   if (strength < margin * (field + guards) || total < margin * (nearPower - field) * G.nearbyShare) return null;
   const going = { ...army, units: force.units };

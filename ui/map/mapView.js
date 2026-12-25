@@ -22,6 +22,8 @@ import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { roadAt, roadLinks, pointXY } from "./roads.js";
+import { marchLine } from "./ways.js";
+import { legFraction } from "../../engine/roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
 import { SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
@@ -125,6 +127,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
   const links = roadLinks(mapData);
+  const { ways: roadWays } = model;
   const badges = createBadgeLayer(badgeGroup, { model, world, seats, order: buildingOrder, nameRows: debug ? 2 : 1 });
   const roadLevel = (v, id) => v.provinces[id]?.buildings?.road ?? 0;
   /** What the badges and built roads show; they are redrawn only when it changes. */
@@ -367,7 +370,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Road point near a screen point, or null. */
   function roadAtClient(clientX, clientY, radius) {
     const [sx, sy] = toBox(clientX, clientY);
-    return roadAt(links, seats, toScreen, sx, sy, radius);
+    return roadAt(links, roadWays, toScreen, sx, sy, radius);
   }
 
   /**
@@ -551,7 +554,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Position every marker and route for the current zoom and game time. Once per frame at most. */
   function drawArmies(ppu = lastPpu) {
     if (!ppu) return;
-    markers = [...armyMarkers(seats, armyView, armyView.time), ...voyageMarkers(chart, armyView)];
+    markers = [...armyMarkers(seats, armyView, armyView.time, roadWays), ...voyageMarkers(chart, armyView)];
     const seen = new Set();
     for (const m of markers) {
       seen.add(m.id);
@@ -589,7 +592,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Crossed swords over every province with a battle under way, at a fixed size on screen. */
   function drawBattles(ppu) {
     const seen = new Set();
-    for (const b of battleMarkers(seats, armyView)) {
+    for (const b of battleMarkers(seats, armyView, roadWays)) {
       seen.add(b.id);
       let g = battleEls.get(b.id);
       if (!g) {
@@ -676,7 +679,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
         routeEls.set(a.id, el);
       }
       const m = a.wait && markers.find((x) => x.id === a.id);
-      const d = linePath(a.wait ? waitingLine(seats, a, m ? [m.x, m.y] : seats[a.location]) : routeLine(seats, a, armyView.time));
+      const d = linePath(a.wait ? waitingLine(seats, a, m ? [m.x, m.y] : seats[a.location], roadWays) : routeLine(seats, a, armyView.time, roadWays));
       const dash = a.wait ? "2 6" : "7 5"; // dotted: it leaves later
       if (el.getAttribute("stroke-dasharray") !== dash) el.setAttribute("stroke-dasharray", dash);
       if (el.getAttribute("d") !== d) el.setAttribute("d", d);
@@ -708,7 +711,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   function drawOnePreview(i, wish) {
     const m = wish && markers.find((x) => x.id === wish.armyId);
-    const endPoint = wish?.point ? pointXY(seats, wish.point) : null;
+    const endPoint = wish?.point ? pointXY(roadWays, wish.point) : null;
     if (!m || (wish.path.length < 2 && !endPoint && !wish.line)) {
       for (const el of previewEls[i] ?? []) el.setAttribute("visibility", "hidden");
       return;
@@ -717,6 +720,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const army = armyView.armies?.[wish.armyId];
     // A standing army's route starts in its own province: start the line at the marker instead.
     const path = !army?.move && wish.path[0] === army?.location ? wish.path.slice(1) : wish.path;
+    const leg = army?.move?.leg;
+    const from = { seat: army?.location, road: leg ? { a: leg.a, b: leg.b, f: legFraction(leg, armyView.time) } : army?.road ?? null };
     const v = armyView.voyages?.[wish.armyId];
     let sea = [];
     if (wish.line && v) sea = voyageLine(chart, v, armyView.time, wish).slice(1);
@@ -724,7 +729,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       let last = wish.path.at(-1) ?? army.location;
       for (const p of wish.line) { sea.push(...chart.way(last, p).slice(1)); last = p; }
     }
-    const d = linePath([[m.x, m.y], ...path.map((p) => seats[p]).filter(Boolean), ...sea, ...(endPoint ? [endPoint] : [])]);
+    const d = linePath([[m.x, m.y], ...marchLine(roadWays, seats, from, path, wish.point).slice(1), ...sea]);
     if (line.getAttribute("d") !== d) line.setAttribute("d", d);
     const end = endPoint ?? seats[(wish.line ?? wish.path).at(-1)];
     dot.setAttribute("cx", end[0].toFixed(1));

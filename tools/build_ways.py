@@ -1,0 +1,203 @@
+"""Bend the roads on the map so that they stay on land (D-204).
+
+A road between two neighbouring seats is drawn as a straight line. Where that line would cross water, this
+tool looks for the shortest way over land and stores its bends in map.json:
+
+  "ways": {"prov_a|prov_b": {"via": [[lon, lat], ...], "wet": [[from, to], ...]}}     (a < b)
+
+via: the points between the two seats. wet: the shares of its length that lie on water, for the straits (and
+any land link whose shapes leave no dry way). Only looks: distances and marching times stay as they are.
+
+Usage (repo root):  python3 tools/build_ways.py europe [--write]
+Run it after tools/build_shapes.py (the shapes editor does). No libraries needed. validate_map.py checks the result.
+"""
+import heapq, json, math, sys
+
+CELL = 0.02           # grid cell, degrees of latitude (about 2 km)
+MARGIN = 1.6          # how far around the two seats to look, degrees
+OTHER_LAND = 3.0      # cost of going through a third province or off-map land
+WATER = {"land": 200.0, "pass": 200.0, "strait": 9.0}
+SHORE = {1: 1.5, 2: 0.9, 3: 0.5, 4: 0.3, 5: 0.15}   # extra cost close to water, by cells
+STRAIGHT_OK = 0.006   # share of a straight line on water that nobody sees
+
+
+def in_rings(rings, x, y):
+    inside = False
+    for ring in rings:
+        j = len(ring) - 1
+        for i in range(len(ring)):
+            xi, yi = ring[i]; xj, yj = ring[j]
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                inside = not inside
+            j = i
+    return inside
+
+
+class Land:
+    """Which land is where: exact for single points, a grid for the search."""
+
+    def __init__(self, m):
+        self.areas = []
+        for p in m["provinces"]:
+            self._add(p["id"], p["polygon"])
+        for name, rings in m.get("background", {}).get("offMap", {}).items():
+            self._add("offmap:" + name, rings)
+        self.rows = {}
+
+    def _add(self, name, rings):
+        xs = [x for r in rings for x, _ in r]; ys = [y for r in rings for _, y in r]
+        self.areas.append((name, rings, (min(xs), min(ys), max(xs), max(ys))))
+
+    def at(self, x, y):
+        for name, rings, (x0, y0, x1, y1) in self.areas:
+            if x0 <= x <= x1 and y0 <= y <= y1 and in_rings(rings, x, y):
+                return name
+        return None
+
+    def row(self, iy):
+        """The land along one line of latitude: [(x from, x to, name)]."""
+        if iy not in self.rows:
+            y = (iy + 0.5) * CELL; out = []
+            for name, rings, (_, y0, _, y1) in self.areas:
+                if not y0 <= y <= y1:
+                    continue
+                xs = []
+                for ring in rings:
+                    j = len(ring) - 1
+                    for i in range(len(ring)):
+                        (xi, yi), (xj, yj) = ring[i], ring[j]
+                        if (yi > y) != (yj > y):
+                            xs.append((xj - xi) * (y - yi) / (yj - yi) + xi)
+                        j = i
+                xs.sort()
+                out += [(xs[k], xs[k + 1], name) for k in range(0, len(xs) - 1, 2)]
+            self.rows[iy] = out
+        return self.rows[iy]
+
+
+def wet_share(land, line, step=0.01):
+    """Where a line lies on water: (share of its length, [[from, to], ...] as shares)."""
+    k = math.cos(math.radians(line[0][1]))
+    lens = [math.hypot((b[0] - a[0]) * k, b[1] - a[1]) for a, b in zip(line, line[1:])]
+    total = sum(lens) or 1; done = 0; marks = []
+    for (a, b), d in zip(zip(line, line[1:]), lens):
+        n = max(1, int(d / step))
+        for i in range(n):
+            f = (i + 0.5) / n
+            marks.append(((done + d * i / n) / total, (done + d * (i + 1) / n) / total, land.at(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) is None))
+        done += d
+    spans = []
+    for s, e, wet in marks:
+        if not wet:
+            continue
+        if spans and s - spans[-1][1] < 1e-9:
+            spans[-1][1] = e
+        else:
+            spans.append([s, e])
+    return sum(e - s for s, e in spans), spans
+
+
+def find_way(land, p, q, link):
+    """The cheapest way between two seats over the grid, as [lon, lat] points with both seats."""
+    k = math.cos(math.radians((p["lat"] + q["lat"]) / 2)); cx = CELL / k
+    x0 = min(p["lon"], q["lon"]) - MARGIN / k; y0 = min(p["lat"], q["lat"]) - MARGIN
+    ix0, iy0 = int(math.floor(x0 / cx)), int(math.floor(y0 / CELL))
+    w = int((abs(p["lon"] - q["lon"]) + 2 * MARGIN / k) / cx) + 2; h = int((abs(p["lat"] - q["lat"]) + 2 * MARGIN) / CELL) + 2
+    own = {p["id"], q["id"]}
+    cost = [[None] * w for _ in range(h)]
+    for r in range(h):
+        for a, b, name in land.row(iy0 + r):
+            for c in range(max(0, int(math.ceil(a / cx - 0.5)) - ix0), min(w, int(math.floor(b / cx - 0.5)) - ix0 + 1)):
+                cost[r][c] = 1.0 if name in own else OTHER_LAND
+    # Distance to water, a few cells far.
+    edge = [(r, c) for r in range(h) for c in range(w) if cost[r][c] is None]
+    far = {rc: 0 for rc in edge}
+    for d in SHORE:
+        nxt = []
+        for r, c in edge:
+            for rr, cc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= rr < h and 0 <= cc < w and (rr, cc) not in far:
+                    far[(rr, cc)] = d; nxt.append((rr, cc))
+        edge = nxt
+    for (r, c), d in far.items():
+        cost[r][c] = WATER[link] if d == 0 else cost[r][c] + SHORE[d]
+    cell = lambda s: (int(math.floor(s["lat"] / CELL)) - iy0, int(math.floor(s["lon"] / cx)) - ix0)
+    start, goal = cell(p), cell(q)
+    best = {start: 0.0}; came = {}; heap = [(0.0, start)]
+    steps = [(a, b, math.hypot(a, b)) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) if (a or b) and math.gcd(a, b) == 1]
+    while heap:
+        d, at = heapq.heappop(heap)
+        if at == goal:
+            break
+        if d > best[at]:
+            continue
+        for a, b, ln in steps:
+            r, c = at[0] + a, at[1] + b
+            if not (0 <= r < h and 0 <= c < w):
+                continue
+            mid = cost[at[0] + int(a / 2)][at[1] + int(b / 2)] if ln > 1.5 else 0
+            nd = d + ln * max(mid, (cost[at[0]][at[1]] + cost[r][c]) / 2)
+            if nd < best.get((r, c), 1e18):
+                best[(r, c)] = nd; came[(r, c)] = at; heapq.heappush(heap, (nd, (r, c)))
+    cells = [goal]
+    while cells[-1] != start:
+        cells.append(came[cells[-1]])
+    cells.reverse()
+
+    def along(a, b):
+        n = max(2, int(math.hypot(b[0] - a[0], b[1] - a[1]) * 3)); ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        return sum(cost[int(round(a[0] + (b[0] - a[0]) * (i + 0.5) / n))][int(round(a[1] + (b[1] - a[1]) * (i + 0.5) / n))] for i in range(n)) / n * ln
+    # Pull the string tight: leave out every cell that a straight line does without, at hardly more cost.
+    kept = [0]; i = 0
+    while i < len(cells) - 1:
+        j = len(cells) - 1
+        while j > i + 1 and along(cells[i], cells[j]) > (best[cells[j]] - best[cells[i]]) * 1.04 + 0.05:
+            j -= 1
+        kept.append(j); i = j
+    pts = [[(cells[i][1] + ix0 + 0.5) * cx, (cells[i][0] + iy0 + 0.5) * CELL] for i in kept]
+    pts[0], pts[-1] = [p["lon"], p["lat"]], [q["lon"], q["lat"]]
+    return pts
+
+
+def rounded(pts):
+    """Corners cut (Chaikin), ends kept."""
+    out = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        out += [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]
+    return out + [pts[-1]]
+
+
+def build(m):
+    land = Land(m); by = {p["id"]: p for p in m["provinces"]}; ways = {}; left = []
+    for p in sorted(m["provinces"], key=lambda x: x["id"]):
+        for n in sorted(p["neighbors"], key=lambda x: x["id"]):
+            if p["id"] > n["id"]:
+                continue
+            q = by[n["id"]]
+            straight = [[p["lon"], p["lat"]], [q["lon"], q["lat"]]]
+            if wet_share(land, straight)[0] <= STRAIGHT_OK:
+                continue
+            line = find_way(land, p, q, n["link"]); wet, spans = wet_share(land, line)
+            for _ in range(2):
+                r = rounded(line); w, s = wet_share(land, r)
+                if len(line) > 2 and w <= wet + 0.003:
+                    line, wet, spans = r, w, s
+            way = {"via": [[round(x, 3), round(y, 3)] for x, y in line[1:-1]]}
+            spans = [[round(a, 3), round(b, 3)] for a, b in spans if b - a > 0.004]
+            if spans:
+                way["wet"] = spans
+                if n["link"] != "strait":
+                    left.append((p["id"], q["id"], round(wet * n["km"])))
+            ways[p["id"] + "|" + q["id"]] = way
+    return ways, left
+
+
+if __name__ == "__main__":
+    mid = sys.argv[1]; path = f"map/{mid}/map.json"
+    m = json.load(open(path, encoding="utf-8"))
+    ways, left = build(m)
+    print(f"{mid}: {len(ways)} roads bent, {sum(len(w['via']) for w in ways.values())} points; land links with water left: {left or 'none'}")
+    if "--write" in sys.argv:
+        m["ways"] = ways
+        json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"wrote {path}")

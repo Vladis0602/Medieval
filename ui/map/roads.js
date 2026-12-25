@@ -1,4 +1,4 @@
-// Roads on the map (M5, D-097): the straight lines between the seats of neighbouring provinces,
+// Roads on the map (M5, D-097): the lines between the seats of neighbouring provinces (ui/map/ways.js),
 // where armies march and can stop to hold a road. Pure functions (no DOM), tested in Node; the
 // base map draws the lines once (mapSvg.js) and mapView.js uses roadAt to aim at a point on one.
 //
@@ -24,41 +24,42 @@ export function roadLinks(mapData) {
 
 /**
  * Where a road point is on the map, in map units.
- * @param {Record<string, [number, number]>} seats
+ * @param {import("./ways.js").Ways} ways
  * @param {{a: string, b: string, f: number}} p
  * @returns {[number, number]|null}
  */
-export function pointXY(seats, p) {
-  const pa = seats[p.a], pb = seats[p.b];
-  if (!pa || !pb) return null;
-  return [pa[0] + (pb[0] - pa[0]) * p.f, pa[1] + (pb[1] - pa[1]) * p.f];
-}
+export const pointXY = (ways, p) => ways.at(p.a, p.b, p.f);
 
 /**
  * The road point under a screen point, or null: the nearest road within `radius` px, away from
  * its two cities (they are aimed at as provinces).
  * @param {{a: string, b: string}[]} links
- * @param {Record<string, [number, number]>} seats
+ * @param {import("./ways.js").Ways} ways
  * @param {(x: number, y: number) => [number, number]} toScreen  map units → box px
  * @param {number} sx
  * @param {number} sy
  * @param {number} radius  px
  * @returns {{a: string, b: string, f: number}|null}
  */
-export function roadAt(links, seats, toScreen, sx, sy, radius) {
+export function roadAt(links, ways, toScreen, sx, sy, radius) {
   let best = null;
   let bestD = radius;
   for (const { a, b } of links) {
-    if (!seats[a] || !seats[b]) continue;
-    const [ax, ay] = toScreen(...seats[a]);
-    const [bx, by] = toScreen(...seats[b]);
-    const dx = bx - ax, dy = by - ay;
-    const len2 = dx * dx + dy * dy;
-    if (len2 < 1) continue;
-    const f = ((sx - ax) * dx + (sy - ay) * dy) / len2;
-    if (f < ROAD_END || f > 1 - ROAD_END) continue;
-    const d = Math.hypot(ax + dx * f - sx, ay + dy * f - sy);
-    if (d <= bestD) { best = { a, b, f: Math.round(f * 1000) / 1000 }; bestD = d; }
+    const pts = ways.line(a, b)?.map(([x, y]) => toScreen(x, y));
+    if (!pts) continue;
+    const lens = pts.slice(1).map(([x, y], i) => Math.hypot(x - pts[i][0], y - pts[i][1]));
+    const total = lens.reduce((s, l) => s + l, 0);
+    if (total < 1) continue;
+    let done = 0;
+    for (let i = 0; i < lens.length; i++) {
+      const [ax, ay] = pts[i], dx = pts[i + 1][0] - ax, dy = pts[i + 1][1] - ay;
+      const g = lens[i] ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / lens[i] ** 2)) : 0;
+      const f = (done + lens[i] * g) / total;
+      done += lens[i];
+      if (f < ROAD_END || f > 1 - ROAD_END) continue;
+      const d = Math.hypot(ax + dx * g - sx, ay + dy * g - sy);
+      if (d <= bestD) { best = { a, b, f: Math.round(f * 1000) / 1000 }; bestD = d; }
+    }
   }
   return best;
 }

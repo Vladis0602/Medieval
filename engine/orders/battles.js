@@ -169,7 +169,6 @@ function startBattle(draft, ctx, place, here, { attacker, defender }) {
     defender: sideOf(ctx.rules, draft, ids.b, pid),
     terrain: geo.terrain,
     river: geo.features.includes("river"),
-    landing: Boolean(place.landing),
     fortLevel: 0,
   });
   const battle = {

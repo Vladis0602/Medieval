@@ -10,7 +10,7 @@ import { icon, unitIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
-import { armyAnywhere, planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
+import { armyAnywhere, isAshore, planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime } from "../format.js";
@@ -58,7 +58,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
-    atSea, recovery: own && !atSea ? recoveryText(a, ctx) : "",
+    atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : "",
     order, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
@@ -254,7 +254,7 @@ function headHtml(a) {
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */
-const losingHtml = (a) => (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery)}.</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
+const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning")} Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.</p>` : "") + (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery)}.</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
   if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count: only an army there, or light cavalry next to it, sees its companies.</p>`;

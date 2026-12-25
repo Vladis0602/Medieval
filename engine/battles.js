@@ -2,6 +2,7 @@
 // battle an army is in. Pure reads of the state; the battle orders and rounds are in
 // engine/orders/battles.js, the fighting itself in engine/combat.js.
 
+import { ashorePct } from "./ashore.js";
 import { allied, atWar } from "./diplomacy.js";
 import { MINOR_PREFIX } from "./world.js";
 import { samePoint } from "./roads.js";
@@ -150,6 +151,8 @@ export function sideOf(rules, state, armyIds, pid) {
   if (fort) side.effects.fortDamagePct = fort;
   const anger = armies.length ? deedEffect(state, armies[0].owner, "damagePct") : 0;
   if (anger) side.effects.vengeancePct = anger;
+  const ashore = ashorePct(rules, state, armies, pid);
+  if (ashore) side.effects.ashorePct = ashore;
   return side;
 }
 

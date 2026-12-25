@@ -1669,7 +1669,7 @@ Stage 4 of the naval layer, from the approved plan. Numbers: `transport` in `shi
 - **Turned back means let go:** the same fleet doesn't sink it a second time on the way home.
 
 ### D-200 · 🟡 · Landing on an open shore is a disadvantage (2026-12-25)
-The defender takes 1/1.25 of the damage (`landingDefenderBonus`) in the battle that begins with the landing, on top of the terrain. The forecast counts it. Like the river bonus it isn't in `combat_sim.py`: no unit target depends on it.
+**Replaced by D-202.** The defender takes 1/1.25 of the damage (`landingDefenderBonus`) in the battle that begins with the landing, on top of the terrain. The forecast counts it. Like the river bonus it isn't in `combat_sim.py`: no unit target depends on it.
 
 ### D-201 · 🟡 · Bots land, escort and defend (2026-12-25)
 - **They land** on hostile coasts that don't border on their land, compared with targets by land by worth per hour (× `landingWorth`), if the crossing takes at most 120 h and 150 gold stay in the chest. Not when they see a fleet waiting on the way.
@@ -1678,3 +1678,24 @@ The defender takes 1/1.25 of the damage (`landingDefenderBonus`) in the battle t
 - **Venice is not weaker** since warships came, though it won less often (24 to 15 of 100 at Swift, 28 to 17 at Classic). It ends with as much land and as many victory points as before (12.3 against 12.2 points, 5.3 provinces against 5.2). A win is shared by the alliance, and its allies did worse; at Classic it was also allied less often with the Empire and more often with the Welfs.
 - **Short check** of 12 Swift matches: 3 of 5 targets met, the same as in the last short check (Bulgaria never won; 58% of building slots used, goal 60%). The most frequent winner has 1.75 times its fair share, and no order was refused. The full run is due before the merge (D-188).
 - **Speed:** the emulated slow phone stays at 60 frames per second with armies and fleets at sea.
+
+### D-202 · 🟡 · An army coming ashore fights at half strength (2026-12-25)
+The user's wish: landing armies should do considerably less damage while they disembark. Replaces D-200. Numbers: `ashoreHours`, `ashoreDamage` in `ships.json`; code: `engine/ashore.js`.
+- **Half the damage for 12 h** off an open shore, only in that province. It counts when the army attacks and when it is attacked.
+- **Other games:** Civilization V halves the damage of melee units attacking from the water; Crusader Kings 3 gives 30 days of "recently disembarked"; Hearts of Iron 4 takes about 70%, less from marines. In Crusader Kings 3 players got rid of it by splitting and merging, so here both keep it (`mergeAshore`).
+- **Weighted by strength:** in a battle of several armies only the share just off the ships is slowed. Like other effects outside the unit rules it isn't in `combat_sim.py`: no unit target depends on it.
+
+### D-203 · 🟡 · Seafaring cultures (2026-12-25)
+The user's idea: an advantage for cultures that raid coasts. `transport.seafarers` in `ships.json`: Nordic and Baltic.
+- **Half the price, half the landing time, 75% of their damage ashore, boarding on any coast where they stand, and 50% more loot from coastal provinces.**
+- **Why boarding without a Port matters most:** before, raiders who landed on a hostile coast couldn't leave again, so raids from the sea didn't work for anybody. The raiding stance now also holds during a crossing.
+- **Models:** in Crusader Kings 3 raiding belongs to some cultures and faiths, and the Norse land cheaper; the Danes of Total War: Attila get more from raids and sacking. In the 12th century Danish fleets and Baltic Slavs raided each other's coasts.
+- **Playable seafarers in 1200:** Denmark; on the draft of all Europe also Sweden. The new-game screen and the Court page name the advantage.
+- **Bots** of these cultures compare the road and the ship for each raid and go home by ship. In 7 watched Swift matches Denmark raided a coast from the sea in 3. Two faults showed up and are fixed: raiders ignored the garrison of towns without walls, and left at once where another realm was besieging the town.
+- **Short check** of 12 Swift matches with D-202 and D-203: 4 of 5 targets met (58% of building slots used, goal 60%), the most frequent winner has 1.85 times its fair share, no refused orders. The full run is due before the merge (D-188).
+
+### D-204 · 🟡 · Roads are drawn on land (2026-12-25)
+The user's wish: land routes shouldn't cross water on the map, now that sea lanes do.
+- **Generated, not drawn by hand:** `tools/build_ways.py` finds the shortest way over land for each road whose straight line crosses water and writes its bends to `ways` in `map.json`: 17 of 171 roads on Europe, 47 of 400 on the draft. Everything on a road follows them (armies, routes, trade, improved roads, clicks): `ui/map/ways.js`.
+- **Only a drawing:** distances, times and positions (share of the road) are unchanged, so no save or balance is touched.
+- **What still crosses water:** the straits, with a dotted ferry on the water, and a few kilometres where a province lies on islands or a lagoon (Rügen, Venice; on the draft also Dyrrhachium to Epirus). `validate_map.py` and a test check it.

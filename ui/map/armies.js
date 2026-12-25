@@ -2,14 +2,15 @@
 // standing in the same province fan out, the route line of a moving army, and which marker is
 // under a screen point. Pure functions (no DOM), so they are tested in Node; mapView.js draws them.
 //
-// An army stands on its province's seat (the city dot). A moving army is drawn on the straight line
-// between the two seats of the link it is crossing, at the fraction the engine's leg gives for the
+// An army stands on its province's seat (the city dot). A moving army is drawn on the line of the road
+// between the two seats of the link it is crossing (ui/map/ways.js), at the fraction the engine's leg gives for the
 // current game time, so it moves smoothly every frame between the engine's timestamps. An army
 // halted on a road (D-097) stands at its point on that line; armies at the same point fan out.
 // Garrisons have no marker: the fort and the province panel show them (developer's choice).
 
 import { legFraction, canonPoint } from "../../engine/roads.js";
 import { pointXY } from "./roads.js";
+import { createWays, marchLine } from "./ways.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
@@ -77,11 +78,11 @@ export function fightingArmies(view) {
  * @param {{battles?: Record<string, any>}} view
  * @returns {{id: string, provinceId: string, x: number, y: number}[]}
  */
-export function battleMarkers(seats, view) {
+export function battleMarkers(seats, view, ways = createWays(seats)) {
   const out = [];
   for (const id of Object.keys(view.battles ?? {}).sort()) {
     const b = view.battles[id];
-    const at = b.road ? pointXY(seats, b.road) : seats[b.provinceId];
+    const at = b.road ? pointXY(ways, b.road) : seats[b.provinceId];
     if (at) out.push({ id, provinceId: b.provinceId, x: at[0], y: at[1] });
   }
   return out;
@@ -166,7 +167,7 @@ export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return 
  * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
  *   x, y in map units; dx, dy = offset in screen px
  */
-export function armyMarkers(seats, view, time) {
+export function armyMarkers(seats, view, time, ways = createWays(seats)) {
   const out = [];
   const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital));
   const standing = new Map();
@@ -182,14 +183,13 @@ export function armyMarkers(seats, view, time) {
     const retreating = Boolean(a.move?.retreat);
     if (a.move?.leg) {
       const { leg } = a.move;
-      const pa = seats[leg.a], pb = seats[leg.b];
-      if (!pa || !pb) continue;
-      const f = legFraction(leg, a.at ?? time);
-      out.push({ id, owner: a.owner, age, x: pa[0] + (pb[0] - pa[0]) * f, y: pa[1] + (pb[1] - pa[1]) * f, dx: 0, dy: 0, moving: true, count, text, fighting, retreating });
+      const at = ways.at(leg.a, leg.b, legFraction(leg, a.at ?? time));
+      if (!at) continue;
+      out.push({ id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: 0, moving: true, count, text, fighting, retreating });
       continue;
     }
     const road = a.road ? canonPoint(a.road) : null;
-    const at = road ? pointXY(seats, road) : seats[a.location];
+    const at = road ? pointXY(ways, road) : seats[a.location];
     if (!at) continue;
     const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: !road && capitals.has(a.location) ? -MARKER.capitalLift : 0, moving: false, count, text, fighting, retreating };
     out.push(m);
@@ -212,15 +212,13 @@ export function armyMarkers(seats, view, time) {
  * @param {number} time
  * @returns {[number, number][]}
  */
-export function routeLine(seats, army, time) {
+export function routeLine(seats, army, time, ways = createWays(seats)) {
   if (!army.move?.leg) return [];
   const { leg, path } = army.move;
-  const pa = seats[leg.a], pb = seats[leg.b];
   const f = legFraction(leg, time);
-  const here = [pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f];
-  const end = leg.toFrac === 1 ? seats[leg.b] : leg.toFrac === 0 ? seats[leg.a] : pointXY(seats, { a: leg.a, b: leg.b, f: leg.toFrac });
-  const point = army.move.point ? pointXY(seats, army.move.point) : null;
-  return [here, end, ...path.map((p) => seats[p]), point].filter(Boolean);
+  const city = leg.toFrac === 1 ? leg.b : leg.toFrac === 0 ? leg.a : null;
+  if (!city) return ways.part(leg.a, leg.b, f, leg.toFrac); // it halts on this road
+  return marchLine(ways, seats, { road: { a: leg.a, b: leg.b, f } }, [city, ...path], army.move.point);
 }
 
 /**
@@ -230,11 +228,11 @@ export function routeLine(seats, army, time) {
  * @param {[number, number]} from
  * @returns {[number, number][]}
  */
-export function waitingLine(seats, army, from) {
+export function waitingLine(seats, army, from, ways = createWays(seats)) {
   const { route, target } = army.wait;
   const rest = !army.road && route[0] === army.location ? route.slice(1) : route;
-  const point = target.toward === undefined ? null : pointXY(seats, { a: target.province, b: target.toward, f: target.frac });
-  return [from, ...rest.map((p) => seats[p]), point].filter(Boolean);
+  const point = target.toward === undefined ? null : { a: target.province, b: target.toward, f: target.frac };
+  return [from, ...marchLine(ways, seats, { seat: army.location, road: army.road }, rest, point).slice(1)];
 }
 
 /** SVG path data for a polyline. */

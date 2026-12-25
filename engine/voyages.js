@@ -2,13 +2,14 @@
 // and what it costs. Pure reads; the orders and what happens on the way are in engine/orders/voyages.js.
 // Numbers: ships.json `transport`.
 //
-//   An army embarks in an own or allied Port, on hired ships paid per company, and lands on any coast
+//   An army embarks in an own or allied Port (seafarers: on any coast where they stand), on hired ships paid per company, and lands on any coast
 //   it may enter: quickly in an own or allied Port, slowly on an open shore.
 //   At sea it is not in state.armies but in state.voyages, so nothing on land meets it:
 //   {id, owner, army, from, dest, at, path, leg, retreat, scheduleId}. `at` is the Port or zone it is at or
 //   comes from, `leg` the stretch it sails (null: it waits for a battle of its escort to end).
 //   state.embarks[armyId] = {port, dest, boardedAt, scheduleId}: it marches to that Port, or boards there.
 
+import { seafarer } from "./ashore.js";
 import { portClosed } from "./blockades.js";
 import { allied, atWar } from "./diplomacy.js";
 import { coastHours, fleetsIn, isZone, portOpen, sailingTimes, seaBattleOf, wayTo } from "./fleets.js";
@@ -21,8 +22,8 @@ export const HUNTING_TASKS = ["guard", "blockade", "escort"];
 
 export const companiesOf = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
 
-/** Gold for the ships: whole companies, damaged ones too. */
-export const passage = (rules, units) => Object.values(units).reduce((s, n) => s + Math.ceil(n - 1e-9), 0) * rules.sea.transport.goldPerCompany;
+/** Gold for an army's ships: whole companies, damaged ones too. */
+export const passage = (rules, world, army) => Math.ceil(Object.values(army.units).reduce((s, n) => s + Math.ceil(n - 1e-9), 0) * rules.sea.transport.goldPerCompany * (seafarer(rules, world, army.owner)?.priceFactor ?? 1));
 
 /** An army on land or at sea. */
 export const armyAnywhere = (state, id) => state.armies[id] ?? state.voyages?.[id]?.army ?? null;
@@ -35,7 +36,11 @@ const handling = (rules, state, hours) => hours / paceOf(rules, state).marchSpee
 
 /** Is it an open shore for this realm, without a Port that takes its ships in? */
 export const openShore = (rules, state, realm, pid) => !portOpen(rules, state, realm, pid);
-export const landingHours = (rules, state, realm, pid) => handling(rules, state, openShore(rules, state, realm, pid) ? rules.sea.transport.shoreHours : rules.sea.transport.portHours);
+export const landingHours = (rules, world, state, realm, pid) => handling(rules, state, openShore(rules, state, realm, pid)
+  ? rules.sea.transport.shoreHours * (seafarer(rules, world, realm)?.shoreFactor ?? 1) : rules.sea.transport.portHours);
+
+/** Can a realm's army board in this province: in an own or allied Port, or, if it stands there, on any coast (seafarers, D-203)? */
+export const canBoard = (rules, world, state, realm, pid, here) => portOpen(rules, state, realm, pid) || Boolean(here && seafarer(rules, world, realm)?.boardOnShore);
 
 /**
  * From a zone to a coast: {path: the zones after it, hours: sailing only}, or null.
@@ -78,20 +83,20 @@ export function seaWay(rules, world, state, realm, port, dest, known = {}) {
 export function planCrossing(rules, world, state, army, dest, known = {}) {
   if (!world.seas.ofProvince[dest] || !canEnter(state, army.owner, dest)) return null;
   const T = rules.sea.transport;
-  const land = landingHours(rules, state, army.owner, dest);
+  const land = landingHours(rules, world, state, army.owner, dest);
   let best = null;
   for (const port of Object.keys(world.seas.ofProvince)) {
-    if (!portOpen(rules, state, army.owner, port)) continue;
+    const here = !army.move && !army.road && army.location === port;
+    if (!canBoard(rules, world, state, army.owner, port, here)) continue;
     const way = seaWay(rules, world, state, army.owner, port, dest, known);
     if (!way) continue;
-    const here = !army.move && !army.road && army.location === port;
     const march = here ? null : planMove(rules, world, state, army, state.time, { province: port });
     if (!here && !march) continue;
     const boardAt = here ? state.time : march.arriveAt;
     const sailAt = boardAt + handling(rules, state, T.boardHours) * MS_PER_HOUR;
     const landAt = sailAt + way.hours * MS_PER_HOUR;
     const arriveAt = landAt + land * MS_PER_HOUR;
-    if (!best || arriveAt < best.arriveAt) best = { port, dest, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, army.units) };
+    if (!best || arriveAt < best.arriveAt) best = { port, dest, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, world, army) };
   }
   return best;
 }
@@ -119,7 +124,7 @@ export function planVoyage(rules, world, state, v, dest) {
   if (!way) return null;
   const back = toCoast ? state.time - v.leg.startedAt : 0;
   const wait = toCoast ? back : v.leg ? v.leg.arriveAt - state.time : 0;
-  return { path: way.path, back, hours: way.hours + landingHours(rules, state, v.owner, dest) + wait / MS_PER_HOUR };
+  return { path: way.path, back, hours: way.hours + landingHours(rules, world, state, v.owner, dest) + wait / MS_PER_HOUR };
 }
 
 /** The nearest own or allied coast from a zone, for ships that turn back: {dest, path}, or null. */
@@ -130,7 +135,7 @@ export function nearestShore(rules, world, state, realm, zone, except = null) {
     const { owner } = state.provinces[dest];
     if (dest === except || (owner !== realm && !allied(state, realm, owner))) continue;
     const way = wayToCoast(rules, world, state, realm, zone, dest, times);
-    const hours = way && way.hours + landingHours(rules, state, realm, dest);
+    const hours = way && way.hours + landingHours(rules, world, state, realm, dest);
     if (way && (!best || hours < best.hours)) best = { dest, path: way.path, hours };
   }
   return best;

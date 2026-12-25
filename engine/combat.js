@@ -21,7 +21,6 @@ const PHASES = ["ranged", "melee", "siege"];
  * @property {SideSetup} defender
  * @property {string} terrain        terrain id of the province
  * @property {boolean} [river]       the province has a river (defender bonus)
- * @property {boolean} [landing]     the attacker comes straight off its ships on an open shore (D-200)
  * @property {number} [fortLevel]    0–4; the defender holds the fort
  * @property {boolean} [breached]    the fort walls are breached (no wall penalty for attackers)
  */
@@ -215,7 +214,7 @@ function fortLevelDef(rules, level) {
  * @param {BattleSetup} setup
  */
 export function createBattle(rules, setup) {
-  const { terrain, river = false, landing = false, fortLevel = 0, breached = false } = setup;
+  const { terrain, river = false, fortLevel = 0, breached = false } = setup;
   if (!rules.terrain.terrains.includes(terrain)) {
     throw new Error(`combat: unknown terrain "${terrain}"`);
   }
@@ -223,7 +222,6 @@ export function createBattle(rules, setup) {
   if (fortLevel > 0) fortLevelDef(rules, fortLevel);
   return {
     terrain, river, fortLevel, breached,
-    ...(landing && { landing }),
     round: 0,
     sides: { a: makeSide(rules, setup.attacker), b: makeSide(rules, setup.defender) },
     rounds: [],
@@ -242,7 +240,7 @@ export function battlefield(rules, battle) {
     fortArmor = c.fort.defenderArmorPerLevel * battle.fortLevel;
   }
   const wall = battle.fortLevel && !battle.breached ? c.fortWallMultiplier2 ** (battle.fortLevel / 2) : 1.0;
-  return { defDiv: defenderTerrainBonus(rules, battle.terrain, battle.river) * fortDef * (battle.landing ? 1 + c.landingDefenderBonus : 1), fortDef, fortArmor, wall };
+  return { defDiv: defenderTerrainBonus(rules, battle.terrain, battle.river) * fortDef, fortDef, fortArmor, wall };
 }
 
 /**
@@ -268,8 +266,8 @@ export function fightRound(rules, battle, random) {
   const chargeA = round === 1 && shareWithTag(rules, B.units, "Spear") < c.spearChargeNegationShare;
   const chargeB = round === 1 && shareWithTag(rules, A.units, "Spear") < c.spearChargeNegationShare;
   for (const phase of PHASES) {
-    const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (B.effects.damageTakenPct ?? 0));
-    const mB = c.combatScale * cmB * r() * B.morale * (1 + (A.effects.damageTakenPct ?? 0));
+    const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (A.effects.ashorePct ?? 0)) * (1 + (B.effects.damageTakenPct ?? 0));
+    const mB = c.combatScale * cmB * r() * B.morale * (1 + (B.effects.ashorePct ?? 0)) * (1 + (A.effects.damageTakenPct ?? 0));
     // While the walls stand, the attacker's engines hit them (engine/siege.js), not the garrison (GDD §10).
     const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects);
     const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0, B.effects);
@@ -345,7 +343,6 @@ export function battleResolvedPayload(rules, battle, context = {}) {
     ...context,
     terrain: battle.terrain,
     river: battle.river,
-    ...(battle.landing && { landing: true }),
     fortLevel: battle.fortLevel,
     breached: battle.breached,
     winner: s.winner,
