@@ -55,7 +55,7 @@ export function threatsTo({ rules, world, state, realmId }) {
   const mine = (pid) => state.provinces[pid].owner === realmId;
   // Ships about to land on our coast count as an army that stands there already.
   const landing = Object.values(state.voyages ?? {}).filter((v) => atWar(state, realmId, v.owner) && state.provinces[v.leg?.to]?.owner === realmId)
-    .map((v) => ({ id: v.id, at: v.leg.to, owner: v.owner, power: power(rules, v.army), companies: v.army.units ? sum(v.army.units) : sizeGuess[v.army.size], inside: true, landing: true }));
+    .map((v) => ({ id: v.id, at: v.leg.to, owner: v.owner, power: power(rules, v.army), companies: v.army.units ? sum(v.army.units) : sizeGuess[v.army.size], inside: true, landing: true, zone: v.leg.from, arriveAt: v.leg.arriveAt }));
   return Object.values(state.armies)
     .filter((a) => a.role === "field" && atWar(state, realmId, a.owner))
     .map((a) => ({ id: a.id, at: armyProvince(a, state.time), owner: a.owner, power: power(rules, a), companies: a.units ? sum(a.units) : sizeGuess[a.size] }))

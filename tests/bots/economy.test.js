@@ -128,10 +128,15 @@ test("nine bots play a week on Europe 1200: nothing refused, land built up, hard
   const bots = createBots(e);
   let ms = 0;
   const host = createLocalHost({ engine: e, state: e.createGame({ gameSeed: 1, players: [] }), speed: 1000, now: () => ms, bots });
-  ms = days(7) / 1000;
-  const s = host.update();
-  const broke = bots.ids(s).map((id) => s.players[id].realmId).filter((r) => s.realms[r].upkeepUnpaid);
-  assert.ok(broke.length <= 1, `an invaded realm may be short for a day or two, not more of them: ${broke}`);
+  // Every evening of the week, not only the last: which hour a debt falls in is chance (D-222).
+  const broke = [];
+  let s;
+  for (let d = 1; d <= 7; d++) {
+    ms = days(d) / 1000;
+    s = host.update();
+    for (const id of bots.ids(s)) if (s.realms[s.players[id].realmId].upkeepUnpaid) broke.push(`${s.players[id].realmId} on day ${d}`);
+  }
+  assert.ok(broke.length <= 5, `an invaded realm may be short for a day or two, not more: ${broke}`);
   for (const id of bots.ids(s)) {
     assert.deepEqual(host.thoughts(id).filter((t) => !t.ok), [], id);
     const { realmId } = s.players[id];

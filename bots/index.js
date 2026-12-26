@@ -17,6 +17,7 @@ import { diplomat } from "./diplomat.js";
 import { merchant } from "./merchant.js";
 import { coalition } from "./coalition.js";
 import { castles } from "./castles.js";
+import { outposts } from "./outposts.js";
 import { general } from "./general.js";
 import { levies } from "./levies.js";
 import { spoils } from "./spoils.js";
@@ -72,7 +73,7 @@ function yardSite(rules, world, view, realmId) {
 }
 
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, admiral, castles, works, builder];
+const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, admiral, outposts, castles, works, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world

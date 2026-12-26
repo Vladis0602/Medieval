@@ -309,6 +309,16 @@
    "grounds": 2,
    "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
   },
+  "outposts": {
+   "notes": "Border and coastal forts (bots/outposts.js, D-222): only towards realms at war with us, a new one only while an idle army of minCrew companies or more is at hand for it, one that is manned up to level 1 + castleFocus × levels, one work at a time, keepGold left. Worth = (victory points + landWorth) × capitalWorth in the capital × seaWorth on a coast ÷ the ways that enemy has into our land. Idle armies of minCrew companies up to maxHours away man them, if they can hold up what they see coming (bots/general.js).",
+   "levels": 2,
+   "keepGold": 300,
+   "landWorth": 1,
+   "capitalWorth": 2,
+   "seaWorth": 0.5,
+   "minCrew": 2,
+   "maxHours": 48
+  },
   "castles": {
    "notes": "Forts (bots/castles.js, D-148): border provinces and the capital up to level 1 + castleFocus × levels, one work at a time, keepGold left.",
    "levels": 3,

@@ -3,17 +3,20 @@
 //   2. Defend: march against an enemy in our land if the battle forecast (the real combat code) says
 //      we win well enough, the capital and the besieged castles nearest to falling first; if no army
 //      can alone, but several can together, they meet first; if nobody can and the capital is near,
-//      fall back on it.
-//   3. Leave: an army abroad goes home when the land wastes it, the harvest calls its levies, or
+//      fall back on it. A border or coastal fort is defended in the fort (D-222).
+//   3. Forts: those who stand in one stay while it faces an enemy they can hold up. After a fight on a
+//      shore or a road abroad the winner goes on to the city.
+//   4. Leave: an army abroad goes home when the land wastes it, the harvest calls its levies, or
 //      Winter would catch it before it is done (bots/campaign.js, D-153).
-//   4. Attack: an army of some size at home takes the province that gains most for the time it takes,
+//   5. Attack: an army of some size at home takes the province that gains most for the time it takes,
 //      with the companies that fight well on that land and no more than it feeds, if the season lets
 //      it finish and no pass has to be crossed in Winter: the rest stay behind as guards, or open a
 //      second front. With nothing in reach for anyone, war on the weakest neighbour is an option.
 //      Coasts out of reach by land count too, every few hours: it crosses the sea on hired ships (D-201).
-//   5. Raid: a plunderer with nothing to take robs a province next door, without a siege (D-151).
-//   6. Quarters: armies their city can't feed spread out over our own land (bots/quarters.js, D-153).
-//   7. Gather: small armies at home march to the biggest one there, if that city feeds them too.
+//   6. Raid: a plunderer with nothing to take robs a province next door, without a siege (D-151).
+//   7. Man: armies with nothing better to do go into the empty forts that face an enemy (bots/outposts.js).
+//   8. Quarters: armies their city can't feed spread out over our own land (bots/quarters.js, D-153).
+//   9. Gather: small armies at home march to the biggest one there, if that city feeds them too.
 // An army on the march is left alone. Its sieges are the business of sieges.js.
 // A behaviour of bots/index.js.
 
@@ -27,11 +30,13 @@ import { raidLootFactor, recentlyRaided } from "../engine/raids.js";
 import { seafarer } from "../engine/ashore.js";
 import { terrainMultiplier } from "../engine/combat.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
-import { fortsOnWay } from "../engine/borderForts.js";
-import { pointSide } from "../engine/roads.js";
+import { fortPoint, fortsOnWay } from "../engine/borderForts.js";
+import { heldShore } from "../engine/coasts.js";
+import { pointSide, samePoint } from "../engine/roads.js";
 import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { crossTo, hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
+import { emptyPosts, holds, hoursToSite, postOf, unfit } from "./outposts.js";
 import { feeds, quarters } from "./quarters.js";
 import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo } from "./intel.js";
 
@@ -45,12 +50,14 @@ export function general(bot) {
   for (const a of armies) if (a.move || a.wait || state.embarks[a.id]) orders.busy.add(a.id);
   for (const a of armies) if (a.raiding && !a.move && !a.road && state.provinces[a.location].owner === bot.realmId) order(orders, a, "StopPillage", { armyId: a.id }, "Back home: no more raiding");
   merge(orders, armies);
-  defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside)));
+  defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside || battleOf(state, t.id)?.fort)));
+  const posted = armies.filter((a) => a.road && !a.move && !stepOff(orders, a, armies));
   for (const a of armies) leave(orders, a);
   const home = armies.filter((a) => !a.move && !a.road && state.provinces[a.location].owner === bot.realmId);
-  attack(orders, home, armies, threats);
+  attack(orders, [...home, ...posted].sort((a, b) => armies.indexOf(a) - armies.indexOf(b)), armies, threats);
+  man(orders, home);
   settle(orders, home);
-  gather(orders, home);
+  gather(orders, home, posted);
   return orders.out;
 }
 
@@ -77,6 +84,77 @@ function march(orders, army, pid, why) {
   const home = nearestHome(bot.rules, bot.world, bot.state, army, armyStarts(bot.rules, bot.world, bot.state, army, bot.state.time));
   const standing = home && { armyId: army.id, kind: "RetreatIfStronger", provinceId: home.dest };
   if (standing && bot.allowed("SetStandingOrder", standing)) out.push({ type: "SetStandingOrder", payload: standing, why: `Fall back to ${nameOf(bot, home.dest)} if a stronger enemy comes` });
+  return true;
+}
+
+/** March to a fort and stand in it. */
+function post(orders, army, { pid, to }, why) {
+  const { f } = fortPoint(orders.bot.state, pid, to);
+  return order(orders, army, "Move", { armyId: army.id, provinceId: pid, toward: to, frac: f }, why);
+}
+
+/** An army standing on a road: does it leave? In a fort of ours it stays while it is of use there. */
+function stepOff(orders, army, armies) {
+  const { bot } = orders;
+  const { state, realmId } = bot;
+  if (orders.busy.has(army.id)) return true;
+  const here = nameOf(bot, army.location);
+  const { owner } = state.provinces[army.location];
+  if (owner === realmId) {
+    const site = postOf(bot, army);
+    const more = site && !site.near && armies.some((a) => a !== army && a.location === army.location && !a.road && !a.move && !orders.busy.has(a.id));
+    const why = !site ? "No enemy comes this way any more" : unfit(bot, army, site, true) ?? (more ? "others wait there to join us" : null);
+    return why !== null && march(orders, army, army.location, `Back to ${here}: ${why}`);
+  }
+  // Abroad: on to the city, if that is what we came for; else home.
+  const f = forecastBattle(bot.rules, bot.world, state, army.id, { province: army.location });
+  if (hostile(state, realmId, owner) && canEnter(state, realmId, army.location) && (f?.winner === undefined || wins(bot, army, army.location, f)) && march(orders, army, army.location, `The way is open: on to ${here}`)) return true;
+  const home = nearestHome(bot.rules, bot.world, state, army, armyStarts(bot.rules, bot.world, state, army, state.time));
+  if (home) march(orders, army, home.dest, `We can't take ${here}: go home`);
+  else shipHome(orders, army, `We can't take ${here}`);
+  return true;
+}
+
+/** Armies with nothing better to do go into the forts that face an enemy, the most pressing first. */
+function man(orders, home) {
+  const { bot } = orders;
+  const { maxHours } = bot.rules.data.bots.global.outposts;
+  const idle = () => home.filter((a) => !orders.busy.has(a.id));
+  if (!idle().length) return;
+  for (const site of emptyPosts(bot)) {
+    const [best] = idle().filter((a) => !unfit(bot, a, site)).map((a) => ({ a, hours: hoursToSite(bot, a, site) })).filter((x) => x.hours <= maxHours).sort((x, y) => x.hours - y.hours);
+    if (best) post(orders, best.a, site, `${bot.world.realms[site.enemy].name} ${site.near > 0 ? "is" : "could be"} coming this way: man the fort in ${nameOf(bot, site.pid)}`);
+  }
+}
+
+/**
+ * Enemies who land where we have a fort on the shore, or who storm a fort of ours: send those who are there in time.
+ * True if it is held, or will be.
+ */
+function holdFort(orders, armies, t) {
+  const { bot } = orders;
+  const { rules, world, state, realmId } = bot;
+  const fight = t.landing ? null : battleOf(state, t.id);
+  const site = t.landing ? { pid: t.at, to: t.zone } : fight?.fort ? { pid: fight.fort.provinceId, to: fight.fort.to } : null;
+  if (!site || state.provinces[site.pid]?.owner !== realmId || !fortPoint(state, site.pid, site.to)) return false;
+  const { level } = state.provinces[site.pid].borderForts[site.to];
+  const until = t.landing ? t.arriveAt : fight.fort.stormAt ?? state.time;
+  const point = fortPoint(state, site.pid, site.to);
+  const there = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && ((a.road && !a.move && samePoint(a.road, point)) || (a.move?.point && samePoint(a.move.point, point))));
+  let strength = there.reduce((s, a) => s + power(rules, a), 0);
+  if (holds(bot, strength, level, t.power)) { for (const a of there) orders.busy.add(a.id); return true; }
+  const coming = armies.filter((a) => !orders.busy.has(a.id) && !there.includes(a)).map((a) => ({ a, hours: hoursToSite(bot, a, site) }))
+    .filter((x) => state.time + x.hours * MS_PER_HOUR < until).sort((x, y) => x.hours - y.hours);
+  const going = [];
+  for (const { a } of coming) {
+    if (holds(bot, strength, level, t.power)) break;
+    going.push(a);
+    strength += power(rules, a);
+  }
+  if (!holds(bot, strength, level, t.power)) return false;
+  const why = t.landing ? `${world.realms[t.owner].name} is about to land in ${nameOf(bot, site.pid)}: hold the fort on the shore` : `${world.realms[t.owner].name} storms our fort in ${nameOf(bot, site.pid)}: help it in time`;
+  for (const a of going) post(orders, a, site, why);
+  for (const a of there) orders.busy.add(a.id);
   return true;
 }
 
@@ -121,8 +199,9 @@ function defend(orders, armies, threats) {
   const { capital } = state.realms[realmId];
   const { maxDefendHours } = rules.data.bots.global.general;
   for (const t of threats) {
+    if (holdFort(orders, armies, t) || !t.inside) continue;
     // The free armies that can be in a place in time, the first there first.
-    const free = (pid) => armies.filter((a) => !orders.busy.has(a.id) && a.location !== t.at && a.location !== pid)
+    const free = (pid) => armies.filter((a) => !orders.busy.has(a.id) && (a.road || (a.location !== t.at && a.location !== pid)))
       .map((a) => ({ a, hours: hoursTo(bot, a, pid) })).filter((x) => x.hours <= maxDefendHours).sort((x, y) => x.hours - y.hours);
     // Those who still land can't be tried out: but they come off their ships in disorder.
     // Half the damage they deal is made good by a smaller army: strength counts squared.
@@ -146,11 +225,20 @@ function wins(bot, army, pid, f = forecastBattle(bot.rules, bot.world, bot.state
   return Boolean(f?.winner) && f.winner === f.mine && f[f.mine].strengthEnd >= minLeft - perRisk * bot.weights.riskTolerance;
 }
 
-/** Can it take every manned border fort on its way (D-208)? */
-function passes(bot, going, way) {
-  if (!way.path) return true;
+/** The sea a crossing lands from. */
+const lastSea = (way) => way.sea.path.at(-1);
+
+/** Can it take every manned border fort on its way (D-208), and the shore it lands on? */
+function passes(bot, going, way, pid) {
   const { rules, world, state } = bot;
   const view = { ...state, armies: { ...state.armies, [going.id]: going } };
+  if (way.sea) { // somebody holds the shore: that battle comes first (D-222)
+    const zone = lastSea(way);
+    if (!heldShore(state, bot.realmId, pid, zone)) return true;
+    const f = forecastBattle(rules, world, view, going.id, { province: pid, landing: way.sea.shore, sea: zone });
+    return f?.winner === undefined || wins(bot, going, pid, f);
+  }
+  if (!way.path) return true;
   return fortsOnWay(state, going, way.path, null, (a, b) => hostile(state, a, b)).every(({ point, provinceId }) => {
     const f = forecastBattle(rules, world, view, going.id, { province: pointSide(point), road: point });
     return f?.winner === undefined || wins(bot, going, provinceId, f);
@@ -217,10 +305,11 @@ function settle(orders, home) {
 }
 
 /** Small armies at home march to the biggest one there. */
-function gather(orders, home) {
+function gather(orders, home, posted) {
   const { bot } = orders;
   const { minCompanies } = bot.rules.data.bots.global.general;
-  const [main] = home.filter((a) => !orders.busy.has(a.id));
+  // The biggest may stand in a fort: it comes back to its city to take them in.
+  const [main] = [...home, ...posted].filter((a) => !orders.busy.has(a.id)).sort((a, b) => power(bot.rules, b) - power(bot.rules, a));
   for (const a of home) {
     if (a !== main && !orders.busy.has(a.id) && sum(a.units) < minCompanies && a.location !== main.location && feeds(bot, a, main.location) && !marchTo(bot, a, main.location)?.winterPass) march(orders, a, main.location, `Join our army in ${nameOf(bot, main.location)}`);
   }
@@ -282,7 +371,7 @@ function raid(orders, army, targets, overseas, known) {
       const force = party(bot, army, pid, wayTo);
       if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
       const way = wayTo(bot, { ...army, units: force.units, raiding: true }, pid);
-      if (!way || way.winterPass || !passes(bot, { ...army, units: force.units }, way) || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
+      if (!way || way.winterPass || !passes(bot, { ...army, units: force.units }, way, pid) || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
       const order = way.sea?.shore ? sails.ashoreDamage : 1; // strength counts squared, damage once
       if (power(rules, force) * Math.sqrt(order) < G.margin * guardsOf(bot, pid)) return { perHour: 0 };
       const loot = prize - 2 * (way.sea?.cost ?? 0);
@@ -388,7 +477,7 @@ function appraise(bot, army, pid, nearPower, total, wayTo = marchTo) {
   if (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold)) return null;
   const seen = forecastBattle(rules, world, { ...state, armies: { ...state.armies, [army.id]: going } }, army.id, { province: pid, landing: Boolean(way.sea?.shore) });
   if (seen?.winner !== undefined && !wins(bot, army, pid, seen)) return null;
-  if (!passes(bot, going, way)) return null;
+  if (!passes(bot, going, way, pid)) return null;
   const hours = way.hours + hoursToTake(bot, pid);
   if (way.lossPct + lossBetween(bot, going, pid, way.arriveAt, state.time + hours * MS_PER_HOUR) > G.maxCampaignLossPct * (1 + weights.riskTolerance)) return null;
   const zeal = minor ? 0.5 + weights.expansionFocus : 0.5 + weights.aggression;
