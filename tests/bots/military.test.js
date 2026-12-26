@@ -176,3 +176,15 @@ test("nine bots play a fortnight on Europe 1200: provinces change hands, nothing
   assert.ok(taken.length >= 5, `${taken.length} captures`);
   assert.ok(taken.some((x) => x.time < days(7) + hours(1)), "the first within a week");
 });
+
+test("the bots' guesses about armies are in today's prices (D-213)", () => {
+  // A change of the prices in units.json must bring these numbers along, or bots misjudge every army they can't count.
+  const { intel, barracks, lords, spoils } = rules.data.bots.global;
+  const usual = Object.entries(barracks.expected);
+  const company = usual.reduce((s, [u, n]) => s + rules.units[u].value * n, 0) / usual.reduce((s, [, n]) => s + n, 0);
+  const near = (value, companies, what) => assert.ok(Math.abs(value / (companies * company) - 1) < 0.15, `${what}: ${value} for ${companies} companies of ${company.toFixed(0)}`);
+  near(intel.companyValue, 1, "intel.companyValue");
+  near(barracks.investValue, 3.6, "barracks.investValue");
+  near(lords.appointFrom, 5.4, "lords.appointFrom");
+  near(spoils.unseenPower, 1.8, "spoils.unseenPower");
+});
