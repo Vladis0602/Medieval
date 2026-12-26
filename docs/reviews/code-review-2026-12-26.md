@@ -75,6 +75,7 @@ None of them could be seen in normal play. Each of the first three has a test.
   same state as before.
 - For the map: 212 pictures and pointer answers, old against new. One differed, and it also differs between two runs of the old code.
 - For `main.js`: 162 scripted clicks and keys on PC and phone, old against new, identical.
+- Speed on an emulated phone, All Europe, dragging and zooming: 53–54 frames per second, 52–55 before; longest pause about 90 ms, 106–155 before. No real difference in the frames.
 - Four matches examined hour by hour (two whole ones on the current map, about 10 days each on All Europe): no loose ends.
 - **One existing test was changed:** the guard on who may see the whole map named files that were split. It is as strict as before.
 
