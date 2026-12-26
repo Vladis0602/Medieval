@@ -1849,3 +1849,12 @@ The user took over every recommendation of `docs/reviews/europe_full-1200-terrai
 - **Forts:** one level more for Languedoc, Biscay, Algarve, Ladoga, Cherson, Spoleto & Ancona, Estonia, Ulster and Munster; Ingria has none.
 - **Cherson's culture** is Byzantine, so its morale no longer suffers for a foreign culture (the distance to Constantinople still counts).
 - **Left alone:** nine doubts, e.g. hilly Sicily, which would break the rule that no realm is self-sufficient.
+
+### D-217 · ✅ · All Europe: 19 sea crossings, and two new provinces on the long roads (2026-12-26)
+Chosen by the user from the proposal in `docs/EUROPE_FULL_LINKS.md` (distances, hours, reasons). Only `europe_full` changes.
+- **Crossings:** a dotted crossing stays where the water is at most about 60 km wide. Three wider ones stay too: Normandy–Wessex and Leinster–Wales hold England together, Mallorca–Valencia because the engine needs a neighbour for every province. Nine are gone; armies hire ships there (D-198).
+- **`prov_berestye`** (marsh, timber, river, Palisade; with Galicia and Volhynia) replaces the roads Masovia–Turov (537 km) and Galicia–Masovia (519 km). **`prov_yelets`** (steppe, grain, river, Palisade; with Ryazan) replaces Don Steppe–Ryazan (605 km).
+- **Neighbours that follow from the new shapes:** Galicia–Turov, Lithuania–Turov and Severia–Ryazan no longer touch; Lesser Poland–Volhynia does.
+- **Name:** the owner of Galicia, Volhynia and Berestye is called "Galicia–Volhynia" (`minors.names`, D-215) instead of three joined names.
+- **Left:** Cumania–Great Plain (490 km), the same as on the current map.
+- No id changes; the map has 175 provinces. Saves of the draft from before no longer load.

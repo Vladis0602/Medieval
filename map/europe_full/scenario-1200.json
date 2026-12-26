@@ -724,7 +724,8 @@
   "names": {
    "notes": "Names of independent owners that hold several provinces; without one, their provinces' names are joined.",
    "minor_rome": "Papal States",
-   "minor_chernigov": "Principality of Chernigov"
+   "minor_chernigov": "Principality of Chernigov",
+   "minor_galicia": "Galicia–Volhynia"
   },
   "garrisons": {
    "prov_lorraine": [
@@ -1648,6 +1649,14 @@
   "prov_crimea": {
    "owner": "byzantium",
    "fortLevel": 2
+  },
+  "prov_berestye": {
+   "owner": "minor_galicia",
+   "fortLevel": 1
+  },
+  "prov_yelets": {
+   "owner": "minor_ryazan",
+   "fortLevel": 1
   }
  },
  "simplifications": [
@@ -1655,7 +1664,7 @@
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
   "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",
   "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Zeta & Niš (Serbia), the Trevisan March (Verona).",
-  "Straits (Øresund, Channel, Irish Sea, Messina, Bosporus and others) are links at −50% speed: they were drawn before armies could cross on hired ships.",
+  "Straits (Øresund, the Channel at Dover, Messina, Bosporus and others) are links at −50% speed where the water is narrow. Wider waters are crossed on hired ships. Normandy–Wessex, Leinster–Wales and Mallorca–Valencia are wider, but hold England and Mallorca to the rest.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
   "Draft of the larger map: numbers are not balanced yet. Portugal, León, Navarre, Scotland, Norway, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
@@ -1666,7 +1675,9 @@
   "Pereyaslavl is independent. Its prince from 1200, Yaroslav, was a son of Vsevolod of Vladimir, but the land lies far from Vladimir's.",
   "Munster and Ulster are independent, although Limerick was in English hands and John de Courcy held the east of Ulster: England already has 12 provinces.",
   "Norway is one independent owner. In 1200 it was in civil war, King Sverre against the Baglers.",
-  "Some seats of 1200 stand where the later town is, a little off their real place: Ikšķile at Riga, Nousiainen at Turku, Hakoinen at Hämeenlinna, Sulmona at L'Aquila. Selånger lies just outside today's Sundsvall."
+  "Some seats of 1200 stand where the later town is, a little off their real place: Ikšķile at Riga, Nousiainen at Turku, Hakoinen at Hämeenlinna, Sulmona at L'Aquila. Selånger lies just outside today's Sundsvall.",
+  "Berestye (Brest) counts as part of Galicia and Volhynia, which Roman Mstislavich united in 1199; who held it in 1200 itself is not certain.",
+  "Yelets is Ryazan's: named as a fort of its princes in 1146 or 1147, but the town is firmly attested only in the late 14th century."
  ],
  "diplomacy": {
   "maxAllianceSize": 4,

@@ -1,6 +1,6 @@
-# All Europe: links and sea (step 2, proposal)
+# All Europe: links and sea (step 2)
 
-2026-12-26. **Nothing here is on the map yet:** it waits for the user's yes. Status of the map: [EUROPE_FULL.md](EUROPE_FULL.md).
+2026-12-26. **Built as described here, with the user's yes (D-217).** Written before building: "now" and "today" mean the map before. Status of the map: [EUROPE_FULL.md](EUROPE_FULL.md).
 
 The draft has 28 dotted sea crossings, drawn before armies could cross on hired ships (D-198), and four very long
 roads over land. (The validator lists six links over 450 km; two of those are sea crossings.)
