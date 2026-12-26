@@ -47,7 +47,7 @@ import { selfProfile } from "./self.js";
 /** @typedef {{type: string, payload: any, why: string}} Thought  an order, and the reason in plain words */
 
 /** What a bot can still spend in this think: its behaviours pay from the same purse, so none counts on gold another has used. */
-export function createPurse(resources) {
+function createPurse(resources) {
   const left = { ...resources };
   let saved = {};
   return {

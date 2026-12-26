@@ -10,11 +10,11 @@ import { formatGameTime } from "../format.js";
 import { collectNotices } from "./rules.js";
 
 /** Cards on screen at once, how long each stays (real time) and how many entries the log keeps. */
-export const MAX_TOASTS = 3;
-export const TOAST_MS = 6000;
+const MAX_TOASTS = 3;
+const TOAST_MS = 6000;
 export const LOG_SIZE = 100;
 /** localStorage key of the auto-pause switch (a UI preference, not game state). */
-export const AUTO_PAUSE_KEY = "medieval.autoPause";
+const AUTO_PAUSE_KEY = "medieval.autoPause";
 
 const RANK = { urgent: 0, news: 1, info: 2 };
 

@@ -2,7 +2,7 @@
 // news can be dragged by their head between three heights. The size is kept in data-size and styled
 // in styles.css; it does nothing in the PC layout or on a phone held sideways.
 
-export const SIZES = ["small", "half", "full"];
+const SIZES = ["small", "half", "full"];
 /** Height of the smallest: the head and the key numbers (styles.css .sheet). */
 const SMALL_PX = 146;
 /** Share of the room between the top bar and the tabs that each size takes. */

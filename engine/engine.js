@@ -31,10 +31,12 @@ function deepFreeze(obj) {
   return obj;
 }
 
-/** Private writable copy. Logged events are immutable records, so they are shared, not copied. */
+/** Private writable copy. Logged events are immutable records, so they are shared, not copied; so is the
+ *  record of applied orders, which grows all match long: applyOrder puts a new one in its place. */
 function cloneState(state) {
-  const { events, ...rest } = state;
+  const { events, appliedOrders, ...rest } = state;
   const draft = structuredClone(rest);
+  draft.appliedOrders = appliedOrders;
   draft.events = events.slice();
   return draft;
 }
@@ -170,7 +172,7 @@ export function createEngine(rules, extensions = {}) {
     const o = /** @type {{orderId: string, playerId: string, type: string}} */ (order);
     const draft = cloneState(current);
     const ref = nextId(draft, "ord");
-    draft.appliedOrders[`${o.playerId}/${o.orderId}`] = true;
+    draft.appliedOrders = { ...draft.appliedOrders, [`${o.playerId}/${o.orderId}`]: true };
     orders[o.type].apply(draft, structuredClone(order), makeCtx(draft, ref, { player: draft.players[o.playerId] }));
     runUntil(draft, time);
     return { state: draft, ok: true, ref };

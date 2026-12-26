@@ -2,7 +2,7 @@
 // Pure functions; no DOM. Tiny map: west owns Westmarch and Greenwood, east Ironhold and Highcrag.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, pairKey, previewRoute, routeStarts, days, hours } from "../../engine/index.js";
+import { createEngine, buildWorld, pairKey, previewMove, days, hours } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { roughHours, routeDetailsHtml, routePreviewInfo, routeTooltipHtml } from "../../ui/panels/routePreview.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -41,7 +41,7 @@ test("nothing to preview for another realm's army, its own province or its curre
 test("a march: the engine's route, step times from now and the total", () => {
   const s = fresh();
   const r = routePreviewInfo("army_1", HC, ctx(s));
-  const p = previewRoute(rules, world, s, s.armies.army_1, routeStarts(s.armies.army_1, 0), HC);
+  const p = previewMove(rules, world, s, s.armies.army_1, 0, { province: HC });
   assert.equal(r.type, "Move");
   assert.equal(r.blocked, null);
   assert.deepEqual(r.path, p.path);
@@ -58,7 +58,7 @@ test("warnings: weather attrition outside your land and a season change on the w
   const s = fresh({ time: days(21) - hours(6) });
   const r = routePreviewInfo("army_1", HC, ctx(s));
   assert.ok(r.warnings.some((w) => /^Winter begins on the way/.test(w)), r.warnings.join(" | "));
-  const p = previewRoute(rules, world, s, s.armies.army_1, routeStarts(s.armies.army_1, s.time), HC);
+  const p = previewMove(rules, world, s, s.armies.army_1, s.time, { province: HC });
   const bites = p.steps.filter((x) => x.losses.pctPerHour > 0);
   assert.equal(r.warnings.filter((w) => w.startsWith("Loses ")).length, new Set(bites.map((x) => x.province)).size);
   assert.ok(bites.length);

@@ -19,7 +19,7 @@ import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-export const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
+const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx

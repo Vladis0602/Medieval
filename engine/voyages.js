@@ -46,7 +46,7 @@ export const canBoard = (rules, world, state, realm, pid, here) => portOpen(rule
  * From a zone to a coast: {path: the zones after it, hours: sailing only}, or null.
  * @param {ReturnType<typeof sailingTimes>} [times]  from that zone, if known already
  */
-export function wayToCoast(rules, world, state, realm, zone, dest, times = sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, zone)) {
+function wayToCoast(rules, world, state, realm, zone, dest, times = sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, zone)) {
   let best = null;
   for (const z of world.seas.ofProvince[dest] ?? []) {
     if (!times[z]) continue;

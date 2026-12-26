@@ -102,7 +102,7 @@ export function tradeInfo(ctx, draft) {
 }
 
 /** The way in words: "By land through Lombardy, by sea from Venice to Zara across the Upper Adriatic and the Lower Adriatic". */
-export function routeText(world, route) {
+function routeText(world, route) {
   const name = (pid) => world.provinces[pid]?.name ?? pid;
   const sea = route.sea.map(([a, b], i) => {
     const zones = (route.lanes?.[i] ?? []).map((z) => world.seas.zones[z]?.name).filter(Boolean).map((n) => `the ${n}`);

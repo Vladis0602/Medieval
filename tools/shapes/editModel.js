@@ -9,14 +9,14 @@
 // Province seats come from map.json and are not edited here.
 
 /** Coordinates are stored to 0.01° (about 1 km): the source files use 2 decimals. */
-export const DECIMALS = 2;
+const DECIMALS = 2;
 /** A coastline polygon needs at least this many points; an off-map group at least one seed. */
-export const MIN_COAST_POINTS = 3;
-export const MIN_OFFMAP_SEEDS = 1;
+const MIN_COAST_POINTS = 3;
+const MIN_OFFMAP_SEEDS = 1;
 /** Caps that keep a bad save from producing a huge file. */
-export const LIMITS = Object.freeze({ landPolygons: 200, coastPoints: 20000, seedsPerOwner: 50, offMapGroups: 50, notes: 2000, coastSource: 1000 });
+const LIMITS = Object.freeze({ landPolygons: 200, coastPoints: 20000, seedsPerOwner: 50, offMapGroups: 50, notes: 2000, coastSource: 1000 });
 /** Land polygon and off-map group names. */
-export const NAME_RE = /^[a-z0-9_]{1,40}$/;
+const NAME_RE = /^[a-z0-9_]{1,40}$/;
 
 const SECTION = { seed: "extraSeeds", offmap: "offMap", coast: "land" };
 // coastSource: where the land polygons came from (written by tools/import_coast.py; the editor keeps it as is).

@@ -81,7 +81,7 @@ const DONE_MS = 4000;
  * @param {string} type
  * @param {any} payload
  */
-export function doneText(type, payload) {
+function doneText(type, payload) {
   if (type === "Move" || type === "Redirect") return "Order given: the army is on its way.";
   if (type === "Embark") return "Order given: ships will take the army across.";
   if (type === "RedirectVoyage") return "Order given: the ships change course.";

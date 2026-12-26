@@ -7,7 +7,7 @@
 // (ui/map/ways.js), so a point always lies in the province it belongs to.
 
 /** Ends of a road this close to a seat (share of the line) count as the city, not the road. */
-export const ROAD_END = 0.12;
+const ROAD_END = 0.12;
 
 /**
  * Every road once (a < b), with its kind of link (land, pass, strait).
@@ -26,7 +26,7 @@ export function roadLinks(mapData) {
 export const coastLinks = (mapData) => (mapData.seas?.zones ?? []).flatMap((z) => (z.coasts ?? []).filter((pid) => mapData.seas.shores?.[`${pid}|${z.id}`]).map((pid) => ({ a: pid, b: z.id, link: "coast" })));
 
 /** Where an army stands that is sent to the port icon, just short of the water. */
-export const AT_SHORE = 0.46;
+const AT_SHORE = 0.46;
 
 /** Where the port icon sends an army: into the fort on that shore, if there is one, else to the shore. */
 export const shorePoint = (view, pid, zone) => ({ a: pid, b: zone, f: view.provinces?.[pid]?.borderForts?.[zone]?.f ?? AT_SHORE });

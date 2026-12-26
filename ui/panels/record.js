@@ -11,7 +11,7 @@ const H = 190;
 const PAD = { left: 30, right: 10, top: 10, bottom: 24 };
 
 /** The step in force at a time. */
-export const stepAt = (history, time) => history.findLast((s) => s.time <= time) ?? history[0];
+const stepAt = (history, time) => history.findLast((s) => s.time <= time) ?? history[0];
 
 /** A round distance between grid lines: about four of them. */
 const gridStep = (max) => [2, 5, 10, 20, 50].find((s) => max / s <= 5) ?? 100;

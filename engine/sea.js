@@ -59,7 +59,7 @@ export function checkSeas(rules, map, byId, err) {
 export const coastOf = (seas, pid) => Object.fromEntries((seas?.zones ?? []).filter((z) => z.coasts.includes(pid) && seas.shores?.[`${pid}|${z.id}`]?.km > 0).map((z) => [z.id, seas.shores[`${pid}|${z.id}`].km]));
 
 /** A lane's length: along its via points, unless it says how much it counts. */
-export function laneKm(link, zones) {
+function laneKm(link, zones) {
   if (link.km !== undefined) return link.km;
   const points = [zones[link.a], ...link.via.map(([lon, lat]) => ({ lat, lon })), zones[link.b]];
   return points.slice(1).reduce((sum, p, i) => sum + greatCircleKm(points[i], p), 0);

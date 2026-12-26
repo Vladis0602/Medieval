@@ -28,7 +28,7 @@ export function retimeLeg(draft, ctx, army) {
 }
 
 /** Give an army its current leg, schedule the leg's end and its meetings on that road. */
-export function setLeg(draft, ctx, army, leg) {
+function setLeg(draft, ctx, army, leg) {
   army.move.leg = leg;
   army.move.scheduleId = ctx.schedule(leg.endAt, "ArmyArrived", { armyId: army.id });
   scheduleMeetings(draft, ctx, army);
@@ -38,7 +38,7 @@ export function setLeg(draft, ctx, army, leg) {
  * Put the army on the road a → b from share `from` to share `to`, timed now (season and roads at
  * this moment).
  */
-export function startLeg(draft, ctx, army, a, b, from = 0, to = 1) {
+function startLeg(draft, ctx, army, a, b, from = 0, to = 1) {
   const season = seasonAt(ctx.rules.terrain, draft.time, ctx.world.scenario.startSeason);
   const hours = armyLinkHours(ctx.rules, ctx.world, draft, army, a, b, season) * Math.abs(to - from);
   setLeg(draft, ctx, army, { a, b, fromFrac: from, toFrac: to, startAt: draft.time, endAt: Math.ceil(draft.time + hours * MS_PER_HOUR) });

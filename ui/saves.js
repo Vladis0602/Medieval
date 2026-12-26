@@ -6,7 +6,7 @@ import { formatGameTime } from "./format.js";
 import { icon } from "./parts/icons.js";
 
 /** An autosave every so often in real time, if anything has happened. */
-export const AUTOSAVE_MS = 30_000;
+const AUTOSAVE_MS = 30_000;
 /** Saves listed before "Show all". */
 const SHOWN = 3;
 const HEX = /^#[0-9a-fA-F]{6}$/;

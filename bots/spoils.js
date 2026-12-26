@@ -9,7 +9,7 @@ import { atWar } from "../engine/diplomacy.js";
 import { captureOutcome } from "../engine/capture.js";
 import { baseProduction } from "../engine/economy.js";
 import { levelCost } from "../engine/buildings.js";
-import { FORT_ID, fortLevelCost } from "../engine/forts.js";
+import { fortLevelCost } from "../engine/forts.js";
 import { around, isMinor, ownArmies, power, threatsTo } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */

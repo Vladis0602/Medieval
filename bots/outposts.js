@@ -33,7 +33,7 @@ const headsFor = (leg) => leg && (leg.toFrac >= leg.fromFrac ? leg.b : leg.a);
 const enemies = ({ state, realmId }) => Object.keys(state.realms).filter((r) => r !== realmId && !isMinor(r) && atWar(state, realmId, r));
 
 /** Every place where a fort would face an enemy, the most pressing first. @returns {Site[]} */
-export function frontSites(bot) {
+function frontSites(bot) {
   const { rules, world, state, realmId } = bot;
   const B = rules.data.bots.global.outposts;
   const foes = enemies(bot);

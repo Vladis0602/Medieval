@@ -138,7 +138,7 @@ export function canEnter(state, realmId, pid) {
 }
 
 /** May `realmId`'s armies go from one city to the next: into that land, and over that strait (D-197)? */
-export const passable = (rules, world, state, realmId, a, b) => canEnter(state, realmId, b) && !straitClosed(rules, world, state, realmId, a, b);
+const passable = (rules, world, state, realmId, a, b) => canEnter(state, realmId, b) && !straitClosed(rules, world, state, realmId, a, b);
 
 /**
  * Is an army where it may not be, e.g. in a former enemy's land after peace (D-139), or on its way
@@ -353,8 +353,9 @@ export function standingAt(army, time) {
 }
 
 /**
- * Route preview for any target (city or road point): the plan, and each city entered on the
- * way with its arrival time, season and losses (as previewRoute).
+ * Route preview for any target, a city or a road point (the ETA preview of GDD §21): the plan, and for each
+ * city entered on the way its arrival time, the season then and the strength the army would lose there per
+ * hour, to weather and to going over the supply limit with its realm's armies there now (engine/supply.js).
  * @returns {(ReturnType<typeof planMove> & {steps: {province: string, arriveAt: number, season: string, losses: ReturnType<typeof armyLosses>}[]})|null}
  */
 export function previewMove(rules, world, state, army, time, target) {
@@ -394,35 +395,8 @@ export function forcedCost(rules, world, state, army, time, plan) {
 }
 
 /** Is a road point too close to a city to be a road position? */
-export function nearCity(f) {
+function nearCity(f) {
   return f <= ROAD_EPS || f >= 1 - ROAD_EPS;
-}
-
-/**
- * Route preview for an army (the ETA preview of GDD §21): each step's arrival time and the
- * strength the army would lose per hour in each province it enters, at the season it gets there, to
- * weather and to going over the supply limit with its realm's armies there now (engine/supply.js).
- * @param {any} rules
- * @param {any} world
- * @param {any} state
- * @param {{owner: string, units: Record<string, number>}} army
- * @param {{province: string, at: number}[]} starts
- * @param {string} dest
- * @returns {{path: string[], arriveAt: number, steps: {province: string, arriveAt: number, season: string, losses: ReturnType<typeof armyLosses>}[]}|null}
- */
-export function previewRoute(rules, world, state, army, starts, dest) {
-  const route = findRoute(rules, world, state, army, starts, dest);
-  if (!route) return null;
-  const startSeason = world.scenario.startSeason;
-  const start = starts.find((s) => s.province === route.path[0]);
-  let t = start.at;
-  const steps = [];
-  for (let i = 1; i < route.path.length; i++) {
-    const [a, b] = [route.path[i - 1], route.path[i]];
-    t += armyLinkHours(rules, world, state, army, a, b, seasonAt(rules.terrain, t, startSeason)) * MS_PER_HOUR;
-    steps.push(marchStep(rules, world, state, army, b, t));
-  }
-  return { ...route, steps };
 }
 
 /** One province entered on a march: when, in which season, and what the army would lose there. */

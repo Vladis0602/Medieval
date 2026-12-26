@@ -232,7 +232,7 @@ function holdOption(a, goal, near, straight, ctx) {
 }
 
 /** Where a moving army is going, as a planMove target: a city, or the road point it halts at. */
-export function marchGoal(a) {
+function marchGoal(a) {
   const m = a.move;
   if (m.point) return { province: m.point.a, toward: m.point.b, frac: m.point.f };
   if (!m.path.length && m.leg && m.leg.toFrac > 0 && m.leg.toFrac < 1) return { province: m.leg.a, toward: m.leg.b, frac: m.leg.toFrac };

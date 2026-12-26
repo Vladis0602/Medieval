@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { buildRules, buildWorld, createGame, rollCharacter } from "../../engine/index.js";
 import { seed } from "../../engine/rng.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { rules, FIXTURE_MAPS } from "../helpers.js";
+import { rules } from "../helpers.js";
 
 const T = rules.data.traits, N = rules.data.names.cultures;
 const europe = await loadMapFiles("europe", "1200");

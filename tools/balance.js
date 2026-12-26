@@ -20,7 +20,7 @@ export function median(values) {
 }
 
 /** Equal-cost army: company counts for value shares of a budget. */
-export function makeArmy(rules, shares, budget) {
+function makeArmy(rules, shares, budget) {
   const units = {};
   for (const [id, sh] of Object.entries(shares)) {
     const u = rules.units[id];
@@ -53,7 +53,7 @@ export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, mar
 }
 
 /** Median efficiency and rounds over seeds 0..n-1 (n = 0: one battle without randomness). */
-export function medianBattle(rules, targets, a, b, opts = {}) {
+function medianBattle(rules, targets, a, b, opts = {}) {
   const n = opts.seeds ?? targets.seeds;
   if (n === 0) return battle(rules, targets, a, b, { ...opts, seed: null });
   const rs = [];

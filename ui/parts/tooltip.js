@@ -7,7 +7,7 @@ import { esc } from "../html.js";
 /** Gap between the cursor and the tooltip (CSS px). */
 const CURSOR_GAP_PX = 16;
 /** Hover this long before the first tooltip shows; moving to another province while one is up switches at once. */
-export const SHOW_DELAY_MS = 200;
+const SHOW_DELAY_MS = 200;
 /** A finger held this long asks what something is. */
 export const LONG_PRESS_MS = 450;
 /** A finger that moves further than this scrolls, it doesn't hold. */

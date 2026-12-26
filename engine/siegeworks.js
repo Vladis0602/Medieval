@@ -67,7 +67,7 @@ export function worksOf(prov, realm) {
 }
 
 /** What cancelling a job gives back: all of it while it waits, else a share (as in recruitment). */
-export function worksRefund(rules, job) {
+function worksRefund(rules, job) {
   const share = job.startedAt === null ? 1 : rules.buildings.recruitment.cancelRefund;
   return Object.fromEntries(Object.entries(job.paid).map(([r, v]) => [r, v * share]));
 }

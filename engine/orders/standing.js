@@ -18,7 +18,7 @@ import { forecastBattle } from "../forecast.js";
 import { armyStarts, findRoute } from "../movement.js";
 import { depart } from "./march.js";
 
-export const STANDING_KINDS = Object.freeze(["RetreatIfStronger"]);
+const STANDING_KINDS = Object.freeze(["RetreatIfStronger"]);
 
 const SET_SCHEMA = { armyId: { type: "id" }, kind: { type: "enum", values: STANDING_KINDS }, provinceId: { type: "id" } };
 const CLEAR_SCHEMA = { armyId: { type: "id" } };

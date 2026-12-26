@@ -75,7 +75,7 @@ export const SCREEN = Object.freeze({
 });
 
 /** Pixels per map unit assumed before the view knows its size (about a laptop screen at zoom 1). */
-export const DEFAULT_PPU = 0.65;
+const DEFAULT_PPU = 0.65;
 
 /**
  * Terrain tile size in map units at `ppu`: a power of two, so the marks are fixed to the land and
@@ -264,7 +264,7 @@ export function fogMarks(model, isDark, thin = false) {
 }
 
 /** A five-pointed star with points 1 from its centre at (0, 0). */
-export const STAR_PATH = Array.from({ length: 10 }, (_, i) => {
+const STAR_PATH = Array.from({ length: 10 }, (_, i) => {
   const r = i % 2 ? 0.45 : 1, t = (Math.PI * i) / 5;
   return `${i ? "L" : "M"}${(r * Math.sin(t)).toFixed(3)} ${(-r * Math.cos(t)).toFixed(3)}`;
 }).join("") + "Z";

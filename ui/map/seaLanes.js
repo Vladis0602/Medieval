@@ -102,7 +102,7 @@ export function hideSeaNames(group, boxes, ppu) {
 /** Font size and halo of the sea names at `ppu`, by attribute. */
 export const seaNameSizes = (ppu) => ({ "font-size": (SEA_SCREEN.nameSize / ppu).toFixed(2), "stroke-width": (SEA_SCREEN.halo / ppu).toFixed(2) });
 /** The same as markup. */
-export const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).toFixed(2)}" stroke-width="${(SEA_SCREEN.halo / ppu).toFixed(2)}"`;
+const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).toFixed(2)}" stroke-width="${(SEA_SCREEN.halo / ppu).toFixed(2)}"`;
 
 /**
  * The ways one realm's contracts go now, as path data: along the roads on land (D-204), along the lanes at sea.

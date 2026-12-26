@@ -54,19 +54,6 @@ function ownArmy(state, ctx, id) {
   return { army };
 }
 
-/**
- * Where an army can start a new route from at `time` (engine/movement.js armyStarts); kept for
- * callers that only have the army. A halted army needs armyStarts, which knows its road's speed.
- * @deprecated use armyStarts
- */
-export function routeStarts(army, time) {
-  if (!army.move) return [{ province: army.location, at: time }];
-  const { leg } = army.move;
-  const f = legFraction(leg, time);
-  const msPerFrac = (leg.endAt - leg.startAt) / Math.abs(leg.toFrac - leg.fromFrac || 1);
-  return [{ province: leg.a, at: time + f * msPerFrac }, { province: leg.b, at: time + (1 - f) * msPerFrac }];
-}
-
 /** The order's target: a city, or a point on the road from provinceId toward a neighbour. */
 function targetOf(payload) {
   const { provinceId, toward, frac } = payload;

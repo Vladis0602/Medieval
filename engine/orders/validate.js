@@ -5,7 +5,7 @@
 import { isId } from "../state.js";
 
 /** Largest accepted payload, as JSON text. Guards the engine against oversized orders. */
-export const MAX_PAYLOAD_CHARS = 4096;
+const MAX_PAYLOAD_CHARS = 4096;
 
 const ORDER_KEYS = ["orderId", "playerId", "issuedAt", "type", "payload"];
 const TYPE_RE = /^[A-Z][A-Za-z0-9]{0,47}$/;
@@ -26,7 +26,7 @@ export function reject(code, reason) {
 }
 
 /** @param {unknown} v */
-export function isPlainObject(v) {
+function isPlainObject(v) {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;

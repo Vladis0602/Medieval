@@ -24,7 +24,7 @@ const finished = (tx) => new Promise((resolve, reject) => {
 });
 
 /** @param {IDBFactory} factory @returns {Promise<Store>} */
-export async function indexedDbStore(factory) {
+async function indexedDbStore(factory) {
   const opening = factory.open(DB, 1);
   opening.onupgradeneeded = () => {
     opening.result.createObjectStore("heads", { keyPath: "id" });

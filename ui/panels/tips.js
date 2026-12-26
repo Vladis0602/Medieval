@@ -22,7 +22,7 @@ const note = (text) => (text ? `<p class="tip-note muted">${text}</p>` : "");
 const AGAINST = { Cav: "cavalry", Inf: "infantry", Ranged: "ranged", Spear: "spearmen", Siege: "siege engines", Heavy: "heavy units", Levy: "levies", Fort: "forts", Building: "buildings" };
 
 /** A ship: its fighting numbers, what it beats, the waters it likes and what it takes as a raider. */
-export function shipTipHtml(rules, id) {
+function shipTipHtml(rules, id) {
   const u = rules.sea.units[id];
   if (!u) return "";
   const name = { Light: "raiders", Oared: "galleys", Tall: "Cogs" };
@@ -138,7 +138,7 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
 }
 
 /** How many of the player's companies a province feeds, and why. */
-export function supplyTipHtml(pid, { world, engine, state, playerId }) {
+function supplyTipHtml(pid, { world, engine, state, playerId }) {
   const geo = world.provinces[pid], realmId = state.players?.[playerId]?.realmId;
   if (!geo || !realmId) return "";
   const F = engine.rules.terrain.supply.foraging;
@@ -153,7 +153,7 @@ export function supplyTipHtml(pid, { world, engine, state, playerId }) {
 }
 
 /** The season: what it does, and what comes next. */
-export function seasonTipHtml({ world, engine, state }) {
+function seasonTipHtml({ world, engine, state }) {
   const s = seasonInfo(engine.rules.terrain, state.time, world.scenario.startSeason);
   return `<strong>${esc(label(s.season))}</strong> <span class="muted">${esc(label(s.next))} in ${roughHours((s.endsAt - state.time) / MS_PER_HOUR)}</span><br>${esc(seasonText(engine.rules, s.season))}`;
 }

@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  createEngine, buildWorld, climateZone, speedIn, linkHours, weatherAttrition, findRoute, previewRoute,
-  canEnter, armyLosses, armyLinkHours, legFraction, routeStarts, seasonAt, hours, days, pairKey,
+  createEngine, buildWorld, climateZone, speedIn, linkHours, weatherAttrition, findRoute, armyStarts, previewMove,
+  canEnter, armyLosses, armyLinkHours, legFraction, seasonAt, hours, days, pairKey,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -157,7 +157,7 @@ test("routes take the fastest total time, avoid realms at peace and are determin
 
 test("the route preview gives each step's arrival, season and losses to hunger and weather", () => {
   const war = setup({ war: true });
-  const p = previewRoute(rules, world, war, westArmy(war), [{ province: WM, at: 0 }], HC);
+  const p = previewMove(rules, world, war, westArmy(war), 0, { province: HC });
   assert.equal(p.steps.length, p.path.length - 1);
   assert.ok(near(p.steps.at(-1).arriveAt, p.arriveAt));
   for (const step of p.steps) {
@@ -242,7 +242,7 @@ test("Redirect mid-link: going on when that end is faster for the new destinatio
   const leg = westArmy(s).move.leg;
   const t = leg.startAt + Math.round((leg.endAt - leg.startAt) * 0.9);
   s = engine.advanceTo(s, t);
-  const starts = routeStarts(westArmy(s), t);
+  const starts = armyStarts(rules, world, s, westArmy(s), t);
   assert.equal(starts.length, 2);
   // Fenmoor borders both ends; at 90% of the way to Greenwood the Westmarch side is 90% back.
   const plan = findRoute(rules, world, s, westArmy(s), starts, FM);

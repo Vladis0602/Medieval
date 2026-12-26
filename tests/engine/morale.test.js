@@ -2,7 +2,6 @@
 // hourly drift toward it; parity with tools/maplib.py.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createEngine, buildWorld, moraleTarget, driftMorale, distancePenalty, greatCircleKm, hours } from "../../engine/index.js";

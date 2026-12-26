@@ -17,7 +17,7 @@ import { heldShore, isSea } from "../coasts.js";
 import { atWar } from "../diplomacy.js";
 import { commanderFate } from "../captives.js";
 import { battleOf } from "../battles.js";
-import { fleetsIn, isZone, portOpen, sailingTimes, seaBattleOf, coastHours } from "../fleets.js";
+import { fleetsIn, isZone, sailingTimes, seaBattleOf, coastHours } from "../fleets.js";
 import { scaleHomes } from "../levies.js";
 import { canEnter } from "../movement.js";
 import { MS_PER_HOUR } from "../time.js";

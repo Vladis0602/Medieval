@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createEngine, buildWorld, hours, days, forecastBattle, visibleState, enemyArmyIn, fortPoint, fortAt, mannedBy, heldAtFort, fortsOnWay,
-  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, battleAt, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
+  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
 } from "../../engine/index.js";
 import { applyCaptureOption } from "../../engine/capture.js";
 import { loadMapFiles } from "../../host/loadGame.js";

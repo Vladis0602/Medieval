@@ -27,12 +27,6 @@ export const MARKER = {
   hitTouch: 22,
 };
 
-/** Seat point of a province in map units. */
-export function seatPoint(model, pid) {
-  const p = model.mapData.provinces.find((q) => q.id === pid);
-  return p ? model.proj.toXY(p.lon, p.lat) : null;
-}
-
 /** Seat points of every province, built once per map. */
 export function seatPoints(model) {
   return Object.fromEntries(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
@@ -65,7 +59,7 @@ export function countText(n) {
 }
 
 /** Ids of the armies fighting a battle. */
-export function fightingArmies(view) {
+function fightingArmies(view) {
   const ids = new Set();
   for (const b of Object.values(view.battles ?? {})) for (const k of ["a", "b"]) for (const id of b.sides[k].armies) ids.add(id);
   return ids;
@@ -150,7 +144,7 @@ export function armyName(army) {
 }
 
 /** Marker ids of armies out of sight start with this. */
-export const SEEN = "seen:";
+const SEEN = "seen:";
 /** The army a marker of that kind stands for, or null for an army in sight. */
 export const seenArmy = (id) => (id?.startsWith(SEEN) ? id.slice(SEEN.length) : null);
 
