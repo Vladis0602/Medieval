@@ -420,7 +420,7 @@
  "borderForts": {
   "notes": "Small forts on the road to a neighbouring province, just inside the border (GDD §7, D-208): at `position`, the share of the road from the own city by marching time (the border is at 0.5). Built one level at a time in the province's construction queue (Build with building \"borderFort\" and toward), cost and time × the terrain construction multiplier, slower in winter; one per road in `links`, no slot. No garrison: a fort works only while an army of its owner or its owner's ally stands in it. Its defenders then take damage ÷ (1 + defenderBonus), and attackers need stormHours (÷ the pace's marchSpeed) before the fighting begins. Taken by storm it loses a level; razed with the province it is gone. Upkeep is per hour for the current level.",
   "position": 0.4,
-  "links": ["land", "pass"],
+  "links": ["land", "pass", "coast"],
   "levels": [
    { "name": "Watchtower", "cost": { "gold": 45, "timber": 60 }, "buildHours": 5, "upkeep": { "gold": 0.1 }, "defenderBonus": 0.25, "stormHours": 6 },
    { "name": "Blockhouse", "cost": { "gold": 105, "timber": 120 }, "buildHours": 10, "upkeep": { "gold": 0.3 }, "defenderBonus": 0.5, "stormHours": 12 },

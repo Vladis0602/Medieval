@@ -4,17 +4,18 @@ For every province on a sea zone this tool looks for a point on its own shore, n
 from which a straight line reaches the zone's point without touching land. Where there is none it takes the
 shortest way round over water. It stores in map.json:
 
-  "seas": {..., "shores": {"prov_a|sea_b": {"at": [lon, lat], "via": [[lon, lat], ...]}}}
+  "seas": {..., "shores": {"prov_a|sea_b": {"at": [lon, lat], "via": [[lon, lat], ...], "land": [[lon, lat], ...], "km": 41}}}
 
 at: the point on the shore. via: the bends between it and the zone's point, if there are any.
-Only looks: distances and sailing times stay as they are.
+land: the bends of the coast road, from the town to the shore inside the province (D-221). km: its length.
+Armies march along the coast road and can hold it, so km counts in the game. Sailing times stay as they are.
 
 Usage (repo root):  python3 tools/build_shores.py europe [--write]
 Run it after tools/build_shapes.py (the shapes editor does). No libraries needed. validate_map.py checks the result.
 """
 import heapq, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_ways import Land
+from build_ways import Land, find_way, in_rings, rounded, walk
 
 CELL = 0.04          # grid cell for the ways round, degrees of latitude
 MARGIN = 3.0         # how far around to look for one, degrees
@@ -22,18 +23,26 @@ STEP = 0.02          # how closely a line is checked for land, degrees
 LEAVE = 0.06         # the first stretch from the shore isn't checked: the shore itself is ragged
 TOWN = 0.9           # a point near the town is better, by this share of the distance
 CLOSE_TOWN = 0.4     # ... but not on top of it: the city and its armies stand there
+INLET_KM = 12        # a coast road may cross a creek this wide in all: nobody sees that on the map
+NEXT_TO_TOWN = 0.2   # and never this near, if there is another place: the road needs room for a fort
 CLOSE_BORDER = 0.2   # nor at the border, where it could belong to either province
 
 
+def mainland(p):
+    """The piece of a province its town stands on: armies walk to the shore, so islands off it don't count."""
+    home = [r for r in p["polygon"] if in_rings([r], p["lon"], p["lat"])]
+    return home or [min(p["polygon"], key=lambda r: min(math.hypot(x - p["lon"], y - p["lat"]) for x, y in r))]
+
+
 def shore_points(m):
-    """The corners of each province that no other land shares."""
+    """The corners of each province's mainland that no other land shares."""
     seen = {}
     lands = [(p["id"], p["polygon"]) for p in m["provinces"]] + list(m["background"]["offMap"].items())
     for name, rings in lands:
         for r in rings:
             for v in r:
                 seen.setdefault(tuple(v), set()).add(name)
-    shore = {p["id"]: list(dict.fromkeys(tuple(v) for r in p["polygon"] for v in r if len(seen[tuple(v)]) == 1)) for p in m["provinces"]}
+    shore = {p["id"]: list(dict.fromkeys(tuple(v) for r in mainland(p) for v in r if len(seen[tuple(v)]) == 1)) for p in m["provinces"]}
     border = {p["id"]: [v for r in p["polygon"] for v in map(tuple, r) if len(seen[v]) > 1] for p in m["provinces"]}
     return shore, border
 
@@ -85,9 +94,36 @@ def way_round(land, shore, score, sea):
     return kept
 
 
+def coast_road(land, p, at):
+    """The bends of the way from the town to a point on its shore, inside the province, and its length in km."""
+    pts = [[p["lon"], p["lat"]], list(at)]
+    if stray(land, pts, p["id"]) > 0:
+        pts = find_way(land, p, {"id": p["id"], "lon": at[0], "lat": at[1]}, "land")
+        for _ in range(2):
+            r = rounded(pts)
+            if len(pts) > 2 and stray(land, r, p["id"]) <= stray(land, pts, p["id"]): pts = r
+    k = math.cos(math.radians(p["lat"]))
+    km = sum(math.hypot((b[0] - a[0]) * k, b[1] - a[1]) for a, b in zip(pts, pts[1:])) * 111.2
+    return pts[1:-1], max(1, round(km))
+
+
+def stray(land, pts, pid):
+    """The share of a coast road outside its province; the last stretch isn't counted, the shore is ragged."""
+    total = sum(math.hypot((b[0] - a[0]) * land.kx, b[1] - a[1]) for a, b in zip(pts, pts[1:])) or 1
+    return sum(e - s for s, e, name in walk(land, pts) if name != pid and (1 - e) * total > LEAVE)
+
+
+def wet_km(land, town, key, e):
+    """Km of a stored coast road outside its province."""
+    pid = key.split("|")[0]
+    return e["km"] * stray(land, [town[pid], *e.get("land", []), e["at"]], pid)
+
+
 def build(m):
     land = Land(m); shore, border = shore_points(m); by = {p["id"]: p for p in m["provinces"]}; out = {}; bent = []; lost = []
     far = lambda a, b: math.hypot((a[0] - b[0]) * land.kx, a[1] - b[1])
+    for pid, vs in shore.items():
+        shore[pid] = [v for v in vs if far(v, (by[pid]["lon"], by[pid]["lat"])) >= NEXT_TO_TOWN] or vs
     for z in m["seas"]["zones"]:
         sea = (z["lon"], z["lat"])
         for pid in z["coasts"]:
@@ -103,6 +139,8 @@ def build(m):
             if not line: lost.append((pid, z["id"])); continue
             e = {"at": [round(c, 3) for c in line[0]]}
             if len(line) > 2: e["via"] = [[round(c, 3) for c in v] for v in line[1:-1]]; bent.append(f"{pid}|{z['id']}")
+            road, e["km"] = coast_road(land, by[pid], line[0])
+            if road: e["land"] = [[round(c, 3) for c in v] for v in road]
             out[f"{pid}|{z['id']}"] = e
     return out, bent, lost
 
@@ -112,6 +150,11 @@ if __name__ == "__main__":
     m = json.load(open(path, encoding="utf-8"))
     if "seas" not in m: sys.exit(f"{mid}: no seas")
     shores, bent, lost = build(m)
+    land = Land(m)
+    town = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}
+    off = [(k, round(w)) for k, e in shores.items() if (w := wet_km(land, town, k, e)) > INLET_KM]
+    km = sorted(e["km"] for e in shores.values())
+    print(f"{mid}: coast roads {km[0]} to {km[-1]} km, middle {km[len(km) // 2]}; more than {INLET_KM} km outside their province: {off or 'none'}")
     print(f"{mid}: {len(shores)} shores, {len(bent)} with a bend: {', '.join(bent) or 'none'}; no way over water: {lost or 'none'}")
     if "--write" in sys.argv:
         m["seas"]["shores"] = shores

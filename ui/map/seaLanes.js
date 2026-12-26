@@ -25,17 +25,19 @@ export function laneBetween(seas, a, b) {
 }
 
 /**
- * The line from a town over the shore to the point of a sea zone, [lon, lat]: seat, shore, bends, zone.
- * Straight for a map without `shores` (tools/build_shores.py).
+ * The way from a town to the point of a sea zone, [lon, lat], in its two parts: over land to the shore, and over
+ * water from there. For a map without `shores` (tools/build_shores.py) straight from the town.
  */
-export function shoreLine(mapData, pid, zoneId) {
+export function shoreParts(mapData, pid, zoneId) {
   const p = mapData.provinces.find((x) => x.id === pid), z = mapData.seas.zones.find((x) => x.id === zoneId);
   const shore = mapData.seas.shores?.[`${pid}|${zoneId}`];
-  return [point(p), ...(shore ? [shore.at, ...(shore.via ?? [])] : []), point(z)];
+  return shore ? { land: [point(p), ...(shore.land ?? []), shore.at], sea: [shore.at, ...(shore.via ?? []), point(z)] } : { land: [point(p)], sea: [point(p), point(z)] };
 }
+/** Both parts as one line. */
+export const shoreLine = (mapData, pid, zoneId) => { const { land, sea } = shoreParts(mapData, pid, zoneId); return [...land, ...sea.slice(1)]; };
 
 /** The dashed lines from every shore to its seas, as path data; "" without shores. */
-const shoreWays = ({ mapData, proj }) => linesPath(mapData.seas.zones.flatMap((z) => (z.coasts ?? []).filter((pid) => mapData.seas.shores?.[`${pid}|${z.id}`]).map((pid) => shoreLine(mapData, pid, z.id).slice(1))), proj);
+const shoreWays = ({ mapData, proj }) => linesPath(mapData.seas.zones.flatMap((z) => (z.coasts ?? []).filter((pid) => mapData.seas.shores?.[`${pid}|${z.id}`]).map((pid) => shoreParts(mapData, pid, z.id).sea)), proj);
 
 /** Where the first line of a name may go, in lines from its zone's point: above it, on it, below it (fleets lie there). */
 const NAME_SPOTS = (n) => [-0.55 - (n - 1), 0.35 - (n - 1) / 2, 1.25];

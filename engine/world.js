@@ -8,7 +8,7 @@
 // this file checks what the engine relies on to run safely.
 
 import { pairKey } from "./diplomacy.js";
-import { buildSeas, checkSeas } from "./sea.js";
+import { buildSeas, coastOf, checkSeas } from "./sea.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -37,6 +37,7 @@ export const REBELS = `${MINOR_PREFIX}rebels`;
  * @property {number} lat
  * @property {number} lon
  * @property {Neighbor[]} neighbors
+ * @property {Record<string, number>} coast  sea zone → km of its coast road (engine/coasts.js); empty inland and on maps without shores
  * @property {boolean} capital     a realm's capital in the scenario (VP stay with the province)
  * @property {boolean} stronghold  listed as a stronghold in the scenario
  * @property {number} vp           victory points for holding it (fixed by the scenario)
@@ -391,6 +392,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       resource: p.resource, features: [...(p.features ?? [])],
       culture: p.culture, lat: p.lat, lon: p.lon,
       neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
+      coast: coastOf(mapData.seas, p.id),
       capital: s.provinces[p.id].capital === true,
       stronghold: s.provinces[p.id].stronghold === true,
       vp: provinceVp(s, p.id),

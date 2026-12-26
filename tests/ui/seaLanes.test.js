@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
-import { blockadeMarkers, seaChart } from "../../ui/map/fleets.js";
+import { coastLinks, roadAt } from "../../ui/map/roads.js";
+import { blockadeMarkers, seaChart, voyageLine, voyageRest } from "../../ui/map/fleets.js";
 import { portMarks, portMarksSvg } from "../../ui/map/ports.js";
 import { seaMarks, seaNameMarks, shoreLine, tradeWayMarks, tradeWays } from "../../ui/map/seaLanes.js";
 import { loadMapFiles } from "../../host/loadGame.js";
@@ -60,11 +61,37 @@ test("every coast of every map has a port icon on its shore, and a line from the
     for (const key of pairs) {
       const [pid, zone] = key.split("|");
       const way = chart.way(pid, zone);
-      assert.deepEqual(way[1], chart.shore(pid, zone), "ships and armies pass the icon");
+      const icon = chart.shore(pid, zone), land = chart.land(pid, zone), sail = chart.sail(pid, zone);
+      assert.deepEqual([land[0], land.at(-1), sail[0], sail.at(-1)], [chart.at(pid), icon, icon, chart.zones[zone]], "a road to the icon, then the sea (D-221)");
+      assert.deepEqual(way, [...land, ...sail.slice(1)]);
+      const half = m.ways.at(pid, zone, 0.5), before = m.ways.at(pid, zone, 0.4);
+      assert.ok(Math.hypot(half[0] - icon[0], half[1] - icon[1]) < 1e-6, "the first half of the coast road is land");
+      assert.ok(Math.hypot(before[0] - icon[0], before[1] - icon[1]) > 0.3);
       assert.deepEqual(chart.way(zone, pid), [...way].reverse());
       assert.equal(shoreLine(files.map, pid, zone).length, way.length);
     }
   }
+});
+
+test("an army walks to its ships while it boards, sails from the shore, and walks up to the town when it has landed (D-221)", () => {
+  const chart = seaChart(model), pid = "prov_venice", zone = chart.zoneOf.prov_venice[0], H = 3_600_000;
+  const icon = chart.shore(pid, zone), near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+  const out = { at: pid, path: [], dest: null, leg: { from: pid, to: zone, startedAt: 0, arriveAt: 10 * H } };
+  assert.ok(near(voyageRest(chart, out, 0)[0], icon));
+  const home = { at: zone, path: [], dest: pid, leg: { from: zone, to: pid, startedAt: 0, arriveAt: 10 * H } };
+  assert.ok(near(voyageRest(chart, home, 0, 4 * H)[0], chart.zones[zone]));
+  assert.ok(near(voyageRest(chart, home, 6 * H, 4 * H)[0], icon), "ashore when the landing begins");
+  assert.ok(near(voyageRest(chart, home, 10 * H, 4 * H)[0], chart.at(pid)));
+  assert.ok(near(voyageRest(chart, home, 10 * H, 0)[0], icon), "somebody holds the shore: no further");
+  const line = voyageLine(chart, home, 6 * H, { line: [pid], back: true }, 4 * H);
+  assert.ok(near(line[0], icon) && near(line.at(-1), chart.at(pid)));
+  // Shift and a click near a coast road aims at it, but never beyond the shore.
+  const [x, y] = model.ways.at(pid, zone, 0.3), links = coastLinks(map), px = (u, v) => [u * 50, v * 50];
+  const hit = roadAt(links, model.ways, px, x * 50, y * 50, 4);
+  assert.deepEqual([hit.a, hit.b], [pid, zone]);
+  assert.ok(Math.abs(hit.f - 0.3) < 0.01);
+  const [sx, sy] = model.ways.at(pid, zone, 0.8);
+  assert.equal(roadAt(links, model.ways, px, sx * 50, sy * 50, 4), null);
 });
 
 test("an icon is dark with a Port, also one only known from the sea, and only those in view are drawn", () => {

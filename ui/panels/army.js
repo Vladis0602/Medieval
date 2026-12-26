@@ -10,7 +10,7 @@ import { icon, unitIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
-import { armyAnywhere, canMan, fortPoint, isAshore, planMove, canonPoint, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
+import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime } from "../format.js";
@@ -22,6 +22,7 @@ import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
+import { holdingText, roadName } from "../parts/roadNames.js";
 import { fortText } from "../parts/borderForts.js";
 import { refusal } from "./refusal.js";
 import { roughArmy } from "./sight.js";
@@ -111,14 +112,14 @@ export function armyStatus(a, { world, engine, state, playerId }) {
     const goal = marchGoal(a);
     const r = a.owner === state.players?.[playerId]?.realmId ? planMove(engine.rules, world, state, a, state.time, goal) : null;
     const fort = goal.toward === undefined ? "" : fortText(engine.rules, world, state, { a: goal.province, b: goal.toward, f: goal.frac });
-    const where = fort ? `the ${fort}` : goal.toward === undefined ? provName(goal.province) : `the road from ${provName(goal.province)} to ${provName(goal.toward)}`;
+    const where = fort ? `the ${fort}` : goal.toward === undefined ? provName(goal.province) : roadName(world, { a: goal.province, b: goal.toward, f: goal.frac });
     return { text: `${a.move.retreat ? "Retreating to" : r || !state.sight ? a.forced ? "Hurrying to" : "Marching to" : "On the road to"} ${where}`, etaAt: r ? r.arriveAt : null, fighting: Boolean(battle) };
   }
-  const text = battle ? `Fighting a battle ${battle.road ? `on the road between ${provName(battle.road.a)} and ${provName(battle.road.b)}` : `in ${provName(battle.provinceId)}`}`
-    : a.road ? (fortText(engine.rules, world, state, a.road) && `In the ${fortText(engine.rules, world, state, a.road)}`) || roadText(a.road, a.location, provName) : `In ${provName(a.location)}`;
+  const text = battle ? `Fighting a battle ${battle.road ? `on ${roadName(world, battle.road)}` : `in ${provName(battle.provinceId)}`}`
+    : a.road ? (fortText(engine.rules, world, state, a.road) && `In the ${fortText(engine.rules, world, state, a.road)}`) || holdingText(world, a.road, a.location) : `In ${provName(a.location)}`;
   if (a.wait && !battle) { // it leaves later, to arrive with others (D-171)
     const t = a.wait.target;
-    const where = t.toward === undefined ? provName(t.province) : `the road from ${provName(t.province)} to ${provName(t.toward)}`;
+    const where = t.toward === undefined ? provName(t.province) : roadName(world, { a: t.province, b: t.toward, f: t.frac });
     return { text: `Leaves in ${roughHours((a.wait.leaveAt - state.time) / MS_PER_HOUR)} for ${where}`, etaAt: a.wait.arriveAt, fighting: false };
   }
   return { text, etaAt: null, fighting: Boolean(battle) };
@@ -228,13 +229,6 @@ function holdOption(a, goal, near, straight, ctx) {
   const road = (ends && ownFort(ctx, ...ends)) ?? (onRoute ? near : (last.length === 2 ? { a: last[0], b: last[1], f: HOLD_SHARE } : next ? { a: a.location, b: goal.province, f: HOLD_SHARE } : null));
   const preview = road && routePreviewInfo(a.id, { road }, ctx);
   return preview && !preview.blocked ? preview : null;
-}
-
-/** "Holding the road to Greenwood, on Westmarch's side" for an army halted on a road. */
-function roadText(road, side, provName) {
-  const p = canonPoint(road);
-  const other = p.a === side ? p.b : p.a;
-  return `Holding the road to ${provName(other)}, on ${provName(side)}'s side`;
 }
 
 /** Where a moving army is going, as a planMove target: a city, or the road point it halts at. */
@@ -401,7 +395,7 @@ function moveCard(a) {
     ? `<div class="army-choice" role="group" aria-label="Where to stop">
 <button type="button" class="btn btn-secondary" data-hold="0" aria-pressed="${!a.hold}">Go to ${esc(a.aimedAt.name)}</button>
 <button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon(a.holdRoad.fort ? "tower" : "road")} ${a.holdRoad.fort ? "Man the fort" : "Hold the road"}</button></div>` : "";
-  const side = o.road && !o.blocked ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
+  const side = o.road && !o.blocked && o.sideName ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
     body: `<h3>${esc(title)}</h3>${waySwitchHtml(o)}${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${wayDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
     foot: `${cancelBtn}<button type="button" class="btn" data-move="${o.type}" data-target="${esc(o.target)}"${o.blocked ? " disabled" : ""}>${icon(attack ? "swords" : o.sea ? "ship" : "move")} ${verb}</button>`,

@@ -9,6 +9,7 @@ import { armyAnywhere, createEngine, foodMaxDays, hasPort, voyageZone } from "..
 import { openGame } from "../host/gameHost.js";
 import { createSaves } from "../storage/saves.js";
 import { mountMap } from "./map/mapView.js";
+import { crossingClock } from "./map/crossings.js";
 import { seenArmy } from "./map/armies.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
@@ -352,6 +353,7 @@ async function start() {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
     buildingOrder: Object.keys(rules.data.buildings.buildings),
     isPort: (p) => hasPort(rules, p),
+    crossings: crossingClock(rules, world),
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },

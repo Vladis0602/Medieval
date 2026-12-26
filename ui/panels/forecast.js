@@ -26,7 +26,7 @@ export function cachedForecast(rules, world, state, armyId, place, withIds = [])
     .map((a) => [a.id, a.owner, a.role, a.location, a.units, a.size, a.raiding, a.commanderId, state.characters[a.commanderId]?.martial, state.realms[a.owner]?.deeds?.length, a.road, a.move ? [a.move.dest, a.move.point] : null]);
   const battles = battlesIn(state, pid).map((b) => [b.id, b.combat?.round, b.sides]);
   const p = state.provinces[pid];
-  const key = JSON.stringify([armyId, state.voyages?.[armyId]?.army.units, withIds, place, near, battles, p?.owner, p?.fortLevel, place.road && [state.provinces[place.road.a]?.borderForts, state.provinces[place.road.b]?.borderForts], state.sight?.[pid], state.relations]);
+  const key = JSON.stringify([armyId, state.voyages?.[armyId]?.army.units, withIds, place, near, battles, p?.owner, p?.fortLevel, p?.borderForts, place.road && [state.provinces[place.road.a]?.borderForts, state.provinces[place.road.b]?.borderForts], state.sight?.[pid], state.relations]);
   const hit = cache.get(key);
   if (hit) return hit.value;
   const value = forecastBattle(rules, world, state, armyId, place, withIds);

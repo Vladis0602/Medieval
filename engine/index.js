@@ -22,7 +22,8 @@ export { moraleTarget, driftMorale, distancePenalty, greatCircleKm, easyProvince
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn, nextLevel } from "./orders/construction.js";
 export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays, raiseFort } from "./forts.js";
-export { BORDER_FORT_ID, borderFortDef, borderFortCost, borderFortHours, borderFortUpkeep, fortBorders, fortPoint, fortAt, canMan, mannedBy, heldAtFort, stormHours, defendedFort, fortsOnWay } from "./borderForts.js";
+export { coastRoads, heldShore, isSea, roadBetween } from "./coasts.js";
+export { BORDER_FORT_ID, borderFortDef, borderFortCost, borderFortHours, borderFortUpkeep, fortBorders, fortCoasts, fortSites, fortPoint, fortAt, canMan, mannedBy, heldAtFort, stormHours, defendedFort, fortsOnWay } from "./borderForts.js";
 export { buildingUpkeep, fortUpkeep, armyUpkeep, fleetUpkeep, realmUpkeep } from "./upkeep.js";
 export { realmVp, vpShares, realmRanking, sideRanking, vpNeeded, matchEnd } from "./victory.js";
 export { paceOf } from "./pace.js";

@@ -22,7 +22,7 @@ import { slotExempt, provinceSlots, placementOk, isRepair, workCost, levelHours,
 import { fillGarrison } from "../garrisons.js";
 import { paceOf } from "../pace.js";
 import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
-import { BORDER_FORT_ID, borderFortCost, borderFortDef, borderFortHours, fortBorders, heldAtFort } from "../borderForts.js";
+import { BORDER_FORT_ID, borderFortCost, borderFortDef, borderFortHours, fortSites, heldAtFort } from "../borderForts.js";
 import { recentlyRaided } from "../raids.js";
 
 const BUILD_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" }, toward: { type: "id", optional: true } };
@@ -89,7 +89,7 @@ function validateFort(state, ctx, prov) {
 function validateBorderFort(state, ctx, prov, toward) {
   const B = ctx.rules.buildings;
   const geo = ctx.world.provinces[prov.id];
-  if (!fortBorders(geo, B).includes(toward)) return reject("NoBorder", `A border fort must face a neighbour of ${prov.id} by land`);
+  if (!fortSites(geo, B).includes(toward)) return reject("NoBorder", `A border fort must face a neighbour of ${prov.id} by land, or a sea it lies on`);
   const level = nextLevel(prov, BORDER_FORT_ID, toward);
   const max = B.borderForts.levels.length;
   if (level > max) return reject("MaxLevel", `The border fort is already at or queued to level ${max}`);

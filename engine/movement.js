@@ -13,6 +13,7 @@ import { MINOR_PREFIX } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
 import { paceOf } from "./pace.js";
 import { forcedLand, forcedLoss } from "./forced.js";
+import { isSea, roadBetween } from "./coasts.js";
 import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
 
 /**
@@ -96,7 +97,8 @@ function landSpeed(rules, state, army, pid) {
 }
 
 /**
- * Hours for an army to cross from `a` to `b` (a neighbour) in `season`: its slowest unit.
+ * Hours for an army to cross from `a` to `b` (a neighbour) in `season`: its slowest unit. A coast road
+ * counts as twice its way over land: an army walks only its first half (engine/coasts.js).
  * @param {any} rules
  * @param {any} world
  * @param {any} state
@@ -106,8 +108,9 @@ function landSpeed(rules, state, army, pid) {
  * @param {string} season
  */
 export function armyLinkHours(rules, world, state, army, a, b, season) {
-  const n = world.provinces[a].neighbors.find((x) => x.id === b);
+  const n = roadBetween(world, a, b);
   if (!n) return Infinity;
+  if (n.coast) [a, b] = isSea(world, a) ? [b, b] : [a, a]; // all its land is the town's
   const ra = roadFor(state, a, army.owner);
   const rb = roadFor(state, b, army.owner);
   const [la, lb] = [landSpeed(rules, state, army, a), landSpeed(rules, state, army, b)];
@@ -217,14 +220,14 @@ export function armyStarts(rules, world, state, army, time) {
     const { a, b, f } = army.road;
     const ms = roadMs(rules, world, state, army, a, b, time);
     return [{ province: a, at: time + f * ms }, { province: b, at: time + (1 - f) * ms }]
-      .filter((s) => home || canEnter(state, army.owner, s.province));
+      .filter((s) => !isSea(world, s.province) && (home || canEnter(state, army.owner, s.province)));
   }
   if (!army.move) return [{ province: army.location, at: time }];
   const { leg } = army.move;
   const f = legFraction(leg, time);
   const msPerFrac = (leg.endAt - leg.startAt) / Math.abs(leg.toFrac - leg.fromFrac || 1);
   return [{ province: leg.a, at: time + f * msPerFrac }, { province: leg.b, at: time + (1 - f) * msPerFrac }]
-    .filter((s) => home || s.province === army.location || canEnter(state, army.owner, s.province));
+    .filter((s) => !isSea(world, s.province)).filter((s) => home || s.province === army.location || canEnter(state, army.owner, s.province));
 }
 
 /**
@@ -289,13 +292,13 @@ export function planMove(rules, world, state, army, time, target) {
     return r && { ...r, startAt: startAt(r.path), point: null, direct: false };
   }
   const { province: p, toward: q, frac: f } = target;
-  if (!world.provinces[p]?.neighbors.some((n) => n.id === q)) return null;
+  if (!world.provinces[p] || !roadBetween(world, p, q)) return null;
   if (!canEnter(state, army.owner, pointSide({ a: p, b: q, f }))) return null;
   const options = [];
   const cur = onRoad(rules, world, state, army, p, q, time);
   if (cur) options.push({ path: [], arriveAt: time + Math.abs(f - cur.f) * cur.msPerFrac, startAt: time, point: null, direct: true });
   for (const [end, other, share] of [[p, q, f], [q, p, 1 - f]]) {
-    const r = findRoute(rules, world, state, army, starts, end);
+    const r = findRoute(rules, world, state, army, starts, end); // null from the sea
     if (!r || straitClosed(rules, world, state, army.owner, end, other)) continue;
     const arriveAt = r.arriveAt + share * roadMs(rules, world, state, army, end, other, r.arriveAt);
     options.push({ path: r.path, arriveAt, startAt: startAt(r.path), point: { a: end, b: other, f: share }, direct: false });

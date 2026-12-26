@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Restless Crowns map</title>
+  <meta name="claude:search" content="A zoomable map of medieval Europe in 1200 for the strategy game Restless Crowns. Pick one of its maps, zoom and drag, search a province and tap it to see its realm, land, fort, roads and seas. Drawn on parchment, with roads, sea routes and port icons. It shows the start of a game; nothing runs.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="ui/theme.css">
+  <link rel="stylesheet" href="ui/styles.css">
+  <style>
+    body { height: 100%; }
+    .viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bar); color: var(--bar-text); }
+    .viewer-bar h1 { margin: 0 auto 0 0; font: 400 var(--size-xl)/1.1 var(--font-head); }
+    .viewer-bar :is(select, input) { height: 44px; min-width: 0; max-width: 100%; padding: 0 10px; font: 16px var(--font-text); color: var(--ink); background: var(--parchment-light); border: 1px solid var(--bronze); border-radius: var(--radius); }
+    .viewer-bar input { width: 190px; }
+    .viewer-card { position: absolute; left: 12px; bottom: 12px; z-index: 2; width: min(340px, calc(100% - 84px)); max-height: min(60%, 460px); overflow: auto; padding: 12px 14px; background: var(--parchment-light); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(59, 47, 30, 0.35); font-size: 15px; line-height: 1.45; }
+    .viewer-card h2 { margin: 0; padding-right: 44px; font: 400 var(--size-xl)/1.1 var(--font-head); }
+    .viewer-card p { margin: 4px 0; }
+    .viewer-card ul { margin: 6px 0 0; padding: 0; list-style: none; }
+    .viewer-card .btn { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; }
+    .map-controls [data-lasso] { display: none; }
+    @media (max-width: 620px) { .viewer-bar h1 { width: 100%; } .viewer-bar select { flex: 1 1 50%; } .viewer-bar input { flex: 1 1 30%; width: auto; } }
+  </style>
+</head>
+<body>
+  <header class="viewer-bar">
+    <h1>Restless Crowns map</h1>
+    <select id="map-pick" aria-label="Map"></select>
+    <input id="find" list="names" placeholder="Find a province" aria-label="Find a province" autocomplete="off">
+    <datalist id="names"></datalist>
+  </header>
+  <div class="play">
+    <main class="map-area" id="map"><p class="map-loading">Loading the map…</p></main>
+    <aside class="viewer-card" id="card" aria-live="polite" hidden></aside>
+  </div>
+  <script type="module" src="tools/map_page.js"></script>
+</body>
+</html>

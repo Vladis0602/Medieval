@@ -40,6 +40,11 @@ export function checkSeas(rules, map, byId, err) {
       if (!byId[pid]?.features?.includes("coastal")) err(`${tag}: ${pid} is not a coastal province`);
     }
   }
+  for (const [key, s] of Object.entries(seas.shores ?? {})) {
+    const [pid, zone] = key.split("|");
+    if (!zones[zone]?.coasts?.includes(pid)) err(`map shore ${key}: no such coast`);
+    if (!isPoint(s?.at) || !(isNum(s.km) && s.km > 0)) err(`map shore ${key}: needs a point and km`);
+  }
   const seen = new Set();
   for (const l of seas.links) {
     const key = [l?.a, l?.b].sort().join(" - ");
@@ -49,6 +54,9 @@ export function checkSeas(rules, map, byId, err) {
     if (l.km !== undefined ? !(isNum(l.km) && l.km > 0) : !(Array.isArray(l.via) && l.via.every(isPoint))) err(`map sea lane ${key}: needs via points, or km`);
   }
 }
+
+/** How long a province's coast roads are, by sea zone (tools/build_shores.py). */
+export const coastOf = (seas, pid) => Object.fromEntries((seas?.zones ?? []).filter((z) => z.coasts.includes(pid) && seas.shores?.[`${pid}|${z.id}`]?.km > 0).map((z) => [z.id, seas.shores[`${pid}|${z.id}`].km]));
 
 /** A lane's length: along its via points, unless it says how much it counts. */
 export function laneKm(link, zones) {

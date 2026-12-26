@@ -28,7 +28,8 @@ import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayl
 import { winBattle } from "../characters.js";
 import { commanderFate } from "../captives.js";
 import { armyStarts, nearestHome } from "../movement.js";
-import { defendedFort, refuge, stormHours } from "../borderForts.js";
+import { canMan, defendedFort, refuge, stormHours } from "../borderForts.js";
+import { isSea } from "../coasts.js";
 import { MS_PER_HOUR } from "../time.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf, lineUp, sideRealms, sideToJoin, relieves } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
@@ -319,6 +320,12 @@ function retreat(draft, ctx, army, battle, foe, orderly = false) {
       return;
     }
     return destroyArmy(draft, ctx, army, "routed", foe);
+  }
+  // Beaten on a hostile shore, the way is back onto the ships, not past the enemy into his land.
+  const beach = battle.road && isSea(ctx.world, battle.road.b) && !canMan(draft, army.owner, battle.provinceId);
+  if (beach && takeOff(draft, ctx, army)) {
+    if (!orderly) commanderFate(draft, ctx, army, "beaten", foe);
+    return;
   }
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
   const best = nearestHome(ctx.rules, ctx.world, draft, army, starts, battle.road ? null : battle.provinceId);

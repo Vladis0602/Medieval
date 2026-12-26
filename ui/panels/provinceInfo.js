@@ -6,7 +6,7 @@
 // Only what the engine already knows is shown: the window never estimates anything itself.
 
 import { fortHp } from "../../engine/combat.js";
-import { portShut } from "../../engine/index.js";
+import { isSea, placeName, portShut } from "../../engine/index.js";
 import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
@@ -16,6 +16,7 @@ import { riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
+import { endName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
 import { formatGameTime, wholeNumber } from "../format.js";
 import { esc, label } from "../html.js";
@@ -53,6 +54,7 @@ import { tabsHtml, windowHead } from "../parts/window.js";
  * @property {number|null} garrisonDue  own province without a garrison: hours until a new one comes (D-180)
  * @property {ReturnType<typeof garrisonRecovery>} garrison  how its garrison recovers, or null: full, gone, besieged or unpaid
  * @property {ReturnType<typeof battleInfo>} battle   the battle under way here, or null
+ * @property {{name: string, fort: string}[]} shores  the seas it has a fort towards
  * @property {{id: string, name: string, fort: string, link: string, km: number, ownerName: string|null, ownerColor: string|null}[]} neighbors
  */
 
@@ -73,7 +75,7 @@ function armiesIn(id, { rules, view, world }) {
       ownerName: world.realms[a.owner]?.name ?? a.owner,
       role: a.role,
       roadTo: a.road ? roadOther(a) : null,
-      roadToName: a.road ? world.provinces[roadOther(a)]?.name ?? roadOther(a) : null,
+      roadToName: a.road ? endName(world, roadOther(a)) : null,
       commander: a.commanderId ? (view.characters?.[a.commanderId]?.name ?? "Unnamed commander") : null,
       rough: roughArmy(a),
       units: Object.entries(a.units ?? {}).map(([uid, count]) => ({ id: uid, name: rules.units[uid]?.name ?? label(uid), count, icon: unitIcon(rules, uid) })),
@@ -95,6 +97,11 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
   const level = dyn?.fortLevel ?? 0;
   const known = Boolean(dyn) && dyn.buildings !== null;
   const buildingDefs = rules.data.buildings.buildings;
+  /** A fort of this province on the way to a neighbour or a sea, and whether anyone is seen in it (D-208). */
+  const fortWords = (to, l) => {
+    const crew = crewOf(world, view, id, to);
+    return `${borderFortName(rules, l)}, ${crew.length ? `manned by ${crew.join(" and ")}` : known ? "empty" : "nobody seen in it"}`;
+  };
   return {
     id,
     name: geo.name,
@@ -132,12 +139,13 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     lords: Object.values(view.characters ?? {})
       .filter((c) => c.location === id && !c.armyId && !c.travel && c.status === "free")
       .map((c) => characterInfo(rules, c)),
+    // Its forts on the coast (D-222).
+    shores: Object.entries(view.provinces?.[id]?.borderForts ?? {}).filter(([to]) => isSea(world, to)).map(([to, { level }]) => ({ name: placeName(world, to), fort: fortWords(to, level) })),
     neighbors: geo.neighbors.map((n) => {
       const o = ownerOf(world, view.provinces?.[n.id]?.owner);
       // Its own fort towards that neighbour, and whether anyone is seen in it (D-208).
       const level = view.provinces?.[id]?.borderForts?.[n.id]?.level ?? 0;
-      const crew = level ? crewOf(world, view, id, n.id) : [];
-      const fort = level ? `${borderFortName(rules, level)}, ${crew.length ? `manned by ${crew.join(" and ")}` : known ? "empty" : "nobody seen in it"}` : "";
+      const fort = level ? fortWords(n.id, level) : "";
       return { id: n.id, fort, name: world.provinces[n.id].name, link: n.link, km: n.km, ownerName: o?.name ?? null, ownerColor: o?.color ?? null };
     }),
   };
@@ -247,7 +255,8 @@ function battleSection(p) {
 function bordersSection(p) {
   const items = p.neighbors.map((n) => `<li><button type="button" class="link-btn" data-province="${esc(n.id)}">${swatch(n.ownerColor)}${esc(n.name)}</button>
 <span class="muted">${n.link === "land" ? "" : `${esc(label(n.link))} · `}${num(n.km)} km${n.fort ? ` · ${esc(n.fort)}` : ""}</span></li>`).join("");
-  return `<section><h3>Borders</h3><ul class="plain neighbors">${items}</ul></section>`;
+  const shores = p.shores.map((s) => `<li>${icon("anchor")} ${esc(s.name)} <span class="muted">${esc(s.fort)}</span></li>`).join("");
+  return `<section><h3>Borders</h3><ul class="plain neighbors">${items}${shores}</ul></section>`;
 }
 
 /** Whole companies standing in the province. */

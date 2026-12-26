@@ -17,6 +17,8 @@ map.seas = {
   zones: [{ id: W, name: "West Sea", lat: 53, lon: 8, waters: "open", coasts: [WM, GW, FM] }, { id: E, name: "East Sea", lat: 53, lon: 12, waters: "sheltered", coasts: [IH, FM] }],
   links: [{ a: W, b: E, via: [[10, 53]] }],
 };
+// Every town has a coast road of 60 km to each of its seas (engine/coasts.js).
+map.seas.shores = Object.fromEntries(map.seas.zones.flatMap((z) => z.coasts.map((pid) => [`${pid}|${z.id}`, { at: [z.lon, z.lat], km: 60 }])));
 const scenario = structuredClone(files.scenario);
 const [west, east] = scenario.realms;
 delete east.moraleOverrides;

@@ -13,26 +13,39 @@
  * @property {(a: string, b: string, s: number) => number} share  the share of the road at a share s of the line's length
  */
 
+/** The length of a line up to each of its points. */
+const lengthsTo = (pts) => pts.reduce((sum, p, i) => (i ? [...sum, sum[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])] : [0]), /** @type {number[]} */ ([]));
+const turned = ({ pts, sum, border }) => ({ pts: pts.toReversed(), sum: sum.map((s) => sum.at(-1) - s).reverse(), border: 1 - border });
 const lerp = ([x, y], [u, v], f) => /** @type {XY} */ ([x + (u - x) * f, y + (v - y) * f]);
 
 /**
+ * A road can also lead from a town to a sea zone (engine/coasts.js, D-221): its first half runs over land to the
+ * shore, the second over water, just as the two halves of a road between towns meet at the border.
  * @param {Record<string, XY>} seats
  * @param {{mapData: any, proj: any}|null} [model]  without it every road is straight
  * @returns {Ways}
  */
 export function createWays(seats, model = null) {
   const bent = model?.mapData.ways ?? {};
+  const xy = ([lon, lat]) => model.proj.toXY(lon, lat);
+  /** From a town to a sea: its line, and where it meets the shore. */
+  const coastWay = (pid, zone) => {
+    const s = model?.mapData.seas?.shores?.[`${pid}|${zone}`], z = s && model.mapData.seas.zones.find((x) => x.id === zone);
+    if (!z || !seats[pid]) return null;
+    const land = [seats[pid], ...(s.land ?? []).map(xy), xy(s.at)], pts = [...land, ...(s.via ?? []).map(xy), xy([z.lon, z.lat])];
+    const sum = lengthsTo(pts);
+    return { pts, sum, border: sum[land.length - 1] / sum.at(-1) };
+  };
   /** Lines by "a|b", with the length up to each point and up to the border. @type {Map<string, {pts: XY[], sum: number[], border: number}|null>} */
   const known = new Map();
   const get = (a, b) => {
     const key = `${a}|${b}`;
     if (known.has(key)) return known.get(key);
-    let out = null;
-    if (seats[a] && seats[b]) {
+    let out = coastWay(a, b) ?? (coastWay(b, a) && turned(coastWay(b, a)));
+    if (!out && seats[a] && seats[b]) {
       const via = (bent[key]?.via ?? bent[`${b}|${a}`]?.via?.toReversed() ?? []).map(([lon, lat]) => model.proj.toXY(lon, lat));
       const pts = [seats[a], ...via, seats[b]];
-      const sum = [0];
-      for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const sum = lengthsTo(pts);
       const at = bent[key]?.border ?? (bent[`${b}|${a}`]?.border === undefined ? 0.5 : 1 - bent[`${b}|${a}`].border);
       out = { pts, sum, border: Math.max(0.01, Math.min(0.99, at)) };
     }

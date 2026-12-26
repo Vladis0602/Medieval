@@ -1,5 +1,5 @@
 // Border forts (GDD §7, D-208): small forts on the road to a neighbouring province, just inside the border.
-// `province.borderForts = {neighbourId: {level, f}}`, f: the share of the road from the province's own city.
+// `province.borderForts = {neighbour or sea zone id: {level, f}}`, f: the share of the road from the province's own city.
 //
 //   A fort has no garrison. It works only while it is MANNED: a field army of the province's owner, or of its
 //   ally, stands at its point on the road (an army halted on a road, D-097). Then
@@ -10,9 +10,12 @@
 //     - its realm sees the province across the border as if an army stood there (engine/vision.js).
 //   Taken by storm, it loses a level (engine/orders/battles.js). Empty, it does nothing at all. A beaten army
 //   on its way home stops at the first fort of its own on the last road (retreat, engine/orders/battles.js).
+// One on a coast road (engine/coasts.js, D-222) guards the shore towards a sea zone. Enemies who land there from
+// that sea are met in front of it, and it sees the seas next to that one as well (engine/fleets.js seaSight).
 // Built through the province's construction queue (Build with building BORDER_FORT_ID and `toward`), no slot.
 // Numbers: buildings.json `borderForts`. Pure reads.
 
+import { coastRoads } from "./coasts.js";
 import { allied } from "./diplomacy.js";
 import { ROAD_EPS, canonPoint, legFraction, samePoint } from "./roads.js";
 import { paceOf } from "./pace.js";
@@ -26,6 +29,12 @@ export const borderFortDef = (buildingsData, level) => buildingsData.borderForts
 
 /** The neighbours a province can have a border fort towards: those by land or over a pass. */
 export const fortBorders = (geo, buildingsData) => geo.neighbors.filter((n) => buildingsData.borderForts.links.includes(n.link)).map((n) => n.id);
+
+/** The sea zones a province can have a coastal fort towards. */
+export const fortCoasts = (geo, buildingsData) => (buildingsData.borderForts.links.includes("coast") ? coastRoads(geo) : []);
+
+/** Everything a province can have a fort towards: neighbours, then seas. */
+export const fortSites = (geo, buildingsData) => [...fortBorders(geo, buildingsData), ...fortCoasts(geo, buildingsData)];
 
 /** Cost of a level: the listed cost × the terrain's construction multiplier, as for forts. */
 export function borderFortCost(buildingsData, terrain, level, geo) {

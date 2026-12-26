@@ -18,6 +18,7 @@ import { armiesHidden } from "./vision.js";
 import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf, lineUp, sideToJoin, relieves, sideRealms } from "./battles.js";
+import { heldShore } from "./coasts.js";
 import { samePoint, pointSide } from "./roads.js";
 import { defendedFort, stormHours } from "./borderForts.js";
 import { MS_PER_HOUR } from "./time.js";
@@ -67,16 +68,19 @@ import { MS_PER_HOUR } from "./time.js";
  * @param {any} state
  * @param {string} armyId
  * @param {{province: string, road?: {a: string, b: string, f: number}|null}} place
- *   a city ({province}, `landing`: from the sea onto its open shore) or a road point ({road}; province is then its side)
+ *   a city ({province}, `landing`: from the sea onto its open shore; `sea`: from that zone, so that whoever holds the coast road there is met first) or a road point ({road}; province is then its side)
  * @param {string[]} [withIds]  own armies that arrive together with it (D-171)
  * @returns {Forecast|null}
  */
 export function forecastBattle(rules, world, state, armyId, place, withIds = []) {
   const found = armyAnywhere(state, armyId);
   if (!found || found.role !== "field") return null;
-  if (place.landing) {
-    const landed = { ...found, ashore: comeAshore(rules, world, state, found.owner, place.province) };
-    return forecastBattle(rules, world, { ...state, armies: { ...state.armies, [armyId]: landed } }, armyId, { province: place.province }, withIds);
+  if (place.landing || place.sea) {
+    const road = place.sea ? heldShore(state, found.owner, place.province, place.sea) : null;
+    const fort = road && defendedFort(state, road, state.provinces[place.province].owner);
+    const ashore = place.landing ? comeAshore(rules, world, state, found.owner, place.province, fort ? stormHours(rules, state, fort.level) * MS_PER_HOUR : 0) : null;
+    const landed = { ...found, ...(ashore && { ashore }) };
+    return forecastBattle(rules, world, { ...state, armies: { ...state.armies, [armyId]: landed } }, armyId, { province: place.province, road }, withIds);
   }
   const army = found;
   const road = place.road ?? null;

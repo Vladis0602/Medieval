@@ -101,7 +101,7 @@ function realmSight(rules, world, state, realmId) {
   // A manned border fort overlooks the province across the border (D-208).
   for (const a of Object.values(state.armies)) {
     const fort = a.owner === realmId && a.role === "field" && !a.move ? fortAt(state, a.road) : null;
-    if (fort && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full";
+    if (fort && world.provinces[fort.to] && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full"; // one on the coast: seaSight
   }
   for (const pid of own) sight[pid] = "own";
   return sight;

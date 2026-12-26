@@ -38,7 +38,7 @@ export function siegeHunger(rules, world, state, pid) {
 
 /** Is the way between two provinces a strait that hostile ships close to this realm's armies? */
 export function straitClosed(rules, world, state, realm, a, b) {
-  if (world.provinces[a].neighbors.find((n) => n.id === b)?.link !== "strait") return false;
+  if (world.provinces[a]?.neighbors.find((n) => n.id === b)?.link !== "strait") return false;
   const { ofProvince } = world.seas;
   return (ofProvince[a] ?? []).some((z) => ofProvince[b]?.includes(z) && holders(rules, state, z, realm, ["guard", "blockade"]).length > 0);
 }

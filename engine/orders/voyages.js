@@ -4,13 +4,16 @@
 //     ships there and cross. Paid when it has boarded. Any march order, or Halt, before that calls it off.
 //   RedirectVoyage {armyId, provinceId}  an army at sea lands somewhere else.
 // Boarded -> VoyageLeg from zone to zone -> the last leg includes the landing -> back in state.armies,
-// where it fights whoever stands in the city.
+// where it fights whoever stands in the city, or whoever holds the coast road to that sea (D-222): then it
+// stands at that point, in front of the fort if there is one.
 //   Escorts: own fleets with the task "escort" that lie where the army leaves from sail with it.
 //   Hostile fleets on guard, blockading or escorting sink part of an army that comes into their zone, or
 //   lands from it, and turn it back to the nearest friendly coast, unless a friendly fleet is there to
 //   fight them. While that battle lasts the army waits. An army turned back isn't attacked again.
 
 import { comeAshore, isAshore } from "../ashore.js";
+import { defendedFort, stormHours } from "../borderForts.js";
+import { heldShore, isSea } from "../coasts.js";
 import { atWar } from "../diplomacy.js";
 import { commanderFate } from "../captives.js";
 import { battleOf } from "../battles.js";
@@ -185,9 +188,10 @@ function turnBack(draft, ctx, v) {
  */
 export function takeOff(draft, ctx, army) {
   const pid = army.location;
-  if (army.road) return false;
+  const beach = army.road && [army.road.a, army.road.b].find((id) => isSea(ctx.world, id));
+  if (army.road && !beach) return false;
   let best = null;
-  for (const z of ctx.world.seas.ofProvince[pid] ?? []) {
+  for (const z of beach ? [beach] : ctx.world.seas.ofProvince[pid] ?? []) {
     const shore = nearestShore(ctx.rules, ctx.world, draft, army.owner, z, pid);
     if (shore && (!best || shore.hours < best.hours)) best = { ...shore, path: [z, ...shore.path] };
   }
@@ -195,7 +199,7 @@ export function takeOff(draft, ctx, army) {
   stopWaiting(ctx, army);
   callOff(draft, ctx, army.id);
   delete draft.armies[army.id];
-  Object.assign(army, { move: null, raiding: false, forced: false, standing: null });
+  Object.assign(army, { move: null, road: null, raiding: false, forced: false, standing: null });
   const v = { id: army.id, owner: army.owner, army, from: pid, dest: best.dest, at: pid, path: best.path, leg: null, retreat: true, scheduleId: null };
   draft.voyages[army.id] = v;
   sailOn(draft, ctx, v);
@@ -213,6 +217,7 @@ function lost(draft, ctx, v, foe) {
 /** Ashore. If the land is closed to it by now, it sails to the nearest friendly coast. */
 function land(draft, ctx, v) {
   const { dest, army } = v;
+  const held = heldShore(draft, v.owner, dest, v.at);
   if (!canEnter(draft, v.owner, dest)) {
     const to = turnBack(draft, ctx, v);
     if (to) ctx.emit("VoyageDiverted", { realm: v.owner, armyId: v.id, provinceId: dest, to });
@@ -222,10 +227,12 @@ function land(draft, ctx, v) {
   const shore = openShore(ctx.rules, draft, v.owner, dest);
   delete draft.voyages[v.id];
   army.location = dest;
-  if (shore) army.ashore = comeAshore(ctx.rules, ctx.world, draft, v.owner, dest);
+  if (held) army.road = held;
+  const fort = held && defendedFort(draft, held, draft.provinces[dest].owner);
+  if (shore) army.ashore = comeAshore(ctx.rules, ctx.world, draft, v.owner, dest, fort ? stormHours(ctx.rules, draft, fort.level) * MS_PER_HOUR : 0);
   draft.armies[army.id] = army;
-  ctx.emit("ArmyLanded", { realm: v.owner, armyId: v.id, provinceId: dest, owner: draft.provinces[dest].owner, shore, hostile: atWar(draft, v.owner, draft.provinces[dest].owner) });
-  checkContact(draft, ctx, { province: dest }, army.id);
+  ctx.emit("ArmyLanded", { realm: v.owner, armyId: v.id, provinceId: dest, owner: draft.provinces[dest].owner, shore, hostile: atWar(draft, v.owner, draft.provinces[dest].owner), ...(held && { road: { ...held } }) });
+  checkContact(draft, ctx, held ? { province: dest, road: held } : { province: dest }, army.id);
 }
 
 function validateRedirect(state, order, ctx) {

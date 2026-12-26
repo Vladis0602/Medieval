@@ -10,7 +10,8 @@
 // Only events that involve the player's realm are shown, plus world news that every ruler would
 // hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
 
-import { BORDER_FORT_ID } from "../../engine/index.js";
+import { placeName, BORDER_FORT_ID } from "../../engine/index.js";
+import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../map/armies.js";
 import { fleetName } from "../map/fleets.js";
@@ -34,7 +35,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @param {{world: any, rules: any}} ctx
  */
 function namers({ world, rules }) {
-  const prov = (id) => world.provinces[id]?.name ?? id;
+  const prov = (id) => placeName(world, id);
   const realm = (id) => world.realms[id]?.name ?? id;
   const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
@@ -42,7 +43,10 @@ function namers({ world, rules }) {
   const isSea = (id) => Object.hasOwn(world.seas?.zones ?? {}, id);
   const sea = (id) => (isSea(id) ? world.seas.zones[id].name : prov(id));
   const ship = (id) => rules.sea.units[id]?.name ?? id;
-  return { prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
+  const road = (r) => roadName(world, r);
+  /** What a fort faces. */
+  const facing = (id) => endName(world, id);
+  return { road, facing, prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
 }
 
 const lootText = (loot) => {
@@ -105,7 +109,7 @@ const RULES = {
         : urgent("swords", `${n.prov(p.provinceId)} under assault`, `${foe} storms the walls.`, { pause: true });
     }
     if (p.fort) {
-      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.prov(p.fort.to)}`;
+      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.facing(p.fort.to)}`;
       return urgent("tower", `${n.prov(p.fort.provinceId)}: ${mine === "attacker" ? "storming the border fort" : "border fort attacked"}`, mine === "attacker" ? `Your army prepares to storm the ${fort}, held by ${foe}.` : `${foe} prepares to storm the ${fort}. There is time to send help.`, { pause: true });
     }
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
@@ -121,7 +125,7 @@ const RULES = {
       return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
     }
     if (p.fort && p.winnerRealm) {
-      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.prov(p.fort.to)}`;
+      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.facing(p.fort.to)}`;
       if (p.winner === "b") return mine === "defender" ? news("tower", `The border fort holds`, `${foe} is thrown back from the ${fort}.`) : urgent("swords", "Storm of the border fort fails", `Your army falls back from the ${fort}.`);
       const left = p.fort.left ? "It is damaged and one level lower." : "It is destroyed.";
       return mine === "attacker" ? news("crown", "Border fort taken", `The ${fort} is yours to pass. ${left}`) : urgent("tower", "Border fort lost", `${foe} has stormed the ${fort}. ${left}`);
@@ -308,11 +312,11 @@ const RULES = {
   },
   ArmyArrived(p, me, n) {
     if (p.realm !== me || !p.final) return null;
-    return info("move", `${n.army(p.armyId)} arrived`, p.road ? `Holding the road ${placeOf(n, p).replace("on the road ", "")}.` : `In ${n.prov(p.provinceId)}.`);
+    return info("move", `${n.army(p.armyId)} arrived`, p.road ? `Holding ${n.road(p.road)}.` : `In ${n.prov(p.provinceId)}.`);
   },
   BuildingCompleted(p, me, n) {
     if (p.realm !== me) return null;
-    if (p.toward) return info("tower", `${n.prov(p.provinceId)}: ${borderFortName(n.rules, p.level)} finished`, `It faces ${n.prov(p.toward)}. It works only while an army stands in it.`);
+    if (p.toward) return info("tower", `${n.prov(p.provinceId)}: ${borderFortName(n.rules, p.level)} finished`, `It faces ${n.facing(p.toward)}. It works only while an army stands in it.`);
     return info("build", `${n.prov(p.provinceId)}: ${n.building(p.building)} ${p.level}`, "Construction finished.");
   },
   UnitRecruited(p, me, n) {
@@ -406,8 +410,8 @@ const RULES = {
     return p.realm === me ? news("retreat", `${n.army(p.armyId)} leaves by ship`, `No way home by land from ${n.prov(p.provinceId)}: it sails to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
   },
   ArmyLanded(p, me, n) {
-    if (p.realm === me) return info("ship", `${n.army(p.armyId)} landed`, `In ${n.prov(p.provinceId)}.`);
-    return p.owner === me && p.hostile ? urgent("ship", `Enemy landing in ${n.prov(p.provinceId)}`, `An army of ${n.realm(p.realm)} has come ashore.`, { pause: true }) : null;
+    if (p.realm === me) return info("ship", `${n.army(p.armyId)} landed`, p.road ? `On the shore of ${n.prov(p.provinceId)}, where the enemy meets it.` : `In ${n.prov(p.provinceId)}.`);
+    return p.owner === me && p.hostile ? urgent("ship", `Enemy landing in ${n.prov(p.provinceId)}`, p.road ? `An army of ${n.realm(p.realm)} has come ashore, in front of those who hold the coast.` : `An army of ${n.realm(p.realm)} has come ashore.`, { pause: true }) : null;
   },
   FleetArrived(p, me, n) {
     return p.realm === me ? info("ship", `${n.fleet(p.fleetId)} arrived`, `${n.isSea(p.at) ? "In the" : "In the Port of"} ${n.isSea(p.at) ? n.sea(p.at) : n.prov(p.at)}.`, { provinceId: p.at }) : null;

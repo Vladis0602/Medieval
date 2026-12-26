@@ -8,7 +8,7 @@ import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
 import { clearOfCapital, layoutRealmName } from "./realmNames.js";
-import { roadLinks } from "./roads.js";
+import { coastLinks, roadLinks } from "./roads.js";
 import { createWays } from "./ways.js";
 import { seaMarks, seaNameMarks } from "./seaLanes.js";
 
@@ -195,6 +195,7 @@ export function roadPaths(model) {
     }
     if (from < 1) d[link === "pass" ? link : "land"] += linePath(model.ways.part(a, b, from, 1));
   }
+  for (const { a, b } of coastLinks(model.mapData)) d.land += linePath(model.ways.part(a, b, 0, 0.5)); // to the port icons
   return d;
 }
 
@@ -224,6 +225,7 @@ export function builtRoadPaths(model, levelOf) {
       if (level > 0) d[level] += linePath(model.ways.part(a, b, from, 0.5));
     }
   }
+  for (const { a, b } of coastLinks(model.mapData)) if (levelOf(a) > 0) d[Math.min(top, levelOf(a))] += linePath(model.ways.part(a, b, 0, 0.5));
   return d;
 }
 

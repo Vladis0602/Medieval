@@ -75,7 +75,7 @@ export function buildingTipHtml(rules, id, level = 0) {
   if (id === BORDER_FORT_ID) {
     const now = (l, text) => (l === level ? `<b>${text}</b>` : text);
     return `<strong>Border fort</strong>${rows(B.borderForts.levels.map((f, i) => [now(i + 1, `${i + 1} ${esc(f.name)}`), `defence ${percent(f.defenderBonus)}, holds attackers up ${f.stormHours} h (at Classic pace)`]))}${
-      note("Works only while your army, or an ally's, stands in it. Then your province goes on building while the enemy is held up, and you see the land across the border. Empty, it does nothing. Taken by storm, it loses a level.")}`;
+      note("Works only while your army, or an ally's, stands in it. Towards a sea it holds up those who land there. Then your province goes on building while the enemy is held up, and you see the land across the border, or the seas beyond. Empty, it does nothing. Taken by storm, it loses a level.")}`;
   }
   const b = B.buildings[id];
   if (!b) return "";

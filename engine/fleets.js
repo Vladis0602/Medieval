@@ -13,6 +13,7 @@
 //   the enemies' Ports there (engine/blockades.js) and fights like a guard. "escort": it fights like a guard, and
 //   sails along with the realm's armies that leave from where it lies (engine/orders/voyages.js).
 
+import { canMan, fortAt } from "./borderForts.js";
 import { simulateBattle } from "./combat.js";
 import { allied, alliesOf, atWar } from "./diplomacy.js";
 import { greatCircleKm } from "./morale.js";
@@ -181,6 +182,11 @@ export function seaSight(world, state, realm) {
     if (!eyes.has(f.owner)) continue;
     const place = fleetPlace(f, state.time);
     for (const z of isZone(world, place) ? [place] : world.seas.ofProvince[place] ?? []) seen.add(z);
+  }
+  // A manned coastal fort watches the seas next to its own too (D-222).
+  for (const a of Object.values(state.armies ?? {})) {
+    const fort = eyes.has(a.owner) && a.role === "field" && !a.move ? fortAt(state, a.road) : null;
+    if (fort && isZone(world, fort.to) && canMan(state, a.owner, fort.provinceId)) for (const l of world.seas.zones[fort.to].lanes) if (l.name === null) seen.add(l.id);
   }
   return seen;
 }

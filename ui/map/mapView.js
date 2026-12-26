@@ -12,7 +12,7 @@
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 
 import { FORT_MARK, fortMarks, fortMarksSvg, fortNear } from "./borderForts.js";
-import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, seaChart, voyageLine, voyageMarkers } from "./fleets.js";
+import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, restOfLine, seaChart, voyageLine, voyageMarkers } from "./fleets.js";
 import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
@@ -22,10 +22,11 @@ import { realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
-import { roadAt, roadLinks, pointXY } from "./roads.js";
+import { AT_SHORE, coastLinks, roadAt, roadLinks, pointXY } from "./roads.js";
 import { marchLine } from "./ways.js";
 import { legFraction } from "../../engine/roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
+import { onTheirWay } from "./crossings.js";
 import { PORT_MARK, portMarks, portMarksSvg } from "./ports.js";
 import { SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
@@ -97,7 +98,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -132,7 +133,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const routeLayer = overlay.querySelector("g.routes");
   const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
-  const links = roadLinks(mapData);
+  const links = [...roadLinks(mapData), ...coastLinks(mapData)];
   const { ways: roadWays } = model;
   const badges = createBadgeLayer(badgeGroup, { model, world, seats, order: buildingOrder, nameRows: debug ? 2 : 1 });
   const roadLevel = (v, id) => v.provinces[id]?.buildings?.road ?? 0;
@@ -451,6 +452,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (!chosen.size) return null;
     const fort = armyView.voyages?.[[...chosen][0]] ? null : fortAtClient(clientX, clientY);
     if (fort) return { road: fort.point };
+    // The port icon of the province it stands in: down to the shore, to hold it (D-221).
+    const [sx, sy] = toBox(clientX, clientY), first = armyView.armies?.[[...chosen][0]];
+    const port = first && portAt(sx, sy, coarse.matches ? PORT_MARK.hitTouch : PORT_MARK.hitMouse);
+    if (port && port.province === first.location) return { road: { a: port.province, b: port.zone, f: AT_SHORE } };
     if (shift && !armyView.voyages?.[[...chosen][0]]) {
       const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
       return road && { road };
@@ -584,12 +589,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
 
   const voyageEls = new Map();
+  /** How long the last stretch of an army at sea goes over land, in ms. */
+  const walk = (v) => (crossings && v.leg && !chart.zones[v.leg.to] ? crossings.ashoreMs(armyView, v) : 0);
   /** The ways of the player's own fleets under way, and the one proposed (key ""). */
   function drawVoyages() {
     if (!chart) return;
     const lines = new Map();
     for (const f of Object.values(armyView.fleets ?? {})) if (f.move && f.owner === playerRealm) lines.set(f.id, fleetLine(chart, f, armyView.time));
-    for (const v of Object.values(armyView.voyages ?? {})) if (v.owner === playerRealm) lines.set(v.id, voyageLine(chart, v, armyView.time));
+    for (const v of Object.values(armyView.voyages ?? {})) if (v.owner === playerRealm) lines.set(v.id, voyageLine(chart, v, armyView.time, null, walk(v)));
     const chosenFleet = armyView.fleets?.[fleet];
     if (chosenFleet && voyage) lines.set("", fleetLine(chart, chosenFleet, armyView.time, voyage));
     for (const [id, line] of lines) {
@@ -620,7 +627,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Position every marker and route for the current zoom and game time. Once per frame at most. */
   function drawArmies(ppu = lastPpu) {
     if (!ppu) return;
-    markers = [...armyMarkers(seats, armyView, armyView.time, roadWays), ...voyageMarkers(chart, armyView)];
+    markers = [...armyMarkers(seats, armyView, armyView.time, roadWays), ...voyageMarkers(chart, armyView, crossings)];
+    // Those who board walk down to their ships.
+    for (const w of chart ? onTheirWay(crossings, armyView) : []) {
+      const m = markers.find((x) => x.id === w.id);
+      if (m && !m.fighting) { [m.x, m.y] = restOfLine(chart.land(w.port, w.zone), w.share)[0]; m.dx = m.dy = 0; }
+    }
     const seen = new Set();
     for (const m of markers) {
       seen.add(m.id);
@@ -790,7 +802,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const from = { seat: army?.location, road: leg ? { a: leg.a, b: leg.b, f: legFraction(leg, armyView.time) } : army?.road ?? null };
     const v = armyView.voyages?.[wish.armyId];
     let sea = [];
-    if (wish.line && v) sea = voyageLine(chart, v, armyView.time, wish).slice(1);
+    if (wish.line && v) sea = voyageLine(chart, v, armyView.time, wish, walk(v)).slice(1);
     else if (wish.line) { // by ship: from its Port through the seas
       let last = wish.path.at(-1) ?? army.location;
       for (const p of wish.line) { sea.push(...chart.way(last, p).slice(1)); last = p; }

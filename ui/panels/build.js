@@ -8,7 +8,7 @@ import { costHtml } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
-  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortBorders, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
+  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, placeName, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -112,7 +112,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   }
   consider(FORT_ID, "Fortifications", maxFortLevel(B),
     (l) => fortLevelCost(B, T, l, geo), (l) => fortLevelHours(B, T, l, geo), (l) => fortUpkeep(B, l), () => null);
-  const facing = fortBorders(geo, B);
+  const facing = fortSites(geo, B);
   for (const to of facing) {
     const upkeep = (l) => (l ? borderFortDef(B, l).upkeep : {});
     consider(BORDER_FORT_ID, "", B.borderForts.levels.length, (l) => borderFortCost(B, T, l, geo), (l) => borderFortHours(B, T, l, geo), upkeep, () => null, to);
@@ -124,7 +124,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const name = B.buildings[j.building]?.name ?? label(j.building);
     const title = j.kind === "demolish" ? `Demolish ${name}`
       : j.repair ? `Repair ${name} ${j.level}`
-      : j.toward ? `${borderFortName(rules, j.level)} towards ${world.provinces[j.toward].name}`
+      : j.toward ? `${borderFortName(rules, j.level)} towards ${placeName(world, j.toward)}`
       : j.building === FORT_ID ? fortLevelDef(B, j.level).name : `${name} ${j.level}`;
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
@@ -152,15 +152,18 @@ export function buildInfo(id, { world, engine, state, playerId }) {
       demolish: fort || level === 0 ? null : { blocked: rej ? blockedText(rej, {}, resources) : null },
     };
   };
-  /** A border by land: the fort there, or the place for one. Borders with others come first, enemies before all. */
+  /** Is there a hostile coast on this sea? */
+  const hostileSea = (zone) => world.seas.zones[zone].coasts.some((pid) => !world.realms[state.provinces[pid].owner]?.minor && atWar(state, state.provinces[pid].owner, player.realmId));
+  /** A border by land or a shore: the fort there, or the place for one. Borders with others come first, enemies before all. */
   const border = (to) => {
-    const { owner } = state.provinces[to];
-    const own = owner === player.realmId || allied(state, owner, player.realmId);
+    const sea = isSea(world, to);
+    const owner = sea ? null : state.provinces[to].owner;
+    const own = !sea && owner === player.realmId || allied(state, owner, player.realmId);
     const level = prov.borderForts[to]?.level ?? 0;
     const job = queue.find((q) => q.toward === to);
     return {
       building: BORDER_FORT_ID, key: buildKey(BORDER_FORT_ID, to), toward: to, level, maxLevel: B.borderForts.levels.length, demolish: null,
-      name: world.provinces[to].name, fort: level ? borderFortName(rules, level) : "", inner: own, rank: atWar(state, owner, player.realmId) && !world.realms[owner]?.minor ? 0 : own ? 2 : 1,
+      name: placeName(world, to), sea, fort: level ? borderFortName(rules, level) : "", inner: own, rank: (sea ? hostileSea(to) : atWar(state, owner, player.realmId) && !world.realms[owner]?.minor) ? 0 : own ? 2 : 1,
       crew: level ? crewOf(world, state, id, to) : [], text: "",
       work: job ? { active: job.active, progress: job.progress } : null, next: options.find((o) => o.toward === to) ?? null,
     };
@@ -258,16 +261,16 @@ function bordersHtml(b, picked, open) {
   if (!b.borders.length) return "";
   const tiles = (list) => `<div class="tiles">${list.map((t) => borderTileHtml(t, picked)).join("")}</div>`;
   const outer = b.borders.filter((t) => !t.inner), inner = b.borders.filter((t) => t.inner);
-  return `<h3>Border forts <span class="muted">no slot needed</span></h3>${outer.length ? tiles(outer) : `<p class="muted">Only you and your allies live around here.</p>`}${
+  return `<h3>Border and coastal forts <span class="muted">no slot needed</span></h3>${outer.length ? tiles(outer) : `<p class="muted">Only you and your allies live around here.</p>`}${
     inner.length ? foldHtml("borders", `Towards your own and allied land (${inner.length})`, open, tiles(inner)) : ""}`;
 }
 
 /** What a picked tile can do: its next level, and demolishing it. */
 function tileDetailHtml(b, t) {
   if (t.toward) {
-    const now = !t.level ? "It works only while an army stands in it: empty, the enemy walks past."
-      : t.crew.length ? `Manned by ${t.crew.join(" and ")}: it holds up whoever comes down this road.` : `Empty: it does nothing. To man it, select an army and aim at the tower on the map, or at ${t.name} and choose "Man the fort".`;
-    return `<h3>${t.level ? `${esc(t.fort)} towards ${esc(t.name)}` : `Border fort towards ${esc(t.name)}`} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3><p class="muted">${esc(now)}</p>
+    const now = !t.level ? t.sea ? "It works only while an army stands in it. Then enemies who land here from this sea are held up in front of it; empty, they walk past." : "It works only while an army stands in it: empty, the enemy walks past."
+      : t.crew.length ? `Manned by ${t.crew.join(" and ")}: it holds up ${t.sea ? "whoever lands here from this sea" : "whoever comes down this road"}.` : `Empty: it does nothing. To man it, select an army and aim at the tower on the map${t.sea ? "" : `, or at ${t.name} and choose "Man the fort"`}.`;
+    return `<h3>${t.level ? `${esc(t.fort)} towards ${t.sea ? "the " : ""}${esc(t.name)}` : `${t.sea ? "Coastal fort towards the" : "Border fort towards"} ${esc(t.name)}`} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3><p class="muted">${esc(now)}</p>
 <ul class="plain cards build-list">${t.next ? optionHtml(t.next, b.poorInvestmentHours, b.stock, { verb: t.level || t.work ? "Upgrade" : "Build" }) : `<li class="muted">Highest level${t.work ? " queued" : ""}.</li>`}</ul>`;
   }
   const top = `<h3>${esc(t.name)} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3>${t.text ? `<p class="muted">${esc(t.text)}</p>` : ""}`;

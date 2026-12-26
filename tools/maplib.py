@@ -190,9 +190,9 @@ def validate_shores(m):
     Maps without `shores` (test fixtures) are drawn straight from the town."""
     if "shores" not in m["seas"]:
         return []
-    from build_shores import clear, shore_points
+    from build_shores import INLET_KM, clear, shore_points, wet_km
     from build_ways import Land
-    land = Land(m); corners, _ = shore_points(m); shores = m["seas"]["shores"]; out = []; redo = f"; run tools/build_shores.py {m['id']} --write"
+    land = Land(m); corners, _ = shore_points(m); shores = m["seas"]["shores"]; towns = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}; out = []; redo = f"; run tools/build_shores.py {m['id']} --write"
     pairs = {f"{pid}|{z['id']}": (pid, z) for z in m["seas"]["zones"] for pid in z["coasts"]}
     for key, (pid, z) in pairs.items():
         s = shores.get(key)
@@ -203,6 +203,8 @@ def validate_shores(m):
         line = [s["at"], *s.get("via", []), [z["lon"], z["lat"]]]
         if not all(clear(land, a, b, 0.1 if i == 0 else 0.03) for i, (a, b) in enumerate(zip(line, line[1:]))):
             out.append(f"shore {key}: its line crosses land" + redo)
+        if not s.get("km", 0) > 0 or wet_km(land, towns, key, s) > INLET_KM:
+            out.append(f"shore {key}: its coast road is missing or leaves the province" + redo)
     return out + [f"shores: {k} is no coast" + redo for k in shores if k not in pairs]
 
 

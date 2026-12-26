@@ -16,7 +16,8 @@ import { createSelection } from "../../ui/selection.js";
 import { rules } from "../helpers.js";
 import { engine, world, map as mapData, setup, fleet, ok, later, of, WM, IH, W, E } from "../fixtures/seaWorld.js";
 
-const chart = seaChart(createMapModel(mapData));
+// Drawn as a map without shores: straight from the towns. With shores: seaLanes.test.js.
+const chart = seaChart(createMapModel({ ...mapData, seas: { ...mapData.seas, shores: undefined } }));
 const ctx = (state) => ({ world, engine, state, playerId: "p_west" });
 const see = (s) => engine.visibleState(s, "p_west");
 const war = () => setup({ wars: [["west", "east"]] });
