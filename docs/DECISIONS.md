@@ -1875,3 +1875,4 @@ Chosen by the user from `docs/REALMS_AND_SEA_PROPOSAL.md` (sections 1 and 2). In
 - **Scenario format:** a realm may have `startBuildings.capital`, added to the scenario's default. Checked like the default, mirrored in `tools/maplib.py`. No change to the game state or saves.
 - **Quarnero** is reached by strait from Istria and Croatia (narrow water, D-217).
 - **Saves** of the draft from before no longer load.
+- **Short check (12 Swift bot matches, seeds 1–12):** all finished, no refused orders, slots 46%. France and Byzantium won 5 each (2.07× the fair share, limit 2×), Venice and Kiev 2; Bulgaria and Vladimir never. Venice ended with 6–8 provinces. Poland ended with 5–6 provinces, against about 10 before; the reason is not known yet. Too few matches to change balance numbers on; the longer measurement was left out at the user's wish.
