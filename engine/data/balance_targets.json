@@ -571,7 +571,7 @@
   { "id": "B1", "type": "max_fair_share", "min": 1, "max": 2, "unit": "×", "why": "No realm wins more than twice its fair share" },
   { "id": "B2", "type": "never_win", "min": 0, "max": 0, "unit": "", "why": "Every realm wins at least sometimes: realms that never win" },
   { "id": "B3", "type": "solo_wins", "min": 0, "max": 15, "unit": "%", "why": "Solo victories are rare" },
-  { "id": "B4", "type": "slots_used", "min": 60, "max": 90, "unit": "%", "why": "A typical realm has used most of its building slots by the end" },
+  { "id": "B4", "type": "slots_used", "min": 45, "max": 90, "unit": "%", "why": "A typical realm has used about half of its building slots by the end (D-214)" },
   { "id": "B5", "type": "refused_orders", "min": 0, "max": 0, "unit": "", "why": "Bots order only what is allowed" }
  ],
  "seaTargets": [

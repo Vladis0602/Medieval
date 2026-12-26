@@ -41,9 +41,9 @@ Not tried: a real phone, and a long game played by a person.
 
 ## 3. What is missing before it is a real map
 
-1. **History check.** I drew up the provinces, seats, terrains, resources, forts and owners from general knowledge, not from
-   an atlas or sources. The current map had its own review (`docs/reviews/`); this one needs the same. Doubtful spots: the
-   borders of the Rus principalities, Leinster as an English lordship, Provence under Aragon, Sweden's north.
+1. **History check: done on 2026-12-26** against web sources, for owners, wars and doubtful seats:
+   [`reviews/europe_full-1200-history.md`](reviews/europe_full-1200-history.md). Its corrections are proposals and not on the map yet.
+   Terrain, resources and fort levels were not checked.
 2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire). In the 20 bot games the Empire was on the
    winning side 13 times, 3.6 times its fair share (goal: at most 2; the current map has 1.96). The Welfs and Portugal never won; the Welfs often lost nearly
    everything. Kiev and Poland leave more than half of their building slots empty. Good signs: 20 different sets of alliances in 20 games, 51
@@ -53,7 +53,7 @@ Not tried: a real phone, and a long game played by a person.
 4. **The sea.** Armies have no ships, so 28 dotted sea crossings stand in for them (6 on the current map) : Channel, Irish Sea, Messina, Gotland, Sardinia, Crete ….
    England, Sicily and Scandinavia feel this most. Goods do sail: the draft has 31 sea zones with lanes (D-185). Landings are a later stage of the naval layer.
 5. **Few starting wars.** Only the two of the current map. France against England and Castile against the Almohads are marked as
-   hostile, but nobody is at war on day 1.
+   hostile, but nobody is at war on day 1. The history review found that this is right: both pairs were at peace in 1200.
 6. **Alliances:** at most 4 realms (3 on the current map), a guess.
 7. **Shapes** are coarser than on the current map, to stay fast. Names of small provinces collide when zoomed out.
 
