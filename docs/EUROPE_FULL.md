@@ -1,22 +1,22 @@
-# The whole of Europe: a study with a playable draft
+# All Europe: how the second map came about
 
 **Status 2026-12-26 (D-215): way B of §4 is chosen, and the work has begun.** Step 1, history: done, with
 [terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: done (D-219, D-223), 5 of 5 targets in 24 Swift matches; the full runs come before merging. Step 4, finish: done (D-224); the map is no longer called a draft.
-Numbers in §2 and §3 are from the draft of 2026-12-23, before ships, new prices, faster marches and wary bots.
+**Finished as a second map.** What follows is the study of 2026-12-23, kept for its reasons. Numbers in §2 and §3 are from that draft unless a date says otherwise, before ships, new prices, faster marches and wary bots. For the map as it is: [`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md).
 
 2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
 is in the game: *New game → Scenario → "All Europe, 1200"*. Data: `map/europe_full/`, tables and pictures:
 [`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md). Decision D-175. The current map is unchanged.
 
-## 1. What is in the draft
+## 1. What is on the map
 
-| | Current map | Draft |
+| | Current map | All Europe |
 |---|---|---|
 | Provinces | 73 | **184** (the same 73 and 111 new) |
 | Links between them | 171 | 418 |
 | Realms | 9 | **19** |
-| Independent lands (owners) | 15 | 50 |
-| Victory points | 144 | 322 |
+| Independent lands (owners) | 15 | 52 |
+| Victory points | 144 | 331 |
 | Area | Normandy to Constantinople | Lisbon to Vladimir, Sicily and Crete to Trondheim |
 
 **New realms:** England (with Normandy, Anjou, Poitou and Gascony), Castile, Aragon, Portugal, the Almohads, Sicily, Sweden,
@@ -43,7 +43,7 @@ cultures, their names and landmarks were already in the data and see use for the
 
 Not tried: a real phone, and a long game played by a person.
 
-## 3. What is missing before it is a real map
+## 3. What was missing before it was a real map
 
 1. **History: done on 2026-12-26** against web sources ([owners, wars and seats](reviews/europe_full-1200-history.md)); 8 seats and 5 owners are corrected (D-215).
    [Terrain, resources and forts](reviews/europe_full-1200-terrain.md) are reviewed and corrected too (D-216).
@@ -59,7 +59,7 @@ Not tried: a real phone, and a long game played by a person.
 6. **Alliances:** at most 4 realms (3 on the current map), a guess.
 7. **Shapes** are coarser than on the current map, to stay fast. Names when zoomed out: done (D-224).
 
-## 4. How to go on: three ways
+## 4. How to go on: three ways (B was chosen and is done)
 
 | | Work | For | Against |
 |---|---|---|---|

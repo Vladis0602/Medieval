@@ -1922,3 +1922,13 @@ Step 4 of the plan. The current map stays the default for new games.
 - **Intros** match the map as it is: the Empire is no longer the largest realm, Byzantium also holds Cherson, and the newer realms are told where they can grow.
 - **Realm names when zoomed out** (both maps, `ui/map/realmNames.js`): no name lies on another; one in the way shrinks or moves a little, at most half its land's width and 22 px. Small realms get a name too, if there is room. Straits part a realm's land, so England's name is no longer in the Channel. Names of seas give way to those of realms, and are left out on the small map of the new-game screen on a phone.
 - **Performance:** `docs/PERFORMANCE.md`. No slower than before, but dragging up close runs at 42 frames per second against 57 on the current map.
+
+### D-225 · ✅ · Code review and clean-up (2026-12-26)
+The user asked for a thorough, honest review with the clean-up done. Findings, what is left and what was not read: `docs/reviews/code-review-2026-12-26.md`.
+- **No rule, number or bot changed.** One match per map ends in exactly the same state as before; saves stay at version 27.
+- **Structure:** the parts that lie over the base map left `ui/map/mapView.js` (`unitLayer`, `routeLayer`, `worksLayer`, `pick`, `keyPan`, `markerSet`); `ui/main.js` only starts the page and wires `chooseGame`, `room`, `armyControl`, `hotkeys` and `debugTools`. Reason: both files did too much to be changed safely.
+- **One place each:** an army's fields (`newArmy`, `engine/state.js`), `ownProvince` (`engine/orders/validate.js`), `isMinor`, `companiesOf`, text helpers (`ui/format.js`).
+- **A rejection can carry facts** (`needs`), so that the interface need not read them out of the English reason.
+- **Settings nothing read are gone** from `buildings.json` and `economy.json`. Two unit abilities nothing reads stay, because building or dropping them is a decision about the game: `moraleLossMultiplier` (Teutonic Knights) and `fortArmorBonus` (Naffatun).
+- **New guards:** `tests/bots/consistency.test.js` (nothing in the state points at what is gone) and a list in `tests/engine/vision.test.js` of all a player knows of a stranger out of sight.
+- **Changed test:** the guard on who may use the full map names the new files; just as strict.
