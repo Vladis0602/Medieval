@@ -1,13 +1,13 @@
 // Fleets on the overlay layer (stage 2 of the naval layer, D-193): where each ship badge is drawn,
 // the battles at sea, and the line a fleet follows. Pure functions (no DOM), tested in Node;
 // mapView.js draws them. A fleet at sea lies below the point of its zone, clear of the zone's name;
-// one in a Port on the seaward side of the city; one under way moves along its lane.
+// one in a Port just off its shore; one under way moves along the lines on the map (D-220).
 
 import { companies, shieldText, wholeCompanies } from "./armies.js";
-import { laneBetween } from "./seaLanes.js";
+import { laneBetween, shoreLine } from "./seaLanes.js";
 
 /** Sizes in screen px. */
-export const FLEET = { spacing: 30, belowName: 30, offPort: 27, aboveShip: 9, blockade: 20, hitMouse: 16, hitTouch: 22 };
+export const FLEET = { spacing: 30, belowName: 30, offPort: 27, offShore: 22, aboveShip: 9, blockade: 20, hitMouse: 16, hitTouch: 22 };
 
 /** Points and lanes of the sea in map units, built once per map; null for a map without seas. */
 export function seaChart(model) {
@@ -19,14 +19,19 @@ export function seaChart(model) {
   const zoneOf = {};
   for (const z of seas.zones) for (const pid of z.coasts ?? []) (zoneOf[pid] ??= []).push(z.id);
   const lanes = new Map();
+  /** Between a town and a sea next to it, by the shore. */
+  const shoreWay = (a, b) => (zones[b] && zoneOf[a]?.includes(b) ? shoreLine(model.mapData, a, b).map(xy) : zones[a] && zoneOf[b]?.includes(a) ? shoreWay(b, a).reverse() : null);
+  const shores = Object.fromEntries(Object.entries(seas.shores ?? {}).map(([key, s]) => [key, xy(s.at)]));
   return {
     zones, zoneOf,
+    /** Where the way from a province to a zone leaves the land, or null. @returns {[number, number]|null} */
+    shore: (pid, zone) => shores[`${pid}|${zone}`] ?? null,
     /** @param {string} id  a zone or a province */
     at: (id) => zones[id] ?? seats[id] ?? null,
     /** The way between two neighbouring places. @returns {[number, number][]} */
     way(a, b) {
       const key = `${a}|${b}`;
-      if (!lanes.has(key)) lanes.set(key, zones[a] && zones[b] ? laneBetween(seas, a, b).map(xy) : [this.at(a), this.at(b)].filter(Boolean));
+      if (!lanes.has(key)) lanes.set(key, zones[a] && zones[b] ? laneBetween(seas, a, b).map(xy) : shoreWay(a, b) ?? [this.at(a), this.at(b)].filter(Boolean));
       return lanes.get(key);
     },
     /** The zone whose point is nearest. */
@@ -53,6 +58,8 @@ export function restOfLine(line, share) {
   return line.slice(-1);
 }
 
+/** The direction from one point to another, of length 1. */
+const towards = ([x, y], [tx, ty]) => { const d = Math.hypot(tx - x, ty - y) || 1; return [(tx - x) / d, (ty - y) / d]; };
 const legShare = ({ startedAt, arriveAt }, time) => (time - startedAt) / Math.max(1, arriveAt - startedAt);
 /** Ships in a fleet, damaged ones included. */
 export const shipsIn = (ships) => Object.values(ships ?? {}).reduce((s, n) => s + wholeCompanies(n), 0);
@@ -81,12 +88,16 @@ export function fleetMarkers(chart, view) {
     const at = chart.at(f.at);
     if (!at) continue;
     [m.x, m.y] = at;
-    const sea = chart.zones[chart.zoneOf[f.at]?.[0]];
+    const zone = chart.zoneOf[f.at]?.[0];
+    const sea = chart.zones[zone];
+    const shore = chart.shore(f.at, zone);
+    if (shore) [m.x, m.y] = shore;
     if (chart.zones[f.at] || !sea) m.dy = FLEET.belowName;
     else {
-      const d = Math.hypot(sea[0] - at[0], sea[1] - at[1]) || 1;
-      m.dx = ((sea[0] - at[0]) / d) * FLEET.offPort;
-      m.dy = ((sea[1] - at[1]) / d) * FLEET.offPort;
+      const [dx, dy] = towards([m.x, m.y], chart.way(f.at, zone)[shore ? 2 : 1]);
+      const off = shore ? FLEET.offShore : FLEET.offPort;
+      m.dx = dx * off;
+      m.dy = dy * off;
     }
     out.push(m);
     lying.set(f.at, [...(lying.get(f.at) ?? []), m]);
@@ -118,15 +129,17 @@ export function voyageMarkers(chart, view) {
 export const voyageLine = (chart, v, time, plan = null) => fleetLine(chart, { at: v.at, move: { leg: v.leg, path: [...v.path, ...(v.dest && v.leg?.to !== v.dest ? [v.dest] : [])] } }, time, plan && { path: plan.line, back: plan.back });
 
 /**
- * Closed Ports (D-195): a mark on the way from the city to each sea that is closed.
+ * Closed Ports (D-195): a red mark on the port icon toward each sea that is closed; on a map without shores, off the city.
  * @returns {{id: string, x: number, y: number, dx: number, dy: number}[]}
  */
 export function blockadeMarkers(chart, view) {
   if (!chart) return [];
   return Object.entries(view.blockades ?? {}).flatMap(([pid, b]) => b.zones.map((z) => {
-    const [[x, y], [sx, sy]] = [chart.at(pid), chart.zones[z]];
-    const d = Math.hypot(sx - x, sy - y) || 1;
-    return { id: `${pid}|${z}`, x, y, dx: ((sx - x) / d) * FLEET.blockade, dy: ((sy - y) / d) * FLEET.blockade };
+    const shore = chart.shore(pid, z);
+    if (shore) return { id: `${pid}|${z}`, x: shore[0], y: shore[1], dx: 0, dy: 0 }; // on the port icon
+    const [x, y] = chart.at(pid);
+    const [dx, dy] = towards([x, y], chart.zones[z]);
+    return { id: `${pid}|${z}`, x, y, dx: dx * FLEET.blockade, dy: dy * FLEET.blockade };
   }));
 }
 

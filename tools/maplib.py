@@ -182,7 +182,28 @@ def validate_seas(m):
         while dq:
             for n in near[dq.popleft()] - seen: seen.add(n); dq.append(n)
         if len(seen) != len(zones): errors.append(f"seas not connected: {sorted(set(zones) - seen)}")
-    return errors
+    return errors + validate_shores(m)
+
+
+def validate_shores(m):
+    """Every coast has a place where the sea routes to it meet its land, with a line over water from there (D-220).
+    Maps without `shores` (test fixtures) are drawn straight from the town."""
+    if "shores" not in m["seas"]:
+        return []
+    from build_shores import clear, shore_points
+    from build_ways import Land
+    land = Land(m); corners, _ = shore_points(m); shores = m["seas"]["shores"]; out = []; redo = f"; run tools/build_shores.py {m['id']} --write"
+    pairs = {f"{pid}|{z['id']}": (pid, z) for z in m["seas"]["zones"] for pid in z["coasts"]}
+    for key, (pid, z) in pairs.items():
+        s = shores.get(key)
+        if not s:
+            out.append(f"shore {key} is missing" + redo); continue
+        if not any(abs(s["at"][0] - x) < 0.002 and abs(s["at"][1] - y) < 0.002 for x, y in corners.get(pid, [])):
+            out.append(f"shore {key} is not on the province's coast" + redo)
+        line = [s["at"], *s.get("via", []), [z["lon"], z["lat"]]]
+        if not all(clear(land, a, b, 0.1 if i == 0 else 0.03) for i, (a, b) in enumerate(zip(line, line[1:]))):
+            out.append(f"shore {key}: its line crosses land" + redo)
+    return out + [f"shores: {k} is no coast" + redo for k in shores if k not in pairs]
 
 
 def validate_scenario(m, s):

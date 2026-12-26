@@ -1876,3 +1876,12 @@ Chosen by the user from `docs/REALMS_AND_SEA_PROPOSAL.md` (sections 1 and 2). In
 - **Quarnero** is reached by strait from Istria and Croatia (narrow water, D-217).
 - **Saves** of the draft from before no longer load.
 - **Short check (12 Swift bot matches, seeds 1–12):** all finished, no refused orders, slots 46%. France and Byzantium won 5 each (2.07× the fair share, limit 2×), Venice and Kiev 2; Bulgaria and Vladimir never. Venice ended with 6–8 provinces. Poland ended with 5–6 provinces, against about 10 before; the reason is not known yet. Too few matches to change balance numbers on; the longer measurement was left out at the user's wish.
+
+### D-220 · ✅ · Clear sea routes and port icons (2026-12-26)
+Section 3a of `docs/REALMS_AND_SEA_PROPOSAL.md`, on both maps. Display only: distances, sailing times, orders and saves are as before, so no bot matches.
+- **Routes:** solid lines between the seas, a dot where they meet, and a dashed line from each sea to every coast on it.
+- **Port icons:** one where a dashed line meets the land. Light: no Port, or none seen. Dark: a Port. The red blockade mark now sits on the icon. A click, tap or order on an icon counts for its province.
+- **Ships, armies at sea and the player's own trade** follow the same lines. A fleet in a Port lies just off its icon.
+- **Zoomed out** the icons and dashed lines are hidden, as the province names are. The names of the seas lie above the land and move above, onto or below their dot, wherever they cover least land.
+- **Generated:** `tools/build_shores.py` finds the point on the shore and a line that stays on water (`seas.shores` in `map.json`): 38 coasts on the current map, 127 on All Europe, 2 and 5 of them with a bend. The validator checks them; the shapes editor rebuilds them.
+- **Performance** (emulated Pixel 7, CPU slowed 4×, All Europe, 8 s of dragging and zooming, two runs each): 54 and 54 frames per second, 54 and 56 before; longest pause 78 and 101 ms, 136 and 115 before. The spread between runs is larger than the difference.

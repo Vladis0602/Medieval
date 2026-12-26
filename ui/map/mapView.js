@@ -26,6 +26,7 @@ import { roadAt, roadLinks, pointXY } from "./roads.js";
 import { marchLine } from "./ways.js";
 import { legFraction } from "../../engine/roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
+import { PORT_MARK, portMarks, portMarksSvg } from "./ports.js";
 import { SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
@@ -96,7 +97,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -112,6 +113,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const fortLayer = svg.querySelector("g.border-forts");
   const seaNames = svg.querySelector("g.sea-names");
   const wayLayer = svg.querySelector("g.trade-ways");
+  const portLayer = svg.querySelector("g.ports");
+  const shoreWays = svg.querySelector(".shore-ways");
   const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
   const patterns = [...svg.querySelectorAll(".terrain-pattern")];
   const seatEls = {};
@@ -152,6 +155,26 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (key === fortsAt) return;
     fortsAt = key;
     fortLayer.innerHTML = fortMarksSvg(forts, ppu);
+  }
+  /** The port icons (D-220): those in the part of the map being drawn, for this zoom. */
+  let ports = [];
+  let portsKey = "";
+  let portsAt = "";
+  function setPorts(v) {
+    const next = portMarks(chart, v, isPort);
+    const key = next.map((m) => Number(m.port)).join("");
+    if (key === portsKey) return;
+    portsKey = key;
+    ports = next;
+    drawPorts();
+  }
+  let portsArea = [0, 0, 0, 0];
+  function drawPorts(ppu = lastPpu) {
+    if (!ppu || portLayer.getAttribute("visibility") === "hidden") return;
+    const key = `${ppu}|${portsKey}|${portsArea}`;
+    if (key === portsAt) return;
+    portsAt = key;
+    portLayer.innerHTML = portMarksSvg(ports, ppu, portsArea);
   }
   let works = null;
   function drawWorks(v, ppu = lastPpu) {
@@ -214,7 +237,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (seaNames) show(seaNames, ppu >= REALM_NAMES_PPU);
     show(builtRoads, !far);
     show(fortLayer, !far);
-    if (!far) drawForts(ppu);
+    show(portLayer, !far);
+    if (shoreWays) show(shoreWays, !far);
+    if (!far) { drawForts(ppu); drawPorts(ppu); }
     if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
     if (!far) badges.draw(ppu);
     // Names carry their own visibility, so the group is taken out as a whole.
@@ -268,12 +293,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     onView(viewBoxOf(cam, mapSize, box));
     const area = overscanViewBox(cam, mapSize, box, margin);
     badges.setArea(area);
+    portsArea = area;
     const vb = area.map((v) => v.toFixed(2)).join(" ");
     for (const el of layers) { el.setAttribute("viewBox", vb); el.style.transform = ""; }
     drawn = cam;
     const ppu = pxPerUnit(cam, mapSize, box);
     if (ppu !== lastPpu) { rescale(ppu); lastPpu = ppu; }
-    else if (badgeGroup.style.display !== "none") badges.draw(ppu); // after a drag: other provinces are in view
+    else if (badgeGroup.style.display !== "none") { badges.draw(ppu); drawPorts(ppu); } // after a drag: other provinces are in view
   }
 
   /**
@@ -350,6 +376,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return /** @type {[number, number]} */ ([clientX - r.left, clientY - r.top]);
   };
 
+  /** The port icon within `radius` px of a point of the box, or null; none while they are not drawn. */
+  const portAt = (sx, sy, radius) => (portLayer.getAttribute("visibility") === "hidden" ? null : fortNear(ports, toScreen, sx, sy, radius));
+
   /** Province under a screen point (CSS px, as in pointer events), or null. Uses the camera, so
    *  it is right while the picture is being moved too. */
   function provinceAtClient(clientX, clientY) {
@@ -357,7 +386,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const [x, y] = screenToMap(cam, mapSize, boxSize(), sx, sy);
     if (x < 0 || y < 0 || x > model.proj.width || y > model.proj.height) return null;
     const [lon, lat] = model.proj.toLonLat(x, y);
-    return model.hitTest(lon, lat);
+    const pid = model.hitTest(lon, lat);
+    // A port icon stands for its province: on the icon itself, and on the water around it.
+    return portAt(sx, sy, pid ? PORT_MARK.radius : coarse.matches ? PORT_MARK.hitTouch : PORT_MARK.hitMouse)?.province ?? pid;
   }
 
   /** A map point in the visible box's px, by the current camera (right during gestures too). */
@@ -1069,6 +1100,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const resize = new ResizeObserver(() => { box = null; apply(cam); });
   resize.observe(container);
   drawWorks(view, null);
+  setPorts(view);
   drawTrade(view);
   drawFog(view);
   apply(openingCamera());
@@ -1081,6 +1113,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     armyView = next;
     drawArmies();
     drawWorks(next);
+    setPorts(next);
     drawTrade(next);
     drawFog(next);
     let changed = false;

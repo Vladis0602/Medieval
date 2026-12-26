@@ -450,7 +450,249 @@
      ]
     ]
    }
-  ]
+  ],
+  "shores": {
+   "prov_normandy|sea_channel": {
+    "at": [
+     0.608,
+     49.862
+    ]
+   },
+   "prov_flanders|sea_channel": {
+    "at": [
+     1.557,
+     50.669
+    ]
+   },
+   "prov_flanders|sea_north_sea": {
+    "at": [
+     2.45,
+     51.062
+    ]
+   },
+   "prov_holland|sea_north_sea": {
+    "at": [
+     4.724,
+     53.081
+    ]
+   },
+   "prov_jutland|sea_north_sea": {
+    "at": [
+     8.113,
+     56.031
+    ]
+   },
+   "prov_schleswig|sea_north_sea": {
+    "at": [
+     8.287,
+     54.775
+    ]
+   },
+   "prov_holstein|sea_north_sea": {
+    "at": [
+     8.61,
+     54.306
+    ]
+   },
+   "prov_jutland|sea_kattegat": {
+    "at": [
+     10.359,
+     56.644
+    ]
+   },
+   "prov_zealand|sea_kattegat": {
+    "at": [
+     11.768,
+     55.975
+    ]
+   },
+   "prov_scania|sea_kattegat": {
+    "at": [
+     12.458,
+     56.294
+    ]
+   },
+   "prov_zealand|sea_danish_straits": {
+    "at": [
+     11.455,
+     54.625
+    ]
+   },
+   "prov_schleswig|sea_danish_straits": {
+    "at": [
+     10.046,
+     54.669
+    ],
+    "via": [
+     [
+      11.226,
+      54.54
+     ]
+    ]
+   },
+   "prov_holstein|sea_danish_straits": {
+    "at": [
+     11.298,
+     54.419
+    ]
+   },
+   "prov_mecklenburg|sea_danish_straits": {
+    "at": [
+     11.501,
+     54.019
+    ]
+   },
+   "prov_rugen|sea_danish_straits": {
+    "at": [
+     12.523,
+     54.487
+    ]
+   },
+   "prov_scania|sea_west_baltic": {
+    "at": [
+     15.147,
+     55.131
+    ]
+   },
+   "prov_rugen|sea_west_baltic": {
+    "at": [
+     13.794,
+     54.175
+    ]
+   },
+   "prov_pomerania|sea_west_baltic": {
+    "at": [
+     15.635,
+     54.188
+    ]
+   },
+   "prov_pomerelia|sea_east_baltic": {
+    "at": [
+     18.443,
+     54.794
+    ]
+   },
+   "prov_prussia|sea_east_baltic": {
+    "at": [
+     19.953,
+     54.744
+    ]
+   },
+   "prov_venice|sea_upper_adriatic": {
+    "at": [
+     12.265,
+     45.2
+    ]
+   },
+   "prov_friuli|sea_upper_adriatic": {
+    "at": [
+     13.379,
+     45.681
+    ]
+   },
+   "prov_istria|sea_upper_adriatic": {
+    "at": [
+     13.803,
+     44.869
+    ]
+   },
+   "prov_croatia|sea_upper_adriatic": {
+    "at": [
+     14.475,
+     44.625
+    ]
+   },
+   "prov_zara|sea_lower_adriatic": {
+    "at": [
+     15.184,
+     43.881
+    ]
+   },
+   "prov_dyrrhachium|sea_lower_adriatic": {
+    "at": [
+     19.603,
+     41.619
+    ]
+   },
+   "prov_epirus|sea_ionian_sea": {
+    "at": [
+     20.598,
+     38.756
+    ]
+   },
+   "prov_morea|sea_ionian_sea": {
+    "at": [
+     21.141,
+     37.938
+    ]
+   },
+   "prov_morea|sea_aegean_sea": {
+    "at": [
+     24.207,
+     38.419
+    ]
+   },
+   "prov_thessaly|sea_aegean_sea": {
+    "at": [
+     23.342,
+     39.194
+    ],
+    "via": [
+     [
+      24.72,
+      38.7
+     ]
+    ]
+   },
+   "prov_thessalonica|sea_aegean_sea": {
+    "at": [
+     23.747,
+     39.931
+    ]
+   },
+   "prov_adrianople|sea_aegean_sea": {
+    "at": [
+     25.671,
+     40.412
+    ]
+   },
+   "prov_constantinople|sea_marmara": {
+    "at": [
+     28.525,
+     41.0
+    ]
+   },
+   "prov_nicaea|sea_marmara": {
+    "at": [
+     28.673,
+     40.375
+    ]
+   },
+   "prov_adrianople|sea_marmara": {
+    "at": [
+     27.513,
+     40.987
+    ]
+   },
+   "prov_dristra|sea_black_sea": {
+    "at": [
+     28.59,
+     43.494
+    ]
+   },
+   "prov_constantinople|sea_black_sea": {
+    "at": [
+     29.28,
+     41.237
+    ]
+   },
+   "prov_nicaea|sea_black_sea": {
+    "at": [
+     30.275,
+     41.212
+    ]
+   }
+  }
  },
  "provinces": [
   {

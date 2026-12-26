@@ -1022,7 +1022,821 @@
     "b": "sea_north_black_sea",
     "via": []
    }
-  ]
+  ],
+  "shores": {
+   "prov_trondelag|sea_norwegian_sea": {
+    "at": [
+     7.787,
+     63.39
+    ]
+   },
+   "prov_bergen|sea_norwegian_sea": {
+    "at": [
+     6.668,
+     62.71
+    ]
+   },
+   "prov_lothian|sea_north_sea": {
+    "at": [
+     -2.144,
+     55.92
+    ]
+   },
+   "prov_northumbria|sea_north_sea": {
+    "at": [
+     -1.506,
+     55.19
+    ]
+   },
+   "prov_moray|sea_north_sea": {
+    "at": [
+     -2.066,
+     57.09
+    ]
+   },
+   "prov_bergen|sea_north_sea": {
+    "at": [
+     5.176,
+     59.17
+    ]
+   },
+   "prov_jutland|sea_north_sea": {
+    "at": [
+     8.129,
+     56.59
+    ]
+   },
+   "prov_york|sea_north_sea": {
+    "at": [
+     -0.481,
+     54.41
+    ]
+   },
+   "prov_east_anglia|sea_narrow_seas": {
+    "at": [
+     1.726,
+     52.69
+    ]
+   },
+   "prov_flanders|sea_narrow_seas": {
+    "at": [
+     2.457,
+     51.06
+    ]
+   },
+   "prov_holland|sea_narrow_seas": {
+    "at": [
+     4.524,
+     52.35
+    ]
+   },
+   "prov_schleswig|sea_narrow_seas": {
+    "at": [
+     8.813,
+     54.69
+    ]
+   },
+   "prov_holstein|sea_narrow_seas": {
+    "at": [
+     8.844,
+     54.01
+    ]
+   },
+   "prov_london|sea_narrow_seas": {
+    "at": [
+     0.949,
+     51.61
+    ]
+   },
+   "prov_york|sea_narrow_seas": {
+    "at": [
+     0.11,
+     53.67
+    ]
+   },
+   "prov_viken|sea_kattegat": {
+    "at": [
+     10.818,
+     59.16
+    ]
+   },
+   "prov_jutland|sea_kattegat": {
+    "at": [
+     10.553,
+     57.25
+    ]
+   },
+   "prov_zealand|sea_kattegat": {
+    "at": [
+     12.279,
+     56.14
+    ]
+   },
+   "prov_scania|sea_kattegat": {
+    "at": [
+     12.496,
+     56.3
+    ]
+   },
+   "prov_zealand|sea_danish_straits": {
+    "at": [
+     11.408,
+     54.64
+    ]
+   },
+   "prov_schleswig|sea_danish_straits": {
+    "at": [
+     10.025,
+     54.71
+    ],
+    "via": [
+     [
+      11.158,
+      54.54
+     ]
+    ]
+   },
+   "prov_holstein|sea_danish_straits": {
+    "at": [
+     11.299,
+     54.43
+    ]
+   },
+   "prov_mecklenburg|sea_danish_straits": {
+    "at": [
+     11.517,
+     54.03
+    ]
+   },
+   "prov_rugen|sea_danish_straits": {
+    "at": [
+     12.558,
+     54.46
+    ]
+   },
+   "prov_scania|sea_west_baltic": {
+    "at": [
+     15.154,
+     55.13
+    ]
+   },
+   "prov_rugen|sea_west_baltic": {
+    "at": [
+     13.755,
+     54.31
+    ]
+   },
+   "prov_pomerania|sea_west_baltic": {
+    "at": [
+     15.511,
+     54.16
+    ]
+   },
+   "prov_smaland|sea_west_baltic": {
+    "at": [
+     16.444,
+     56.22
+    ]
+   },
+   "prov_pomerelia|sea_east_baltic": {
+    "at": [
+     18.448,
+     54.79
+    ]
+   },
+   "prov_prussia|sea_east_baltic": {
+    "at": [
+     19.987,
+     54.96
+    ]
+   },
+   "prov_samogitia|sea_east_baltic": {
+    "at": [
+     21.059,
+     55.79
+    ]
+   },
+   "prov_gotland|sea_east_baltic": {
+    "at": [
+     18.386,
+     57.01
+    ]
+   },
+   "prov_smaland|sea_east_baltic": {
+    "at": [
+     16.708,
+     56.63
+    ]
+   },
+   "prov_gotland|sea_north_baltic": {
+    "at": [
+     19.319,
+     57.97
+    ]
+   },
+   "prov_ostergotland|sea_north_baltic": {
+    "at": [
+     16.817,
+     58.44
+    ]
+   },
+   "prov_uppland|sea_north_baltic": {
+    "at": [
+     18.635,
+     59.31
+    ]
+   },
+   "prov_finland|sea_north_baltic": {
+    "at": [
+     21.976,
+     60.32
+    ]
+   },
+   "prov_estonia|sea_north_baltic": {
+    "at": [
+     22.132,
+     58.9
+    ]
+   },
+   "prov_livonia|sea_north_baltic": {
+    "at": [
+     22.1,
+     57.62
+    ]
+   },
+   "prov_estonia|sea_gulf_of_finland": {
+    "at": [
+     26.017,
+     59.62
+    ]
+   },
+   "prov_finland|sea_gulf_of_finland": {
+    "at": [
+     22.738,
+     60.05
+    ],
+    "via": [
+     [
+      23.156,
+      59.9
+     ],
+     [
+      23.218,
+      59.94
+     ],
+     [
+      23.281,
+      59.9
+     ]
+    ]
+   },
+   "prov_vodia|sea_gulf_of_finland": {
+    "at": [
+     27.991,
+     59.73
+    ]
+   },
+   "prov_norrland|sea_gulf_of_bothnia": {
+    "at": [
+     17.842,
+     62.5
+    ]
+   },
+   "prov_uppland|sea_gulf_of_bothnia": {
+    "at": [
+     18.013,
+     60.55
+    ]
+   },
+   "prov_finland|sea_gulf_of_bothnia": {
+    "at": [
+     21.323,
+     61.06
+    ]
+   },
+   "prov_wessex|sea_channel": {
+    "at": [
+     -1.46,
+     50.66
+    ]
+   },
+   "prov_devon|sea_channel": {
+    "at": [
+     -3.62,
+     50.33
+    ]
+   },
+   "prov_normandy|sea_channel": {
+    "at": [
+     0.219,
+     49.72
+    ]
+   },
+   "prov_brittany|sea_channel": {
+    "at": [
+     -2.936,
+     48.77
+    ]
+   },
+   "prov_flanders|sea_channel": {
+    "at": [
+     1.571,
+     50.73
+    ]
+   },
+   "prov_london|sea_channel": {
+    "at": [
+     -0.092,
+     50.82
+    ]
+   },
+   "prov_wales|sea_irish_sea": {
+    "at": [
+     -4.584,
+     53.39
+    ]
+   },
+   "prov_leinster|sea_irish_sea": {
+    "at": [
+     -6.044,
+     53.39
+    ]
+   },
+   "prov_ulster|sea_irish_sea": {
+    "at": [
+     -5.889,
+     54.11
+    ]
+   },
+   "prov_devon|sea_irish_sea": {
+    "at": [
+     -5.703,
+     50.15
+    ]
+   },
+   "prov_moray|sea_western_isles": {
+    "at": [
+     -6.309,
+     56.62
+    ]
+   },
+   "prov_ulster|sea_western_isles": {
+    "at": [
+     -7.459,
+     55.3
+    ]
+   },
+   "prov_connacht|sea_western_isles": {
+    "at": [
+     -9.044,
+     54.28
+    ]
+   },
+   "prov_munster|sea_celtic_sea": {
+    "at": [
+     -8.547,
+     51.62
+    ]
+   },
+   "prov_connacht|sea_celtic_sea": {
+    "at": [
+     -9.541,
+     53.24
+    ],
+    "via": [
+     [
+      -10.475,
+      52.14
+     ],
+     [
+      -10.413,
+      51.86
+     ],
+     [
+      -10.102,
+      51.62
+     ],
+     [
+      -9.729,
+      51.38
+     ]
+    ]
+   },
+   "prov_leinster|sea_celtic_sea": {
+    "at": [
+     -6.588,
+     52.18
+    ]
+   },
+   "prov_devon|sea_celtic_sea": {
+    "at": [
+     -4.925,
+     50.59
+    ]
+   },
+   "prov_brittany|sea_bay_of_biscay": {
+    "at": [
+     -2.703,
+     47.5
+    ]
+   },
+   "prov_poitou|sea_bay_of_biscay": {
+    "at": [
+     -1.382,
+     45.97
+    ]
+   },
+   "prov_gascony|sea_bay_of_biscay": {
+    "at": [
+     -1.18,
+     44.76
+    ]
+   },
+   "prov_biscay|sea_bay_of_biscay": {
+    "at": [
+     -2.765,
+     43.44
+    ]
+   },
+   "prov_leon|sea_bay_of_biscay": {
+    "at": [
+     -5.159,
+     43.48
+    ]
+   },
+   "prov_castile|sea_bay_of_biscay": {
+    "at": [
+     -3.884,
+     43.5
+    ]
+   },
+   "prov_santiago|sea_lusitanian_coast": {
+    "at": [
+     -8.873,
+     42.27
+    ]
+   },
+   "prov_porto|sea_lusitanian_coast": {
+    "at": [
+     -8.78,
+     40.59
+    ]
+   },
+   "prov_lisbon|sea_lusitanian_coast": {
+    "at": [
+     -9.401,
+     39.37
+    ]
+   },
+   "prov_braga|sea_lusitanian_coast": {
+    "at": [
+     -8.749,
+     41.25
+    ]
+   },
+   "prov_algarve|sea_gulf_of_cadiz": {
+    "at": [
+     -7.987,
+     37.0
+    ]
+   },
+   "prov_seville|sea_gulf_of_cadiz": {
+    "at": [
+     -6.48,
+     36.95
+    ]
+   },
+   "prov_granada|sea_alboran_sea": {
+    "at": [
+     -3.418,
+     36.7
+    ]
+   },
+   "prov_murcia|sea_alboran_sea": {
+    "at": [
+     -1.335,
+     37.56
+    ],
+    "via": [
+     [
+      -2.083,
+      36.74
+     ]
+    ]
+   },
+   "prov_valencia|sea_balearic_sea": {
+    "at": [
+     -0.325,
+     39.53
+    ]
+   },
+   "prov_catalonia|sea_balearic_sea": {
+    "at": [
+     2.084,
+     41.28
+    ]
+   },
+   "prov_mallorca|sea_balearic_sea": {
+    "at": [
+     2.348,
+     39.61
+    ]
+   },
+   "prov_murcia|sea_balearic_sea": {
+    "at": [
+     0.234,
+     38.75
+    ]
+   },
+   "prov_lleida|sea_balearic_sea": {
+    "at": [
+     0.856,
+     40.69
+    ]
+   },
+   "prov_narbonne|sea_gulf_of_lion": {
+    "at": [
+     3.032,
+     42.95
+    ]
+   },
+   "prov_provence|sea_gulf_of_lion": {
+    "at": [
+     5.036,
+     43.34
+    ]
+   },
+   "prov_catalonia|sea_gulf_of_lion": {
+    "at": [
+     3.249,
+     41.97
+    ]
+   },
+   "prov_genoa|sea_ligurian_sea": {
+    "at": [
+     8.393,
+     44.18
+    ]
+   },
+   "prov_corsica|sea_ligurian_sea": {
+    "at": [
+     9.108,
+     42.72
+    ]
+   },
+   "prov_tuscany|sea_ligurian_sea": {
+    "at": [
+     10.305,
+     43.49
+    ]
+   },
+   "prov_rome|sea_tyrrhenian_sea": {
+    "at": [
+     12.605,
+     41.47
+    ]
+   },
+   "prov_naples|sea_tyrrhenian_sea": {
+    "at": [
+     14.035,
+     40.79
+    ]
+   },
+   "prov_sardinia|sea_tyrrhenian_sea": {
+    "at": [
+     9.714,
+     39.91
+    ]
+   },
+   "prov_corsica|sea_tyrrhenian_sea": {
+    "at": [
+     9.403,
+     41.69
+    ]
+   },
+   "prov_tuscany|sea_tyrrhenian_sea": {
+    "at": [
+     11.128,
+     42.38
+    ]
+   },
+   "prov_sicily|sea_tyrrhenian_sea": {
+    "at": [
+     13.304,
+     38.22
+    ]
+   },
+   "prov_calabria|sea_tyrrhenian_sea": {
+    "at": [
+     15.868,
+     39.55
+    ]
+   },
+   "prov_sicily|sea_sicilian_strait": {
+    "at": [
+     12.512,
+     37.67
+    ]
+   },
+   "prov_sardinia|sea_sicilian_strait": {
+    "at": [
+     9.621,
+     39.29
+    ]
+   },
+   "prov_calabria|sea_ionian_sea": {
+    "at": [
+     17.096,
+     38.9
+    ]
+   },
+   "prov_sicily|sea_ionian_sea": {
+    "at": [
+     15.216,
+     37.77
+    ]
+   },
+   "prov_apulia|sea_ionian_sea": {
+    "at": [
+     16.863,
+     40.41
+    ]
+   },
+   "prov_epirus|sea_ionian_sea": {
+    "at": [
+     20.593,
+     38.75
+    ]
+   },
+   "prov_morea|sea_ionian_sea": {
+    "at": [
+     21.121,
+     37.93
+    ]
+   },
+   "prov_apulia|sea_lower_adriatic": {
+    "at": [
+     16.179,
+     41.79
+    ]
+   },
+   "prov_abruzzo|sea_lower_adriatic": {
+    "at": [
+     14.718,
+     42.11
+    ]
+   },
+   "prov_dyrrhachium|sea_lower_adriatic": {
+    "at": [
+     19.567,
+     41.65
+    ]
+   },
+   "prov_zara|sea_lower_adriatic": {
+    "at": [
+     15.138,
+     43.9
+    ]
+   },
+   "prov_venice|sea_upper_adriatic": {
+    "at": [
+     12.325,
+     45.13
+    ]
+   },
+   "prov_friuli|sea_upper_adriatic": {
+    "at": [
+     13.397,
+     45.68
+    ]
+   },
+   "prov_istria|sea_upper_adriatic": {
+    "at": [
+     13.895,
+     44.8
+    ]
+   },
+   "prov_croatia|sea_upper_adriatic": {
+    "at": [
+     14.905,
+     44.49
+    ]
+   },
+   "prov_spoleto|sea_upper_adriatic": {
+    "at": [
+     13.242,
+     43.7
+    ]
+   },
+   "prov_zara|sea_upper_adriatic": {
+    "at": [
+     14.967,
+     44.07
+    ]
+   },
+   "prov_quarnero|sea_upper_adriatic": {
+    "at": [
+     14.439,
+     44.65
+    ]
+   },
+   "prov_morea|sea_aegean_sea": {
+    "at": [
+     24.199,
+     38.37
+    ]
+   },
+   "prov_thessaly|sea_aegean_sea": {
+    "at": [
+     23.313,
+     39.16
+    ],
+    "via": [
+     [
+      24.835,
+      38.7
+     ]
+    ]
+   },
+   "prov_thessalonica|sea_aegean_sea": {
+    "at": [
+     23.748,
+     39.92
+    ]
+   },
+   "prov_adrianople|sea_aegean_sea": {
+    "at": [
+     25.69,
+     40.43
+    ]
+   },
+   "prov_crete|sea_cretan_sea": {
+    "at": [
+     24.261,
+     35.47
+    ]
+   },
+   "prov_morea|sea_cretan_sea": {
+    "at": [
+     23.499,
+     37.42
+    ]
+   },
+   "prov_constantinople|sea_marmara": {
+    "at": [
+     28.503,
+     41.0
+    ]
+   },
+   "prov_nicaea|sea_marmara": {
+    "at": [
+     28.939,
+     40.46
+    ]
+   },
+   "prov_adrianople|sea_marmara": {
+    "at": [
+     27.54,
+     41.0
+    ]
+   },
+   "prov_dristra|sea_west_black_sea": {
+    "at": [
+     28.581,
+     43.83
+    ]
+   },
+   "prov_constantinople|sea_west_black_sea": {
+    "at": [
+     28.441,
+     41.42
+    ]
+   },
+   "prov_nicaea|sea_west_black_sea": {
+    "at": [
+     30.306,
+     41.22
+    ]
+   },
+   "prov_budjak|sea_west_black_sea": {
+    "at": [
+     30.151,
+     45.82
+    ]
+   },
+   "prov_budjak|sea_north_black_sea": {
+    "at": [
+     30.788,
+     46.41
+    ]
+   },
+   "prov_crimea|sea_north_black_sea": {
+    "at": [
+     32.575,
+     45.32
+    ]
+   }
+  }
  },
  "provinces": [
   {

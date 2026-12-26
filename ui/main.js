@@ -5,7 +5,7 @@ import { eachOf, mountTrouble } from "./trouble.js";
 import { pickLayout } from "./layout.js";
 import { iconSprite } from "./parts/icons.js";
 import { loadMapList, loadWorld } from "../host/loadGame.js";
-import { armyAnywhere, createEngine, foodMaxDays, voyageZone } from "../engine/index.js";
+import { armyAnywhere, createEngine, foodMaxDays, hasPort, voyageZone } from "../engine/index.js";
 import { openGame } from "../host/gameHost.js";
 import { createSaves } from "../storage/saves.js";
 import { mountMap } from "./map/mapView.js";
@@ -351,6 +351,7 @@ async function start() {
   const map = mountMap(mapEl, {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
     buildingOrder: Object.keys(rules.data.buildings.buildings),
+    isPort: (p) => hasPort(rules, p),
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },

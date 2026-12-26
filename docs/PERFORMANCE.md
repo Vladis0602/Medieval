@@ -82,6 +82,17 @@ Same emulated phone (Pixel 7, CPU slowed 4×), start of a game at x672, dragging
 
 Not measured: paint per frame, and a late game with many armies.
 
+### Sea routes and port icons (2026-12-26, D-220)
+
+Emulated phone as above, All Europe at the start, 8 s of dragging and zooming, two runs each on the same machine.
+
+| | Before | After |
+|---|---|---|
+| Frames per second | 54, 56 | 54, 54 |
+| Longest pause (budget 100 ms) | 136, 115 ms | 78, 101 ms |
+
+Both are around the budget on this machine; the runs differ more from each other than before from after.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.
