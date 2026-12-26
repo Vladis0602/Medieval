@@ -552,7 +552,7 @@ An army arriving at a province with a fort and no defending field army starts a 
 | Skirmish | Ranged units fire twice in round 1; melee −15% | Hold | Charge |
 | Feigned Retreat *(Cav-heavy armies only)* | Round 1: take −50% damage, deal no melee; round 2: +40% damage | Charge | Hold |
 
-**Battle report:** a short animated SVG replay drawn from the `BattleResolved` event. Two lines of unit blocks go through ranged → charge → melee, with losses per round, commander fate and the result. No real-time tactical battles.
+**Battle report:** since D-229 (v1) a window with both sides as unit cards, the losses, the commanders and the strength round by round. In v1.5 it gets a short animated SVG replay drawn from the `BattleResolved` event. Two lines of unit blocks go through ranged → charge → melee, with losses per round, commander fate and the result. No real-time tactical battles.
 
 ## 16. Ages (v1.5, AoE / Civ)
 

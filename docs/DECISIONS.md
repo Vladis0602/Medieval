@@ -1950,3 +1950,16 @@ Asked for by the user; findings and word list in `docs/reviews/ui-review-2026-12
 
 ### D-228 · ✅ · A selected army or fleet can be dragged to its target (2026-12-26)
 As in Supremacy 1914. **Only a selected one**, so dragging the map across an army still moves the map. While dragging, the route shows as for a right-click, and near an edge the map moves along. Letting go orders the march at once with a mouse; on a touch screen it opens the same card as a tap on the target, because a finger covers what it points at. Back on its own spot, Esc or a second finger cancels. It gives the same orders as a right-click: no new rules, so no bot matches.
+
+### D-229 · ✅ · Battle reports with unit cards (2026-12-26)
+Asked for by the user, as proposed in the interface review.
+- **What:** every battle the player took part in has a report: storms, sallies and battles at sea too. Both sides beside each other (the player's first) with what came and what was left as unit cards, the ground and what it did for the defender, what became of the commanders, and the strength round by round.
+- **Where:** from the card on the map, the News and the Overview's latest news, which used to lead to the province. "Show on the map" in the report goes there now.
+- **How:** `ui/panels/battleReport.js` reads the event log (`BattleResolved`, `SallyFought`, `SeaBattleResolved`), which has held every round since M5. So nothing changes in the rules or the saves, and battles of older saves have a report too. Only realms that took part see the numbers.
+- **Left for v1.5 (GDD §15):** the animated replay. The report is where it would go.
+
+### D-230 · ✅ · Today's icons and visuals are placeholders (2026-12-26)
+The user wants real art and a real art style later. Until then:
+- No more work on single icons: own icons for unique units wait for the real art; the gold edge tells them apart.
+- Everything drawn keeps going through one place (`ui/parts/icons.js`, the variables in `ui/theme.css`, `ui/parts/unitCard.js`), so that art can be exchanged there without touching the windows. Art for one map goes to `ui/assets/maps/<mapId>/`, and the game must still work where a picture is missing.
+- Open: the style, and where the art comes from (drawn, bought, or free with a licence that allows it).

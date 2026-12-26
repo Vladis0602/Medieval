@@ -7,13 +7,13 @@ import { esc } from "../html.js";
 import { fmtSupply } from "../panels/losses.js";
 
 /**
- * @param {{id: string, name: string, icon: string, count: number, lost?: number, unique?: boolean}} u
- *   lost: strength it can win back; icon: markup
+ * @param {{id: string, name: string, icon: string, count: number, lost?: number, unique?: boolean, gone?: boolean}} u
+ *   lost: strength it can win back, or lost in a battle; gone: nothing is left of it; icon: markup
  * @param {string} [kind]  what its tooltip is about: "unit" or "ship"
  */
 export function unitCardHtml(u, kind = "unit") {
   const now = wholeCompanies(u.count), whole = Math.max(now, wholeCompanies(u.count + (u.lost ?? 0))); // its full size, if known
-  return `<li class="unit-card${u.unique ? " is-unique" : ""}" data-tip="${kind}:${esc(u.id)}">${u.icon}<strong class="unit-count"><span class="sr-only">${esc(u.name)} </span>${
+  return `<li class="unit-card${u.unique ? " is-unique" : ""}${u.gone ? " is-gone" : ""}" data-tip="${kind}:${esc(u.id)}">${u.icon}<strong class="unit-count"><span class="sr-only">${esc(u.name)} </span>${
     whole > now ? `×${fmtSupply(u.count)}/${whole}` : countText(u.count)}</strong><span class="unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${((u.count / whole) * 100).toFixed(0)}%"></span></span></li>`;
 }
 

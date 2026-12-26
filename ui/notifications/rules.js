@@ -28,6 +28,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @property {string} title
  * @property {string} text
  * @property {string|null} provinceId  where clicking takes you
+ * @property {string} [report]   the event of a battle that has a report (ui/panels/battleReport.js)
  * @property {string} [go]       or the page of the realm it opens ("diplomacy", "trade")
  */
 
@@ -37,7 +38,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 function namers({ world, rules }) {
   const prov = (id) => placeName(world, id);
   const realm = (id) => world.realms[id]?.name ?? id;
-  const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
+  const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "Fort" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
   const army = (id) => armyName({ id });
   const isSea = (id) => Object.hasOwn(world.seas?.zones ?? {}, id);
@@ -79,6 +80,9 @@ const seaSide = (p, me) => ["attacker", "defender"].find((k) => p[k].realms.incl
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
+/** Battles that are over: their notice opens the report. */
+const FOUGHT = new Set(["BattleResolved", "SallyFought", "SeaBattleResolved"]);
+
 /**
  * The notification for one event, or null if the player isn't told.
  * @param {{id: string, type: string, time: number, payload: any}} e
@@ -90,7 +94,8 @@ export function noticeFor(e, ctx) {
   if (!rule) return null;
   const out = rule(e.payload, ctx.realmId, namers(ctx));
   if (!out) return null;
-  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...out };
+  const report = FOUGHT.has(e.type) && e.payload.start ? { report: e.id } : {};
+  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...out };
 }
 
 const urgent = (icon, title, text, extra = {}) => ({ level: "urgent", icon, title, text, ...extra });
@@ -105,8 +110,8 @@ const RULES = {
     if (!mine) return null;
     const foe = n.realm(mine === "attacker" ? p.defender.realm : p.attacker.realm);
     if (p.assault) {
-      return mine === "attacker" ? info("swords", `Assault on ${n.prov(p.provinceId)}`, "Your army storms the walls.")
-        : urgent("swords", `${n.prov(p.provinceId)} under assault`, `${foe} storms the walls.`, { pause: true });
+      return mine === "attacker" ? info("swords", `Storming ${n.prov(p.provinceId)}`, "Your army storms the walls.")
+        : urgent("swords", `${n.prov(p.provinceId)} is being stormed`, `${foe} storms the walls.`, { pause: true });
     }
     if (p.fort) {
       const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.facing(p.fort.to)}`;
@@ -121,7 +126,7 @@ const RULES = {
     if (p.assault) {
       const won = p.winnerRealm === p[mine].realm;
       const where = n.prov(p.provinceId);
-      if (mine === "attacker") return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
+      if (mine === "attacker") return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Storm of ${where} fails`, "Your troops fall back from the walls.");
       return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
     }
     if (p.fort && p.winnerRealm) {
@@ -132,7 +137,7 @@ const RULES = {
     }
     if (p.winnerRealm === p[mine].realm) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
-    return news("swords", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
+    return news("swords", `Battle ${placeOf(n, p)} ends`, "Both sides broke and fell back.");
   },
   SallyFought(p, me, n) {
     const where = n.prov(p.provinceId);
@@ -357,7 +362,7 @@ const RULES = {
     const mine = seaSide(p, me);
     if (!mine) return null;
     const foe = n.realm(p[mine === "attacker" ? "defender" : "attacker"].realm), at = { provinceId: p.zoneId };
-    if (!p.winnerRealm) return news("ship", `Sea battle in the ${n.sea(p.zoneId)} ends`, "Neither side broke.", at);
+    if (!p.winnerRealm) return news("ship", `Sea battle in the ${n.sea(p.zoneId)} ends`, p.decided === false ? "Neither side broke." : "Both sides broke and fled.", at);
     return p.winnerRealm === p[mine].realm ? news("crown", `Victory in the ${n.sea(p.zoneId)}`, `The fleet of ${foe} is beaten.`, at) : urgent("ship", `Defeat in the ${n.sea(p.zoneId)}`, `${foe} wins the battle; what is left of your fleet flees to a Port.`, at);
   },
   GoodsRaided(p, me, n) {

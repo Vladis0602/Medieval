@@ -30,6 +30,7 @@ import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
 import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
+import { mountBattleReport } from "./panels/battleReport.js";
 import { mountHome } from "./pc/homePanel.js";
 import { mountMinimap } from "./pc/minimap.js";
 import { mountNotifications } from "./notifications/view.js";
@@ -234,6 +235,7 @@ async function start() {
     el: document.getElementById("victory-window"), btn: document.getElementById("btn-victory"),
     ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); }, onAgain: () => newGame(true),
   });
+  const report = mountBattleReport({ el: document.getElementById("battle-report"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onShow: (place) => { if (isMobile()) notices.toggleLog(false); goTo(place); } });
   const menu = mountMenu({
     debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
@@ -243,7 +245,7 @@ async function start() {
       if (debug) next.delete("debug"); else next.set("debug", "1");
       return next;
     }, sure),
-    onOpen: () => { notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); },
+    onOpen: () => { notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); },
   });
   // Away from the page the game waits: it would have to catch up on hours at once (D-165).
   document.addEventListener("visibilitychange", () => { if (document.hidden) host.pause(); });
@@ -264,12 +266,12 @@ async function start() {
     bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
     ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
-    onOpen: goTo, onGo: (page) => openPage(page),
+    onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open,
   });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {
     ctx, alerts: windows.alerts, news: () => notices.latest(HOME_NEWS),
-    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true),
+    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true), onReport: report.open,
     onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },
   });
   if (debug) mountFriendlyBots(host);
@@ -290,7 +292,7 @@ async function start() {
   startClock({
     host, engine,
     onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
-    onOver: () => victory.toggle(true),
+    onOver: () => { report.close(); victory.toggle(true); },
     onTrouble: mountTrouble(),
   });
 }

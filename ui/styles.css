@@ -223,6 +223,20 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 .ranking .is-mine th { font-weight: 700; }
 .ranking .is-winner { background: var(--parchment-hover); }
 .victory-window:focus { outline: none; }
+/* The report of a battle (D-229): both sides beside each other, on a phone too. */
+.battle-report { width: min(640px, calc(100% - 20px)); }
+.report-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.report-side { min-width: 0; padding: 8px 9px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius); }
+.report-side.has-won { border-color: var(--gold); box-shadow: inset 0 3px 0 var(--gold); }
+.report-side h3 { margin: 2px 0; overflow-wrap: anywhere; }
+.report-side p { margin: 2px 0 8px; }
+.report-side .unit-cards { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+.report-side .unit-card { padding-inline: 2px; }
+.report-side .unit-name { font-size: 0.64rem; letter-spacing: -0.01em; }
+.report-side .meter { background: var(--bad-bar); }
+.unit-card.is-gone { opacity: 0.6; filter: grayscale(1); }
+.chart-key.is-me i { height: 4px; }
+.notice-more { font-weight: 600; text-decoration: underline; }
 .chart { --me: #2f5fa8; --first: #b8561b; --other: #a89a80; } /* checked for colour blindness (D-165) */
 .chart svg { display: block; width: 100%; background: var(--parchment-light); border-radius: var(--radius); touch-action: pan-y; }
 .chart-grid line { stroke: var(--border-soft); }
@@ -593,10 +607,10 @@ body:not([data-layout="mobile"]) #province-panel { height: min(640px, calc(100% 
 .army-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 10px; }
 /* A company or a ship as a card (ui/parts/unitCard.js, D-227): always the same size. */
 .unit-cards { display: grid; grid-template-columns: repeat(auto-fill, 84px); gap: 6px; }
-.unit-card { position: relative; display: flex; flex-direction: column; align-items: center; height: 92px; padding: 7px 4px 0; overflow: hidden; background: linear-gradient(var(--parchment-hover), var(--parchment-deep)); border: 1px solid var(--bronze); border-radius: var(--radius); }
-.unit-card > .icon { width: 32px; height: 32px; }
+.unit-card { position: relative; display: flex; flex-direction: column; align-items: center; height: 92px; padding: 4px 4px 0; overflow: hidden; background: linear-gradient(var(--parchment-hover), var(--parchment-deep)); border: 1px solid var(--bronze); border-radius: var(--radius); }
+.unit-card > .icon { flex: none; width: 30px; height: 30px; }
 .unit-card.is-unique, .tile.is-unique { border: 2px solid var(--gold); }
-.unit-count { position: absolute; top: 2px; right: 5px; font-size: var(--size-s); font-variant-numeric: tabular-nums; }
+.unit-count { order: -1; align-self: flex-end; height: 15px; font-size: 0.78rem; line-height: 15px; white-space: nowrap; }
 .unit-name { display: flex; align-items: center; height: 2.4em; margin-top: 4px; font-size: var(--size-xs); line-height: 1.2; text-align: center; }
 .unit-card .meter { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; height: 5px; margin: 0; border-radius: 0; }
 .unit-card .meter.strength > span { background: var(--good-bar); }

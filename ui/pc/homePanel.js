@@ -59,7 +59,7 @@ export function homeHtml(h, { alerts, news, open }) {
   const todo = alerts.map((a) => `<li><button type="button" class="out-row${a.urgent ? " danger" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}">${icon(a.glyph)}<span class="out-text"><strong>${esc(a.title)}</strong><span class="muted home-cut">${esc(names(a))}</span></span>${a.cases.length > 1 ? `<span class="out-count">${a.cases.length}</span>` : ""}</button></li>`).join("");
   const lately = news.map((n) => {
     const inner = `${icon(n.icon)}<span class="out-text"><strong>${esc(n.title)}</strong><span class="muted home-cut">${esc(formatGameTime(n.time))}${n.text ? ` · ${esc(n.text)}` : ""}</span></span>`;
-    const to = n.go ? `page:${n.go}` : n.provinceId ? `at:${n.provinceId}` : "";
+    const to = n.report ? `report:${n.report}` : n.go ? `page:${n.go}` : n.provinceId ? `at:${n.provinceId}` : "";
     return `<li data-key="${esc(n.id)}">${to ? `<button type="button" class="out-row${n.level === "urgent" ? " danger" : ""}" data-news="${esc(to)}">${inner}</button>` : `<div class="out-row">${inner}</div>`}</li>`;
   }).join("");
   const body = !open ? "" : `<div class="home-body">
@@ -72,9 +72,9 @@ export function homeHtml(h, { alerts, news, open }) {
 
 /**
  * @param {HTMLElement} el
- * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
+ * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onReport: (eventId: string) => void, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
  */
-export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews }) {
+export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews, onReport }) {
   let open = window.innerWidth >= OPEN_PX;
   try { const kept = localStorage.getItem(KEY); if (kept !== null) open = kept === "1"; } catch { /* not kept: fine */ }
   let html = "";
@@ -95,7 +95,7 @@ export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, 
       try { localStorage.setItem(KEY, open ? "1" : "0"); } catch { /* not kept: fine */ }
       draw();
     } else if (alert) onAlert(alert);
-    else if (to) { const [kind, id] = to.split(":"); if (kind === "page") onPage(id); else onProvince(id); }
+    else if (to) { const [kind, id] = to.split(":"); if (kind === "report") onReport(id); else if (kind === "page") onPage(id); else onProvince(id); }
     else if (home === "ranking") onRanking();
     else if (home === "news") onNews();
     else if (home === "build" || home === "recruit") onWorks(home);
