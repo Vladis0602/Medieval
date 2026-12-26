@@ -1,4 +1,4 @@
-# Game Design Document — <PROJECT_NAME>
+# Game Design Document — Restless Crowns
 
 Version: 1.1 · Last updated: 2026-12-19
 Status legend: ✅ decided · 🟡 draft · ❓ open question
@@ -886,7 +886,6 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 ## 24. Open questions ❓
 
 What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Still open:
-- Project name (D-018; candidates in `docs/reviews/name.md`).
 - Multiplayer backend (D-016, deferred to M16).
 - 30 draft rules in `docs/DECISIONS.md` (🟡) wait for the user's matches and phone check (D-209).
 

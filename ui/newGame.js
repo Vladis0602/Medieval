@@ -93,7 +93,7 @@ export function newGameHtml({ rules, world, maps, setup, realms, note = "", save
   const { levels } = rules.data.difficulty;
   const { paces } = rules.data.time;
   const hours = realHours(rules, world, setup.speed);
-  return `<header class="ng-head"><h1 id="new-game-title">New game</h1>${scenariosHtml(maps, setup)}</header>
+  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div>${scenariosHtml(maps, setup)}</header>
 <div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}

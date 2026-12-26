@@ -46,7 +46,7 @@ In the order I'd build them:
 | 5 | One ally can make peace for the whole alliance | **Keep, and watch it** in your matches. The alternative is to ask every ally |
 | 6 | A strong ally can win alone, from inside the alliance | **Keep.** It makes strong allies a risk |
 | 7 | Your Roads help only you, not your allies or enemies | **Keep.** Simple, and it helps the defender |
-| 8 | The game's name | **Decide before you share it widely.** One idea is "Crowns in Contest", now the name of the scenario. I haven't checked whether it is taken |
+| 8 | The game's name | **Restless Crowns**, chosen on 2026-12-26 (D-018). Check the stores and trademarks before sharing it widely |
 
 Bot wins show which realm ends on a winning side. They are only a hint at how hard a realm is for a person.
 

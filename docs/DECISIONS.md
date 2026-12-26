@@ -3,9 +3,9 @@
 Format: **ID · Status · Decision**, then the reason and what it affects.
 Status: ✅ decided · 🟡 proposed (confirm or change, then mark ✅) · ⏸ deferred
 
-**2026-12-19:** all proposals confirmed by Vlad except D-018 (project name, still open). D-016 stays deferred to M16.
+**2026-12-19:** all proposals confirmed by Vlad except D-018 (project name, chosen 2026-12-26). D-016 stays deferred to M16.
 
-**2026-12-25:** the user approved `docs/V1_PROPOSAL.md` (D-209). 90 entries went from 🟡 to ✅. The "Open" notes inside older entries were gone through on 2026-12-26 and closed (D-214). Still 🟡: 26 that wait for the user's matches, 4 for the check on a real phone, and the name (D-018).
+**2026-12-25:** the user approved `docs/V1_PROPOSAL.md` (D-209). 90 entries went from 🟡 to ✅. The "Open" notes inside older entries were gone through on 2026-12-26 and closed (D-214). Still 🟡: 26 that wait for the user's matches, and 4 for the check on a real phone.
 
 Claude Code: record every architectural or design choice here. Never contradict a ✅ entry without asking.
 
@@ -62,9 +62,12 @@ Deferred to M16. Leaning towards Cloudflare Durable Objects (one object per matc
 ### D-017 · ✅ · Map tooling: Python scripts in `/tools`
 `validate_map.py` (checks every map and scenario, writes preview SVGs) and `build_docs.py` (generates `docs/maps/<mapId>/<scenarioId>.md`), sharing `maplib.py`. Dev-only; the game never runs them. Run both after any change to the map data. They can be ported to JS later if Python becomes inconvenient.
 
-### D-018 · 🟡 · Project name: (choose one)
-Candidates: **Crowns in Contest**, **Banners of 1200**, **Iron Crowns**, **Dominium**, **Fief & Fealty**. Check that the name and domain are free before deciding.
-- **Names looked up (2026-12-26):** `docs/reviews/name.md`. Recommended: *A Year of Crowns*. The user chooses.
+### D-018 · ✅ · Project name: Restless Crowns (chosen by the user, 2026-12-26)
+- Shown in the page title and on the new-game screen. The scenarios are called "Europe, 1200" and "All Europe, 1200 (draft)", without the game's name. The repository, the web address and the keys under which browsers keep saves and settings stay `medieval`, so nothing is lost.
+- **Before it goes public:** search Steam, itch.io, BoardGameGeek, the app stores and the EU trademark register by hand (`docs/reviews/name.md`).
+
+Earlier candidates, never used: **Crowns in Contest**, **Banners of 1200**, **Iron Crowns**, **Dominium**, **Fief & Fealty**. Check that the name and domain are free before deciding.
+- **Names looked up (2026-12-26):** `docs/reviews/name.md`. 
 
 ### D-019 · ✅ · Multiple maps and scenarios are supported from the start
 Each map is a folder `map/<mapId>/` containing `map.json` (static geography) and any number of `scenario-<id>.json` files (owners, forts, realms, characters). State and saves record `mapId` + `scenarioId`. The engine and bots never reference specific province, realm or culture ids (rules in `CLAUDE.md`). This costs almost nothing now and makes new content mostly data work:
@@ -1824,7 +1827,7 @@ D-211 made professionals 40% cheaper, and Classic matches lost half their battle
 - **What is really still open:**
   1. The user's matches: danger and pace at Swift (D-213), prices (D-211), taxes, recovery and the limit of 12 provinces, the sea, one ally making peace for all.
   2. The check on a real phone and in a second browser (D-209).
-  3. The name (D-018).
+  3. The name (chosen the same day: Restless Crowns, D-018).
   4. A question before you march into a likely defeat (D-101): only if it happens to the user in a match.
   5. After version 1: filters for notices, peace terms, and the list in `docs/V1_PROPOSAL.md`. The multiplayer server (D-016) waits for M16.
 - **All-Europe map:** its history is reviewed in `docs/reviews/europe_full-1200-history.md`. Nothing on the map changed; the corrections wait for the user's yes.

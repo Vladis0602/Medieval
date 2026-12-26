@@ -1,4 +1,4 @@
-# Milestones — <PROJECT_NAME>
+# Milestones — Restless Crowns
 
 Each milestone ends in a **testable state**. Tasks are sized for one Claude Code session each.
 Rules: finish a milestone's "Done when" checks before starting the next. Don't skip tests.
