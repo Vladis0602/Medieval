@@ -1,7 +1,7 @@
 # The whole of Europe: a study with a playable draft
 
 **Status 2026-12-26 (D-215): way B of §4 is chosen, and the work has begun.** Step 1, history: done, with
-[terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: measured, fairer starts built (D-219). Next: the rest of 3, then 4 finish.
+[terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: done (D-219, D-223), 5 of 5 targets in 24 Swift matches; the full runs come before merging. Next: 4 finish.
 Numbers in §2 and §3 are from the draft of 2026-12-23, before ships, new prices, faster marches and wary bots.
 
 2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
@@ -34,7 +34,7 @@ cultures, their names and landmarks were already in the data and see use for the
 |---|---|
 | Validator, asymmetry rule (no realm self-sufficient) | passes; 1 warning about a long road, §3 |
 | Shared borders and links | 0 mismatches |
-| Whole matches, every realm a bot | 20 at Swift pace, all to the end, no order refused. 3 of 5 balance targets met, see §3 |
+| Whole matches, every realm a bot | 20 at Swift pace, all to the end, no order refused. 3 of 5 balance targets met, see §3. Since D-223: 24 Swift matches, 5 of 5 |
 | Computer time for a bot match | about 180 s against 80 s for the current map, so in step with the number of provinces |
 | Emulated slow phone at the fastest speed | 60 frames a second still, 54 while dragging and zooming (59 on the current map); longest pause 80 ms (budget 100) |
 | Loading on it | 1.4 s against 1.3 s |

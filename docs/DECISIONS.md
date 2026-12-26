@@ -1905,3 +1905,12 @@ Section 3b of `docs/REALMS_AND_SEA_PROPOSAL.md`, on both maps.
 - **Short check** (12 Swift bot matches on each map, seeds 1–12): all to the end, no refused orders, 3 of 5 targets on both. Poland wins too often: 6 of 12 on All Europe (2.48× its fair share, limit 2×; 4 before), 9 of 12 on the current map (2.38×; 8 before, 2.06×). Never: Venice and Aragon; Venice and Bulgaria.
 - **What changed with the forts:** on All Europe realms take fewer provinces from each other (3.3 per match, 9.9 before), and Bulgaria ends with 9 provinces instead of 3 or 4. On the current map it is about the same (23.3 and 20.6). Twelve matches show a direction, no more.
 - **In four matches looked at closely** forts were manned on about a tenth of the days they stood, and stormed twice; both held.
+
+### D-223 · ✅ · All Europe balanced through its scenario (2026-12-26)
+Step 3 of the plan for this map. Only `scenario-1200.json` of All Europe changed; the rules, the bots and the current map are untouched.
+- **Why Poland won too often:** through its allies, not its strength (12 to 14 VP). Over 64 matches it stood in a full alliance of four in 41, a typical realm in about 23. No friendship or grudge held anyone back from it, and Hungary counted as a friend.
+- **Changed:** Poland's bot character is `balanced_castles`, not `defensive`. Poland and Hungary are rivals over Galicia (−1, was +1). New friendships (+1): Aragon and Hungary, Byzantium and Vladimir, the Empire and Venice. New grudge (−1): France and Denmark. Every realm without a sum of its own (France and Venice have one) starts with 2,500 gold, 500 more, because the target for used building slots was missed by a hair.
+- **Tried and dropped:** a friendship of France and Venice; France then won 7 of 12.
+- **Measured** (24 Swift matches, seeds 1–24, same data): 5 of 5 targets. Sicily wins most, 8 of 24 (1.75× its fair share, limit 2×); Poland 6; no realm never wins; slots 48%; no refused orders. The second trial, without the Hungarian rivalry and the gold, stood at 2.07× (Poland and France) and 44%.
+- **Not proven:** 24 matches leave room for luck, and changes were tuned on the same seeds. The full 100 + 100 before merging decide.
+- **Too peaceful?** Before the forts nearly all land taken between realms was Byzantium's from Bulgaria. It is 7.7 provinces per match now, 3.3 in the short check of D-222 and 9.9 before the forts. Hardly any realm starts a war of its own: 1.7 declared per match, against 6 or 7 on the current map. Left as it is.

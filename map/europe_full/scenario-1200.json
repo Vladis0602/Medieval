@@ -7,7 +7,7 @@
  "notes": "Rulers are historical. Ages are approximate for the year 1200. Traits and martial values are game design, not historical claims. Commander entries with generated=true are created by the engine with a culture-appropriate name.",
  "defaults": {
   "startResources": {
-   "gold": 2000,
+   "gold": 2500,
    "grain": 600,
    "timber": 500,
    "iron": 250,
@@ -241,7 +241,7 @@
     }
    ],
    "startMorale": 65,
-   "botPersonality": "defensive",
+   "botPersonality": "balanced_castles",
    "intro": "A young ruler and a divided realm. Take your many independent neighbors, such as Pomerelia, Prussia and Galicia, before you face the great powers.",
    "designNotes": "A young ruler and a fragmented realm. Many independent neighbors (Pomerelia, Prussia, Galicia) to absorb before facing the big powers."
   },
@@ -1760,8 +1760,8 @@
    {
     "a": "hungary",
     "b": "poland",
-    "value": 1,
-    "reason": "Dynastic ties; later joint interests in Galicia."
+    "value": -1,
+    "reason": "Rivals for Galicia after 1205."
    },
    {
     "a": "hre",
@@ -1852,6 +1852,30 @@
     "b": "vladimir",
     "value": -1,
     "reason": "Vladimir puts its own princes in Novgorod."
+   },
+   {
+    "a": "aragon",
+    "b": "hungary",
+    "value": 1,
+    "reason": "King Emeric of Hungary married Constance of Aragon (1196 or 1198)."
+   },
+   {
+    "a": "byzantium",
+    "b": "vladimir",
+    "value": 1,
+    "reason": "Vsevolod of Vladimir is said to have spent part of his youth in Constantinople."
+   },
+   {
+    "a": "hre",
+    "b": "venice",
+    "value": 1,
+    "reason": "Philip of Swabia and Venice both backed the exiled prince Alexios Angelos (1203)."
+   },
+   {
+    "a": "france",
+    "b": "denmark",
+    "value": -1,
+    "reason": "Philip II cast off his Danish queen, Ingeborg, in 1193."
    }
   ],
   "asymmetry": {
