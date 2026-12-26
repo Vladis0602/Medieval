@@ -46,7 +46,7 @@ Not tried: a real phone, and a long game played by a person.
 ## 3. What is missing before it is a real map
 
 1. **History: done on 2026-12-26** against web sources ([owners, wars and seats](reviews/europe_full-1200-history.md)); 8 seats and 5 owners are corrected (D-215).
-   [Terrain, resources and forts](reviews/europe_full-1200-terrain.md) are reviewed and corrected too (D-216).
+   [Terrain, resources and forts](reviews/europe_full-1200-terrain.md) are reviewed and corrected too (D-216). Step 2, links and sea: [proposal](EUROPE_FULL_LINKS.md), waits for the user's yes.
 2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire, Byzantium). Kiev has 3 since D-215 (5 before). In the 20 bot games the Empire was on the
    winning side 13 times, 3.6 times its fair share (goal: at most 2; the current map has 1.96). The Welfs and Portugal never won; the Welfs often lost nearly
    everything. Kiev and Poland leave more than half of their building slots empty. Good signs: 20 different sets of alliances in 20 games, 51

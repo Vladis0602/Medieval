@@ -1847,5 +1847,5 @@ The user took over every recommendation of `docs/reviews/europe_full-1200-terrai
 - **Coastal now:** London (Narrow Seas and Channel), Yorkshire (North Sea and Narrow Seas), León and Old Castile (Bay of Biscay). They can build Ports. Their shapes always reached the sea; only the mark was missing.
 - **Bergen** lives from stockfish: gold instead of iron. **Provence** has the Rhône.
 - **Forts:** one level more for Languedoc, Biscay, Algarve, Ladoga, Cherson, Spoleto & Ancona, Estonia, Ulster and Munster; Ingria has none.
-- **Cherson's culture** is Byzantine, so its morale no longer suffers under Byzantium.
+- **Cherson's culture** is Byzantine, so its morale no longer suffers for a foreign culture (the distance to Constantinople still counts).
 - **Left alone:** nine doubts, e.g. hilly Sicily, which would break the rule that no realm is self-sufficient.
