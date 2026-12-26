@@ -418,7 +418,7 @@
   }
  },
  "borderForts": {
-  "notes": "Small forts on the road to a neighbouring province, just inside the border (GDD §7, D-208): at `position`, the share of the road from the own city by marching time (the border is at 0.5). Built one level at a time in the province's construction queue (Build with building \"borderFort\" and toward), cost and time × the terrain construction multiplier, slower in winter; one per road in `links`, no slot. No garrison: a fort works only while an army of its owner or its owner's ally stands in it. Its defenders then take damage ÷ (1 + defenderBonus), and attackers need stormHours (÷ the pace's marchSpeed) before the fighting begins. Taken by storm it loses a level; razed with the province it is gone. Upkeep is per hour for the current level.",
+  "notes": "Small forts on the road to a neighbouring province, just inside the border (GDD §7, D-208): at `position`, the share of the road from the own city by marching time (the border is at 0.5). Built one level at a time in the province's construction queue (Build with building \"borderFort\" and toward), cost and time × the terrain construction multiplier, slower in winter; one per road in `links`, no slot. `coast` is the road from the town down to the shore of a sea (engine/coasts.js, D-222): a fort there meets those who land from that sea. No garrison: a fort works only while an army of its owner or its owner's ally stands in it. Its defenders then take damage ÷ (1 + defenderBonus), and attackers need stormHours (÷ the pace's marchSpeed) before the fighting begins. Taken by storm it loses a level; razed with the province it is gone. Upkeep is per hour for the current level.",
   "position": 0.4,
   "links": ["land", "pass", "coast"],
   "levels": [

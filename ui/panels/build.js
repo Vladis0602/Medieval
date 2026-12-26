@@ -253,7 +253,7 @@ ${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.leve
 /** One border: the neighbour's name, and the fort's level if there is one. */
 function borderTileHtml(t, picked) {
   const state = t.work ? "work in progress" : t.level ? `${t.fort}, ${t.crew.length ? "manned" : "empty"}` : "no fort";
-  return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.key)}" data-tip="building:${esc(t.building)}:${t.level}" aria-pressed="${picked === t.key}" aria-label="Border fort towards ${esc(t.name)}: ${state}">
+  return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.key)}" data-tip="building:${esc(t.building)}:${t.level}" aria-pressed="${picked === t.key}" aria-label="${t.sea ? "Coastal fort towards the" : "Border fort towards"} ${esc(t.name)}: ${state}">
 ${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${t.crew.length ? `<span class="tile-up">${icon("flag")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
 }
 

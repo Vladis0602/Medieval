@@ -1885,3 +1885,20 @@ Section 3a of `docs/REALMS_AND_SEA_PROPOSAL.md`, on both maps. Display only: dis
 - **Zoomed out** the icons and dashed lines are hidden, as the province names are. The names of the seas lie above the land and move above, onto or below their dot, wherever they cover least land.
 - **Generated:** `tools/build_shores.py` finds the point on the shore and a line that stays on water (`seas.shores` in `map.json`): 38 coasts on the current map, 127 on All Europe, 2 and 5 of them with a bend. The validator checks them; the shapes editor rebuilds them.
 - **Performance** (emulated Pixel 7, CPU slowed 4×, All Europe, 8 s of dragging and zooming, two runs each): 54 and 54 frames per second, 54 and 56 before; longest pause 78 and 101 ms, 136 and 115 before. The spread between runs is larger than the difference.
+
+### D-221 · ✅ · Roads down to the shore, and a map to look at without the game (2026-12-26)
+The user's wishes. On both maps.
+- **Coast roads:** the line of a sea route goes on from the port icon to the town. For the engine it is a road `{a: province, b: sea zone, f}`: the first half is land, the second water, as the halves of other roads lie in two provinces. Armies can march down and hold the shore, never beyond it (`engine/coasts.js`).
+- **Generated** by `tools/build_shores.py`: length and bends of each (`km`, `land` in `seas.shores`), on the piece of land where the town stands, at most 12 km outside the province over inlets. 38 on the current map, 127 on All Europe, 15 to 255 km. Some port icons moved from islets to the mainland or away from the town. The validator checks them.
+- **Moving armies:** one that boards is drawn walking down to the port icon, one that has landed walking up to the town. The times are as before.
+- **`map.html`:** the maps as a game starts with them, to zoom, search and tap, drawn by the game's own code but with no clock, bots or save. A copy is updated with every change to a map.
+- **Saves:** the state has no new fields (still version 27).
+
+### D-222 · ✅ · Coastal forts, and bots that use forts (2026-12-26)
+Section 3b of `docs/REALMS_AND_SEA_PROPOSAL.md`, on both maps.
+- **Changed from the proposal:** a coastal fort works while an army stands **in** it, not while one is anywhere in the province. It is then the same rule as for border forts (D-208), and the user wants armies to go there.
+- **The rule:** the levels, costs, storming hours and defence bonus of border forts. Who holds a coast road meets landers there, before the city; beaten landers go back to their ships; winners stand on the shore. The disorder of coming ashore starts after the storming hours, else the fort would let it run out.
+- **Bots build** forts (`bots/outposts.js`) only towards realms they are at war with, and a new one only while an idle army is at hand for it. A first version built one per army: most stood empty and cost more realms their upkeep.
+- **Bots man them** with armies that have nothing better to do, if they can hold up what they see coming; go to the fort on the shore when a landing is on its way; send help to a fort being stormed; and leave when too many come, the war ends, or others wait to join them. An army that sees a strong enemy only from inside its fort stays, or it would go in and out for ever.
+- **Bots that land** judge the battle on the shore if they see it held, and march on to the city after winning it.
+- **Test changed:** "hardly any debts" looked at one hour of one week. It now counts all seven evenings (at most 5 realm-days of 63). In 8 weeks of play there are 7 realm-days of debt, 8 before the change.

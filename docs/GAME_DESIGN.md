@@ -254,9 +254,9 @@ Small forts on the road to a neighbouring province, on your own side just before
 
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |
 |---|---|---|---|---|---|---|
-| 1 | Watchtower | 30 g, 40 timber | 5 h | 0.1 | +25% | 6 h |
-| 2 | Blockhouse | 70 g, 80 timber | 10 h | 0.3 | +50% | 12 h |
-| 3 | Border Keep | 140 g, 60 timber, 30 iron | 18 h | 0.6 | +75% | 24 h |
+| 1 | Watchtower | 45 g, 60 timber | 5 h | 0.1 | +25% | 6 h |
+| 2 | Blockhouse | 105 g, 120 timber | 10 h | 0.3 | +50% | 12 h |
+| 3 | Border Keep | 210 g, 90 timber, 45 iron | 18 h | 0.6 | +75% | 24 h |
 
 - One for each border by land or over a pass (not across a strait). **No building slot**; built through the province's construction queue, with the terrain and Winter rules of other forts.
 - **No garrison.** A fort works only while it is **manned**: a field army of the province's owner, or of its ally, stands in it. An **empty fort does nothing**: the enemy marches past.
@@ -265,8 +265,9 @@ Small forts on the road to a neighbouring province, on your own side just before
 - **It sees across the border:** a manned fort sees the neighbouring province in full, friend or foe.
 - **A refuge:** a beaten army on its way home stops at its own fort on the last road and mans it.
 - **Taken by storm** it loses a level (level 1 is destroyed). A captured province keeps its border forts; razing it destroys them. They can't be demolished.
+- **Coastal forts (D-222):** the road from a town down to its port icon can have one too, one per sea, with the same levels, costs and rules. Whoever holds that road, with or without a fort, meets enemies who land there from that sea **on the shore** and not in the city. In front of a manned fort the landers first need its storming hours; the disorder of coming ashore (§9) lasts from then on. Beaten landers go back to their ships; if they win, they stand on the shore and march on to the city when ordered. A manned coastal fort also sees the seas next to its own. Landings in an own or allied Port are not affected.
 - Everyone knows where border forts stand and their level; whether one is manned shows only if the army in it is seen.
-- **Bots** weigh a manned fort on their way with the battle forecast, but don't build or man forts yet.
+- **Bots** weigh a manned fort on their way with the battle forecast. At war they build forts, border and coastal, where an idle army is at hand to man them (D-222).
 
 ### Capture, pillage and raze
 When you capture a province, you choose:
@@ -426,6 +427,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 - **Crossing the sea** (D-198): an army can be sent to any coast it may enter, friendly or hostile. It marches to the own or allied Port that gets it there soonest, boards **hired ships** (6 h, 15 gold per company, paid when they leave) and sails at 10 km/h. It lands in 4 h in a friendly Port and in 12 h on an open shore. Boarding and landing times follow the match's pace. Halt or another march order before it sails calls the crossing off, free of charge; at sea it can be sent to another coast. It eats no supplies at sea but costs its upkeep, and doesn't recover.
 - **Armies at sea can't defend themselves** (D-199). Hostile fleets on guard, blockading or escorting sink 12% of the army per ship, at most 60%, and turn the rest back to the nearest friendly coast; one turned back is let go. Raiders are after goods and leave armies alone.
 - *Escort* (D-199): own fleets with this task sail along with every army that leaves from where they lie, and fight whoever is after it. While they fight, the army waits; if they win, it goes on.
+- **Coast roads** (D-221): each coastal town has a road to every shore of its own, where the port icon stands. Armies can march there and hold it (right-click or tap the icon with an army in that province chosen). An army that boards is shown walking down to its ships, one that has landed walking up to the town.
 - **Coming ashore** (D-202): off an open shore, an army is in disorder for 12 h and deals only **half its damage** in that province, whether it attacks or is attacked. In an own or allied Port it lands in order. The forecast and the march card say so, and the enemy sees it. Merging or splitting the army doesn't end it.
 - **Seafarers** (D-203, Nordic and Baltic cultures): crossings cost them half, landing on an open shore takes half as long and leaves them 75% of their damage instead of 50%, they can board their ships on any coast where they stand, and raids on coastal provinces bring 50% more loot.
 - An army beaten on a coast without a way home by land leaves by ship.

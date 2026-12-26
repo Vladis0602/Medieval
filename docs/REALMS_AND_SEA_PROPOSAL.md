@@ -1,6 +1,6 @@
 # Fairer starts, Venice and sea routes (proposal)
 
-2026-12-26, from the user's three wishes. **Built: Bulgaria as a playable realm (D-218), the provinces of section 1 and Venice (D-219).** Section 3a, routes and icons, is built too (D-220). Section 3b, coastal forts, waits for a yes.
+2026-12-26, from the user's three wishes. **Built: Bulgaria as a playable realm (D-218), the provinces of section 1 and Venice (D-219).** Section 3a, routes and icons, is built too (D-220). Section 3b, coastal forts, is built with one change (D-222): a fort works only while an army stands **in** it, like a border fort, not while one is anywhere in the province, because armies can now march down to the shore (D-221).
 Provinces change on the All Europe map only; sea routes and coastal forts would come to both maps.
 
 ## 1. Starting provinces
