@@ -13,7 +13,7 @@ import { refusal } from "./refusal.js";
 const KINDS = {
   SendLeviesHome: { name: "Send levies home", glyph: "home", text: "When a season begins, called-up levies in your own land go home. Armies abroad follow when they return." },
   RaiseLevies: { name: "Raise levies", glyph: "flag", text: "When a season begins, your provinces raise every company that is ready." },
-  LimitRecruiting: { name: "Limit upkeep", glyph: "gold", text: "New companies wait to be trained while your upkeep would be too high." },
+  LimitRecruiting: { name: "Limit upkeep", glyph: "gold", text: "New companies wait to be recruited while your upkeep would be too high." },
 };
 
 const pctText = (pct) => (Number.isFinite(pct) ? `${Math.round(pct)}%` : "more than all");
@@ -74,13 +74,13 @@ export function realmOrdersInfo(ctx, draft = null) {
   const held = Object.values(state.provinces).filter((p) => p.owner === realmId && p.recruitment.length && p.recruitment[0].startedAt === null).length;
   const orders = realmOrders.map((o) => ({
     id: o.id, glyph: KINDS[o.kind].glyph, order: o, past: o.kind !== "LimitRecruiting" && nextStartOf(rules, world, state.time, o.season) === null,
-    title: o.kind === "LimitRecruiting" ? `Train nobody above ${o.maxPct}% upkeep` : `${label(o.season)}: ${o.kind === "RaiseLevies" ? "raise" : "send"} levies${o.kind === "RaiseLevies" ? "" : " home"}`,
-    note: o.kind === "LimitRecruiting" ? `Upkeep takes ${pctText(pct)} of your provinces' gold now.${held ? ` Training waits in ${held} ${held === 1 ? "province" : "provinces"}.` : ""}`
+    title: o.kind === "LimitRecruiting" ? `Recruit nobody above ${o.maxPct}% upkeep` : `${label(o.season)}: ${o.kind === "RaiseLevies" ? "raise" : "send"} levies${o.kind === "RaiseLevies" ? "" : " home"}`,
+    note: o.kind === "LimitRecruiting" ? `Upkeep takes ${pctText(pct)} of your provinces' gold now.${held ? ` Recruiting waits in ${held} ${held === 1 ? "province" : "provinces"}.` : ""}`
       : `${o.kind === "RaiseLevies" ? `${unitName(o.unit)} from ${place(o.provinceId)}. ` : ""}${when(o)}.`,
   }));
   const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && (a.standing || a.siegeOrder !== "blockade")).map((a) => ({
     id: a.id, name: armyName(a),
-    text: [a.standing && `retreats to ${place(a.standing.provinceId)} from a stronger enemy`, a.siegeOrder === "assault" ? "storms castles when it would win" : a.siegeOrder === "bombard" && "bombards castles"].filter(Boolean).join("; "),
+    text: [a.standing && `retreats to ${place(a.standing.provinceId)} from a stronger enemy`, a.siegeOrder === "assault" ? "storms forts when it would win" : a.siegeOrder === "bombard" && "bombards forts"].filter(Boolean).join("; "),
   }));
   const ahead = seasonsAhead(ctx);
   const { max } = rules.data.economy.realmOrders;
@@ -129,7 +129,7 @@ ${ruleNotice && !r.draft ? `<p class="blocked" role="alert">${esc(ruleNotice)}</
 ${r.orders.length ? `<ul class="plain">${r.orders.map(row).join("")}</ul>` : ""}</section>
 <section>${writing ? draftHtml(r.draft, ruleNotice) : `<h3>New order</h3><ul class="plain">${r.kinds.map((k) => `<li class="waiting">${icon(k.glyph)}<div><strong>${k.name}</strong><br><span class="muted">${esc(k.text)}</span>${k.blocked ? `<br><span class="blocked">${esc(k.blocked)}</span>` : ""}</div>${btn(`new:${k.id}`, "Add", { off: Boolean(k.blocked), name: `Add: ${k.name}` })}</li>`).join("")}</ul>`}</section>
 <section><h3>Armies</h3>${r.armies.length ? `<ul class="plain">${r.armies.map((a) => `<li class="waiting">${icon("flag")}<div><button type="button" class="link" data-go="army:${esc(a.id)}">${esc(a.name)}</button><br><span class="muted">${esc(a.text)}</span></div></li>`).join("")}</ul>` : ""}
-<p class="muted">An army's own orders, at castles and against stronger enemies, are under Orders in its bar.</p></section>
+<p class="muted">An army's own orders, at forts and against stronger enemies, are under Orders in its bar.</p></section>
 </div>`;
 }
 

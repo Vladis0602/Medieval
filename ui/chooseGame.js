@@ -1,6 +1,6 @@
 // Which game the page plays: from its address, from a save, or from the new-game screen.
 
-import { loadMapList, loadWorld } from "../host/loadGame.js";
+import { loadMapList, loadWorld, openingView } from "../host/loadGame.js";
 import { openGame } from "../host/gameHost.js";
 import { createSaves } from "../storage/saves.js";
 import { askNewGame } from "./newGame.js";
@@ -51,7 +51,7 @@ export async function chooseGame(params, playerId, debug) {
   const loaded = await loadWorld(where.mapId, where.scenarioId);
   if (early && playableRealms(loaded.world).includes(asked.realmId)) return begin({ loaded, setup: completeSetup(loaded.rules, loaded.world, [asked]), game: early });
   const behind = /** @type {HTMLElement[]} */ ([...document.body.children].filter((x) => x instanceof HTMLElement && x.id !== "new-game"));
-  const chosen = await askNewGame({ el: document.getElementById("new-game"), behind, maps, loaded, wishes: [asked, last], load: loadWorld, note, saves: { heads, remove: saves.remove, resume } });
+  const chosen = await askNewGame({ el: document.getElementById("new-game"), behind, maps, loaded, wishes: [asked, last], load: loadWorld, opening: openingView, note, saves: { heads, remove: saves.remove, resume } });
   if ("resumed" in chosen) return chosen.resumed;
   rememberSetup(chosen.setup);
   return begin(chosen);

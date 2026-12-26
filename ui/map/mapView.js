@@ -41,6 +41,9 @@ const ZOOM_STEP = 1.5;
 const WHEEL_REDRAW_MS = 150;
 /** How long the map takes to slide to a province or out from under a window. */
 const GLIDE_MS = 240;
+/** An army dragged this near the edge of the open map moves the map along, this far a frame (px). */
+const CARRY_EDGE_PX = 36;
+const CARRY_STEP_PX = 9;
 
 function zoomControls() {
   const box = document.createElement("div");
@@ -86,6 +89,8 @@ const FILLS_MS = 1000;
  * @param {(target: Target|null) => void} [opts.onCommand]  right-click (PC) with an army selected; null = nothing to aim at there
  * @param {(target: Target|null) => void} [opts.onAim]      what a right-click would go to, while an army is selected
  * @param {(ids: string[]) => void} [opts.onLasso]  the player drew around these armies of his own (D-170); may be empty
+ * @param {(mark: {army: string|null, fleet: string|null}) => boolean} [opts.mayDrag]  may the player give this selected army or fleet orders?
+ * @param {(target: Target|null, touch: boolean) => void} [opts.onDrop]  it was dragged from its place and let go here (D-228); null = dropped back
  * @param {(area: [number, number, number, number]) => void} [opts.onView]  what is on screen now, [x, y, width, height] in map units; once per frame at most
  * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
  * @param {string[]} [opts.buildingOrder]  building ids in the order their tiles are shown
@@ -93,7 +98,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, mayDrag = () => false, onDrop = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -504,10 +509,56 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     clearTimeout(holdTimer);
     if (e.pointerType === "mouse") return;
     holdTimer = setTimeout(() => {
-      if (gestures.mode() !== "press") return;
+      if (gestures.mode() !== "press" && !(carry && !carry.on)) return;
       gestures.reset();
+      carry = null;
       onHold({ province: pick.province(e.clientX, e.clientY), army: pick.army(e.clientX, e.clientY), sea: pick.fleet(e.clientX, e.clientY) ?? pick.zone(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
     }, LONG_PRESS_MS);
+  }
+  // A selected army or fleet dragged from its marker (D-228): what it would do shows as for a right-click, and
+  // letting go gives the order. Near an edge the map moves along.
+  /** @type {null|{pointer: number, start: [number, number], at: [number, number], on: boolean, touch: boolean, shift: boolean, id: string}} */
+  let carry = null;
+  let carryFrame = 0;
+  const grabbed = (e) => {
+    const army = pick.army(e.clientX, e.clientY), ship = army ? null : pick.fleet(e.clientX, e.clientY);
+    return (army ? chosen.has(army) : ship && ship === fleet) && mayDrag({ army, fleet: ship }) ? army ?? ship : null;
+  };
+  const markAt = (x, y) => pick.army(x, y) ?? pick.fleet(x, y);
+  function carryAlong() {
+    carryFrame = 0;
+    if (!carry?.on) return;
+    const [x, y] = pick.toBox(...carry.at), { width, height } = boxSize();
+    const push = (v, before, after) => (v < before + CARRY_EDGE_PX ? CARRY_STEP_PX : v > after - CARRY_EDGE_PX ? -CARRY_STEP_PX : 0);
+    const dx = push(x, pad.left ?? 0, width - (pad.right ?? 0)), dy = push(y, pad.top ?? 0, height - (pad.bottom ?? 0));
+    if (dx || dy) { preview(panBy(cam, mapSize, boxSize(), dx, dy, room())); carryFrame = requestAnimationFrame(carryAlong); }
+    setAim(aimAt(...carry.at, carry.shift));
+    if (!carry.touch) setHover(pick.province(...carry.at));
+  }
+  function carryMove(e) {
+    carry.at = [e.clientX, e.clientY];
+    carry.shift = e.shiftKey;
+    if (!carry.on) {
+      if (Math.hypot(e.clientX - carry.start[0], e.clientY - carry.start[1]) <= TAP_SLOP_PX) return;
+      clearTimeout(holdTimer);
+      stopGlide();
+      carry.on = true;
+      svg.classList.add("carrying");
+    }
+    carryFrame ||= requestAnimationFrame(carryAlong);
+  }
+  /** The drag is over; without `drop` nothing is ordered. */
+  function endCarry(drop = false) {
+    const { on, at, touch, shift, id } = carry;
+    cancelAnimationFrame(carryFrame);
+    carryFrame = 0;
+    const target = on && drop && markAt(...at) !== id ? aimAt(...at, shift) : null;
+    carry = null;
+    if (!on) return;
+    svg.classList.remove("carrying");
+    apply(cam);
+    setAim(null);
+    onDrop(target, touch);
   }
   let middle = false; // the middle button only moves the map: its click is no tap
   svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }); // no scrolling circle
@@ -520,6 +571,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       return;
     }
     if (stroke) { endStroke(true); return; } // a second finger: not a loop after all
+    if (carry) { endCarry(); return; }
     if ((lassoArmed || (e.shiftKey && e.pointerType === "mouse")) && !gestures.active()) {
       stopGlide();
       apply(cam);
@@ -527,11 +579,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       return;
     }
-    onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
+    const id = gestures.active() ? null : grabbed(e);
+    if (id) carry = { pointer: e.pointerId, start: [e.clientX, e.clientY], at: [e.clientX, e.clientY], on: false, touch: e.pointerType === "touch", shift: e.shiftKey, id };
+    else onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
     hold(e);
     try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   svg.addEventListener("pointermove", (e) => {
+    if (carry) { if (e.pointerId === carry.pointer) carryMove(e); return; }
     if (stroke) {
       if (e.pointerId !== stroke.pointer) return;
       const at = pick.toBox(e.clientX, e.clientY);
@@ -559,6 +614,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   });
   let tapShift = false;
   svg.addEventListener("pointerup", (e) => {
+    if (carry?.pointer !== e.pointerId) return;
+    clearTimeout(holdTimer);
+    if (carry.on) { carry.at = [e.clientX, e.clientY]; endCarry(true); return; }
+    carry = null; // a click after all
+    tapShift = e.shiftKey;
+    onGesture({ type: "tap", x: e.clientX, y: e.clientY });
+  });
+  svg.addEventListener("pointerup", (e) => {
     if (!stroke) return;
     if (e.pointerId !== stroke.pointer) return;
     if (stroke.points.length) { drawStroke(); endStroke(); return; }
@@ -570,6 +633,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // A tap opens the sheet and lifts the map buttons above it: without this, the click a phone sends
   // after the tap would press the button that has just arrived under the finger.
   svg.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  svg.addEventListener("pointercancel", (e) => { if (carry?.pointer === e.pointerId) endCarry(); });
   svg.addEventListener("pointercancel", (e) => { if (stroke?.pointer === e.pointerId) endStroke(true); });
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
   svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setHover(null); } });
@@ -583,7 +647,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let wheelTimer = 0;
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
-    if (stroke || gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
+    if (stroke || carry || gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
     const [sx, sy] = pick.toBox(e.clientX, e.clientY);
     stopGlide();
     preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy, room()));
@@ -617,7 +681,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     end: () => apply(cam),
     zoomIn: () => zoomBy(ZOOM_STEP), zoomOut: () => zoomBy(1 / ZOOM_STEP), fit,
   }) : null;
-  const onBlur = () => { keys?.release(); if (stroke) endStroke(true); onGesture(gestures.reset()); };
+  const onBlur = () => { keys?.release(); if (carry) endCarry(); if (stroke) endStroke(true); onGesture(gestures.reset()); };
   window.addEventListener("keydown", onShift);
   window.addEventListener("keyup", onShift);
   window.addEventListener("blur", onBlur);
@@ -677,11 +741,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
     setBadges(next) { badges.setShown(next); badges.draw(lastPpu); },
     selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
-    /** Stop waiting for a loop, or drawing one. @returns {boolean} was it? */
-    cancelLasso() { const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
+    /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
+    cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,
     hovered: () => hovered,
     camera: () => cam,
+    /** Is the player dragging an army or a fleet? */
+    carrying: () => Boolean(carry?.on),
     /** What is on screen, [x, y, width, height] in map units. */
     view: () => viewBoxOf(cam, mapSize, boxSize()),
     setCamera: (c) => { stopGlide(); apply(c); },

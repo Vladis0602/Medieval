@@ -10,7 +10,7 @@ import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatu
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
-import { shipsHtml, shipsInfo } from "./ships.js";
+import { shipOptionHtml, shipsInfo } from "./ships.js";
 import { plural } from "../format.js";
 
 /** Short, player-facing text for an engine rejection. */
@@ -119,76 +119,80 @@ function levyInfo(id, { world, engine, state, playerId }) {
 }
 
 
-function levyOptionHtml(o, ready) {
-  const button = (n, text) => `<button type="button" class="btn${n === 1 ? " btn-secondary" : ""}" data-raise="${esc(o.unit)}" data-count="${n}"${o.blocked ? " disabled" : ""} aria-label="Raise ${n} ${esc(o.name)}">${text}</button>`;
-  return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>
-<br><span class="muted">Musters in ${hoursText(o.hours)}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<div class="raise-buttons">${button(1, "Raise 1")}${ready > 1 ? button(ready, `All ${ready}`) : ""}</div></li>`;
+/** One unit as a tile, like the buildings of the Build tab; the picked one is explained below. */
+export function unitTileHtml(o, picked, { mark = "", kind = "unit" } = {}) {
+  return `<button type="button" class="tile${o.blocked ? " is-blocked" : ""}${o.locked ? " is-new" : ""}${o.unique ? " is-unique" : ""}" data-slot="${esc(o.unit)}" data-tip="${kind}:${esc(o.unit)}" aria-pressed="${o.unit === picked}" aria-label="${esc(o.name)}${o.blocked ? `. ${esc(o.blocked)}` : ""}">
+${o.icon}<span class="tile-name">${esc(o.name)}</span>${mark ? `<span class="tile-level">${mark}</span>` : ""}</button>`;
 }
 
 /** "gold 2.4 and grain 1.2", with icons in place of the words. */
-const lostText = (lost) => Object.entries(lost).map(([r, v]) => `<span class="nowrap">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}</span>`).join(" and ") || "nothing";
+const lostText = (lost) => Object.entries(lost).map(([r, v]) => `<span class="nowrap">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}/h</span>`).join(" ") || "nothing";
 
 /** What raising costs the province, before and while levies are raised (D-115). */
 function levyCostHtml(l) {
-  const morale = `${Math.abs(l.cost.morale)} morale`;
-  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? "While levies are raised this province loses" : "The first company raised costs this province"} ${lostText(l.cost.lost)} per hour and ${morale}${
-    l.harvest ? ", double output loss at harvest" : ""}.${l.cost.active ? "" : " More companies add only their grain."}</p>`;
+  const cost = `${lostText(l.cost.lost)} and ${Math.abs(l.cost.morale)} morale${l.harvest ? ", double at harvest" : ""}`;
+  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? `Levies raised: this province loses ${cost}.` : `The first one costs this province ${cost}. More cost only grain.`}</p>`;
 }
 
-function leviesHtml(l, folds) {
-  const next = l.paused === "enemy" ? "An enemy army is here: the pool doesn't refill." : l.nextDays === null ? "" : l.paused === "manpower" ? "Not refilling: your realm has no manpower."
-    : `Next company in ${hoursText(l.nextDays * 24)}.`;
+/** A picked levy: the buttons that raise it, what that costs, and the whole realm at once. */
+function levyDetailHtml(o, l, folds) {
+  const button = (n, text) => `<button type="button" class="btn${n === 1 ? " btn-secondary" : ""}" data-raise="${esc(o.unit)}" data-count="${n}"${o.blocked ? " disabled" : ""} aria-label="Raise ${n} ${esc(o.name)}">${text}</button>`;
   const r = l.realm;
   const realm = r.total > 0 ? foldHtml("realm-levies", `Whole realm (${plural(r.total, "company", "companies")} ready)`, folds["realm-levies"] ?? false,
-    `<div class="raise-realm"><p class="muted">Raises every ready company as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${Math.round(r.total * l.grain)} more grain per hour. The provinces also lose ${lostText(r.lost)} per hour and morale.</p>
+    `<div class="raise-realm"><p class="muted">Raises them all as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${resourceIcon("grain")}<span class="sr-only">Grain </span>${Math.round(r.total * l.grain)}/h. The provinces also lose ${lostText(r.lost)} and morale.</p>
 <button type="button" class="btn" data-raise-realm="${esc(r.unit)}">Raise all ${r.total}</button></div>`) : "";
-  return `<h3 id="levies">Levies <span class="muted">${l.ready} ready${l.raised >= 0.05 ? ` · ${Number(l.raised.toFixed(1))} raised` : ""} · limit ${Math.floor(l.limit + 1e-9)}</span></h3>
-<p class="muted">Free to raise, ${resourceIcon("grain")}${l.grain} per hour each while they serve. ${next}</p>
-${levyCostHtml(l)}
-${l.muster.length ? `<ul class="plain cards build-list">${l.muster.map((m) => `<li class="build-option" data-muster="${esc(m.id)}">${icon("flag", { cls: "icon-lg" })}<div class="build-text"><strong>${esc(m.text)}</strong><br><span class="muted">Mustering · ${hoursText(m.hoursLeft)} left<span class="meter build"><span style="width:${(m.progress * 100).toFixed(1)}%"></span></span></span></div></li>`).join("")}</ul>` : ""}
-<ul class="plain cards build-list">${l.options.map((o) => levyOptionHtml(o, l.ready)).join("")}</ul>${realm}`;
+  return `<ul class="plain cards build-list"><li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>
+<br><span class="muted">Free · ${hoursText(o.hours)} · upkeep ${resourceIcon("grain")}<span class="sr-only">Grain </span>${l.grain}/h</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<div class="raise-buttons">${button(1, "Raise 1")}${l.ready > 1 ? button(l.ready, `All ${l.ready}`) : ""}</div></li></ul>${levyCostHtml(l)}${realm}`;
 }
-
 
 function optionHtml(o, stock) {
-  return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">
+  return `<ul class="plain cards build-list"><li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">
 ${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>${o.unique ? ` <span class="badge">unique</span>` : ""}
 <br>${costHtml(o.cost, stock)}
-<br><span class="muted">${hoursText(o.hours)} · upkeep per h ${upkeepText(o.upkeep)}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-recruit="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Recruit ${esc(o.name)}">Recruit</button>
-</li>`;
+<br><span class="muted">${hoursText(o.hours)} · upkeep ${upkeepText(o.upkeep)}/h</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
+<button type="button" class="btn" data-recruit="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Recruit ${esc(o.name)}">Recruit</button></li></ul>`;
 }
 
+/** What is on its way: levies gathering, companies in training and ships being built. */
 function queueHtml(r) {
-  if (!r.queue.length) return "";
-  return `<h3>In training <span class="muted">${r.queue.length} of ${r.max}</span></h3><ul class="plain cards build-list">${r.queue.map((q) => {
-    const state = q.active
-      ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
-      : q.held ? `<span class="warn">Waits for your standing order: upkeep would be ${Number.isFinite(q.held.pct) ? `${Math.round(q.held.pct)}%` : "more than all"} of your gold, above ${q.held.maxPct}%</span>` : "waiting";
-    const refund = ` (${Math.round(q.refundPct * 100)}% back)`;
-    return `<li class="build-option">${q.icon}<div class="build-text"><strong>${esc(q.name)}</strong><br><span class="muted">${state}</span></div>
-<button type="button" class="btn btn-secondary" data-cancel-recruit="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
-  }).join("")}</ul>`;
+  const row = (attr, mark, name, state, button = "") => `<li class="build-option"${attr}>${mark}<div class="build-text"><strong>${esc(name)}</strong><br><span class="muted">${state}</span></div>${button}</li>`;
+  const bar = (share) => `<span class="meter build"><span style="width:${(share * 100).toFixed(1)}%"></span></span>`;
+  const muster = r.levies.muster.map((m) => row(` data-muster="${esc(m.id)}"`, icon("flag", { cls: "icon-lg" }), m.text, `Mustering · ${hoursText(m.hoursLeft)} left${bar(m.progress)}`));
+  const cancel = (what, q) => `<button type="button" class="btn btn-secondary" data-cancel-${what}="${esc(q.jobId)}" aria-label="Cancel ${esc(q.name)} (${Math.round(q.refundPct * 100)}% back)" data-hint="Cancel (${Math.round(q.refundPct * 100)}% back)">Cancel</button>`;
+  const at = (q) => (q.active ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left${bar(q.progress)}`
+    : q.held ? `<span class="warn">Waits for your standing order: upkeep would be ${Number.isFinite(q.held.pct) ? `${Math.round(q.held.pct)}%` : "more than all"} of your gold, above ${q.held.maxPct}%</span>` : "waiting");
+  const training = r.queue.map((q) => row("", q.icon, q.name, at(q), cancel("recruit", q)));
+  const ships = (r.ships?.queue ?? []).map((q) => row("", icon("ship", { cls: "icon-lg" }), q.name, at(q), cancel("ship", q)));
+  const all = [...muster, ...training, ...ships];
+  return all.length ? `<h3>In progress${r.queue.length ? ` <span class="muted">${r.queue.length} of ${r.max} companies</span>` : ""}</h3><ul class="plain cards build-list">${all.join("")}</ul>` : "";
+}
+
+/** The tile that is open: the one picked, or else the first the player can order now. */
+function openTile(r, picked) {
+  const all = [...r.options, ...r.levies.options, ...(r.ships?.options ?? [])];
+  return all.find((o) => o.unit === picked) ?? all.find((o) => !o.blocked) ?? all.find((o) => !o.locked) ?? all[0];
 }
 
 /**
- * The Recruit tab's HTML. Buttons carry data-recruit, data-cancel-recruit, data-raise (with
- * data-count), data-raise-realm, data-ship, data-cancel-ship or data-fold.
+ * The Recruit tab's HTML: every unit as a tile, the picked one with its price below. Buttons carry
+ * data-slot (pick a tile), data-recruit, data-cancel-recruit, data-raise (with data-count),
+ * data-raise-realm, data-ship, data-cancel-ship or data-fold.
  * @param {NonNullable<ReturnType<typeof recruitInfo>>} r
  * @param {string} [notice]  the last recruit order's problem, if any
- * @param {{folds?: Record<string, boolean>}} [view]
+ * @param {{picked?: string|null, folds?: Record<string, boolean>}} [view]
  */
-export function recruitSectionHtml(r, notice = "", { folds = {} } = {}) {
-  const list = (items) => `<ul class="plain cards build-list">${items.map((o) => optionHtml(o, r.stock)).join("")}</ul>`;
-  const locked = r.options.filter((o) => o.locked);
-  const open = r.options.filter((o) => !o.locked);
+export function recruitSectionHtml(r, notice = "", { picked = null, folds = {} } = {}) {
+  const l = r.levies, open = openTile(r, picked);
+  const tiles = (list, more = () => ({})) => `<div class="tiles">${list.map((o) => unitTileHtml(o, open?.unit, more(o))).join("")}</div>`;
+  const next = l.paused === "enemy" ? "an enemy army is here: no new ones" : l.nextDays === null ? "" : l.paused === "manpower" ? "no manpower for new ones" : `next in ${hoursText(l.nextDays * 24)}`;
+  const levies = [`${l.ready} of ${Math.floor(l.limit + 1e-9)} ready`, l.raised >= 0.05 && `${Number(l.raised.toFixed(1))} raised`, next].filter(Boolean).join(" · ");
+  const detail = !open ? "" : l.options.includes(open) ? levyDetailHtml(open, l, folds) : r.options.includes(open) ? optionHtml(open, r.stock) : shipOptionHtml(open, r.ships.stock);
   return `<section class="build" id="recruit-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(r)}
-${leviesHtml(r.levies, folds)}
-<h3>Companies</h3>
-${open.length ? list(open) : `<p class="muted">Nothing can be trained here yet. The Build tab has what the companies below need.</p>`}
-${locked.length ? foldHtml("locked", `Not available here yet (${locked.length})`, folds.locked ?? !open.length, list(locked)) : ""}
-${shipsHtml(r.ships, folds)}
+<h3>Companies</h3>${tiles(r.options)}
+<h3 id="levies">Levies <span class="muted">${levies}</span></h3>${tiles(l.options, (o) => ({ mark: o.blocked ? "" : String(l.ready) }))}
+${r.ships ? `<h3 id="ships">Ships</h3>${tiles(r.ships.options, () => ({ kind: "ship" }))}` : ""}
+<div id="recruit-detail">${detail}</div>
 </section>`;
 }

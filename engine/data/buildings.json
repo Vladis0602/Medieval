@@ -74,7 +74,7 @@
     "supplyAdd": 2,
     "levyPoolAdd": 1
    },
-   "description": "Open fields and mills. Feeds armies and adds levies."
+   "description": "Feeds armies and adds levies."
   },
   "lumber_camp": {
    "name": "Lumber Camp",
@@ -132,7 +132,7 @@
      "horses": 0.25
     }
    },
-   "description": "Studs and grazing grounds. Expensive, because horses are the scarcest resource."
+   "description": "Studs for horses, the scarcest resource."
   },
   "market_town": {
    "name": "Market Town",
@@ -151,7 +151,7 @@
     "moraleAdd": 5,
     "supplyAdd": 1
    },
-   "description": "Chartered market, fairs and tolls."
+   "description": "Market, fairs and tolls."
   },
   "trading_post": {
    "name": "Trading Post",
@@ -172,7 +172,7 @@
      "gold": 0.05
     }
    },
-   "description": "Warehouses and a merchants' hall. Each level on a trade route's path (start, end or transit, own or allied) cuts that route's carriage loss by 15% (relative), up to −60% in total."
+   "description": "Trade routes through it, yours or an ally's, lose less."
   },
   "port": {
    "name": "Port",
@@ -197,7 +197,7 @@
      "gold": 0.05
     }
    },
-   "description": "Quays and a harbour. Goods sail along the sea lanes from Port to Port. Armies board hired ships here to cross the sea. Every ally you trade with through it pays harbour dues, more at level 2, which also cuts sea losses by 25%."
+   "description": "Trades by sea and lets armies board ships."
   },
   "church": {
    "name": "Church / Monastery",
@@ -213,7 +213,7 @@
     "moraleAdd": 8,
     "moraleLossSlowerPct": 0.25
    },
-   "description": "Parish church and monastery: stability and slower morale loss under war and occupation."
+   "description": "Keeps the people calm, also in war."
   },
   "granary": {
    "name": "Granary",
@@ -230,7 +230,7 @@
     "winterGrainPenaltyReductionPct": 0.25,
     "supplyAdd": 1
    },
-   "description": "Stored grain: +50% castle food stock per level; each level removes 25% of the winter grain penalty in the province; +1 supply."
+   "description": "Food for sieges and winters."
   },
   "road": {
    "name": "Road",
@@ -245,7 +245,7 @@
    "effects": {
     "movementPenaltyReductionPct": 0.4
    },
-   "description": "Paved and maintained roads. Each level removes 40% of the terrain and season movement penalty in the province. Uses no slot."
+   "description": "Armies march faster. Uses no slot."
   },
   "training_grounds": {
    "name": "Training Grounds",
@@ -264,7 +264,7 @@
     "unlocks": "infantry",
     "realmCommanderSlotAtLevel": 3
    },
-   "description": "Drill yard and armoury. Required for professional infantry; level 3 adds one commander slot to the realm."
+   "description": "Trains professional infantry."
   },
   "shipyard": {
    "name": "Shipyard",
@@ -285,7 +285,7 @@
    "effects": {
     "unlocks": "ships"
    },
-   "description": "Slipways beside the Port. Level 1 builds Raiders and Cogs, level 2 War Galleys."
+   "description": "Builds ships. Needs a Port."
   },
   "archery_range": {
    "name": "Archery Range",
@@ -303,7 +303,7 @@
    "effects": {
     "unlocks": "ranged"
    },
-   "description": "Butts and a bowyer's workshop. Level 1 lets the province raise Levy Bowmen; level 2 trains crossbowmen and elite archers."
+   "description": "Trains archers and crossbowmen."
   },
   "stables": {
    "name": "Stables",
@@ -322,7 +322,7 @@
    "effects": {
     "unlocks": "cavalry"
    },
-   "description": "Stables, farriers and tilting yard. Required for all cavalry."
+   "description": "Trains cavalry."
   },
   "siege_workshop": {
    "name": "Siege Workshop",
@@ -341,7 +341,7 @@
    "effects": {
     "unlocks": "siege"
    },
-   "description": "Engineers' yard. Builds siege engines, and its level anywhere in the realm is also the know-how needed to build engines on site at a siege (GDD §14)."
+   "description": "Builds siege engines, here and at your sieges."
   }
  },
  "unitRequirements": {

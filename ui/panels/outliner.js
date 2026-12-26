@@ -128,7 +128,7 @@ const BUILDERS = {
     rows: (o, v) => o.fleets.map((f) => row(`fleet:${f.id}`, icon(f.fighting ? "swords" : "ship"), `${esc(f.name)} · ${f.ships}`, `${f.idle ? "Idle " : ""}${esc(f.idle ? f.note.replace(/^In /, "in ") : f.note)}`, { cls: f.fighting ? "danger" : "", extra: ` aria-pressed="${f.id === v.fleet}"` })),
   },
   work: {
-    title: "In progress", empty: "Nothing is being built or trained.",
+    title: "In progress", empty: "Nothing is being built or recruited.",
     rows: (o) => o.work.map((w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
       { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" })),
   },

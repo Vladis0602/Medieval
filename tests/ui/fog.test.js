@@ -94,7 +94,7 @@ test("what is hidden is said to be unknown, never zero or none", () => {
   const far = world.provinceIds.find((id) => state.sight[id] === "none" && state.provinces[id].fortLevel > 0);
   assert.match(show(far), /Out of sight/);
   assert.match(show(far), /garrison unknown/);
-  assert.match(show(far), /<dd><span class="muted">Unknown<\/span><\/dd>/);
+  assert.match(show(far), /<p class="muted">Unknown<\/p>/);
   assert.doesNotMatch(show(far), /Walls 0|Morale 0/);
   const near = world.provinceIds.find((id) => state.sight[id] === "rough" && !armiesHidden(rules, world, state, id));
   assert.match(show(near), /rough size/);

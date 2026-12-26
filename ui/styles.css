@@ -39,7 +39,7 @@ body {
   user-select: none;
   cursor: grab;
 }
-.map-area svg.map.dragging { cursor: grabbing; }
+.map-area svg.map:is(.dragging, .carrying), .map-area svg.map.carrying .province { cursor: grabbing !important; }
 /* The overlay layer (D-083): hover, selection, routes and army markers. It never takes pointer
    events; army markers are hit-tested from their positions (ui/map/armies.js). */
 .map-area svg.map-overlay {
@@ -496,20 +496,38 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 
 /* ---- M5.5 province window (D-107): head, key numbers, tabs, building tiles ---- */
 .province-head { flex: none; }
-.province-head .window-head { padding: 14px 18px 10px; }
+.province-head .window-head { padding: 12px 12px 6px 18px; }
+.province-head .window-title { min-width: 0; }
+.province-head :is(h2, .sub) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .province-head .window-title .sub { margin-top: 2px; }
+/* The same size for every province and tab on a PC: what is longer scrolls (D-227). */
+body:not([data-layout="mobile"]) #province-panel { height: min(640px, calc(100% - 24px)); }
+.land-icons.land-icons { display: flex; gap: 4px; padding: 0 18px 8px; }
+.land-icons li { display: grid; place-items: center; width: 34px; height: 34px; color: var(--ink-soft); border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--parchment-hover); cursor: help; }
+.land-icons .icon { width: 22px; height: 22px; }
+.fact { display: inline-flex; align-items: center; gap: 6px; }
+.fact .meter { flex: none; width: 84px; margin: 0; }
+.facts { display: flex; gap: 6px 20px; min-height: 24px; }
+.mini-tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.mini-tiles + .mini-tiles { margin-top: 6px; }
+.mini-tile { position: relative; display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--bronze); border-radius: var(--radius); background: var(--parchment-deep); }
+.mini-tile .icon { width: 22px; height: 22px; }
+.mini-tile .tile-level { top: 0; right: 3px; font-size: var(--size-xs); }
+.mini-tile.is-free { background: none; border: 1px dashed var(--border); }
 .key-numbers.key-numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--parchment-deep); border: solid var(--border); border-width: 1px 0; text-align: center; }
-.key-numbers > div { display: flex; flex-direction: column-reverse; padding: 6px 2px; border-left: 1px solid var(--border); }
+.key-numbers > div { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 2px; border-left: 1px solid var(--border); }
 .key-numbers > div:first-child { border-left: 0; }
 .key-numbers dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-.key-numbers dt { font-size: var(--size-xs); }
+.key-numbers dt .icon { width: 18px; height: 18px; }
 .side-panel .tabs { flex: none; }
 .tab-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 18px; }
 .tab-body > section:first-of-type { margin-top: 0; border-top: 0; }
 .side-panel .build h3:not(:first-child) { margin-top: 16px; }
 #build-detail { margin-top: 16px; }
-.yields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-variant-numeric: tabular-nums; }
-.yields .icon { margin-right: 6px; color: var(--bronze); }
+.yields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-variant-numeric: tabular-nums; text-align: center; }
+.yields li { padding: 4px 0; border-radius: var(--radius); }
+.yields .is-main { background: var(--parchment-deep); box-shadow: inset 0 0 0 1px var(--gold); font-weight: 600; }
+.yields .icon { display: block; width: 20px; height: 20px; margin: 0 auto 2px; color: var(--bronze); }
 .alert-strip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 6px 12px; font: 600 var(--size-s) var(--font-text); text-align: left; color: #fff; background: var(--bad); border: 0; border-radius: var(--radius); cursor: pointer; }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .tile {
@@ -532,7 +550,10 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .tile:hover { background: var(--parchment-hover); }
 .tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold); }
 .tile .icon { width: 24px; height: 24px; }
-.tile-name { max-width: 100%; overflow-wrap: break-word; }
+.tile-name { max-width: 100%; font-size: 0.7rem; }
+.tile.is-blocked { color: var(--ink-muted); }
+.tile .icon-lg { width: 24px; height: 24px; }
+#recruit-detail { margin-top: 14px; }
 .tile.is-new, .tile.is-empty { background: none; border-style: dashed; color: var(--ink-muted); }
 .tile-level { position: absolute; top: 3px; right: 5px; font-weight: 600; }
 .tile-up { position: absolute; top: 3px; left: 4px; color: var(--good); }
@@ -570,15 +591,18 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 .army-title h2 { font: bold var(--size-l)/1.25 var(--font-head); }
 .army-title h2 .muted { font: var(--size-s) var(--font-text); }
 .army-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 10px; }
-.army-units { display: flex; flex-wrap: wrap; gap: 6px; }
-.army-units li { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 2px 6px; min-width: 92px; padding: 5px 8px; background: var(--parchment-deep); border: 1px solid var(--border); border-radius: var(--radius); }
-.army-units li .icon { width: 20px; height: 20px; }
-.army-unit-name { grid-column: 1 / 3; text-align: center; font-size: var(--size-xs); }
-.army-units .meter { grid-column: 1 / 3; width: 100%; height: 4px; margin: 0; }
-.army-units .meter > span { background: var(--good-bar); }
+/* A company or a ship as a card (ui/parts/unitCard.js, D-227): always the same size. */
+.unit-cards { display: grid; grid-template-columns: repeat(auto-fill, 84px); gap: 6px; }
+.unit-card { position: relative; display: flex; flex-direction: column; align-items: center; height: 92px; padding: 7px 4px 0; overflow: hidden; background: linear-gradient(var(--parchment-hover), var(--parchment-deep)); border: 1px solid var(--bronze); border-radius: var(--radius); }
+.unit-card > .icon { width: 32px; height: 32px; }
+.unit-card.is-unique, .tile.is-unique { border: 2px solid var(--gold); }
+.unit-count { position: absolute; top: 2px; right: 5px; font-size: var(--size-s); font-variant-numeric: tabular-nums; }
+.unit-name { display: flex; align-items: center; height: 2.4em; margin-top: 4px; font-size: var(--size-xs); line-height: 1.2; text-align: center; }
+.unit-card .meter { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; height: 5px; margin: 0; border-radius: 0; }
+.unit-card .meter.strength > span { background: var(--good-bar); }
 .army-bar .army-note { flex: none; margin: 8px 0 0; font-size: var(--size-s); }
 .army-bar > .army-note { margin: 0; padding: 2px 14px 8px; }
-.army-note + .army-units { margin-top: 8px; }
+.army-note + .unit-cards { margin-top: 8px; }
 .army-note.done { color: var(--good); font-weight: 600; }
 .army-standing { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .army-leader { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -630,12 +654,11 @@ body[data-layout="mobile"] .siege-stances .btn { flex-direction: column; gap: 2p
 .stepper { display: flex; align-items: center; gap: 6px; }
 .stepper output { min-width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
 .merge-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.pick-army { float: right; margin-left: 8px; }
+.troop-head { display: flex; align-items: center; gap: 8px; min-height: var(--tap); }
+.troop-head > span { flex: 1; min-width: 0; }
 
 body[data-layout="mobile"] .army-bar { left: 0; right: 0; bottom: 0; max-width: none; max-height: 60%; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
 body[data-layout="mobile"]:not([data-sheets="side"]) .army-bar:has(.group-list) { max-height: 45%; } /* the map stays in view to pick a target */
-body[data-layout="mobile"] .army-units { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-body[data-layout="mobile"] .army-units li { min-width: 0; padding: 5px 3px; }
 body[data-layout="mobile"] .command { font-size: var(--size-xs); }
 body[data-layout="mobile"] .command span { white-space: normal; line-height: 1.1; }
 @media (max-width: 400px) { body[data-layout="mobile"] .command.command { font-size: 11px; justify-content: flex-start; } }
@@ -765,8 +788,6 @@ body[data-layout="mobile"] :is(.sheet-body, .notice-list, .tab-body) { flex: 1; 
 body[data-layout="mobile"] .log-note { margin: 0; padding: 0 14px 8px; }
 body[data-layout="mobile"] .notice-list { padding: 0 14px; }
 /* The province sheet keeps its head short: owner and land on one line. */
-body[data-layout="mobile"] .province-head .window-title p:not(.debug-id) { display: inline; font-size: var(--size-s); }
-body[data-layout="mobile"] .province-head .window-title .sub + .muted::before { content: " · "; }
 body[data-layout="mobile"] .notice-log > .muted:last-child { padding: 0 14px; }
 body[data-layout="mobile"] .menu { inset: 0; z-index: 22; width: auto; max-height: none; border: 0; border-radius: 0; }
 
@@ -787,7 +808,6 @@ body[data-sheets="side"] .alerts { left: calc(var(--side, 0px) + 8px); }
 body[data-sheets="side"] .toasts { left: auto; width: min(340px, 60%); }
 /* A phone shows two news cards at most; the News tab counts and keeps the rest. */
 body[data-layout="mobile"] .toasts > :nth-child(n + 3) { display: none; }
-body[data-layout="mobile"] .army-units strong { font-size: var(--size-s); white-space: nowrap; }
 .tabbar .bell.has-unread:not([aria-pressed="true"]) { border-color: transparent; }
 
 /* ---- M6 levies (D-114) ---- */
@@ -855,7 +875,6 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .amount strong { flex: 1; min-width: 84px; text-align: center; }
 .amount .btn { min-width: var(--tap); padding: 0 8px; }
 .deal { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--tap); margin-top: 12px; }
-.sub .talk { margin-left: 8px; }
 
 /* ---- M11 steward (D-158) ---- */
 .steward-bar { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 12px; color: var(--ink); background: var(--gold); font-size: var(--size-m); }
@@ -867,11 +886,8 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
    phone it sits on top of them. Start and the options stay in reach at the bottom. */
 .new-game { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 460px; background: var(--parchment); }
 .new-game[hidden] { display: none; }
-.ng-map { position: relative; overflow: hidden; background: var(--sea); }
-.ng-map svg { display: block; width: 100%; height: 100%; }
-.ng-map :is(.labels, .roads, .frame, .seat) { display: none; }
-.ng-map .province { cursor: pointer; }
-.ng-map .terrain, .ng-map svg g:not(.provinces) { pointer-events: none; }
+.ng-map.ng-map { position: relative; inset: auto; }
+.ng-map [data-lasso] { display: none; }
 .ng-body { display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--bronze); }
 .ng-head { padding: 16px 20px 8px; }
 .ng-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }

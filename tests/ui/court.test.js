@@ -17,14 +17,14 @@ const html = (s, v) => courtHtml(info(s), v);
 
 test("the ruler: who he is, what he does, who would follow him and how likely that is", () => {
   const s = fresh();
-  assert.match(html(s), /Aldric the Fair[\s\S]*40 years · martial 6[\s\S]*Just[\s\S]*\+5% damage when he leads/);
+  assert.match(html(s), /Aldric the Fair[\s\S]*40 years · martial 6[\s\S]*Just[\s\S]*\+5% damage when leading an army/);
   assert.match(html(s), /data-go="province:prov_westmarch">In Westmarch/);
-  assert.match(html(s), /his grown child would follow him/);
+  assert.match(html(s), /a grown child would follow/);
   assert.doesNotMatch(html(s), /chance to die/, "too young");
   s.characters.char_1.age = 60;
   assert.match(html(s), /3\.2% chance to die/);
   s.characters.char_1.age = 20;
-  assert.match(html(s), /If he dies, Sir Bertram would follow him/);
+  assert.match(html(s), /If your ruler dies, Sir Bertram would follow/);
 });
 
 test("commanders: places used, where each one is, and a link to his army", () => {

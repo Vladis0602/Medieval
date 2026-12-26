@@ -43,21 +43,21 @@ export function courtInfo(ctx) {
   };
 }
 
-const HEIR = { child: "his grown child would follow him", relative: "a relative would follow him" };
+const HEIR = { child: "a grown child would follow", relative: "a relative would follow" };
 
 function lordHtml(c, glyph) {
   const wins = c.winsToGo ? ` · martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
   const place = c.go ? `<button type="button" class="link" data-go="${esc(c.go)}">${esc(c.where)}</button>` : `<span class="blocked">${esc(c.where)}</span>`;
   return `<li class="courtier" data-key="${esc(c.id)}">${icon(glyph)}<div>${characterHtml(c)}
-<p class="muted">${c.effect} when he leads${wins}</p><p>${place}</p>${c.captive ? paymentHtml(c.captive) : ""}</div></li>`;
+<p class="muted">${c.effect} when leading an army${wins}</p><p>${place}</p>${c.captive ? paymentHtml(c.captive) : ""}</div></li>`;
 }
 
 function rulerHtml(r) {
   if (!r) return `<p class="muted">Your realm has no ruler.</p>`;
   const share = Math.round(r.dying * 1000) / 10;
-  const age = share ? ` At his age he has a ${share}% chance to die at the start of each season.` : "";
+  const age = share ? ` At this age, a ${share}% chance to die at the start of each season.` : "";
   return `<ul class="plain">${lordHtml(r, "crown")}</ul>
-<p class="muted">If he dies, ${HEIR[r.heir] ?? `${esc(r.heir)} would follow him`}, and your realm falls into a succession crisis.${age}</p>`;
+<p class="muted">If your ruler dies, ${HEIR[r.heir] ?? `${esc(r.heir)} would follow`}, and your realm falls into a succession crisis.${age}</p>`;
 }
 
 /**
@@ -74,7 +74,7 @@ ${c.special ? `<section><h3>Your people</h3><p>${icon("ship")} ${esc(c.special)}
 <section><h3>Ruler</h3>${rulerHtml(c.ruler)}</section>
 <section><h3>Commanders <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
 ${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x, "helm")).join("")}</ul>` : `<p class="muted">Nobody serves you as a commander.</p>`}
-<div class="lord-option"><div class="build-text"><strong>New commander</strong> ${costHtml(c.cost, c.stock)}${why ? `<br><span class="blocked">${esc(why)}</span>` : `<br><span class="muted">Random skills; he arrives at your capital.</span>`}</div>
+<div class="lord-option"><div class="build-text"><strong>New commander</strong> ${costHtml(c.cost, c.stock)}${why ? `<br><span class="blocked">${esc(why)}</span>` : `<br><span class="muted">Random skills; arrives at your capital.</span>`}</div>
 <button type="button" class="btn" data-court-appoint${c.noAppoint ? " disabled" : ""}>Appoint</button></div>
 <p class="muted">To give a commander an army, select the army and press Choose.</p></section>
 <section id="court-captives"><h3>Captives${c.held.length ? ` <span class="muted">${c.held.length}</span>` : ""}</h3>${refused}

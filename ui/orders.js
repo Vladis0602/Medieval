@@ -94,7 +94,7 @@ function doneText(type, payload) {
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;
   if (type === "Disband") return "The levies have gone home.";
   if (type === "AppointCommander") return "A new commander has entered your service.";
-  if (type === "AssignCommander") return payload.armyId ? "Command given." : "He has given up his command.";
+  if (type === "AssignCommander") return payload.armyId ? "Command given." : "Command given up.";
   if (type === "SiegeStance") return payload.stance === "bombard" ? "The engines batter the walls." : "The engines hold their fire.";
   if (type === "Assault") return "The army storms the walls.";
   if (type === "Pillage") return "The army now raids the countryside.";

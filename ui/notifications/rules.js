@@ -145,29 +145,29 @@ const RULES = {
   },
   CommanderAppointed(p, me, n) {
     if (p.realm !== me) return null;
-    return info("crown", `${p.name} enters your service`, `Martial ${p.martial}, ${p.traits.map((t) => n.rules.data.traits.traits[t]?.name ?? t).join(" and ")}. He waits at ${n.prov(p.provinceId)}.`);
+    return info("crown", `${p.name} enters your service`, `Martial ${p.martial}, ${p.traits.map((t) => n.rules.data.traits.traits[t]?.name ?? t).join(" and ")}. Now at ${n.prov(p.provinceId)}.`);
   },
   CommanderAssigned(p, me, n) {
-    return p.realm === me ? info("crown", `${p.name} takes command`, `He leads ${n.army(p.armyId)} at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? info("crown", `${p.name} takes command`, `Now leads ${n.army(p.armyId)} at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderImproved(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} grows in skill`, `His victories raise his martial to ${p.martial}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} grows in skill`, `Martial is now ${p.martial}, thanks to victories.`) : null;
   },
   CommanderCaptured(p, me, n) {
-    if (p.realm === me) return urgent("crown", `${p.name} captured`, `${n.realm(p.by)} took him ${placeOf(n, p)}.${p.ransom ? ` They ask ${p.ransom} gold.` : ""}`, { pause: true });
-    return p.by === me ? news("crown", `${p.name} is your captive`, `He is ${p.role} of ${n.realm(p.realm)}. Ransom, release or execute him at your court.`) : null;
+    if (p.realm === me) return urgent("crown", `${p.name} captured`, `${n.realm(p.by)} took your commander ${placeOf(n, p)}.${p.ransom ? ` They ask ${p.ransom} gold.` : ""}`, { pause: true });
+    return p.by === me ? news("crown", `${p.name} is your captive`, `${label(p.role)} of ${n.realm(p.realm)}. Ransom, release or execute them at your court.`) : null;
   },
   CommanderKilled(p, me, n) {
     if (p.role === "ruler" && p.realm === me) return null; // RulerDied tells it
-    if (p.realm === me) return urgent("skull", `${p.name} killed`, `He fell ${placeOf(n, p)}.`);
+    if (p.realm === me) return urgent("skull", `${p.name} killed`, `Fell ${placeOf(n, p)}.`);
     return p.by === me ? news("skull", `${p.name} killed`, `The commander of ${n.realm(p.realm)} fell ${placeOf(n, p)}.`) : null;
   },
   CommanderEscaped(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} escaped`, `He got away to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
+    return p.realm === me ? news("crown", `${p.name} escaped`, `Got away to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
   },
   RulerDied(p, me, n) {
     const how = { age: `died at the age of ${p.age}`, battle: "fell in battle", executed: "was executed" }[p.cause];
-    const heir = `${p.heir.name}, ${{ child: "his heir", commander: "his best commander", relative: "a relative" }[p.heir.was]}, takes over`;
+    const heir = `${p.heir.name}, ${{ child: "the heir", commander: "the best commander", relative: "a relative" }[p.heir.was]}, takes over`;
     if (p.realm !== me) return news("crown", `${p.name} is dead`, `The ruler of ${n.realm(p.realm)} ${how}. ${heir}.`, { provinceId: null });
     return urgent("crown", `${p.name} is dead`, `Your ruler ${how}. ${heir}. Until the succession crisis is over, morale falls and restless provinces may revolt.`, { pause: true, provinceId: null });
   },
@@ -177,24 +177,24 @@ const RULES = {
   },
   RansomAsked(p, me, n) {
     if (p.realm !== me) return null;
-    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer lets him go for gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it at your court.`);
+    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer accepts gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it at your court.`);
   },
   CommanderRansomed(p, me, n) {
-    if (p.realm === me) return news("crown", `${p.name} is free`, `You paid ${p.gold} gold. He waits at ${n.prov(p.provinceId)}.`);
+    if (p.realm === me) return news("crown", `${p.name} is free`, `You paid ${p.gold} gold. Now at ${n.prov(p.provinceId)}.`);
     return p.by === me ? news("gold", `Ransom paid for ${p.name}`, `${n.realm(p.realm)} paid ${p.gold} gold.`) : null;
   },
   CommanderReleased(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} released`, `${n.realm(p.by)} let him go. He waits at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} released`, `${n.realm(p.by)} let them go. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderFreed(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} is free`, `${n.realm(p.by)} has lost its last land. He waits at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} is free`, `${n.realm(p.by)} has lost its last land. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderExecuted(p, me, n) {
     if (p.role === "ruler") return null; // RulerDied tells it
-    return p.realm === me ? urgent("skull", `${p.name} executed`, `${n.realm(p.by)} had him killed. Your armies fight harder for a while.`) : null;
+    return p.realm === me ? urgent("skull", `${p.name} executed`, `${n.realm(p.by)} ordered it. Your armies fight harder for a while.`) : null;
   },
   CommanderFoundNoArmy(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. He waits at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   SiegeStarted(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
@@ -279,7 +279,7 @@ const RULES = {
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
   RealmHandedOver(p, me) {
-    return p.realm === me ? { level: "info", icon: "crown", title: "Your steward rules the realm", text: "He gives every order until you take it back." } : null;
+    return p.realm === me ? { level: "info", icon: "crown", title: "Your steward rules the realm", text: "The steward gives every order until you take it back." } : null;
   },
   RealmTakenBack(p, me) {
     if (p.realm !== me) return null;
@@ -321,7 +321,7 @@ const RULES = {
   },
   UnitRecruited(p, me, n) {
     if (p.realm !== me) return null;
-    return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+    return info("manpower", `${n.unit(p.unit)} recruited`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
   },
   SiegeStanceSet(p, me, n) {
     if (p.realm !== me || !p.standing) return null; // your own click needs no news

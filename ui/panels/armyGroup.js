@@ -157,7 +157,7 @@ function moveCard(g) {
   };
 }
 
-const PROMPT = { pc: "Click where to march. Right-click marches at once.", touch: "Tap where to march." };
+const PROMPT = { pc: "Click where to march. Right-click, or dragging an army, marches at once.", touch: "Tap where to march, or drag an army there." };
 
 /** What stops a command for all of them, or "". */
 export function groupBlocked(id, g) {

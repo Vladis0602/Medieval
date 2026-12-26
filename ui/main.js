@@ -134,6 +134,18 @@ async function start() {
   /** A button on a page of the realm that is no link. */
   const atCourt = (b) => pressRealm(b, { selection, orders, openPage, refresh: () => windows.refresh(), ctx });
 
+  /** Send what is selected to a target of the map. */
+  const command = (target) => {
+    if (selection.fleet) { // it keeps its task there
+      if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
+      return;
+    }
+    if (selection.group.length) { if (target) marchGroup(target); return; }
+    if (!ownArmy()) return;
+    if (selection.mode === "retreat") { if (target) aim(target); return; }
+    if (target) { const way = wayInfo(selection.army, target, ctx()); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
+  };
+
   /** @type {ReturnType<typeof mountMinimap>|null} */
   let minimap = null;
   const map = page.map = mountMap(mapEl, {
@@ -169,17 +181,11 @@ async function start() {
       map.select(province);
     },
     // Right-click (PC): march at once to a province, or with Shift to hold a road (D-108).
-    onCommand: (target) => {
-      if (selection.fleet) { // it keeps its task there
-        if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
-        return;
-      }
-      if (selection.group.length) { if (target) marchGroup(target); return; }
-      if (!ownArmy()) return;
-      if (selection.mode === "retreat") { if (target) aim(target); return; }
-      if (target) { const way = wayInfo(selection.army, target, ctx()); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
-    },
+    onCommand: (target) => command(target),
     onLasso: pickArmies,
+    // Dragging a selected army (D-228): with a mouse letting go orders it, as a right-click does; on a touch screen it asks first.
+    mayDrag: ({ army, fleet }) => (army ? Boolean(ownArmy()) || isOwn(army) : Boolean(fleet) && ownFleet()),
+    onDrop: (target, touch) => { if (!target) windows.refresh(); else if (touch) aim(target); else command(target); },
     onView: (area) => minimap?.setView(area),
     onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
   });

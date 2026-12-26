@@ -89,6 +89,6 @@ test("the province is the target; holding the road is a choice, short of the bor
 
 test("someone else's army: what is seen, no commands", () => {
   const html = armyBarHtml(armyInfo("army_2", null, ctx(fresh())), { mode: "move" });
-  assert.match(html, /class="plain army-units"/);
+  assert.match(html, /class="plain unit-cards"/);
   assert.doesNotMatch(html, /data-command|data-army-cancel/);
 });

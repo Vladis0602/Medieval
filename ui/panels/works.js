@@ -79,7 +79,7 @@ ${t.glyph}<span class="tile-name">${esc(t.name)}</span>${t.ready ? `<span class=
 }
 
 /** What the order would do there: "Level 2", "Stone Keep", "Farmland 1". */
-const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "in training"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.toward ? `${esc(r.name)} towards ${esc(r.facing)}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
+const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "being recruited"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.toward ? `${esc(r.name)} towards ${esc(r.facing)}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
 
 function rowHtml(r, id, stock) {
   const what = whatHtml(r, id);

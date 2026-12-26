@@ -89,7 +89,7 @@ const HINTS = [
   },
   {
     id: "siege", title: "Your first siege", when: (f) => f.siege(), done: () => false,
-    text: (f, pid) => `Your army has cut off ${f.name(pid)}. When the food runs out the garrison starves, and the province falls. That takes days. Engines are quicker: build some here, then Bombard the walls. Assault storms the castle at once, so read its forecast first.`,
+    text: (f, pid) => `Your army has cut off ${f.name(pid)}. When the food runs out the garrison starves, and the province falls. That takes days. Engines are quicker: build some here, then Bombard the walls. Storm attacks them at once, so read its forecast first.`,
     go: (f, pid) => { const a = f.field.find((x) => x.location === pid && !x.move); return a ? { kind: "army", id: a.id } : null; },
   },
   {
@@ -123,7 +123,7 @@ const HINTS = [
   },
   {
     id: "build", title: "Build something", when: (f) => f.capital, done: (f) => f.own("ConstructionStarted"),
-    text: () => "Buildings bring in more gold and goods, and let you train better troops. Open the Build tab of your capital and press an empty slot, or a building to improve it.",
+    text: () => "Buildings bring in more gold and goods, and let you recruit better companies. Open the Build tab of your capital and press an empty slot, or a building to improve it.",
     go: (f, pid) => ({ kind: "build", id: pid }),
   },
   {

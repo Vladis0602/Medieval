@@ -93,8 +93,8 @@ test("ships are built from the Recruit tab and the Build page, and show in the l
   let s = setup();
   s = ok(s, "west", "BuildShip", { provinceId: WM, ship: "raider" });
   const view = see(s);
-  const tab = recruitSectionHtml(recruitInfo(WM, ctx(view)));
-  assert.match(tab, /On the slipway/);
+  const tab = recruitSectionHtml(recruitInfo(WM, ctx(view)), "", { picked: "cog" });
+  assert.match(tab, /In progress/);
   assert.match(tab, /data-ship="cog"/);
   assert.match(tab, /data-cancel-ship/);
   const works = { ...newWorks(), kind: "ships", pick: "cog" };

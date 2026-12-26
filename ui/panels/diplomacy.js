@@ -118,7 +118,7 @@ function detailHtml(r, d, v) {
   const match = [r.offersUs.length && `They have plenty of ${listed(r.offersUs)}, which you lack.`, r.wantsOurs.length && `They lack ${listed(r.wantsOurs)}, which you have.`].filter(Boolean).join(" ");
   const go = r.capital ? ` <button type="button" class="link" data-go="province:${esc(r.capital)}">Show on the map</button>` : "";
   return `<div class="realm-detail"><dl class="facts">${r.ruler ? `<dt>Ruler</dt><dd>${esc(r.ruler)}</dd>` : ""}
-<dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.provinces} provinces, ${r.vp} VP${go}</dd>
+<dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.provinces} provinces, ${r.vp} victory points${go}</dd>
 <dt>Allies</dt><dd>${r.allies.length ? esc(listed(r.allies)) : "none"}</dd><dt>At war with</dt><dd>${r.enemies.length ? esc(listed(r.enemies)) : "nobody"}</dd>
 <dt>Lacks</dt><dd>${goods(r.needs)}</dd><dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${match ? `<p class="good">${esc(match)}</p>` : ""}${v.dipNotice ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${actionsHtml(r, d, v)}</div>`;
 }

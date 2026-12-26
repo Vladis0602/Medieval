@@ -100,9 +100,9 @@ export function recordHtml(r) {
     ["Provinces taken", r.provincesTaken], ["Provinces lost", r.provincesLost],
     ["Battles won", r.battlesWon], ["Battles lost", r.battlesLost],
     ["Enemy companies beaten", r.companiesBeaten], ["Companies lost in battle", r.companiesLost],
-    ["Castles stormed", r.castlesStormed], ["Trades agreed", r.trades],
+    ["Forts stormed", r.castlesStormed], ["Trades agreed", r.trades],
     ["Lords captured", r.lordsCaptured], ["Lords lost", r.lordsLost],
-    ["Building levels finished", r.built], ["Companies trained", r.trained], ["Levy companies raised", r.levies],
+    ["Building levels finished", r.built], ["Companies recruited", r.trained], ["Levy companies raised", r.levies],
   ];
   return `<section><h3>Your realm's year</h3><dl class="record">${rows.map(([name, n]) => `<div><dt>${name}</dt><dd>${n}</dd></div>`).join("")}</dl></section>`;
 }

@@ -68,7 +68,7 @@ test("the queue shows progress and refunds; built buildings can be demolished un
   const html = buildSectionHtml(b, "Something went wrong");
   assert.match(html, /data-cancel="job_1"/);
   assert.match(html, /role="alert">Something went wrong</);
-  assert.equal((html.match(/data-slot="new"/g) ?? []).length, 3, "one tile per empty slot");
+  assert.match(html, /data-slot="new"[^>]*aria-label="3 free slots/, "one tile for the free slots, with their number");
   assert.doesNotMatch(html, /data-build="lumber_camp"/);
   assert.match(buildSectionHtml(b, "", { picked: "lumber_camp" }), /data-build="lumber_camp"[^>]*aria-label="Upgrade Lumber Camp level 2"/);
   assert.doesNotMatch(buildSectionHtml(w), /data-demolish/);
@@ -112,17 +112,19 @@ test("fort and road are tiles that use no slot; the fort can't be demolished", (
   assert.match(buildSectionHtml(b, "", { picked: "nothing_here" }), /New buildings/, "a tile that is gone: back to the list");
 });
 
-test("new buildings: the ones that pay back first; poor investments last and folded, but never out of reach", () => {
+test("new buildings: tiles, the ones that pay back first, poor investments last and marked; the picked one has its price", () => {
   const b = buildInfo(G, ctx(fresh()));
   const poor = (o) => o.payback !== null && !(o.payback <= b.poorInvestmentHours);
   const firstPoor = b.fresh.findIndex(poor);
   assert.ok(firstPoor > 0 && b.fresh.slice(firstPoor).every(poor));
   assert.equal(b.fresh[0].building, "lumber_camp");
   const id = b.fresh[firstPoor].building;
-  const closed = buildSectionHtml(b);
-  assert.match(closed, /data-fold="poor" aria-expanded="false"/);
-  assert.doesNotMatch(closed, new RegExp(`data-build="${id}"`));
-  assert.match(buildSectionHtml(b, "", { folds: { poor: true } }), new RegExp(`data-build="${id}"`));
+  const html = buildSectionHtml(b);
+  for (const o of b.fresh) assert.match(html, new RegExp(`data-slot="${o.building}"`));
+  assert.match(html, new RegExp(`data-slot="${id}"[^>]*poor investment here`));
+  assert.match(html, /data-build="lumber_camp"/, "the best one is open");
+  assert.equal((html.match(/data-build=/g) ?? []).length, 1);
+  assert.match(buildSectionHtml(b, "", { picked: id }), new RegExp(`poor investment[\\s\\S]*data-build="${id}"`));
 });
 
 test("a reason that holds for the whole province is said once; full slots hide the list", () => {
@@ -137,4 +139,8 @@ test("a reason that holds for the whole province is said once; full slots hide t
   const f = buildSectionHtml(buildInfo(G, ctx(full)));
   assert.match(f, /Every slot is taken/);
   assert.doesNotMatch(f, /data-slot="new"|data-build=/);
+});
+
+test("building texts are one short sentence or two: the numbers are in the tooltip's rows", () => {
+  for (const [id, b] of Object.entries(rules.data.buildings.buildings)) assert.ok(b.description.length <= 60, `${id}: ${b.description.length}`);
 });

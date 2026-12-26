@@ -28,10 +28,10 @@ test("the province window says how many companies it feeds, how many are here, a
   const now = provinceSupply(rules, world, s, W, "west");
   assert.ok(now.own && now.used > 0 && now.over === 0);
   const html = provincePanelHtml(info(s, W), { own: true });
-  assert.match(html, new RegExp(`Feeds <strong>${one(now.limit)}</strong> of your companies<br>Your armies here need ${one(now.used)}`));
+  assert.match(html, new RegExp(`Supply <strong>${one(now.used)}</strong> of ${one(now.limit)}`));
   assert.doesNotMatch(html, /Too many|weather/);
   assert.match(provincePanelHtml(info(crowded(), W), { own: true }), /Too many: they lose strength/);
-  assert.doesNotMatch(provincePanelHtml(provinceInfo(W, { world, rules, view: s })), /<h3>Supply/, "needs a player");
+  assert.doesNotMatch(provincePanelHtml(provinceInfo(W, { world, rules, view: s })), /data-tip="supply:/, "needs a player");
 });
 
 test("hover shows it too; abroad in winter the window warns of the weather", () => {

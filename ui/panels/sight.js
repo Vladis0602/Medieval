@@ -23,15 +23,15 @@ export function sightInfo(pid, { world, rules, view }) {
   return {
     level, blind, how: HOW,
     title: level === "none" ? "Out of sight" : "Seen from a distance",
-    text: level === "none" ? "You know only its owner and fort. Armies there are hidden from you."
+    text: level === "none" ? "Armies there are hidden."
       : blind ? `Its ${label(world.provinces[pid].terrain).toLowerCase()} hides any army there.`
-        : "You see armies there and their rough size, but not a garrison.",
+        : "You see only the rough size of armies.",
   };
 }
 
 /** The Overview's section about it, or "". */
 export function sightHtml(s) {
-  return s ? `<section class="sight-note"><p>${icon("eye")} <strong>${s.title}.</strong> ${esc(s.text)}</p><p class="muted">${s.how}</p></section>` : "";
+  return s ? `<section class="sight-note" data-hint="${esc(s.how)}"><p>${icon("eye")} <strong>${s.title}.</strong> ${esc(s.text)}</p></section>` : "";
 }
 
 /** An army whose units can't be counted: "Medium army", or "" when they can. */

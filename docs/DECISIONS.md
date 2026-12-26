@@ -1938,3 +1938,15 @@ The user asked for all three. Only drawing changed: no rule, number, bot or save
 - **Only what is in view is on the base map** (`ui/map/inView.js`): provinces, towns and names outside the drawn area are taken out, and the coast and borders are put together from the pieces in view. It changes only when the map is redrawn anyway (D-083). Nine views compared pixel by pixel with the old version: identical. Numbers: `docs/PERFORMANCE.md`.
 - **Sea names give way to port icons** (`clearSeaNames`, `ui/map/seaLanes.js`): at each zoom a name takes the first of its places without an icon on it, above, on or below its point, else beside it. Before, 14 names of All Europe lay under an icon at the opening zoom; now none in the views checked. A name can therefore change its place when you zoom.
 - **Hints on phones are one line** (title and "Read") until tapped: 3 to 5% of the screen instead of 19 to 27%. "Got it" is only on the opened card, so that nobody dismisses a hint unread. On the PC nothing changed.
+
+### D-227 · ✅ · Interface review: icons, unit cards, windows of one length, one word for each thing (2026-12-26)
+Asked for by the user; findings and word list in `docs/reviews/ui-review-2026-12-26.md`.
+- **Province window:** land as a row of icons (`ui/parts/landIcons.js`), each with a tooltip on hover, focus or tap. Fixed height on PC, the same Overview sections for every province. Neighbours are folded and have no distances: the route preview gives the marching time.
+- **Build and Recruit:** tiles with the details of one below. Poor investments stay in reach, last and marked.
+- **Unit cards** (`ui/parts/unitCard.js`) in armies, fleets and the Troops tab.
+- **Building texts** hold at most 60 characters (tested): what it is for. Numbers are in the tooltip, made from the data.
+- **New-game screen:** shows the real map, so it zooms on any map. `openingView` in `/host` gives the first state without armies, because no UI file may create a game (D-136).
+- **Words:** fort, storm, recruit, raid; "pillage" only for the choice after a capture. Order types keep their names (`Assault`, `Pillage`): they are in saves.
+
+### D-228 · ✅ · A selected army or fleet can be dragged to its target (2026-12-26)
+As in Supremacy 1914. **Only a selected one**, so dragging the map across an army still moves the map. While dragging, the route shows as for a right-click, and near an edge the map moves along. Letting go orders the march at once with a mouse; on a touch screen it opens the same card as a tap on the target, because a finger covers what it points at. Back on its own spot, Esc or a second finger cancels. It gives the same orders as a right-click: no new rules, so no bot matches.

@@ -10,6 +10,7 @@ import { icon } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { roughHours } from "./routePreview.js";
+import { unitCardsHtml } from "../parts/unitCard.js";
 import { plural, percent } from "../format.js";
 
 const shipsText = (n) => plural(n, "ship", "ships");
@@ -159,7 +160,7 @@ const disbandCard = (a) => ({ body: `<h3>Pay off ${esc(a.name)}</h3><p>${a.count
 const TASKS = {
   guard: { name: "Guard", glyph: "shield", text: () => "Fights every hostile fleet that comes here, so your goods pass safely. Enough ships also close a strait to enemy armies." },
   raid: { name: "Raid", glyph: "flame", text: (a) => `Takes ${percent(a.share)} of every hostile cargo that passes and ${Math.round(a.share * a.coastShare * 1000) / 10}% of what enemy provinces on this sea produce, and keeps ${a.kept === 0.5 ? "half" : percent(a.kept)} of it. Seeks no battle, and slips away from stronger but slower fleets.` },
-  blockade: { name: "Blockade", glyph: "anchor", text: (a) => `Closes the enemy Ports on this sea: no trade through them, and no food for a besieged castle. Takes ${a.holdShips} ships, and fights whoever comes.${a.closing ? ` <strong>${closingText(a.closing)}</strong>` : ""}` },
+  blockade: { name: "Blockade", glyph: "anchor", text: (a) => `Closes the enemy Ports on this sea: no trade through them, and no food for a besieged fort. Takes ${a.holdShips} ships, and fights whoever comes.${a.closing ? ` <strong>${closingText(a.closing)}</strong>` : ""}` },
   escort: { name: "Escort", glyph: "flag", text: (a) => `Sails along with your armies that leave from here by ship, and fights whoever is after them.${a.inPort ? "" : " Best in the Port where they board."}` },
 };
 
@@ -178,7 +179,7 @@ function commandsHtml(a, mode) {
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
-const unitsHtml = (a) => `<ul class="plain army-units" aria-label="Ships">${a.ships.map((u) => `<li data-tip="ship:${esc(u.id)}">${icon("ship")}<strong>${countText(u.count)}</strong><span class="army-unit-name">${esc(u.name)}</span></li>`).join("")}</ul>`;
+const unitsHtml = (a) => unitCardsHtml(a.ships.map((u) => ({ ...u, icon: icon("ship") })), "ship", "Ships");
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a

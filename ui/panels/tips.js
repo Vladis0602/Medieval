@@ -60,6 +60,7 @@ const EFFECTS = {
   winterGrainPenaltyReductionPct: (v, l) => [["Winter grain loss", `${Math.round(v * l * 100)}% less`]],
   movementPenaltyReductionPct: (v, l) => [["Slow terrain", `${Math.round(v * l * 100)}% less`]],
   routeLossReductionPct: (v, l) => [["Trade loss", `${Math.round(v * l * 100)}% less`]],
+  realmCommanderSlotAtLevel: (v, l) => (l >= v ? [["Commander slots", "+1"]] : []),
   goldPerLane: (v, l) => [["For every ally you trade with through it", `${signed(v * l, 1)} gold/h`]],
   seaRouteLossReductionPct: (v, l) => (l > 1 ? [["Sea trade loss", `${Math.round(v * (l - 1) * 100)}% less`]] : []),
 };
@@ -90,7 +91,7 @@ export function buildingTipHtml(rules, id, level = 0) {
   const needs = Object.entries(B.unitRequirements ?? {}).filter(([, r]) => r && typeof r[id] === "number").map(([u, r]) => rules.units[u] && [`Level ${r[id]}`, esc(rules.units[u].name)]).filter(Boolean);
   if (b.effects?.unlocks === "ships") for (const [s, r] of Object.entries(rules.sea.yard.unitRequirements)) if (r[id] && !rules.sea.units[s].culture) needs.push([`Level ${r[id]}`, esc(rules.sea.units[s].name)]);
   const byLevel = [...new Set(needs.map(([l]) => l))].sort().map((l) => [`${l} ${b.effects?.unlocks === "ships" ? "builds" : "trains"}`, needs.filter(([x]) => x === l).map(([, u]) => u).join("<br>")]);
-  return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
+  return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? ""))}`;
 }
 
 const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis", oathBroken: "Oath broken" };
@@ -158,6 +159,28 @@ function seasonTipHtml({ world, engine, state }) {
   return `<strong>${esc(label(s.season))}</strong> <span class="muted">${esc(label(s.next))} in ${roughHours((s.endsAt - state.time) / MS_PER_HOUR)}</span><br>${esc(seasonText(engine.rules, s.season))}`;
 }
 
+/** What one icon of a province's land stands for, with its numbers. @param {string} what  "terrain:plains", "capital" */
+export function landTipHtml(rules, what) {
+  const T = rules.terrain, [kind, id] = what.split(":");
+  const head = (name, list, text = "") => `<strong>${esc(name)}</strong>${rows(list)}${note(text)}`;
+  if (kind === "capital") return head("Capital", [], "The seat of the realm. If it falls, the realm needs a new one.");
+  if (kind === "stronghold") return head("Stronghold", [], "One of the great fortresses: worth extra victory points.");
+  if (kind === "terrain" && T.supply.base[id] !== undefined) {
+    const more = Object.entries(T.production.multiplier[id]);
+    const which = (test) => more.filter(([, m]) => test(m)).map(([r]) => r).join(", ");
+    const good = which((m) => m > 1), bad = which((m) => m < 1), defence = T.defenderBonus[id];
+    return head(label(id), [["Feeds", `${T.supply.base[id]} companies`], defence !== 1 && ["Defenders", percent(defence - 1)], ["Infantry pace", `${Math.round(T.movement.heavy_infantry[id] * 100)}%`], ["Heavy cavalry pace", `${Math.round(T.movement.heavy_cavalry[id] * 100)}%`]],
+      [good && `Rich in ${good}.`, bad && `Poor in ${bad}.`].filter(Boolean).join("<br>"));
+  }
+  const f = kind === "feature" && T.features[id];
+  if (f) return head(label(id), [f.goldAdd && ["Gold", `${signed(f.goldAdd)}/h`], f.grainAdd && ["Grain", `${signed(f.grainAdd)}/h`], f.grainMultiplier && ["Grain", percent(f.grainMultiplier - 1)], f.defenderBonusAdd && ["Defenders", percent(f.defenderBonusAdd)]], esc(f.description));
+  if (kind === "resource") return head(`Main resource: ${label(id).toLowerCase()}`, [], "This land makes far more of it than of anything else.");
+  const c = kind === "climate" && T.climate.effects[id];
+  if (c) return head(`${label(id)} climate`, [["Winter", c.winterSeverity > 1 ? "harsher" : c.winterSeverity < 1 ? "milder" : "usual"], ["Grain", c.growingSeason === 1 ? "usual" : percent(c.growingSeason - 1)], c.summerHeat && ["Summer", "heat wears down heavy units abroad"]]);
+  if (kind === "culture") return head(`${label(id)} culture`, [], "Under a ruler of another culture its morale is lower.");
+  return "";
+}
+
 /** The fort's walls, food and what it is good for. */
 function fortTipHtml(pid, { engine, state }) {
   return buildingTipHtml(engine.rules, FORT_ID, state.provinces[pid]?.fortLevel ?? 0);
@@ -182,6 +205,7 @@ export function armyTipHtml(a, rules) {
  */
 export function tipHtml(key, ctx) {
   const [kind, id, more] = key.split(":");
+  if (kind === "land") return landTipHtml(ctx.engine.rules, key.slice("land:".length));
   const { rules } = ctx.engine;
   if (kind === "unit") return unitTipHtml(rules, id);
   if (kind === "ship") return shipTipHtml(rules, id);
