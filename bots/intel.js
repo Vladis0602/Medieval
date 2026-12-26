@@ -5,10 +5,10 @@ import { atWar, allied } from "../engine/diplomacy.js";
 import { seasonAt } from "../engine/seasons.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { armyProvince } from "../engine/supply.js";
-import { MINOR_PREFIX } from "../engine/world.js";
+import { isMinor } from "../engine/world.js";
+import { companiesOf as sum } from "../engine/units.js";
 
-export const sum = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
-export const isMinor = (realmId) => realmId.startsWith(MINOR_PREFIX);
+export { isMinor, sum };
 
 /** Is this the hour of the day when the realm looks at its diplomacy? Realms take turns, so that they don't all court each other at once. */
 export function itsHour({ world, state, realmId }) {

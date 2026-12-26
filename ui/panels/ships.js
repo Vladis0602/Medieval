@@ -5,8 +5,8 @@ import { shipCost, shipHours, shipRoster } from "../../engine/index.js";
 import { fleetUpkeep } from "../../engine/upkeep.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
-import { costHtml } from "../parts/cost.js";
-import { icon, resourceIcon } from "../parts/icons.js";
+import { costHtml, upkeepText } from "../parts/cost.js";
+import { icon } from "../parts/icons.js";
 import { foldHtml } from "../parts/window.js";
 import { hoursText } from "./build.js";
 
@@ -47,7 +47,6 @@ export function shipsInfo(pid, ctx) {
   return { options, queue, stock: state.realms[state.players[ctx.playerId].realmId].resources };
 }
 
-const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}`).join(" ");
 
 function optionHtml(o, stock) {
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="ship:${esc(o.ship)}">${icon("ship", { cls: "icon-lg" })}<div class="build-text"><strong>${esc(o.name)}</strong>${o.unique ? ` <span class="badge">unique</span>` : ""}

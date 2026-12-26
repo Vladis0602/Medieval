@@ -6,10 +6,11 @@
 import { matchEnd, realmRanking, realmRecord, realmVp, sideRanking, vpHistory, vpNeeded } from "../../engine/index.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { patchHtml } from "../dom/patch.js";
-import { esc } from "../html.js";
+import { esc, hexColor } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { windowHead } from "../parts/window.js";
 import { chartHtml, chartScale, recordHtml } from "./record.js";
+import { listed, percent } from "../format.js";
 
 /**
  * @param {{world: any, rules: any, state: any, realmId: string}} ctx
@@ -43,10 +44,8 @@ export function victoryInfo({ world, rules, state, realmId }, { at = null, table
   };
 }
 
-const pct = (share) => `${Math.round(share * 100)}%`;
 /** Names in a sentence: "A, B and C". */
-const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
-const shield = (r) => `<span${/^#[0-9a-fA-F]{6}$/.test(r.color ?? "") ? ` style="--realm:${r.color}"` : ""}>${icon("shield")}</span>`;
+const shield = (r) => `<span${hexColor(r.color) ? ` style="--realm:${r.color}"` : ""}>${icon("shield")}</span>`;
 
 function rankingHtml(rows, name) {
   let place = 0;
@@ -54,7 +53,7 @@ function rankingHtml(rows, name) {
     if (!i || r.vp !== rows[i - 1].vp || r.provinces !== rows[i - 1].provinces) place = i + 1; // equal ones share a place
     const cls = [r.mine && "is-mine", r.won && "is-winner"].filter(Boolean).join(" ");
     return `<tr data-key="${esc(r.realms.map((x) => x.id).join("+"))}"${cls ? ` class="${cls}"` : ""}><td>${place}</td><th scope="row">${r.realms.map((x) => shield(x)).join("")}${esc(listed(r.realms.map((x) => x.name)))}${r.mine ? ` <span class="muted">(you)</span>` : ""}${r.fallen ? ` <span class="muted">fallen</span>` : ""}${r.won ? ` <span class="won">${icon("crown")}</span>` : ""}</th>`
-      + `<td>${r.provinces}</td><td>${r.vp}</td><td>${pct(r.share)}</td></tr>`;
+      + `<td>${r.provinces}</td><td>${r.vp}</td><td>${percent(r.share)}</td></tr>`;
   }).join("");
   return `<table class="ranking"><thead><tr><th scope="col">#</th><th scope="col">${name}</th><th scope="col">Prov.</th><th scope="col">VP</th><th scope="col">Share</th></tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -63,13 +62,13 @@ function rankingHtml(rows, name) {
 function reasonText(v) {
   const who = listed(v.winners);
   const many = v.winners.length > 1;
-  if (v.result.reason === "yearEnd") return `The year is over. ${who} ${many ? "hold" : "holds"} the most victory points: ${pct(v.winnerShare)} of the map.`;
-  return `${who} ${many ? "together hold" : "holds"} ${pct(v.winnerShare)} of all victory points.`;
+  if (v.result.reason === "yearEnd") return `The year is over. ${who} ${many ? "hold" : "holds"} the most victory points: ${percent(v.winnerShare)} of the map.`;
+  return `${who} ${many ? "together hold" : "holds"} ${percent(v.winnerShare)} of all victory points.`;
 }
 
 const waysHtml = (v) => `<section><h3>How the game is won</h3><ul class="plain ways">
-<li><strong>Alone:</strong> hold ${pct(v.solo.share)} of all victory points (${v.solo.vp} of ${v.vpTotal}).</li>
-<li><strong>With allies:</strong> hold ${pct(v.alliance.share)} together (${v.alliance.vp}). Each ally needs at least ${pct(v.member.share)} (${v.member.vp}).</li>
+<li><strong>Alone:</strong> hold ${percent(v.solo.share)} of all victory points (${v.solo.vp} of ${v.vpTotal}).</li>
+<li><strong>With allies:</strong> hold ${percent(v.alliance.share)} together (${v.alliance.vp}). Each ally needs at least ${percent(v.member.share)} (${v.member.vp}).</li>
 <li><strong>At the end of day ${v.days}:</strong> the alliance or realm with the most points wins; if equal, the one with more provinces.</li></ul>
 <p class="muted">An alliance counts once it is ${v.minAgeDays} days old, and so does each member after ${v.minAgeDays} days in it.</p></section>`;
 

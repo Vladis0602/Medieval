@@ -7,7 +7,7 @@
 
 import { icon } from "../parts/icons.js";
 import { coastPlunder, occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
-import { formatGameTime, wholeNumber } from "../format.js";
+import { formatGameTime, rounded } from "../format.js";
 import { esc, label } from "../html.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 
@@ -80,13 +80,12 @@ function sallyInfo(pid, { world, engine, state, playerId }) {
   return { forecast: forecastInfo(f, { world, rules: engine.rules }), blocked: no?.reason ?? "" };
 }
 
-const num = (n) => wholeNumber(Math.round(n));
 /** "1 day", "2.5 days". */
 export const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
 /** Signed change with a real minus sign: "−20", "+5". */
 const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 const lootText = (loot) => {
-  const parts = Object.entries(loot).filter(([, v]) => v >= 0.5).map(([r, v]) => `${num(v)} ${esc(r)}`);
+  const parts = Object.entries(loot).filter(([, v]) => v >= 0.5).map(([r, v]) => `${rounded(v)} ${esc(r)}`);
   return parts.length ? parts.join(" · ") : "nothing to loot";
 };
 
@@ -97,7 +96,7 @@ function occupationHtml(o) {
 <p class="muted">No garrison left. ${o.mine ? "Yours" : "Taken"} ${esc(formatGameTime(o.captureAt))} if ${o.mine ? "your army still holds" : "it still holds"} the city.</p>`;
   }
   const state = o.phase === "starving"
-    ? `The garrison is starving: ${num(100 - o.starvedPct)}% of its strength left.`
+    ? `The garrison is starving: ${rounded(100 - o.starvedPct)}% of its strength left.`
     : `The garrison has ${daysText(o.foodLasts)} of food left.`;
   const w = o.siege;
   const wallPct = w ? Math.ceil((w.hp / w.fullHp) * 100) : 0;
@@ -121,7 +120,7 @@ function raidHtml(r) {
   const who = `<span class="swatch" style="background:${r.color}"></span>${esc(r.realmName)}`;
   const d = r.def;
   return `<p><strong>Raided by ${who}</strong></p>
-<p class="muted">${r.mine ? "Your raiders have taken" : "Raiders have taken"} ${lootText(r.loot)} so far. Morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level lost about ${esc(formatGameTime(r.nextBuildingAt))}. Morale can't recover and nothing can be built until ${num(d.penaltyLastsHoursAfter)} h after the raid.</p>`;
+<p class="muted">${r.mine ? "Your raiders have taken" : "Raiders have taken"} ${lootText(r.loot)} so far. Morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level lost about ${esc(formatGameTime(r.nextBuildingAt))}. Morale can't recover and nothing can be built until ${rounded(d.penaltyLastsHoursAfter)} h after the raid.</p>`;
 }
 
 /** What fleets carry off from this coast (D-206). */
@@ -132,7 +131,7 @@ function plunderHtml(p) {
 
 function penaltiesHtml(list) {
   if (!list.length) return "";
-  return `<p class="muted">${list.map((p) => `${esc(SOURCE[p.source] ?? label(p.source))}: output −${num(p.pct * 100)}% until ${esc(formatGameTime(p.until))}`).join("<br>")}</p>`;
+  return `<p class="muted">${list.map((p) => `${esc(SOURCE[p.source] ?? label(p.source))}: output −${rounded(p.pct * 100)}% until ${esc(formatGameTime(p.until))}`).join("<br>")}</p>`;
 }
 
 function optionHtml(o) {
@@ -142,7 +141,7 @@ function optionHtml(o) {
     d.buildingLevelsLost === "all" ? "every building destroyed" : `buildings −${d.buildingLevelsLost} level`,
     d.fortLevelsLost ? `fort −${d.fortLevelsLost} level` : null,
     `morale ${signed(d.moraleChange)}`,
-    `output −${num(d.productionPenaltyPct * 100)}% for ${num(d.penaltyHours)} h`,
+    `output −${rounded(d.productionPenaltyPct * 100)}% for ${rounded(d.penaltyHours)} h`,
   ].filter(Boolean).join(" · ");
   return `<li class="build-option"><div class="build-text"><strong>${esc(o.name)}</strong> <span class="muted">${esc(OPTION_TEXT[o.id] ?? "")}</span>
 <br><span class="muted">${facts}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>

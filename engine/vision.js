@@ -18,6 +18,7 @@ import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
 import { voyageZone } from "./voyages.js";
+import { companiesOf } from "./units.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
 
@@ -118,7 +119,7 @@ export function armiesHidden(rules, world, view, pid) {
 
 /** What a rough look tells of an army's size. */
 export function armySize(rules, units) {
-  const companies = Object.values(units).reduce((s, n) => s + n, 0);
+  const companies = companiesOf(units);
   return rules.terrain.vision.armySizes.find((x) => x.max === undefined || companies <= x.max).size;
 }
 

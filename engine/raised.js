@@ -4,17 +4,17 @@
 // Numbers: economy.json levies.whileRaised. Used by economy.js, morale.js and levies.js.
 
 import { allArmies } from "./voyages.js";
+import { companiesOf } from "./units.js";
 
-const sum = (units) => Object.values(units).reduce((s, n) => s + n, 0);
 
 /** Raised companies per home province: in armies, and mustering. */
 export function raisedLevies(state) {
   /** @type {Record<string, number>} */
   const out = {};
   for (const a of allArmies(state)) {
-    for (const [pid, units] of Object.entries(a.homes ?? {})) out[pid] = (out[pid] ?? 0) + sum(units);
+    for (const [pid, units] of Object.entries(a.homes ?? {})) out[pid] = (out[pid] ?? 0) + companiesOf(units);
   }
-  for (const p of Object.values(state.provinces)) for (const j of p.muster ?? []) out[p.id] = (out[p.id] ?? 0) + sum(j.units);
+  for (const p of Object.values(state.provinces)) for (const j of p.muster ?? []) out[p.id] = (out[p.id] ?? 0) + companiesOf(j.units);
   return out;
 }
 

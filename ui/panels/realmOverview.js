@@ -3,7 +3,7 @@
 // The numbers come from the engine's own functions; the "next tick" column runs the real engine
 // one tick ahead (a dry run on a copy of the state), so it shows what will actually happen.
 
-import { formatGameTime, wholeNumber } from "../format.js";
+import { formatGameTime, roundedDown } from "../format.js";
 import { windowHead } from "../parts/window.js";
 import { patchHtml } from "../dom/patch.js";
 import { realmIncome, realmUpkeep, productionByProvince, realmVp, RESOURCES } from "../../engine/index.js";
@@ -66,7 +66,6 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
   return { tickHours: rules.time.economyTickMs / MS_PER_HOUR, tickMinutes: rules.time.economyTickMs / 60_000, realms, nextTick };
 }
 
-const num = (n) => wholeNumber(Math.floor(n));
 /** Signed amount with enough decimals for small per-tick values. */
 export function signed(n) {
   const a = Math.abs(n);
@@ -88,7 +87,7 @@ export function realmOverviewHtml(o, { unit = "tick", detailRealm = null, player
     RESOURCES.map((r) => `<th scope="col">${esc(SHORT[r] ?? r)}</th>`).join("")}<th scope="col" title="Gold upkeep as a share of gold income">Upkeep</th><th scope="col" title="Construction jobs queued">Jobs</th></tr>`;
   const rows = o.realms.map((r) => {
     const cls = [r.id === playerRealm ? "you" : "", r.id === detailRealm ? "open" : ""].filter(Boolean).join(" ");
-    const cells = r.resources.map((x) => `<td><span class="stock">${num(x.stock)}</span><span class="rate${x.net < 0 ? " falling" : ""}">${signed(x.net * k)}</span></td>`).join("");
+    const cells = r.resources.map((x) => `<td><span class="stock">${roundedDown(x.stock)}</span><span class="rate${x.net < 0 ? " falling" : ""}">${signed(x.net * k)}</span></td>`).join("");
     return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row"><button type="button" class="link-btn" data-realm="${esc(r.id)}" aria-expanded="${r.id === detailRealm}">${esc(r.name)}</button>${r.id === playerRealm ? ` <span class="badge">you</span>` : ""}${r.unpaid ? ` <span class="unpaid">unpaid</span>` : ""}</th>`
       + `<td>${r.provinces}</td><td>${r.vp} <span class="muted">${pct(r.vpShare)}</span></td><td>${Math.round(r.morale)}</td>${cells}`
       + `<td class="${r.upkeepShare > 1 ? "falling" : ""}">${pct(r.upkeepShare)}</td><td>${r.jobs}</td></tr>`;
@@ -134,7 +133,7 @@ function detailHtml(o, r, k, unit) {
   if (!r) return "";
   const u = unit === "tick" ? "tick" : "h";
   const tick = o.nextTick;
-  const resRows = r.resources.map((x) => `<tr><th scope="row">${esc(NAMES[x.id] ?? x.id)}</th><td>${num(x.stock)}</td><td>${signed(x.income * k)}</td>`
+  const resRows = r.resources.map((x) => `<tr><th scope="row">${esc(NAMES[x.id] ?? x.id)}</th><td>${roundedDown(x.stock)}</td><td>${signed(x.income * k)}</td>`
     + `<td>${signed(-x.buildings * k)}</td><td>${signed(-x.forts * k)}</td><td>${signed(-x.armies * k)}</td><td>${signed(-x.fleets * k)}</td>`
     + `<td class="${x.net < 0 ? "falling" : ""}"><b>${signed(x.net * k)}</b></td>`
     + `<td>${tick ? signed(tick[x.id]) : "—"}</td></tr>`).join("");

@@ -16,7 +16,7 @@ import { allied, atWar } from "./diplomacy.js";
 import { PLUNDERED, provinceProductionNow } from "./economy.js";
 import { fleetsIn, seaBattleOf } from "./fleets.js";
 import { MS_PER_HOUR } from "./time.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 
 /** The zone a cargo is in now, or null. */
 export const cargoZone = (shipment, time) => shipment.sail?.find((s) => s.from <= time && time < s.to)?.zone ?? null;
@@ -37,7 +37,7 @@ export const raidShare = (rules, fleet) => Math.min(rules.sea.fleet.raidShareMax
 export function coastPlunder(rules, world, state, pid) {
   const { owner } = state.provinces[pid];
   const zones = world.seas.ofProvince[pid];
-  if (!zones || owner.startsWith(MINOR_PREFIX)) return { share: 0, takers: [] };
+  if (!zones || isMinor(owner)) return { share: 0, takers: [] };
   const { coastShare, raidShareMax } = rules.sea.fleet;
   const fleets = Object.values(state.fleets ?? {}).filter((f) => f.task === "raid" && !f.move && zones.includes(f.at) && atWar(state, f.owner, owner) && !seaBattleOf(state, f.id));
   const wanted = fleets.reduce((s, f) => s + raidShare(rules, f), 0);
@@ -47,7 +47,7 @@ export function coastPlunder(rules, world, state, pid) {
 }
 
 /** The hostile provinces a fleet of this realm would plunder in a zone. */
-export const coastsToPlunder = (world, state, realm, zone) => world.seas.zones[zone].coasts.filter((pid) => !state.provinces[pid].owner.startsWith(MINOR_PREFIX) && atWar(state, realm, state.provinces[pid].owner));
+export const coastsToPlunder = (world, state, realm, zone) => world.seas.zones[zone].coasts.filter((pid) => !isMinor(state.provinces[pid].owner) && atWar(state, realm, state.provinces[pid].owner));
 
 /** Note what a fleet took from a realm, and give its own realm the part it keeps. */
 function take(draft, rules, f, victim, goods) {

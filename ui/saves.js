@@ -1,7 +1,7 @@
 // Saving as the player meets it (M12, D-164): the list of saved games on the new-game screen, and
 // the autosave of the running one. The saves themselves: storage/saves.js.
 
-import { esc } from "./html.js";
+import { esc, hexColor } from "./html.js";
 import { formatGameTime } from "./format.js";
 import { icon } from "./parts/icons.js";
 
@@ -9,7 +9,6 @@ import { icon } from "./parts/icons.js";
 const AUTOSAVE_MS = 30_000;
 /** Saves listed before "Show all". */
 const SHOWN = 3;
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** When it was saved, in the player's own time zone and way of writing. */
 const when = (ms) => new Date(ms).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -19,7 +18,7 @@ const mapName = (h, maps) => (maps.length > 1 ? maps.find((m) => m.id === h.mapI
 
 const rowHtml = (h, { levels, paces, maps }, sure) => {
   const what = [h.over ? "Finished" : formatGameTime(h.time), mapName(h, maps), levels[h.difficulty]?.name, paces[h.pace]?.name, h.kind === "auto" ? "Autosave" : "Saved by you", when(h.savedAt)].filter(Boolean).join(" · ");
-  return `<li class="ng-save"><button type="button" class="ng-realm" data-load="${esc(h.id)}"${HEX.test(h.color ?? "") ? ` style="--realm: ${h.color}"` : ""}>${icon("shield")}<span class="ng-name">${esc(h.realmName)}<span class="muted ng-when">${esc(what)}</span></span></button>`
+  return `<li class="ng-save"><button type="button" class="ng-realm" data-load="${esc(h.id)}"${hexColor(h.color) ? ` style="--realm: ${h.color}"` : ""}>${icon("shield")}<span class="ng-name">${esc(h.realmName)}<span class="muted ng-when">${esc(what)}</span></span></button>`
     + `<button type="button" class="btn btn-secondary${sure ? " ng-sure" : ""}" data-remove="${esc(h.id)}" aria-label="${sure ? "Press again to delete" : "Delete"}: ${esc(h.realmName)}, ${esc(what)}">${sure ? "Sure?" : "Delete"}</button></li>`;
 };
 

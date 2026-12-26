@@ -6,8 +6,8 @@
 import { canonPoint, pointSide } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
-import { formatGameTime } from "../format.js";
-import { esc } from "../html.js";
+import { formatGameTime, plural } from "../format.js";
+import { esc, NO_COLOR, hexColor } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
@@ -15,7 +15,6 @@ import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { wayInfo } from "./crossing.js";
 import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** Where an army stands, or null while it marches or fights. */
 function placeOf(a, state) {
@@ -60,7 +59,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
   const free = armies.filter((a) => !a.fighting);
   return {
-    forced: free.length > 0 && free.every((a) => a.forced), armies, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
+    forced: free.length > 0 && free.every((a) => a.forced), armies, color: hexColor(color, NO_COLOR),
     companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
   };
 }

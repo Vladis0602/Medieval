@@ -23,7 +23,7 @@
 //   left is eliminated.
 
 import { MS_PER_HOUR } from "./time.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { againstOwner, battleOf, battleIn } from "./battles.js";
 import { garrisonOf } from "./garrisons.js";
 import { greatCircleKm } from "./morale.js";
@@ -37,12 +37,9 @@ import { sideOf } from "./battles.js";
 import { armyEffects } from "./characters.js";
 import { freeCaptives } from "./captives.js";
 import { forgetHome } from "./levies.js";
+import { companiesOf } from "./units.js";
 
-const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 const DONE = 1 - 1e-9;
-
-/** Companies in an army (fractional counts included). */
-const companies = (a) => Object.values(a.units).reduce((s, n) => s + n, 0);
 
 /**
  * Who occupies a province's city now: the leading realm, and its and its allies' armies.
@@ -60,7 +57,7 @@ export function occupierOf(state, pid) {
   // Raiding armies don't blockade or occupy (D-099).
   for (const a of enemies) if (!a.raiding) (byRealm[a.owner] ??= []).push(a);
   if (!Object.keys(byRealm).length) return null;
-  const total = (list) => list.reduce((s, a) => s + companies(a), 0);
+  const total = (list) => list.reduce((s, a) => s + companiesOf(a.units), 0);
   const lead = state.provinces[pid].occupation?.realm;
   const [best] = Object.keys(byRealm).map((realm) => ({ realm, force: besiegers(state, pid, realm), own: total(byRealm[realm]) }))
     .map((x) => ({ ...x, all: x.force.length === byRealm[x.realm].length ? x.own : total(x.force) }))

@@ -16,6 +16,8 @@ import { climateZone } from "./terrain.js";
 export const MINOR_PREFIX = "minor_";
 /** Owner of provinces that broke away in a revolt (D-132): a minor on every map, not in realmIds. */
 export const REBELS = `${MINOR_PREFIX}rebels`;
+/** Is this owner an independent land, not a realm? */
+export const isMinor = (ownerId) => ownerId.startsWith(MINOR_PREFIX);
 
 /**
  * @typedef {object} Neighbor

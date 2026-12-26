@@ -6,7 +6,7 @@ import { matchEnd } from "../engine/victory.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { patchHtml } from "./dom/patch.js";
-import { esc } from "./html.js";
+import { esc, hexColor } from "./html.js";
 import { buildMapSvg, createMapModel, provinceFill, realmNameMarks } from "./map/mapSvg.js";
 import { placeRealmNames, realmNameSpots } from "./map/realmNames.js";
 import { hideSeaNames, SEA_NAMES_PPU, seaNameSizes } from "./map/seaLanes.js";
@@ -15,7 +15,6 @@ import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
 
 const RATINGS = { easy: "Easier", medium: "Medium", hard: "Harder" };
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** The scenario as it starts, in the shape of a game state: enough for the map and the profiles. */
 export function startView(world) {
@@ -70,7 +69,7 @@ ${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age}</dd><dt>Martial skill</dt><dd>
 }
 
 function realmHtml(r, chosen) {
-  const style = HEX.test(r.color ?? "") ? ` style="--realm:${r.color}"` : "";
+  const style = hexColor(r.color) ? ` style="--realm:${r.color}"` : "";
   const note = r.playable ? r.rating : "Played by a bot";
   return `<li><button type="button" class="ng-realm" data-realm="${esc(r.id)}" aria-pressed="${chosen}"${r.playable ? "" : " disabled"}${style}>${icon("shield")}<span class="ng-name">${esc(r.name)}</span><span class="badge">${esc(note)}</span></button>${chosen ? detailsHtml(r) : ""}</li>`;
 }

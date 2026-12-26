@@ -5,8 +5,8 @@ import { easyProvinces, realmIncome, sizePenalty, taxLevel } from "../../engine/
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { refusal } from "./refusal.js";
+import { signed } from "../format.js";
 
-const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
 
 /** @param {{world: any, engine: any, state: any, playerId: string}} ctx */
 export function taxesInfo(ctx) {

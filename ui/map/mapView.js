@@ -31,6 +31,8 @@ import { PORT_MARK, portMarks, portMarksSvg } from "./ports.js";
 import { hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
+import { isTyping } from "../keys.js";
+import { NO_COLOR, hexColor } from "../html.js";
 /** Keyboard panning speed (CSS px per second). */
 const KEY_PAN_PX_PER_S = 700;
 /** Zoom step of the + / − buttons and keys. */
@@ -45,7 +47,6 @@ const PAN_KEYS = {
   KeyA: [1, 0], ArrowLeft: [1, 0], KeyD: [-1, 0], ArrowRight: [-1, 0],
 };
 
-const isTyping = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 function zoomControls() {
   const box = document.createElement("div");
@@ -515,7 +516,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     g.dataset.army = m.id;
     g.dataset.sea = m.sea ? "1" : "";
     const color = world.realms[m.owner]?.color;
-    const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+    const fill = hexColor(color, NO_COLOR);
     g.innerHTML = `<path d="${shield}" fill="${fill}" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` +
       `<text y="${(-MARKER.height * 0.42).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>` +
       (m.sea ? `<path d="${HULL}" transform="translate(0 2)" fill="#7a5532" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` : "") +
@@ -548,7 +549,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       let g = fleetEls.get(m.id);
       if (!g) {
         const color = world.realms[m.owner]?.color;
-        const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+        const fill = hexColor(color, NO_COLOR);
         g = newG("fleet", `<g stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"><path d="M0 -20V4" fill="none"/><path class="pennant" d="${PENNANT}" fill="#2b2116" stroke="none"/><path d="${HULL}" fill="#7a5532"/><path d="${SAIL}" fill="${fill}"/></g>` +
           `<text x="1.500" y="-5" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>`, armyLayer);
         g.dataset.fleet = m.id;
@@ -702,7 +703,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       let g = siegeEls.get(key);
       if (!g) {
         const color = world.realms[s.realm]?.color;
-        const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+        const fill = hexColor(color, NO_COLOR);
         g = document.createElementNS(SVGNS, "g");
         g.setAttribute("class", "siege");
         g.dataset.siege = s.id;
@@ -730,7 +731,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       let g = raidEls.get(key);
       if (!g) {
         const color = world.realms[r.realm]?.color;
-        const fill = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888";
+        const fill = hexColor(color, NO_COLOR);
         g = document.createElementNS(SVGNS, "g");
         g.setAttribute("class", "raid");
         g.dataset.raid = r.id;

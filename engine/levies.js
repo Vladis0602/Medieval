@@ -21,7 +21,7 @@ import { provinceProductionNow } from "./economy.js";
 import { seasonAt } from "./seasons.js";
 import { isLevied, raisedLevies } from "./raised.js";
 import { enemyArmyIn } from "./orders/construction.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 
 const EPS = 1e-9;
 
@@ -80,7 +80,7 @@ export function levyTick(draft, { rules, world }) {
   const growing = {};
   for (const pid of world.provinceIds) {
     const prov = draft.provinces[pid];
-    if (prov.owner.startsWith(MINOR_PREFIX)) continue;
+    if (isMinor(prov.owner)) continue;
     const room = Math.max(0, levyLimit(rules, world.provinces[pid], prov) - (raised[pid] ?? 0));
     if (prov.levyPool < room && !enemyArmyIn(draft, pid, prov.owner)) (growing[prov.owner] ??= []).push({ prov, grow: Math.min(step, room - prov.levyPool) });
   }

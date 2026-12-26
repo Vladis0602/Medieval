@@ -14,6 +14,7 @@ import { battleOf } from "../battles.js";
 import { followMerge } from "./commanders.js";
 import { mergeHomes, moveHomes } from "../levies.js";
 import { mergeLost, shareLost } from "../recovery.js";
+import { companiesOf } from "../units.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
 const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
@@ -30,7 +31,6 @@ export function ownArmy(state, ctx, id) {
   return { army };
 }
 
-const companies = (units) => Object.values(units).reduce((s, n) => s + n, 0);
 
 function validateMerge(state, order, ctx) {
   const { armyId, intoArmyId } = order.payload;
@@ -76,7 +76,7 @@ function validateSplit(state, order, ctx) {
   for (const [u, n] of Object.entries(units)) {
     if ((army.units[u] ?? 0) < n) return reject("NotEnoughCompanies", `${armyId} has ${army.units[u] ?? 0} ${u}, not ${n}`);
   }
-  if (companies(units) >= companies(army.units)) return reject("WouldEmpty", "At least one company must stay in the army");
+  if (companiesOf(units) >= companiesOf(army.units)) return reject("WouldEmpty", "At least one company must stay in the army");
   return null;
 }
 

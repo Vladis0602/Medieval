@@ -10,6 +10,7 @@ import { layoutLabels } from "./labels.js";
 import { coastLinks, roadLinks } from "./roads.js";
 import { createWays } from "./ways.js";
 import { seaMarks, seaNameMarks } from "./seaLanes.js";
+import { esc, hexColor } from "../html.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
 export const PALETTE = Object.freeze({
@@ -103,7 +104,6 @@ export function seatRadii(ppu) {
   return { capital: SCREEN.capitalRadius / ppu, seat: SCREEN.seatRadius / ppu };
 }
 
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** Mix two #rrggbb colours: share of `a`, rest of `b`. */
 export function mixColor(a, b, share) {
@@ -112,7 +112,6 @@ export function mixColor(a, b, share) {
   return `#${out.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /**
  * Fill colour of a province owned by `owner`.
@@ -122,7 +121,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
  */
 export function provinceFill(world, owner, unseen = false) {
   const c = world.realms[owner]?.color;
-  const fill = mixColor(HEX.test(c ?? "") ? c : PALETTE.neutral, PALETTE.parchment, PALETTE.tintShare);
+  const fill = mixColor(hexColor(c, PALETTE.neutral), PALETTE.parchment, PALETTE.tintShare);
   return unseen ? mixColor(PALETTE.fog, fill, PALETTE.fogShare) : fill;
 }
 

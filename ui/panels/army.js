@@ -13,8 +13,8 @@ import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
-import { formatGameTime } from "../format.js";
-import { esc, label } from "../html.js";
+import { formatGameTime, plural } from "../format.js";
+import { esc, label, NO_COLOR, hexColor } from "../html.js";
 import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf, sideOf } from "../../engine/battles.js";
 import { fedText, fmtSupply, lossesNow, lossText, recoveryText } from "./losses.js";
@@ -57,7 +57,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const pid = goal?.province ?? null;
   const order = hold && road ? road : straight;
   return {
-    id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: /^#[0-9a-fA-F]{6}$/.test(owner?.color ?? "") ? owner.color : "#888888",
+    id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : "",
@@ -241,7 +241,6 @@ function marchGoal(a) {
 
 /** @typedef {NonNullable<ReturnType<typeof armyInfo>>} ArmyInfo */
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const companyText = (n) => plural(n, "company", "companies");
 const cancelBtn = `<button type="button" class="btn btn-secondary" data-army-cancel>Cancel</button>`;
 const backBtn = cancelBtn.replace("Cancel", "Back");

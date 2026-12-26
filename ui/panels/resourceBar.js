@@ -2,7 +2,7 @@
 // change per game hour (production − upkeep at the current morale and season). The net rate is
 // always on screen; the tooltip (hover, focus or tap) adds the name and the breakdown.
 
-import { wholeNumber } from "../format.js";
+import { roundedDown } from "../format.js";
 import { realmIncome, realmUpkeep, RESOURCES } from "../../engine/index.js";
 import { esc, label } from "../html.js";
 import { resourceIcon } from "../parts/icons.js";
@@ -24,9 +24,8 @@ export function realmEconomy(world, rules, state, realmId) {
   }));
 }
 
-const num = (n) => wholeNumber(Math.floor(n));
 /** In the bar, 10,000 and more as "12.3k", so the bar keeps its width; the tooltip has the full number. */
-const short = (n) => (n >= 10000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : num(n));
+const short = (n) => (n >= 10000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : roundedDown(n));
 const rate = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
 
 /**
@@ -45,5 +44,5 @@ ${resourceIcon(e.id)}<span class="sr-only">${esc(label(e.id))}</span> <span clas
 export function resourceTipHtml(e, taxes = null) {
   if (!e) return "";
   const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
-  return `<strong>${esc(label(e.id))}</strong><dl class="tip-rows">${row("In store", num(e.stock))}${row("Produced", `${rate(e.income)}/h`)}${taxes && taxes.gold !== 1 ? row(`${esc(taxes.name)} taxes`, `× ${taxes.gold.toFixed(1)}, counted`) : ""}${row("Upkeep", e.upkeep ? `${rate(-e.upkeep)}/h` : "none")}${row("Net", `<b class="${e.net < 0 ? "bad" : "good"}">${rate(e.net)}/h</b>`)}</dl>`;
+  return `<strong>${esc(label(e.id))}</strong><dl class="tip-rows">${row("In store", roundedDown(e.stock))}${row("Produced", `${rate(e.income)}/h`)}${taxes && taxes.gold !== 1 ? row(`${esc(taxes.name)} taxes`, `× ${taxes.gold.toFixed(1)}, counted`) : ""}${row("Upkeep", e.upkeep ? `${rate(-e.upkeep)}/h` : "none")}${row("Net", `<b class="${e.net < 0 ? "bad" : "good"}">${rate(e.net)}/h</b>`)}</dl>`;
 }

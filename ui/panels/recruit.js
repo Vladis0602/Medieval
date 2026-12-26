@@ -4,13 +4,14 @@
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
 import { icon, resourceIcon, unitIcon } from "../parts/icons.js";
-import { costHtml } from "../parts/cost.js";
+import { costHtml, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
 import { shipsHtml, shipsInfo } from "./ships.js";
+import { plural } from "../format.js";
 
 /** Short, player-facing text for an engine rejection. */
 function blockedText(rej, cost, resources) {
@@ -123,7 +124,6 @@ function levyInfo(id, { world, engine, state, playerId }) {
     realm: { unit: everywhere, name: everywhere ? rules.units[everywhere].name : "", provinces: realm, lost: realmLost, total: realm.reduce((sum, x) => sum + x.n, 0) } };
 }
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function levyOptionHtml(o, ready) {
   const button = (n, text) => `<button type="button" class="btn${n === 1 ? " btn-secondary" : ""}" data-raise="${esc(o.unit)}" data-count="${n}"${o.blocked ? " disabled" : ""} aria-label="Raise ${n} ${esc(o.name)}">${text}</button>`;
@@ -156,7 +156,6 @@ ${l.muster.length ? `<ul class="plain cards build-list">${l.muster.map((m) => `<
 <ul class="plain cards build-list">${l.options.map((o) => levyOptionHtml(o, l.ready)).join("")}</ul>${realm}`;
 }
 
-const upkeepText = (u) => Object.entries(u).filter(([, v]) => v > 0).map(([r, v]) => `${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}`).join(" ");
 
 function optionHtml(o, stock) {
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">

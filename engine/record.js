@@ -3,6 +3,7 @@
 // view too: changes of owner are public, and a realm's own events are all in its view.
 
 import { realmVp } from "./victory.js";
+import { companiesOf } from "./units.js";
 
 /**
  * Every major realm's VP from the start until now, one step for each province that changed hands.
@@ -29,7 +30,6 @@ export function vpHistory(world, state) {
   return steps;
 }
 
-const sum = (units) => Object.values(units ?? {}).reduce((n, x) => n + x, 0);
 const isOn = (side, realmId) => side.realm === realmId || Boolean(side.realms?.includes(realmId));
 
 /** The side a realm fought on, or null. What was lost there and beaten counts whole, allies included. */
@@ -37,8 +37,8 @@ function addLosses(r, p, realmId) {
   const mine = isOn(p.attacker, realmId) ? "a" : isOn(p.defender, realmId) ? "b" : null;
   if (!mine) return null;
   const other = mine === "a" ? "b" : "a";
-  r.companiesLost += sum(p.start[mine]) - sum(p.end[mine]);
-  r.companiesBeaten += sum(p.start[other]) - sum(p.end[other]);
+  r.companiesLost += companiesOf(p.start[mine]) - companiesOf(p.end[mine]);
+  r.companiesBeaten += companiesOf(p.start[other]) - companiesOf(p.end[other]);
   return mine;
 }
 
@@ -70,7 +70,7 @@ export function realmRecord(state, realmId) {
     else if (type === "ProvinceRevolted") r.provincesLost += 1;
     else if (type === "BuildingCompleted") r.built += 1;
     else if (type === "UnitRecruited") r.trained += 1;
-    else if (type === "LeviesMustered") r.levies += sum(p.units);
+    else if (type === "LeviesMustered") r.levies += companiesOf(p.units);
     else if (type === "CommanderKilled") r.lordsLost += 1;
   }
   return { ...r, companiesLost: Math.round(r.companiesLost), companiesBeaten: Math.round(r.companiesBeaten) };

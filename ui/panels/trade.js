@@ -6,7 +6,8 @@ import { alliesOf, dealFairness, fairPrice, fairValues, realmProfile, tradeRoute
 import { MS_PER_DAY, MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { icon, resourceIcon } from "../parts/icons.js";
-import { dealText, fairnessHtml, goodsText, listed, waitingHtml, waitingInfo } from "./offers.js";
+import { dealText, fairnessHtml, goodsText, waitingHtml, waitingInfo } from "./offers.js";
+import { listed } from "../format.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
 

@@ -13,8 +13,8 @@ import { dayPct, fmtSupply } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { unitIcon } from "../parts/icons.js";
+import { signed } from "../format.js";
 
-const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
 const percent = (share) => `${signed(share * 100)}%`;
 const rows = (list) => `<dl class="tip-rows">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
 const note = (text) => (text ? `<p class="tip-note muted">${text}</p>` : "");

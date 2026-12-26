@@ -17,7 +17,7 @@ import { fortHp } from "./combat.js";
 import { battleIn } from "./battles.js";
 import { newGarrisonDue, recoverGarrison } from "./garrisons.js";
 import { enemyArmyIn } from "./orders/construction.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { roundHalfEven, winterTimeMultiplier } from "./buildings.js";
 
 /** Building id used by Build / CancelConstruction for the next fort level (slots.exempt lists it). */
@@ -109,7 +109,7 @@ export function fortTick(draft, ctx) {
   const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
-    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
+    const unpaid = !isMinor(p.owner) && draft.realms[p.owner]?.upkeepUnpaid;
     newGarrisonDue(draft, ctx, pid, !unpaid && !p.occupation && !battleIn(draft, pid) && !enemyArmyIn(draft, pid, p.owner));
     if (p.occupation) continue; // a hostile army in the city: no repair, no refill (D-098)
     const foodMax = foodMaxDays(rules.buildings, p.fortLevel, p.buildings);

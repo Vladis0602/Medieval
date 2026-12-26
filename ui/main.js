@@ -38,6 +38,7 @@ import { mountVictory } from "./panels/victory.js";
 import { mountHome } from "./pc/homePanel.js";
 import { mountMinimap } from "./pc/minimap.js";
 import { mountNotifications } from "./notifications/view.js";
+import { hexColor } from "./html.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -120,7 +121,7 @@ function goToUrl(next) {
 /** The shield and name of the player's realm in the top bar; pressing it opens the court. */
 function mountRealmButton(realm, onPress) {
   const btn = document.getElementById("btn-realm");
-  if (/^#[0-9a-fA-F]{6}$/.test(realm.color ?? "")) btn.style.setProperty("--realm", realm.color);
+  if (hexColor(realm.color)) btn.style.setProperty("--realm", realm.color);
   document.getElementById("realm-name").textContent = realm.name;
   btn.dataset.hint = `${realm.name}: your ruler, commanders and captives (C)`;
   btn.addEventListener("click", onPress);

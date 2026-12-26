@@ -15,7 +15,7 @@ import { taxGold } from "./taxes.js";
 import { coastPlunder } from "./seaRaids.js";
 import { harbourDues } from "./trade.js";
 import { MS_PER_HOUR } from "./time.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { seasonAt } from "./seasons.js";
 import { isLevied, levyPenalty, raisedLevies } from "./raised.js";
 
@@ -192,7 +192,7 @@ export function realmIncome(rules, world, state) {
   const raised = raisedLevies(state);
   for (const pid of world.provinceIds) {
     const owner = state.provinces[pid].owner;
-    if (owner.startsWith(MINOR_PREFIX) || (state.viewer && owner !== state.viewer)) continue;
+    if (isMinor(owner) || (state.viewer && owner !== state.viewer)) continue;
     const now = provinceProductionNow(rules, world, state, pid, { levied: raised[pid] > 0 });
     const sum = (out[owner] ??= Object.fromEntries(RESOURCES.map((r) => [r, 0])));
     for (const r of RESOURCES) sum[r] += now[r];

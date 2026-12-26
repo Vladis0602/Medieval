@@ -4,7 +4,7 @@
 // garrisons come from the scenario instead. Garrisons can't march; they sally out to fight
 // beside their realm's army in the city (engine/battles.js fighters).
 
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { battleIn } from "./battles.js";
 import { MS_PER_HOUR } from "./time.js";
 
@@ -23,7 +23,7 @@ export function garrisonUnits(rules, level) {
 /** The garrison an owner's castle has at full strength: a minor's comes from the scenario. */
 export function fullGarrison(rules, world, state, pid) {
   const p = state.provinces[pid];
-  if (!p.owner.startsWith(MINOR_PREFIX)) return garrisonUnits(rules, p.fortLevel);
+  if (!isMinor(p.owner)) return garrisonUnits(rules, p.fortLevel);
   const lists = world.scenario.minors?.garrisons ?? {};
   const units = {};
   for (const { unit, count } of lists[pid] ?? lists.default ?? []) units[unit] = (units[unit] ?? 0) + count;

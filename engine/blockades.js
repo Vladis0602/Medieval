@@ -14,7 +14,7 @@
 import { atWar } from "./diplomacy.js";
 import { fleetsIn, seaBattleOf } from "./fleets.js";
 import { hasPort } from "./ships.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 
 /** Ships, damaged ones included. */
 export const hulls = (ships) => Object.values(ships ?? {}).reduce((s, n) => s + Math.ceil(n - 1e-9), 0);
@@ -54,7 +54,7 @@ export function blockadeTick(draft, ctx) {
     const p = draft.provinces[pid];
     const old = draft.blockades[pid];
     const by = {};
-    const open = p.owner.startsWith(MINOR_PREFIX) || !hasPort(rules, p);
+    const open = isMinor(p.owner) || !hasPort(rules, p);
     const zones = open ? [] : world.seas.ofProvince[pid].filter((z) => {
       const fleets = holders(rules, draft, z, p.owner, ["blockade"], Boolean(old?.zones.includes(z)));
       for (const f of fleets) by[f.owner] = (by[f.owner] ?? 0) + hulls(f.ships);

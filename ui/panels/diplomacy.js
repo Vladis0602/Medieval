@@ -5,9 +5,10 @@
 import { affinity, allianceOf, alliesOf, atWar, breaksOath, realmProfile, realmRanking, relationStatus, trustToward } from "../../engine/index.js";
 import { pairKey } from "../../engine/diplomacy.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { esc } from "../html.js";
+import { esc, hexColor } from "../html.js";
 import { icon } from "../parts/icons.js";
-import { dipButton, listed, waitingHtml, waitingInfo } from "./offers.js";
+import { dipButton, waitingHtml, waitingInfo } from "./offers.js";
+import { listed } from "../format.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
 
@@ -72,7 +73,7 @@ export function diplomacyInfo(ctx) {
   };
 }
 
-const shield = (color) => `<span class="realm-shield"${/^#[0-9a-fA-F]{6}$/.test(color ?? "") ? ` style="--realm:${color}"` : ""}>${icon("shield")}</span>`;
+const shield = (color) => `<span class="realm-shield"${hexColor(color) ? ` style="--realm:${color}"` : ""}>${icon("shield")}</span>`;
 const STATUS = { war: ["bad", "At war"], alliance: ["good", "Ally"], truce: ["warn", "Truce"], peace: ["muted", "Peace"] };
 
 /** The second press: what happens, and the button that does it. */

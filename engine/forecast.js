@@ -22,6 +22,7 @@ import { heldShore } from "./coasts.js";
 import { samePoint, pointSide } from "./roads.js";
 import { defendedFort, stormHours } from "./borderForts.js";
 import { MS_PER_HOUR } from "./time.js";
+import { companiesOf } from "./units.js";
 
 /**
  * @typedef {object} ForecastSide
@@ -302,7 +303,7 @@ function wallsOnly(state, at, me, base) {
   if (!(p.fortLevel > 0) || !hostile(state, me, p.owner)) return null;
   const garrison = Object.values(state.armies).filter((a) => a.location === at.province && a.role === "garrison" && a.owner === p.owner && !a.move);
   if (!garrison.length) return null;
-  const companies = garrison.reduce((s, a) => s + Object.values(a.units).reduce((t, n) => t + n, 0), 0);
+  const companies = garrison.reduce((s, a) => s + companiesOf(a.units), 0);
   return { ...base, kind: "walls", walls: { realm: p.owner, companies, fortLevel: p.fortLevel } };
 }
 

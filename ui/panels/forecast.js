@@ -9,7 +9,8 @@ import { EFFECTS } from "./characters.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
-import { forecastBattle, battlesIn } from "../../engine/index.js";
+import { forecastBattle, battlesIn, companiesOf } from "../../engine/index.js";
+import { percent } from "../format.js";
 
 /**
  * forecastBattle, remembered while nothing it reads has changed: the panel and the tooltip are
@@ -38,9 +39,7 @@ export function cachedForecast(rules, world, state, armyId, place, withIds = [])
 /** Modifiers shown at most (the strongest effects come first). */
 const MAX_MODIFIERS = 5;
 
-const companiesOf = (units) => Object.values(units).reduce((s, n) => s + n, 0);
 const num = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1));
-const pct = (x) => `${Math.round(x * 100)}%`;
 const times = (x) => `×${x.toFixed(2)}`;
 
 /**
@@ -94,7 +93,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     const s = f[key];
     const start = companiesOf(s.start);
     const lost = start - companiesOf(s.end);
-    return `${who} ${s.realms.map(realm).join(" and ")}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${pct(s.strengthEnd)} strength left`;
+    return `${who} ${s.realms.map(realm).join(" and ")}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${percent(s.strengthEnd)} strength left`;
   };
   const losses = (key) => Object.entries(f[key].start)
     .map(([id, n]) => ({ id, lost: n - (f[key].end[id] ?? 0) }))
@@ -141,17 +140,17 @@ function modifierTexts(f, { mine, unit, rules }) {
     const your = own(m.side) ? "Your" : "Their";
     const twin = both(m);
     if (twin && m.side !== mine) continue; // said once, from the player's side
-    if (m.kind === "walls") out.push({ w: 12, text: `The walls cut your damage to ${pct(m.value)}` });
-    else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage behind the walls` });
-    else if (m.kind === "borderFort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${pct(1 - 1 / m.value)} less damage in the border fort` });
+    if (m.kind === "walls") out.push({ w: 12, text: `The walls cut your damage to ${percent(m.value)}` });
+    else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${percent(1 - 1 / m.value)} less damage behind the walls` });
+    else if (m.kind === "borderFort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${percent(1 - 1 / m.value)} less damage in the border fort` });
     else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
-    else if (m.kind === "landing") out.push({ w: 9.8, text: `Just off the ships: ${own(m.side) ? "you deal" : "they deal"} ${pct(1 - m.value)} less damage` });
+    else if (m.kind === "landing") out.push({ w: 9.8, text: `Just off the ships: ${own(m.side) ? "you deal" : "they deal"} ${percent(1 - m.value)} less damage` });
     else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });
     else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? `Both sides' ${twinBack()} are exposed in melee` : `${your} ${backLine(rules, f[m.side].start)} are exposed in melee (too few melee troops)` });
-    else if (m.kind === "vengeance") out.push({ w: 9.4, text: `${own(m.side) ? "You avenge" : "They avenge"} an executed commander: +${pct(m.value)} damage` });
+    else if (m.kind === "vengeance") out.push({ w: 9.4, text: `${own(m.side) ? "You avenge" : "They avenge"} an executed commander: +${percent(m.value)} damage` });
     else if (m.kind === "noCommander") out.push({ w: twin ? 0.01 : strength(m.value), text: twin ? "Neither side has a commander" : `${own(m.side) ? "You have" : "They have"} no commander: ${times(m.value)} damage` });
     else if (m.kind === "commander") out.push({ w: LEADER_WEIGHT, text: commanderText(f, m, your) });
   }

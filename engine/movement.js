@@ -9,7 +9,7 @@ import { armyEffects } from "./characters.js";
 import { armyLosses, armyProvince } from "./supply.js";
 import { allied, atWar } from "./diplomacy.js";
 import { straitClosed } from "./blockades.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
 import { paceOf } from "./pace.js";
 import { forcedLand, forcedLoss } from "./forced.js";
@@ -134,7 +134,7 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
 export function canEnter(state, realmId, pid) {
   const owner = state.provinces[pid]?.owner;
   if (!owner) return false;
-  return owner === realmId || owner.startsWith(MINOR_PREFIX) || atWar(state, realmId, owner) || allied(state, realmId, owner);
+  return owner === realmId || isMinor(owner) || atWar(state, realmId, owner) || allied(state, realmId, owner);
 }
 
 /** May `realmId`'s armies go from one city to the next: into that land, and over that strait (D-197)? */
