@@ -55,7 +55,7 @@ test("tooltips tell of taxes and of a realm too large to rule", () => {
   assert.match(resourceTipHtml(gold, rules.data.economy.taxes.levels.high), /High taxes/);
   for (const p of Object.values(s.provinces)) p.owner = "west";
   assert.match(moraleTipHtml(W, ctx(s)), /Realm too large to rule<\/dt><dd>−3/);
-  assert.match(courtHtml(courtInfo(ctx(s))), /Too large to rule: you hold 5 provinces and rule 3 with ease/);
+  assert.match(courtHtml(courtInfo(ctx(s))), /Too large to rule with ease: 5 of 3 provinces, morale −3 everywhere/);
 });
 
 test("a hint about taxes comes when gold runs out", () => {

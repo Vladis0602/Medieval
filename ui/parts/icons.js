@@ -150,3 +150,6 @@ export function unitIcon(rules, id, opts) {
   const byTag = tags.includes("Siege") ? "trebuchet" : tags.includes("Cav") ? "rider" : tags.includes("Ranged") ? "bow" : tags.includes("Spear") ? "spear" : "sword";
   return icon(own ?? byTag, opts);
 }
+
+/** A realm's shield in its colour, before its name (D-231). @param {string|null} [color]  "#rrggbb"; anything else: nobody's */
+export const realmShield = (color) => `<span class="realm-shield"${/^#[0-9a-fA-F]{6}$/.test(color ?? "") ? ` style="--realm:${color}"` : ""}>${icon("shield")}</span>`;

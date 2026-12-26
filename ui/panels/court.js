@@ -7,7 +7,7 @@ import { esc } from "../html.js";
 import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
 import { captiveHtml, captivesInfo, paymentHtml } from "./captives.js";
-import { characterHtml, characterInfo } from "./characters.js";
+import { characterInfo } from "./characters.js";
 import { martialText, whereabouts } from "./commander.js";
 import { refusal } from "./refusal.js";
 import { taxesHtml, taxesInfo } from "./taxes.js";
@@ -43,21 +43,21 @@ export function courtInfo(ctx) {
   };
 }
 
-const HEIR = { child: "a grown child would follow", relative: "a relative would follow" };
+const HEIR = { child: "a grown child", relative: "a relative" };
 
 function lordHtml(c, glyph) {
-  const wins = c.winsToGo ? ` · martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
+  const wins = c.winsToGo ? `. Martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
   const place = c.go ? `<button type="button" class="link" data-go="${esc(c.go)}">${esc(c.where)}</button>` : `<span class="blocked">${esc(c.where)}</span>`;
-  return `<li class="courtier" data-key="${esc(c.id)}">${icon(glyph)}<div>${characterHtml(c)}
-<p class="muted">${c.effect} when leading an army${wins}</p><p>${place}</p>${c.captive ? paymentHtml(c.captive) : ""}</div></li>`;
+  return `<li class="courtier" data-key="${esc(c.id)}">${icon(glyph)}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}
+<p class="lord-facts"><span class="chip" data-hint="${esc(`${c.effect} when leading an army${wins}`)}">${icon("swords")}<span class="sr-only">Martial </span>${c.martial}<span class="sr-only">: ${esc(c.effect)} when leading an army${wins}</span></span>${
+  c.traits.map((t) => `<span class="chip" data-hint="${esc(t.text)}">${esc(t.name)}<span class="sr-only">: ${esc(t.text)}</span></span>`).join("")}</p>${c.captive ? paymentHtml(c.captive) : ""}</div>${place}</li>`;
 }
 
 function rulerHtml(r) {
   if (!r) return `<p class="muted">Your realm has no ruler.</p>`;
   const share = Math.round(r.dying * 1000) / 10;
-  const age = share ? ` At this age, a ${share}% chance to die at the start of each season.` : "";
   return `<ul class="plain">${lordHtml(r, "crown")}</ul>
-<p class="muted">If your ruler dies, ${HEIR[r.heir] ?? `${esc(r.heir)} would follow`}, and your realm falls into a succession crisis.${age}</p>`;
+<p class="muted" data-hint="If your ruler dies, your realm falls into a succession crisis.">Heir: ${HEIR[r.heir] ?? esc(r.heir)}${share ? ` · <span class="warn">${share}% risk of death each season</span>` : ""}</p>`;
 }
 
 /**
@@ -72,18 +72,17 @@ export function courtHtml(c, v = {}) {
 ${taxesHtml(c.taxes, v.taxNotice)}
 ${c.special ? `<section><h3>Your people</h3><p>${icon("ship")} ${esc(c.special)}</p></section>` : ""}
 <section><h3>Ruler</h3>${rulerHtml(c.ruler)}</section>
-<section><h3>Commanders <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
-${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x, "helm")).join("")}</ul>` : `<p class="muted">Nobody serves you as a commander.</p>`}
-<div class="lord-option"><div class="build-text"><strong>New commander</strong> ${costHtml(c.cost, c.stock)}${why ? `<br><span class="blocked">${esc(why)}</span>` : `<br><span class="muted">Random skills; arrives at your capital.</span>`}</div>
-<button type="button" class="btn" data-court-appoint${c.noAppoint ? " disabled" : ""}>Appoint</button></div>
-<p class="muted">To give a commander an army, select the army and press Choose.</p></section>
+<section><h3 data-hint="To give a commander an army, select the army and press Choose.">Commanders <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
+${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x, "helm")).join("")}</ul>` : `<p class="muted">Nobody yet.</p>`}
+<div class="lord-option"><div class="build-text"><strong>New commander</strong> ${costHtml(c.cost, c.stock)}${why ? `<br><span class="blocked">${esc(why)}</span>` : `<br><span class="muted">Random skills</span>`}</div>
+<button type="button" class="btn" data-court-appoint${c.noAppoint ? " disabled" : ""}>Appoint</button></div></section>
 <section id="court-captives"><h3>Captives${c.held.length ? ` <span class="muted">${c.held.length}</span>` : ""}</h3>${refused}
-${c.held.length ? `<ul class="plain">${c.held.map((x) => captiveHtml(x, v)).join("")}</ul>` : `<p class="muted">You hold nobody. Enemy commanders can be captured when you beat their army.</p>`}</section>
+${c.held.length ? `<ul class="plain">${c.held.map((x) => captiveHtml(x, v)).join("")}</ul>` : `<p class="muted">None. Beat an army and you may capture its commander.</p>`}</section>
 </div>`;
 }
 
-/** The numbers under the PC window's head. */
+/** The numbers under the PC window's head: icons with their names to read out, as in the province window. */
 export function realmNumbersHtml(c) {
-  const cell = (value, name) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
-  return `<dl class="key-numbers">${cell(c.provinces, "Provinces")}${cell(c.armies, "Field armies")}${cell(c.commanders.length, "Commanders")}${cell(`${c.vp} / ${c.vpTotal}`, "VP")}</dl>`;
+  const cell = (value, name, glyph) => `<div data-hint="${name}"><dt>${icon(glyph)}<span class="sr-only">${name}</span></dt><dd>${value}</dd></div>`;
+  return `<dl class="key-numbers">${cell(c.provinces, "Provinces", "terrain")}${cell(c.armies, "Field armies", "flag")}${cell(c.commanders.length, "Commanders", "helm")}${cell(`${c.vp}/${c.vpTotal}`, "Victory points", "star")}</dl>`;
 }

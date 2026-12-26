@@ -17,14 +17,14 @@ const html = (s, v) => courtHtml(info(s), v);
 
 test("the ruler: who he is, what he does, who would follow him and how likely that is", () => {
   const s = fresh();
-  assert.match(html(s), /Aldric the Fair[\s\S]*40 years · martial 6[\s\S]*Just[\s\S]*\+5% damage when leading an army/);
+  assert.match(html(s), /Aldric the Fair<\/strong> <span class="muted">40<[\s\S]*Martial <\/span>6<[\s\S]*\+5% damage when leading an army[\s\S]*Just/);
   assert.match(html(s), /data-go="province:prov_westmarch">In Westmarch/);
-  assert.match(html(s), /a grown child would follow/);
-  assert.doesNotMatch(html(s), /chance to die/, "too young");
+  assert.match(html(s), /Heir: a grown child/);
+  assert.doesNotMatch(html(s), /risk of death/, "too young");
   s.characters.char_1.age = 60;
-  assert.match(html(s), /3\.2% chance to die/);
+  assert.match(html(s), /3\.2% risk of death/);
   s.characters.char_1.age = 20;
-  assert.match(html(s), /If your ruler dies, Sir Bertram would follow/);
+  assert.match(html(s), /Heir: Sir Bertram/);
 });
 
 test("commanders: places used, where each one is, and a link to his army", () => {
@@ -33,13 +33,14 @@ test("commanders: places used, where each one is, and a link to his army", () =>
   s.characters.char_2.armyId = "army_1";
   assert.match(html(s), /Commanders <span class="muted">2 of 2/);
   assert.match(html(s), /data-go="army:army_1">Leads [^<]* in Westmarch/);
-  assert.match(realmNumbersHtml(info(s)), /<dt>Provinces<\/dt><dd>2</);
+  assert.match(realmNumbersHtml(info(s)), /Provinces<\/span><\/dt><dd>2</);
 });
 
 test("an own lord held captive: who has him and what he costs, no link", () => {
   const s = fresh();
   Object.assign(s.characters.char_2, { status: "captured", captivity: { realm: "east", since: 0, ransom: 900 } });
-  assert.match(html(s), /Held by [^<]*<[\s\S]*data-captive="Ransom:char_2:900"/);
+  assert.match(html(s), /<span class="blocked">Held by [^<]*</);
+  assert.match(html(s), /data-captive="Ransom:char_2:900"/);
   assert.equal(info(s).commanders[0].go, "");
   assert.equal(info(s).held.length, 0);
 });
@@ -58,5 +59,5 @@ test("appointing at court: greyed out with the reason, else an order whose refus
 test("a realm without a living ruler or commanders still shows its court", () => {
   const s = fresh();
   for (const c of Object.values(s.characters)) c.status = "dead";
-  assert.match(html(s), /no ruler[\s\S]*Nobody serves you/);
+  assert.match(html(s), /no ruler[\s\S]*Nobody yet/);
 });

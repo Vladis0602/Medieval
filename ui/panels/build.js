@@ -256,11 +256,10 @@ ${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.leve
 }
 
 function bordersHtml(b, picked, open) {
-  if (!b.borders.length) return "";
   const tiles = (list) => `<div class="tiles">${list.map((t) => borderTileHtml(t, picked)).join("")}</div>`;
   const outer = b.borders.filter((t) => !t.inner), inner = b.borders.filter((t) => t.inner);
-  return `<h3>Border and coastal forts <span class="muted">no slot needed</span></h3>${outer.length ? tiles(outer) : ""}${
-    inner.length ? foldHtml("borders", `Towards your own and allied land (${inner.length})`, open, tiles(inner)) : ""}`;
+  const fold = inner.length ? foldHtml("borders", `Border forts towards your own and allied land (${inner.length})`, open, tiles(inner)) : "";
+  return { outer: outer.length ? `<h3>Border and coastal forts <span class="muted">no slot needed</span></h3>${tiles(outer)}` : "", inner: fold };
 }
 
 /** What a picked tile can do: its next level, and demolishing it. */
@@ -313,13 +312,13 @@ export function buildSectionHtml(b, notice = "", { picked = null, folds = {} } =
   const detail = [...b.tiles, ...b.extras, ...b.borders].find((t) => (t.key ?? t.building) === picked);
   const free = Math.max(0, b.slots.total - b.slots.used);
   const empty = free ? `<button type="button" class="tile is-empty" data-slot="new" aria-pressed="${!detail}" aria-label="${plural(free, "free slot", "free slots")}: choose a building">${icon("plus")}<span class="tile-name">Free</span><span class="tile-level">${free}</span></button>` : "";
+  const borders = bordersHtml(b, detail?.key, Boolean(folds.borders));
   return `<section class="build" id="build-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(b)}${damagedHtml(b)}
-<h3>Building slots <span class="muted">${b.slots.used} of ${b.slots.total} used</span></h3>
-<div class="tiles">${b.tiles.map((t) => tileHtml(t, detail?.building)).join("")}${empty}</div>
-<h3>Fort and roads <span class="muted">no slot needed</span></h3>
-<div class="tiles">${b.extras.map((t) => tileHtml(t, detail?.building)).join("")}</div>
-${bordersHtml(b, detail?.key, Boolean(folds.borders))}
+<h3 data-hint="The fort and the road need no slot.">Buildings <span class="muted">${b.slots.used} of ${b.slots.total} slots</span></h3>
+<div class="tiles">${[...b.extras, ...b.tiles].map((t) => tileHtml(t, detail?.building)).join("")}${empty}</div>
+${borders.outer}
 <div id="build-detail">${detail ? tileDetailHtml(b, detail) : freshHtml(b, picked)}</div>
+${borders.inner}
 </section>`;
 }

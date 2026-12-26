@@ -8,8 +8,8 @@ import { nextSeason } from "../panels/season.js";
 import { shortRealmName } from "../map/realmNames.js";
 import { patchHtml } from "../dom/patch.js";
 import { formatGameTime } from "../format.js";
-import { esc, NO_COLOR, hexColor } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { esc } from "../html.js";
+import { icon, realmShield } from "../parts/icons.js";
 
 /** Sides shown in the race, the player's always among them. */
 const RACE_ROWS = 4;
@@ -47,7 +47,7 @@ export function homeInfo(ctx) {
 const navHtml = (due) => `<nav class="home-nav" aria-label="Your realm">${HOME_NAV.map((n) =>
   `<button type="button" data-home="${n.id}" data-hint="${n.name}${n.key ? ` (${n.key})` : ""}">${icon(n.icon)}<span>${n.name}</span>${n.id === "diplomacy" && due ? `<span class="tab-count" aria-label="${due} waiting">${due}</span>` : ""}</button>`).join("")}</nav>`;
 
-const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race-name"><span class="swatch" style="background:${hexColor(r.color, NO_COLOR)}"></span><span class="race-who">${r.place}. ${esc(r.name)}${r.mine ? " (you)" : ""}</span><strong>${r.vp}</strong><span class="muted">of ${r.goal}</span></span>`
+const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race-name">${realmShield(r.color)}<span class="race-who">${r.place}. ${esc(r.name)}${r.mine ? " (you)" : ""}</span><strong>${r.vp}</strong><span class="muted">of ${r.goal}</span></span>`
   + `<span class="meter build"><span style="width:${Math.min(100, (r.vp / r.goal) * 100).toFixed(0)}%"></span></span></li>`;
 
 /**

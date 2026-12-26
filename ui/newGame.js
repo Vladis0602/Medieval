@@ -49,23 +49,24 @@ export function realmChoices(rules, world) {
 export function difficultyText({ startResourcesPct: pct, startMoraleAdd: morale }) {
   const change = (n, unit, what) => (n === 0 ? null : `${Math.abs(n)}${unit} ${n > 0 ? "more" : "less"} ${what}`);
   const parts = [change(pct - 100, "%", "gold and goods"), change(morale, "", "morale")].filter(Boolean);
-  return parts.length ? `Your realm starts with ${parts.join(" and ")}. The other realms play the same.` : "Your realm starts as the scenario sets it.";
+  return parts.length ? `You start with ${parts.join(" and ")}; the others start as usual.` : "You start as the scenario sets it.";
 }
 
 /** Real hours a whole game takes at a speed, to the nearest half. */
 const realHours = (rules, world, speed) => Math.round((2 * matchEnd(rules, world)) / MS_PER_HOUR / rules.time.gameSpeeds[speed]) / 2;
 
 const list = (items) => (items.length ? esc(items.join(", ")) : "—");
+/** Goods, each with its icon. */
+const goods = (ids) => (ids.length ? ids.map((id) => `<span class="ng-good">${icon(id)}${esc(id)}</span>`).join(" ") : "—");
 
 function detailsHtml(r) {
   const s = r.ruler;
   return `<div class="ng-details">${r.intro ? `<p>${esc(r.intro)}</p>` : ""}<dl class="tip-rows">
-${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age}</dd><dt>Martial skill</dt><dd>${s.martial}</dd>` : ""}
-<dt>Provinces</dt><dd>${r.provinces}</dd>
-<dt>Victory points</dt><dd>${r.vp} of ${r.vpTotal}</dd>
+${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age} · martial ${s.martial}</dd>` : ""}
+<dt>Provinces</dt><dd>${r.provinces}, with ${r.vp} of ${r.vpTotal} victory points</dd>
 <dt>At war with</dt><dd>${r.enemies.length ? list(r.enemies) : "nobody"}</dd>
-<dt>Lacks</dt><dd>${list(r.lacks)}</dd>
-<dt>Plenty of</dt><dd>${list(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
+<dt>Lacks</dt><dd>${goods(r.lacks)}</dd>
+<dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
 }
 
 function realmHtml(r, chosen) {
@@ -97,7 +98,7 @@ export function newGameHtml({ rules, world, maps, setup, realms, note = "", save
 <div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
-${segments("speed", "Speed", START_SPEEDS, setup.speed, `A game takes about ${hours === 1 ? "an hour" : `${hours} hours`}. Pause or change speed at any time.`)}
+${segments("speed", "Speed", START_SPEEDS, setup.speed, `About ${hours === 1 ? "an hour" : `${hours} hours`} a game. You can change it later.`)}
 <div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
 }
 

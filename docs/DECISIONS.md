@@ -1963,3 +1963,11 @@ The user wants real art and a real art style later. Until then:
 - No more work on single icons: own icons for unique units wait for the real art; the gold edge tells them apart.
 - Everything drawn keeps going through one place (`ui/parts/icons.js`, the variables in `ui/theme.css`, `ui/parts/unitCard.js`), so that art can be exchanged there without touching the windows. Art for one map goes to `ui/assets/maps/<mapId>/`, and the game must still work where a picture is missing.
 - Open: the style, and where the art comes from (drawn, bought, or free with a licence that allows it).
+
+### D-231 · ✅ · The rest of the interface review: shields, Court, Build, new game (2026-12-26)
+Asked for by the user; the art plan (D-230) is deferred.
+- **Shields for realms** in place of coloured squares, wherever a realm is named (`realmShield` in `ui/parts/icons.js`, one place to put coats of arms later). Legends of the map keep squares: those are colours, not realms.
+- **Court:** name, age, martial skill and traits as small marks; what they do is a hint (hover, or tap on a phone) and is read out by screen readers. Taxes in icons. With two commanders and all warnings 764 px instead of 1197 on a PC, 721 instead of 1169 on a phone. The numbers under the realm window's head are icons, as in the province window.
+- **Build tab:** fort and road stand first among the buildings, in one group; forts towards own and allied land come last; five tiles in a row on a phone. 552 px instead of 792 on a phone, 558 instead of 630 on a PC.
+- **New game:** texts of similar length with room kept for two lines, so the list above hardly moves; own list box; goods with icons.
+- Only drawing and texts changed (also the pace texts in `time.json`), so no bot matches (D-188).

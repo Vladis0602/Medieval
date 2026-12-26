@@ -5,7 +5,7 @@
 // Pure functions of the visible state; the outcome numbers come from the engine (captureOutcome),
 // never from a separate estimate.
 
-import { icon } from "../parts/icons.js";
+import { icon, realmShield } from "../parts/icons.js";
 import { coastPlunder, occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
 import { formatGameTime, rounded } from "../format.js";
 import { esc, label } from "../html.js";
@@ -90,7 +90,7 @@ const lootText = (loot) => {
 };
 
 function occupationHtml(o) {
-  const who = `<span class="swatch" style="background:${o.color}"></span>${esc(o.realmName)}${o.allies.length ? ` with ${esc(o.allies.join(" and "))}` : ""}`;
+  const who = `${realmShield(o.color)}${esc(o.realmName)}${o.allies.length ? ` with ${esc(o.allies.join(" and "))}` : ""}`;
   if (o.phase === "holding") {
     return `<p><strong>Occupied by ${who}</strong></p>
 <p class="muted">No garrison left. ${o.mine ? "Yours" : "Taken"} ${esc(formatGameTime(o.captureAt))} if ${o.mine ? "your army still holds" : "it still holds"} the city.</p>`;
@@ -117,7 +117,7 @@ ${s.blocked ? "" : forecastHtml(s.forecast, { full: true })}${s.blocked || notic
 }
 
 function raidHtml(r) {
-  const who = `<span class="swatch" style="background:${r.color}"></span>${esc(r.realmName)}`;
+  const who = `${realmShield(r.color)}${esc(r.realmName)}`;
   const d = r.def;
   return `<p><strong>Raided by ${who}</strong></p>
 <p class="muted">${r.mine ? "Your raiders have taken" : "Raiders have taken"} ${lootText(r.loot)} so far. Morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level lost about ${esc(formatGameTime(r.nextBuildingAt))}. Morale can't recover and nothing can be built until ${rounded(d.penaltyLastsHoursAfter)} h after the raid.</p>`;

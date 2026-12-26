@@ -8,7 +8,7 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { esc, label } from "../html.js";
-import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
+import { buildingIcon, icon, realmShield, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { fleetStatus, isIdleFleet } from "./fleet.js";
@@ -115,7 +115,7 @@ const numbersHtml = (numbers = []) => numbers.map((n) => `<span class="army-numb
 const BUILDERS = {
   wars: {
     title: "Wars", empty: "At peace with every realm.",
-    rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", `<span class="swatch" style="background:${w.color}"></span>`, esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
+    rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", realmShield(w.color), esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
   },
   crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
   armies: {

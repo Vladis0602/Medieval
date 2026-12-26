@@ -68,8 +68,8 @@ test("the screen: the chosen realm is unfolded, options are pressed, names are e
 });
 
 test("difficulty is told in plain words, from the data", () => {
-  assert.equal(difficultyText({ startResourcesPct: 150, startMoraleAdd: 10 }), "Your realm starts with 50% more gold and goods and 10 more morale. The other realms play the same.");
-  assert.equal(difficultyText({ startResourcesPct: 70, startMoraleAdd: 0 }), "Your realm starts with 30% less gold and goods. The other realms play the same.");
+  assert.equal(difficultyText({ startResourcesPct: 150, startMoraleAdd: 10 }), "You start with 50% more gold and goods and 10 more morale; the others start as usual.");
+  assert.equal(difficultyText({ startResourcesPct: 70, startMoraleAdd: 0 }), "You start with 30% less gold and goods; the others start as usual.");
   assert.match(difficultyText(rules.data.difficulty.levels.normal), /as the scenario sets it/);
 });
 

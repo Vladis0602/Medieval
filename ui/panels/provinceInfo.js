@@ -21,7 +21,7 @@ import { borderFortName, crewOf } from "../parts/borderForts.js";
 import { formatGameTime, plural, rounded } from "../format.js";
 import { esc, label } from "../html.js";
 import { characterHtml, characterInfo } from "./characters.js";
-import { buildingIcon, icon, resourceIcon, unitIcon } from "../parts/icons.js";
+import { buildingIcon, icon, realmShield, resourceIcon, unitIcon } from "../parts/icons.js";
 import { roughHours } from "./routePreview.js";
 import { lastSeenIn, roughArmy, sightHtml, sightInfo } from "./sight.js";
 import { dayPct, fedText, fmtSupply } from "./losses.js";
@@ -155,8 +155,6 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
 /** Days of food to one decimal, without a trailing ".0". */
 const days = (d) => String(Math.round(d * 10) / 10);
 const pct = (part, whole) => (whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0);
-const COLOR_RE = /^#[0-9a-f]{6}$/i;
-const swatch = (color) => `<span class="swatch"${COLOR_RE.test(color ?? "") ? ` style="background:${color}"` : ""}></span>`;
 const meter = (value, kind) => `<span class="meter ${kind}"><span style="width:${value.toFixed(1)}%"></span></span>`;
 
 const perHour = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
@@ -243,7 +241,7 @@ function troopsSection(p) {
 function battleSection(p) {
   const b = p.battle;
   if (!b) return "";
-  const sides = b.sides.map((s) => `<li><strong>${swatch(s.color)}${esc(s.realmName)}</strong> <span class="muted">(${s.role.toLowerCase()})</span>
+  const sides = b.sides.map((s) => `<li><strong>${realmShield(s.color)}${esc(s.realmName)}</strong> <span class="muted">(${s.role.toLowerCase()})</span>
 <br>${s.armies} ${s.armies === 1 ? "army" : "armies"}${s.companies === null ? "</li>" : ` · ${s.companies} ${s.companies === 1 ? "company" : "companies"}
 <br>Strength ${rounded(s.strength * 100)}%${meter(pct(s.strength, 1), "strength")}<span class="muted">Breaks below ${rounded(s.breaksAt * 100)}%</span></li>`}`).join("");
   const when = b.round === null ? "Too far away to see how it goes" : b.round ? `Round ${b.round} fought · next round ${esc(formatGameTime(b.nextRoundAt))}` : b.fort ? `The attackers prepare the storm: first round ${esc(formatGameTime(b.nextRoundAt))}` : `First round ${esc(formatGameTime(b.nextRoundAt))}`;
@@ -254,7 +252,7 @@ function battleSection(p) {
 /** The provinces around it, folded: the map shows them; the list is for the keyboard and screen readers. */
 function neighboursHtml(p, open) {
   return foldHtml("neighbours", `Neighbours (${p.neighbors.length})`, open, `<ul class="plain neighbors">${p.neighbors.map((n) =>
-    `<li><button type="button" class="link-btn" data-province="${esc(n.id)}">${swatch(n.ownerColor)}${esc(n.name)}</button>${n.link === "land" ? "" : ` <span class="muted">${esc(label(n.link))}</span>`}</li>`).join("")}</ul>`);
+    `<li><button type="button" class="link-btn" data-province="${esc(n.id)}">${realmShield(n.ownerColor)}${esc(n.name)}</button>${n.link === "land" ? "" : ` <span class="muted">${esc(label(n.link))}</span>`}</li>`).join("")}</ul>`);
 }
 
 /** Whole companies standing in the province. */
@@ -285,7 +283,7 @@ export function provinceTabs(p, own) {
  * @returns {string}
  */
 export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", capture = "", alert = "", folds = {} } = {}) {
-  const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
+  const owner = p.owner ? `${realmShield(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
   const seat = p.seat && p.seat !== p.name ? ` · ${esc(p.seat)}` : "";
   const talk = p.owner && !own && !p.owner.minor ? `<button type="button" class="btn btn-secondary btn-icon" data-go="realm:${esc(p.owner.id)}" aria-label="Diplomacy with ${esc(p.owner.name)}" data-hint="Diplomacy with ${esc(p.owner.name)}">${icon("talk")}</button>` : "";
   const below = `<p class="sub"${p.owner ? ` data-hint="${esc([p.owner.name, p.seat].filter(Boolean).join(" · "))}"` : ""}>${owner}${seat}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
@@ -314,7 +312,7 @@ function supplyLine(s) {
  * @returns {string}
  */
 export function provinceTooltipHtml(p, { hover = true } = {}) {
-  const owner = p.owner ? `${swatch(p.owner.color)}${esc(p.owner.name)}` : "Unclaimed";
+  const owner = p.owner ? `${realmShield(p.owner.color)}${esc(p.owner.name)}` : "Unclaimed";
   const land = landFacts(p).filter((f) => !/^(climate|culture)/.test(f.key)).map((f) => `<span class="unit">${icon(f.glyph)}${esc(f.key.startsWith("resource") ? label(p.resource) : f.name)}</span>`).join("");
   const hold = [p.morale === null ? null : `${icon("heart")}<span class="sr-only">Morale </span>${rounded(p.morale)}%`, `${icon("castle")}${p.fort ? esc(p.fort.name) : "No fort"}`]
     .filter(Boolean).map((x) => `<span class="unit">${x}</span>`).join("");
