@@ -10,10 +10,11 @@
 // Two layers (D-083): the base map SVG changes only when an owner or the map mode changes; hover, selection, routes
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
+// What moves on it is drawn by unitLayer.js and routeLayer.js; the keyboard is in keyPan.js.
 
 import { FORT_MARK, fortMarks, fortMarksSvg, fortNear } from "./borderForts.js";
-import { blockadeMarkers, FLEET, fleetLine, fleetMarkers, HULL, PENNANT, SAIL, seaBattleMarkers, restOfLine, seaChart, voyageLine, voyageMarkers } from "./fleets.js";
-import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, PALETTE, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
+import { FLEET, seaChart } from "./fleets.js";
+import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile, builtRoadMarks } from "./mapSvg.js";
 import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, screenToMap, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
@@ -22,31 +23,21 @@ import { placeRealmNames, realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
-import { coastLinks, shorePoint, roadAt, roadLinks, pointXY } from "./roads.js";
-import { marchLine } from "./ways.js";
-import { legFraction } from "../../engine/roads.js";
+import { coastLinks, shorePoint, roadAt, roadLinks } from "./roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
-import { onTheirWay } from "./crossings.js";
 import { PORT_MARK, portMarks, portMarksSvg } from "./ports.js";
 import { hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
-import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
-import { isTyping } from "../keys.js";
-import { NO_COLOR, hexColor } from "../html.js";
-/** Keyboard panning speed (CSS px per second). */
-const KEY_PAN_PX_PER_S = 700;
+import { linePath, MARKER, markerAt, markerCentre, seatPoints } from "./armies.js";
+import { createKeyPan } from "./keyPan.js";
+import { createUnitLayer } from "./unitLayer.js";
+
 /** Zoom step of the + / − buttons and keys. */
 const ZOOM_STEP = 1.5;
 /** Redraw this long after the last wheel step; until then the picture is only moved. */
 const WHEEL_REDRAW_MS = 150;
 /** How long the map takes to slide to a province or out from under a window. */
 const GLIDE_MS = 240;
-
-const PAN_KEYS = {
-  KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
-  KeyA: [1, 0], ArrowLeft: [1, 0], KeyD: [-1, 0], ArrowRight: [-1, 0],
-};
-
 
 function zoomControls() {
   const box = document.createElement("div");
@@ -129,10 +120,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let capitals = capitalKey(view);
   const hoverMark = overlay.querySelector(".hover-mark");
   const selectMark = overlay.querySelector(".select-mark");
-  const armyLayer = overlay.querySelector("g.armies");
   const chart = seaChart(model);
-  const routeLayer = overlay.querySelector("g.routes");
-  const battleLayer = overlay.querySelector("g.battles");
   const seats = seatPoints(model);
   const links = [...roadLinks(mapData), ...coastLinks(mapData)];
   const { ways: roadWays } = model;
@@ -203,8 +191,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let drawn = null; // the camera the SVG was last drawn for
   let margin = 0; // px drawn past each edge of the visible box (overscanPx)
 
-  /** The visible map box (CSS px); the SVG element itself is larger by `margin` on each side. */
-  /** The box's size, kept: reading it from the page in the middle of a frame forces a layout. */
+  /** The visible map box (CSS px); the SVG element itself is larger by `margin` on each side. Its size
+   *  is kept: reading it from the page in the middle of a frame forces a layout. */
   let box = null;
   const boxSize = () => (box ??= { width: container.clientWidth || 1, height: container.clientHeight || 1 });
 
@@ -226,7 +214,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (el.style.display !== display) el.style.display = display;
     }
     showDetail(ppu);
-    drawArmies(ppu);
+    units.draw(ppu);
   }
 
   // ---- Detail by zoom, and map modes (D-110) ----
@@ -373,8 +361,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     return startCamera(mapSize, boxSize(), seats[capital], own.map((id) => seats[id]), openingPad);
   }
 
-  /** A client point (pointer events) in the visible box's px. */
   const ZONE_HIT = 45; // px around the point of a zone where its name is
+  /** A client point (pointer events) in the visible box's px. */
   const toBox = (clientX, clientY) => {
     const r = container.getBoundingClientRect();
     return /** @type {[number, number]} */ ([clientX - r.left, clientY - r.top]);
@@ -405,13 +393,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Army marker under a screen point (CSS px, as in pointer events), or null. */
   function armyAtClient(clientX, clientY) {
     const [sx, sy] = toBox(clientX, clientY);
-    return markerAt(markers, toScreen, sx, sy, coarse.matches ? MARKER.hitTouch : MARKER.hitMouse);
+    return markerAt(units.markers(), toScreen, sx, sy, coarse.matches ? MARKER.hitTouch : MARKER.hitMouse);
   }
 
   /** The fleet under a screen point, or null. */
   function fleetAtClient(clientX, clientY) {
     const [sx, sy] = toBox(clientX, clientY);
-    return markerAt(ships, toScreen, sx, sy, coarse.matches ? FLEET.hitTouch : FLEET.hitMouse);
+    return markerAt(units.ships(), toScreen, sx, sy, coarse.matches ? FLEET.hitTouch : FLEET.hitMouse);
   }
   /** The place on the sea chart at a screen point: a province, or on water the nearest zone. */
   function placeAtClient(clientX, clientY) {
@@ -482,366 +470,27 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   // ---- Army markers and routes (overlay) ----
   let armyView = view;
-  let markers = [];
-  /** The selected armies, and those inside the loop being drawn. @type {Set<string>} */
+  /** The selected armies. @type {Set<string>} */
   let chosen = new Set();
-  /** @type {Set<string>} */
-  let caught = new Set();
-  /** The selected fleet, and the voyage proposed for it. @type {string|null} */
+  /** The selected fleet. @type {string|null} */
   let fleet = null;
-  /** @type {{path: string[], back: boolean}|null} */
-  let voyage = null;
-  let ships = [];
-  const markerEls = new Map();
-  const routeEls = new Map();
-  /** The proposed marches being previewed (D-095): {armyId, path, point} (point: a road target, D-097). @type {any[]} */
-  let proposed = [];
-  /** Their lines and end points, kept for the next preview. @type {[SVGPathElement, SVGCircleElement][]} */
-  const previewEls = [];
-  const SVGNS = "http://www.w3.org/2000/svg";
-  const shield = shieldPath();
-  const swords = swordsPath();
-  const battleEls = new Map();
-  const siegeEls = new Map();
-  const tower = towerPath();
-  const crack = crackPath();
-  const raidEls = new Map();
-  const flame = flamePath();
-  const RAID_DX = 15; // screen px right of the city dot, level with it: clear of the shields and towers above
-  const FIGHT = "#a3271f";
-
-  function markerEl(m) {
-    const g = document.createElementNS(SVGNS, "g");
-    g.setAttribute("class", "army");
-    g.dataset.army = m.id;
-    g.dataset.sea = m.sea ? "1" : "";
-    const color = world.realms[m.owner]?.color;
-    const fill = hexColor(color, NO_COLOR);
-    g.innerHTML = `<path d="${shield}" fill="${fill}" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` +
-      `<text y="${(-MARKER.height * 0.42).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>` +
-      (m.sea ? `<path d="${HULL}" transform="translate(0 2)" fill="#7a5532" stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"/>` : "") +
-      (m.age === null ? "" : `<text class="age" y="7" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="bold" fill="#2b2116" stroke="#f4ecd8" stroke-width="3" paint-order="stroke"></text>`);
-    if (m.age !== null) { // last seen (D-137): faded and dashed, with its age
-      g.classList.add("last-seen");
-      g.firstElementChild.setAttribute("fill-opacity", "0.45");
-      g.firstElementChild.setAttribute("stroke-dasharray", "3 2");
-    }
-    armyLayer.append(g);
-    return g;
-  }
-
-  const fleetEls = new Map();
-  /** Closed Ports: a no-entry mark on the way to the sea (D-195). */
-  const closedEls = new Map();
-  const seaFightEls = new Map();
-  /** Put a drawing at a point of the map, at its size on screen. */
-  const placeEl = (el, x, y, ppu) => {
-    const tf = `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
-    if (el.getAttribute("transform") !== tf) el.setAttribute("transform", tf);
-  };
-  const newG = (cls, html, layer) => { const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class", cls); g.innerHTML = html; layer.append(g); return g; };
-
-  /** Ships, their battles and the ways of the player's own fleets (D-193). */
-  function drawFleets(ppu) {
-    if (!chart) return;
-    ships = fleetMarkers(chart, armyView);
-    for (const m of ships) {
-      let g = fleetEls.get(m.id);
-      if (!g) {
-        const color = world.realms[m.owner]?.color;
-        const fill = hexColor(color, NO_COLOR);
-        g = newG("fleet", `<g stroke="#2b2116" stroke-width="1.5" stroke-linejoin="round"><path d="M0 -20V4" fill="none"/><path class="pennant" d="${PENNANT}" fill="#2b2116" stroke="none"/><path d="${HULL}" fill="#7a5532"/><path d="${SAIL}" fill="${fill}"/></g>` +
-          `<text x="1.500" y="-5" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="bold" fill="${textOn(fill)}"></text>`, armyLayer);
-        g.dataset.fleet = m.id;
-        fleetEls.set(m.id, g);
-      }
-      placeEl(g, m.x + m.dx / ppu, m.y + m.dy / ppu, ppu);
-      const text = g.lastElementChild;
-      if (text.textContent !== m.text) text.textContent = m.text;
-      const look = `${m.id === fleet ? "sel" : m.fighting ? "fight" : ""}|${m.raiding}`;
-      if (g.dataset.look === look) continue;
-      g.dataset.look = look;
-      g.classList.toggle("selected", m.id === fleet);
-      g.firstElementChild.setAttribute("stroke", m.id === fleet ? "#c9a227" : m.fighting ? FIGHT : "#2b2116");
-      g.firstElementChild.setAttribute("stroke-width", m.id === fleet ? "2.5" : "1.5");
-      g.querySelector(".pennant").setAttribute("visibility", m.raiding ? "inherit" : "hidden"); // the black pennant: it raids
-      if (m.id === fleet) armyLayer.append(g);
-    }
-    for (const [id, g] of fleetEls) if (!armyView.fleets[id]) { g.remove(); fleetEls.delete(id); }
-    const closed = blockadeMarkers(chart, armyView);
-    for (const b of closed) {
-      let g = closedEls.get(b.id);
-      if (!g) {
-        g = newG("blockade", `<circle r="7.500" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/><path d="M-4.500 4.500L4.500 -4.500" stroke="${FIGHT}" stroke-width="2.200" stroke-linecap="round"/>`, battleLayer);
-        closedEls.set(b.id, g);
-      }
-      placeEl(g, b.x + b.dx / ppu, b.y + b.dy / ppu, ppu);
-    }
-    for (const [id, g] of closedEls) if (!closed.some((b) => b.id === id)) { g.remove(); closedEls.delete(id); }
-    const fights = seaBattleMarkers(chart, armyView);
-    for (const b of fights) {
-      let g = seaFightEls.get(b.id);
-      if (!g) {
-        g = newG("battle", `<circle r="11" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/><path d="${swords}" fill="none" stroke="${FIGHT}" stroke-width="2.2" stroke-linecap="round"/>`, battleLayer);
-        seaFightEls.set(b.id, g);
-      }
-      placeEl(g, b.x, b.y, ppu);
-    }
-    for (const [id, g] of seaFightEls) if (!fights.some((b) => b.id === id)) { g.remove(); seaFightEls.delete(id); }
-    drawVoyages();
-  }
-
-  const voyageEls = new Map();
-  /** How long the last stretch of an army at sea goes over land, in ms. */
-  const walk = (v) => (crossings && v.leg && !chart.zones[v.leg.to] ? crossings.ashoreMs(armyView, v) : 0);
-  /** The ways of the player's own fleets under way, and the one proposed (key ""). */
-  function drawVoyages() {
-    if (!chart) return;
-    const lines = new Map();
-    for (const f of Object.values(armyView.fleets ?? {})) if (f.move && f.owner === playerRealm) lines.set(f.id, fleetLine(chart, f, armyView.time));
-    for (const v of Object.values(armyView.voyages ?? {})) if (v.owner === playerRealm) lines.set(v.id, voyageLine(chart, v, armyView.time, null, walk(v)));
-    const chosenFleet = armyView.fleets?.[fleet];
-    if (chosenFleet && voyage) lines.set("", fleetLine(chart, chosenFleet, armyView.time, voyage));
-    for (const [id, line] of lines) {
-      let el = voyageEls.get(id);
-      if (!el) {
-        el = document.createElementNS(SVGNS, "path");
-        el.setAttribute("vector-effect", "non-scaling-stroke");
-        el.setAttribute("class", id ? "voyage" : "route-preview");
-        el.setAttribute("stroke-dasharray", id ? "7 5" : "2 7");
-        if (!id) { el.setAttribute("stroke", PALETTE.select); el.setAttribute("stroke-width", "3.5"); }
-        routeLayer.append(el);
-        voyageEls.set(id, el);
-      }
-      const d = linePath(line);
-      if (el.getAttribute("d") !== d) el.setAttribute("d", d);
-      if (id) { const sel = id === fleet || chosen.has(id); el.setAttribute("stroke-width", sel ? "3" : "1.8"); el.setAttribute("stroke-opacity", sel ? "0.9" : "0.55"); }
-    }
-    for (const [id, el] of voyageEls) if (!lines.has(id)) { el.remove(); voyageEls.delete(id); }
-  }
-  /** Show a proposed voyage of the selected fleet; none with null. */
-  function setVoyage(next) {
-    const key = (v) => (v ? `${v.back}:${v.path.join()}` : "");
-    if (key(next) === key(voyage)) return;
-    voyage = next;
-    drawVoyages();
-  }
-
-  /** Position every marker and route for the current zoom and game time. Once per frame at most. */
-  function drawArmies(ppu = lastPpu) {
-    if (!ppu) return;
-    markers = [...armyMarkers(seats, armyView, armyView.time, roadWays), ...voyageMarkers(chart, armyView, crossings)];
-    // Those who board walk down to their ships.
-    for (const w of chart ? onTheirWay(crossings, armyView) : []) {
-      const m = markers.find((x) => x.id === w.id);
-      if (m && !m.fighting) { [m.x, m.y] = restOfLine(chart.land(w.port, w.zone), w.share)[0]; m.dx = m.dy = 0; }
-    }
-    const seen = new Set();
-    for (const m of markers) {
-      seen.add(m.id);
-      let g = markerEls.get(m.id);
-      if (g && (g.dataset.sea === "1") !== Boolean(m.sea)) { g.remove(); g = null; } // it went on board, or ashore
-      if (!g) { g = markerEl(m); markerEls.set(m.id, g); }
-      const tf = `translate(${(m.x + m.dx / ppu).toFixed(2)} ${(m.y + m.dy / ppu).toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
-      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
-      const label = m.text;
-      const text = g.children[1];
-      if (text.textContent !== label) text.textContent = label;
-      if (m.age !== null) {
-        if (g.lastElementChild.textContent !== m.age) g.lastElementChild.textContent = m.age;
-        continue;
-      }
-      const sel = chosen.has(m.id) || caught.has(m.id);
-      // Outline: gold when selected, red while fighting, ink otherwise; a retreating army is dashed.
-      const look = sel ? "sel" : m.fighting ? "fight" : m.retreating ? "retreat" : "";
-      if (g.dataset.look !== look) {
-        g.dataset.look = look;
-        g.classList.toggle("selected", sel);
-        const outline = g.firstElementChild;
-        outline.setAttribute("stroke", sel ? "#c9a227" : m.fighting ? FIGHT : "#2b2116");
-        outline.setAttribute("stroke-width", sel ? "3" : m.fighting ? "2.5" : "1.5");
-        outline.setAttribute("stroke-dasharray", look === "retreat" ? "3 2" : "none");
-        if (sel) armyLayer.append(g); // on top of the others
-      }
-    }
-    for (const [id, g] of markerEls) if (!seen.has(id)) { g.remove(); markerEls.delete(id); }
-    drawBattles(ppu);
-    drawRoutes();
-    drawFleets(ppu);
-  }
-
-  /** Crossed swords over every province with a battle under way, at a fixed size on screen. */
-  function drawBattles(ppu) {
-    const seen = new Set();
-    for (const b of battleMarkers(seats, armyView, roadWays)) {
-      seen.add(b.id);
-      let g = battleEls.get(b.id);
-      if (!g) {
-        g = document.createElementNS(SVGNS, "g");
-        g.setAttribute("class", "battle");
-        g.dataset.battle = b.id;
-        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="11" fill="#f4ecd8" stroke="${FIGHT}" stroke-width="2"/>` +
-          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${swords}" fill="none" stroke="${FIGHT}" stroke-width="2.2" stroke-linecap="round"/>`;
-        battleLayer.append(g);
-        battleEls.set(b.id, g);
-      }
-      const tf = `translate(${b.x.toFixed(2)} ${b.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
-      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
-    }
-    for (const [id, g] of battleEls) if (!seen.has(id)) { g.remove(); battleEls.delete(id); }
-    drawSieges(ppu);
-  }
-
-  /** A tower in the occupier's colour over every occupied city (D-098). At a siege its ring is the
-   *  garrison's food: it empties, then turns red while they starve; a cracked tower means breached
-   *  walls (D-127). Dashed while the city is held with no garrison left. */
-  function drawSieges(ppu) {
-    const seen = new Set();
-    for (const s of siegeMarkers(seats, armyView, foodMax)) {
-      const key = `${s.id}|${s.realm}|${s.blockade ? `b${s.food}` : "h"}|${s.breached}`;
-      seen.add(key);
-      let g = siegeEls.get(key);
-      if (!g) {
-        const color = world.realms[s.realm]?.color;
-        const fill = hexColor(color, NO_COLOR);
-        g = document.createElementNS(SVGNS, "g");
-        g.setAttribute("class", "siege");
-        g.dataset.siege = s.id;
-        g.innerHTML = `<circle cy="${BATTLE_MARK_Y}" r="10" fill="#f4ecd8" stroke="${!s.blockade || s.food === null ? fill : s.food ? "#b8a888" : FIGHT}" stroke-width="${s.blockade && s.food ? 3.5 : 2.5}"${s.blockade ? "" : ` stroke-dasharray="4 3"`}/>` +
-          (s.blockade && s.food ? `<circle cy="${BATTLE_MARK_Y}" r="10" fill="none" stroke="${fill}" stroke-width="3.5" pathLength="8" stroke-dasharray="${s.food} 8" transform="rotate(-90 0 ${BATTLE_MARK_Y})"/>` : "") +
-          `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${tower}" fill="${fill}" stroke="#2b2116" stroke-width="1"/>` +
-          (s.breached ? `<path transform="translate(0 ${BATTLE_MARK_Y})" d="${crack}" fill="none" stroke="#2b2116" stroke-width="3.6"/><path transform="translate(0 ${BATTLE_MARK_Y})" d="${crack}" fill="none" stroke="#f4ecd8" stroke-width="2"/>` : "");
-        battleLayer.append(g);
-        siegeEls.set(key, g);
-      }
-      const tf = `translate(${s.x.toFixed(2)} ${s.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
-      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
-    }
-    for (const [key, g] of siegeEls) if (!seen.has(key)) { g.remove(); siegeEls.delete(key); }
-    drawRaids(ppu);
-  }
-
-  /** A flame in the raider's colour beside every raided province's city (D-099); fixed size,
-   *  just right of the city dot, so a shield, siege tower or battle above it stays visible. */
-  function drawRaids(ppu) {
-    const seen = new Set();
-    for (const r of raidMarkers(seats, armyView)) {
-      const key = `${r.id}|${r.realm}`;
-      seen.add(key);
-      let g = raidEls.get(key);
-      if (!g) {
-        const color = world.realms[r.realm]?.color;
-        const fill = hexColor(color, NO_COLOR);
-        g = document.createElementNS(SVGNS, "g");
-        g.setAttribute("class", "raid");
-        g.dataset.raid = r.id;
-        g.innerHTML = `<g transform="translate(${RAID_DX} 0)"><circle r="8" fill="#f4ecd8" stroke="#b5401c" stroke-width="2"/>` +
-          `<path d="${flame}" fill="${fill}" stroke="#7a2a10" stroke-width="1"/></g>`;
-        battleLayer.append(g);
-        raidEls.set(key, g);
-      }
-      const tf = `translate(${r.x.toFixed(2)} ${r.y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
-      if (g.getAttribute("transform") !== tf) g.setAttribute("transform", tf);
-    }
-    for (const [key, g] of raidEls) if (!seen.has(key)) { g.remove(); raidEls.delete(key); }
-  }
-
-  /** Route lines of the player's own moving armies; the selected one stronger. */
-  function drawRoutes() {
-    const seen = new Set();
-    for (const a of Object.values(armyView.armies ?? {})) {
-      if ((!a.move && !a.wait) || a.owner !== playerRealm) continue;
-      seen.add(a.id);
-      let el = routeEls.get(a.id);
-      if (!el) {
-        el = document.createElementNS(SVGNS, "path");
-        el.setAttribute("vector-effect", "non-scaling-stroke");
-        routeLayer.append(el);
-        routeEls.set(a.id, el);
-      }
-      const m = a.wait && markers.find((x) => x.id === a.id);
-      const d = linePath(a.wait ? waitingLine(seats, a, m ? [m.x, m.y] : seats[a.location], roadWays) : routeLine(seats, a, armyView.time, roadWays));
-      const dash = a.wait ? "2 6" : "7 5"; // dotted: it leaves later
-      if (el.getAttribute("stroke-dasharray") !== dash) el.setAttribute("stroke-dasharray", dash);
-      if (el.getAttribute("d") !== d) el.setAttribute("d", d);
-      const sel = chosen.has(a.id);
-      el.setAttribute("stroke-width", sel ? "3" : "1.8");
-      el.setAttribute("stroke-opacity", sel ? "0.9" : "0.55");
-    }
-    for (const [id, el] of routeEls) if (!seen.has(id)) { el.remove(); routeEls.delete(id); }
-    drawPreview();
-  }
-
-  /** The previewed routes: from each army's marker through every province to the destination. */
-  function drawPreview() {
-    for (let i = 0; i < Math.max(proposed.length, previewEls.length); i++) drawOnePreview(i, proposed[i]);
-  }
-
-  function previewPair() {
-    const line = document.createElementNS(SVGNS, "path"), end = document.createElementNS(SVGNS, "circle");
-    line.setAttribute("class", "route-preview");
-    line.setAttribute("stroke", PALETTE.select);
-    line.setAttribute("stroke-width", "3.5");
-    line.setAttribute("stroke-dasharray", "2 7");
-    end.setAttribute("fill", PALETTE.select);
-    end.setAttribute("stroke", PALETTE.ink);
-    for (const el of [line, end]) el.setAttribute("vector-effect", "non-scaling-stroke");
-    routeLayer.append(line, end);
-    return /** @type {[SVGPathElement, SVGCircleElement]} */ ([line, end]);
-  }
-
-  function drawOnePreview(i, wish) {
-    const m = wish && markers.find((x) => x.id === wish.armyId);
-    const endPoint = wish?.point ? pointXY(roadWays, wish.point) : null;
-    if (!m || (wish.path.length < 2 && !endPoint && !wish.line)) {
-      for (const el of previewEls[i] ?? []) el.setAttribute("visibility", "hidden");
-      return;
-    }
-    const [line, dot] = previewEls[i] ??= previewPair();
-    const army = armyView.armies?.[wish.armyId];
-    // A standing army's route starts in its own province: start the line at the marker instead.
-    const path = !army?.move && wish.path[0] === army?.location ? wish.path.slice(1) : wish.path;
-    const leg = army?.move?.leg;
-    const from = { seat: army?.location, road: leg ? { a: leg.a, b: leg.b, f: legFraction(leg, armyView.time) } : army?.road ?? null };
-    const v = armyView.voyages?.[wish.armyId];
-    let sea = [];
-    if (wish.line && v) sea = voyageLine(chart, v, armyView.time, wish, walk(v)).slice(1);
-    else if (wish.line) { // by ship: from its Port through the seas
-      let last = wish.path.at(-1) ?? army.location;
-      for (const p of wish.line) { sea.push(...chart.way(last, p).slice(1)); last = p; }
-    }
-    const d = linePath([[m.x, m.y], ...marchLine(roadWays, seats, from, path, wish.point).slice(1), ...sea]);
-    if (line.getAttribute("d") !== d) line.setAttribute("d", d);
-    const end = endPoint ?? seats[(wish.line ?? wish.path).at(-1)];
-    dot.setAttribute("cx", end[0].toFixed(1));
-    dot.setAttribute("cy", end[1].toFixed(1));
-    dot.setAttribute("r", (5 / (lastPpu || 1)).toFixed(2));
-    for (const el of [line, dot]) el.setAttribute("visibility", "visible");
-  }
-
-  /** Show proposed marches on the map: one, several, or none with null. Cheap when nothing changed. */
-  function setRoutePreview(next) {
-    const list = Array.isArray(next) ? next : next ? [next] : [];
-    const key = (l) => l.map((p) => `${p.armyId}:${p.path.join()}:${p.back ?? ""}${p.line?.join() ?? ""}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}`).join(";");
-    if (key(list) === key(proposed)) return;
-    proposed = list;
-    drawPreview();
-  }
+  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, foodMax });
 
   /** Mark these armies as selected; none with []. @param {string[]} ids */
   function selectArmies(ids) {
-    fleet = voyage = null;
+    fleet = null;
     chosen = new Set(ids);
+    units.proposeVoyage(null);
     if (!ids.length) setAim(null);
     show(roads, lastPpu >= ROADS_PPU || ids.length > 0);
-    drawArmies();
+    units.mark({ armies: chosen, fleet });
   }
 
   /** Mark this fleet as selected, in place of any army. @param {string} id */
   function selectFleet(id) {
     selectArmies([]);
     fleet = id;
-    drawArmies();
+    units.mark({ fleet });
   }
 
   // ---- Drawing around armies (D-170): Shift + drag, or the button and then a drag ----
@@ -857,13 +506,15 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     svg.classList.toggle("lassoing", on);
   }
   /** The player's own field armies whose shields are inside a shape. */
-  const armiesIn = (shape) => markers.filter((m) => m.owner === playerRealm && m.age === null && !m.sea && inside(shape, markerCentre(m, toScreen))).map((m) => m.id);
+  const armiesIn = (shape) => units.markers().filter((m) => m.owner === playerRealm && m.age === null && !m.sea && inside(shape, markerCentre(m, toScreen))).map((m) => m.id);
   /** The player's own field armies in the part of the map no window covers. */
   function armiesInView() {
     const b = boxSize();
     const [l, t, r, d] = [pad.left ?? 0, pad.top ?? 0, b.width - (pad.right ?? 0), b.height - (pad.bottom ?? 0)];
     return armiesIn([[l, t], [r, t], [r, d], [l, d]]);
   }
+  /** The armies inside the loop being drawn. @type {Set<string>} */
+  let caught = new Set();
   function drawStroke() {
     const shape = stroke && stroke.points.length > 1 ? lassoShape(stroke.points) : [];
     lassoMark.setAttribute("visibility", shape.length ? "visible" : "hidden");
@@ -874,7 +525,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const ids = armiesIn(shape);
     if (ids.length === caught.size && ids.every((id) => caught.has(id))) return;
     caught = new Set(ids);
-    drawArmies();
+    units.mark({ caught });
   }
   let strokeFrame = 0;
   /** The stroke is over: select what it caught, or with `drop` nothing. */
@@ -1075,38 +726,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     ({ in: () => zoomBy(ZOOM_STEP), out: () => zoomBy(1 / ZOOM_STEP), fit })[b.dataset.zoom]();
   });
 
-  // Keyboard: hold WASD / arrows to pan; + / − zoom; Home shows the whole map.
-  const held = new Set();
-  let keyFrame = 0;
-  let keyLast = 0;
-  function keyLoop(t) {
-    const dt = keyLast ? Math.min(0.05, (t - keyLast) / 1000) : 1 / 60;
-    keyLast = t;
-    let dx = 0, dy = 0;
-    for (const k of held) { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; }
-    const len = Math.hypot(dx, dy);
-    if (len) preview(panBy(cam, mapSize, boxSize(), (dx / len) * KEY_PAN_PX_PER_S * dt, (dy / len) * KEY_PAN_PX_PER_S * dt, room()));
-    keyFrame = held.size ? requestAnimationFrame(keyLoop) : 0;
-    if (!keyFrame) { keyLast = 0; apply(cam); }
-  }
-  const onKeyDown = (e) => {
-    if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (PAN_KEYS[e.code]) {
-      e.preventDefault();
-      held.add(e.code);
-      stopGlide();
-      if (!keyFrame) keyFrame = requestAnimationFrame(keyLoop);
-    } else if (/^Digit[1-9]$/.test(e.code)) return; // number groups; on some keyboards the 1 gives a plus
-    else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); zoomBy(ZOOM_STEP); }
-    else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / ZOOM_STEP); }
-    else if (e.code === "Home") { e.preventDefault(); fit(); }
-  };
-  const onKeyUp = (e) => held.delete(e.code);
-  const onBlur = () => { held.clear(); if (stroke) endStroke(true); onGesture(gestures.reset()); };
-  if (keyboard) {
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-  }
+  const keys = keyboard ? createKeyPan({
+    start: stopGlide,
+    pan: (dx, dy) => preview(panBy(cam, mapSize, boxSize(), dx, dy, room())),
+    end: () => apply(cam),
+    zoomIn: () => zoomBy(ZOOM_STEP), zoomOut: () => zoomBy(1 / ZOOM_STEP), fit,
+  }) : null;
+  const onBlur = () => { keys?.release(); if (stroke) endStroke(true); onGesture(gestures.reset()); };
   window.addEventListener("keydown", onShift);
   window.addEventListener("keyup", onShift);
   window.addEventListener("blur", onBlur);
@@ -1126,7 +752,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
    */
   function update(next) {
     armyView = next;
-    drawArmies();
+    units.update(next);
     drawWorks(next);
     setPorts(next);
     drawTrade(next);
@@ -1157,12 +783,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** Remove listeners (e.g. before mounting another map). */
   function destroy() {
     resize.disconnect();
-    window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("keydown", onShift);
     window.removeEventListener("keyup", onShift);
     window.removeEventListener("blur", onBlur);
-    if (keyFrame) cancelAnimationFrame(keyFrame);
+    keys?.destroy();
     if (frame) cancelAnimationFrame(frame);
     stopGlide();
     clearTimeout(wheelTimer);
@@ -1172,7 +796,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     svg, overlay, model, update, select,
     /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
     setBadges(next) { badges.setShown(next); badges.draw(lastPpu); },
-    selectArmies, selectFleet, setVoyage, armiesInView, setAiming, setFills, setRoutePreview, provinceAtClient, armyAtClient, aimAt, destroy,
+    selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient, armyAtClient, aimAt, destroy,
     /** Stop waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,
