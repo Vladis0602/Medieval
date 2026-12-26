@@ -32,6 +32,13 @@ test("the test map builds into a frozen world", () => {
   assert.ok(Object.isFrozen(w) && Object.isFrozen(w.provinces.prov_fenmoor.neighbors[0]) && Object.isFrozen(w.scenario));
 });
 
+test("a scenario can name an independent owner; otherwise its provinces' names are joined (D-215)", () => {
+  const two = (s) => { s.provinces.prov_highcrag.owner = "minor_fenmoor"; s.realms[1].moraleOverrides = {}; };
+  const joined = build((m, s) => { two(s); }).realms.minor_fenmoor.name;
+  assert.equal(joined, "Fenmoor & Highcrag");
+  assert.equal(build((m, s) => { two(s); s.minors = { ...s.minors, names: { notes: "text", minor_fenmoor: "Free Marshes" } }; }).realms.minor_fenmoor.name, "Free Marshes");
+});
+
 test("the world does not share objects with the loaded files", () => {
   const map = structuredClone(files.map);
   const w = buildWorld(rules, map, structuredClone(files.scenario));
@@ -69,6 +76,9 @@ const BROKEN = [
   ["non-positive unit count", (m, s) => { s.defaults.startArmy[0].count = 0; }, "needs a positive count"],
   ["unknown unit in a garrison", (m, s) => { s.minors.garrisons.default = [{ unit: "dragons", count: 1 }]; }, "unknown unit dragons"],
   ["garrison on a realm's province", (m, s) => { s.minors.garrisons.prov_greenwood = [{ unit: "levy_spearmen", count: 1 }]; }, "prov_greenwood is not a minor's province"],
+  ["a name for an unknown minor", (m, s) => { s.minors.names = { minor_nowhere: "Nowhere" }; }, "minor_nowhere is not a minor of this scenario"],
+  ["a name for a realm", (m, s) => { s.minors.names = { west: "West" }; }, "west is not a minor of this scenario"],
+  ["an empty name for a minor", (m, s) => { s.minors.names = { minor_fenmoor: "" }; }, "minor_fenmoor needs a name"],
   ["war with an unknown realm", (m, s) => { s.startingWars.push({ a: "west", b: "north" }); }, "bad pair west / north"],
   ["war with itself", (m, s) => { s.startingWars = [{ a: "west", b: "west" }]; }, "bad pair west / west"],
   ["war listed twice", (m, s) => { s.startingWars.push({ a: "east", b: "west" }); }, "listed twice"],

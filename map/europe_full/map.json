@@ -41389,7 +41389,7 @@
   {
    "id": "prov_abruzzo",
    "name": "Abruzzo",
-   "seat": "L'Aquila",
+   "seat": "Sulmona",
    "terrain": "mountains",
    "resource": "timber",
    "features": [
@@ -50846,7 +50846,7 @@
   {
    "id": "prov_dalarna",
    "name": "Dalarna",
-   "seat": "Falun",
+   "seat": "Kopparberg",
    "terrain": "hills",
    "resource": "iron",
    "features": [],
@@ -51261,7 +51261,7 @@
   {
    "id": "prov_norrland",
    "name": "Norrland",
-   "seat": "Sundsvall",
+   "seat": "Selånger",
    "terrain": "forest",
    "resource": "timber",
    "features": [
@@ -52270,7 +52270,7 @@
   {
    "id": "prov_finland",
    "name": "Finland",
-   "seat": "Turku",
+   "seat": "Nousiainen",
    "terrain": "forest",
    "resource": "timber",
    "features": [
@@ -53359,7 +53359,7 @@
   {
    "id": "prov_tavastia",
    "name": "Tavastia",
-   "seat": "Hämeenlinna",
+   "seat": "Hakoinen",
    "terrain": "forest",
    "resource": "timber",
    "features": [],
@@ -54132,7 +54132,7 @@
   {
    "id": "prov_livonia",
    "name": "Livonia",
-   "seat": "Riga",
+   "seat": "Ikšķile",
    "terrain": "forest",
    "resource": "timber",
    "features": [
@@ -54490,7 +54490,7 @@
   {
    "id": "prov_estonia",
    "name": "Estonia",
-   "seat": "Reval",
+   "seat": "Lindanise",
    "terrain": "forest",
    "resource": "timber",
    "features": [
@@ -56710,7 +56710,7 @@
   {
    "id": "prov_vodia",
    "name": "Ingria",
-   "seat": "Koporye",
+   "seat": "—",
    "terrain": "marsh",
    "resource": "timber",
    "features": [
@@ -59050,7 +59050,9 @@
    "seat": "Bolokhov",
    "terrain": "plains",
    "resource": "grain",
-   "features": [],
+   "features": [
+    "river"
+   ],
    "culture": "rus",
    "lat": 49.2,
    "lon": 28.3,

@@ -1,5 +1,9 @@
 # The whole of Europe: a study with a playable draft
 
+**Status 2026-12-26 (D-215): way B of §4 is chosen, and the work has begun.** Step 1, history: done, except that the user still decides on the
+[list of doubtful terrain, resources and forts](reviews/europe_full-1200-terrain.md). Next: 2 links and sea, 3 balance, 4 finish.
+Numbers in §2 and §3 are from the draft of 2026-12-23, before ships, new prices, faster marches and wary bots.
+
 2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
 is in the game: *New game → Scenario → "All Europe, 1200 (draft)"*. Data: `map/europe_full/`, tables and pictures:
 [`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md). Decision D-175. The current map is unchanged.
@@ -11,7 +15,7 @@ is in the game: *New game → Scenario → "All Europe, 1200 (draft)"*. Data: `m
 | Provinces | 73 | **173** (the same 73 and 100 new) |
 | Links between them | 171 | 400 |
 | Realms | 9 | **19** |
-| Independent lands (owners) | 15 | 51 |
+| Independent lands (owners) | 15 | 50 |
 | Victory points | 144 | 320 |
 | Area | Normandy to Constantinople | Lisbon to Vladimir, Sicily and Crete to Trondheim |
 
@@ -41,10 +45,9 @@ Not tried: a real phone, and a long game played by a person.
 
 ## 3. What is missing before it is a real map
 
-1. **History check: done on 2026-12-26** against web sources, for owners, wars and doubtful seats:
-   [`reviews/europe_full-1200-history.md`](reviews/europe_full-1200-history.md). Its corrections are proposals and not on the map yet.
-   Terrain, resources and fort levels were not checked.
-2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire). In the 20 bot games the Empire was on the
+1. **History: done on 2026-12-26** against web sources ([owners, wars and seats](reviews/europe_full-1200-history.md)); 8 seats and 5 owners are corrected (D-215).
+   [Terrain, resources and forts](reviews/europe_full-1200-terrain.md) are reviewed; the changes proposed there wait for the user's yes.
+2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire, Byzantium). Kiev has 3 since D-215 (5 before). In the 20 bot games the Empire was on the
    winning side 13 times, 3.6 times its fair share (goal: at most 2; the current map has 1.96). The Welfs and Portugal never won; the Welfs often lost nearly
    everything. Kiev and Poland leave more than half of their building slots empty. Good signs: 20 different sets of alliances in 20 games, 51
    provinces change hands and 61 battles in a match.

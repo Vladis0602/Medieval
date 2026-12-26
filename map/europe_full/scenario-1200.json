@@ -721,6 +721,11 @@
  ],
  "minors": {
   "behavior": "Neutral. Never attack, never expand. Defend with a garrison and fort. Garrison refills slowly. Captured like any province.",
+  "names": {
+   "notes": "Names of independent owners that hold several provinces; without one, their provinces' names are joined.",
+   "minor_rome": "Papal States",
+   "minor_chernigov": "Principality of Chernigov"
+  },
   "garrisons": {
    "prov_lorraine": [
     {
@@ -1426,7 +1431,7 @@
    "fortLevel": 2
   },
   "prov_spoleto": {
-   "owner": "minor_spoleto",
+   "owner": "minor_rome",
    "fortLevel": 1
   },
   "prov_rome": {
@@ -1569,7 +1574,7 @@
    "fortLevel": 1
   },
   "prov_smolensk": {
-   "owner": "kiev",
+   "owner": "minor_smolensk",
    "fortLevel": 2
   },
   "prov_kiev": {
@@ -1583,7 +1588,7 @@
    "fortLevel": 1
   },
   "prov_pereyaslavl": {
-   "owner": "kiev",
+   "owner": "minor_pereyaslavl",
    "fortLevel": 2
   },
   "prov_chernigov": {
@@ -1625,7 +1630,7 @@
    "fortLevel": 2
   },
   "prov_vyatichi": {
-   "owner": "minor_vyatichi",
+   "owner": "minor_chernigov",
    "fortLevel": 1
   },
   "prov_dnieper_steppe": {
@@ -1641,7 +1646,7 @@
    "fortLevel": 0
   },
   "prov_crimea": {
-   "owner": "minor_crimea",
+   "owner": "byzantium",
    "fortLevel": 1
   }
  },
@@ -1650,12 +1655,18 @@
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
   "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",
   "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Zeta & Niš (Serbia), the Trevisan March (Verona).",
-  "Straits (Øresund, Channel, Irish Sea, Messina, Bosporus and others) are land links at −50% speed, since there are no ships in v1.",
+  "Straits (Øresund, Channel, Irish Sea, Messina, Bosporus and others) are links at −50% speed: they were drawn before armies could cross on hired ships.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
   "Draft of the larger map: numbers are not balanced yet. Portugal, León, Navarre, Scotland, Norway, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
   "Frederick II was five years old in 1200; his regents command in his name.",
-  "Provence was held by a branch of the house of Aragon. Leinster stands for the English lordship of Ireland."
+  "Provence was held by a branch of the house of Aragon. Leinster stands for the English lordship of Ireland.",
+  "Turov counts as Kiev's; it was split among small princes of its own.",
+  "Tver counts as Vladimir's; it is said to have passed from Novgorod to Vladimir only in 1209.",
+  "Pereyaslavl is independent. Its prince from 1200, Yaroslav, was a son of Vsevolod of Vladimir, but the land lies far from Vladimir's.",
+  "Munster and Ulster are independent, although Limerick was in English hands and John de Courcy held the east of Ulster: England already has 12 provinces.",
+  "Norway is one independent owner. In 1200 it was in civil war, King Sverre against the Baglers.",
+  "Some seats of 1200 stand where the later town is, a little off their real place: Ikšķile at Riga, Nousiainen at Turku, Hakoinen at Hämeenlinna, Sulmona at L'Aquila. Selånger lies just outside today's Sundsvall."
  ],
  "diplomacy": {
   "maxAllianceSize": 4,

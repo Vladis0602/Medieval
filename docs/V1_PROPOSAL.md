@@ -28,7 +28,7 @@ M5 to M7 need no bot matches and don't depend on your playtest, so I can do them
 In the order I'd build them:
 1. **Council goals with rewards,** together with the advisor: the best help for new players.
 2. **Rally points** and **marches with stops.**
-3. **The map of all Europe,** as a second map. It stays in the menu, marked as a draft.
+3. **The map of all Europe,** as a second map. It stays in the menu, marked as a draft. *Started early on 2026-12-26 by the user's choice (D-215); the other points still wait.*
 4. **Event cards.**
 5. **Battle stances and battle reports.**
 6. **Ages,** last: they would lock units that everyone can recruit now, so all balance would have to be done again.

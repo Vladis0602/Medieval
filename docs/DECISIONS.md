@@ -1831,3 +1831,12 @@ D-211 made professionals 40% cheaper, and Classic matches lost half their battle
   4. A question before you march into a likely defeat (D-101): only if it happens to the user in a match.
   5. After version 1: filters for notices, peace terms, and the list in `docs/V1_PROPOSAL.md`. The multiplayer server (D-016) waits for M16.
 - **All-Europe map:** its history is reviewed in `docs/reviews/europe_full-1200-history.md`. Nothing on the map changed; the corrections wait for the user's yes.
+
+### D-215 · ✅ · All Europe becomes the second map now; its history corrected (2026-12-26)
+- **Earlier than planned (the user's choice):** D-209 put this map after version 1. It is finished now, in four steps: history, links and sea, balance, finish (M12.9). No other new features before version 1; notes from the user's playtest come first. `europe` doesn't change and stays the default.
+- **Seats:** the 8 of the history review. Only names: no point on the map moved, so distances, roads and climate are the same. Ingria has none ("—", like Prussia).
+- **Owners:** Smolensk and Pereyaslavl independent, Kozelsk to Chernigov, Spoleto & Ancona to the Pope with Rome, Cherson to Byzantium. 50 independent owners instead of 51. Kiev has 3 provinces (5 before), Byzantium 12 (11 before). What stays simplified is listed in the scenario.
+- **A river in Podolia (the user's choice):** with 3 provinces Kiev had no surplus to trade, which D-025 forbids. The Southern Bug and the Dniester run there; now Kiev has a small surplus of grain (1.33 times the average, 1.3 needed). *Not chosen:* Turov independent too, which would leave Kiev 2 provinces. The margin is thin: any later change of grain on this map can break it, and the validator will say so.
+- **Names for independent owners:** a scenario can name them (`minors.names`), because Rome with Ancona would have been "Latium & Spoleto & Ancona". Used for the Papal States and the Principality of Chernigov. Without a name nothing changes, so `europe` is the same.
+- **Saves of the draft can't be loaded any more:** the list of owners differs, and the game says "the map has changed since this game was saved". No migration, because the next steps change this map again. Saves on `europe` are not affected.
+- **Terrain, resources and forts reviewed,** nothing changed yet: `docs/reviews/europe_full-1200-terrain.md`.

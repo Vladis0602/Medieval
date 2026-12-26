@@ -223,6 +223,10 @@ def validate_scenario(m, s):
             errors.append(f"{tag}: garrison on non-minor {pid}")
         for u in g:
             if u["unit"] not in UNITS: errors.append(f"{tag}: unknown unit {u['unit']}")
+    for o, name in s.get("minors", {}).get("names", {}).items():
+        if o == "notes": continue
+        if not o.startswith("minor_") or all(st["owner"] != o for st in sp.values()): errors.append(f"{tag}: minors.names: {o} is not a minor of this scenario")
+        if not isinstance(name, str) or not name: errors.append(f"{tag}: minors.names: {o} needs a name")
     for w in s.get("startingWars", []):
         for x in (w["a"], w["b"]):
             if x not in realms: errors.append(f"{tag}: war with unknown realm {x}")

@@ -711,13 +711,13 @@
 <text x="831" y="392" text-anchor="start" font-size="13" fill="#2b2116">Minsk ▪</text>
 <circle cx="819" cy="434" r="8" fill="#8c4a6e" stroke="#2b2116" stroke-width="1"/>
 <text x="831" y="438" text-anchor="start" font-size="13" fill="#2b2116">Turov ▪</text>
-<circle cx="916" cy="357" r="8" fill="#8c4a6e" stroke="#2b2116" stroke-width="1"/>
+<circle cx="916" cy="357" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="928" y="361" text-anchor="start" font-size="13" fill="#2b2116">Smolensk ▪▪</text>
 <circle cx="875" cy="493" r="11" fill="#8c4a6e" stroke="#2b2116" stroke-width="2.5"/>
 <text x="887" y="497" text-anchor="start" font-size="13" fill="#2b2116">Kiev ▪▪▪</text>
 <circle cx="833" cy="527" r="8" fill="#8c4a6e" stroke="#2b2116" stroke-width="1"/>
 <text x="845" y="531" text-anchor="start" font-size="13" fill="#2b2116">Podolia ▪</text>
-<circle cx="934" cy="512" r="8" fill="#8c4a6e" stroke="#2b2116" stroke-width="1"/>
+<circle cx="934" cy="512" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="946" y="516" text-anchor="start" font-size="13" fill="#2b2116">Pereyaslavl ▪▪</text>
 <circle cx="908" cy="450" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="920" y="454" text-anchor="start" font-size="13" fill="#2b2116">Chernigov ▪▪</text>
@@ -745,7 +745,7 @@
 <text x="1041" y="537" text-anchor="start" font-size="13" fill="#2b2116">Don Steppe</text>
 <circle cx="871" cy="595" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="883" y="599" text-anchor="start" font-size="13" fill="#2b2116">Budjak</text>
-<circle cx="952" cy="648" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
+<circle cx="952" cy="648" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="964" y="652" text-anchor="start" font-size="13" fill="#2b2116">Crimea ▪</text>
 <rect x="20" y="572" width="330" height="498" fill="#fffaf0" stroke="#8b7a5e"/>
 <circle cx="38" cy="598" r="7" fill="#2f4f9e"/><text x="52" y="602" font-size="14">Kingdom of France</text>

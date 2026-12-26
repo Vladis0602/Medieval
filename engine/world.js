@@ -255,6 +255,12 @@ function checkMinorsAndDiplomacy(s, realms, voc, err) {
     }
     checkUnits(list, voc, `scenario minors.garrisons.${key}`, err);
   }
+  const owners = new Set(Object.values(s.provinces ?? {}).map((p) => p?.owner));
+  for (const [id, name] of Object.entries(s.minors?.names ?? {})) {
+    if (id === "notes") continue;
+    if (!id.startsWith(MINOR_PREFIX) || !owners.has(id)) err(`scenario minors.names: ${id} is not a minor of this scenario`);
+    if (typeof name !== "string" || !name) err(`scenario minors.names: ${id} needs a name`);
+  }
   if (!Array.isArray(s.startingWars ?? [])) err("scenario: startingWars must be a list");
   const pairs = new Set();
   for (const w of s.startingWars ?? []) {
@@ -337,7 +343,7 @@ function realmInfo(s, byId) {
   for (const [id, pids] of Object.entries(minorProvinces)) {
     if (id === REBELS) throw new Error(`buildWorld: the owner id ${REBELS} is reserved`);
     realms[id] = {
-      id, name: pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
+      id, name: s.minors?.names?.[id] ?? pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
       color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale,
       moraleOverrides: {},
     };
