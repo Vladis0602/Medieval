@@ -143,20 +143,25 @@ export function createMapModel(mapData) {
 }
 
 /**
+ * What a border is for the current owners: "coast", "internal" between two provinces of one owner, else "realm".
+ * @param {{a: string, b: string|null}} border
+ * @param {(provinceId: string) => string|undefined} ownerOf
+ */
+export function borderKind({ a, b }, ownerOf) {
+  if (b === null) return "coast";
+  return !b.startsWith("offmap:") && ownerOf(a) === ownerOf(b) ? "internal" : "realm";
+}
+
+/**
  * Border path data for the current owners: realm borders (different owners, or a province against
  * off-map land) and internal province borders (same owner). Coasts never change and are drawn once.
  * @param {ReturnType<typeof createMapModel>} model
  * @param {(provinceId: string) => string|undefined} ownerOf
  */
 export function ownerBorders(model, ownerOf) {
-  const realm = [];
-  const internal = [];
-  for (const { a, b, lines } of model.borders) {
-    if (b === null) continue;
-    const same = !b.startsWith("offmap:") && ownerOf(a) === ownerOf(b);
-    (same ? internal : realm).push(...lines);
-  }
-  return { realm: linesPath(realm, model.proj), internal: linesPath(internal, model.proj) };
+  const lines = { coast: [], realm: [], internal: [] };
+  for (const border of model.borders) lines[borderKind(border, ownerOf)].push(...border.lines);
+  return { realm: linesPath(lines.realm, model.proj), internal: linesPath(lines.internal, model.proj) };
 }
 
 function defs(model, ppu) {

@@ -1932,3 +1932,9 @@ The user asked for a thorough, honest review with the clean-up done. Findings, w
 - **Settings nothing read are gone** from `buildings.json` and `economy.json`. Two unit abilities nothing reads stay, because building or dropping them is a decision about the game: `moraleLossMultiplier` (Teutonic Knights) and `fortArmorBonus` (Naffatun).
 - **New guards:** `tests/bots/consistency.test.js` (nothing in the state points at what is gone) and a list in `tests/engine/vision.test.js` of all a player knows of a stranger out of sight.
 - **Changed test:** the guard on who may use the full map names the new files; just as strict.
+
+### D-226 · ✅ · Three small interface tasks: smoother dragging, sea names, hints on phones (2026-12-26)
+The user asked for all three. Only drawing changed: no rule, number, bot or save.
+- **Only what is in view is on the base map** (`ui/map/inView.js`): provinces, towns and names outside the drawn area are taken out, and the coast and borders are put together from the pieces in view. It changes only when the map is redrawn anyway (D-083). Nine views compared pixel by pixel with the old version: identical. Numbers: `docs/PERFORMANCE.md`.
+- **Sea names give way to port icons** (`clearSeaNames`, `ui/map/seaLanes.js`): at each zoom a name takes the first of its places without an icon on it, above, on or below its point, else beside it. Before, 14 names of All Europe lay under an icon at the opening zoom; now none in the views checked. A name can therefore change its place when you zoom.
+- **Hints on phones are one line** (title and "Read") until tapped: 3 to 5% of the screen instead of 19 to 27%. "Got it" is only on the opened card, so that nobody dismisses a hint unread. On the PC nothing changed.

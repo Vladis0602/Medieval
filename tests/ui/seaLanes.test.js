@@ -5,7 +5,7 @@ import { createMapModel } from "../../ui/map/mapSvg.js";
 import { coastLinks, roadAt } from "../../ui/map/roads.js";
 import { blockadeMarkers, seaChart, voyageLine, voyageRest } from "../../ui/map/fleets.js";
 import { portMarks, portMarksSvg } from "../../ui/map/ports.js";
-import { seaMarks, seaNameMarks, shoreLine, tradeWayMarks, tradeWays } from "../../ui/map/seaLanes.js";
+import { clearSpot, seaMarks, seaNameMarks, shoreLine, tradeWayMarks, tradeWays } from "../../ui/map/seaLanes.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { FIXTURE_MAPS } from "../helpers.js";
 
@@ -110,4 +110,13 @@ test("a blockade is marked on the port icon", () => {
   const chart = seaChart(model), zone = chart.zoneOf.prov_venice[0];
   const [m] = blockadeMarkers(chart, { blockades: { prov_venice: { zones: [zone] } } });
   assert.deepEqual([m.x, m.y, m.dx, m.dy], [...chart.shore("prov_venice", zone), 0, 0]);
+});
+
+test("the name of a sea goes to its first place without a port icon on it (D-226)", () => {
+  const boxAt = (top) => [0, top * 10, 50, top * 10 + 10];
+  const icon = (y) => ({ x: 25, y });
+  assert.equal(clearSpot([0, 2, 4], boxAt, [], 3), 0);
+  assert.equal(clearSpot([0, 2, 4], boxAt, [icon(5)], 3), 2);
+  assert.equal(clearSpot([0, 2, 4], boxAt, [icon(5), icon(25), icon(26), icon(45)], 3), 0, "nowhere free: where the fewest are, the best place first");
+  assert.equal(clearSpot([0, 2], boxAt, [{ x: 54, y: 5 }], 3), 0, "an icon beside the name is no trouble");
 });

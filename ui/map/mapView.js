@@ -14,7 +14,7 @@
 // worksLayer.js; pick.js finds what is under a point, and the keyboard is in keyPan.js.
 
 import { FLEET, seaChart } from "./fleets.js";
-import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, ownerBorders, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile } from "./mapSvg.js";
+import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile } from "./mapSvg.js";
 import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
@@ -25,7 +25,9 @@ import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { coastLinks, shorePoint, roadLinks } from "./roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
-import { hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN } from "./seaLanes.js";
+import { clearSeaNames, hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN } from "./seaLanes.js";
+import { createInView } from "./inView.js";
+import { PORT_MARK } from "./ports.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { linePath, markerCentre, seatPoints } from "./armies.js";
 import { createKeyPan } from "./keyPan.js";
@@ -130,6 +132,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
   const mapSize = { width: model.proj.width, height: model.proj.height };
   let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
+  const inView = createInView(svg, model, (id) => owners[id]);
   let hovered = null;
   let selected = null;
   let cam = fitCamera(mapSize);
@@ -157,13 +160,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     seaNames?.setAttribute("font-size", (SEA_SCREEN.nameSize / ppu).toFixed(2));
     seaNames?.setAttribute("stroke-width", (SEA_SCREEN.halo / ppu).toFixed(2));
     const layout = layoutLabels(model.labels, ppu);
-    for (const el of labelEls) {
-      const l = layout[el.dataset.label];
-      // Hidden names are taken out as a whole: every zoom lays out all text there is, seen or not (D-168).
-      if (l.visible) el.setAttribute("font-size", l.fontUnits.toFixed(2));
-      const display = l.visible ? "" : "none";
-      if (el.style.display !== display) el.style.display = display;
-    }
+    for (const el of labelEls) if (layout[el.dataset.label].visible) el.setAttribute("font-size", layout[el.dataset.label].fontUnits.toFixed(2));
+    inView.setNames(new Set(Object.keys(layout).filter((id) => layout[id].visible)));
     showDetail(ppu);
     units.draw(ppu);
   }
@@ -177,6 +175,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     show(realmNames, far);
     if (seaNames) show(seaNames, ppu >= SEA_NAMES_PPU);
     works.draw(ppu, !far);
+    clearSeaNames(seaNames, works.ports(), PORT_MARK.radius, ppu); // no icons, no moves, when far out
     if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
     if (!far) badges.draw(ppu);
     // Names carry their own visibility, so the group is taken out as a whole.
@@ -237,8 +236,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     for (const el of layers) { el.setAttribute("viewBox", vb); el.style.transform = ""; }
     drawn = cam;
     const ppu = pxPerUnit(cam, mapSize, box);
-    if (ppu !== lastPpu) { rescale(ppu); lastPpu = ppu; }
-    else if (badgeGroup.style.display !== "none") { badges.draw(ppu); works.draw(ppu); } // after a drag: other provinces are in view
+    const zoomed = ppu !== lastPpu;
+    if (zoomed) { rescale(ppu); lastPpu = ppu; }
+    inView.draw(area, ppu);
+    if (zoomed) return;
+    if (badgeGroup.style.display !== "none") { badges.draw(ppu); works.draw(ppu); } // after a drag: other provinces are in view
   }
 
   /**
@@ -650,13 +652,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const g = svg.querySelector("g.seats");
       g.innerHTML = seatMarks(model, new Set(caps.split(",").filter(Boolean)), lastPpu ?? 1);
       findSeats();
+      inView.drawProvinces();
     }
     if (!changed) return;
     nameSpots = null;
     showDetail();
-    const b = ownerBorders(model, (id) => owners[id]);
-    svg.querySelector(".realm-borders").setAttribute("d", b.realm);
-    svg.querySelector(".internal-borders").setAttribute("d", b.internal);
+    inView.drawBorders();
   }
 
   /** Remove listeners (e.g. before mounting another map). */

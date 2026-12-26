@@ -110,3 +110,11 @@ test("every realm of the real map gets a first march, and names are escaped", as
   assert.deepEqual(without, []);
   assert.match(hintHtml({ id: "x", title: "<b>", text: "<i>", go: null }), /&lt;b&gt;[\s\S]*&lt;i&gt;/);
 });
+
+test("on a phone a hint is one line until it is tapped (D-226)", () => {
+  const h = hint(fresh(), []);
+  const folded = hintHtml(h, { fold: true });
+  assert.match(folded, /data-hint-more/);
+  assert.ok(folded.includes(h.title) && !folded.includes("data-hint-ok"), "the title, and nothing that dismisses it unread");
+  assert.equal(hintHtml(h, { fold: true, open: true }), hintHtml(h), "opened it is the whole card");
+});

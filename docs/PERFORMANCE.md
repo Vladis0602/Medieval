@@ -109,6 +109,23 @@ The big map is slower to drag up close, and its redraw sits at the edge of the b
 icons and badges together takes nearly all long tasks away, hiding one of them little. If a real phone stutters, leave out what lies off the screen in
 these three layers first.
 
+### Only what is in view (2026-12-26, D-226)
+
+Emulated phone as above, day 1, dragging up and down for 5 s, two runs each. "Close" is two steps in from the opening view.
+
+| | Before | After |
+|---|---|---|
+| All Europe, opening view: frames per second | 50, 52 | 54, 55 |
+| the same: pauses over 50 ms, out of about 10 lifts | 10, 12 | 3, 4 |
+| All Europe, close: frames per second | 55, 55 | 58, 59 |
+| the same: drawing work in 5 s | 2.3, 2.4 s | 1.3 s |
+| Current map, close: frames per second (one run) | 60 | 60 |
+
+The causes were not the names and icons, as guessed above: (1) the coast and the borders were single lines over the whole
+map, drawn whole however little was on screen; (2) every redraw makes the browser go over all shapes, 2,300 with their copies.
+In the opening view of a phone much of All Europe is inside the drawn area, so less can be left out there.
+Leaving out coast points closer than 0.6 px changed nothing: there are none.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.

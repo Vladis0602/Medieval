@@ -181,8 +181,12 @@ export function learned(ctx, seen) {
   return HINTS.filter((h) => !seen.includes(h.id) && h.done(f)).map((h) => h.id);
 }
 
-/** @param {NonNullable<ReturnType<typeof nextHint>>} h */
-export function hintHtml(h) {
+/**
+ * @param {NonNullable<ReturnType<typeof nextHint>>} h
+ * @param {{fold?: boolean, open?: boolean}} [o]  fold: only the title until it is tapped (phones, D-226)
+ */
+export function hintHtml(h, { fold = false, open = false } = {}) {
+  if (fold && !open) return `<div class="hint-body is-folded" data-key="${h.id}"><button type="button" class="hint-more" data-hint-more aria-expanded="false">${icon("book")}<strong>${esc(h.title)}</strong><span>Read</span>${icon("chevron")}</button></div>`;
   return `<div class="hint-body" data-key="${h.id}"><h2>${icon("book")}${esc(h.title)}</h2><p>${esc(h.text)}</p>
 <div class="btn-row">${h.go ? `<button type="button" class="btn" data-hint-go>Show me</button>` : ""}<button type="button" class="btn${h.go ? " btn-secondary" : ""}" data-hint-ok>Got it</button><button type="button" class="btn-link" data-hint-off>No more hints</button></div></div>`;
 }
@@ -204,6 +208,8 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
   /** @type {ReturnType<typeof nextHint>} */
   let now = null;
   let html = "";
+  /** The hint the player has opened on a phone. */
+  let opened = "";
   const keep = (next) => {
     prefs = { ...prefs, ...next };
     try { storage?.setItem(KEY, JSON.stringify(prefs)); } catch { /* full or refused: only for now */ }
@@ -217,14 +223,15 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
       if (done.length) keep({ seen: [...prefs.seen, ...done] });
       now = nextHint(c, { seen: prefs.seen, touch: document.body.dataset.input === "touch" });
     }
-    const next = now ? hintHtml(now) : "";
+    const next = now ? hintHtml(now, { fold: document.body.dataset.layout === "mobile", open: opened === now.id }) : "";
     if (next !== html) { patchHtml(el, next); html = next; }
     el.hidden = !now;
   }
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !now) return;
-    if (b.hasAttribute("data-hint-go")) onGo(now.go.kind, now.go.id);
+    if (b.hasAttribute("data-hint-more")) opened = now.id;
+    else if (b.hasAttribute("data-hint-go")) onGo(now.go.kind, now.go.id);
     else if (b.hasAttribute("data-hint-off")) keep({ on: false });
     else keep({ seen: [...prefs.seen, now.id] });
     refresh();

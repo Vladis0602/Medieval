@@ -40,18 +40,20 @@ export const shoreLine = (mapData, pid, zoneId) => { const { land, sea } = shore
 /** The dashed lines from every shore to its seas, as path data; "" without shores. */
 const shoreWays = ({ mapData, proj }) => linesPath(mapData.seas.zones.flatMap((z) => (z.coasts ?? []).filter((pid) => mapData.seas.shores?.[`${pid}|${z.id}`]).map((pid) => shoreParts(mapData, pid, z.id).sea)), proj);
 
-/** Where the first line of a name may go, in lines from its zone's point: above it, on it, below it (fleets lie there). */
-const NAME_SPOTS = (n) => [-0.55 - (n - 1), 0.35 - (n - 1) / 2, 1.25];
+/** Where the first line of a name may go, in lines from its zone's point: above it, on it, below it (fleets lie there), further up, further down. */
+const NAME_SPOTS = (n) => [-0.55 - (n - 1), 0.35 - (n - 1) / 2, 1.25, -1.6 - (n - 1), 2.3];
+/** The rest only to get out of the way of port icons (clearSeaNames). */
+const FIRST_SPOTS = 3;
 /** The zooms (px per map unit) at which names should be clear of land, and the rough width of a letter (em). */
 const NAME_ZOOMS = [0.9, 1.6], LETTER = 0.45;
-/** The first of these places where the least of the name is over land. */
-function nameTop(model, x, y, lines) {
+/** The places for a name, the one where the least of it is over land first. */
+function nameTops(model, x, y, lines) {
   const covered = (top) => NAME_ZOOMS.reduce((sum, ppu) => {
     const em = SEA_SCREEN.nameSize / ppu;
     return sum + lines.reduce((s, text, i) => s + [-0.5, -0.25, 0, 0.25, 0.5].filter((f) => model.hitTest(...model.proj.toLonLat(x + f * text.length * LETTER * em, y + (top + i - 0.3) * em))).length, 0);
   }, 0);
-  const spots = NAME_SPOTS(lines.length).map((top) => ({ top, land: covered(top) }));
-  return spots.reduce((best, s) => (s.land < best.land ? s : best)).top;
+  const spots = NAME_SPOTS(lines.length).map((top, i) => ({ top, far: i >= FIRST_SPOTS, land: covered(top) }));
+  return spots.sort((a, b) => Number(a.far) - Number(b.far) || a.land - b.land).map((s) => s.top);
 }
 
 /** Lanes, shore lines and points of the sea zones; "" for a map without any. */
@@ -75,17 +77,53 @@ export function seaNameMarks(model, ppu) {
     // In two lines where there are two words: most seas are narrow.
     const words = z.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").split(" ");
     const lines = words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)] : words;
-    const top = nameTop(model, x, y, lines);
-    return `<text data-box="${[x.toFixed(1), y.toFixed(1), top, Math.max(...lines.map((l) => l.length)), lines.length]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${lines.map((t, i) => `<tspan x="0" dy="${i ? 1 : top}em">${t}</tspan>`).join("")}</text>`;
+    const tops = nameTops(model, x, y, lines), top = tops[0];
+    return `<text data-tops="${tops}" data-dx="0" data-box="${[x.toFixed(1), y.toFixed(1), top, Math.max(...lines.map((l) => l.length)), lines.length]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${lines.map((t, i) => `<tspan x="0" dy="${i ? 1 : top}em">${t}</tspan>`).join("")}</text>`;
   }).join("");
   return `<g class="sea-names" fill="${SEA_INK}" font-style="italic" text-anchor="middle" stroke="#b8c9c2" stroke-opacity="0.9" paint-order="stroke" stroke-linejoin="round" ${seaNameSize(ppu)}>${names}</g>`;
 }
 
-/** The room a sea name takes at `ppu`, from its data-box: [x0, y0, x1, y1] in map units. */
-function seaNameBox(data, ppu) {
+/** The room a sea name takes at `ppu`, from its data-box, moved `dx` em to the side: [x0, y0, x1, y1] in map units. */
+function seaNameBox(data, ppu, dx = 0) {
   const [x, y, top, letters, lines] = data.split(",").map(Number);
   const em = SEA_SCREEN.nameSize / ppu, half = letters * LETTER * em / 2;
-  return [x - half, y + (top - 0.8) * em, x + half, y + (top + lines - 0.8) * em];
+  return [x + dx * em - half, y + (top - 0.8) * em, x + dx * em + half, y + (top + lines - 0.8) * em];
+}
+
+/** Places beside a zone's point, in lines up or down from the middle: for a strait with no room above or below. */
+const BESIDE = [0, -1.2, 1.2, -2.4, 2.4], BESIDE_GAP = 0.8;
+
+/**
+ * Moves the names of the seas out from under the port icons (D-226): each to the first of its places where no
+ * icon lies on it at this zoom, or where the fewest do.
+ * @param {Element|null} group  g.sea-names
+ * @param {{x: number, y: number}[]} marks  the icons on the map now
+ * @param {number} radius  of an icon, px on screen
+ */
+export function clearSeaNames(group, marks, radius, ppu) {
+  for (const el of /** @type {Iterable<any>} */ (group?.children ?? [])) {
+    const [x, y, now, letters, lines] = el.dataset.box.split(",").map(Number);
+    const side = letters * LETTER / 2 + BESIDE_GAP, middle = NAME_SPOTS(lines)[1];
+    const spots = [...el.dataset.tops.split(",").map((t) => [Number(t), 0]), ...BESIDE.flatMap((d) => [[middle + d, side], [middle + d, -side]])];
+    const [top, dx] = clearSpot(spots, ([t, d]) => seaNameBox([x, y, t, letters, lines].join(), ppu, d), marks, radius / ppu);
+    if (top === now && dx === Number(el.dataset.dx)) continue;
+    el.dataset.box = [x, y, top, letters, lines].join();
+    el.dataset.dx = dx;
+    el.firstElementChild.setAttribute("dy", `${top}em`);
+    for (const row of el.children) row.setAttribute("x", dx ? `${dx}em` : "0");
+  }
+}
+
+/** The first of `spots` whose box is touched by the fewest marks with radius `r` (map units). */
+export function clearSpot(spots, boxAt, marks, r) {
+  let best = spots[0], fewest = Infinity;
+  for (const spot of spots) {
+    const [x0, y0, x1, y1] = boxAt(spot);
+    const n = marks.filter((m) => m.x > x0 - r && m.x < x1 + r && m.y > y0 - r && m.y < y1 + r).length;
+    if (n < fewest) { best = spot; fewest = n; }
+    if (!n) break;
+  }
+  return best;
 }
 
 /** Below this zoom (px per map unit) there is no room for the names of the seas. */
@@ -94,7 +132,7 @@ export const SEA_NAMES_PPU = 0.5;
 /** A sea's name gives way to a realm's (D-224): hide those under one of the `boxes`, show the rest. */
 export function hideSeaNames(group, boxes, ppu) {
   for (const el of group?.children ?? []) {
-    const display = boxes.length && boxes.some((b) => overlap(b, seaNameBox(el.dataset.box, ppu))) ? "none" : "";
+    const display = boxes.length && boxes.some((b) => overlap(b, seaNameBox(el.dataset.box, ppu, Number(el.dataset.dx)))) ? "none" : "";
     if (el.style.display !== display) el.style.display = display;
   }
 }

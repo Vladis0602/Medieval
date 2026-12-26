@@ -1,0 +1,103 @@
+// Leaves out of the base map what lies outside the part being drawn (D-226). Every redraw makes the browser
+// go over all elements of the map again, seen or not, and a line is drawn whole however little of it is on
+// screen. So provinces, towns and names out of view are taken out, and the borders and the coast are put
+// together from the pieces in view. It changes only when the map is redrawn, never during a drag (D-083).
+
+import { borderKind } from "./mapSvg.js";
+import { linesPath } from "./geometry.js";
+
+/** How far a mark or the width of a line may reach out of its box (px on screen). */
+const REACH = 20;
+
+/** @typedef {[number, number, number, number]} Box  x0, y0, x1, y1 in map units */
+
+/** The box around a list of lines of [lon, lat]. @returns {Box} */
+function boxOf(lines, proj) {
+  const box = /** @type {Box} */ ([Infinity, Infinity, -Infinity, -Infinity]);
+  for (const line of lines) for (const [lon, lat] of line) {
+    const [x, y] = proj.toXY(lon, lat);
+    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y);
+    box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+  }
+  return box;
+}
+
+/**
+ * What is in view of a map.
+ * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
+ */
+export function createViewFilter(model) {
+  const { proj } = model;
+  const provinces = model.provinces.map((p) => {
+    const box = boxOf(p.polygon, proj), { at, width } = model.labels[p.id], [x, y] = proj.toXY(at[0], at[1]);
+    // With the room its name may take (labels.js), which can be wider than a narrow province.
+    return { id: p.id, box: /** @type {Box} */ ([Math.min(box[0], x - width / 2), box[1], Math.max(box[2], x + width / 2), box[3]]) };
+  });
+  const pieces = model.borders.map((border) => ({ border, box: boxOf(border.lines, proj), d: linesPath(border.lines, proj) }));
+  const meets = ([ax, ay, aw, ah], near) => ([x0, y0, x1, y1]) => x1 > ax - near && x0 < ax + aw + near && y1 > ay - near && y0 < ay + ah + near;
+  return {
+    /** The provinces in an area ([x, y, width, height]) at `ppu` px per map unit. @returns {Set<string>} */
+    provinces(area, ppu) {
+      const inside = meets(area, REACH / ppu);
+      return new Set(provinces.filter((p) => inside(p.box)).map((p) => p.id));
+    },
+    /** Path data of the coast, realm and internal borders in an area. @returns {{coast: string, realm: string, internal: string}} */
+    borders(area, ppu, ownerOf) {
+      const inside = meets(area, REACH / ppu);
+      const d = { coast: "", realm: "", internal: "" };
+      for (const p of pieces) if (inside(p.box)) d[borderKind(p.border, ownerOf)] += p.d;
+      return d;
+    },
+  };
+}
+
+/**
+ * Keeps the base map to what is in view.
+ * @param {SVGSVGElement} svg
+ * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
+ * @param {(provinceId: string) => string|undefined} ownerOf
+ */
+export function createInView(svg, model, ownerOf) {
+  const filter = createViewFilter(model);
+  const shapes = new Map(model.provinces.map((p) => [p.id, /** @type {Element[]} */ ([])]));
+  for (const el of svg.querySelectorAll("g.provinces > use")) shapes.get(el.getAttribute("href").slice("#shape-".length))?.push(el);
+  const names = new Map([...svg.querySelectorAll("text[data-label]")].map((el) => [el.dataset.label, el]));
+  const lines = { coast: [...svg.querySelectorAll(".coast, .coast-shade")], realm: [...svg.querySelectorAll(".realm-borders")], internal: [...svg.querySelectorAll(".internal-borders")] };
+  const last = { coast: "", realm: "", internal: "" };
+  let area = null, ppu = 1;
+  /** Provinces whose name fits at this zoom. */
+  let fits = new Set();
+  const put = (el, on) => { const v = on ? "" : "none"; if (el && el.style.display !== v) el.style.display = v; };
+
+  function drawBorders() {
+    if (!area) return;
+    const next = filter.borders(area, ppu, ownerOf);
+    for (const kind of Object.keys(next)) {
+      if (next[kind] === last[kind]) continue;
+      last[kind] = next[kind];
+      for (const el of lines[kind]) el.setAttribute("d", next[kind]);
+    }
+  }
+  function drawProvinces() {
+    if (!area) return;
+    const seen = filter.provinces(area, ppu);
+    const seats = svg.querySelector("g.seats").children; // in the order of model.provinces (mapSvg.js seatMarks)
+    model.provinces.forEach(({ id }, i) => {
+      const on = seen.has(id);
+      for (const el of shapes.get(id)) put(el, on);
+      put(seats[i], on);
+      // Names that don't fit are taken out too: every zoom lays out all text there is, seen or not (D-168).
+      put(names.get(id), on && fits.has(id));
+    });
+  }
+  return {
+    /** The map is redrawn. @param {[number, number, number, number]} nextArea  @param {number} nextPpu */
+    draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); },
+    /** Names that fit inside their province at this zoom; shown at the next draw(). @param {Set<string>} ids */
+    setNames(ids) { fits = ids; },
+    /** Provinces changed hands. */
+    drawBorders,
+    /** The seat marks were made anew. */
+    drawProvinces,
+  };
+}

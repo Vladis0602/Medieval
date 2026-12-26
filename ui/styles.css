@@ -942,6 +942,13 @@ body[data-layout="mobile"] .hint-body { display: flex; flex-direction: column; m
 body[data-layout="mobile"] .hint-body p { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 body[data-layout="mobile"] .hint-body h2, body[data-layout="mobile"] .hint-body .btn-row { flex: none; }
 body[data-layout="mobile"] .hint .btn, body[data-layout="mobile"] .btn-link { min-height: 44px; }
+/* Folded to its title until it is tapped (D-226). */
+body[data-layout="mobile"] .hint:has(.is-folded) { width: auto; max-width: calc(100% - 72px); padding: 0; }
+.hint-more { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 12px; font: var(--size-s) var(--font-text); color: var(--ink); background: none; border: 0; cursor: pointer; }
+.hint-more .icon { flex: none; width: 20px; height: 20px; color: var(--bronze); }
+.hint-more .icon:last-child { width: 14px; height: 14px; }
+.hint-more strong { font: 1.1rem var(--font-head); }
+.hint-more span { color: var(--ink-soft); text-decoration: underline; }
 body[data-sheets="side"] .hint { left: calc(var(--side, 0px) + 8px); width: min(330px, calc(100% - var(--side, 0px) - 80px)); }
 /* News comes first where both don't fit. */
 @media (max-width: 1340px) { .play:has(.toast) .hint { display: none; } }
