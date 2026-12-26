@@ -1274,7 +1274,7 @@
   },
   "prov_munster": {
    "owner": "minor_munster",
-   "fortLevel": 0
+   "fortLevel": 1
   },
   "prov_connacht": {
    "owner": "minor_connacht",
@@ -1282,7 +1282,7 @@
   },
   "prov_ulster": {
    "owner": "minor_ulster",
-   "fortLevel": 0
+   "fortLevel": 1
   },
   "prov_brittany": {
    "owner": "minor_brittany",
@@ -1314,7 +1314,7 @@
   },
   "prov_narbonne": {
    "owner": "minor_toulouse",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_provence": {
    "owner": "aragon",
@@ -1359,7 +1359,7 @@
   },
   "prov_biscay": {
    "owner": "castile",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_navarre": {
    "owner": "minor_navarre",
@@ -1407,7 +1407,7 @@
   },
   "prov_algarve": {
    "owner": "almohads",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_mallorca": {
    "owner": "minor_mallorca",
@@ -1432,7 +1432,7 @@
   },
   "prov_spoleto": {
    "owner": "minor_rome",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_rome": {
    "owner": "minor_rome",
@@ -1529,7 +1529,7 @@
   },
   "prov_estonia": {
    "owner": "minor_estonia",
-   "fortLevel": 0
+   "fortLevel": 1
   },
   "prov_lithuania": {
    "owner": "minor_lithuania",
@@ -1551,11 +1551,11 @@
   },
   "prov_ladoga": {
    "owner": "novgorod",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_vodia": {
    "owner": "novgorod",
-   "fortLevel": 1
+   "fortLevel": 0
   },
   "prov_bezhetsk": {
    "owner": "novgorod",
@@ -1647,7 +1647,7 @@
   },
   "prov_crimea": {
    "owner": "byzantium",
-   "fortLevel": 1
+   "fortLevel": 2
   }
  },
  "simplifications": [

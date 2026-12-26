@@ -105,7 +105,8 @@
      "prov_northumbria",
      "prov_moray",
      "prov_bergen",
-     "prov_jutland"
+     "prov_jutland",
+     "prov_york"
     ]
    },
    {
@@ -119,7 +120,9 @@
      "prov_flanders",
      "prov_holland",
      "prov_schleswig",
-     "prov_holstein"
+     "prov_holstein",
+     "prov_london",
+     "prov_york"
     ]
    },
    {
@@ -226,7 +229,8 @@
      "prov_devon",
      "prov_normandy",
      "prov_brittany",
-     "prov_flanders"
+     "prov_flanders",
+     "prov_london"
     ]
    },
    {
@@ -277,7 +281,9 @@
      "prov_brittany",
      "prov_poitou",
      "prov_gascony",
-     "prov_biscay"
+     "prov_biscay",
+     "prov_leon",
+     "prov_castile"
     ]
    },
    {
@@ -23444,6 +23450,7 @@
    "resource": "gold",
    "features": [
     "river",
+    "coastal",
     "rich"
    ],
    "culture": "british",
@@ -24928,7 +24935,8 @@
    "terrain": "hills",
    "resource": "gold",
    "features": [
-    "river"
+    "river",
+    "coastal"
    ],
    "culture": "british",
    "lat": 53.96,
@@ -34101,6 +34109,7 @@
    "terrain": "hills",
    "resource": "gold",
    "features": [
+    "river",
     "coastal"
    ],
    "culture": "western",
@@ -35191,7 +35200,9 @@
    "seat": "León",
    "terrain": "plains",
    "resource": "horses",
-   "features": [],
+   "features": [
+    "coastal"
+   ],
    "culture": "iberian",
    "lat": 42.0,
    "lon": -5.9,
@@ -36162,7 +36173,9 @@
    "seat": "Burgos",
    "terrain": "plains",
    "resource": "grain",
-   "features": [],
+   "features": [
+    "coastal"
+   ],
    "culture": "iberian",
    "lat": 42.2,
    "lon": -3.7,
@@ -43973,7 +43986,7 @@
    "name": "Vestland",
    "seat": "Bergen",
    "terrain": "mountains",
-   "resource": "iron",
+   "resource": "gold",
    "features": [
     "coastal"
    ],
@@ -64753,7 +64766,7 @@
    "features": [
     "coastal"
    ],
-   "culture": "steppe",
+   "culture": "byzantine",
    "lat": 45.3,
    "lon": 34.2,
    "neighbors": [

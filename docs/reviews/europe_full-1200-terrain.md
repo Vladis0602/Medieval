@@ -1,7 +1,8 @@
 # Terrain, resources and forts: All Europe, scenario 1200
 
-2026-12-26. The second half of the history review ([owners and seats](europe_full-1200-history.md)). **Nothing in the tables below is
-on the map yet:** they wait for the user's yes. The one exception is the river in Podolia, chosen on 2026-12-26 (D-215).
+2026-12-26. The second half of the history review ([owners and seats](europe_full-1200-history.md)). **Status: sections A and B
+and Cherson's culture are on the map since 2026-12-26 (D-216);** "Now" in the tables means before that. Section C stays as it is.
+The river in Podolia came with D-215.
 
 **What was looked at:** terrain, main resource, features (river, coast, rich) and fort level of the **100 provinces that only this map has**.
 The 73 shared with the current map were reviewed there (terrain and resources) and stay the same on both maps.

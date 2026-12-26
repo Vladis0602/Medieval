@@ -281,7 +281,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 ### M12.9 — All Europe as a second map 🟨
 **Goal:** `europe_full` is a finished map beside the current one, which stays the default. Started early by the user's choice (D-215).
 - [x] 1. History: 8 seats, 5 owners, simplifications listed (`docs/reviews/europe_full-1200-history.md`)
-- [ ] 1b. Terrain, resources and forts: reviewed, changes wait for the user (`docs/reviews/europe_full-1200-terrain.md`)
+- [x] 1b. Terrain, resources and forts: reviewed and corrected, D-216 (`docs/reviews/europe_full-1200-terrain.md`)
 - [ ] 2. Links and sea: which of the 28 crossings stay, shorter links in the east (proposal first)
 - [ ] 3. Balance, through scenario data only: measure first, then starts, forts, victory points, friendships, alliance size
 - [ ] 4. Finish: difficulty labels, intros, performance on an emulated phone, labels when zoomed out, no "(draft)"

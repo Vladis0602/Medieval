@@ -1841,3 +1841,11 @@ D-211 made professionals 40% cheaper, and Classic matches lost half their battle
 - **Saves of the draft can't be loaded any more:** the list of owners differs, and the game says "the map has changed since this game was saved". No migration, because the next steps change this map again. Saves on `europe` are not affected.
 - **Terrain, resources and forts reviewed,** nothing changed yet: `docs/reviews/europe_full-1200-terrain.md`.
 - **Short check** (12 Swift matches, 12 minutes): all to the end, no refused orders, 3 of 5 targets. France is on the winning side in 6 of 12 (2.6 times its fair share, limit 2), Castile never. Kiev wins 2 and ends with 7 provinces (5 to 9). Twelve matches show no more than a direction; step 3 measures properly.
+
+### D-216 · ✅ · All Europe: coasts, resources and forts corrected (2026-12-26)
+The user took over every recommendation of `docs/reviews/europe_full-1200-terrain.md` (reasons and sources there). Only `europe_full` changes.
+- **Coastal now:** London (Narrow Seas and Channel), Yorkshire (North Sea and Narrow Seas), León and Old Castile (Bay of Biscay). They can build Ports. Their shapes always reached the sea; only the mark was missing.
+- **Bergen** lives from stockfish: gold instead of iron. **Provence** has the Rhône.
+- **Forts:** one level more for Languedoc, Biscay, Algarve, Ladoga, Cherson, Spoleto & Ancona, Estonia, Ulster and Munster; Ingria has none.
+- **Cherson's culture** is Byzantine, so its morale no longer suffers under Byzantium.
+- **Left alone:** nine doubts, e.g. hilly Sicily, which would break the rule that no realm is self-sufficient.
