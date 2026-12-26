@@ -41,16 +41,18 @@ test("nothing on it leads to the real state, unless in debug mode", () => {
   assert.ok(isView(d.getState()));
 });
 
-test("the UI has no other source: it never makes a local host, and only main.js uses the debug one", () => {
+test("the UI has no other source: it never makes a local host, and only the debug tools see past the fog", () => {
   const read = readdirSync("ui", { recursive: true }).filter((f) => f.endsWith(".js"));
   assert.ok(read.length > 30);
   for (const f of read) {
     const code = readFileSync(`ui/${f}`, "utf8");
     assert.doesNotMatch(code, /localHost|playerHost|host\/session|createLocalHost|bots\/|visibleState\(/, f);
-    if (f !== "main.js" && f !== "panels/realmOverview.js") assert.doesNotMatch(code, /fullState|setFullMap|createGame|advanceTo/, f);
+    if (f !== "debugTools.js" && f !== "panels/realmOverview.js") assert.doesNotMatch(code, /fullState|setFullMap|createGame|advanceTo/, f);
+    if (f !== "main.js" && f !== "debugTools.js") assert.doesNotMatch(code, /debugTools\.js/, f);
   }
+  assert.equal(readFileSync("ui/debugTools.js", "utf8").match(/fullState/g).length, 1, "only for the debug realm overview");
   const main = readFileSync("ui/main.js", "utf8");
-  assert.equal(main.match(/fullState/g).length, 1, "only for the debug realm overview");
   assert.match(main, /const overview = debug \? mountOverview/);
   assert.match(main, /if \(debug\) mountFullMap/);
+  assert.equal(main.match(/mountOverview|mountFullMap/g).length, 4, "each imported and mounted once, both behind the debug switch");
 });

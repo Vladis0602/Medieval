@@ -24,7 +24,6 @@
   "carriageLossPer500Km": 0.05,
   "carriageLossCap": 0.25,
   "seaRouteDistanceFactor": 1.3,
-  "seaRequiresPortAtBothEnds": true,
   "tradingPostMaxReduction": 0.6
  },
  "recovery": {

@@ -140,12 +140,6 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     tips.refresh();
   }
 
-  /**
-   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, what the
-   * mouse is over (PC) or else the target in the army bar (both layouts) gets a proposed route on
-   * the map; the tooltip then starts with its length and warnings, and right-click confirms.
-   * Without a route, the tooltip is hidden over the selected province, which the window shows.
-   */
   /** A fleet, or a sea. */
   const seaTip = (id, ctx) => (ctx.state.fleets?.[id] ? fleetTipHtml(fleetInfo(id, null, ctx)) : seaTipHtml(id, ctx));
 
@@ -161,6 +155,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
 
   /** @type {{province: string|null, army: string|null, x: number, y: number}|null} */
   let held = null;
+  /**
+   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, what the
+   * mouse is over (PC) or else the target in the army bar (both layouts) gets a proposed route on
+   * the map; the tooltip then starts with its length and warnings, and right-click confirms.
+   * Without a route, the tooltip is hidden over the selected province, which the window shows.
+   */
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
     const { army, group, hovered, aim, mode } = selection;

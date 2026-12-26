@@ -41,12 +41,6 @@
    "timePct": 0.5
   },
   "demolishHours": 1,
-  "demolishRefund": 0,
-  "noConstructionWhen": [
-   "province under siege",
-   "enemy army in province",
-   "province pillaged in the last 24 h"
-  ],
   "winterTimeMultiplier": {
    "base": 1.5,
    "scaleWithWinterSeverity": true,
@@ -345,8 +339,7 @@
    },
    "placement": {},
    "effects": {
-    "unlocks": "siege",
-    "realmKnowledge": true
+    "unlocks": "siege"
    },
    "description": "Engineers' yard. Builds siege engines, and its level anywhere in the realm is also the know-how needed to build engines on site at a siege (GDD §14)."
   }
@@ -554,11 +547,7 @@
   "buildingCategories": [
    "economy"
   ],
-  "raiderSlowedPct": 0.2,
-  "notAllowed": [
-   "own provinces",
-   "allied provinces"
-  ]
+  "raiderSlowedPct": 0.2
  },
  "victoryPoints": {
   "strongholdMinFortLevel": 3,

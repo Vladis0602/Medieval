@@ -171,3 +171,29 @@ test("the view never changes the state, and shows nothing of an unseen army anyw
   assert.equal(JSON.stringify(s), before);
   assert.ok(!v.includes(field(s, "east").id));
 });
+
+// visibleState passes on every field it doesn't name, so a new one is seen by all until someone decides
+// otherwise. These lists make that a decision: a new field of the state fails here first.
+// Hide it in engine/vision.js, or add it here because GDD §5a says everyone knows it.
+test("everything a player knows of a stranger out of sight is on these lists", () => {
+  const known = (o) => Object.keys(o).filter((k) => o[k] !== null).sort();
+  const s = fresh();
+  const v = see(s);
+  assert.deepEqual(known(v.provinces[H]), ["borderForts", "foraged", "fortLevel", "id", "owner"]);
+  assert.deepEqual(v.provinces[H].foraged, {}, "only what he foraged himself");
+  assert.deepEqual(known(v.realms.east), ["capital", "deeds", "id", "leftAlliance", "rulerId", "status", "taxes", "trust"].filter((k) => s.realms.east[k] !== null));
+  assert.deepEqual(known(v.players.p_east), ["difficulty", "id", "kind", "realmId", "realmOrders", "status"].filter((k) => s.players.p_east[k] !== null));
+  assert.deepEqual(v.players.p_east.realmOrders, []);
+  const lord = Object.values(v.characters).find((c) => c.realmId === "east" && !c.location);
+  if (lord) assert.deepEqual(known(lord).filter((k) => ["location", "armyId", "travel", "captivity", "wins"].includes(k)), []);
+  assert.deepEqual(Object.keys(v).sort(), [
+    // seen by everyone
+    "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt",
+    // filtered, one by one
+    "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "events", "fleets", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
+    // emptied
+    "gameSeed", "nextIds", "scheduled",
+    // added
+    "cargoes", "portsSeen", "seaSeen", "sight", "viewer",
+  ].sort());
+});
