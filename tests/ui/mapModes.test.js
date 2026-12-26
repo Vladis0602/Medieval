@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
-import { clearOfCapital, layoutRealmName, REALM_NAME_PX, realmNameSpots, shortRealmName } from "../../ui/map/realmNames.js";
+import { clearOfCapital, layoutRealmName, overlap, placeRealmNames, REALM_NAME_PX, realmNameSpots, shortRealmName } from "../../ui/map/realmNames.js";
 import { createMapModel, provinceFill, realmNameMarks } from "../../ui/map/mapSvg.js";
 import { modesHtml } from "../../ui/panels/mapModePicker.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -42,15 +42,26 @@ test("income mode uses the engine's production: lower morale, lower value", () =
 });
 
 test("realm names: short, over the largest piece of land, only as big as fits", () => {
-  assert.deepEqual(["Kingdom of France", "Welf Germany (Otto IV)", "Holy Roman Empire (Hohenstaufen)", "Byzantine Empire"].map(shortRealmName),
-    ["France", "Welf Germany", "Holy Roman Empire", "Byzantine Empire"]);
+  assert.deepEqual(["Kingdom of France", "Welf Germany (Otto IV)", "Holy Roman Empire (Hohenstaufen)", "Byzantine Empire", "Grand Principality of Vladimir"].map(shortRealmName),
+    ["France", "Welf Germany", "Holy Roman Empire", "Byzantine Empire", "Vladimir"]);
   const s = fresh();
   const spots = realmNameSpots(createMapModel(files.map), world, (id) => s.provinces[id].owner);
   assert.deepEqual(spots.map((x) => x.realm).sort(), ["east", "west"], "independents get no name");
   assert.ok(layoutRealmName("France", 300, 0.6).px <= REALM_NAME_PX.max);
   assert.equal(layoutRealmName("Holy Roman Empire", 40, 0.5).visible, false);
   assert.equal(layoutRealmName("Holy Roman Empire", 260, 0.5).lines.length, 2);
-  assert.match(realmNameMarks([{ realm: "x", name: "A <b>", x: 5, y: 5, width: 500 }], 1), /A &lt;b&gt;/);
+  assert.match(realmNameMarks(placeRealmNames([{ realm: "x", name: "A <b>", x: 5, y: 5, width: 500 }], 1), 1), /A &lt;b&gt;/);
+});
+
+test("realm names never lie on each other and stay on the map (D-224)", () => {
+  const at = (realm, x, width, capital = null) => ({ realm, name: realm, x, y: 50, width, capital });
+  const names = placeRealmNames([at("Venice", 110, 5), at("Hungary", 100, 200, [100, 50]), at("Portugal", 1, 30)], 1, { width: 300, height: 300 });
+  assert.deepEqual(names.map((n) => n.realm), ["Hungary", "Portugal", "Venice"], "the largest land first, small ones too");
+  for (const a of names) {
+    assert.ok(a.px >= REALM_NAME_PX.min && a.box[0] >= 0);
+    for (const b of names) if (a !== b) assert.ok(!overlap(a.box, b.box), `${a.realm} and ${b.realm}`);
+  }
+  assert.deepEqual(placeRealmNames([at("Aragon", 5, 5)], 1, { width: 10, height: 10 }), [], "no room at all: no name");
 });
 
 test("a realm's name moves off the marker at its capital", () => {

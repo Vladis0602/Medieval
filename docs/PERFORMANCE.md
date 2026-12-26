@@ -93,6 +93,22 @@ Emulated phone as above, All Europe at the start, 8 s of dragging and zooming, t
 
 Both are around the budget on this machine; the runs differ more from each other than before from after.
 
+## Results: All Europe finished (2026-12-26, D-224)
+
+Playwright, Pixel 7 emulation with CPU ×4 slowdown, All Europe (184 provinces, 19 realms), debug off. "Lifts" are the sharp
+redraws when the finger lifts; the test drags and lifts about four times a second, more than a player does. Paint per frame was not measured.
+
+| Case | Frames per second | Long tasks |
+|---|---|---|
+| Match running on day 2 at x672, map standing still | 60 | none |
+| The same, dragging up close | 42 (43 before D-224) | lifts of 50 to 105 ms, budget 100 |
+| The same on the current map | 57 | lifts of 53 to 59 ms |
+| Day 1, dragging and zooming, three runs | 54 to 55 (53 to 55 before) | longest 86 to 115 ms (100 to 136 before) |
+
+The big map is slower to drag up close, and its redraw sits at the edge of the budget. No single layer causes it: hiding the names, port
+icons and badges together takes nearly all long tasks away, hiding one of them little. If a real phone stutters, leave out what lies off the screen in
+these three layers first.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.

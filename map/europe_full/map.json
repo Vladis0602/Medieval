@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "id": "europe_full",
  "name": "All Europe (Portugal to Kievan Rus)",
- "notes": "Draft (D-175). Static geography: the 73 provinces of map/europe with the same ids (some gave land to new neighbours, D-219), plus Iberia, Britain, southern France, Italy, Scandinavia, the Baltic and Rus. Sea crossings are links only where the water is at most about 60 km wide or nothing else holds an island or a realm together; elsewhere armies hire ships (D-217). Owners and realms are in scenario files. Some seats are nudged off the real town so that neighbouring marks don't overlap.",
+ "notes": "D-175. Static geography: the 73 provinces of map/europe with the same ids (some gave land to new neighbours, D-219), plus Iberia, Britain, southern France, Italy, Scandinavia, the Baltic and Rus. Sea crossings are links only where the water is at most about 60 km wide or nothing else holds an island or a realm together; elsewhere armies hire ships (D-217). Owners and realms are in scenario files. Some seats are nudged off the real town so that neighbouring marks don't overlap.",
  "previewLabelOffsets": {
   "prov_austria": [
    -12,

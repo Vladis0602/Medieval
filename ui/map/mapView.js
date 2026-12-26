@@ -18,7 +18,7 @@ import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, over
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
-import { realmNameSpots } from "./realmNames.js";
+import { placeRealmNames, realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
@@ -28,7 +28,7 @@ import { legFraction } from "../../engine/roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
 import { onTheirWay } from "./crossings.js";
 import { PORT_MARK, portMarks, portMarksSvg } from "./ports.js";
-import { SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
+import { hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN, tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, linePath, MARKER, markerAt, markerCentre, routeLine, waitingLine, seatPoints, shieldPath, siegeMarkers, swordsPath, textOn, towerPath, raidMarkers, flamePath, crackPath } from "./armies.js";
 /** Keyboard panning speed (CSS px per second). */
@@ -235,7 +235,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
     show(roads, ppu >= ROADS_PPU || chosen.size > 0);
     show(realmNames, far);
-    if (seaNames) show(seaNames, ppu >= REALM_NAMES_PPU);
+    if (seaNames) show(seaNames, ppu >= SEA_NAMES_PPU);
     show(builtRoads, !far);
     show(fortLayer, !far);
     show(portLayer, !far);
@@ -245,9 +245,11 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (!far) badges.draw(ppu);
     // Names carry their own visibility, so the group is taken out as a whole.
     if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
-    if (!far) return;
+    if (!far) { hideSeaNames(seaNames, [], ppu); return; }
     nameSpots ??= realmNameSpots(model, world, (id) => owners[id], (r) => armyView.realms?.[r]?.capital);
-    realmNames.innerHTML = realmNameMarks(nameSpots, ppu);
+    const names = placeRealmNames(nameSpots, ppu, model.proj);
+    realmNames.innerHTML = realmNameMarks(names, ppu);
+    hideSeaNames(seaNames, names.map((n) => n.box), ppu);
   }
 
   /** @type {null|((state: any) => Record<string, string>)} the map mode's colours; null = realms */

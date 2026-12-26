@@ -1914,3 +1914,11 @@ Step 3 of the plan for this map. Only `scenario-1200.json` of All Europe changed
 - **Measured** (24 Swift matches, seeds 1–24, same data): 5 of 5 targets. Sicily wins most, 8 of 24 (1.75× its fair share, limit 2×); Poland 6; no realm never wins; slots 48%; no refused orders. The second trial, without the Hungarian rivalry and the gold, stood at 2.07× (Poland and France) and 44%.
 - **Not proven:** 24 matches leave room for luck, and changes were tuned on the same seeds. The full 100 + 100 before merging decide.
 - **Too peaceful?** Before the forts nearly all land taken between realms was Byzantium's from Bulgaria. It is 7.7 provinces per match now, 3.3 in the short check of D-222 and 9.9 before the forts. Hardly any realm starts a war of its own: 1.7 declared per match, against 6 or 7 on the current map. Left as it is.
+
+### D-224 · ✅ · All Europe is finished as a second map (2026-12-26)
+Step 4 of the plan. The current map stays the default for new games.
+- **Name:** "All Europe, 1200", without "(draft)": the validator passes, the docs are generated and more than 20 bot matches finish (CLAUDE.md, multi-map rule 6). The full runs before merging are still to come.
+- **Difficulty labels** follow the 24 matches of D-223: easier = large, or it grows and starts in safety; harder = it hardly grows, or it can lose nearly everything. Changed: France, Kiev medium (were harder), Vladimir medium (was easier: safe, but it hardly grows), Hungary easier and Castile harder (were medium). Bots are not people: a guide, not a measurement.
+- **Intros** match the map as it is: the Empire is no longer the largest realm, Byzantium also holds Cherson, and the newer realms are told where they can grow.
+- **Realm names when zoomed out** (both maps, `ui/map/realmNames.js`): no name lies on another; one in the way shrinks or moves a little, at most half its land's width and 22 px. Small realms get a name too, if there is room. Straits part a realm's land, so England's name is no longer in the Channel. Names of seas give way to those of realms, and are left out on the small map of the new-game screen on a phone.
+- **Performance:** `docs/PERFORMANCE.md`. No slower than before, but dragging up close runs at 42 frames per second against 57 on the current map.

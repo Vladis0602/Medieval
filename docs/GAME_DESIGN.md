@@ -38,7 +38,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Mode | Single-player vs up to 8 bots + 12 independent minors | + stances, battle reports, Ages, events | Multiplayer, 9 human slots per map (bots fill empty ones) |
 | Match length (real time) | 1, 2 or 4 h without pauses, by speed | same | ~4 weeks at multiplayer speed |
 | Platform | **PC browser first**, mobile browser supported | same | Optional app wrappers |
-| Map | "Europe c. 1200": Normandy → Constantinople, 73 provinces (`docs/maps/europe/1200.md`) | + all Europe (now a draft) | + Near East |
+| Map | "Europe c. 1200": Normandy → Constantinople, 73 provinces (`docs/maps/europe/1200.md`) | + all Europe (`docs/maps/europe_full/1200.md`, a second map, D-224) | + Near East |
 | Playable cultures | 5 cultures = 8 playable realms; Venice is played by bots (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 

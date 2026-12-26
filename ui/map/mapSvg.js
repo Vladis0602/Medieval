@@ -7,7 +7,6 @@
 import { createProjection, frameOf } from "./projection.js";
 import { bordersOf, createHitTester, labelPoint, linesPath, ringArea, ringsPath } from "./geometry.js";
 import { layoutLabels } from "./labels.js";
-import { clearOfCapital, layoutRealmName } from "./realmNames.js";
 import { coastLinks, roadLinks } from "./roads.js";
 import { createWays } from "./ways.js";
 import { seaMarks, seaNameMarks } from "./seaLanes.js";
@@ -237,16 +236,13 @@ export function builtRoadMarks(model, levelOf) {
 
 /**
  * Realm names for the zoomed-out map, sized for a zoom (ui/map/realmNames.js).
- * @param {ReturnType<typeof import("./realmNames.js").realmNameSpots>} spots
+ * @param {ReturnType<typeof import("./realmNames.js").placeRealmNames>} names
  * @param {number} ppu
  */
-export function realmNameMarks(spots, ppu) {
-  return spots.map((s) => {
-    const { lines, px, visible } = layoutRealmName(s.name, s.width, ppu);
-    if (!visible) return "";
+export function realmNameMarks(names, ppu) {
+  return names.map(({ lines, px, x, y }) => {
     const size = px / ppu;
-    const y = clearOfCapital(s, lines, px, ppu);
-    const rows = lines.map((l, i) => `<tspan x="${s.x.toFixed(1)}" y="${(y + size * (0.35 + (i - (lines.length - 1) / 2) * 1.05)).toFixed(1)}">${esc(l)}</tspan>`).join("");
+    const rows = lines.map((l, i) => `<tspan x="${x.toFixed(1)}" y="${(y + size * (0.35 + (i - (lines.length - 1) / 2) * 1.05)).toFixed(1)}">${esc(l)}</tspan>`).join("");
     return `<text font-size="${u(size)}" stroke-width="${u((SCREEN.labelHalo + 1) / ppu)}">${rows}</text>`;
   }).join("");
 }

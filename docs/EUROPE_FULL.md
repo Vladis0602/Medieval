@@ -1,11 +1,11 @@
 # The whole of Europe: a study with a playable draft
 
 **Status 2026-12-26 (D-215): way B of §4 is chosen, and the work has begun.** Step 1, history: done, with
-[terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: done (D-219, D-223), 5 of 5 targets in 24 Swift matches; the full runs come before merging. Next: 4 finish.
+[terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: done (D-219, D-223), 5 of 5 targets in 24 Swift matches; the full runs come before merging. Step 4, finish: done (D-224); the map is no longer called a draft.
 Numbers in §2 and §3 are from the draft of 2026-12-23, before ships, new prices, faster marches and wary bots.
 
 2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
-is in the game: *New game → Scenario → "All Europe, 1200 (draft)"*. Data: `map/europe_full/`, tables and pictures:
+is in the game: *New game → Scenario → "All Europe, 1200"*. Data: `map/europe_full/`, tables and pictures:
 [`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md). Decision D-175. The current map is unchanged.
 
 ## 1. What is in the draft
@@ -57,7 +57,7 @@ Not tried: a real phone, and a long game played by a person.
 5. **Few starting wars.** Only the two of the current map. France against England and Castile against the Almohads are marked as
    hostile, but nobody is at war on day 1. The history review found that this is right: both pairs were at peace in 1200.
 6. **Alliances:** at most 4 realms (3 on the current map), a guess.
-7. **Shapes** are coarser than on the current map, to stay fast. Names of small provinces collide when zoomed out.
+7. **Shapes** are coarser than on the current map, to stay fast. Names when zoomed out: done (D-224).
 
 ## 4. How to go on: three ways
 

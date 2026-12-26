@@ -3,6 +3,7 @@
 // during a match, and the trade ways only when a contract starts, ends or finds another way.
 // Every coast is joined to its seas by a dashed line from a point on the shore (D-220; ports.js draws the icon there).
 
+import { overlap } from "./realmNames.js";
 import { linesPath } from "./geometry.js";
 
 export const SEA_INK = "#2f5f6b";
@@ -74,12 +75,33 @@ export function seaNameMarks(model, ppu) {
     // In two lines where there are two words: most seas are narrow.
     const words = z.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").split(" ");
     const lines = words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)] : words;
-    return `<text transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${lines.map((t, i) => `<tspan x="0" dy="${i ? 1 : nameTop(model, x, y, lines)}em">${t}</tspan>`).join("")}</text>`;
+    const top = nameTop(model, x, y, lines);
+    return `<text data-box="${[x.toFixed(1), y.toFixed(1), top, Math.max(...lines.map((l) => l.length)), lines.length]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${lines.map((t, i) => `<tspan x="0" dy="${i ? 1 : top}em">${t}</tspan>`).join("")}</text>`;
   }).join("");
   return `<g class="sea-names" fill="${SEA_INK}" font-style="italic" text-anchor="middle" stroke="#b8c9c2" stroke-opacity="0.9" paint-order="stroke" stroke-linejoin="round" ${seaNameSize(ppu)}>${names}</g>`;
 }
 
-/** Font size and halo of the sea names at `ppu`, as attributes. */
+/** The room a sea name takes at `ppu`, from its data-box: [x0, y0, x1, y1] in map units. */
+function seaNameBox(data, ppu) {
+  const [x, y, top, letters, lines] = data.split(",").map(Number);
+  const em = SEA_SCREEN.nameSize / ppu, half = letters * LETTER * em / 2;
+  return [x - half, y + (top - 0.8) * em, x + half, y + (top + lines - 0.8) * em];
+}
+
+/** Below this zoom (px per map unit) there is no room for the names of the seas. */
+export const SEA_NAMES_PPU = 0.5;
+
+/** A sea's name gives way to a realm's (D-224): hide those under one of the `boxes`, show the rest. */
+export function hideSeaNames(group, boxes, ppu) {
+  for (const el of group?.children ?? []) {
+    const display = boxes.length && boxes.some((b) => overlap(b, seaNameBox(el.dataset.box, ppu))) ? "none" : "";
+    if (el.style.display !== display) el.style.display = display;
+  }
+}
+
+/** Font size and halo of the sea names at `ppu`, by attribute. */
+export const seaNameSizes = (ppu) => ({ "font-size": (SEA_SCREEN.nameSize / ppu).toFixed(2), "stroke-width": (SEA_SCREEN.halo / ppu).toFixed(2) });
+/** The same as markup. */
 export const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).toFixed(2)}" stroke-width="${(SEA_SCREEN.halo / ppu).toFixed(2)}"`;
 
 /**

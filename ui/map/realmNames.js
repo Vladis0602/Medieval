@@ -4,20 +4,24 @@
 export const REALM_NAME_PX = Object.freeze({ min: 12, max: 30 });
 /** Average glyph width as a share of the font size (Georgia bold). */
 const GLYPH_WIDTH = 0.6;
+/** The piece of land with the capital counts this many times its size. */
+const CAPITAL_WEIGHT = 2;
 /** A name may use this share of the width of its land. */
 const FIT_SHARE = 0.9;
 
 /**
- * The name to write on the map: "Kingdom of France" → "France", "Welf Germany (Otto IV)" → "Welf Germany".
+ * The name to write on the map: "Kingdom of France" → "France", "Welf Germany (Otto IV)" → "Welf Germany",
+ * "Grand Principality of Vladimir" → "Vladimir".
  * @param {string} name
  */
 export function shortRealmName(name) {
   const plain = name.replace(/\s*\([^)]*\)/g, "").trim();
-  return /^[\p{L}-]+ of (?:the )?(.+)$/u.exec(plain)?.[1] ?? plain;
+  return /^[\p{L}-]+(?: [\p{L}-]+)? of (?:the )?(.+)$/u.exec(plain)?.[1] ?? plain;
 }
 
 /**
- * Where each major realm's name goes: the middle of its largest piece of land, and how wide that is.
+ * Where each major realm's name goes: the middle of its largest piece of land, and how wide that is. Straits part
+ * the pieces, or a name would lie in the sea between them; the capital's piece wins unless it is far smaller (D-224).
  * @param {{labels: Record<string, {at: number[], width: number}>, proj: {toXY: (lon: number, lat: number) => [number, number]}, mapData: any}} model
  * @param {any} world
  * @param {(pid: string) => string|undefined} ownerOf
@@ -28,6 +32,7 @@ export function realmNameSpots(model, world, ownerOf, capitalOf = () => null) {
   const spot = Object.fromEntries(Object.entries(model.labels).map(([id, l]) => [id, { at: model.proj.toXY(l.at[0], l.at[1]), w: l.width }]));
   const seen = new Set();
   const best = new Map();
+  const strait = (n) => n.link === "strait";
   for (const id of Object.keys(spot)) {
     const owner = ownerOf(id);
     if (seen.has(id) || !owner || !world.realms[owner] || world.realms[owner].minor) continue;
@@ -37,10 +42,11 @@ export function realmNameSpots(model, world, ownerOf, capitalOf = () => null) {
     while (queue.length) {
       const p = queue.pop();
       piece.push(p);
-      for (const n of world.provinces[p].neighbors) if (!seen.has(n.id) && spot[n.id] && ownerOf(n.id) === owner) { seen.add(n.id); queue.push(n.id); }
+      for (const n of world.provinces[p].neighbors) if (!strait(n) && !seen.has(n.id) && spot[n.id] && ownerOf(n.id) === owner) { seen.add(n.id); queue.push(n.id); }
     }
     const area = piece.reduce((s, p) => s + spot[p].w ** 2, 0);
-    if (area > (best.get(owner)?.area ?? 0)) best.set(owner, { area, piece });
+    const weight = area * (piece.includes(capitalOf(owner)) ? CAPITAL_WEIGHT : 1);
+    if (weight > (best.get(owner)?.weight ?? 0)) best.set(owner, { area, weight, piece });
   }
   return [...best].map(([realm, { area, piece }]) => {
     const mid = (i) => piece.reduce((s, p) => s + spot[p].at[i] * spot[p].w ** 2, 0) / area;
@@ -82,4 +88,54 @@ export function clearOfCapital({ x, y, capital }, lines, px, ppu) {
   const dx = Math.abs(capital[0] - x) * ppu, dy = (y - capital[1]) * ppu; // dy > 0: the name is below the city
   if (dx > halfWidth + MARKER_ROOM.side || dy > halfHeight + MARKER_ROOM.below || dy < -halfHeight - MARKER_ROOM.above) return y;
   return capital[1] + (halfHeight + MARKER_ROOM.below) / ppu;
+}
+
+/** Do two boxes on the map touch? Each is [x0, y0, x1, y1]. */
+export const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/** How far a name may move: half the width of its land and this many px. Farther off it would seem to belong to another realm. */
+const LEEWAY = 22;
+/** Steps a name may move from its land's middle, in its own width and height, each at three sizes: near first, and rather smaller than far. */
+const STEPS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((dx) => [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].flatMap((dy) => [0, 1, 2].map((size) => ({ dx, dy, size, cost: Math.hypot(dx * 2, dy) + size * 0.4 }))))
+  .sort((a, b) => a.cost - b.cost);
+/** Half the room of a capital's star (px). */
+const STAR_ROOM = 9;
+
+/**
+ * Lay out all names at a zoom so that none lies on another (D-224): the largest lands first; a name in the way moves
+ * a little or gets smaller. A name too wide for its land is still shown, small, if there is room next to it.
+ * @param {ReturnType<typeof realmNameSpots>} spots
+ * @param {number} ppu  screen px per map unit
+ * @param {{width: number, height: number}} [frame]  the map: names stay inside
+ * @returns {{realm: string, lines: string[], px: number, x: number, y: number, box: number[]}[]}  x, y and box in map units
+ */
+export function placeRealmNames(spots, ppu, frame) {
+  const stars = spots.filter((s) => s.capital).map(({ realm, capital: [x, y] }) => ({ realm, x, y }));
+  const placed = [];
+  for (const s of [...spots].sort((a, b) => b.width - a.width || (a.realm < b.realm ? -1 : 1))) {
+    const own = layoutRealmName(s.name, s.width, ppu);
+    const sizes = own.visible ? [own.px, Math.max(REALM_NAME_PX.min, own.px * 0.75), REALM_NAME_PX.min] : [REALM_NAME_PX.min];
+    const found = firstFree(s, own.lines, sizes, ppu, frame, placed.map((p) => p.box), stars);
+    if (found) placed.push({ realm: s.realm, lines: own.lines, ...found });
+  }
+  return placed;
+}
+
+/** The first size and place that is free: clear of the capitals too if possible, else only of the other names. */
+function firstFree(spot, lines, sizes, ppu, frame, taken, stars) {
+  const room = (s) => (s.realm === spot.realm ? MARKER_ROOM : { side: STAR_ROOM, above: STAR_ROOM, below: STAR_ROOM });
+  const starBoxes = stars.map((s) => [s.x - room(s).side / ppu, s.y - room(s).above / ppu, s.x + room(s).side / ppu, s.y + room(s).below / ppu]);
+  for (const blocked of [[...taken, ...starBoxes], taken]) {
+    for (const { dx, dy, size } of STEPS) {
+      const px = sizes[size];
+      if (!px) continue;
+      const w = Math.max(...lines.map((l) => l.length)) * GLYPH_WIDTH * px / ppu, h = lines.length * px * 1.05 / ppu;
+      const x = spot.x + dx * w, y = clearOfCapital(spot, lines, px, ppu) + dy * h;
+      if (Math.hypot(x - spot.x, y - spot.y) > spot.width / 2 + LEEWAY / ppu) continue;
+      const box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+      if (frame && (box[0] < 0 || box[1] < 0 || box[2] > frame.width || box[3] > frame.height)) continue;
+      if (!blocked.some((b) => overlap(b, box))) return { px, x, y, box };
+    }
+  }
+  return null;
 }

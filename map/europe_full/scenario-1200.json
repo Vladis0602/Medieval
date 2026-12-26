@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "id": "1200",
  "mapId": "europe_full",
- "name": "All Europe, 1200 (draft)",
+ "name": "All Europe, 1200",
  "startSeason": "spring",
  "notes": "Rulers are historical. Ages are approximate for the year 1200. Traits and martial values are game design, not historical claims. Commander entries with generated=true are created by the engine with a culture-appropriate name.",
  "defaults": {
@@ -44,7 +44,7 @@
    "culture": "western",
    "color": "#2f4f9e",
    "playable": true,
-   "difficulty": "hard",
+   "difficulty": "medium",
    "ruler": {
     "name": "Philip II Augustus",
     "age": 35,
@@ -83,7 +83,7 @@
     }
    ],
    "botPersonality": "aggressive_cavalry",
-   "intro": "Small but rich. England holds the whole west, from Normandy to Gascony. To the east you are squeezed between the Welfs and Lorraine.",
+   "intro": "Small but rich. England holds the whole west, from Normandy to Gascony, and the Welfs stand in the north-east. Independent Auvergne, Holland and Upper Lorraine are the first steps.",
    "designNotes": "Small but rich. Hemmed in by the Angevin lands in the west, the Welfs and Lorraine in the east."
   },
   {
@@ -126,8 +126,8 @@
     "prov_swabia": 80
    },
    "botPersonality": "balanced_castles",
-   "intro": "The largest realm, but spread thin and with low morale. You fight the Welfs for the imperial crown while Poland and Hungary watch your eastern border.",
-   "designNotes": "Largest realm but spread thin, with low starting morale (the throne dispute). Fights the Welfs for the crown while its eastern flank faces Poland and Hungary."
+   "intro": "Ten provinces across the middle of Europe, spread thin and with low morale. You fight the Welfs for the imperial crown while Poland and Hungary watch your eastern border.",
+   "designNotes": "Spread thin, with low starting morale (the throne dispute). Fights the Welfs for the crown while its eastern flank faces Poland and Hungary."
   },
   {
    "id": "welf",
@@ -242,7 +242,7 @@
    ],
    "startMorale": 65,
    "botPersonality": "balanced_castles",
-   "intro": "A young ruler and a divided realm. Take your many independent neighbors, such as Pomerelia, Prussia and Galicia, before you face the great powers.",
+   "intro": "A young ruler and a divided realm. Take your many independent neighbors, such as Pomerelia, Prussia and Galicia, before you face the great powers. Hungary wants Galicia too.",
    "designNotes": "A young ruler and a fragmented realm. Many independent neighbors (Pomerelia, Prussia, Galicia) to absorb before facing the big powers."
   },
   {
@@ -251,7 +251,7 @@
    "culture": "central",
    "color": "#3d8b4f",
    "playable": true,
-   "difficulty": "medium",
+   "difficulty": "easy",
    "ruler": {
     "name": "Emeric",
     "age": 26,
@@ -414,8 +414,8 @@
     "gold": 2800
    },
    "botPersonality": "defensive_walls",
-   "intro": "Rich, with the strongest walls and only two land borders. But the emperor is weak, morale is low, and you are at war with Bulgaria from the first day.",
-   "designNotes": "Rich, with the strongest walls, but a weak emperor and low morale (the Angeloi decline). Only two land borders. Low morale offsets the wealth."
+   "intro": "Rich, with the strongest walls and far-off Cherson on the Black Sea. But the emperor is weak, morale is low, and you are at war with Bulgaria from the first day.",
+   "designNotes": "Rich, with the strongest walls, but a weak emperor and low morale (the Angeloi decline). Land borders with Bulgaria and two minors, and distant Cherson. Low morale offsets the wealth."
   },
   {
    "id": "england",
@@ -453,8 +453,8 @@
     "prov_anjou": 60
    },
    "botPersonality": "aggressive_infantry",
-   "intro": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them.",
-   "designNotes": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them. Draft: not balanced yet."
+   "intro": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them. Wales and Scotland's Lothian are free to take.",
+   "designNotes": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them."
   },
   {
    "id": "castile",
@@ -462,7 +462,7 @@
    "culture": "iberian",
    "color": "#c98f1b",
    "playable": true,
-   "difficulty": "medium",
+   "difficulty": "hard",
    "ruler": {
     "name": "Alfonso VIII",
     "age": 44,
@@ -488,8 +488,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides.",
-   "designNotes": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides. Draft: not balanced yet."
+   "intro": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides. Only León and Navarre are independent, so there is little to take without a war.",
+   "designNotes": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides."
   },
   {
    "id": "aragon",
@@ -516,8 +516,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "aggressive_infantry",
-   "intro": "A small crown on both sides of the Pyrenees, with rich Barcelona on the coast.",
-   "designNotes": "A small crown on both sides of the Pyrenees, with rich Barcelona on the coast. Draft: not balanced yet."
+   "intro": "A small crown on both sides of the Pyrenees, with rich Barcelona on the coast. Toulouse and Languedoc lie open between your two halves.",
+   "designNotes": "A small crown on both sides of the Pyrenees, with rich Barcelona on the coast."
   },
   {
    "id": "portugal",
@@ -544,7 +544,7 @@
    "moraleOverrides": {},
    "botPersonality": "defensive",
    "intro": "Four provinces at the edge of the world. Lisbon is rich, but the Almohads are next door, and Évora lies in front of the rest.",
-   "designNotes": "Four provinces at the edge of the world. Lisbon is rich, but the Almohads are next door; Évora is the outpost south of the Tagus. Draft: not balanced yet."
+   "designNotes": "Four provinces at the edge of the world. Lisbon is rich, but the Almohads are next door; Évora is the outpost south of the Tagus."
   },
   {
    "id": "almohads",
@@ -570,8 +570,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "horse_archer_raider",
-   "intro": "The whole south of Iberia with golden Seville. Every Christian king wants it.",
-   "designNotes": "The whole south of Iberia with golden Seville. Every Christian king wants it. Draft: not balanced yet."
+   "intro": "The whole south of Iberia with golden Seville. Every Christian king wants it: Portugal, Castile and Aragon all stand on your border.",
+   "designNotes": "The whole south of Iberia with golden Seville. Every Christian king wants it."
   },
   {
    "id": "sicily",
@@ -605,8 +605,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "merchant_turtle",
-   "intro": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents.",
-   "designNotes": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents. Draft: not balanced yet."
+   "intro": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents. No other realm stands on your land border: the way north through Italy is open.",
+   "designNotes": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents."
   },
   {
    "id": "sweden",
@@ -640,8 +640,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "raider",
-   "intro": "Iron, timber and long winters. Weak neighbours in the north and east, Denmark in the south.",
-   "designNotes": "Iron, timber and long winters. Weak neighbours in the north and east, Denmark in the south. Draft: not balanced yet."
+   "intro": "Iron, timber and long winters. Weak neighbors in the north and east, across the water in Finland and Gotland, and Denmark in the south.",
+   "designNotes": "Iron, timber and long winters. Weak neighbours in the north and east, Denmark in the south."
   },
   {
    "id": "novgorod",
@@ -667,8 +667,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "merchant_turtle",
-   "intro": "A trading republic with huge forests and little grain.",
-   "designNotes": "A trading republic with huge forests and little grain. Draft: not balanced yet."
+   "intro": "A trading republic with huge forests and little grain. The Baltic coast lies open in the west; Vladimir stands along your whole eastern border.",
+   "designNotes": "A trading republic with huge forests and little grain."
   },
   {
    "id": "kiev",
@@ -676,7 +676,7 @@
    "culture": "rus",
    "color": "#8c4a6e",
    "playable": true,
-   "difficulty": "hard",
+   "difficulty": "medium",
    "ruler": {
     "name": "Rurik Rostislavich",
     "age": 60,
@@ -694,8 +694,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "The old centre of Rus. Rich, central, and surrounded by rivals and the steppe.",
-   "designNotes": "The old centre of Rus. Rich, central, and surrounded by rivals and the steppe. Draft: not balanced yet."
+   "intro": "The old center of Rus. No other realm stands on your border on the first day, only small princes and the steppe. Grow before the great powers arrive.",
+   "designNotes": "The old centre of Rus. Rich, central, and surrounded by rivals and the steppe."
   },
   {
    "id": "vladimir",
@@ -703,7 +703,7 @@
    "culture": "rus",
    "color": "#5a5f9e",
    "playable": true,
-   "difficulty": "easy",
+   "difficulty": "medium",
    "ruler": {
     "name": "Vsevolod the Big Nest",
     "age": 46,
@@ -721,8 +721,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "The strongest prince of Rus, in the far north-east with enemies on one side only.",
-   "designNotes": "The strongest prince of Rus, in the far north-east with enemies on one side only. Draft: not balanced yet."
+   "intro": "The strongest prince of Rus, in the far north-east. Novgorod is your only great neighbor. Timber you have in plenty, gold hardly at all.",
+   "designNotes": "The strongest prince of Rus, in the far north-east with enemies on one side only."
   }
  ],
  "minors": {
@@ -1730,7 +1730,7 @@
   "Straits (Øresund, the Channel at Dover, Messina, Bosporus and others) are links at −50% speed where the water is narrow. Wider waters are crossed on hired ships. Normandy–Wessex, Leinster–Wales and Mallorca–Valencia are wider, but hold England and Mallorca to the rest.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
-  "Draft of the larger map: numbers are not balanced yet. Portugal, León, Navarre, Scotland, Norway, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
+  "Portugal, León, Navarre, Scotland, Norway, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
   "Frederick II was five years old in 1200; his regents command in his name.",
   "Provence was held by a branch of the house of Aragon. Leinster stands for the English lordship of Ireland.",
   "Turov counts as Kiev's; it was split among small princes of its own.",

@@ -8,7 +8,8 @@ import { MS_PER_HOUR } from "../engine/time.js";
 import { patchHtml } from "./dom/patch.js";
 import { esc } from "./html.js";
 import { buildMapSvg, createMapModel, provinceFill, realmNameMarks } from "./map/mapSvg.js";
-import { realmNameSpots } from "./map/realmNames.js";
+import { placeRealmNames, realmNameSpots } from "./map/realmNames.js";
+import { hideSeaNames, SEA_NAMES_PPU, seaNameSizes } from "./map/seaLanes.js";
 import { icon } from "./parts/icons.js";
 import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
@@ -111,7 +112,14 @@ function mountPreview(el, { mapData, world }) {
   const spots = realmNameSpots(model, world, ownerOf, (r) => view.realms[r]?.capital);
   const names = el.querySelector(".realm-names");
   names.removeAttribute("visibility");
-  const resize = () => { names.innerHTML = realmNameMarks(spots, ppu()); };
+  const seaNames = el.querySelector(".sea-names");
+  const resize = () => {
+    const [scale, placed] = [ppu(), placeRealmNames(spots, ppu(), model.proj)];
+    names.innerHTML = realmNameMarks(placed, scale);
+    if (!seaNames) return;
+    for (const [k, v] of Object.entries({ visibility: scale >= SEA_NAMES_PPU ? "visible" : "hidden", ...seaNameSizes(scale) })) seaNames.setAttribute(k, v);
+    hideSeaNames(seaNames, placed.map((n) => n.box), scale);
+  };
   resize();
   return {
     resize,

@@ -283,8 +283,9 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] 1. History: 8 seats, 5 owners, simplifications listed (`docs/reviews/europe_full-1200-history.md`)
 - [x] 1b. Terrain, resources and forts: reviewed and corrected, D-216 (`docs/reviews/europe_full-1200-terrain.md`)
 - [x] 2. Links and sea: 19 of 28 crossings stay, two new provinces on the long roads, D-217 (`docs/EUROPE_FULL_LINKS.md`)
-- [ ] 3. Balance, through scenario data only: measure first, then starts, forts, victory points, friendships, alliance size. First measurement: 40 Swift matches, 4 of 5 targets met, Poland 2.31× its fair share. Proposal for fairer starts, Venice and sea routes: `docs/REALMS_AND_SEA_PROPOSAL.md`
-- [ ] 4. Finish: difficulty labels, intros, performance on an emulated phone, labels when zoomed out, no "(draft)"
+- [x] 3. Balance, through scenario data only: fairer starts and a playable Venice (D-219), friendships, grudges and starting gold (D-223). 24 Swift matches, 5 of 5 targets met. On the way: sea routes, coast roads, coastal forts (D-220 to D-222)
+- [x] 4. Finish: difficulty labels, intros, performance on an emulated phone, labels when zoomed out, no "(draft)" (D-224)
+- [ ] 5. Before merging: the full 100 + 100 bot matches on both maps (D-188)
 
 **Done when:** the validator passes, its docs are generated, the bot games finish, and the user has said yes to the name without "(draft)".
 
