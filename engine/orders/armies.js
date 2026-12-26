@@ -14,7 +14,9 @@ import { battleOf } from "../battles.js";
 import { followMerge } from "./commanders.js";
 import { mergeHomes, moveHomes } from "../levies.js";
 import { mergeLost, shareLost } from "../recovery.js";
+import { newArmy } from "../state.js";
 import { companiesOf } from "../units.js";
+import { callOff } from "./voyages.js";
 
 const MERGE_SCHEMA = { armyId: { type: "id" }, intoArmyId: { type: "id" } };
 const SPLIT_SCHEMA = { armyId: { type: "id" }, units: { type: "counts" } };
@@ -65,6 +67,7 @@ function applyMerge(draft, order, ctx) {
     }
   }
   followMerge(draft, armyId, intoArmyId);
+  callOff(draft, ctx, armyId);
   delete draft.armies[armyId];
   ctx.emit("ArmiesMerged", { realm: into.owner, provinceId: into.location, armyId, intoArmyId, units: { ...into.units }, freedCommander: freed });
 }
@@ -88,7 +91,10 @@ function applySplit(draft, order, ctx) {
     if (from.units[u] === 0) delete from.units[u];
   }
   const id = ctx.nextId("army");
-  draft.armies[id] = { id, owner: from.owner, location: from.location, units: { ...units }, commanderId: null, role: "field", move: null, wait: null, road: from.road ? { ...from.road } : null, raiding: false, forced: false, standing: null, siegeOrder: from.siegeOrder, homes: {}, lost: {}, ...(from.ashore && { ashore: { ...from.ashore } }) };
+  draft.armies[id] = {
+    ...newArmy(id, from.owner, from.location, { ...units }),
+    road: from.road ? { ...from.road } : null, siegeOrder: from.siegeOrder, ...(from.ashore && { ashore: { ...from.ashore } }),
+  };
   for (const [u, n] of Object.entries(units)) {
     moveHomes(from, draft.armies[id], u, n);
     shareLost(from, u, n, (from.units[u] ?? 0) + n, draft.armies[id]);

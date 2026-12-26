@@ -14,7 +14,7 @@
 //
 // A match is short: a season that won't begin again is refused. Carried out by realmOrderTick.
 
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding, realmRoster } from "../recruitment.js";
 import { readyLevies } from "../levies.js";
 import { battleOf } from "../battles.js";
@@ -22,7 +22,7 @@ import { nextStartOf, REALM_ORDER_FIELDS } from "../realmorders.js";
 import { seasonBegun } from "../seasons.js";
 import { enemyArmyIn } from "./construction.js";
 import { raiseLevies, sendCalledHome } from "./levies.js";
-import { ownProvince, resumeTraining } from "./recruitment.js";
+import { resumeTraining } from "./recruitment.js";
 
 const SET_SCHEMA = {
   id: { type: "id", optional: true }, kind: { type: "enum", values: Object.keys(REALM_ORDER_FIELDS) },

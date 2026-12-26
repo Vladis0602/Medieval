@@ -16,7 +16,7 @@
 // (building BORDER_FORT_ID, with the neighbour they face in `toward`) go the same way (engine/borderForts.js, D-208).
 
 import { armyProvince } from "../supply.js";
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, isRepair, workCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
 import { fillGarrison } from "../garrisons.js";
@@ -28,14 +28,6 @@ import { recentlyRaided } from "../raids.js";
 const BUILD_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" }, toward: { type: "id", optional: true } };
 const DEMOLISH_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" } };
 const CANCEL_SCHEMA = { provinceId: { type: "id" }, jobId: { type: "id" } };
-
-/** Province of the order's realm, or a rejection. */
-function ownProvince(state, ctx, pid) {
-  if (!Object.hasOwn(state.provinces, pid)) return { error: reject("UnknownProvince", `Unknown province "${pid}"`) };
-  const prov = state.provinces[pid];
-  if (prov.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${pid} does not belong to your realm`) };
-  return { prov };
-}
 
 /** True if an army of a realm at war with the owner is in the province: one on the road, on its side of the border (D-097), unless a manned border fort holds it up (D-208). */
 export function enemyArmyIn(state, pid, owner) {

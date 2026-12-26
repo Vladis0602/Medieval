@@ -11,9 +11,11 @@
 // by creation), or forms a new army there.
 
 import { allArmies } from "../voyages.js";
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
 import { battleOf } from "../battles.js";
+import { newArmy } from "../state.js";
+import { MS_PER_HOUR } from "../time.js";
 import { trainingHeld } from "../realmorders.js";
 import { checkContact } from "./battles.js";
 
@@ -26,14 +28,6 @@ const ROSTER_REASONS = {
   WrongCulture: (u) => `${u} is another culture's unique unit`,
   ReplacedByUnique: (u) => `Your realm recruits its own unique unit in place of ${u}`,
 };
-
-/** Province of the order's realm, or a rejection. */
-export function ownProvince(state, ctx, pid) {
-  if (!Object.hasOwn(state.provinces, pid)) return { error: reject("UnknownProvince", `Unknown province "${pid}"`) };
-  const prov = state.provinces[pid];
-  if (prov.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${pid} does not belong to your realm`) };
-  return { prov };
-}
 
 function validateRecruit(state, order, ctx) {
   const { provinceId: pid, unit } = order.payload;
@@ -78,7 +72,7 @@ function startNext(draft, ctx, pid) {
   const job = prov.recruitment[0];
   if (!job || job.startedAt !== null || trainingHeld(ctx.rules, ctx.world, draft, prov.owner, job.unit)) return;
   job.startedAt = draft.time;
-  job.finishAt = draft.time + recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings) * 3_600_000;
+  job.finishAt = draft.time + recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings) * MS_PER_HOUR;
   job.scheduleId = ctx.schedule(job.finishAt, "RecruitDone", { provinceId: pid, jobId: job.id });
   ctx.emit("RecruitmentStarted", { realm: prov.owner, provinceId: pid, jobId: job.id, unit: job.unit, finishAt: job.finishAt });
 }
@@ -144,7 +138,7 @@ function recruitDone(draft, item, ctx) {
   if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   else {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: { [job.unit]: 1 }, commanderId: null, role: "field", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
+    army = newArmy(id, prov.owner, pid, { [job.unit]: 1 });
     draft.armies[id] = army;
   }
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });

@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { armyAnywhere, ashorePct, createBattle, createEngine, raidLootFactor, forecastBattle, planCrossing, planMove, realmUpkeep, visibleState, fightRound } from "../../engine/index.js";
 import { order, rules } from "../helpers.js";
+import { destroyArmy } from "../../engine/orders/battles.js";
+import { inconsistencies } from "../consistent.js";
 import { GW, HC, IH, W, WM, engine, fleet, later, no, of, ok, setup, world } from "../fixtures/seaWorld.js";
 
 const T = rules.sea.transport;
@@ -49,6 +51,19 @@ test("it marches to the Port first, and Halt or a march calls the crossing off",
   s = until(s, (x) => Boolean(x.voyages[id]));
   no(s, "AtSea", "west", "Move", { armyId: id, provinceId: WM });
   no(s, "AtSea", "west", "Embark", { armyId: id, provinceId: WM });
+});
+
+test("an army that is gone leaves no crossing behind: destroyed on its way, or merged while it boards", () => {
+  let s = setup({ wars: [["west", "north"]] });
+  s.provinces[HC].owner = "west";
+  const lost = army(s, "west", HC);
+  s = embark(s, "west", lost, GW);
+  destroyArmy(s, { emit() {}, cancel() {} }, s.armies[lost], "attrition");
+  assert.deepEqual(s.embarks, {});
+  const [a, b] = [army(s, "west", WM), army(s, "west", WM)];
+  s = ok(embark(s, "west", a, GW), "west", "Merge", { armyId: a, intoArmyId: b });
+  assert.deepEqual(s.embarks, {});
+  assert.deepEqual(inconsistencies(s), []);
 });
 
 test("refusals: no coast, land at peace, someone else's army, no Port, no gold", () => {

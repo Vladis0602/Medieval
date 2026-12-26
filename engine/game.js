@@ -5,7 +5,7 @@
 //
 // The only randomness is in commanders the scenario leaves to be generated (engine/characters.js, D-128).
 
-import { createState } from "./state.js";
+import { createState, newArmy } from "./state.js";
 import { appendEvent, nextId } from "./log.js";
 import { addCharacter } from "./characters.js";
 import { fortHp } from "./combat.js";
@@ -149,7 +149,7 @@ function addCharacters(state, rules, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
+  state.armies[id] = newArmy(id, owner, location, units, role);
 }
 
 function addArmies(state, rules, world) {

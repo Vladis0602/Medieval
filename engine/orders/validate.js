@@ -131,3 +131,11 @@ export function checkPayload(payload, schema) {
   }
   return null;
 }
+
+/** Province of the order's realm, or a rejection. */
+export function ownProvince(state, ctx, pid) {
+  if (!Object.hasOwn(state.provinces, pid)) return { error: reject("UnknownProvince", `Unknown province "${pid}"`) };
+  const prov = state.provinces[pid];
+  if (prov.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${pid} does not belong to your realm`) };
+  return { prov };
+}

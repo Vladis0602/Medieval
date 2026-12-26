@@ -34,7 +34,7 @@ import { MS_PER_HOUR } from "../time.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf, lineUp, sideRealms, sideToJoin, relieves } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
 import { depart, sendHome } from "./march.js";
-import { takeOff } from "./voyages.js";
+import { callOff, takeOff } from "./voyages.js";
 import { withdrawBeforeBattle } from "./standing.js";
 
 const SIDES = ["a", "b"];
@@ -351,6 +351,7 @@ function retreat(draft, ctx, army, battle, foe, orderly = false) {
 
 /** Remove an army. foe: the battle and the enemy who may take its commander; null for hunger and winter. */
 export function destroyArmy(draft, ctx, army, reason, foe = null) {
+  callOff(draft, ctx, army.id);
   delete draft.armies[army.id];
   ctx.emit("ArmyDestroyed", { realm: army.owner, armyId: army.id, provinceId: army.location, reason });
   commanderFate(draft, ctx, army, "destroyed", foe);

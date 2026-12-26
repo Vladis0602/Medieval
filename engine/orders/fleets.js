@@ -14,9 +14,8 @@
 import { FLEET_TASKS, fleetRoute, isZone, portOpen, seaBattleOf, shipCount } from "../fleets.js";
 import { missingForShip, shipCost, shipHours, shipProblem } from "../ships.js";
 import { MS_PER_HOUR } from "../time.js";
-import { ownProvince } from "./recruitment.js";
 import { seaContact } from "./seaBattles.js";
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 
 const EPS = 1e-9;
 
