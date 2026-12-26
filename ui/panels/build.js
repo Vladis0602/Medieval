@@ -4,7 +4,7 @@
 // disagree with the engine. PC side panel and mobile bottom sheet share this content.
 
 import { buildingIcon, icon } from "../parts/icons.js";
-import { costHtml } from "../parts/cost.js";
+import { costHtml, shortText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
@@ -46,10 +46,7 @@ const PROVINCE_WIDE = new Set(["NoFreeSlot", "QueueFull", "ConstructionBlocked"]
 /** Short, player-facing text for an engine rejection. */
 function blockedText(rej, cost, resources) {
   switch (rej.code) {
-    case "NotEnoughResources": {
-      const short = Object.keys(cost).filter((r) => (resources[r] ?? 0) < cost[r]);
-      return `Need ${short.map((r) => `${Math.ceil(cost[r] - (resources[r] ?? 0))} more ${r}`).join(", ")}`;
-    }
+    case "NotEnoughResources": return shortText(cost, resources);
     case "NoFreeSlot": return "No free slot";
     case "QueueFull": return "Queue full";
     case "MaxLevel": return "Highest level queued";

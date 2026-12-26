@@ -14,15 +14,17 @@ const TYPE_RE = /^[A-Z][A-Za-z0-9]{0,47}$/;
  * @typedef {object} Rejection
  * @property {string} code    PascalCase reason code, e.g. "UnknownOrderType"
  * @property {string} reason  human-readable explanation
+ * @property {{name: string, level: number}} [needs]  the building that is missing, for "BuildingRequired"
  */
 
 /**
  * @param {string} code
  * @param {string} reason
+ * @param {Partial<Rejection>} [facts]  so that the interface needn't read them out of the text
  * @returns {Rejection}
  */
-export function reject(code, reason) {
-  return { code, reason };
+export function reject(code, reason, facts) {
+  return { code, reason, ...facts };
 }
 
 /** @param {unknown} v */

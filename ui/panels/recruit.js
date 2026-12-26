@@ -4,7 +4,7 @@
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
 import { icon, resourceIcon, unitIcon } from "../parts/icons.js";
-import { costHtml, upkeepText } from "../parts/cost.js";
+import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -16,14 +16,8 @@ import { plural } from "../format.js";
 /** Short, player-facing text for an engine rejection. */
 function blockedText(rej, cost, resources) {
   switch (rej.code) {
-    case "NotEnoughResources": {
-      const short = Object.keys(cost).filter((r) => (resources[r] ?? 0) < cost[r]);
-      return `Need ${short.map((r) => `${Math.ceil(cost[r] - (resources[r] ?? 0))} more ${r}`).join(", ")}`;
-    }
-    case "BuildingRequired": {
-      const m = /needs (.+) (\d+) in/.exec(rej.reason);
-      return m ? `Needs ${m[1]} ${m[2]}` : rej.reason;
-    }
+    case "NotEnoughResources": return shortText(cost, resources);
+    case "BuildingRequired": return rej.needs ? `Needs ${rej.needs.name} ${rej.needs.level}` : rej.reason;
     case "CapitalOnly": return "Only in your capital";
     case "QueueFull": return "Queue full";
     case "RecruitingStopped": return "Upkeep unpaid: recruiting stopped";

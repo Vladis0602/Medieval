@@ -5,14 +5,14 @@ import { shipCost, shipHours, shipRoster } from "../../engine/index.js";
 import { fleetUpkeep } from "../../engine/upkeep.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
-import { costHtml, upkeepText } from "../parts/cost.js";
+import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
 import { foldHtml } from "../parts/window.js";
 import { hoursText } from "./build.js";
 
 function blockedText(rej, cost, resources) {
-  if (rej.code === "NotEnoughResources") return `Need ${Object.keys(cost).filter((r) => (resources[r] ?? 0) < cost[r]).map((r) => `${Math.ceil(cost[r] - (resources[r] ?? 0))} more ${r}`).join(", ")}`;
-  if (rej.code === "BuildingRequired") { const m = /needs (.+) (\d+) in/.exec(rej.reason); return m ? `Needs ${m[1]} ${m[2]}` : rej.reason; }
+  if (rej.code === "NotEnoughResources") return shortText(cost, resources);
+  if (rej.code === "BuildingRequired" && rej.needs) return `Needs ${rej.needs.name} ${rej.needs.level}`;
   if (rej.code === "QueueFull") return "Queue full";
   if (rej.code === "RecruitingStopped") return "Upkeep unpaid: the yards have stopped";
   if (rej.code === "Occupied") return "Under siege";

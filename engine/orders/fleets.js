@@ -36,7 +36,8 @@ function validateBuild(state, order, ctx) {
   if (error) return error;
   const { name } = rules.sea.units[ship];
   const missing = missingForShip(rules, ship, prov);
-  if (missing) return reject("BuildingRequired", `${name} needs ${rules.buildings.buildings[missing.building].name} ${missing.level} in ${pid}`);
+  const needs = missing && { name: rules.buildings.buildings[missing.building].name, level: missing.level };
+  if (needs) return reject("BuildingRequired", `${name} needs ${needs.name} ${needs.level} in ${pid}`, { needs });
   if (prov.occupation) return reject("Occupied", `${pid} is under siege`);
   if (state.realms[realmId].upkeepUnpaid) return reject("RecruitingStopped", "The shipyards have stopped: your realm can't pay its upkeep");
   const R = rules.buildings.recruitment;

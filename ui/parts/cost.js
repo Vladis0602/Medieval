@@ -20,3 +20,6 @@ export function costHtml(cost, have) {
 
 /** Upkeep per hour, as icons and numbers with one decimal. @param {Record<string, number>} upkeep */
 export const upkeepText = (upkeep) => Object.entries(upkeep).filter(([, v]) => v > 0).map(([r, v]) => `${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}`).join(" ");
+
+/** What is missing to pay a cost: "Need 40 more gold, 5 more iron". */
+export const shortText = (cost, resources) => `Need ${Object.keys(cost).filter((r) => (resources[r] ?? 0) < cost[r]).map((r) => `${Math.ceil(cost[r] - (resources[r] ?? 0))} more ${r}`).join(", ")}`;

@@ -43,7 +43,8 @@ function validateRaise(state, order, ctx) {
     if (problem) return reject(problem, REASONS[problem](unit));
     const missing = missingBuilding(rules.buildings, unit, prov.buildings);
     if (missing) {
-      return reject("BuildingRequired", `${rules.units[unit].name} needs ${rules.buildings.buildings[missing.building]?.name ?? missing.building} ${missing.level} in ${pid}`);
+      const needs = { name: rules.buildings.buildings[missing.building]?.name ?? missing.building, level: missing.level };
+      return reject("BuildingRequired", `${rules.units[unit].name} needs ${needs.name} ${needs.level} in ${pid}`, { needs });
     }
     wanted += n;
   }

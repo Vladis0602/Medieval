@@ -43,7 +43,8 @@ function validateRecruit(state, order, ctx) {
   }
   const missing = missingBuilding(B, unit, prov.buildings);
   if (missing) {
-    return reject("BuildingRequired", `${name} needs ${B.buildings[missing.building]?.name ?? missing.building} ${missing.level} in ${pid}`);
+    const needs = { name: B.buildings[missing.building]?.name ?? missing.building, level: missing.level };
+    return reject("BuildingRequired", `${name} needs ${needs.name} ${needs.level} in ${pid}`, { needs });
   }
   if (state.realms[realmId].upkeepUnpaid) return reject("RecruitingStopped", "Recruiting has stopped: your realm can't pay its upkeep");
   const max = units[unit].maxCount;

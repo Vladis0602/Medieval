@@ -144,6 +144,7 @@ test("where no worker is allowed the game runs in the page; a broken game says s
   const host = await openGame({ mapId: "tiny", scenarioId: "duel", lines: [() => (line = page())] }).start(START);
   line.onBreak(new Error("it crashed"));
   assert.throws(() => host.update(), /it crashed/);
+  await assert.rejects(host.save("manual"), /it crashed/, "nobody waits for an answer that will never come");
 });
 
 test("the page loads neither the bots nor the real game", () => {
