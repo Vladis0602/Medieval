@@ -103,11 +103,11 @@
    },
    "commanders": [
     {
-     "name": "Ottokar I of Bohemia",
-     "age": 45,
+     "name": "Henry of Kalden",
+     "age": 25,
      "martial": 7,
      "traits": [
-      "ambitious",
+      "brave",
       "defender"
      ]
     },
@@ -290,7 +290,7 @@
    "name": "Republic of Venice",
    "culture": "italian",
    "color": "#0f8a8a",
-   "playable": false,
+   "playable": true,
    "difficulty": "hard",
    "ruler": {
     "name": "Enrico Dandolo",
@@ -321,8 +321,14 @@
     "timber": 800
    },
    "botPersonality": "merchant_turtle",
-   "intro": "Two provinces and a huge treasury behind a fortified lagoon. The doge is 93 years old, so a succession crisis is likely.",
-   "designNotes": "Two provinces: the lagoon (the dogado) and Istria, whose coastal towns were sworn to Venice. Huge treasury, a fortified lagoon, and timber for the Arsenal. Covets Zara. A 93-year-old doge means a succession crisis is likely."
+   "intro": "A merchant republic: the lagoon, Istria and the islands of the Quarnero, with the largest treasury of all. A Port and a Shipyard stand ready: allies you trade with by sea pay you dues. The doge is 93 years old, so a succession is likely.",
+   "designNotes": "Three provinces: the lagoon (the dogado), Istria, whose coastal towns were sworn to Venice, and the Quarnero islands. Huge treasury, a fortified lagoon, a Port and Shipyard (the Arsenal) from the start. Covets Zara. A 93-year-old doge means a succession is likely.",
+   "startBuildings": {
+    "capital": {
+     "port": 1,
+     "shipyard": 1
+    }
+   }
   },
   {
    "id": "bulgaria",
@@ -537,8 +543,8 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "defensive",
-   "intro": "Two provinces at the edge of the world. Lisbon is rich, but the Almohads are next door.",
-   "designNotes": "Two provinces at the edge of the world. Lisbon is rich, but the Almohads are next door. Draft: not balanced yet."
+   "intro": "Four provinces at the edge of the world. Lisbon is rich, but the Almohads are next door, and Évora lies in front of the rest.",
+   "designNotes": "Four provinces at the edge of the world. Lisbon is rich, but the Almohads are next door; Évora is the outpost south of the Tagus. Draft: not balanced yet."
   },
   {
    "id": "almohads",
@@ -725,7 +731,8 @@
    "notes": "Names of independent owners that hold several provinces; without one, their provinces' names are joined.",
    "minor_rome": "Papal States",
    "minor_chernigov": "Principality of Chernigov",
-   "minor_galicia": "Galicia–Volhynia"
+   "minor_galicia": "Galicia–Volhynia",
+   "minor_bohemia": "Kingdom of Bohemia"
   },
   "garrisons": {
    "prov_lorraine": [
@@ -881,6 +888,26 @@
      "unit": "light_cavalry",
      "count": 3
     }
+   ],
+   "prov_bohemia": [
+    {
+     "unit": "levy_spearmen",
+     "count": 4
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 2
+    }
+   ],
+   "prov_prosek": [
+    {
+     "unit": "levy_spearmen",
+     "count": 3
+    },
+    {
+     "unit": "light_cavalry",
+     "count": 1
+    }
    ]
   }
  },
@@ -962,12 +989,12 @@
    "fortLevel": 1
   },
   "prov_bohemia": {
-   "owner": "hre",
+   "owner": "minor_bohemia",
    "fortLevel": 3,
    "stronghold": true
   },
   "prov_moravia": {
-   "owner": "hre",
+   "owner": "minor_bohemia",
    "fortLevel": 1
   },
   "prov_thuringia": {
@@ -1657,6 +1684,42 @@
   "prov_yelets": {
    "owner": "minor_ryazan",
    "fortLevel": 1
+  },
+  "prov_ovruch": {
+   "owner": "kiev",
+   "fortLevel": 1
+  },
+  "prov_torchesk": {
+   "owner": "kiev",
+   "fortLevel": 1
+  },
+  "prov_braga": {
+   "owner": "portugal",
+   "fortLevel": 1
+  },
+  "prov_evora": {
+   "owner": "portugal",
+   "fortLevel": 2
+  },
+  "prov_quarnero": {
+   "owner": "venice",
+   "fortLevel": 1
+  },
+  "prov_segovia": {
+   "owner": "castile",
+   "fortLevel": 2
+  },
+  "prov_lleida": {
+   "owner": "aragon",
+   "fortLevel": 2
+  },
+  "prov_lovech": {
+   "owner": "bulgaria",
+   "fortLevel": 2
+  },
+  "prov_prosek": {
+   "owner": "minor_prosek",
+   "fortLevel": 2
   }
  },
  "simplifications": [
@@ -1677,7 +1740,11 @@
   "Norway is one independent owner. In 1200 it was in civil war, King Sverre against the Baglers.",
   "Some seats of 1200 stand where the later town is, a little off their real place: Ikšķile at Riga, Nousiainen at Turku, Hakoinen at Hämeenlinna, Sulmona at L'Aquila. Selånger lies just outside today's Sundsvall.",
   "Berestye (Brest) counts as part of Galicia and Volhynia, which Roman Mstislavich united in 1199; who held it in 1200 itself is not certain.",
-  "Yelets is Ryazan's: named as a fort of its princes in 1146 or 1147, but the town is firmly attested only in the late 14th century."
+  "Yelets is Ryazan's: named as a fort of its princes in 1146 or 1147, but the town is firmly attested only in the late 14th century.",
+  "Bohemia and Moravia are independent. King Ottokar I stood with Philip of Swabia in 1200 and changed sides later.",
+  "The Quarnero islands (Krk, Cres, Rab) count as Venetian: the counts of Krk were Venice's vassals, but the sources differ on how firm its hold was. The coast across belongs to Hungary's Croatia.",
+  "Prosek stands for the lands between Vardar and Strymon that Dobromir Chrysos ruled on his own from the 1190s to 1202.",
+  "Ovruch and Torchesk count as Kiev's: the first was Rurik's own seat, the second his son Rostislav's."
  ],
  "diplomacy": {
   "maxAllianceSize": 4,

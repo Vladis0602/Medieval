@@ -107,12 +107,12 @@ function startMorale(world, pid, owner) {
 }
 
 function addProvinces(state, rules, world) {
-  const capitalBuildings = { ...world.scenario.defaults.startBuildings?.capital };
-  delete capitalBuildings.notes;
+  const { notes, ...capitalBuildings } = world.scenario.defaults.startBuildings?.capital ?? {};
+  const own = Object.fromEntries(world.scenario.realms.map((r) => [r.id, r.startBuildings?.capital]));
   for (const pid of world.provinceIds) {
     const st = world.scenario.provinces[pid];
     const fortLevel = st.fortLevel ?? 0;
-    const buildings = st.capital ? { ...capitalBuildings } : {};
+    const buildings = st.capital ? { ...capitalBuildings, ...own[st.owner] } : {};
     state.provinces[pid] = {
       id: pid,
       owner: st.owner,

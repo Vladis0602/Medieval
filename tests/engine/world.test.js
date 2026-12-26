@@ -87,6 +87,8 @@ const BROKEN = [
   ["unknown resource in a treasury", (m, s) => { s.realms[0].startResources.salt = 5; }, "unknown resource salt"],
   ["unknown start building", (m, s) => { s.defaults.startBuildings.capital.wizard_tower = 1; }, "unknown building wizard_tower"],
   ["start building above max level", (m, s) => { s.defaults.startBuildings.capital.market_town = 99; }, "market_town level 99 out of range"],
+  ["unknown start building of one realm", (m, s) => { s.realms[1].startBuildings = { capital: { wizard_tower: 1 } }; }, "scenario realm east startBuildings: unknown building wizard_tower"],
+  ["a realm's start building above max level", (m, s) => { s.realms[1].startBuildings = { capital: { market_town: 99 } }; }, "scenario realm east startBuildings: market_town level 99 out of range"],
   ["commander without a name", (m, s) => { delete s.realms[1].commanders[0].name; }, "commander 1: needs a name"],
   ["starting allies at war", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east"] }]; }, "west and east start at war"],
   ["starting alliance too big", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east", "north"] }]; }, "needs 2 to 2 members"],

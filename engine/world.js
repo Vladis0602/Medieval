@@ -188,11 +188,15 @@ function checkDefaults(d, voc, err) {
   checkMorale(d.startMorale, "scenario defaults.startMorale", err);
   if (!isNum(d.startMorale)) err("scenario: defaults.startMorale missing");
   checkUnits(d.startArmy ?? [], voc, "scenario defaults.startArmy", err);
-  for (const [bid, lvl] of Object.entries(d.startBuildings?.capital ?? {})) {
-    if (bid === "notes") continue;
-    const b = voc.buildings[bid];
-    if (!b) err(`scenario defaults.startBuildings: unknown building ${bid}`);
-    else if (!Number.isInteger(lvl) || lvl < 1 || lvl > b.maxLevel) err(`scenario defaults.startBuildings: ${bid} level ${lvl} out of range`);
+  const { notes, ...capital } = d.startBuildings?.capital ?? {};
+  checkStartBuildings(capital, voc, "scenario defaults.startBuildings", err);
+}
+
+function checkStartBuildings(list, voc, tag, err) {
+  for (const [bid, lvl] of Object.entries(list ?? {})) {
+    const b = Object.hasOwn(voc.buildings, bid) ? voc.buildings[bid] : null;
+    if (!b) err(`${tag}: unknown building ${bid}`);
+    else if (!Number.isInteger(lvl) || lvl < 1 || lvl > b.maxLevel) err(`${tag}: ${bid} level ${lvl} out of range`);
   }
 }
 
@@ -212,6 +216,7 @@ function checkRealms(s, voc, err) {
     checkResources(r.startResources, voc, `${tag} startResources`, err);
     checkMorale(r.startMorale, `${tag} startMorale`, err);
     checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);
+    checkStartBuildings(r.startBuildings?.capital, voc, `${tag} startBuildings`, err);
   }
   return realms;
 }

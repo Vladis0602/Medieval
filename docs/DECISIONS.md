@@ -1865,3 +1865,13 @@ The user's wish; changes D-003 and D-005 for this realm.
 - **On both maps** (`europe` and `europe_full`), marked *hard*: it starts at war with Byzantium, which has 10 and 12 provinces against its 4. In 40 Swift bot matches on `europe_full` it was wiped out in 6, more than any other realm.
 - **Units:** the core roster. The Balkan culture still has no unique units.
 - **Nothing else changes** for matches: no start, rule or bot, so no bot matches are needed.
+
+### D-219 · ✅ · All Europe: fairer starts, and Venice is playable (2026-12-26)
+Chosen by the user from `docs/REALMS_AND_SEA_PROPOSAL.md` (sections 1 and 2). In 40 Swift bot matches realms with 2–4 provinces won 4.3 on average, those with 11–12 won 11. Only `europe_full` changes, apart from the scenario format.
+- **Nine new provinces,** each split from a larger one: Ovruch and Torchesk (Kiev), Minho and Évora (Portugal), Segovia (Castile), Lleida & Tortosa (Aragon), Lovech (Bulgaria), Quarnero (Venice, islands that were in Hungary's Croatia), Prosek (independent, from Thessalonica). 184 provinces now. No id changes; `prov_porto` stays the id of Coimbra, the new one is `prov_braga`.
+- **Bohemia and Moravia** are the independent Kingdom of Bohemia, so the Empire starts with 10 provinces. Henry of Kalden, Philip's marshal, takes King Ottokar's place as its commander, with the same skill.
+- **Starts now:** Venice 3, Portugal 4, most 5, Sweden 6, the Almohads 7, the Empire 10, Hungary 11, Byzantium and England 12.
+- **Venice is playable** here, with a Port and a Shipyard in its capital from the start. On the current map it stays with the bots.
+- **Scenario format:** a realm may have `startBuildings.capital`, added to the scenario's default. Checked like the default, mirrored in `tools/maplib.py`. No change to the game state or saves.
+- **Quarnero** is reached by strait from Istria and Croatia (narrow water, D-217).
+- **Saves** of the draft from before no longer load.

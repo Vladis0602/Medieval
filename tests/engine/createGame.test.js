@@ -42,6 +42,15 @@ test("every province gets its owner, fort, fort HP, start buildings and morale",
   assert.deepEqual(world.provinceIds.map((id) => p[id].morale), [70, 70, 70, 65, 50]);
 });
 
+test("a realm's own start buildings join the default ones, in its capital only (D-219)", () => {
+  const scenario = structuredClone(files.scenario);
+  scenario.realms.find((r) => r.id === "west").startBuildings = { capital: { market_town: 2, granary: 1 } };
+  const p = createEngine(rules, { world: buildWorld(rules, files.map, scenario) }).createGame({ gameSeed: 7, players: HUMAN }).provinces;
+  assert.deepEqual(p.prov_westmarch.buildings, { market_town: 2, training_grounds: 1, granary: 1 });
+  assert.deepEqual(p.prov_ironhold.buildings, { market_town: 1, training_grounds: 1 });
+  assert.deepEqual(p.prov_greenwood.buildings, {});
+});
+
 test("realms get their capital, ruler and treasury; minors are realms without an economy", () => {
   const s = fresh();
   assert.deepEqual(Object.keys(s.realms), ["west", "east", "minor_fenmoor"]);

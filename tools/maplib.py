@@ -449,8 +449,7 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="no
     p = P[pid]
     owner = owner or s["provinces"][pid]["owner"]
     if buildings is None:
-        buildings = dict(s["defaults"].get("startBuildings", {}).get("capital", {})) if s["provinces"][pid].get("capital") else {}
-        buildings.pop("notes", None)
+        buildings = capital_buildings(s, owner) if s["provinces"][pid].get("capital") else {}
     realm = next((r for r in s["realms"] if r["id"] == owner), None)
     if realm and pid in realm.get("moraleOverrides", {}):  # lasting loyalty: stands in for base, culture, distance
         base, culture, dist = realm["moraleOverrides"][pid], None, 0.0
@@ -635,14 +634,19 @@ def payback_hours(bid, level, p):
     return value_of(level_cost(bid, level, p)) / gain if gain > 0 else float("inf")
 
 
+def capital_buildings(s, realm_id):
+    """What stands in a realm's capital at the start: the scenario's default and the realm's own startBuildings."""
+    own = next((r.get("startBuildings", {}).get("capital", {}) for r in s["realms"] if r["id"] == realm_id), {})
+    both = {**s["defaults"].get("startBuildings", {}).get("capital", {}), **own}
+    return {k: v for k, v in both.items() if k != "notes"}
+
+
 def realm_upkeep(m, s, realm_id):
     """Gold upkeep per hour at scenario start (forts + starting buildings) vs gold income."""
     prov = [p for p in merged_provinces(m, s) if p["realm"] == realm_id]
     forts = {f["level"]: f for f in B["fortifications"]["levels"]}
     up = sum(forts[p["fortLevel"]]["upkeep"]["gold"] for p in prov if p["fortLevel"])
-    cap = s["defaults"].get("startBuildings", {}).get("capital", {})
-    for bid, lvl in cap.items():
-        if bid == "notes": continue
+    for bid, lvl in capital_buildings(s, realm_id).items():
         up += B["buildings"][bid].get("upkeep", {}).get("gold", 0) * lvl
     gold = sum(production(p)["gold"] for p in prov)
     return round(up, 2), round(gold, 1)
@@ -662,9 +666,9 @@ def validate_buildings(m, s):
         q = b["placement"].get("requiresBuilding")
         if q and q not in B["buildings"]: errors.append(f"buildings.json: {bid} needs unknown building {q}")
     prov = merged_provinces(m, s)
-    cap = {k: v for k, v in s["defaults"].get("startBuildings", {}).get("capital", {}).items() if k != "notes"}
     for p in prov:
         if not p["capital"]: continue
+        cap = capital_buildings(s, p["realm"])
         used = sum(1 for bid in cap if bid not in B["slots"]["exempt"])
         if used > slots(p, True): errors.append(f"scenario {s['id']}: capital {p['id']} start buildings need {used} slots, has {slots(p, True)}")
         for bid, lvl in cap.items():

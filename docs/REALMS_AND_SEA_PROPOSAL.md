@@ -1,6 +1,6 @@
 # Fairer starts, Venice and sea routes (proposal)
 
-2026-12-26, from the user's three wishes. **Built so far: only Bulgaria as a playable realm (D-218).** The rest waits for a yes.
+2026-12-26, from the user's three wishes. **Built: Bulgaria as a playable realm (D-218), the provinces of section 1 and Venice (D-219).** Section 3 waits for a yes.
 Provinces change on the All Europe map only; sea routes and coastal forts would come to both maps.
 
 ## 1. Starting provinces
@@ -18,15 +18,15 @@ Provinces change on the All Europe map only; sea routes and coastal forts would 
 | Realm | Now | Then | New province, split from | Why |
 |---|---|---|---|---|
 | Kiev | 3 | 5 | Ovruch, Torchesk (both from Kiev, 81,000 km²) | Ovruch was Rurik's own seat; Torchesk belonged to his son Rostislav from 1195 |
-| Portugal | 2 | 4 | Coimbra (from Porto), Évora (from Lisbon) | Coimbra was the old capital; Évora the outpost south of the Tagus * |
+| Portugal | 2 | 4 | Minho with Braga (from Coimbra), Évora (from Lisbon) | Braga was the seat of the archbishops *; Évora the only strong place Portugal kept south of the Tagus in 1191. *(Corrected when building: the northern province was named Coimbra already)* |
 | Venice | 2 | 3 | Quarnero: Krk, Cres and Rab (from Hungary's Croatia) | see section 2 |
-| Castile | 4 | 5 | Segovia (from Old Castile, 58,000 km²) | the towns south of the Duero * |
+| Castile | 4 | 5 | Segovia (from Old Castile, 58,000 km²) | a town with its own large territory since 1088 |
 | Aragon | 4 | 5 | Lleida & Tortosa (from Catalonia) | conquered in 1148–49, with a law of their own * |
-| Bulgaria | 4 | 5 | Lovech (from Tarnovo) | fortress where the war of 1187 ended * |
+| Bulgaria | 4 | 5 | Lovech (from Tarnovo) | fortress that withstood Byzantium in 1187, before the truce |
 | The Empire | 12 | 10 | none: Bohemia and Moravia become independent | Ottokar was a king of his own since 1198, though on Philip's side in 1200. He is a commander of the Empire today and would need a replacement |
 | Byzantium | 12 | 12, but smaller | Prosek (from Thessalonica), independent | Dobromir Chrysos ruled Prosek and Strumica on his own until 1202 |
 
-\* From general knowledge; sources are looked up before building.
+\* From general knowledge; the search found no source for it.
 
 - **England (12) and Hungary (11) stay.** England wins less than its share. Hungary wins 14 of 40: watch it.
 - Result: nobody starts with fewer than 3, most have 4 to 7. The map grows from 175 to 184 provinces. No existing id changes.

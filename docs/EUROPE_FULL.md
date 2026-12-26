@@ -1,7 +1,7 @@
 # The whole of Europe: a study with a playable draft
 
 **Status 2026-12-26 (D-215): way B of §4 is chosen, and the work has begun.** Step 1, history: done, with
-[terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Next: 3 balance, 4 finish.
+[terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: measured, fairer starts built (D-219). Next: the rest of 3, then 4 finish.
 Numbers in §2 and §3 are from the draft of 2026-12-23, before ships, new prices, faster marches and wary bots.
 
 2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
@@ -12,8 +12,8 @@ is in the game: *New game → Scenario → "All Europe, 1200 (draft)"*. Data: `m
 
 | | Current map | Draft |
 |---|---|---|
-| Provinces | 73 | **175** (the same 73 and 102 new) |
-| Links between them | 171 | 395 |
+| Provinces | 73 | **184** (the same 73 and 111 new) |
+| Links between them | 171 | 418 |
 | Realms | 9 | **19** |
 | Independent lands (owners) | 15 | 50 |
 | Victory points | 144 | 322 |
@@ -47,7 +47,7 @@ Not tried: a real phone, and a long game played by a person.
 
 1. **History: done on 2026-12-26** against web sources ([owners, wars and seats](reviews/europe_full-1200-history.md)); 8 seats and 5 owners are corrected (D-215).
    [Terrain, resources and forts](reviews/europe_full-1200-terrain.md) are reviewed and corrected too (D-216).
-2. **Balance.** Starts range from 2 provinces (Portugal, Venice) to 12 (England, the Empire, Byzantium). Kiev has 3 since D-215 (5 before). In the 20 bot games the Empire was on the
+2. **Balance.** Starts range from 3 provinces (Venice) to 12 (England, Byzantium) since D-219; before, from 2 to 12. In the 20 bot games the Empire was on the
    winning side 13 times, 3.6 times its fair share (goal: at most 2; the current map has 1.96). The Welfs and Portugal never won; the Welfs often lost nearly
    everything. Kiev and Poland leave more than half of their building slots empty. Good signs: 20 different sets of alliances in 20 games, 51
    provinces change hands and 61 battles in a match.
@@ -74,4 +74,5 @@ the plan of GDD §23.4.
 
 The usual steps (CLAUDE.md, "Map data rules"), with `europe_full` instead of `europe`: `import_coast.py`, `import_regions.py`,
 `build_shapes.py`, then `validate_map.py` and `build_docs.py`. The shapes editor opens it too.
-The provinces shared with `europe` are a copy: a correction there has to be made here as well.
+The provinces shared with `europe` are a copy: a correction there has to be made here as well. Tarnovo, Thessalonica and Croatia
+are smaller here, because Lovech, Prosek and the Quarnero islands are provinces of their own (D-219).

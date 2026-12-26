@@ -308,7 +308,7 @@ Each culture group shares the **core roster** (§9) and adds **1–2 unique unit
 | **Rus** | Novgorod, Vladimir-Suzdal, Kiev | *Druzhina* | Tough cavalry, winter-hardened |
 | **Middle Eastern** | Ayyubid Sultanate, Sultanate of Rum | *Mamluk Cavalry*, *Naffatun* | Horse archery, siege defense |
 
-**v1 playable set (4):** ✅ **Western, Central European, Byzantine, Nordic** (D-003). Playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium, and since D-218 Bulgaria (Balkan, core roster). Venice (Italian) is bot-only.
+**v1 playable set (4):** ✅ **Western, Central European, Byzantine, Nordic** (D-003). Playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium, and since D-218 Bulgaria (Balkan, core roster). Venice (Italian) is bot-only on the current map and playable on All Europe (D-219), with a Port and a Shipyard from the start.
 
 **Minor and bot-only cultures** (D-005): **Balkan** (Bulgaria, playable since D-218; Serbia, Bosnia, Croatia), **Baltic** (Prussia), **Steppe** (Cumania) and **Rus** (Galicia) use the core roster only in v1.
 
