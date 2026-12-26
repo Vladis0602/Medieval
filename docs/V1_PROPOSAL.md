@@ -2,7 +2,7 @@
 
 Status: ✅ **approved with all recommendations on 2026-12-25** (D-209). M5 to M7 are done.
 
-*Corrected after the approval: Venice and Bulgaria are played by bots only, so match 2 is Denmark or Byzantium, and only the labels of France and Poland are seen on the new-game screen.*
+*Corrected after the approval: Venice and Bulgaria are played by bots only, so match 2 is Denmark or Byzantium, and only the labels of France and Poland are seen on the new-game screen. Bulgaria is playable since 2026-12-26 (D-218).*
 
 **In short:** the features of version 1 are done, and more than planned (the naval layer, taxes, recovery, border forts). What's missing is proof that a person enjoys playing it. I propose to add **no new features until version 1 is out**: you play three matches, I fix what you find, and we tidy up.
 

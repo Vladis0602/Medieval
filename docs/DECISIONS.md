@@ -1859,3 +1859,9 @@ Chosen by the user from the proposal in `docs/EUROPE_FULL_LINKS.md` (distances, 
 - **Left:** Cumania–Great Plain (490 km), the same as on the current map.
 - No id changes; the map has 175 provinces. Saves of the draft from before no longer load.
 - **Short check (12 Swift matches, seeds 1–12):** all finished, no order refused, 68 provinces change hands per match. 3 of 5 targets: Denmark wins 5 of 12 (2.11× its fair share, limit 2), Aragon and Vladimir never. Too few matches to judge; step 3 measures it.
+
+### D-218 · ✅ · Bulgaria is playable on all maps (2026-12-26)
+The user's wish; changes D-003 and D-005 for this realm.
+- **On both maps** (`europe` and `europe_full`), marked *hard*: it starts at war with Byzantium, which has 10 and 12 provinces against its 4. In 40 Swift bot matches on `europe_full` it was wiped out in 6, more than any other realm.
+- **Units:** the core roster. The Balkan culture still has no unique units.
+- **Nothing else changes** for matches: no start, rule or bot, so no bot matches are needed.

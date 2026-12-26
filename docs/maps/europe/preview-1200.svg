@@ -326,7 +326,7 @@
 <circle cx="38" cy="906" r="7" fill="#d6556b"/><text x="52" y="910" font-size="14">Duchy of Poland</text>
 <circle cx="38" cy="928" r="7" fill="#3d8b4f"/><text x="52" y="932" font-size="14">Kingdom of Hungary</text>
 <circle cx="38" cy="950" r="7" fill="#0f8a8a"/><text x="52" y="954" font-size="14">Republic of Venice (bot only)</text>
-<circle cx="38" cy="972" r="7" fill="#6b8e23"/><text x="52" y="976" font-size="14">Tsardom of Bulgaria (bot only)</text>
+<circle cx="38" cy="972" r="7" fill="#6b8e23"/><text x="52" y="976" font-size="14">Tsardom of Bulgaria</text>
 <circle cx="38" cy="994" r="7" fill="#6a2c8a"/><text x="52" y="998" font-size="14">Byzantine Empire</text>
 <circle cx="38" cy="1016" r="7" fill="#9a9a9a"/><text x="52" y="1020" font-size="14">Independent minor</text>
 <text x="30" y="1042" font-size="12">Dashed = strait · dotted = mountain pass · ▪ = fort level · large dot = capital</text></svg>

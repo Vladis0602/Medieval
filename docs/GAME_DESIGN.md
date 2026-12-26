@@ -39,7 +39,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Match length (real time) | 1, 2 or 4 h without pauses, by speed | same | ~4 weeks at multiplayer speed |
 | Platform | **PC browser first**, mobile browser supported | same | Optional app wrappers |
 | Map | "Europe c. 1200": Normandy → Constantinople, 73 provinces (`docs/maps/europe/1200.md`) | + all Europe (now a draft) | + Near East |
-| Playable cultures | 4 cultures = 7 playable realms; Venice and Bulgaria are played by bots (see §8) | 6 | All 9 culture groups |
+| Playable cultures | 5 cultures = 8 playable realms; Venice is played by bots (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
 
 **Not in v1:** diplomacy beyond war / peace / alliances / trade / ransom (no vassals or marriages), family trees and dynasties, religion mechanics, chat, accounts, monetization.
@@ -308,9 +308,9 @@ Each culture group shares the **core roster** (§9) and adds **1–2 unique unit
 | **Rus** | Novgorod, Vladimir-Suzdal, Kiev | *Druzhina* | Tough cavalry, winter-hardened |
 | **Middle Eastern** | Ayyubid Sultanate, Sultanate of Rum | *Mamluk Cavalry*, *Naffatun* | Horse archery, siege defense |
 
-**v1 playable set (4):** ✅ **Western, Central European, Byzantine, Nordic** (D-003). Playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium. Venice (Italian) and Bulgaria (Balkan) are bot-only.
+**v1 playable set (4):** ✅ **Western, Central European, Byzantine, Nordic** (D-003). Playable realms: France, HRE, Welf Germany, Poland, Hungary, Denmark, Byzantium, and since D-218 Bulgaria (Balkan, core roster). Venice (Italian) is bot-only.
 
-**Minor and bot-only cultures** (D-005): **Balkan** (Bulgaria, Serbia, Bosnia, Croatia), **Baltic** (Prussia), **Steppe** (Cumania) and **Rus** (Galicia) use the core roster only in v1.
+**Minor and bot-only cultures** (D-005): **Balkan** (Bulgaria, playable since D-218; Serbia, Bosnia, Croatia), **Baltic** (Prussia), **Steppe** (Cumania) and **Rus** (Galicia) use the core roster only in v1.
 
 *(Historical note: Huscarls and the Varangian Guard peaked before or around 1200. Treat them as "veteran tradition" units in flavor text.)*
 

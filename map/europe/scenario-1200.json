@@ -329,7 +329,7 @@
    "name": "Tsardom of Bulgaria",
    "culture": "balkan",
    "color": "#6b8e23",
-   "playable": false,
+   "playable": true,
    "difficulty": "hard",
    "ruler": {
     "name": "Kaloyan",
@@ -362,7 +362,7 @@
     }
    ],
    "botPersonality": "aggressive_cavalry",
-   "intro": "A rising power on the Byzantine border, at war with the Empire from the first day.",
+   "intro": "A rising power on the Byzantine border. You are at war with Byzantium from the first day, and it has far more land than you.",
    "designNotes": "A rising power on the Byzantine frontier, with Cuman steppe allies nearby. Uses the core roster only in v1 (Balkan culture)."
   },
   {
