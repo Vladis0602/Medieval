@@ -1858,3 +1858,4 @@ Chosen by the user from the proposal in `docs/EUROPE_FULL_LINKS.md` (distances, 
 - **Name:** the owner of Galicia, Volhynia and Berestye is called "Galicia–Volhynia" (`minors.names`, D-215) instead of three joined names.
 - **Left:** Cumania–Great Plain (490 km), the same as on the current map.
 - No id changes; the map has 175 provinces. Saves of the draft from before no longer load.
+- **Short check (12 Swift matches, seeds 1–12):** all finished, no order refused, 68 provinces change hands per match. 3 of 5 targets: Denmark wins 5 of 12 (2.11× its fair share, limit 2), Aragon and Vladimir never. Too few matches to judge; step 3 measures it.
