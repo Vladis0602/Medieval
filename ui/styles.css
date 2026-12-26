@@ -874,7 +874,9 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-map .terrain, .ng-map svg g:not(.provinces) { pointer-events: none; }
 .ng-body { display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--bronze); }
 .ng-head { padding: 16px 20px 8px; }
-.ng-head h1 { margin: 0; font-size: 2.1rem; }
+.ng-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.ng-brand { margin: 0; font-family: var(--font-head); font-size: 2.1rem; line-height: 1.15; }
+.ng-head h1 { margin: 0; font-size: 1.2rem; color: var(--ink-soft); }
 .ng-scenario { margin: 2px 0 0; color: var(--ink-soft); }
 .ng-scenario select { min-height: 44px; font: inherit; color: var(--ink); background: var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .ng-realms { flex: 1; min-height: 0; padding: 0 20px 12px; overflow: auto; overscroll-behavior: contain; }
@@ -915,7 +917,8 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 body[data-layout="mobile"] .new-game { grid-template: 26dvh minmax(0, 1fr) / minmax(0, 1fr); }
 body[data-layout="mobile"] .ng-body { border-left: 0; border-top: 2px solid var(--bronze); }
 body[data-layout="mobile"] .ng-head { padding: 8px 14px 2px; }
-body[data-layout="mobile"] .ng-head h1 { font-size: 1.5rem; }
+body[data-layout="mobile"] .ng-brand { font-size: 1.5rem; }
+body[data-layout="mobile"] .ng-head h1 { font-size: 1.05rem; }
 body[data-layout="mobile"] .ng-realms { padding: 0 14px 8px; }
 body[data-layout="mobile"] .ng-foot { gap: 2px 10px; padding: 8px 14px max(10px, env(safe-area-inset-bottom)); }
 body[data-sheets="side"] .new-game { grid-template: minmax(0, 1fr) / 38% minmax(0, 1fr); }

@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "id": "1200",
  "mapId": "europe_full",
- "name": "Crowns in Contest — All Europe, 1200 (draft)",
+ "name": "All Europe, 1200 (draft)",
  "startSeason": "spring",
  "notes": "Rulers are historical. Ages are approximate for the year 1200. Traits and martial values are game design, not historical claims. Commander entries with generated=true are created by the engine with a culture-appropriate name.",
  "defaults": {

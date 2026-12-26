@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1050" font-family="Georgia, serif">
 <rect width="1400" height="1050" fill="#f3e9d2"/>
-<text x="30" y="40" font-size="26" fill="#3b2f1e">Crowns in Contest — Europe, 1200 — province graph</text>
+<text x="30" y="40" font-size="26" fill="#3b2f1e">Europe, 1200 — province graph</text>
 <line x1="129" y1="450" x2="91" y2="423" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="129" y1="450" x2="156" y2="343" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="129" y1="450" x2="183" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>

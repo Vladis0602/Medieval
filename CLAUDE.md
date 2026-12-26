@@ -4,7 +4,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 ## Project
 
-**Name:** <PROJECT_NAME>
+**Name:** Restless Crowns
 **What it is:** A medieval real-time grand strategy game in the browser. It has a Supremacy-style province map and pacing, plus commanders (Crusader Kings), sieges and supply (Total War), and AoE-style unit counters.
 **Platforms:** **PC browser first**, mobile browser supported.
 **Current phase:** v1 — single-player vs bots, one hand-made regional map, saved locally. It is built so the same engine can later run on a multiplayer server.
