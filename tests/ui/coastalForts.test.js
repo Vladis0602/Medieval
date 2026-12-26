@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BORDER_FORT_ID, MS_PER_HOUR } from "../../engine/index.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
+import { shorePoint } from "../../ui/map/roads.js";
 import { fortMarks } from "../../ui/map/borderForts.js";
 import { crossingClock, onTheirWay } from "../../ui/map/crossings.js";
 import { armyStatus } from "../../ui/panels/army.js";
@@ -73,6 +74,8 @@ test("the fort is drawn on the coast road; an army that boards is on its way to 
   const model = createMapModel({ ...map, seas: { ...map.seas, shores: { ...map.seas.shores, [`${GW}|${W}`]: { at: [9.5, 52.5], km: 60 } } } });
   const [m] = fortMarks(s, model.ways), seat = model.ways.at(GW, W, 0), shore = model.ways.at(GW, W, 0.5);
   assert.ok(Math.abs(Math.hypot(m.x - seat[0], m.y - seat[1]) / Math.hypot(shore[0] - seat[0], shore[1] - seat[1]) - 0.8) < 1e-6);
+  assert.equal(shorePoint(s, GW, W).f, F, "the port icon leads into the fort");
+  assert.ok(shorePoint(s, WM, W).f > F && shorePoint(s, WM, W).f < 0.5, "without one, to the shore");
   const clock = crossingClock(rules, world);
   s = ok(s, "west", "Embark", { armyId: "mine", provinceId: GW });
   assert.deepEqual(onTheirWay(clock, s), [{ id: "mine", port: WM, zone: W, share: 0 }]);

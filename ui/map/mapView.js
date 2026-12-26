@@ -22,7 +22,7 @@ import { realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
-import { AT_SHORE, coastLinks, roadAt, roadLinks, pointXY } from "./roads.js";
+import { coastLinks, shorePoint, roadAt, roadLinks, pointXY } from "./roads.js";
 import { marchLine } from "./ways.js";
 import { legFraction } from "../../engine/roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
@@ -452,10 +452,10 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (!chosen.size) return null;
     const fort = armyView.voyages?.[[...chosen][0]] ? null : fortAtClient(clientX, clientY);
     if (fort) return { road: fort.point };
-    // The port icon of the province it stands in: down to the shore, to hold it (D-221).
+    // The port icon of the province it stands in: down to the shore, to hold it (D-221), or into the fort there (D-222).
     const [sx, sy] = toBox(clientX, clientY), first = armyView.armies?.[[...chosen][0]];
     const port = first && portAt(sx, sy, coarse.matches ? PORT_MARK.hitTouch : PORT_MARK.hitMouse);
-    if (port && port.province === first.location) return { road: { a: port.province, b: port.zone, f: AT_SHORE } };
+    if (port && port.province === first.location) return { road: shorePoint(armyView, port.province, port.zone) };
     if (shift && !armyView.voyages?.[[...chosen][0]]) {
       const road = roadAtClient(clientX, clientY, ROAD_HIT_AIM);
       return road && { road };

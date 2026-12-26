@@ -28,6 +28,9 @@ export const coastLinks = (mapData) => (mapData.seas?.zones ?? []).flatMap((z) =
 /** Where an army stands that is sent to the port icon, just short of the water. */
 export const AT_SHORE = 0.46;
 
+/** Where the port icon sends an army: into the fort on that shore, if there is one, else to the shore. */
+export const shorePoint = (view, pid, zone) => ({ a: pid, b: zone, f: view.provinces?.[pid]?.borderForts?.[zone]?.f ?? AT_SHORE });
+
 /**
  * Where a road point is on the map, in map units.
  * @param {import("./ways.js").Ways} ways
