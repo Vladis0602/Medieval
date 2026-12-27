@@ -2002,12 +2002,12 @@ Chosen by the user: All Europe is to be a calm sandbox with an equal start for e
 - **Side effect:** in the median match no province changes hands between realms any more (7 before); 0.8 wars declared per match (1.4 before). All land is taken from independents.
 - **Open:** England won 6 of 12 (2.65× its fair share, limit 2×); France and Portugal never. Too few matches to act on. The results of D-233 for All Europe describe the scenario with the wars; measure again after the map work.
 
-### D-235 · 🟡 · Bots have a drive to win (2026-12-27)
+### D-235 · ✅ · Bots have a drive to win (2026-12-27)
 Asked for by the user: bots should be more aggressive, with an inner drive to win. Before, All Europe had 0.8 wars per match and in 9 of 12 matches no land changed hands between realms.
 - **The drive** (`bots/ambition.js`, numbers in `ambition` of `bot_personalities.json`): it closes a share of the gap between a bot's aggression and 1. It grows with the time of the match, with how far its side is behind the strongest one in victory points, and once no independent land is left at its borders. The leader keeps the base only; a player's steward has none.
 - **War on the best prize, not on the weakest:** a bot also counts the help of its own allies who border the target (`helpShare`); before, it compared its army alone with a neighbour and all its allies, so war was hardly ever possible. Of the neighbours it is strong enough for, one whose side is ahead comes first (`rival`).
 - **Both maps**, because the bots are the same. No starting wars on All Europe (D-234).
-- **Measured:** still running; the numbers may be tuned.
+- **Measured** (12 Swift matches per map, the map of D-236): All Europe 5.8 wars per match and 9.2 provinces taken between realms (before: 0.8 and 2.1); none in 2 matches of 12 (before: 9). The most frequent winner has 1.83 times its fair share. Current map: 6.6 wars and 27.4 captures (before: 6.2 and 23.2); Poland wins most (2.06 times), as before (2.38).
 
 ### D-236 · ✅ · All Europe: crossings of at most 50 km, Artois, Scotland and Norway (2026-12-27)
 From the user's comments on the test copy, each approved there.
@@ -2019,3 +2019,14 @@ From the user's comments on the test copy, each approved there.
 - **Names without "&":** Hellas (both maps), Devon, Ancona, Lleida; the ids stay. The validator refuses "&".
 - **Saves** of All Europe from before no longer fit the map: it has 188 provinces and 21 realms. The current map only has a new name.
 - **Sources** (search summaries): Artois as Isabelle of Hainaut's dowry of 1180; Saint-Omer and Aire back to Flanders in 1200; the Baglers' support in Viken and their hold in Hedmark; Hamar's bishopric since the 1150s; Roland and Alan of Galloway; Perth as royal burgh beside Scone. John's 200 soldiers for Sverre in 1201 come from Sverre's saga; Bishop Nicholas, a leader of the Baglers, fled to Denmark in 1199.
+
+### D-237 · ✅ · Routes fork instead of crossing, and resources are spread better (2026-12-27)
+From the user's comments, approved as listed in `docs/ROUTES_AND_RESOURCES_PROPOSAL.md`. Both maps.
+- **Forks:** where two routes from one town would cut through each other, one follows the other up to that place and forks off (`tools/untangle.py`, the last step of `build_shores.py`). Sea routes of one town swap ports, or two to the same sea join before it. Roads, crossings, coast roads and the sea routes to them are covered; the validator refuses any that cross. The long lanes between seas are not: they may still cut a crossing or a dashed sea route.
+- **Drawing only:** armies march from town to town as before. The place of the border on a road and the length of a coast road are measured along the new line.
+- **Removed crossings:** Jutland–Zealand and Rügen–Zealand. Ships still go there.
+- **Current map:** Croatia's shore now lies on the Lower Adriatic and Zara's on the Upper Adriatic; before, their sea routes crossed.
+- **Resources:** 9 provinces on the current map and 18 on All Europe. Mecklenburg stays grain on the current map: with horses there, Hungary had no surplus left.
+- **The rule** is checked by the validator: a realm of up to 5 provinces lacks one or two resources, a larger one exactly one (`maxDeficitsSmall`, `maxDeficits`, `smallRealm` in the scenario's `asymmetry`).
+- **How well founded:** choices for balance that suit the terrain. Searches support bog iron in Finland and iron working in Rus and Novgorod. The Harz mined mainly copper, lead and silver, so iron in Saxony is a stretch. No source was found for Burgundy, Franconia, Lithuania, Ovruch or Prussia.
+- **Saves:** schema 28. An army on a removed road stands in its last town, a battle there is called off, and Croatia's and Zara's coastal forts face the new sea. Saves of the current map go on; 137 states made with the version before, with armies on those roads, load and play on.

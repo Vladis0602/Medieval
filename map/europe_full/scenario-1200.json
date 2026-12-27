@@ -2005,7 +2005,10 @@
    "deficitBelow": 0.75,
    "surplusAbove": 1.3,
    "maxSurpluses": 3,
-   "minPartnersPerDeficit": 2
+   "minPartnersPerDeficit": 2,
+   "smallRealm": 5,
+   "maxDeficitsSmall": 2,
+   "maxDeficits": 1
   }
  }
 }

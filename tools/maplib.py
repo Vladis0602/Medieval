@@ -127,6 +127,9 @@ def validate_map(m):
         if set(P) - seen: errors.append(f"map not connected: {sorted(set(P) - seen)}")
     errors += validate_seas(m)
     errors += validate_ways(m)
+    if "ways" in m:
+        from untangle import crossings
+        errors += [f"routes {a} and {b} cut through each other; run tools/build_shores.py {m['id']} --write (D-237)" for a, b in crossings(m)]
     return errors, warnings
 
 
@@ -571,6 +574,8 @@ def validate_asymmetry(m, s):
     for rid, p in realm_profiles(m, s).items():
         tag = f"scenario {s['id']}: {rid}"
         if not p["deficits"]: errors.append(f"{tag} has no resource deficit (self-sufficient) {p['relative']}")
+        most = rules.get("maxDeficitsSmall" if p["provinces"] <= rules.get("smallRealm", 0) else "maxDeficits")
+        if most and len(p["deficits"]) > most: errors.append(f"{tag} lacks {len(p['deficits'])} resources {p['deficits']}, more than {most} for {p['provinces']} provinces (D-237)")
         if not p["surpluses"]: errors.append(f"{tag} has no surplus to trade {p['relative']}")
         if len(p["surpluses"]) > rules["maxSurpluses"]: errors.append(f"{tag} has too many surpluses {p['surpluses']}")
         for res, partners in p["partnersForDeficit"].items():

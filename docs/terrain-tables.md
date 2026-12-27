@@ -216,8 +216,8 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | Esztergom → Great Plain → Cumania (open plain and steppe) | winter | 9.9 | 6.1 | 3.6 | 26.4 |
 | Masovia → Prussia (forest → marsh) | summer | 2.7 | 3.4 | 1.7 | 13.5 |
 | Masovia → Prussia (forest → marsh) | winter | 2.7 | 3.3 | 1.7 | 13.1 |
-| Scania → Zealand → Jutland (two straits, northern) | summer | 5.4 | 3.6 | 2.4 | 14.4 |
-| Scania → Zealand → Jutland (two straits, northern) | winter | 12.3 | 8.2 | 5.5 | 32.9 |
+| Scania → Zealand → Schleswig (two straits, northern) | summer | 5.7 | 3.8 | 2.5 | 15.2 |
+| Scania → Zealand → Schleswig (two straits, northern) | winter | 13.0 | 8.7 | 5.8 | 34.7 |
 | Thessalonica → Thessaly → Hellas (mediterranean) | summer | 3.5 | 2.6 | 1.6 | 11.4 |
 | Thessalonica → Thessaly → Hellas (mediterranean) | winter | 4.1 | 3.0 | 1.9 | 13.2 |
 
@@ -226,10 +226,10 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | Province | Terrain · features · climate | Gold | Grain | Timber | Iron | Horses | Manpower |
 |---|---|---|---|---|---|---|---|
 | Île-de-France | plains (grain) · river, rich · continental | 7 | 13.12 | 1 | 0.5 | 0.5 | 2.4 |
-| Franconia | forest (timber) · — · continental | 1.4 | 1.8 | 10 | 0.7 | 0.1 | 1.6 |
+| Franconia | forest (iron) · — · continental | 1.4 | 1.8 | 4 | 5.7 | 0.1 | 1.6 |
 | Tyrol | mountains (iron) · — · continental | 2.4 | 0.9 | 2 | 7 | 0.05 | 1.2 |
 | Great Plain | steppe (horses) · river · continental | 2.2 | 3 | 0.4 | 0.3 | 4 | 1.6 |
-| Venice | marsh (gold) · river, coastal, rich · continental | 14.6 | 3.25 | 2 | 0.2 | 0.05 | 1.4 |
+| Venice | marsh (timber) · river, coastal, rich · continental | 8.6 | 3.25 | 8 | 0.2 | 0.05 | 1.4 |
 | Zealand | plains (grain) · coastal · northern | 4 | 11.5 | 1 | 0.5 | 0.5 | 2.4 |
 | Hellas | hills (gold) · coastal · mediterranean | 10.4 | 3.4 | 2 | 1.5 | 0.25 | 2 |
 

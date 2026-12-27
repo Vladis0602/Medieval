@@ -238,5 +238,8 @@ if __name__ == "__main__":
     print(f"{mid}: {len(ways)} roads, {len(bent)} bent, {sum(len(v) for v in bent)} points; km on water off the straits: {wet or 'none'}; km outside their two provinces: {astray or 'none'}")
     if "--write" in sys.argv:
         m["ways"] = ways
+        if "seas" not in m:                # with seas build_shores.py does it, once the coast roads are there
+            from untangle import untangle
+            print("still crossing:", untangle(m)[1] or "none")
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"wrote {path}")

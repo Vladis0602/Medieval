@@ -1,6 +1,6 @@
 # Proposal: tidier routes and better spread resources (both maps)
 
-2026-12-27. **Nothing here is built.** From the comments on the test copy. Built already (D-236): the 50 km limit for crossings without a Port, Artois, Scotland, Norway, shorter names.
+2026-12-27. **Built (D-237)**, with one difference: Mecklenburg keeps grain on the current map, because with horses Hungary had no surplus left to trade. From the comments on the test copy. Built already (D-236): the 50 km limit for crossings without a Port, Artois, Scotland, Norway, shorter names.
 
 ## 1. Routes that cross or run side by side
 

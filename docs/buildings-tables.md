@@ -49,10 +49,10 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Building | Allowed in | L1 suited | L2 suited | L3 suited | L1 elsewhere (median) |
 |---|---|---|---|---|---|
-| Farmland | 39 provinces | 54 h | 86 h | 138 h | 113 h |
-| Lumber Camp | 37 provinces | 54 h | 86 h | 138 h | 310 h |
-| Mine | 27 provinces | 66 h | 106 h | 169 h | 268 h |
-| Horse Pastures | 36 provinces | 57 h | 91 h | 145 h | 372 h |
+| Farmland | 38 provinces | 54 h | 86 h | 138 h | 113 h |
+| Lumber Camp | 37 provinces | 71 h | 113 h | 181 h | 310 h |
+| Mine | 28 provinces | 62 h | 99 h | 158 h | 268 h |
+| Horse Pastures | 36 provinces | 62 h | 99 h | 159 h | 372 h |
 | Market Town | 73 provinces | 83 h | 133 h | 212 h | 254 h |
 
 ## 4. Units and the buildings they need
@@ -107,13 +107,13 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 | Realm | Upkeep/h | Gold/h | Share |
 |---|---|---|---|
-| Kingdom of France | 2.7 | 38.4 | 7% |
-| Holy Roman Empire (Hohenstaufen) | 6.2 | 44.2 | 14% |
-| Welf Germany (Otto IV) | 2.9 | 32.2 | 9% |
+| Kingdom of France | 2.7 | 32.4 | 8% |
+| Holy Roman Empire (Hohenstaufen) | 6.2 | 50.2 | 12% |
+| Welf Germany (Otto IV) | 2.9 | 20.2 | 14% |
 | Kingdom of Denmark | 3.2 | 20 | 16% |
 | Duchy of Poland | 3.2 | 14.2 | 23% |
 | Kingdom of Hungary | 5.3 | 65.2 | 8% |
-| Republic of Venice | 2 | 19 | 11% |
+| Republic of Venice | 2 | 13 | 15% |
 | Tsardom of Bulgaria | 2.7 | 12 | 22% |
 | Byzantine Empire | 8.6 | 70 | 12% |
 

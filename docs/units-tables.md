@@ -159,13 +159,13 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 
 | Realm | Provinces | Income/h | War army | Upkeep share | Pros/day (gold) | Pros/day (manpower) | Rebuild |
 |---|---|---|---|---|---|---|---|
-| Kingdom of France | 4 | 94 | 8 | 27% | 2.1 | 2.2 | 3.8 days |
-| Holy Roman Empire (Hohenstaufen) | 12 | 247 | 24 | 31% | 5.6 | 5.4 | 4.5 days |
-| Welf Germany (Otto IV) | 5 | 96 | 10 | 33% | 2.2 | 2.4 | 4.6 days |
-| Kingdom of Denmark | 5 | 133 | 10 | 24% | 3.0 | 2.9 | 3.5 days |
+| Kingdom of France | 4 | 98 | 8 | 26% | 2.2 | 2.2 | 3.6 days |
+| Holy Roman Empire (Hohenstaufen) | 12 | 249 | 24 | 31% | 5.6 | 5.4 | 4.5 days |
+| Welf Germany (Otto IV) | 5 | 119 | 10 | 27% | 2.7 | 2.4 | 4.2 days |
+| Kingdom of Denmark | 5 | 152 | 10 | 21% | 3.4 | 2.9 | 3.5 days |
 | Duchy of Poland | 5 | 106 | 10 | 30% | 2.4 | 2.5 | 4.2 days |
 | Kingdom of Hungary | 11 | 267 | 22 | 26% | 6.0 | 5.0 | 4.4 days |
-| Republic of Venice | 2 | 42 | 4 | 30% | 1.0 | 0.8 | 4.9 days |
+| Republic of Venice | 2 | 46 | 4 | 28% | 1.0 | 0.8 | 4.9 days |
 | Tsardom of Bulgaria | 4 | 114 | 8 | 22% | 2.6 | 1.9 | 4.2 days |
 | Byzantine Empire | 10 | 237 | 20 | 27% | 5.3 | 4.9 | 4.1 days |
 

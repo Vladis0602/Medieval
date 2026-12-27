@@ -16,6 +16,7 @@ Run it after tools/build_shapes.py (the shapes editor does). No libraries needed
 import heapq, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_ways import Land, find_way, in_rings, rounded, walk
+from untangle import untangle
 
 CELL = 0.04          # grid cell for the ways round, degrees of latitude
 MARGIN = 3.0         # how far around to look for one, degrees
@@ -158,5 +159,7 @@ if __name__ == "__main__":
     print(f"{mid}: {len(shores)} shores, {len(bent)} with a bend: {', '.join(bent) or 'none'}; no way over water: {lost or 'none'}")
     if "--write" in sys.argv:
         m["seas"]["shores"] = shores
+        forked, left = untangle(m)
+        print(f"{mid}: {len(forked)} routes share a stretch and fork; still crossing: {left or 'none'}")
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"wrote {path}")

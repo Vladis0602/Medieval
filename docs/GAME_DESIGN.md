@@ -644,7 +644,7 @@ Bots use the same realm profile the tools generate (§18a), so their behaviour f
 ### Asymmetric by design (applies to every map)
 Every realm's location gives it built-in advantages and disadvantages from **terrain, resources and climate**. This is deliberate, and map tooling enforces it:
 
-1. **No realm is self-sufficient.** Measured against the map's per-province average, each realm has **at least one deficit** (< 0.75) and **at least one surplus** (> 1.3), and at most 3 surpluses. `validate_map.py` fails otherwise.
+1. **No realm is self-sufficient.** Measured against the map's per-province average, each realm has **at least one deficit** (< 0.75) and **at least one surplus** (> 1.3), and at most 3 surpluses. A realm of up to 5 provinces lacks at most two resources, a larger one exactly one (D-237). `validate_map.py` fails otherwise.
 2. **Every shortage has at least 2 possible suppliers**, so no single realm holds another hostage (warning).
 3. **Home terrain shapes the army.** A realm's own land favours some unit classes and hinders others; nobody's land favours all of them.
 4. **Climate gives each realm good and bad seasons.** Northern realms suffer in winter; mediterranean ones campaign in winter but feel the summer heat.

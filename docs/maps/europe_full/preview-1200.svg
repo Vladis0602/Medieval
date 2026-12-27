@@ -84,8 +84,6 @@
 <line x1="402" y1="473" x2="387" y2="543" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="357" y1="475" x2="356" y2="446" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="357" y1="475" x2="387" y2="543" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="506" y1="328" x2="452" y2="303" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
-<line x1="506" y1="328" x2="532" y2="366" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="506" y1="328" x2="528" y2="326" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="506" y1="328" x2="455" y2="362" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="528" y1="326" x2="577" y2="286" stroke="#8b7a5e" stroke-width="1.6"/>

@@ -20,7 +20,7 @@ touch). Hours: heavy infantry at Swift pace; for ships from Port to Port, boardi
 
 | Crossing | Water, km | Crossing, h | Ships, h | Proposal |
 |---|---|---|---|---|
-| Jutland – Zealand | 0 | 22 | 12 | keep (also on the current map) |
+| Jutland – Zealand | 0 | 22 | 12 | keep (also on the current map); removed later (D-237) |
 | Schleswig – Zealand | 0 | 23 | 9 | keep (also on the current map) |
 | Constantinople – Nicaea | 0 | 13 | 8 | keep (also on the current map) |
 | Pomerania – Rügen | 0 | 19 | 12 | keep (also on the current map) |
@@ -30,7 +30,7 @@ touch). Hours: heavy infantry at Swift pace; for ships from Port to Port, boardi
 | Scania – Zealand | 7 | 8 | 14 | keep (also on the current map) |
 | Corsica – Sardinia | 14 | 50 | 18 | keep |
 | Flanders – London | 33 | 27 | 16 | keep |
-| Rügen – Zealand | 35 | 18 | 9 | keep (also on the current map) |
+| Rügen – Zealand | 35 | 18 | 9 | keep (also on the current map); removed later (D-237) |
 | Finland – Uppland | 39 | 48 | 14 | keep |
 | Estonia – Tavastia | 51 | 49 | none: Tavastia has no coast | keep |
 | Corsica – Tuscany | 53 | 44 | 11 | keep |

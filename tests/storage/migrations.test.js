@@ -271,3 +271,34 @@ test("v23 → v24: no ships yet, and goods under way can't be raided (D-189, D-1
 test("v24 → v25: no blockade stands yet (D-195)", () => {
   assert.deepEqual(MIGRATIONS[24]({ schemaVersion: 24, provinces: {} }), { schemaVersion: 25, provinces: {}, blockades: {} });
 });
+
+test("v27 → v28: whoever is on a road that is gone from the 1200 map stands in his last town (D-237)", () => {
+  const army = (x) => ({ location: "prov_jutland", move: null, wait: null, road: null, forced: false, ...x });
+  const leg = { a: "prov_zealand", b: "prov_scania" };
+  const v27 = {
+    schemaVersion: 27, mapId: "europe",
+    armies: {
+      onRoad: army({ id: "onRoad", road: { a: "prov_jutland", b: "prov_zealand", f: 0.4 } }),
+      later: army({ id: "later", move: { leg, path: ["prov_zealand", "prov_rugen"], point: null, scheduleId: "sch_1" } }),
+      waits: army({ id: "waits", wait: { target: { province: "prov_zealand" }, route: ["prov_jutland", "prov_zealand"], scheduleId: "sch_2" } }),
+      turnsBack: army({ id: "turnsBack", move: { leg: { a: "prov_jutland", b: "prov_schleswig", fromFrac: 0.2, toFrac: 0 }, path: ["prov_zealand"], point: null, scheduleId: "sch_1" } }),
+      fine: army({ id: "fine", move: { leg, path: [], point: null, scheduleId: "sch_3" } }),
+    },
+    battles: { b1: { id: "b1", road: { a: "prov_rugen", b: "prov_zealand", f: 0.5 } }, b2: { id: "b2", road: null } },
+    provinces: {
+      prov_croatia: { borderForts: { sea_upper_adriatic: { level: 1, f: 0.4 }, prov_zara: { level: 2, f: 0.4 } }, construction: [] },
+      prov_zara: { borderForts: {}, construction: [{ id: "job_1", toward: "sea_lower_adriatic" }, { id: "job_2", toward: null }] },
+    },
+    scheduled: [{ id: "sch_1" }, { id: "sch_2" }, { id: "sch_3" }, { id: "sch_4", payload: { battleId: "b1" } }, { id: "sch_5", payload: { battleId: "b2" } }],
+  };
+  const kept = structuredClone(v27);
+  const s = MIGRATIONS[27](v27);
+  for (const id of ["onRoad", "later", "waits", "turnsBack"]) assert.deepEqual(s.armies[id], army({ id }), id);
+  assert.deepEqual(s.armies.fine, v27.armies.fine);
+  assert.deepEqual(Object.keys(s.battles), ["b2"]);
+  assert.deepEqual(s.scheduled.map((x) => x.id), ["sch_3", "sch_5"]);
+  assert.deepEqual(Object.keys(s.provinces.prov_croatia.borderForts).sort(), ["prov_zara", "sea_lower_adriatic"]);
+  assert.deepEqual(s.provinces.prov_zara.construction.map((j) => j.toward), ["sea_upper_adriatic", null]);
+  assert.deepEqual(v27, kept, "the old state is untouched");
+  assert.deepEqual(MIGRATIONS[27]({ schemaVersion: 27, mapId: "tiny" }), { schemaVersion: 28, mapId: "tiny" }, "other maps only change their number");
+});
