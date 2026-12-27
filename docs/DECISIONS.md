@@ -2062,3 +2062,15 @@ From the user's comment on the map page: too much of Italy was independent, so S
 - **People:** Giacomo Oldani is named among Milan's consuls of 1200 and Malapresa of Lucca as Genoa's podestà of 1200 (Italian Wikipedia; sources differ between Rolandino and Orlandino). Enrico Pescatore was a Genoese privateer, count of Malta by 1203. Ages are guesses.
 - **Measured** (12 Swift matches): no refused orders, 3 of 5 targets. The League typically ends with 6 provinces, Genoa with 5, Sicily with 7 as before: its size has not changed. Novgorod won 6 of 12 (3.07 times its fair share, limit 2); Aragon, Sicily, Vladimir and Scotland never won. Not tuned now, because more realms are proposed (`docs/REALMS_PROPOSAL.md`).
 - **Saves** of All Europe from before no longer load. The smaller map shows only Lombardy and Verona of this and stays as it is.
+
+### D-241 · ✅ · Ports lie where the coast is nearest to the town (2026-12-27)
+From the user's comment on the map page: Bruges had its port 57 km to the west instead of 16 km to the north.
+- **Cause:** `build_shores.py` looked for a point near both the town and the sea zone, kept 22 to 44 km away from the town and away from borders. All 131 ports of All Europe were reviewed: 54 lay more than 40 km further off than the nearest coast, now 4.
+- **Now:** the nearest coast wins. The way over water counts a fifth, so a province on several seas still gets a port towards each. Water between town and port counts against a place. Ports stay at least 14 km from the town, if they can: the road needs room for a fort.
+- **The four left:** Sicily to the Ionian Sea (nearer places made its sea route cross the way to Calabria), Bithynia to the Black Sea, Moray to the Western Isles, Scania to the Kattegat. All four have a nearer port to another sea.
+- **Crossing routes:** if two sea routes still cross after forking, the tool moves one of the ports. A crossing on foot no longer follows a sea route over water.
+- **Croatia** lies on the Lower Adriatic instead of the Upper, because its nearest coast is south of Zara. D-237 had this on the smaller map, and the cut-out of D-239 lost it.
+- **In the game:** coast roads are shorter, so armies reach the shore sooner; their length is measured as before. Sailing times don't change.
+- **Aiming at a coast road:** the margin around the town was a share of the whole line out to the sea, so short coast roads could not be clicked any more. It is now a share of the road itself (`ui/map/roads.js`).
+- **Saves:** schema 29. On the smaller map an army on Croatia's old coast road stands in Knin, and one at sea on the way there sails on. 112 states made with the version before load and play on. Shared code with v28: `storage/migrations/movedRoads.js`.
+- **Measured** (12 Swift matches): no refused orders, the same winners as before the change (3 of 5 targets, see D-240).

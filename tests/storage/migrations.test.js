@@ -302,3 +302,25 @@ test("v27 → v28: whoever is on a road that is gone from the 1200 map stands in
   assert.deepEqual(v27, kept, "the old state is untouched");
   assert.deepEqual(MIGRATIONS[27]({ schemaVersion: 27, mapId: "tiny" }), { schemaVersion: 28, mapId: "tiny" }, "other maps only change their number");
 });
+
+test("v28 → v29: Croatia's shore on the 1200 map lies on the Lower Adriatic (D-241)", () => {
+  const army = (x) => ({ move: null, wait: null, road: null, forced: false, ...x });
+  const v = (x) => ({ dest: "prov_croatia", at: "sea_upper_adriatic", path: [], leg: null, ...x });
+  const v28 = {
+    schemaVersion: 28, mapId: "europe", battles: {}, scheduled: [],
+    armies: { shore: army({ id: "shore", road: { a: "prov_croatia", b: "sea_upper_adriatic", f: 0.3 } }), other: army({ id: "other", road: { a: "prov_zara", b: "sea_upper_adriatic", f: 0.3 } }) },
+    provinces: { prov_croatia: { borderForts: { sea_upper_adriatic: { level: 1, f: 0.4 } }, construction: [{ id: "j", toward: "sea_upper_adriatic" }] } },
+    voyages: { a: v({ path: ["sea_upper_adriatic"], at: "prov_venice" }), b: v({ leg: { to: "prov_croatia" } }), c: v({ dest: "prov_zara" }), d: v({}) },
+    blockades: { prov_croatia: { zones: ["sea_upper_adriatic"] }, prov_zara: { zones: ["sea_upper_adriatic"] } },
+  };
+  const kept = structuredClone(v28);
+  const s = MIGRATIONS[28](v28);
+  assert.equal(s.schemaVersion, 29);
+  assert.equal(s.armies.shore.road, null);
+  assert.deepEqual(s.armies.other, v28.armies.other);
+  assert.deepEqual(s.provinces.prov_croatia, { borderForts: { sea_lower_adriatic: { level: 1, f: 0.4 } }, construction: [{ id: "j", toward: "sea_lower_adriatic" }] });
+  assert.deepEqual(Object.values(s.voyages).map((x) => x.path), [["sea_upper_adriatic", "sea_lower_adriatic"], [], [], ["sea_lower_adriatic"]]);
+  assert.deepEqual(Object.keys(s.blockades), ["prov_zara"]);
+  assert.deepEqual(v28, kept, "the old state is untouched");
+  assert.deepEqual(MIGRATIONS[28]({ schemaVersion: 28, mapId: "tiny" }), { schemaVersion: 29, mapId: "tiny" }, "other maps only change their number");
+});

@@ -96,6 +96,7 @@ def follow(m, a, b):
     _, i, j, x = hit[-1]
     on_water = sb is not None and j >= sb
     if sa is not None and (i >= sa or on_water): return False       # a sea route keeps its own port
+    if sa is None and on_water: return False                        # a road or crossing doesn't sail along (D-241): the port moves instead
     new = tidy([*B[:j + 1], x, *A[i + 1:]])
     if sa is None:
         store(m, a, new if a.split("|")[0] == town else new[::-1])

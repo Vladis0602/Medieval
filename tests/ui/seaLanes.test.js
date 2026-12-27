@@ -94,6 +94,14 @@ test("an army walks to its ships while it boards, sails from the shore, and walk
   assert.equal(roadAt(links, model.ways, px, sx * 50, sy * 50, 4), null);
 });
 
+test("every coast road can be aimed at, short ones too: half way and at a fort's place (D-241)", () => {
+  const links = coastLinks(map), px = (u, v) => [u * 50, v * 50];
+  for (const l of links) for (const f of [0.25, 0.4]) {
+    const [x, y] = model.ways.at(l.a, l.b, f);
+    assert.ok(roadAt([l], model.ways, px, x * 50, y * 50, 4), `${l.a} ${l.b} ${f}`);
+  }
+});
+
 test("an icon is dark with a Port, also one only known from the sea, and only those in view are drawn", () => {
   const chart = seaChart(model);
   const view = { portsSeen: ["prov_zara"], provinces: Object.fromEntries(map.provinces.map((p) => [p.id, { buildings: p.id === "prov_venice" ? { port: 1 } : null }])) };

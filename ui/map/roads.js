@@ -65,9 +65,11 @@ export function roadAt(links, ways, toScreen, sx, sy, radius) {
       const g = lens[i] ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / lens[i] ** 2)) : 0;
       const f = (done + lens[i] * g) / total;
       done += lens[i];
-      if (f < ROAD_END || f > 1 - ROAD_END || (link === "coast" && ways.share(a, b, f) > AT_SHORE)) continue;
+      const share = ways.share(a, b, f);
+      // A coast road's line goes on over the sea: its ends are those of the part on land (D-241).
+      if (link === "coast" ? share < ROAD_END || share > AT_SHORE : f < ROAD_END || f > 1 - ROAD_END) continue;
       const d = Math.hypot(ax + dx * g - sx, ay + dy * g - sy);
-      if (d <= bestD) { best = { a, b, f: Math.round(ways.share(a, b, f) * 1000) / 1000 }; bestD = d; }
+      if (d <= bestD) { best = { a, b, f: Math.round(share * 1000) / 1000 }; bestD = d; }
     }
   }
   return best;

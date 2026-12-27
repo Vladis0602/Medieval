@@ -165,7 +165,7 @@ From the repo root:
 - **Bot matches (D-188), only as often as needed:**
   - Interface, text or map drawing changed: none.
   - Rules, bots, scenario or balance numbers changed: a short check on All Europe (the default map of the tool), `npm run botgames -- --games 12 --pace swift`. It shows crashes, refused orders and big shifts; don't read small differences into 12 matches.
-  - Before merging such changes: the full run once, for everything together: `npm run botgames -- --games 100 --pace swift`, then `npm run botgames -- --write` (100 at Classic, writes the report). Together roughly 3 hours on 4 cores. For the smaller map only 12 Swift matches then, for crashes and refused orders: `npm run botgames -- europe 1200 --games 12 --pace swift` (D-238).
+  - Before merging such changes: the full run once, for everything together: `npm run botgames -- --games 100 --pace swift`, then `npm run botgames -- --write` (100 at Classic, writes the report). Together roughly 3 hours on 4 cores. **Always overnight**, never by day (the user, 2026-12-27). For the smaller map only 12 Swift matches then, for crashes and refused orders: `npm run botgames -- europe 1200 --games 12 --pace swift` (D-238).
 - Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
 - Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
 - Shapes editor: `python3 tools/shapes_server.py`, then open http://127.0.0.1:8001/tools/shapes/editor.html (needs numpy, scipy and matplotlib, like `build_shapes.py`).
