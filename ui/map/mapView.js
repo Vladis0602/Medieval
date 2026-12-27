@@ -29,7 +29,7 @@ import { clearSeaNames, hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN } from "./seaLan
 import { createInView } from "./inView.js";
 import { PORT_MARK } from "./ports.js";
 import { TAP_SLOP_PX } from "./gestures.js";
-import { linePath, markerCentre, seatPoints } from "./armies.js";
+import { armyMarkers, linePath, markerCentre, seatPoints } from "./armies.js";
 import { createKeyPan } from "./keyPan.js";
 import { createPicker } from "./pick.js";
 import { createUnitLayer } from "./unitLayer.js";
@@ -187,7 +187,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
     if (!far) { hideSeaNames(seaNames, [], ppu); return; }
     nameSpots ??= realmNameSpots(model, world, (id) => owners[id], (r) => armyView.realms?.[r]?.capital);
-    const names = placeRealmNames(nameSpots, ppu, model.proj);
+    const shields = armyMarkers(seats, armyView, armyView.time, roadWays).filter((m) => !m.moving).map((m) => [m.x + m.dx / ppu, m.y + m.dy / ppu]);
+    const names = placeRealmNames(nameSpots, ppu, model.proj, { shields, first: playerRealm });
     realmNames.innerHTML = realmNameMarks(names, ppu);
     hideSeaNames(seaNames, names.map((n) => n.box), ppu);
   }

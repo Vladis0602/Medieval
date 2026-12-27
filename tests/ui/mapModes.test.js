@@ -61,6 +61,7 @@ test("realm names never lie on each other and stay on the map (D-224)", () => {
     assert.ok(a.px >= REALM_NAME_PX.min && a.box[0] >= 0);
     for (const b of names) if (a !== b) assert.ok(!overlap(a.box, b.box), `${a.realm} and ${b.realm}`);
   }
+  assert.ok(names[0].box[1] > 50, "Hungary's name is under the shield on its own capital");
   assert.deepEqual(placeRealmNames([at("Aragon", 5, 5)], 1, { width: 10, height: 10 }), [], "no room at all: no name");
 });
 
@@ -75,4 +76,21 @@ test("the picker marks the mode in use and shows its legend", () => {
   assert.match(html, /data-mode="war" aria-pressed="true"/);
   assert.match(html, /At war with you/);
   assert.doesNotMatch(modesHtml("realms", []), /legend/);
+});
+
+test("a realm's name keeps clear of the shields in sight, or is left out (D-246)", () => {
+  const land = { realm: "a", name: "Poland", x: 150, y: 150, width: 100, capital: [150, 60] };
+  const poland = (shields) => placeRealmNames([land], 1, { width: 300, height: 300 }, { shields })[0];
+  assert.equal(poland([]).y, 150);
+  assert.ok(!overlap(poland([[150, 160]]).box, [137, 129, 163, 160]), "beside, over or under the shield");
+  const crowd = [];
+  for (let x = 30; x < 280; x += 24) for (let y = 20; y < 300; y += 30) crowd.push([x, y]);
+  assert.equal(poland(crowd), undefined, "shields everywhere: no name");
+});
+
+test("the player's own realm is named before larger ones", () => {
+  const at = (realm, width) => ({ realm, name: realm, x: 40, y: 20, width, capital: null });
+  const names = (first) => placeRealmNames([at("Hungary", 90), at("Croatia", 60)], 1, { width: 80, height: 40 }, { first }).map((n) => n.realm);
+  assert.equal(names(null)[0], "Hungary");
+  assert.equal(names("Croatia")[0], "Croatia");
 });
