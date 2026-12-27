@@ -12,19 +12,19 @@ is in the game: *New game → Scenario → "All Europe, 1200"*. Data: `map/europ
 
 | | Current map | All Europe |
 |---|---|---|
-| Provinces | 73 | **188** (the same 73 and 115 new) |
-| Links between them | 171 | 419 |
-| Realms | 9 | **21** |
-| Independent lands (owners) | 15 | 50 |
-| Victory points | 144 | 349 |
+| Provinces | 73 | **190** (the same 73 and 117 new) |
+| Links between them | 171 | 420 |
+| Realms | 9 | **23** |
+| Independent lands (owners) | 15 | 45 |
+| Victory points | 144 | 363 |
 | Area | Normandy to Constantinople | Lisbon to Vladimir, Sicily and Crete to Trondheim |
 
 **New realms:** England (with Normandy, Anjou, Poitou and Gascony), Castile, Aragon, Portugal, the Almohads, Sicily, Sweden,
 Novgorod, Kiev, Vladimir. Each has its ruler of 1200, an intro, a bot personality and, where history offers one, a famous
 commander (William Marshal, Birger Brosa).
-**Playable since D-236:** Scotland and Norway.
+**Playable since D-236:** Scotland and Norway. **Since D-240:** the Lombard League and Genoa.
 **Independent for now:** Wales, three Irish lands, Brittany, Toulouse, Auvergne, Savoy, Navarre, León, the
-Balearics, nine lands in Italy, Gotland, seven Finnish and Baltic lands, the smaller Rus principalities, the Cumans.
+Balearics, the rest of Italy, Gotland, seven Finnish and Baltic lands, the smaller Rus principalities, the Cumans.
 
 **Nothing new was needed in the rules.** The unit rosters for British, Iberian, Italian, Nordic, Rus and Middle Eastern
 cultures, their names and landmarks were already in the data and see use for the first time.

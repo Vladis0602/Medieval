@@ -126,7 +126,7 @@
     "prov_swabia": 80
    },
    "botPersonality": "balanced_castles",
-   "intro": "Ten provinces across the middle of Europe, spread thin and with low morale. The Welfs claim your imperial crown, and Poland and Hungary watch your eastern border.",
+   "intro": "Ten provinces across the middle of Europe, spread thin and with low morale. The Welfs claim your imperial crown, Poland and Hungary watch your eastern border, and beyond the Alps the Lombard League has thrown off your rule.",
    "designNotes": "Spread thin, with low starting morale (the throne dispute). Rival of the Welfs for the crown, while its eastern flank faces Poland and Hungary."
   },
   {
@@ -605,7 +605,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "merchant_turtle",
-   "intro": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents. No other realm stands on your land border: the way north through Italy is open.",
+   "intro": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents. The Papal States guard the way north; beyond them lie Tuscany, Genoa and the cities of the Lombard League.",
    "designNotes": "A rich kingdom safe behind the sea, ruled by a child king and his quarrelling regents."
   },
   {
@@ -800,6 +800,77 @@
      "granary": 2
     }
    }
+  },
+  {
+   "id": "lombard_league",
+   "name": "Lombard League",
+   "culture": "italian",
+   "color": "#8a6fb0",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Giacomo Oldani",
+    "age": 45,
+    "martial": 5,
+    "traits": [
+     "just"
+    ]
+   },
+   "commanders": [
+    {
+     "generated": true,
+     "culture": "italian",
+     "martial": 7
+    },
+    {
+     "generated": true,
+     "culture": "italian",
+     "martial": 5
+    }
+   ],
+   "botPersonality": "balanced_castles",
+   "intro": "The free cities of northern Italy, led by Milan. Three rich provinces with grain and gold to sell, but no timber or iron of their own. The Empire next door has not forgotten that it once ruled you.",
+   "designNotes": "The Kingdom of Italy belonged to the emperor in name; since the Peace of Constance (1183) the cities governed themselves. An alliance of cities, shown as one realm. Giacomo Oldani was one of Milan's consuls in 1200."
+  },
+  {
+   "id": "genoa",
+   "name": "Republic of Genoa",
+   "culture": "italian",
+   "color": "#c0392b",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Rolandino Malapresa",
+    "age": 50,
+    "martial": 5,
+    "traits": [
+     "just"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Enrico Pescatore",
+     "age": 30,
+     "martial": 7,
+     "traits": [
+      "ambitious"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "italian",
+     "martial": 5
+    }
+   ],
+   "botPersonality": "merchant_turtle",
+   "intro": "A merchant republic between the mountains and the sea: a strong city, Savona, and Corsica with the fortress of Bonifacio. A Port and a Shipyard stand ready: allies you trade with by sea pay you dues. You need horses from others, and Venice is your rival.",
+   "designNotes": "Governed by a podestà brought in from outside; Malapresa of Lucca held the office in 1200. Enrico Pescatore, a Genoese privateer, became count of Malta soon after. Ages are guesses.",
+   "startBuildings": {
+    "capital": {
+     "port": 1,
+     "shipyard": 1
+    }
+   }
   }
  ],
  "minors": {
@@ -820,16 +891,6 @@
     {
      "unit": "men_at_arms",
      "count": 1
-    }
-   ],
-   "prov_lombardy": [
-    {
-     "unit": "levy_spearmen",
-     "count": 4
-    },
-    {
-     "unit": "crossbowmen",
-     "count": 2
     }
    ],
    "prov_verona": [
@@ -888,24 +949,18 @@
      "count": 1
     }
    ],
-   "prov_genoa": [
-    {
-     "unit": "levy_spearmen",
-     "count": 3
-    },
-    {
-     "unit": "crossbowmen",
-     "count": 3
-    }
-   ],
    "prov_rome": [
     {
      "unit": "levy_spearmen",
-     "count": 4
+     "count": 5
+    },
+    {
+     "unit": "crossbowmen",
+     "count": 2
     },
     {
      "unit": "men_at_arms",
-     "count": 2
+     "count": 3
     }
    ],
    "prov_tuscany": [
@@ -990,6 +1045,20 @@
     {
      "unit": "levy_spearmen",
      "count": 4
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 1
+    }
+   ],
+   "prov_spoleto": [
+    {
+     "unit": "levy_spearmen",
+     "count": 4
+    },
+    {
+     "unit": "crossbowmen",
+     "count": 1
     },
     {
      "unit": "men_at_arms",
@@ -1327,8 +1396,10 @@
    "fortLevel": 2
   },
   "prov_lombardy": {
-   "owner": "minor_lombardy",
-   "fortLevel": 2
+   "owner": "lombard_league",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_london": {
    "owner": "england",
@@ -1520,16 +1591,17 @@
    "fortLevel": 2
   },
   "prov_piedmont": {
-   "owner": "minor_piedmont",
+   "owner": "lombard_league",
    "fortLevel": 1
   },
   "prov_genoa": {
-   "owner": "minor_genoa",
+   "owner": "genoa",
    "fortLevel": 3,
+   "capital": true,
    "stronghold": true
   },
   "prov_bologna": {
-   "owner": "minor_bologna",
+   "owner": "lombard_league",
    "fortLevel": 1
   },
   "prov_tuscany": {
@@ -1572,7 +1644,7 @@
    "fortLevel": 1
   },
   "prov_corsica": {
-   "owner": "minor_corsica",
+   "owner": "genoa",
    "fortLevel": 1
   },
   "prov_crete": {
@@ -1816,6 +1888,14 @@
   "prov_oppland": {
    "owner": "norway",
    "fortLevel": 1
+  },
+  "prov_savona": {
+   "owner": "genoa",
+   "fortLevel": 1
+  },
+  "prov_bonifacio": {
+   "owner": "genoa",
+   "fortLevel": 2
   }
  },
  "simplifications": [
@@ -1843,11 +1923,13 @@
   "Prosek stands for the lands between Vardar and Strymon that Dobromir Chrysos ruled on his own from the 1190s to 1202.",
   "Ovruch and Torchesk count as Kiev's: the first was Rurik's own seat, the second his son Rostislav's.",
   "Galloway counts as Scotland's; its lords, Roland and then Alan, were nearly independent. Orkney and the Western Isles answered to Norway, but belong to Scotland's Moray here.",
-  "Artois was the dowry of Philip II's first queen (1180), kept for her son Louis. The towns of Saint-Omer and Aire went back to Flanders in January 1200."
+  "Artois was the dowry of Philip II's first queen (1180), kept for her son Louis. The towns of Saint-Omer and Aire went back to Flanders in January 1200.",
+  "Northern Italy: the Kingdom of Italy belonged to the emperor in name only. The Lombard League was an alliance of cities, not a state; here it holds Lombardy, Piedmont and Romagna. Verona, also a member, is independent.",
+  "Genoa held Bonifacio in the south of Corsica since 1195, while Pisa claimed the rest of the island; here all of Corsica is Genoese. Savona swore its own commune in 1191 and often resisted Genoa; it counts as Genoese."
  ],
  "diplomacy": {
   "maxAllianceSize": 4,
-  "notes": "Alliance and trade rules: GDD §18a. Set to 4 by hand: a third of 19 realms would be too large.",
+  "notes": "Alliance and trade rules: GDD §18a. Set to 4 by hand: a third of 23 realms would be too large.",
   "startingAlliances": [],
   "affinities": [
    {
@@ -1999,6 +2081,24 @@
     "b": "england",
     "value": 1,
     "reason": "John lent Sverre soldiers in 1201."
+   },
+   {
+    "a": "hre",
+    "b": "lombard_league",
+    "value": -2,
+    "reason": "The League's war against Barbarossa, ended at Constance in 1183."
+   },
+   {
+    "a": "welf",
+    "b": "lombard_league",
+    "value": 1,
+    "reason": "Milan took Otto IV's side against the Hohenstaufens."
+   },
+   {
+    "a": "genoa",
+    "b": "venice",
+    "value": -1,
+    "reason": "Rivals for the trade with the East."
    }
   ],
   "asymmetry": {

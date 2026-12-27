@@ -19,7 +19,7 @@ Each building type uses one slot at any level. Fortifications and Roads use no s
 
 Bonus slots: river +1, coastal +1, rich +1, capital +1.
 
-All Europe 1200 slot distribution: 3 slots × 12, 4 slots × 32, 5 slots × 71, 6 slots × 49, 7 slots × 16, 8 slots × 5, 9 slots × 3.
+All Europe 1200 slot distribution: 3 slots × 12, 4 slots × 32, 5 slots × 73, 6 slots × 48, 7 slots × 16, 8 slots × 6, 9 slots × 3.
 
 ## 2. Buildings
 
@@ -49,11 +49,11 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Building | Allowed in | L1 suited | L2 suited | L3 suited | L1 elsewhere (median) |
 |---|---|---|---|---|---|
-| Farmland | 82 provinces | 54 h | 86 h | 138 h | 113 h |
-| Lumber Camp | 110 provinces | 54 h | 86 h | 138 h | 310 h |
-| Mine | 79 provinces | 62 h | 99 h | 158 h | 268 h |
+| Farmland | 83 provinces | 54 h | 86 h | 138 h | 113 h |
+| Lumber Camp | 112 provinces | 54 h | 86 h | 138 h | 310 h |
+| Mine | 81 provinces | 62 h | 99 h | 158 h | 268 h |
 | Horse Pastures | 78 provinces | 62 h | 99 h | 159 h | 372 h |
-| Market Town | 188 provinces | 76 h | 121 h | 193 h | 250 h |
+| Market Town | 190 provinces | 76 h | 121 h | 193 h | 250 h |
 
 ## 4. Units and the buildings they need
 
@@ -128,6 +128,8 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | Grand Principality of Vladimir | 2.9 | 10.6 | 27% |
 | Kingdom of Scotland | 2.7 | 17.8 | 15% |
 | Kingdom of Norway | 3 | 20.6 | 15% |
+| Lombard League | 2.2 | 19 | 12% |
+| Republic of Genoa | 3.5 | 27.6 | 13% |
 
 ## 6. Capturing and raiding
 

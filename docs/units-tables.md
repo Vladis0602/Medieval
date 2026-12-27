@@ -180,6 +180,8 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 | Grand Principality of Vladimir | 5 | 110 | 10 | 29% | 2.5 | 2.1 | 4.7 days |
 | Kingdom of Scotland | 4 | 94 | 8 | 27% | 2.1 | 1.9 | 4.2 days |
 | Kingdom of Norway | 4 | 80 | 8 | 32% | 1.8 | 1.5 | 5.2 days |
+| Lombard League | 3 | 73 | 6 | 26% | 1.6 | 1.7 | 3.7 days |
+| Republic of Genoa | 4 | 91 | 8 | 28% | 2.1 | 1.7 | 4.6 days |
 
 ## 10. Warships (engine/data/ships.json, D-189)
 
