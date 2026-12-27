@@ -1,6 +1,6 @@
 # More realms on All Europe: a proposal
 
-2026-12-27, from the user's comment on the map page. **Nothing of this is built.** The question: where did a real
+2026-12-27, from the user's comment on the map page. **Built on 2026-12-27 (D-242)**, after the user's yes. The question: where did a real
 realm exist around 1200 that the map shows as independent land, and could it have at least 4 provinces?
 Sources are search summaries (mostly Wikipedia and other encyclopedias), not books. Where none was found, it says so.
 

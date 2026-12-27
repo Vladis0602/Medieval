@@ -27,7 +27,7 @@ test("the race: the leaders, and the player's side always among them, own realm 
   s.time = days(10); // an alliance counts once it has lasted
   const mine = homeInfo(ctx(s)).race.find((r) => r.mine);
   assert.equal(mine.name, "Poland, France");
-  assert.equal(mine.goal, 91, "an alliance needs more than a realm alone");
+  assert.equal(mine.goal, 96, "an alliance needs more than a realm alone");
 });
 
 test("the overview: every page, what needs the player and the news, all escaped; folded, only the pages", () => {

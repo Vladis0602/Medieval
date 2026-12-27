@@ -262,13 +262,9 @@
    },
    "commanders": [
     {
-     "name": "Duke Andrew",
-     "age": 23,
-     "martial": 7,
-     "traits": [
-      "ambitious",
-      "reckless"
-     ]
+     "generated": true,
+     "culture": "central",
+     "martial": 7
     },
     {
      "generated": true,
@@ -277,13 +273,11 @@
     }
    ],
    "moraleOverrides": {
-    "prov_croatia": 55,
-    "prov_zara": 50,
     "prov_slavonia": 60
    },
    "botPersonality": "horse_archer_raider",
-   "intro": "Large and wealthy, with the best land for horses. Your commander Duke Andrew is strong and ambitious.",
-   "designNotes": "Large and wealthy, with the best horse land. Croatia and Dalmatia (Zara) are restless. Duke Andrew is a strong but ambitious commander, which v1.5 events can make into a rebellion."
+   "intro": "Large and wealthy, with the best land for horses, but little iron. Your brother Andrew holds Croatia and Dalmatia against you.",
+   "designNotes": "Large and wealthy, with the best horse land. King Emeric lost Croatia and Dalmatia to his brother Andrew in 1197; they are independent here."
   },
   {
    "id": "venice",
@@ -535,7 +529,9 @@
   "names": {
    "notes": "Names of independent owners that hold several provinces; without one, their provinces' names are joined.",
    "minor_galicia": "Galicia–Volhynia",
-   "minor_bohemia": "Kingdom of Bohemia"
+   "minor_bohemia": "Kingdom of Bohemia",
+   "minor_croatia": "Duchy of Croatia and Dalmatia",
+   "minor_serbia": "Grand Principality of Serbia"
   }
  },
  "startingWars": [
@@ -745,11 +741,11 @@
    "fortLevel": 1
   },
   "prov_croatia": {
-   "owner": "hungary",
-   "fortLevel": 2
+   "owner": "minor_croatia",
+   "fortLevel": 3
   },
   "prov_zara": {
-   "owner": "hungary",
+   "owner": "minor_croatia",
    "fortLevel": 2
   },
   "prov_venice": {
@@ -908,21 +904,54 @@
   "prov_crete": {
    "owner": "byzantium",
    "fortLevel": 1
+  },
+  "prov_plzen": {
+   "owner": "minor_bohemia",
+   "fortLevel": 1
+  },
+  "prov_znojmo": {
+   "owner": "minor_bohemia",
+   "fortLevel": 1
+  },
+  "prov_split": {
+   "owner": "minor_croatia",
+   "fortLevel": 2
+  },
+  "prov_hum": {
+   "owner": "minor_croatia",
+   "fortLevel": 1
+  },
+  "prov_zeta": {
+   "owner": "minor_serbia",
+   "fortLevel": 2
+  },
+  "prov_toplica": {
+   "owner": "minor_serbia",
+   "fortLevel": 1
+  },
+  "prov_hvosno": {
+   "owner": "minor_serbia",
+   "fortLevel": 1
+  },
+  "prov_peremyshl": {
+   "owner": "minor_galicia",
+   "fortLevel": 2
   }
  },
  "simplifications": [
   "Borders are simplified. Normandy is an Angevin holding until 1204 and is treated as an independent minor, because England is not on this map. Rügen and Pomerania were Danish vassals.",
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
   "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",
-  "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Volhynia (Galicia), Zeta & Niš (Serbia), the Trevisan March (Verona).",
+  "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Niš (Toplica), the Trevisan March (Verona).",
   "Straits (Øresund, Great Belt, Rügen, Bosporus) are land links at −50% speed, since there are no ships in v1.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
   "Berestye (Brest) counts as part of Galicia and Volhynia, which Roman Mstislavich united in 1199; who held it in 1200 itself is not certain.",
   "Bohemia and Moravia are independent. King Ottokar I stood with Philip of Swabia in 1200 and changed sides later.",
-  "The Quarnero islands (Krk, Cres, Rab) count as Venetian: the counts of Krk were Venice's vassals, but the sources differ on how firm its hold was. The coast across belongs to Hungary's Croatia.",
+  "The Quarnero islands (Krk, Cres, Rab) count as Venetian: the counts of Krk were Venice's vassals, but the sources differ on how firm its hold was. The coast across belongs to Croatia.",
   "Prosek stands for the lands between Vardar and Strymon that Dobromir Chrysos ruled on his own from the 1190s to 1202.",
-  "Artois was the dowry of Philip II's first queen (1180), kept for her son Louis. The towns of Saint-Omer and Aire went back to Flanders in January 1200."
+  "Artois was the dowry of Philip II's first queen (1180), kept for her son Louis. The towns of Saint-Omer and Aire went back to Flanders in January 1200.",
+  "Croatia and Dalmatia had the same king as Hungary since 1102, but Duke Andrew ruled them almost independently from 1197; here they are independent."
  ],
  "diplomacy": {
   "maxAllianceSize": 3,

@@ -164,7 +164,7 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 | Welf Germany (Otto IV) | 5 | 119 | 10 | 27% | 2.7 | 2.4 | 4.2 days |
 | Kingdom of Denmark | 5 | 152 | 10 | 21% | 3.4 | 2.9 | 3.5 days |
 | Duchy of Poland | 5 | 106 | 10 | 30% | 2.4 | 2.5 | 4.2 days |
-| Kingdom of Hungary | 11 | 267 | 22 | 26% | 6.0 | 5.0 | 4.4 days |
+| Kingdom of Hungary | 9 | 225 | 18 | 26% | 5.1 | 4.1 | 4.4 days |
 | Republic of Venice | 3 | 64 | 6 | 30% | 1.4 | 1.3 | 4.6 days |
 | Tsardom of Bulgaria | 5 | 134 | 10 | 24% | 3.0 | 2.4 | 4.2 days |
 | Byzantine Empire | 12 | 280 | 24 | 27% | 6.3 | 5.9 | 4.1 days |
@@ -180,8 +180,15 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 | Grand Principality of Vladimir | 5 | 110 | 10 | 29% | 2.5 | 2.1 | 4.7 days |
 | Kingdom of Scotland | 4 | 94 | 8 | 27% | 2.1 | 1.9 | 4.2 days |
 | Kingdom of Norway | 4 | 80 | 8 | 32% | 1.8 | 1.5 | 5.2 days |
-| Lombard League | 3 | 73 | 6 | 26% | 1.6 | 1.7 | 3.7 days |
+| Lombard League | 4 | 96 | 8 | 27% | 2.2 | 2.3 | 3.7 days |
 | Republic of Genoa | 4 | 91 | 8 | 28% | 2.1 | 1.7 | 4.6 days |
+| Papal States | 4 | 93 | 8 | 28% | 2.1 | 1.9 | 4.2 days |
+| Galicia–Volhynia | 4 | 75 | 8 | 34% | 1.7 | 1.7 | 4.8 days |
+| Principality of Chernigov | 4 | 98 | 8 | 26% | 2.2 | 1.9 | 4.2 days |
+| Grand Principality of Serbia | 4 | 76 | 8 | 34% | 1.7 | 1.5 | 5.2 days |
+| Duchy of Croatia and Dalmatia | 4 | 89 | 8 | 29% | 2.0 | 1.8 | 4.4 days |
+| Kingdom of León | 4 | 103 | 8 | 25% | 2.3 | 1.9 | 4.2 days |
+| Kingdom of Bohemia | 4 | 87 | 8 | 29% | 2.0 | 2.1 | 4.1 days |
 
 ## 10. Warships (engine/data/ships.json, D-189)
 

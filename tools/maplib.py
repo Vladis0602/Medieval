@@ -470,7 +470,8 @@ def morale_distance_penalty(km_):
 def size_penalty(m, s, owned):
     """Morale a realm of this many provinces loses for being too large to rule (mirrors engine/morale.js sizePenalty)."""
     z = ECON["morale"]["size"]
-    over = owned - int(z["fairShares"] * len(m["provinces"]) / len(s["realms"]))
+    largest = max(sum(st["owner"] == r["id"] for st in s["provinces"].values()) for r in s["realms"])
+    over = owned - max(largest, int(z["fairShares"] * len(m["provinces"]) / len(s["realms"])))
     return max(z["maxPenalty"], over * z["penaltyPerProvince"]) if over > 0 else 0
 
 

@@ -242,8 +242,8 @@
    ],
    "startMorale": 65,
    "botPersonality": "balanced_castles",
-   "intro": "A young ruler and a divided realm. Take your many independent neighbors, such as Pomerelia, Prussia and Galicia, before you face the great powers. Hungary wants Galicia too.",
-   "designNotes": "A young ruler and a fragmented realm. Many independent neighbors (Pomerelia, Prussia, Galicia) to absorb before facing the big powers."
+   "intro": "A young ruler and a divided realm. Take your many independent neighbors, such as Pomerelia and Prussia, before you face the great powers. Galicia–Volhynia is a new neighbor in the east.",
+   "designNotes": "A young ruler and a fragmented realm. Many independent neighbors (Pomerelia, Prussia) to absorb before facing the big powers."
   },
   {
    "id": "hungary",
@@ -262,13 +262,9 @@
    },
    "commanders": [
     {
-     "name": "Duke Andrew",
-     "age": 23,
-     "martial": 7,
-     "traits": [
-      "ambitious",
-      "reckless"
-     ]
+     "generated": true,
+     "culture": "central",
+     "martial": 7
     },
     {
      "generated": true,
@@ -277,13 +273,11 @@
     }
    ],
    "moraleOverrides": {
-    "prov_croatia": 55,
-    "prov_zara": 50,
     "prov_slavonia": 60
    },
    "botPersonality": "horse_archer_raider",
-   "intro": "Large and wealthy, with the best land for horses. Your commander Duke Andrew is strong and ambitious.",
-   "designNotes": "Large and wealthy, with the best horse land. Croatia and Dalmatia (Zara) are restless. Duke Andrew is a strong but ambitious commander, which v1.5 events can make into a rebellion."
+   "intro": "Large and wealthy, with the best land for horses, but little iron. Your brother Andrew holds Croatia and Dalmatia against you, and Galicia–Volhynia blocks the way east.",
+   "designNotes": "Large and wealthy, with the best horse land. King Emeric lost Croatia and Dalmatia to his brother Andrew in 1197."
   },
   {
    "id": "venice",
@@ -488,7 +482,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides. Only León and Navarre are independent, so there is little to take without a war.",
+   "intro": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides, León above all. Only Navarre is independent, so there is little to take without a war.",
    "designNotes": "Strong castles and iron, with the Almohads to the south and rival Christian kings on both sides."
   },
   {
@@ -694,7 +688,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "The old center of Rus. No other realm stands on your border on the first day, only small princes and the steppe. Grow before the great powers arrive.",
+   "intro": "The old center of Rus. Galicia–Volhynia in the west and Chernigov in the north both want your throne. Only Pereyaslavl and the steppe are free to take.",
    "designNotes": "The old centre of Rus. Rich, central, and surrounded by rivals and the steppe."
   },
   {
@@ -721,7 +715,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "The strongest prince of Rus, in the far north-east. Novgorod is your only great neighbor. Timber you have in plenty, gold hardly at all.",
+   "intro": "The strongest prince of Rus, in the far north-east. Novgorod is your greatest neighbor, and Chernigov lies to the south-west. Timber you have in plenty, gold hardly at all.",
    "designNotes": "The strongest prince of Rus, in the far north-east with enemies on one side only."
   },
   {
@@ -829,7 +823,7 @@
     }
    ],
    "botPersonality": "balanced_castles",
-   "intro": "The free cities of northern Italy, led by Milan. Three rich provinces with grain and gold to sell, but no timber or iron of their own. The Empire next door has not forgotten that it once ruled you.",
+   "intro": "The free cities of northern Italy, led by Milan. Four rich provinces with grain to sell, but hardly any timber or iron of their own. The Empire next door has not forgotten that it once ruled you.",
    "designNotes": "The Kingdom of Italy belonged to the emperor in name; since the Peace of Constance (1183) the cities governed themselves. An alliance of cities, shown as one realm. Giacomo Oldani was one of Milan's consuls in 1200."
   },
   {
@@ -871,16 +865,261 @@
      "shipyard": 1
     }
    }
+  },
+  {
+   "id": "papal_states",
+   "name": "Papal States",
+   "culture": "italian",
+   "color": "#b84a8c",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Innocent III",
+    "age": 39,
+    "martial": 4,
+    "traits": [
+     "ambitious"
+    ]
+   },
+   "commanders": [
+    {
+     "generated": true,
+     "culture": "italian",
+     "martial": 7
+    },
+    {
+     "generated": true,
+     "culture": "italian",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_spoleto": 55,
+    "prov_umbria": 60
+   },
+   "botPersonality": "defensive_walls",
+   "intro": "The lands of the pope from Rome to Ancona, won back from the Empire's men only two years ago. Spoleto has iron, the coast has timber, but horses must come from others. Sicily lies south, the Lombard League north.",
+   "designNotes": "Innocent III took back Spoleto and the March of Ancona from the imperial governors from 1198. His hold there was still loose, shown as low morale."
+  },
+  {
+   "id": "galicia_volhynia",
+   "name": "Galicia–Volhynia",
+   "culture": "rus",
+   "color": "#c7792b",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Roman Mstislavich",
+    "age": 48,
+    "martial": 8,
+    "traits": [
+     "brave",
+     "cruel"
+    ]
+   },
+   "commanders": [
+    {
+     "generated": true,
+     "culture": "rus",
+     "martial": 6
+    },
+    {
+     "generated": true,
+     "culture": "rus",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_galicia": 55,
+    "prov_peremyshl": 60
+   },
+   "botPersonality": "aggressive_cavalry",
+   "intro": "Two principalities joined only last year by Roman, a hard and gifted soldier. Timber you have in plenty, gold and horses hardly at all. Kiev lies east, and Poland and Hungary both want Galicia.",
+   "designNotes": "Roman Mstislavich of Volhynia took Halych in 1199. The boyars of Galicia often drove out their princes, shown as low morale."
+  },
+  {
+   "id": "chernigov",
+   "name": "Principality of Chernigov",
+   "culture": "rus",
+   "color": "#b0413e",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Igor Svyatoslavich",
+    "age": 49,
+    "martial": 6,
+    "traits": [
+     "brave",
+     "reckless"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Oleg Svyatoslavich",
+     "age": 50,
+     "martial": 5,
+     "traits": [
+      "cautious"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "rus",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {},
+   "botPersonality": "aggressive_infantry",
+   "intro": "The lands of the Olgovichi, the old rivals of Kiev's princes, from the Dnieper to the forests of the Vyatichi. Horses and timber you have in plenty, gold is scarce. Kiev is a short march away, and Vladimir stands behind the woods.",
+   "designNotes": "One dynasty, the Olgovichi, held Chernigov and Novgorod-Seversky. Igor, the hero of the Tale of Igor's Campaign, ruled Chernigov from 1198 to 1201 or 1202; his cousin Oleg followed him."
+  },
+  {
+   "id": "serbia",
+   "name": "Grand Principality of Serbia",
+   "culture": "balkan",
+   "color": "#d1495b",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Stefan Nemanjić",
+    "age": 35,
+    "martial": 6,
+    "traits": [
+     "ambitious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Vukan Nemanjić",
+     "age": 37,
+     "martial": 6,
+     "traits": [
+      "ambitious"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "balkan",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_zeta": 55
+   },
+   "botPersonality": "defensive",
+   "intro": "A young mountain realm between Hungary, Bulgaria and Byzantium. You have iron and grain, but timber and horses are scarce, and your brother Vukan in Zeta wants your throne.",
+   "designNotes": "Stefan became grand prince in 1196; his brother Vukan ruled Zeta and drove him out in 1202. Here Vukan is a commander, and Zeta starts with low morale."
+  },
+  {
+   "id": "croatia",
+   "name": "Duchy of Croatia and Dalmatia",
+   "culture": "balkan",
+   "color": "#4a6fc4",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Duke Andrew",
+    "age": 23,
+    "martial": 7,
+    "traits": [
+     "ambitious",
+     "reckless"
+    ]
+   },
+   "commanders": [
+    {
+     "generated": true,
+     "culture": "balkan",
+     "martial": 6
+    },
+    {
+     "generated": true,
+     "culture": "balkan",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_zara": 55
+   },
+   "botPersonality": "aggressive_cavalry",
+   "intro": "Duke Andrew beat his brother, the king of Hungary, and rules here as if he were king himself. The coast brings gold and Hum has iron, but grain and horses are short. Venice wants Zara, and Hungary wants everything back.",
+   "designNotes": "Croatia had the same king as Hungary since 1102. Andrew won the duchy by arms in December 1197 and ruled it almost independently; a papal legate reconciled the brothers in 1200. Shown as a realm of its own."
+  },
+  {
+   "id": "leon",
+   "name": "Kingdom of León",
+   "culture": "iberian",
+   "color": "#8e5fa8",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Alfonso IX",
+    "age": 28,
+    "martial": 6,
+    "traits": [
+     "ambitious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Pedro Fernández de Castro",
+     "age": 40,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "iberian",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {},
+   "botPersonality": "balanced_castles",
+   "intro": "A kingdom squeezed between Castile and Portugal. You have fine horses and the timber of the northern mountains, but almost no iron. The Almohads hold the plains to the south.",
+   "designNotes": "Alfonso IX named León, Galicia, Asturias and Extremadura as the parts of his kingdom in 1202. Castro, a Castilian lord in Leonese service, fought against Castile; his age is a guess."
+  },
+  {
+   "id": "bohemia",
+   "name": "Kingdom of Bohemia",
+   "culture": "central",
+   "color": "#3f6f8f",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "Ottokar I",
+    "age": 45,
+    "martial": 7,
+    "traits": [
+     "ambitious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Vladislaus Henry of Moravia",
+     "age": 40,
+     "martial": 6,
+     "traits": [
+      "defender"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "central",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {},
+   "botPersonality": "balanced_castles",
+   "intro": "A kingdom since 1198, ringed by mountains, with the strong walls of Prague. Grain and iron you have; timber and horses are scarce. The Empire is on three sides of you.",
+   "designNotes": "Ottokar I won his crown from Philip of Swabia in 1198. Bohemia belonged to the Empire, but its king ruled at home on his own. His brother Vladislaus Henry held Moravia. Ages are guesses."
   }
  ],
  "minors": {
   "behavior": "Neutral. Never attack, never expand. Defend with a garrison and fort. Garrison refills slowly. Captured like any province.",
   "names": {
-   "notes": "Names of independent owners that hold several provinces; without one, their provinces' names are joined.",
-   "minor_rome": "Papal States",
-   "minor_chernigov": "Principality of Chernigov",
-   "minor_galicia": "Galicia–Volhynia",
-   "minor_bohemia": "Kingdom of Bohemia"
+   "notes": "Names of independent owners that hold several provinces; without one, their provinces' names are joined."
   },
   "garrisons": {
    "prov_lorraine": [
@@ -891,36 +1130,6 @@
     {
      "unit": "men_at_arms",
      "count": 1
-    }
-   ],
-   "prov_verona": [
-    {
-     "unit": "levy_spearmen",
-     "count": 3
-    },
-    {
-     "unit": "crossbowmen",
-     "count": 1
-    }
-   ],
-   "prov_serbia": [
-    {
-     "unit": "levy_spearmen",
-     "count": 3
-    },
-    {
-     "unit": "light_cavalry",
-     "count": 1
-    }
-   ],
-   "prov_galicia": [
-    {
-     "unit": "levy_spearmen",
-     "count": 3
-    },
-    {
-     "unit": "light_cavalry",
-     "count": 2
     }
    ],
    "prov_cumania": [
@@ -947,20 +1156,6 @@
     {
      "unit": "levy_bowmen",
      "count": 1
-    }
-   ],
-   "prov_rome": [
-    {
-     "unit": "levy_spearmen",
-     "count": 5
-    },
-    {
-     "unit": "crossbowmen",
-     "count": 2
-    },
-    {
-     "unit": "men_at_arms",
-     "count": 3
     }
    ],
    "prov_tuscany": [
@@ -1001,16 +1196,6 @@
      "count": 3
     }
    ],
-   "prov_bohemia": [
-    {
-     "unit": "levy_spearmen",
-     "count": 4
-    },
-    {
-     "unit": "men_at_arms",
-     "count": 2
-    }
-   ],
    "prov_prosek": [
     {
      "unit": "levy_spearmen",
@@ -1045,20 +1230,6 @@
     {
      "unit": "levy_spearmen",
      "count": 4
-    },
-    {
-     "unit": "men_at_arms",
-     "count": 1
-    }
-   ],
-   "prov_spoleto": [
-    {
-     "unit": "levy_spearmen",
-     "count": 4
-    },
-    {
-     "unit": "crossbowmen",
-     "count": 1
     },
     {
      "unit": "men_at_arms",
@@ -1134,12 +1305,13 @@
    "fortLevel": 1
   },
   "prov_bohemia": {
-   "owner": "minor_bohemia",
+   "owner": "bohemia",
    "fortLevel": 3,
-   "stronghold": true
+   "stronghold": true,
+   "capital": true
   },
   "prov_moravia": {
-   "owner": "minor_bohemia",
+   "owner": "bohemia",
    "fortLevel": 1
   },
   "prov_thuringia": {
@@ -1263,11 +1435,13 @@
    "fortLevel": 1
   },
   "prov_croatia": {
-   "owner": "hungary",
-   "fortLevel": 2
+   "owner": "croatia",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_zara": {
-   "owner": "hungary",
+   "owner": "croatia",
    "fortLevel": 2
   },
   "prov_venice": {
@@ -1376,7 +1550,7 @@
    "fortLevel": 0
   },
   "prov_galicia": {
-   "owner": "minor_galicia",
+   "owner": "galicia_volhynia",
    "fortLevel": 2
   },
   "prov_cumania": {
@@ -1384,15 +1558,17 @@
    "fortLevel": 0
   },
   "prov_serbia": {
-   "owner": "minor_serbia",
-   "fortLevel": 2
+   "owner": "serbia",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_bosnia": {
    "owner": "minor_bosnia",
    "fortLevel": 1
   },
   "prov_verona": {
-   "owner": "minor_verona",
+   "owner": "lombard_league",
    "fortLevel": 2
   },
   "prov_lombardy": {
@@ -1502,12 +1678,14 @@
    "fortLevel": 2
   },
   "prov_santiago": {
-   "owner": "minor_leon",
+   "owner": "leon",
    "fortLevel": 1
   },
   "prov_leon": {
-   "owner": "minor_leon",
-   "fortLevel": 2
+   "owner": "leon",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_porto": {
    "owner": "portugal",
@@ -1609,13 +1787,14 @@
    "fortLevel": 2
   },
   "prov_spoleto": {
-   "owner": "minor_rome",
+   "owner": "papal_states",
    "fortLevel": 2
   },
   "prov_rome": {
-   "owner": "minor_rome",
+   "owner": "papal_states",
    "fortLevel": 3,
-   "stronghold": true
+   "stronghold": true,
+   "capital": true
   },
   "prov_naples": {
    "owner": "sicily",
@@ -1772,16 +1951,20 @@
    "fortLevel": 2
   },
   "prov_chernigov": {
-   "owner": "minor_chernigov",
-   "fortLevel": 2
+   "owner": "chernigov",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_severia": {
-   "owner": "minor_chernigov",
+   "owner": "chernigov",
    "fortLevel": 1
   },
   "prov_volhynia": {
-   "owner": "minor_galicia",
-   "fortLevel": 2
+   "owner": "galicia_volhynia",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_vladimir": {
    "owner": "vladimir",
@@ -1810,7 +1993,7 @@
    "fortLevel": 2
   },
   "prov_vyatichi": {
-   "owner": "minor_chernigov",
+   "owner": "chernigov",
    "fortLevel": 1
   },
   "prov_dnieper_steppe": {
@@ -1830,7 +2013,7 @@
    "fortLevel": 2
   },
   "prov_berestye": {
-   "owner": "minor_galicia",
+   "owner": "galicia_volhynia",
    "fortLevel": 1
   },
   "prov_yelets": {
@@ -1896,6 +2079,58 @@
   "prov_bonifacio": {
    "owner": "genoa",
    "fortLevel": 2
+  },
+  "prov_campagna": {
+   "owner": "papal_states",
+   "fortLevel": 1
+  },
+  "prov_umbria": {
+   "owner": "papal_states",
+   "fortLevel": 2
+  },
+  "prov_peremyshl": {
+   "owner": "galicia_volhynia",
+   "fortLevel": 2
+  },
+  "prov_novhorod_siverskyi": {
+   "owner": "chernigov",
+   "fortLevel": 1
+  },
+  "prov_zeta": {
+   "owner": "serbia",
+   "fortLevel": 2
+  },
+  "prov_toplica": {
+   "owner": "serbia",
+   "fortLevel": 1
+  },
+  "prov_hvosno": {
+   "owner": "serbia",
+   "fortLevel": 1
+  },
+  "prov_split": {
+   "owner": "croatia",
+   "fortLevel": 2
+  },
+  "prov_hum": {
+   "owner": "croatia",
+   "fortLevel": 1
+  },
+  "prov_asturias": {
+   "owner": "leon",
+   "fortLevel": 1
+  },
+  "prov_zamora": {
+   "owner": "leon",
+   "fortLevel": 2
+  },
+  "prov_plzen": {
+   "owner": "bohemia",
+   "fortLevel": 1
+  },
+  "prov_znojmo": {
+   "owner": "bohemia",
+   "fortLevel": 1
   }
  },
  "simplifications": [
@@ -1903,11 +2138,11 @@
   "Borders are simplified. Rügen and Pomerania were Danish vassals.",
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
   "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",
-  "Small regions are folded into neighbors: Picardy (into Artois), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Zeta & Niš (Serbia), the Trevisan March (Verona).",
+  "Small regions are folded into neighbors: Picardy (into Artois), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Niš (Toplica), the Trevisan March (Verona).",
   "Straits (Øresund, the Channel at Dover, Messina, Bosporus and others) are links at −50% speed where the water is narrow. Waters wider than 50 km are crossed on hired ships.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
-  "Portugal, León, Navarre, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
+  "Portugal, Navarre, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
   "Frederick II was five years old in 1200; his regents command in his name.",
   "Provence was held by a branch of the house of Aragon. Leinster stands for the English lordship of Ireland.",
   "Turov counts as Kiev's; it was split among small princes of its own.",
@@ -1916,20 +2151,25 @@
   "Munster and Ulster are independent, although Limerick was in English hands and John de Courcy held the east of Ulster: England already has 12 provinces.",
   "Norway is one realm under King Sverre. In 1200 he was at war with the Baglers, who were strongest in Viken and Oppland; there the people start with low morale. The land north of Trøndelag is off the map.",
   "Some seats of 1200 stand where the later town is, a little off their real place: Ikšķile at Riga, Nousiainen at Turku, Hakoinen at Hämeenlinna, Sulmona at L'Aquila. Selånger lies just outside today's Sundsvall.",
-  "Berestye (Brest) counts as part of Galicia and Volhynia, which Roman Mstislavich united in 1199; who held it in 1200 itself is not certain.",
+  "Berestye (Brest) counts as part of Galicia–Volhynia, which Roman Mstislavich united in 1199; who held it in 1200 itself is not certain.",
   "Yelets is Ryazan's: named as a fort of its princes in 1146 or 1147, but the town is firmly attested only in the late 14th century.",
-  "Bohemia and Moravia are independent. King Ottokar I stood with Philip of Swabia in 1200 and changed sides later.",
-  "The Quarnero islands (Krk, Cres, Rab) count as Venetian: the counts of Krk were Venice's vassals, but the sources differ on how firm its hold was. The coast across belongs to Hungary's Croatia.",
+  "Bohemia is a realm of its own, although its king was a prince of the Empire. King Ottokar I stood with Philip of Swabia in 1200 and changed sides later. Moravia belonged to his brother.",
+  "The Quarnero islands (Krk, Cres, Rab) count as Venetian: the counts of Krk were Venice's vassals, but the sources differ on how firm its hold was. The coast across belongs to Croatia.",
   "Prosek stands for the lands between Vardar and Strymon that Dobromir Chrysos ruled on his own from the 1190s to 1202.",
   "Ovruch and Torchesk count as Kiev's: the first was Rurik's own seat, the second his son Rostislav's.",
   "Galloway counts as Scotland's; its lords, Roland and then Alan, were nearly independent. Orkney and the Western Isles answered to Norway, but belong to Scotland's Moray here.",
   "Artois was the dowry of Philip II's first queen (1180), kept for her son Louis. The towns of Saint-Omer and Aire went back to Flanders in January 1200.",
-  "Northern Italy: the Kingdom of Italy belonged to the emperor in name only. The Lombard League was an alliance of cities, not a state; here it holds Lombardy, Piedmont and Romagna. Verona, also a member, is independent.",
-  "Genoa held Bonifacio in the south of Corsica since 1195, while Pisa claimed the rest of the island; here all of Corsica is Genoese. Savona swore its own commune in 1191 and often resisted Genoa; it counts as Genoese."
+  "Northern Italy: the Kingdom of Italy belonged to the emperor in name only. The Lombard League was an alliance of cities, not a state; here it holds Lombardy, Piedmont, Romagna and Verona, whose own league of cities had joined it in 1167.",
+  "Genoa held Bonifacio in the south of Corsica since 1195, while Pisa claimed the rest of the island; here all of Corsica is Genoese. Savona swore its own commune in 1191 and often resisted Genoa; it counts as Genoese.",
+  "The Papal States: Innocent III claimed Spoleto and the March of Ancona from 1198; how much of it he really held in 1200 is not certain. Campagna stands for the land south-east of Rome (Campagna and Marittima).",
+  "Peremyshl counts as Galicia–Volhynia's; it often had a prince of its own, and no source was found for 1200 itself.",
+  "Chernigov and Novgorod-Seversky were two principalities of one dynasty, the Olgovichi; here they are one realm.",
+  "Croatia and Dalmatia had the same king as Hungary since 1102, but Duke Andrew ruled them almost independently from 1197; here they are a realm of their own. Slavonia stays Hungarian. Andrew also took part of Hum in 1198; here he holds all of it.",
+  "Serbia: Zeta, Toplica and Hvosno are named in the title of Vukan (1195). The brothers Stefan and Vukan were rivals; here Vukan serves Stefan."
  ],
  "diplomacy": {
   "maxAllianceSize": 4,
-  "notes": "Alliance and trade rules: GDD §18a. Set to 4 by hand: a third of 23 realms would be too large.",
+  "notes": "Alliance and trade rules: GDD §18a. Set to 4 by hand: a third of 30 realms would be too large.",
   "startingAlliances": [],
   "affinities": [
    {
@@ -1952,7 +2192,7 @@
    },
    {
     "a": "venice",
-    "b": "hungary",
+    "b": "croatia",
     "value": -2,
     "reason": "Contest over Zara and Dalmatia."
    },
@@ -2099,6 +2339,108 @@
     "b": "venice",
     "value": -1,
     "reason": "Rivals for the trade with the East."
+   },
+   {
+    "a": "papal_states",
+    "b": "hre",
+    "value": -1,
+    "reason": "Innocent III drove the emperor's men out of Spoleto and Ancona (1198)."
+   },
+   {
+    "a": "papal_states",
+    "b": "sicily",
+    "value": 1,
+    "reason": "Innocent III was guardian of the young Frederick II."
+   },
+   {
+    "a": "papal_states",
+    "b": "lombard_league",
+    "value": 1,
+    "reason": "Allies against Barbarossa."
+   },
+   {
+    "a": "kiev",
+    "b": "galicia_volhynia",
+    "value": -2,
+    "reason": "Roman and his father-in-law Rurik fought over Kiev."
+   },
+   {
+    "a": "kiev",
+    "b": "chernigov",
+    "value": -1,
+    "reason": "The Olgovichi's claim to Kiev."
+   },
+   {
+    "a": "galicia_volhynia",
+    "b": "hungary",
+    "value": -1,
+    "reason": "Hungary held Halych from 1188 to 1189 and wanted it back."
+   },
+   {
+    "a": "galicia_volhynia",
+    "b": "poland",
+    "value": 1,
+    "reason": "Roman grew up at the Polish court and Leszek helped him win Halych."
+   },
+   {
+    "a": "chernigov",
+    "b": "vladimir",
+    "value": -1,
+    "reason": "Vsevolod of Vladimir marched against Chernigov in 1195 and 1196."
+   },
+   {
+    "a": "hungary",
+    "b": "croatia",
+    "value": -2,
+    "reason": "The brothers' quarrel over the crown since 1197."
+   },
+   {
+    "a": "venice",
+    "b": "hungary",
+    "value": -1,
+    "reason": "Hungary's kings claimed the Dalmatian towns."
+   },
+   {
+    "a": "serbia",
+    "b": "bulgaria",
+    "value": -1,
+    "reason": "Rivals for Niš and the Morava valley."
+   },
+   {
+    "a": "serbia",
+    "b": "byzantium",
+    "value": 1,
+    "reason": "Stefan had married Eudokia, daughter of Alexios III."
+   },
+   {
+    "a": "serbia",
+    "b": "hungary",
+    "value": -1,
+    "reason": "King Emeric backed Vukan against Stefan (1202)."
+   },
+   {
+    "a": "hre",
+    "b": "bohemia",
+    "value": 1,
+    "reason": "Philip of Swabia gave Ottokar his royal title in 1198."
+   },
+   {
+    "a": "leon",
+    "b": "castile",
+    "value": -2,
+    "reason": "War over the borderlands of the Tierra de Campos."
+   },
+   {
+    "a": "leon",
+    "b": "portugal",
+    "value": -1,
+    "reason": "Border wars in Galicia and the Minho (1196–1199)."
+   },
+   {
+    "a": "leon",
+    "b": "almohads",
+    "value": 1,
+    "reason": "A truce and alliance against Castile after Alarcos (1196)."
    }
   ],
   "asymmetry": {

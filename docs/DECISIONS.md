@@ -2074,3 +2074,16 @@ From the user's comment on the map page: Bruges had its port 57 km to the west i
 - **Aiming at a coast road:** the margin around the town was a share of the whole line out to the sea, so short coast roads could not be clicked any more. It is now a share of the road itself (`ui/map/roads.js`).
 - **Saves:** schema 29. On the smaller map an army on Croatia's old coast road stands in Knin, and one at sea on the way there sails on. 112 states made with the version before load and play on. Shared code with v28: `storage/migrations/movedRoads.js`.
 - **Measured** (12 Swift matches): no refused orders, the same winners as before the change (3 of 5 targets, see D-240).
+
+### D-242 · ✅ · All Europe: seven more realms (2026-12-27)
+From the user's comment on the map page and their yes to `docs/REALMS_PROPOSAL.md`. Independent provinces fall from 54 to 40, realms rise from 23 to 30.
+- **New realms, 4 provinces each:** the Papal States, Galicia–Volhynia, Chernigov, Serbia, Croatia and Dalmatia, León, Bohemia. Verona joins the Lombard League. All start at peace and are marked *Harder* until the balance is measured.
+- **13 new provinces** (the proposal guessed about 11): Campagna, Spoleto, Peremyshl, Novgorod-Seversky, Zeta, Toplica, Hvosno, Split, Hum, Asturias, Zamora, Plzeň, Znojmo.
+- **Hungary** keeps Slavonia and falls from 11 provinces to 9. Duke Andrew, until now its commander, rules Croatia.
+- **Data changed so that every realm lacks something:** Upper Hungary gives timber instead of gold, or Hungary would lack two resources; Galicia (Halych) lies on the Dniester and has a river. León and Serbia proper no longer touch the sea; Asturias and Zeta do. The seats of León, Ancona and Severia (Kursk) now stand at their real places.
+- **Resources of the new provinces** are chosen to fit the terrain and that rule, not from sources.
+- **Too large to rule (rule change):** the limit is 1.5 fair shares of the map. With 30 realms that fell from 12 provinces to 10, so Byzantium and England lost morale from day 1. It is now never lower than the largest realm's start (12 here). The smaller map is not affected.
+- **First hint:** Portugal, the Almohads, Sicily, León and Bohemia have only realms around them and no free coast in reach. Their "Take new land" hint now says so and sends them to Diplomacy.
+- **History, simplified:** Igor Svyatoslavich held Chernigov from 1198 to 1201 or 1202, his cousin Oleg after him. Pedro Fernández de Castro served León in the 1190s and 1204; no source was found for 1200 itself. No source was found for a papal commander, so those are generated. Vukan is Stefan's commander here, although he fought him. Ages are guesses where sources give none.
+- **Smaller map:** its land follows (88 provinces, 159 victory points). Croatia and Dalmatia are independent there too. Its bots were not measured again.
+- **Saves** of both maps from before no longer load; the game says why.

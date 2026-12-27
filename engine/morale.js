@@ -52,10 +52,10 @@ function buildingSum(buildingsData, buildings, effect) {
  *   that value stands in for base, culture and distance
  */
 
-/** How many provinces a major realm rules with ease on this map (D-178). */
+/** How many provinces a major realm rules with ease on this map (D-178): never fewer than the largest one starts with (D-242). */
 export function easyProvinces(rules, world) {
   const majors = world.realmIds.filter((id) => !world.realms[id].minor).length;
-  return Math.floor((rules.data.economy.morale.size.fairShares * world.provinceIds.length) / majors);
+  return Math.max(world.largestStart, Math.floor((rules.data.economy.morale.size.fairShares * world.provinceIds.length) / majors));
 }
 
 /** What a realm of this many provinces loses in morale for being too large to rule (≤ 0). */

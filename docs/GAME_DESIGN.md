@@ -188,7 +188,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
 - **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
   - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler, low taxes.
-  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map).
+  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map, or above the largest realm's start if that is more, D-242).
 
 ## 7. Buildings ✅
 

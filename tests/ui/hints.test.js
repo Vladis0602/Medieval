@@ -101,7 +101,7 @@ test("the sea: Ports for those with a coast, and raiders while they are there", 
 });
 
 test("every realm of the real maps gets a first march, and names are escaped", async () => {
-  for (const [mapId, overSea] of [["europe_full", ["sweden", "norway"]], ["europe", []]]) {
+  for (const [mapId, overSea, hemmedIn] of [["europe_full", ["sweden", "norway"], ["portugal", "almohads", "sicily", "leon", "bohemia"]], ["europe", [], []]]) {
     const { world: w } = await loadWorld(mapId, "1200");
     const e = createEngine(rules, { world: w });
     const texts = Object.fromEntries(w.realmIds.filter((r) => !w.realms[r].minor).map((realmId) => {
@@ -110,6 +110,7 @@ test("every realm of the real maps gets a first march, and names are escaped", a
     }));
     assert.deepEqual(Object.keys(texts).filter((r) => !texts[r]), [], mapId);
     assert.deepEqual(Object.keys(texts).filter((r) => /over the sea/.test(texts[r])), overSea, "no free land next door: by ship (D-238)");
+    assert.deepEqual(Object.keys(texts).filter((r) => /Find an ally/.test(texts[r])), hemmedIn, "only realms around: diplomacy (D-242)");
   }
   assert.match(hintHtml({ id: "x", title: "<b>", text: "<i>", go: null }), /&lt;b&gt;[\s\S]*&lt;i&gt;/);
 });

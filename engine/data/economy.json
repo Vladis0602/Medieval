@@ -84,7 +84,7 @@
    "maxPenalty": -15
   },
   "size": {
-   "notes": "Too large to rule (D-178): a realm governs fairShares x (provinces on the map / major realms of the scenario) provinces with ease, rounded down; every one above that adds penaltyPerProvince to the morale target of all its provinces, at most maxPenalty.",
+   "notes": "Too large to rule (D-178): a realm governs fairShares x (provinces on the map / major realms of the scenario) provinces with ease, rounded down, and never fewer than the largest realm starts with (D-242); every one above that adds penaltyPerProvince to the morale target of all its provinces, at most maxPenalty.",
    "fairShares": 1.5,
    "penaltyPerProvince": -1.5,
    "maxPenalty": -20

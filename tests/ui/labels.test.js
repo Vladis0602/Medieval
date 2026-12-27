@@ -24,7 +24,7 @@ test("zooming in shows more names, and every name at full zoom", () => {
   const counts = [1, 2, 4].map((z) => visible(fitPpu * z));
   assert.ok(counts[0] > 10 && counts[0] < 80, `${counts[0]} names at fit`);
   assert.ok(counts[0] < counts[1] && counts[1] <= counts[2], counts.join(" < "));
-  assert.equal(visible(fitPpu * MAX_ZOOM), 80);
+  assert.equal(visible(fitPpu * MAX_ZOOM), 88);
 });
 
 test("a long name in a small province waits; a short one in a big province shows", () => {

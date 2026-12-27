@@ -71,6 +71,7 @@ export const isMinor = (ownerId) => ownerId.startsWith(MINOR_PREFIX);
  * @property {string[]} realmIds                 major realms (scenario order), then minors (map order)
  * @property {Record<string, RealmInfo>} realms
  * @property {number} vpTotal                     victory points of the whole map (fixed)
+ * @property {number} largestStart                provinces of the major realm that starts with the most
  * @property {any} scenario                      the scenario file as loaded (victory, diplomacy…)
  */
 
@@ -416,6 +417,7 @@ export function buildWorld(rules, mapData, scenarioData) {
     maxAllianceSize: allianceLimit(s),
     affinities: Object.fromEntries((s.diplomacy?.affinities ?? []).map((x) => [pairKey(x.a, x.b), x.value])),
     vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
+    largestStart: Math.max(...s.realms.map((r) => Object.values(s.provinces).filter((p) => p.owner === r.id).length)),
     scenario: structuredClone(s),
   });
 }

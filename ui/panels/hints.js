@@ -40,14 +40,14 @@ function facts(ctx) {
 
 /**
  * For the first march: the independent neighbour of the army with the weakest castle, or else one of the realm,
- * or else the independent coast its ships reach soonest (`days`: how long that takes).
+ * or else the independent coast its ships reach soonest (`days`: how long that takes); `pid` is null where there is none.
  */
 function easyTarget(f) {
   if (!f.field.length) return null;
   const free = (from) => f.world.provinces[from].neighbors.map((n) => n.id).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
     .sort((a, b) => f.state.provinces[a].fortLevel - f.state.provinces[b].fortLevel || (a < b ? -1 : 1));
   const pid = free(f.field[0].location)[0] ?? f.mine().flatMap(free)[0];
-  return pid ? { pid, days: null } : overseas(f);
+  return pid ? { pid, days: null } : overseas(f) ?? { pid: null, days: null };
 }
 
 /** The independent coast the first army reaches soonest on hired ships. */
@@ -142,8 +142,8 @@ const HINTS = [
   },
   {
     id: "march", title: "Take new land", when: easyTarget, done: (f) => f.field.some((a) => a.move) || Boolean(f.abroad()) || f.state.events.some((e) => e.type === "ProvinceCaptured" && e.payload.to === f.realmId),
-    text: (f, { pid, days }, touch) => `${f.name(pid)} is independent, and no realm will defend it.${days ? ` It lies over the sea: your army hires ships and is there in about ${days} ${days === 1 ? "day" : "days"}.` : ""} Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
-    go: (f) => ({ kind: "army", id: f.field[0].id }),
+    text: (f, { pid, days }, touch) => !pid ? "Every neighbor of yours is a realm, and no independent land is within your army's reach. Find an ally first: new land will cost you a war, and an ally makes it safer. Under Diplomacy you see who likes you and who doesn't." : `${f.name(pid)} is independent, and no realm will defend it.${days ? ` It lies over the sea: your army hires ships and is there in about ${days} ${days === 1 ? "day" : "days"}.` : ""} Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
+    go: (f, { pid }) => (pid ? { kind: "army", id: f.field[0].id } : { kind: "diplomacy", id: "" }),
   },
   {
     id: "levies", title: "Calling up levies", when: (f) => f.capital, done: (f) => f.own("LeviesRaised") || f.mine().some((pid) => isLevied(f.state, pid)),
