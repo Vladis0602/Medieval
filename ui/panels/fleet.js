@@ -6,7 +6,7 @@
 import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { icon, shipPicture } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { roughHours } from "./routePreview.js";
@@ -100,7 +100,7 @@ export function fleetInfo(id, target, ctx) {
   return {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
     status: `${status.text}${status.etaAt === null ? "" : `, there in ${roughHours((status.etaAt - state.time) / MS_PER_HOUR)}`}`, fighting: status.fighting,
-    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0 })),
+    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, picture: shipPicture(rules, sid) })),
     count: shipsIn(f.ships), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
     speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
     here: atSea && !status.fighting ? meeting(f, f.at, ctx) : null, catches: atSea ? catches(f, f.at, ctx) : 0, closing: atSea ? closing(f, f.at, ctx) : null, holdShips: rules.sea.fleet.holdShips,
@@ -179,7 +179,7 @@ function commandsHtml(a, mode) {
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
-const unitsHtml = (a) => unitCardsHtml(a.ships.map((u) => ({ ...u, icon: icon("ship") })), "ship", "Ships");
+const unitsHtml = (a) => unitCardsHtml(a.ships, "ship", "Ships");
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a

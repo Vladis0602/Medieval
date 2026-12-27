@@ -6,7 +6,7 @@ import { fleetUpkeep } from "../../engine/upkeep.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
-import { icon } from "../parts/icons.js";
+import { icon, shipPicture } from "../parts/icons.js";
 import { hoursText } from "./build.js";
 
 function blockedText(rej, cost, resources) {
@@ -28,7 +28,7 @@ export function shipOptions(pid, { world, engine, state, playerId }) {
     const u = rules.sea.units[ship];
     const cost = shipCost(rules, ship);
     const rej = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "BuildShip", payload: { provinceId: pid, ship } });
-    return { ship, unit: ship, name: u.name, icon: icon("ship", { cls: "icon-lg" }), text: u.text, cost, hours: shipHours(rules, ship, prov.buildings), upkeep: fleetUpkeep(rules, { ships: { [ship]: 1 } }), unique: Boolean(u.culture),
+    return { ship, unit: ship, name: u.name, icon: shipPicture(rules, ship), text: u.text, cost, hours: shipHours(rules, ship, prov.buildings), upkeep: fleetUpkeep(rules, { ships: { [ship]: 1 } }), unique: Boolean(u.culture),
       code: rej?.code ?? null, blocked: rej ? blockedText(rej, cost, state.realms[realmId].resources) : null, locked: rej?.code === "BuildingRequired" };
   });
 }

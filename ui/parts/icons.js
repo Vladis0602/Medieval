@@ -4,6 +4,7 @@
 // Pass a label when an icon stands alone.
 
 import { armsIcon, armsSymbols } from "./arms.js";
+import { portraitHtml, portraitSymbols } from "./portraits.js";
 
 const F = `fill="currentColor" stroke="none"`;
 
@@ -106,7 +107,7 @@ const ID = "icon-";
 /** The sprite with every drawing; put it on the page once, before anything uses icon(). */
 export function iconSprite() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
-    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}</defs></svg>`;
+    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}${portraitSymbols()}</defs></svg>`;
 }
 
 const attr = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -152,6 +153,11 @@ export function unitIcon(rules, id, opts) {
   const byTag = tags.includes("Siege") ? "trebuchet" : tags.includes("Cav") ? "rider" : tags.includes("Ranged") ? "bow" : tags.includes("Spear") ? "spear" : "sword";
   return icon(own ?? byTag, opts);
 }
+
+/** A unit's portrait for cards and tiles (D-248), or its icon if it has none. */
+export const unitPicture = (rules, id) => portraitHtml(id, rules.units[id]?.baseUnit) || unitIcon(rules, id, { cls: "icon-lg" });
+/** The same for a ship. */
+export const shipPicture = (rules, id) => portraitHtml(id, rules.sea.units[id]?.baseUnit) || icon("ship", { cls: "icon-lg" });
 
 /** A realm's coat of arms with a rim in its colour (D-246), or a plain shield in the colour set around it. @param {string|null} [color] */
 export const shieldIcon = (color) => armsIcon(color) || icon("shield");

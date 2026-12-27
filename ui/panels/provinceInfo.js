@@ -21,7 +21,7 @@ import { borderFortName, crewOf } from "../parts/borderForts.js";
 import { formatGameTime, plural, rounded } from "../format.js";
 import { esc, label } from "../html.js";
 import { characterHtml, characterInfo } from "./characters.js";
-import { buildingIcon, icon, realmShield, resourceIcon, unitIcon } from "../parts/icons.js";
+import { buildingIcon, icon, realmShield, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { landPictureHtml } from "../parts/pictures.js";
 import { roughHours } from "./routePreview.js";
 import { lastSeenIn, roughArmy, sightHtml, sightInfo } from "./sight.js";
@@ -82,7 +82,7 @@ function armiesIn(id, { rules, view, world }) {
       roadToName: a.road ? endName(world, roadOther(a)) : null,
       commander: a.commanderId ? (view.characters?.[a.commanderId]?.name ?? "Unnamed commander") : null,
       rough: roughArmy(a),
-      units: Object.entries(a.units ?? {}).map(([uid, count]) => ({ id: uid, name: rules.units[uid]?.name ?? label(uid), count, lost: a.lost?.[uid] ?? 0, icon: unitIcon(rules, uid), unique: Boolean(rules.units[uid]?.culture) })),
+      units: Object.entries(a.units ?? {}).map(([uid, count]) => ({ id: uid, name: rules.units[uid]?.name ?? label(uid), count, lost: a.lost?.[uid] ?? 0, icon: unitIcon(rules, uid), picture: unitPicture(rules, uid), unique: Boolean(rules.units[uid]?.culture) })),
     }));
 }
 

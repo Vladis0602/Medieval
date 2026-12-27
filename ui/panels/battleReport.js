@@ -6,7 +6,7 @@ import { battlefield } from "../../engine/combat.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor, label, NO_COLOR } from "../html.js";
 import { formatGameTime, listed, percent, plural, shortRealmName } from "../format.js";
-import { icon, realmShield, unitIcon } from "../parts/icons.js";
+import { icon, realmShield, shipPicture, unitPicture } from "../parts/icons.js";
 import { sceneHtml } from "../parts/pictures.js";
 import { unitCardsHtml } from "../parts/unitCard.js";
 import { windowHead } from "../parts/window.js";
@@ -33,7 +33,7 @@ function sideInfo(e, k, role, { world, rules, realmId }) {
   const goneBelow = (sea ? rules.sea : rules).combat.companyGoneBelow;
   const cards = Object.entries(p.start[k]).filter(([, n]) => n > 0).map(([id, start]) => {
     const end = p.end[k][id] ?? 0, count = end < goneBelow ? 0 : end; // what is left of a spent company goes home
-    return { id, name: units[id]?.name ?? label(id), count, lost: start - count, gone: count === 0, icon: sea ? icon("ship") : unitIcon(rules, id), unique: Boolean(units[id]?.culture) };
+    return { id, name: units[id]?.name ?? label(id), count, lost: start - count, gone: count === 0, picture: sea ? shipPicture(rules, id) : unitPicture(rules, id), unique: Boolean(units[id]?.culture) };
   });
   const sum = (f) => cards.reduce((s, u) => s + f(u), 0);
   const left = sum((u) => u.count), realms = [...new Set([side.realm, ...(side.realms ?? []), ...(side.allies ?? [])])];

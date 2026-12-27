@@ -6,7 +6,7 @@
 // Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
-import { icon, unitIcon, shieldIcon } from "../parts/icons.js";
+import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
@@ -50,7 +50,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const owner = world.realms[a.owner];
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   const units = Object.entries(a.units ?? {}).filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id), unique: Boolean(rules.units[id]?.culture) }));
+    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id), picture: unitPicture(rules, id), unique: Boolean(rules.units[id]?.culture) }));
   const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
   const straight = goal ? wayInfo(armyId, goal, ctx, by) : null;

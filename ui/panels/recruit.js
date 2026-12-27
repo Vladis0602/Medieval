@@ -3,7 +3,7 @@
 // cost, manpower, training time and upkeep. Whether an order would be accepted, and why not,
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
-import { icon, resourceIcon, unitIcon } from "../parts/icons.js";
+import { icon, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
@@ -43,7 +43,7 @@ export function recruitOptions(id, { world, engine, state, playerId }) {
     const cost = recruitCost(rules.units, unit);
     const rej = check({ provinceId: id, unit });
     return {
-      unit, name: u.name, cost, icon: unitIcon(rules, unit, { cls: "icon-lg" }),
+      unit, name: u.name, cost, icon: unitPicture(rules, unit),
       hours: recruitHours(rules.units, rules.buildings, unit, prov.buildings),
       upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
       unique: Boolean(u.culture),
@@ -96,7 +96,7 @@ function levyInfo(id, { world, engine, state, playerId }) {
   const roster = realmRoster(rules.units, world.realms[prov.owner].culture, "levy");
   const options = roster.map((unit) => {
     const rej = check(id, unit, 1);
-    return { unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), hours: rules.units[unit].musterHours,
+    return { unit, name: rules.units[unit].name, icon: unitPicture(rules, unit), hours: rules.units[unit].musterHours,
       blocked: !rej ? null : rej.code === "NotEnoughLevies" ? "No company ready" : blockedText(rej, {}, {}) };
   });
   const everywhere = roster.find((u) => !Object.keys(unitRequirement(rules.buildings, u).needs).length) ?? null;

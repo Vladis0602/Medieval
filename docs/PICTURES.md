@@ -15,7 +15,7 @@ decorate: nothing is told by a picture alone.
 
 ## Units: made with an image generator (planned)
 
-Unit cards keep their icons until these pictures are here. One tool and one style for the whole set, square, at least
+Until these pictures are here, unit cards show our own drawings (`ui/parts/portraits.js`, D-248). One tool and one style for the whole set, square, at least
 1024 x 1024, one figure, nothing cut off. Give the tool `ui/assets/pictures/battle.webp` as a style reference if it takes one.
 
 **Style, the same words every time:** "French illuminated manuscript miniature, about 1250, fine black ink outlines, flat

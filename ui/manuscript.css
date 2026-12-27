@@ -50,3 +50,24 @@
 .land-picture { display: block; width: calc(100% - 28px); height: auto; margin: 2px 14px 8px; border: 1px solid var(--bronze); box-shadow: 0 0 0 2px var(--parchment-light), 0 0 0 3px var(--gold); }
 .scene { display: block; width: auto; max-width: 100%; height: 210px; margin: 6px auto 12px; object-fit: contain; border: 1px solid var(--bronze); box-shadow: 0 2px 8px rgb(60 35 10 / 0.35); }
 body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
+
+/* Portraits of troops and ships (ui/parts/portraits.js, D-248): ink and flat colour. */
+:root {
+  --art-ink: #2b1d10; --art-sky: #dfe3cc; --art-hill: #a89a58; --art-sea: #6f9aa3; --art-skin: #e8c39a;
+  --art-cloth: #c9b074; --art-light: #f3e2b4; --art-wood: #cdb27c; --art-bark: #8a5d37; --art-hide: #a87b4d;
+  --art-steel: #c3c7c0; --art-mail: #8f979a; --art-red: #a8321f; --art-gold: #d9a531; --art-blue: #3f6187;
+  --art-green: #647b45; --art-bay: #96653f; --art-white: #f1e8d2;
+}
+.portrait { display: block; flex: none; width: 100%; aspect-ratio: 60 / 46; border-bottom: 1px solid var(--art-ink); }
+.unit-card { height: 102px; padding: 0; }
+/* The count lies on the lower edge of the picture, where it hides no face. */
+.unit-card .unit-count { order: 0; position: relative; height: 17px; margin-top: -17px; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
+.unit-card .unit-name { margin-top: 0; padding: 0 2px; height: 2.55em; }
+.unit-card > .icon-lg { margin: 14px 0 8px; }
+.tile:has(> .portrait) { justify-content: flex-start; padding: 0 0 5px; overflow: hidden; }
+.tile > .portrait { border-radius: 5px 5px 0 0; }
+.tile > .portrait ~ .tile-level { top: 0; right: 0; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 0 0 0 4px; }
+.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0 1px; font-size: 0.66rem; letter-spacing: -0.02em; }
+.tile.is-new > .portrait { opacity: 0.55; }
+.build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
+body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
