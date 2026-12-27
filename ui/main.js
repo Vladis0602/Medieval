@@ -147,7 +147,7 @@ async function start() {
     if (selection.group.length) { if (target) marchGroup(target); return; }
     if (!ownArmy()) return;
     if (selection.mode === "retreat") { if (target) aim(target); return; }
-    if (target) { const way = wayInfo(selection.army, target, ctx()); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: hold Shift and right-click on a road to hold it.");
+    if (target) { const way = wayInfo(selection.army, target, ctx()); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: with Shift you can only pick a point on a road.");
   };
 
   /** @type {ReturnType<typeof mountMinimap>|null} */
@@ -172,10 +172,10 @@ async function start() {
       if (id) map.reveal(id);
     },
     // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, fleet, target, road, shift, x, y }) => {
+    onTap: ({ province, army, fleet, target, shift, x, y }) => {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
-      if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target, road); return; }
+      if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target); return; }
       if (ownFleet() && selection.isAiming()) { if (target?.place) aim(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
@@ -184,7 +184,7 @@ async function start() {
       if (!province && selection.any()) deselectArmy(); // the sea clears both
       map.select(province);
     },
-    // Right-click (PC): march at once to a province, or with Shift to hold a road (D-108).
+    // Right-click (PC): march at once, to a province or to a point of a road (D-108, D-249).
     onCommand: (target) => command(target),
     onLasso: pickArmies,
     // Dragging a selected army (D-228): with a mouse letting go orders it, as a right-click does; on a touch screen it asks first.

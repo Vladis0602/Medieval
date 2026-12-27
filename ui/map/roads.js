@@ -48,9 +48,11 @@ export const pointXY = (ways, p) => ways.at(p.a, p.b, p.f);
  * @param {number} sx
  * @param {number} sy
  * @param {number} radius  px
+ * @param {{minLine?: number, offTown?: number}} [plain]  for a click that may mean the province as well (D-249): roads
+ *   shorter than minLine px on screen don't count, nor do places within offTown px of a town
  * @returns {{a: string, b: string, f: number}|null}
  */
-export function roadAt(links, ways, toScreen, sx, sy, radius) {
+export function roadAt(links, ways, toScreen, sx, sy, radius, { minLine = 1, offTown = 0 } = {}) {
   let best = null;
   let bestD = radius;
   for (const { a, b, link } of links) {
@@ -58,7 +60,8 @@ export function roadAt(links, ways, toScreen, sx, sy, radius) {
     if (!pts) continue;
     const lens = pts.slice(1).map(([x, y], i) => Math.hypot(x - pts[i][0], y - pts[i][1]));
     const total = lens.reduce((s, l) => s + l, 0);
-    if (total < 1) continue;
+    if (total < minLine) continue;
+    if (offTown && [pts[0], ...(link === "coast" ? [] : [pts.at(-1)])].some(([x, y]) => Math.hypot(x - sx, y - sy) < offTown)) continue;
     let done = 0;
     for (let i = 0; i < lens.length; i++) {
       const [ax, ay] = pts[i], dx = pts[i + 1][0] - ax, dy = pts[i + 1][1] - ay;

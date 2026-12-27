@@ -2129,3 +2129,11 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 ### D-248 · ✅ · Our own drawn portraits of troops and ships, until painted ones are made (2026-12-27)
 - **Decision (the user):** unit cards show portraits drawn in code in ink and flat colour, like the two soldiers of the style page. Better pictures from an image generator come later (words for it in `docs/PICTURES.md`).
 - **How:** `ui/parts/portraits.js` draws the eight basic units and the three ships as symbols of the page's sprite, so there is nothing to download; the colours are `--art-*` in `ui/manuscript.css`. A unique unit or ship wears the portrait of the one it comes from, with the gold border. `unitPicture` and `shipPicture` (`ui/parts/icons.js`) fall back to the icon. They stand on the unit cards (army and fleet bar, Troops, battle report) and on the tiles of the Recruit tab; small places keep the icons.
+
+### D-249 · ✅ · An army goes to the point of the road you click (2026-12-27)
+- **Asked by the user:** armies seemed to go only from town to town; they should stop anywhere on a road, as in Supremacy. The rules allowed that since D-097, but since D-108 only with Shift, which nobody found and a phone doesn't have.
+- **Now** Move and a click or tap, a right-click, or dropping a dragged army **on a road** means that point. Replaces D-108's "always the province". The confirm card shows "Stop at this point" chosen and the town as the other choice; the mouse shows the route and its end before a right-click.
+- **Against stray clicks** (the reason for D-108): the pointer must be on the line (9 px, a finger 15), 24 px off the towns, and the road at least 56 px long on screen. Else the province is meant, also when zoomed far out. Shift still picks only roads, from further away.
+- **"Hold the road"** without a point picked stays as it was: just short of the border, or in a border fort there.
+- **Fleets** still go from sea to sea or into a Port: a place half way between two seas isn't in their rules (D-193).
+- No rule, bot or save changes.

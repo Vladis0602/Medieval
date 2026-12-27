@@ -124,9 +124,11 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
     } else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
     else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
-  /** Point the selected army at a target: the bar asks to confirm it. */
-  const aim = (target, near = null) => {
-    selection.aimAt(target, near);
+  /** Point the selected army at a target: the bar asks to confirm it. On a road (D-249) it stops at that point, and one army is offered the town too. */
+  const aim = (target) => {
+    const town = target.road && target.near;
+    if (town && (selection.mode === "retreat" || !selection.group.length)) selection.aimAt({ province: town }, target.road);
+    else selection.aimAt(target);
     orders.clearNotice("army");
     page.windows.refresh();
     page.makeRoom();

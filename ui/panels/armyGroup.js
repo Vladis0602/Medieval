@@ -190,7 +190,7 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "
     return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""} data-hint="${esc(why || `${hint}${key ? ` (${key})` : ""}`)}">${icon(id)}<span>${name}</span></button>`;
   };
   const below = aiming ? `<div class="army-foot"><p class="army-prompt" role="status">${PROMPT[input]}</p>${cancelBtn}</div>`
-    : `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province for all of them. Right-click on the map does the same at once.")}${
+    : `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province or a point on a road for all of them. Right-click on the map does the same at once.")}${
       cmd("halt", "Halt", "H", "All of them stop marching.")}${cmd("merge", "Merge", "", "Those standing in the same place become one army.")}</div>`;
   return `${head}<div class="army-body"><ul class="plain group-list" aria-label="Selected armies">${rows}</ul></div>${wait}${messages}${below}`;
 }

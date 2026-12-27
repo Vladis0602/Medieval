@@ -9,6 +9,10 @@ import { FLEET } from "./fleets.js";
 import { PORT_MARK } from "./ports.js";
 import { roadAt } from "./roads.js";
 
+/** Without Shift the mouse or a finger must be on a road's line, px off the towns, and the road long enough
+ *  on screen to leave room for a click on the province (D-249). */
+const ROAD_HIT = { hitMouse: 9, hitTouch: 15 };
+const ROAD_PLAIN = { minLine: 56, offTown: 24 };
 const ZONE_HIT = 45; // px around the point of a zone where its name is
 
 /**
@@ -70,5 +74,7 @@ export function createPicker({ container, model, chart, links, mapSize, boxSize,
     port: (clientX, clientY) => portNear(clientX, clientY, reach(PORT_MARK)),
     fort: (clientX, clientY) => fortNear(forts(), toScreen, ...toBox(clientX, clientY), reach(FORT_MARK)),
     road: (clientX, clientY, radius) => roadAt(links, model.ways, toScreen, ...toBox(clientX, clientY), radius),
+    /** The point of a road right under the pointer. */
+    onRoad: (clientX, clientY) => roadAt(links, model.ways, toScreen, ...toBox(clientX, clientY), reach(ROAD_HIT), ROAD_PLAIN),
   };
 }

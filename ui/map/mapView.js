@@ -57,10 +57,8 @@ function zoomControls() {
   return box;
 }
 
-/** How far from a road line, in screen px, Shift still aims at it (PC), and how near a tap must be
- *  for "Hold the road" to mean the spot tapped (D-108). */
+/** How far from a road line, in screen px, Shift still aims at it (PC). */
 const ROAD_HIT_AIM = 24;
-const ROAD_HIT_TAP = 14;
 
 /** Realms are named instead of provinces while most of the map is in view: up to this zoom (1 = the
  *  whole map), or this many screen px per map unit. Roads show from ROADS_PPU, or for a selected army (D-110). */
@@ -326,8 +324,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     units: { markers: () => units.markers(), ships: () => units.ships() }, ports: works.ports, forts: works.forts,
   });
   /**
-   * What the selected army is sent to from a screen point (D-108): the province there; the place of
-   * another army when its marker is under the pointer; with Shift only the road close by.
+   * What the selected army is sent to from a screen point (D-108, D-249): the point of a road under the pointer
+   * (`near`: the province there); the place of another army when its marker is under it; else the province there.
+   * With Shift only the road close by.
    * @returns {Target|null}
    */
   function aimAt(clientX, clientY, shift = false) {
@@ -350,7 +349,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const other = armyView.armies[pick.army(clientX, clientY)];
     if (other && !chosen.has(other.id)) return other.road ? { road: other.road } : { province: other.location };
     const id = pick.province(clientX, clientY);
-    return id && { province: id };
+    const road = armyView.voyages?.[[...chosen][0]] ? null : pick.onRoad(clientX, clientY);
+    return road ? { road, near: id ?? undefined } : id && { province: id };
   }
   /** @type {Target|null} */
   let aim = null;
@@ -488,7 +488,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (g.type === "tap") {
       onTap({
         x: g.x, y: g.y, province: pick.province(g.x, g.y), army: pick.army(g.x, g.y), fleet: pick.fleet(g.x, g.y), shift: tapShift,
-        target: aimAt(g.x, g.y, tapShift), road: chosen.size ? pick.road(g.x, g.y, ROAD_HIT_TAP) : null,
+        target: aimAt(g.x, g.y, tapShift),
       });
       return;
     }

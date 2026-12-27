@@ -62,7 +62,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : "",
-    order, holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
+    order, here: Boolean(near), holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? (atSea ? atSeaCommands(state.voyages[armyId]) : blockedCommands(a, fighting, ctx)) : {},
@@ -211,9 +211,8 @@ function blockedCommands(a, fighting, ctx) {
 }
 
 /**
- * Holding a road instead of marching all the way: the spot picked if it is beside a road of the
- * route, else the last road of the route, just short of the border. A border fort on that last road that
- * the realm may man comes before both (D-208). Null when the engine wouldn't allow it.
+ * Stopping on a road instead of marching all the way: the point picked on a road (D-249), else on the last
+ * road of the route: in a border fort there that the realm may man (D-208), or just short of the border. Null when the engine wouldn't allow it.
  */
 function ownFort({ state, playerId }, a, b) {
   const { realmId } = state.players[playerId];
@@ -225,9 +224,8 @@ function holdOption(a, goal, near, straight, ctx) {
   const next = ctx.world.provinces[a.location]?.neighbors.some((n) => n.id === goal.province);
   const path = straight?.path ?? [];
   const last = path.slice(-2);
-  const onRoute = near && (!path.length || path.some((id, i) => i && [near.a, near.b].includes(id) && [near.a, near.b].includes(path[i - 1])));
   const ends = last.length === 2 ? last : next ? [a.location, goal.province] : null;
-  const road = (ends && ownFort(ctx, ...ends)) ?? (onRoute ? near : (last.length === 2 ? { a: last[0], b: last[1], f: HOLD_SHARE } : next ? { a: a.location, b: goal.province, f: HOLD_SHARE } : null));
+  const road = near ?? (ends && ownFort(ctx, ...ends)) ?? (last.length === 2 ? { a: last[0], b: last[1], f: HOLD_SHARE } : next ? { a: a.location, b: goal.province, f: HOLD_SHARE } : null);
   const preview = road && routePreviewInfo(a.id, { road }, ctx);
   return preview && !preview.blocked ? preview : null;
 }
@@ -327,7 +325,7 @@ function forceHtml(a) {
 
 /** What each command does, for its tooltip. */
 const COMMAND_HINTS = {
-  move: "Pick a province to march to. Or right-click there, or drag the army there.", halt: "Stop marching.",
+  move: "Pick a province, or any point on a road. Or right-click there, or drag the army there.", halt: "Stop marching.",
   split: "Send some companies off as a new army.", merge: "Join another of your armies standing here.",
   disband: "Send this army's levies home.",
   raid: "Loot enemy provinces where the army stands instead of besieging them.", orders: "What to do at a fort, and where to fall back to when a stronger army attacks.",
@@ -390,7 +388,7 @@ function moveCard(a) {
   const choice = a.holdRoad
     ? `<div class="army-choice" role="group" aria-label="Where to stop">
 <button type="button" class="btn btn-secondary" data-hold="0" aria-pressed="${!a.hold}">Go to ${esc(a.aimedAt.name)}</button>
-<button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon(a.holdRoad.fort ? "tower" : "road")} ${a.holdRoad.fort ? "Man the fort" : "Hold the road"}</button></div>` : "";
+<button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon(a.holdRoad.fort ? "tower" : "road")} ${a.holdRoad.fort ? "Man the fort" : a.here ? "Stop at this point" : "Hold the road"}</button></div>` : "";
   const side = o.road && !o.blocked && o.sideName ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
     body: `<h3>${esc(title)}</h3>${waySwitchHtml(o)}${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${wayDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
@@ -452,7 +450,7 @@ ${lost.length ? `<p class="blocked">Lost, because the pool is full: ${lost.map((
 
 /** What the bar asks for while it waits for a click on the map. */
 const PROMPTS = {
-  move: { pc: "Click where to march. Right-click, or dragging the army, marches at once.", touch: "Tap where to march, or drag the army there." },
+  move: { pc: "Click a province or any point on a road. Right-click, or dragging the army, marches at once.", touch: "Tap a province or any point on a road, or drag the army there." },
   retreat: { pc: "Click the province to fall back to.", touch: "Tap the province to fall back to." },
 };
 
