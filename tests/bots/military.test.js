@@ -113,7 +113,7 @@ test("with nothing in reach it declares war on a weaker neighbour, by aggression
   };
   const war = (time) => think(general, game({ time, change: rich })).filter((t) => t.type === "DeclareWar");
   assert.deepEqual(war(days(3)).map((t) => t.payload), [{ realmId: "west" }]);
-  assert.match(war(days(3))[0].why, /weakest neighbour/);
+  assert.match(war(days(3))[0].why, /^War on .* times as strong/);
   assert.deepEqual(war(days(1)), [], "too early");
   assert.deepEqual(war(days(21)), [], "winter");
 });

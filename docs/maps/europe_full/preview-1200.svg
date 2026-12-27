@@ -5,16 +5,16 @@
 <line x1="309" y1="538" x2="308" y2="595" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="309" y1="538" x2="364" y2="585" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="309" y1="538" x2="344" y2="555" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="309" y1="538" x2="327" y2="465" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="309" y1="538" x2="284" y2="520" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="309" y1="538" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="357" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="344" y2="555" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="356" y2="446" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="327" y1="465" x2="260" y2="456" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
-<line x1="327" y1="465" x2="284" y2="520" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="327" y1="465" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="357" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="364" y2="585" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="387" y2="543" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="344" y1="555" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="364" y1="585" x2="320" y2="645" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="364" y1="585" x2="308" y2="595" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="364" y1="585" x2="387" y2="543" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -184,10 +184,9 @@
 <line x1="685" y1="838" x2="725" y2="875" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="685" y1="838" x2="714" y2="823" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="714" y1="823" x2="725" y2="875" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="725" y1="875" x2="764" y2="959" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="284" y1="520" x2="258" y2="581" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="284" y1="520" x2="217" y2="561" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="284" y1="520" x2="230" y2="469" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
+<line x1="284" y1="520" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="464" y1="379" x2="492" y2="390" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="492" y1="390" x2="555" y2="396" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="555" y1="396" x2="638" y2="368" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -211,6 +210,7 @@
 <line x1="260" y1="456" x2="284" y2="421" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="260" y1="456" x2="230" y2="417" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="260" y1="456" x2="230" y2="469" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="260" y1="456" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="230" y1="469" x2="187" y2="480" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="230" y1="469" x2="230" y2="417" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="230" y1="469" x2="187" y2="422" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -220,14 +220,17 @@
 <line x1="230" y1="417" x2="240" y2="380" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="240" y1="380" x2="223" y2="351" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="223" y1="351" x2="193" y2="323" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="187" y1="422" x2="129" y2="403" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
+<line x1="223" y1="351" x2="180" y2="352" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="193" y1="323" x2="175" y2="276" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="193" y1="323" x2="125" y2="360" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
+<line x1="193" y1="323" x2="180" y2="352" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="193" y1="323" x2="193" y2="304" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="175" y1="276" x2="193" y2="304" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="129" y1="403" x2="88" y2="388" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="129" y1="403" x2="86" y2="431" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="129" y1="403" x2="125" y2="360" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="86" y1="431" x2="88" y2="388" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="88" y1="388" x2="125" y2="360" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="125" y1="360" x2="180" y2="352" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="217" y1="561" x2="258" y2="581" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="217" y1="561" x2="266" y2="614" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="258" y1="581" x2="308" y2="595" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -292,7 +295,6 @@
 <line x1="300" y1="762" x2="275" y2="762" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="244" y1="799" x2="250" y2="833" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="244" y1="799" x2="275" y2="762" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="250" y1="833" x2="321" y2="823" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="250" y1="833" x2="234" y2="873" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="234" y1="873" x2="169" y2="870" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="234" y1="873" x2="193" y2="901" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -306,7 +308,6 @@
 <line x1="442" y1="675" x2="488" y2="703" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="492" y1="674" x2="524" y2="716" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="492" y1="674" x2="488" y2="703" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
-<line x1="488" y1="703" x2="445" y2="744" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="488" y1="703" x2="516" y2="751" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="488" y1="703" x2="524" y2="716" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="524" y1="716" x2="544" y2="747" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -320,24 +321,24 @@
 <line x1="593" y1="836" x2="540" y2="880" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="443" y1="815" x2="445" y2="744" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="474" y1="190" x2="389" y2="178" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
-<line x1="474" y1="190" x2="561" y2="168" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
-<line x1="474" y1="190" x2="476" y2="91" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="474" y1="190" x2="528" y2="246" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="474" y1="190" x2="485" y2="168" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="389" y1="178" x2="476" y2="91" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
+<line x1="389" y1="178" x2="485" y2="168" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="476" y1="91" x2="561" y2="168" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="476" y1="91" x2="597" y2="106" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
-<line x1="577" y1="286" x2="635" y2="272" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
+<line x1="476" y1="91" x2="485" y2="168" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="577" y1="286" x2="577" y2="242" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="577" y1="286" x2="528" y2="246" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="528" y1="246" x2="561" y2="168" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="528" y1="246" x2="577" y2="242" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="528" y1="246" x2="485" y2="168" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="577" y1="242" x2="561" y2="168" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="577" y1="242" x2="615" y2="199" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="615" y1="199" x2="561" y2="168" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="615" y1="199" x2="718" y2="174" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="561" y1="168" x2="597" y2="106" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="561" y1="168" x2="485" y2="168" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="2 4"/>
 <line x1="718" y1="174" x2="770" y2="144" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="770" y1="144" x2="772" y2="227" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="770" y1="144" x2="920" y2="196" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="770" y1="144" x2="855" y2="212" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="764" y1="286" x2="772" y2="227" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -536,7 +537,7 @@
 <circle cx="714" cy="823" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="726" y="827" text-anchor="start" font-size="13" fill="#2b2116">Thessaly ▪</text>
 <circle cx="725" cy="875" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
-<text x="737" y="879" text-anchor="start" font-size="13" fill="#2b2116">Hellas &amp; Morea ▪▪</text>
+<text x="737" y="879" text-anchor="start" font-size="13" fill="#2b2116">Hellas ▪▪</text>
 <circle cx="862" cy="798" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="874" y="802" text-anchor="start" font-size="13" fill="#2b2116">Bithynia ▪▪▪</text>
 <circle cx="284" cy="520" r="8" fill="#a8324a" stroke="#2b2116" stroke-width="1"/>
@@ -570,7 +571,7 @@
 <circle cx="230" cy="469" r="8" fill="#a8324a" stroke="#2b2116" stroke-width="1"/>
 <text x="242" y="473" text-anchor="start" font-size="13" fill="#2b2116">Wessex ▪▪</text>
 <circle cx="187" cy="480" r="8" fill="#a8324a" stroke="#2b2116" stroke-width="1"/>
-<text x="199" y="484" text-anchor="start" font-size="13" fill="#2b2116">Devon &amp; Cornwall ▪</text>
+<text x="199" y="484" text-anchor="start" font-size="13" fill="#2b2116">Devon ▪</text>
 <circle cx="230" cy="417" r="8" fill="#a8324a" stroke="#2b2116" stroke-width="1"/>
 <text x="242" y="421" text-anchor="start" font-size="13" fill="#2b2116">Midlands ▪▪</text>
 <circle cx="284" cy="421" r="8" fill="#a8324a" stroke="#2b2116" stroke-width="1"/>
@@ -581,9 +582,9 @@
 <text x="235" y="355" text-anchor="start" font-size="13" fill="#2b2116">Northumbria ▪▪</text>
 <circle cx="187" cy="422" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="199" y="426" text-anchor="start" font-size="13" fill="#2b2116">Wales ▪▪</text>
-<circle cx="193" cy="323" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
-<text x="205" y="327" text-anchor="start" font-size="13" fill="#2b2116">Lothian ▪▪</text>
-<circle cx="175" cy="276" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
+<circle cx="193" cy="323" r="11" fill="#1f5f7a" stroke="#2b2116" stroke-width="2.5"/>
+<text x="205" y="327" text-anchor="start" font-size="13" fill="#2b2116">Lothian ▪▪▪</text>
+<circle cx="175" cy="276" r="8" fill="#1f5f7a" stroke="#2b2116" stroke-width="1"/>
 <text x="187" y="280" text-anchor="start" font-size="13" fill="#2b2116">Moray ▪</text>
 <circle cx="129" cy="403" r="8" fill="#a8324a" stroke="#2b2116" stroke-width="1"/>
 <text x="141" y="407" text-anchor="start" font-size="13" fill="#2b2116">Leinster ▪▪</text>
@@ -662,7 +663,7 @@
 <circle cx="488" cy="703" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="500" y="707" text-anchor="start" font-size="13" fill="#2b2116">Tuscany ▪▪</text>
 <circle cx="524" cy="716" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
-<text x="536" y="720" text-anchor="start" font-size="13" fill="#2b2116">Spoleto &amp; Ancona ▪▪</text>
+<text x="536" y="720" text-anchor="start" font-size="13" fill="#2b2116">Ancona ▪▪</text>
 <circle cx="516" cy="751" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="528" y="755" text-anchor="start" font-size="13" fill="#2b2116">Latium ▪▪▪</text>
 <circle cx="554" cy="784" r="8" fill="#7a5230" stroke="#2b2116" stroke-width="1"/>
@@ -681,11 +682,11 @@
 <text x="457" y="748" text-anchor="start" font-size="13" fill="#2b2116">Corsica ▪</text>
 <circle cx="764" cy="959" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="776" y="963" text-anchor="start" font-size="13" fill="#2b2116">Crete ▪</text>
-<circle cx="474" cy="190" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
+<circle cx="474" cy="190" r="8" fill="#7a8f3a" stroke="#2b2116" stroke-width="1"/>
 <text x="486" y="194" text-anchor="start" font-size="13" fill="#2b2116">Viken ▪▪</text>
-<circle cx="389" cy="178" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
-<text x="401" y="182" text-anchor="start" font-size="13" fill="#2b2116">Vestland ▪▪</text>
-<circle cx="476" cy="91" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
+<circle cx="389" cy="178" r="11" fill="#7a8f3a" stroke="#2b2116" stroke-width="2.5"/>
+<text x="401" y="182" text-anchor="start" font-size="13" fill="#2b2116">Vestland ▪▪▪</text>
+<circle cx="476" cy="91" r="8" fill="#7a8f3a" stroke="#2b2116" stroke-width="1"/>
 <text x="488" y="95" text-anchor="start" font-size="13" fill="#2b2116">Trøndelag ▪▪</text>
 <circle cx="577" cy="286" r="8" fill="#3f7fb5" stroke="#2b2116" stroke-width="1"/>
 <text x="589" y="290" text-anchor="start" font-size="13" fill="#2b2116">Småland ▪</text>
@@ -782,30 +783,40 @@
 <circle cx="179" cy="781" r="8" fill="#c98f1b" stroke="#2b2116" stroke-width="1"/>
 <text x="191" y="785" text-anchor="start" font-size="13" fill="#2b2116">Segovia ▪▪</text>
 <circle cx="275" cy="762" r="8" fill="#d9683a" stroke="#2b2116" stroke-width="1"/>
-<text x="287" y="766" text-anchor="start" font-size="13" fill="#2b2116">Lleida &amp; Tortosa ▪▪</text>
+<text x="287" y="766" text-anchor="start" font-size="13" fill="#2b2116">Lleida ▪▪</text>
 <circle cx="760" cy="714" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
 <text x="772" y="718" text-anchor="start" font-size="13" fill="#2b2116">Lovech ▪▪</text>
 <circle cx="712" cy="768" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="724" y="772" text-anchor="start" font-size="13" fill="#2b2116">Prosek ▪▪</text>
-<rect x="20" y="572" width="330" height="498" fill="#fffaf0" stroke="#8b7a5e"/>
-<circle cx="38" cy="598" r="7" fill="#2f4f9e"/><text x="52" y="602" font-size="14">Kingdom of France</text>
-<circle cx="38" cy="620" r="7" fill="#c9a227"/><text x="52" y="624" font-size="14">Holy Roman Empire (Hohenstaufen)</text>
-<circle cx="38" cy="642" r="7" fill="#8a5a2b"/><text x="52" y="646" font-size="14">Welf Germany (Otto IV)</text>
-<circle cx="38" cy="664" r="7" fill="#b22a2a"/><text x="52" y="668" font-size="14">Kingdom of Denmark</text>
-<circle cx="38" cy="686" r="7" fill="#d6556b"/><text x="52" y="690" font-size="14">Duchy of Poland</text>
-<circle cx="38" cy="708" r="7" fill="#3d8b4f"/><text x="52" y="712" font-size="14">Kingdom of Hungary</text>
-<circle cx="38" cy="730" r="7" fill="#0f8a8a"/><text x="52" y="734" font-size="14">Republic of Venice</text>
-<circle cx="38" cy="752" r="7" fill="#6b8e23"/><text x="52" y="756" font-size="14">Tsardom of Bulgaria</text>
-<circle cx="38" cy="774" r="7" fill="#6a2c8a"/><text x="52" y="778" font-size="14">Byzantine Empire</text>
-<circle cx="38" cy="796" r="7" fill="#a8324a"/><text x="52" y="800" font-size="14">Kingdom of England</text>
-<circle cx="38" cy="818" r="7" fill="#c98f1b"/><text x="52" y="822" font-size="14">Kingdom of Castile</text>
-<circle cx="38" cy="840" r="7" fill="#d9683a"/><text x="52" y="844" font-size="14">Crown of Aragon</text>
-<circle cx="38" cy="862" r="7" fill="#2f7d5b"/><text x="52" y="866" font-size="14">Kingdom of Portugal</text>
-<circle cx="38" cy="884" r="7" fill="#4a6b2f"/><text x="52" y="888" font-size="14">Almohad Caliphate</text>
-<circle cx="38" cy="906" r="7" fill="#7a5230"/><text x="52" y="910" font-size="14">Kingdom of Sicily</text>
-<circle cx="38" cy="928" r="7" fill="#3f7fb5"/><text x="52" y="932" font-size="14">Kingdom of Sweden</text>
-<circle cx="38" cy="950" r="7" fill="#4b8f8c"/><text x="52" y="954" font-size="14">Novgorod Republic</text>
-<circle cx="38" cy="972" r="7" fill="#8c4a6e"/><text x="52" y="976" font-size="14">Principality of Kiev</text>
-<circle cx="38" cy="994" r="7" fill="#5a5f9e"/><text x="52" y="998" font-size="14">Grand Principality of Vladimir</text>
+<circle cx="318" cy="493" r="8" fill="#2f4f9e" stroke="#2b2116" stroke-width="1"/>
+<text x="330" y="497" text-anchor="start" font-size="13" fill="#2b2116">Artois ▪</text>
+<circle cx="180" cy="352" r="8" fill="#1f5f7a" stroke="#2b2116" stroke-width="1"/>
+<text x="192" y="356" text-anchor="start" font-size="13" fill="#2b2116">Galloway ▪</text>
+<circle cx="193" cy="304" r="8" fill="#1f5f7a" stroke="#2b2116" stroke-width="1"/>
+<text x="205" y="308" text-anchor="start" font-size="13" fill="#2b2116">Fife ▪▪</text>
+<circle cx="485" cy="168" r="8" fill="#7a8f3a" stroke="#2b2116" stroke-width="1"/>
+<text x="497" y="172" text-anchor="start" font-size="13" fill="#2b2116">Oppland ▪</text>
+<rect x="20" y="528" width="330" height="542" fill="#fffaf0" stroke="#8b7a5e"/>
+<circle cx="38" cy="554" r="7" fill="#2f4f9e"/><text x="52" y="558" font-size="14">Kingdom of France</text>
+<circle cx="38" cy="576" r="7" fill="#c9a227"/><text x="52" y="580" font-size="14">Holy Roman Empire (Hohenstaufen)</text>
+<circle cx="38" cy="598" r="7" fill="#8a5a2b"/><text x="52" y="602" font-size="14">Welf Germany (Otto IV)</text>
+<circle cx="38" cy="620" r="7" fill="#b22a2a"/><text x="52" y="624" font-size="14">Kingdom of Denmark</text>
+<circle cx="38" cy="642" r="7" fill="#d6556b"/><text x="52" y="646" font-size="14">Duchy of Poland</text>
+<circle cx="38" cy="664" r="7" fill="#3d8b4f"/><text x="52" y="668" font-size="14">Kingdom of Hungary</text>
+<circle cx="38" cy="686" r="7" fill="#0f8a8a"/><text x="52" y="690" font-size="14">Republic of Venice</text>
+<circle cx="38" cy="708" r="7" fill="#6b8e23"/><text x="52" y="712" font-size="14">Tsardom of Bulgaria</text>
+<circle cx="38" cy="730" r="7" fill="#6a2c8a"/><text x="52" y="734" font-size="14">Byzantine Empire</text>
+<circle cx="38" cy="752" r="7" fill="#a8324a"/><text x="52" y="756" font-size="14">Kingdom of England</text>
+<circle cx="38" cy="774" r="7" fill="#c98f1b"/><text x="52" y="778" font-size="14">Kingdom of Castile</text>
+<circle cx="38" cy="796" r="7" fill="#d9683a"/><text x="52" y="800" font-size="14">Crown of Aragon</text>
+<circle cx="38" cy="818" r="7" fill="#2f7d5b"/><text x="52" y="822" font-size="14">Kingdom of Portugal</text>
+<circle cx="38" cy="840" r="7" fill="#4a6b2f"/><text x="52" y="844" font-size="14">Almohad Caliphate</text>
+<circle cx="38" cy="862" r="7" fill="#7a5230"/><text x="52" y="866" font-size="14">Kingdom of Sicily</text>
+<circle cx="38" cy="884" r="7" fill="#3f7fb5"/><text x="52" y="888" font-size="14">Kingdom of Sweden</text>
+<circle cx="38" cy="906" r="7" fill="#4b8f8c"/><text x="52" y="910" font-size="14">Novgorod Republic</text>
+<circle cx="38" cy="928" r="7" fill="#8c4a6e"/><text x="52" y="932" font-size="14">Principality of Kiev</text>
+<circle cx="38" cy="950" r="7" fill="#5a5f9e"/><text x="52" y="954" font-size="14">Grand Principality of Vladimir</text>
+<circle cx="38" cy="972" r="7" fill="#1f5f7a"/><text x="52" y="976" font-size="14">Kingdom of Scotland</text>
+<circle cx="38" cy="994" r="7" fill="#7a8f3a"/><text x="52" y="998" font-size="14">Kingdom of Norway</text>
 <circle cx="38" cy="1016" r="7" fill="#9a9a9a"/><text x="52" y="1020" font-size="14">Independent minor</text>
 <text x="30" y="1042" font-size="12">Dashed = strait · dotted = mountain pass · ▪ = fort level · large dot = capital</text></svg>

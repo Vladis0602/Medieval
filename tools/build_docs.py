@@ -171,7 +171,7 @@ routes = [("Swabia → Lombardy (Alpine pass)", ["prov_swabia", "prov_lombardy"]
           ("Esztergom → Great Plain → Cumania (open plain and steppe)", ["prov_esztergom", "prov_great_plain", "prov_cumania"]),
           ("Masovia → Prussia (forest → marsh)", ["prov_masovia", "prov_prussia"]),
           ("Scania → Zealand → Jutland (two straits, northern)", ["prov_scania", "prov_zealand", "prov_jutland"]),
-          ("Thessalonica → Thessaly → Hellas & Morea (mediterranean)", ["prov_thessalonica", "prov_thessaly", "prov_morea"])]
+          ("Thessalonica → Thessaly → Hellas (mediterranean)", ["prov_thessalonica", "prov_thessaly", "prov_morea"])]
 armies = [("Levies", "light_infantry", 4), ("Knights", "heavy_cavalry", 6), ("Horse archers", "horse_archer", 9), ("Trebuchet", "siege", 1.5)]
 D += ["## 5. Worked examples (computed from the Europe map)\n", "### Travel time in game days (no roads)\n",
       "| Route | Season | " + " | ".join(a[0] for a in armies) + " |", "|---|---|" + "---|" * len(armies)]

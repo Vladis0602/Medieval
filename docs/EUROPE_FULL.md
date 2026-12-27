@@ -12,18 +12,19 @@ is in the game: *New game → Scenario → "All Europe, 1200"*. Data: `map/europ
 
 | | Current map | All Europe |
 |---|---|---|
-| Provinces | 73 | **184** (the same 73 and 111 new) |
-| Links between them | 171 | 418 |
-| Realms | 9 | **19** |
-| Independent lands (owners) | 15 | 52 |
-| Victory points | 144 | 331 |
+| Provinces | 73 | **188** (the same 73 and 115 new) |
+| Links between them | 171 | 419 |
+| Realms | 9 | **21** |
+| Independent lands (owners) | 15 | 50 |
+| Victory points | 144 | 349 |
 | Area | Normandy to Constantinople | Lisbon to Vladimir, Sicily and Crete to Trondheim |
 
 **New realms:** England (with Normandy, Anjou, Poitou and Gascony), Castile, Aragon, Portugal, the Almohads, Sicily, Sweden,
 Novgorod, Kiev, Vladimir. Each has its ruler of 1200, an intro, a bot personality and, where history offers one, a famous
 commander (William Marshal, Birger Brosa).
-**Independent for now:** Scotland, Wales, three Irish lands, Brittany, Toulouse, Auvergne, Savoy, Navarre, León, the
-Balearics, nine lands in Italy, Norway, Gotland, seven Finnish and Baltic lands, the smaller Rus principalities, the Cumans.
+**Playable since D-236:** Scotland and Norway.
+**Independent for now:** Wales, three Irish lands, Brittany, Toulouse, Auvergne, Savoy, Navarre, León, the
+Balearics, nine lands in Italy, Gotland, seven Finnish and Baltic lands, the smaller Rus principalities, the Cumans.
 
 **Nothing new was needed in the rules.** The unit rosters for British, Iberian, Italian, Nordic, Rus and Middle Eastern
 cultures, their names and landmarks were already in the data and see use for the first time.
@@ -53,7 +54,7 @@ Not tried: a real phone, and a long game played by a person.
    provinces change hands and 61 battles in a match.
 3. **Long roads in the east: done** (D-217). Two new provinces, Berestye and Yelets, stand on the longest roads. One over 450 km is left,
    Cumania – Great Plain (490 km), as on the current map.
-4. **The sea: done** (D-217). 19 of the 28 dotted crossings stay (6 on the current map); elsewhere armies hire ships.
+4. **The sea: done** (D-217, D-236). A dotted crossing has at most 50 km of open water; elsewhere armies hire ships. The Balearics, Crete and Gotland have no other way in.
 5. **No starting wars** since 2026-12-27 (D-234); before that only the two of the current map. France against England and Castile against the Almohads are marked as
    hostile, but nobody is at war on day 1. The history review found that this is right: both pairs were at peace in 1200.
 6. **Alliances:** at most 4 realms (3 on the current map), a guess.

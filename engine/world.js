@@ -133,7 +133,8 @@ function checkMap(map, voc, err) {
 
 function checkNeighbors(p, byId, voc, err) {
   const tag = `map ${p.id}`;
-  if (!Array.isArray(p.neighbors) || p.neighbors.length === 0) return err(`${tag}: no neighbors`);
+  // An island may have no neighbour at all: armies reach it on hired ships (D-198, D-236).
+  if (!Array.isArray(p.neighbors) || (p.neighbors.length === 0 && !p.features?.includes("coastal"))) return err(`${tag}: no neighbors`);
   const seen = new Set();
   for (const n of p.neighbors) {
     const q = byId[n?.id];

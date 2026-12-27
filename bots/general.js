@@ -11,7 +11,7 @@
 //   5. Attack: an army of some size at home takes the province that gains most for the time it takes,
 //      with the companies that fight well on that land and no more than it feeds, if the season lets
 //      it finish and no pass has to be crossed in Winter: the rest stay behind as guards, or open a
-//      second front. With nothing in reach for anyone, war on the weakest neighbour is an option.
+//      second front. With nothing in reach for anyone, war on the neighbour that is the best prize is an option (D-235).
 //      Coasts out of reach by land count too, every few hours: it crosses the sea on hired ships (D-201).
 //   6. Raid: a plunderer with nothing to take robs a province next door, without a siege (D-151).
 //   7. Man: armies with nothing better to do go into the empty forts that face an enemy (bots/outposts.js).
@@ -20,6 +20,7 @@
 // An army on the march is left alone. Its sieges are the business of sieges.js.
 // A behaviour of bots/index.js.
 
+import { behind, sideOf } from "./ambition.js";
 import { leaderAgainst } from "./coalition.js";
 import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
@@ -484,7 +485,15 @@ function appraise(bot, army, pid, nearPower, total, wayTo = marchTo) {
   return { pid, hours, rest: force.rest, stay: force.stay, sea: way.sea ?? null, score: (((world.provinces[pid].vp + G.landWorth) * zeal) / hours) * (way.sea ? G.landingWorth : 1) };
 }
 
-/** Nothing to take: every few hours, think of war against the weakest neighbour. */
+/** Our strength in a war of our own making against a neighbour: allies who border it may be called, and count for a part. */
+function attackPower(bot, strength, r) {
+  const { helpShare } = bot.rules.data.bots.global.war;
+  const { state, realmId } = bot;
+  const near = (x) => neighbours({ ...bot, realmId: x }).includes(r) && relationStatus(state, x, r) !== "truce";
+  return strength + helpShare * alliesOf(state, realmId).filter(near).reduce((s, x) => s + powerGuess(bot, x), 0);
+}
+
+/** Nothing to take: every few hours, think of war against a neighbour we are strong enough for, the one whose land and place in the ranking make it the best prize. */
 function declare(orders, strength) {
   const { bot } = orders;
   const { rules, world, state, realmId, weights } = bot;
@@ -496,7 +505,13 @@ function declare(orders, strength) {
   if (weights.balanceOfPower >= rules.data.bots.global.balance.holdBackFrom && leaderAgainst(bot)) return;
   // Its allies will be called to its defence: they count too, if not in full.
   const guess = (r) => powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0);
-  const [weakest] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, power: guess(r) })).sort((a, b) => a.power - b.power || (a.r < b.r ? -1 : 1));
-  if (!weakest || strength < (W.odds - W.oddsPerAggression * weights.aggression) * weakest.power) return;
-  if (bot.allowed("DeclareWar", { realmId: weakest.r })) orders.out.push({ type: "DeclareWar", payload: { realmId: weakest.r }, why: `${world.realms[weakest.r].name} is our weakest neighbour${alliesOf(state, weakest.r).length ? ", even with its allies" : ""}: we are about ${(strength / weakest.power).toFixed(1)} times as strong` });
+  const odds = W.odds - W.oddsPerAggression * weights.aggression;
+  const { share: ours } = sideOf(world, state, realmId);
+  const prize = (r) => { const { share } = sideOf(world, state, r); return share > ours ? 1 + W.rival : 1; };
+  const [best] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, times: attackPower(bot, strength, r) / Math.max(1, guess(r)) }))
+    .filter((x) => x.times >= odds && bot.allowed("DeclareWar", { realmId: x.r }))
+    .sort((a, b) => Math.min(b.times, W.enoughOdds) * prize(b.r) - Math.min(a.times, W.enoughOdds) * prize(a.r) || b.times - a.times || (a.r < b.r ? -1 : 1));
+  if (!best) return;
+  const catchUp = prize(best.r) > 1 ? ", and its side is ahead of ours" : behind(world, state, realmId) > 0 ? ", and we need its land to catch up" : ", and its land secures our lead";
+  orders.out.push({ type: "DeclareWar", payload: { realmId: best.r }, why: `War on ${world.realms[best.r].name}${alliesOf(state, best.r).length ? ", even with its allies" : ""}: with those who would help us we are about ${best.times.toFixed(1)} times as strong${catchUp}` });
 }

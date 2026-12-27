@@ -20,6 +20,8 @@ MARGIN = 1.6          # how far around the two seats to look, degrees
 OTHER_LAND = 150.0    # cost of going through a third province, off-map land or back over the border: only if there is no other way
 WATER = {"land": 200.0, "pass": 200.0, "strait": 9.0}
 SHORE = {1: 1.5, 2: 0.9, 3: 0.5, 4: 0.3, 5: 0.15}   # extra cost close to water or other land, by cells
+OPEN_WATER_KM = 50    # a strait is at most this wide (D-236): a straight line over more looks for the narrows instead; so does validate_map.py
+STRAIT_STRAIGHT_KM = 35   # over less water than this a strait may be a straight line
 STRAIGHT_OK = 0.006   # share of a straight line in the wrong place that nobody sees
 
 
@@ -208,7 +210,8 @@ def build(m):
             q = by[n["id"]]
             line = [[p["lon"], p["lat"]], [q["lon"], q["lat"]]]; j = judge(land, line, p["id"], q["id"])
             strait = n["link"] == "strait"
-            if j["astray"] + (0 if strait and j["astray"] == 0 and len(j["spans"]) == 1 else j["wet"]) > STRAIGHT_OK:
+            narrow = strait and j["astray"] == 0 and len(j["spans"]) == 1 and j["wet"] * n["km"] <= STRAIT_STRAIGHT_KM
+            if j["astray"] + (0 if narrow else j["wet"]) > STRAIGHT_OK:
                 line = find_way(land, p, q, n["link"]); j = judge(land, line, p["id"], q["id"])
                 for _ in range(2):
                     r = rounded(line); k = judge(land, r, p["id"], q["id"])

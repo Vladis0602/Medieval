@@ -2001,3 +2001,21 @@ Chosen by the user: All Europe is to be a calm sandbox with an equal start for e
 - **Short check** (12 Swift matches, against the same seeds of D-233): no crash, no refused order, nobody wiped out. The Welfs end with 11 provinces (median; 4 before), Bulgaria with 9.5 (9 before).
 - **Side effect:** in the median match no province changes hands between realms any more (7 before); 0.8 wars declared per match (1.4 before). All land is taken from independents.
 - **Open:** England won 6 of 12 (2.65× its fair share, limit 2×); France and Portugal never. Too few matches to act on. The results of D-233 for All Europe describe the scenario with the wars; measure again after the map work.
+
+### D-235 · 🟡 · Bots have a drive to win (2026-12-27)
+Asked for by the user: bots should be more aggressive, with an inner drive to win. Before, All Europe had 0.8 wars per match and in 9 of 12 matches no land changed hands between realms.
+- **The drive** (`bots/ambition.js`, numbers in `ambition` of `bot_personalities.json`): it closes a share of the gap between a bot's aggression and 1. It grows with the time of the match, with how far its side is behind the strongest one in victory points, and once no independent land is left at its borders. The leader keeps the base only; a player's steward has none.
+- **War on the best prize, not on the weakest:** a bot also counts the help of its own allies who border the target (`helpShare`); before, it compared its army alone with a neighbour and all its allies, so war was hardly ever possible. Of the neighbours it is strong enough for, one whose side is ahead comes first (`rival`).
+- **Both maps**, because the bots are the same. No starting wars on All Europe (D-234).
+- **Measured:** still running; the numbers may be tuned.
+
+### D-236 · ✅ · All Europe: crossings of at most 50 km, Artois, Scotland and Norway (2026-12-27)
+From the user's comments on the test copy, each approved there.
+- **Crossings without a Port** cross at most 50 km of open water (`OPEN_WATER_KM` in `tools/build_ways.py`, checked by the validator on maps with seas). Gone: Valencia–Balearics, Uppland–Finland, Normandy–Wessex, Hellas–Crete, Leinster–Wales, Småland–Gotland, Tuscany–Corsica, Estonia–Tavastia. Calabria–Sicily now runs over the Strait of Messina and Constantinople–Bithynia over the Bosporus. This replaces the three exceptions of D-217.
+- **Islands without neighbours:** the Balearics, Crete and Gotland have no road at all; armies reach them only on hired ships. The engine and the validator allow that for provinces on a sea zone.
+- **Artois** (Arras) is a province of its own, out of Flanders, French. It has the Channel coast and the crossing to London.
+- **Scotland** is playable: Lothian (capital), Fife (Perth), Moray, Galloway, under William the Lion; at peace with England, but hostile. The crossing to Ulster now starts in Galloway. Connacht, Munster and Ulster have stronger garrisons.
+- **Norway** is playable: Vestland (capital Bergen), Viken, Trøndelag, Oppland (Hamar), under Sverre. Viken and Oppland, where the Baglers were strongest, start with low morale. Bergen starts with a Granary (level 2), or the first army would go hungry in the mountains. Hålogaland lies north of the map's edge.
+- **Names without "&":** Hellas (both maps), Devon, Ancona, Lleida; the ids stay. The validator refuses "&".
+- **Saves** of All Europe from before no longer fit the map: it has 188 provinces and 21 realms. The current map only has a new name.
+- **Sources** (search summaries): Artois as Isabelle of Hainaut's dowry of 1180; Saint-Omer and Aire back to Flanders in 1200; the Baglers' support in Viken and their hold in Hedmark; Hamar's bishopric since the 1150s; Roland and Alan of Galloway; Perth as royal burgh beside Scone. John's 200 soldiers for Sverre in 1201 come from Sverre's saga; Bishop Nicholas, a leader of the Baglers, fled to Denmark in 1199.

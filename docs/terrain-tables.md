@@ -218,8 +218,8 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | Masovia → Prussia (forest → marsh) | winter | 2.7 | 3.3 | 1.7 | 13.1 |
 | Scania → Zealand → Jutland (two straits, northern) | summer | 5.4 | 3.6 | 2.4 | 14.4 |
 | Scania → Zealand → Jutland (two straits, northern) | winter | 12.3 | 8.2 | 5.5 | 32.9 |
-| Thessalonica → Thessaly → Hellas & Morea (mediterranean) | summer | 3.5 | 2.6 | 1.6 | 11.4 |
-| Thessalonica → Thessaly → Hellas & Morea (mediterranean) | winter | 4.1 | 3.0 | 1.9 | 13.2 |
+| Thessalonica → Thessaly → Hellas (mediterranean) | summer | 3.5 | 2.6 | 1.6 | 11.4 |
+| Thessalonica → Thessaly → Hellas (mediterranean) | winter | 4.1 | 3.0 | 1.9 | 13.2 |
 
 ### Production: the same formula, different land
 
@@ -231,7 +231,7 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | Great Plain | steppe (horses) · river · continental | 2.2 | 3 | 0.4 | 0.3 | 4 | 1.6 |
 | Venice | marsh (gold) · river, coastal, rich · continental | 14.6 | 3.25 | 2 | 0.2 | 0.05 | 1.4 |
 | Zealand | plains (grain) · coastal · northern | 4 | 11.5 | 1 | 0.5 | 0.5 | 2.4 |
-| Hellas & Morea | hills (gold) · coastal · mediterranean | 10.4 | 3.4 | 2 | 1.5 | 0.25 | 2 |
+| Hellas | hills (gold) · coastal · mediterranean | 10.4 | 3.4 | 2 | 1.5 | 0.25 | 2 |
 
 ### Knights' first-round damage per hit vs Levy Spearmen (melee 14, charge +10, armor 1)
 
@@ -254,6 +254,6 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | Tyrol (mountains) | continental | 0.5 | 57% |
 | Prussia (marsh) | northern | 0.15 | 22% |
 | Scania (plains) | northern | 0.15 | 22% |
-| Hellas & Morea (hills) | mediterranean | 0.1 | 15% |
+| Hellas (hills) | mediterranean | 0.1 | 15% |
 
 *Over-supply attrition (§13) comes on top. Owning the province, or a Granary/Road, avoids most of it.*

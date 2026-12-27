@@ -85,6 +85,7 @@ def validate_map(m):
     P = {p["id"]: p for p in prov}
     if len(P) != len(prov):
         errors.append("duplicate province ids")
+    at_sea = {pid for z in m.get("seas", {}).get("zones", []) for pid in z["coasts"] if pid in P}
     for p in prov:
         if not p["id"].startswith("prov_"): errors.append(f"{p['id']}: ids must start with prov_")
         if p["terrain"] not in TERRAIN: errors.append(f"{p['id']}: bad terrain {p['terrain']}")
@@ -98,7 +99,8 @@ def validate_map(m):
         if p.get("climate") and p["climate"] not in T["climate"]["effects"]: errors.append(f"{p['id']}: unknown climate")
         if "polygon" in p and not p["polygon"]: errors.append(f"{p['id']}: empty polygon")
         if p["culture"] not in CULTURES: errors.append(f"{p['id']}: bad culture {p['culture']}")
-        if not p["neighbors"]: errors.append(f"{p['id']}: no neighbors")
+        if not p["neighbors"] and p["id"] not in at_sea: errors.append(f"{p['id']}: no neighbors, and on no sea zone")
+        if "&" in p["name"]: errors.append(f"{p['id']}: '&' in the name; one name per province (D-236)")
         ids = [n["id"] for n in p["neighbors"]]
         if len(ids) != len(set(ids)): errors.append(f"{p['id']}: duplicate neighbor")
         for n in p["neighbors"]:
@@ -114,12 +116,15 @@ def validate_map(m):
     with_poly = sum(1 for p in prov if "polygon" in p)
     if 0 < with_poly < len(prov): errors.append(f"only {with_poly}/{len(prov)} provinces have polygons; run tools/build_shapes.py --write")
     if prov:
+        near = {p["id"]: {n["id"] for n in p["neighbors"]} for p in prov}
+        for pid in at_sea: near[pid].add("sea")          # armies reach islands on hired ships
+        near["sea"] = at_sea
         seen, dq = {prov[0]["id"]}, deque([prov[0]["id"]])
         while dq:
-            for n in P[dq.popleft()]["neighbors"]:
-                if n["id"] in P and n["id"] not in seen:
-                    seen.add(n["id"]); dq.append(n["id"])
-        if len(seen) != len(P): errors.append(f"map not connected: {sorted(set(P) - seen)}")
+            for n in near[dq.popleft()]:
+                if n in near and n not in seen:
+                    seen.add(n); dq.append(n)
+        if set(P) - seen: errors.append(f"map not connected: {sorted(set(P) - seen)}")
     errors += validate_seas(m)
     errors += validate_ways(m)
     return errors, warnings
@@ -130,7 +135,7 @@ def validate_ways(m):
     (D-204, D-207). Maps without `ways` (test fixtures) are drawn straight."""
     if "ways" not in m:
         return []
-    from build_ways import Land, judge
+    from build_ways import OPEN_WATER_KM, Land, judge
     land = Land(m); P = {p["id"]: p for p in m["provinces"]}; out = []; links = set()
     for p in m["provinces"]:
         for n in p["neighbors"]:
@@ -141,6 +146,8 @@ def validate_ways(m):
             j = judge(land, line, p["id"], q["id"])
             if j["wet"] > sum(b - a for a, b in way.get("wet", [])) + 0.03:
                 out.append(f"road {key} is drawn over water" + redo)
+            if n["link"] == "strait" and "seas" in m and j["wet"] * n["km"] > OPEN_WATER_KM:
+                out.append(f"strait {key}: {j['wet'] * n['km']:.0f} km of open water, more than {OPEN_WATER_KM}; hired ships cross that (D-236)")
             if j["astray"] > 0.04:
                 out.append(f"road {key} runs through a third province or crosses the border more than once" + redo)
             if abs(j["border"] - way.get("border", -1)) > 0.06:

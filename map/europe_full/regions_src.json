@@ -213,7 +213,21 @@
   "ESP-5846": "prov_lleida",
   "BGR-2247": "prov_lovech",
   "BGR-2248": "prov_lovech",
-  "HRV-1586": ["prov_croatia", "prov_quarnero"]
+  "HRV-1586": ["prov_croatia", "prov_quarnero"],
+  "FRA-5334": "prov_artois",
+  "FRA-5345": "prov_artois",
+  "GBR-2138": "prov_galloway",
+  "GBR-2009": "prov_galloway",
+  "GBR-2001": "prov_galloway",
+  "GBR-2021": "prov_fife",
+  "GBR-2020": "prov_fife",
+  "GBR-2019": "prov_fife",
+  "GBR-2018": "prov_fife",
+  "GBR-2017": "prov_fife",
+  "GBR-2016": "prov_fife",
+  "GBR-2011": "prov_fife",
+  "NOR-919": "prov_oppland",
+  "NOR-920": "prov_oppland"
  },
  "regions": {
   "ALB-1494": {"name":"Durrës","country":"Albania","rings":[[[19.52,41.26],[19.49,41.31],[19.42,41.32],[19.39,41.41],[19.43,41.4],[19.44,41.44],[19.49,41.47],[19.52,41.51],[19.44,41.59],[19.56,41.58],[19.59,41.57],[19.64,41.58],[19.7,41.56],[19.78,41.59],[19.91,41.51],[19.89,41.47],[19.74,41.41],[19.69,41.46],[19.67,41.45],[19.62,41.45],[19.64,41.3],[19.59,41.24]]]},

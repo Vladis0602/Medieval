@@ -453,7 +453,7 @@
     "prov_anjou": 60
    },
    "botPersonality": "aggressive_infantry",
-   "intro": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them. Wales and Scotland's Lothian are free to take.",
+   "intro": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them. Wales is free to take; Scotland is a small realm to the north.",
    "designNotes": "Large, on both sides of the Channel, with a brilliant marshal. Its French lands are far from London and France wants them."
   },
   {
@@ -640,7 +640,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "raider",
-   "intro": "Iron, timber and long winters. Weak neighbors in the north and east, across the water in Finland and Gotland, and Denmark in the south.",
+   "intro": "Iron, timber and long winters. Weak neighbors in the north and east, across the water in Finland and Gotland, Norway in the west and Denmark in the south.",
    "designNotes": "Iron, timber and long winters. Weak neighbours in the north and east, Denmark in the south."
   },
   {
@@ -723,6 +723,83 @@
    "botPersonality": "balanced_castles",
    "intro": "The strongest prince of Rus, in the far north-east. Novgorod is your only great neighbor. Timber you have in plenty, gold hardly at all.",
    "designNotes": "The strongest prince of Rus, in the far north-east with enemies on one side only."
+  },
+  {
+   "id": "scotland",
+   "name": "Kingdom of Scotland",
+   "culture": "british",
+   "color": "#1f5f7a",
+   "playable": true,
+   "difficulty": "hard",
+   "ruler": {
+    "name": "William the Lion",
+    "age": 57,
+    "martial": 5,
+    "traits": [
+     "cautious"
+    ]
+   },
+   "commanders": [
+    {
+     "name": "Alan of Galloway",
+     "age": 25,
+     "martial": 6,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "generated": true,
+     "culture": "british",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_galloway": 60
+   },
+   "botPersonality": "balanced_castles",
+   "intro": "Four provinces in the north of Britain. England is three times as large and the only neighbor by land, but it starts at peace. Ulster lies a short crossing away.",
+   "designNotes": "William the Lion wanted Northumbria back from England. Galloway had lords of its own under the king."
+  },
+  {
+   "id": "norway",
+   "name": "Kingdom of Norway",
+   "culture": "nordic",
+   "color": "#7a8f3a",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Sverre",
+    "age": 49,
+    "martial": 8,
+    "traits": [
+     "inspiring"
+    ]
+   },
+   "commanders": [
+    {
+     "generated": true,
+     "culture": "nordic",
+     "martial": 6
+    },
+    {
+     "generated": true,
+     "culture": "nordic",
+     "martial": 5
+    }
+   ],
+   "moraleOverrides": {
+    "prov_viken": 50,
+    "prov_oppland": 50
+   },
+   "botPersonality": "raider",
+   "intro": "Mountains and a long coast. King Sverre rules from Bergen, but Viken and Oppland still lean to his rivals, the Baglers: expect unrest there. Sweden is the neighbor by land, Denmark across the water.",
+   "designNotes": "In 1200 Sverre fought the Baglers, who were strongest in Viken and Oppland. They show as low morale, not as a realm.",
+   "startBuildings": {
+    "capital": {
+     "granary": 2
+    }
+   }
   }
  ],
  "minors": {
@@ -851,26 +928,6 @@
      "count": 1
     }
    ],
-   "prov_viken": [
-    {
-     "unit": "levy_spearmen",
-     "count": 3
-    },
-    {
-     "unit": "men_at_arms",
-     "count": 1
-    }
-   ],
-   "prov_lothian": [
-    {
-     "unit": "levy_spearmen",
-     "count": 4
-    },
-    {
-     "unit": "light_cavalry",
-     "count": 1
-    }
-   ],
    "prov_don_steppe": [
     {
      "unit": "light_cavalry",
@@ -906,6 +963,36 @@
     },
     {
      "unit": "light_cavalry",
+     "count": 1
+    }
+   ],
+   "prov_connacht": [
+    {
+     "unit": "levy_spearmen",
+     "count": 4
+    },
+    {
+     "unit": "light_cavalry",
+     "count": 1
+    }
+   ],
+   "prov_munster": [
+    {
+     "unit": "levy_spearmen",
+     "count": 4
+    },
+    {
+     "unit": "light_cavalry",
+     "count": 1
+    }
+   ],
+   "prov_ulster": [
+    {
+     "unit": "levy_spearmen",
+     "count": 4
+    },
+    {
+     "unit": "men_at_arms",
      "count": 1
     }
    ]
@@ -1278,11 +1365,13 @@
    "fortLevel": 2
   },
   "prov_lothian": {
-   "owner": "minor_scotland",
-   "fortLevel": 2
+   "owner": "scotland",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_moray": {
-   "owner": "minor_scotland",
+   "owner": "scotland",
    "fortLevel": 1
   },
   "prov_leinster": {
@@ -1491,15 +1580,17 @@
    "fortLevel": 1
   },
   "prov_viken": {
-   "owner": "minor_norway",
+   "owner": "norway",
    "fortLevel": 2
   },
   "prov_bergen": {
-   "owner": "minor_norway",
-   "fortLevel": 2
+   "owner": "norway",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
   },
   "prov_trondelag": {
-   "owner": "minor_norway",
+   "owner": "norway",
    "fortLevel": 2
   },
   "prov_smaland": {
@@ -1709,6 +1800,22 @@
   "prov_prosek": {
    "owner": "minor_prosek",
    "fortLevel": 2
+  },
+  "prov_artois": {
+   "owner": "france",
+   "fortLevel": 1
+  },
+  "prov_galloway": {
+   "owner": "scotland",
+   "fortLevel": 1
+  },
+  "prov_fife": {
+   "owner": "scotland",
+   "fortLevel": 2
+  },
+  "prov_oppland": {
+   "owner": "norway",
+   "fortLevel": 1
   }
  },
  "simplifications": [
@@ -1716,25 +1823,27 @@
   "Borders are simplified. Rügen and Pomerania were Danish vassals.",
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
   "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",
-  "Small regions are folded into neighbors: Picardy (into Flanders), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Zeta & Niš (Serbia), the Trevisan March (Verona).",
-  "Straits (Øresund, the Channel at Dover, Messina, Bosporus and others) are links at −50% speed where the water is narrow. Wider waters are crossed on hired ships. Normandy–Wessex, Leinster–Wales and Mallorca–Valencia are wider, but hold England and Mallorca to the rest.",
+  "Small regions are folded into neighbors: Picardy (into Artois), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Zeta & Niš (Serbia), the Trevisan March (Verona).",
+  "Straits (Øresund, the Channel at Dover, Messina, Bosporus and others) are links at −50% speed where the water is narrow. Waters wider than 50 km are crossed on hired ships.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
   "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
-  "Portugal, León, Navarre, Scotland, Norway, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
+  "Portugal, León, Navarre, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
   "Frederick II was five years old in 1200; his regents command in his name.",
   "Provence was held by a branch of the house of Aragon. Leinster stands for the English lordship of Ireland.",
   "Turov counts as Kiev's; it was split among small princes of its own.",
   "Tver counts as Vladimir's; it is said to have passed from Novgorod to Vladimir only in 1209.",
   "Pereyaslavl is independent. Its prince from 1200, Yaroslav, was a son of Vsevolod of Vladimir, but the land lies far from Vladimir's.",
   "Munster and Ulster are independent, although Limerick was in English hands and John de Courcy held the east of Ulster: England already has 12 provinces.",
-  "Norway is one independent owner. In 1200 it was in civil war, King Sverre against the Baglers.",
+  "Norway is one realm under King Sverre. In 1200 he was at war with the Baglers, who were strongest in Viken and Oppland; there the people start with low morale. The land north of Trøndelag is off the map.",
   "Some seats of 1200 stand where the later town is, a little off their real place: Ikšķile at Riga, Nousiainen at Turku, Hakoinen at Hämeenlinna, Sulmona at L'Aquila. Selånger lies just outside today's Sundsvall.",
   "Berestye (Brest) counts as part of Galicia and Volhynia, which Roman Mstislavich united in 1199; who held it in 1200 itself is not certain.",
   "Yelets is Ryazan's: named as a fort of its princes in 1146 or 1147, but the town is firmly attested only in the late 14th century.",
   "Bohemia and Moravia are independent. King Ottokar I stood with Philip of Swabia in 1200 and changed sides later.",
   "The Quarnero islands (Krk, Cres, Rab) count as Venetian: the counts of Krk were Venice's vassals, but the sources differ on how firm its hold was. The coast across belongs to Hungary's Croatia.",
   "Prosek stands for the lands between Vardar and Strymon that Dobromir Chrysos ruled on his own from the 1190s to 1202.",
-  "Ovruch and Torchesk count as Kiev's: the first was Rurik's own seat, the second his son Rostislav's."
+  "Ovruch and Torchesk count as Kiev's: the first was Rurik's own seat, the second his son Rostislav's.",
+  "Galloway counts as Scotland's; its lords, Roland and then Alan, were nearly independent. Orkney and the Western Isles answered to Norway, but belong to Scotland's Moray here.",
+  "Artois was the dowry of Philip II's first queen (1180), kept for her son Louis. The towns of Saint-Omer and Aire went back to Flanders in January 1200."
  ],
  "diplomacy": {
   "maxAllianceSize": 4,
@@ -1866,6 +1975,30 @@
     "b": "denmark",
     "value": -1,
     "reason": "Philip II cast off his Danish queen, Ingeborg, in 1193."
+   },
+   {
+    "a": "scotland",
+    "b": "england",
+    "value": -2,
+    "reason": "The lost claim to Northumbria and the homage forced on William in 1174."
+   },
+   {
+    "a": "scotland",
+    "b": "france",
+    "value": 1,
+    "reason": "William had joined the French king against Henry II (1173–1174)."
+   },
+   {
+    "a": "norway",
+    "b": "denmark",
+    "value": -1,
+    "reason": "The Danes gave the Baglers shelter."
+   },
+   {
+    "a": "norway",
+    "b": "england",
+    "value": 1,
+    "reason": "John lent Sverre soldiers in 1201."
    }
   ],
   "asymmetry": {
