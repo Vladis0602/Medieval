@@ -10,9 +10,10 @@ border: the share of the line's length where it passes from a to b (on a strait 
 via: the points between the two seats. wet: the shares that lie on water, for the straits (and any land
 link whose shapes leave no dry way). Only looks: distances and marching times stay as they are.
 
-Usage (repo root):  python3 tools/build_ways.py europe [--write]
+Usage (repo root):  python3 tools/build_ways.py europe_full [--write]
 Run it after tools/build_shapes.py (the shapes editor does). No libraries needed. validate_map.py checks the result.
 """
+from cut_map import refuse_cut
 import heapq, json, math, sys
 
 CELL = 0.02           # grid cell, degrees of latitude (about 2 km)
@@ -232,7 +233,7 @@ def build(m):
 
 
 if __name__ == "__main__":
-    mid = sys.argv[1]; path = f"map/{mid}/map.json"
+    mid = sys.argv[1]; refuse_cut(mid); path = f"map/{mid}/map.json"
     m = json.load(open(path, encoding="utf-8"))
     ways, wet, astray = build(m); bent = [w["via"] for w in ways.values() if "via" in w]
     print(f"{mid}: {len(ways)} roads, {len(bent)} bent, {sum(len(v) for v in bent)} points; km on water off the straits: {wet or 'none'}; km outside their two provinces: {astray or 'none'}")

@@ -204,7 +204,7 @@ River provinces +2. Cavalry uses 0.5 slots when grazing (plains/steppe, spring�
 
 Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise continental.
 
-## 5. Worked examples (computed from the Europe map)
+## 5. Worked examples (computed from the All Europe map)
 
 ### Travel time in game days (no roads)
 
@@ -226,10 +226,10 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | Province | Terrain · features · climate | Gold | Grain | Timber | Iron | Horses | Manpower |
 |---|---|---|---|---|---|---|---|
 | Île-de-France | plains (grain) · river, rich · continental | 7 | 13.12 | 1 | 0.5 | 0.5 | 2.4 |
-| Franconia | forest (iron) · — · continental | 1.4 | 1.8 | 4 | 5.7 | 0.1 | 1.6 |
+| Franconia | forest (timber) · — · continental | 1.4 | 1.8 | 10 | 0.7 | 0.1 | 1.6 |
 | Tyrol | mountains (iron) · — · continental | 2.4 | 0.9 | 2 | 7 | 0.05 | 1.2 |
 | Great Plain | steppe (horses) · river · continental | 2.2 | 3 | 0.4 | 0.3 | 4 | 1.6 |
-| Venice | marsh (timber) · river, coastal, rich · continental | 8.6 | 3.25 | 8 | 0.2 | 0.05 | 1.4 |
+| Venice | marsh (gold) · river, coastal, rich · continental | 14.6 | 3.25 | 2 | 0.2 | 0.05 | 1.4 |
 | Zealand | plains (grain) · coastal · northern | 4 | 11.5 | 1 | 0.5 | 0.5 | 2.4 |
 | Hellas | hills (gold) · coastal · mediterranean | 10.4 | 3.4 | 2 | 1.5 | 0.25 | 2 |
 

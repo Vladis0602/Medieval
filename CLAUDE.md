@@ -8,7 +8,7 @@ Project context and rules for Claude Code. Read this before every task.
 **What it is:** A medieval real-time grand strategy game in the browser. It has a Supremacy-style province map and pacing, plus commanders (Crusader Kings), sieges and supply (Total War), and AoE-style unit counters.
 **Platforms:** **PC browser first**, mobile browser supported.
 **Current phase:** v1 — single-player vs bots, two hand-made maps, saved locally. It is built so the same engine can later run on a multiplayer server.
-**Main map:** All Europe (`europe_full`), since 2026-12-27 (D-238). Balance, bot matches, performance checks and new features are done and tested there first. The smaller 1200 map (`europe`) is secondary: it keeps working and passes the tests and the validator, but gets no balance work of its own.
+**Main map:** All Europe (`europe_full`), since 2026-12-27 (D-238). Balance, bot matches, performance checks and new features are done and tested there first. The smaller 1200 map (`europe`) is secondary: it keeps working and passes the tests and the validator, but gets no balance work of its own. Its land is cut out of All Europe (D-239).
 **Design source of truth:** `docs/GAME_DESIGN.md`. If code and the design doc disagree, stop and ask. Do not quietly pick one.
 
 ## Developer context
@@ -46,7 +46,7 @@ Project context and rules for Claude Code. Read this before every task.
 /bots          Bot decision logic. Produces orders like a player would: index.js asks each behaviour in turn, every order carries its reason (D-146). ambition.js is the drive to win: it raises a bot's aggression as the end nears (D-235).
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load). playerHost.js wraps it and hands out only visibleState (D-136). Both run in a Web Worker (worker.js, session.js); the UI talks to gameHost.js, whose submit() returns a promise (D-157). friendlyBots.js is a debug helper (D-145).
 /storage       Save/load: saves.js (autosaves, saves by hand), store.js (IndexedDB, or localStorage), migrations/ (D-164).
-/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; botGames.js + bot_games.js (bot-vs-bot matches and their report, D-160); build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth); build_ways.py (roads that stay on land, D-204); untangle.py (forks instead of crossing routes, D-237); build_shores.py (port icons, the lines from the coasts to the seas and the coast roads, D-220, D-221); map_page.js (the script of map.html).
+/tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, cut_map.py (makes the smaller map out of the big one, D-239), build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; botGames.js + bot_games.js (bot-vs-bot matches and their report, D-160); build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth); build_ways.py (roads that stay on land, D-204); untangle.py (forks instead of crossing routes, D-237); build_shores.py (port icons, the lines from the coasts to the seas and the coast roads, D-220, D-221); map_page.js (the script of map.html).
 /tests         Unit tests mirroring /engine, /map, /bots.
 /docs          Design doc, decisions, milestones, performance budget.
 ```
@@ -70,6 +70,8 @@ Project context and rules for Claude Code. Read this before every task.
 
 - `map/<mapId>/map.json` and `map/<mapId>/scenario-*.json` are the single source of truth. Never hard-code map or scenario data in JS.
 - **Geography vs scenario:** `map.json` holds only what never changes between eras (terrain, resources, culture, coordinates, neighbors). Owners, forts, capitals, realms and characters belong in the scenario file.
+- **Cut-outs (D-239):** the smaller 1200 map (`europe`) is a cut-out of All Europe. Its `map.json` is made by `python3 tools/cut_map.py` from `map/europe/cut.json` (the list of provinces to keep) and is never edited by hand. Change the land in `europe_full`, then run the tool; the validator refuses an outdated cut-out. Its scenario file has its own realms, wars and difficulty, but the starting land of 1200 must agree with All Europe (tested).
+- **Another year** on the same land is another `scenario-<year>.json` in the same folder.
 - After any edit to map data, run `python3 tools/validate_map.py` then `python3 tools/build_docs.py` from the repo root. Both must pass. Commit the regenerated files in `docs/maps/<mapId>/`, which must never be edited by hand.
 - **Seas (D-185):** `seas` in `map.json` holds the sea zones and lanes. Every coastal province is on at least one zone; a map without `seas` has no trade by sea.
 - **Crossings and islands (D-236):** a `strait` link crosses at most 50 km of open water; the validator checks it. An island on a sea zone may have no neighbours: armies reach it on hired ships. No `&` in province names.
@@ -176,7 +178,7 @@ Workflow: work on a branch, open a pull request, wait for the green CI tick, mer
 - Balance simulator: https://vladis0602.github.io/Medieval/tools/simulator.html
 - Headless test: https://vladis0602.github.io/Medieval/tools/headless.html
 - Shapes editor: https://vladis0602.github.io/Medieval/tools/shapes/editor.html (view and Copy JSON only; saving and rebuilding need the local helper, see above)
-- Map without the game (D-221): https://vladis0602.github.io/Medieval/map.html (`?map=europe` opens the current map first). Update its copy with every change to a map: https://claude.ai/artifact/94SYae7DGfkHmkZJSdFAeF
+- Map without the game (D-221): https://vladis0602.github.io/Medieval/map.html (`?map=europe` opens the smaller map first). Update its copy with every change to a map: https://claude.ai/artifact/94SYae7DGfkHmkZJSdFAeF
 - UI v2 mockup (M5.5): https://vladis0602.github.io/Medieval/docs/wireframes/ui-v2.html (`?screen=army` for the army view; example numbers)
 
 Add new dev pages here as they appear.

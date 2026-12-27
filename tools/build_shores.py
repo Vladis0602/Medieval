@@ -10,9 +10,10 @@ at: the point on the shore. via: the bends between it and the zone's point, if t
 land: the bends of the coast road, from the town to the shore inside the province (D-221). km: its length.
 Armies march along the coast road and can hold it, so km counts in the game. Sailing times stay as they are.
 
-Usage (repo root):  python3 tools/build_shores.py europe [--write]
+Usage (repo root):  python3 tools/build_shores.py europe_full [--write]
 Run it after tools/build_shapes.py (the shapes editor does). No libraries needed. validate_map.py checks the result.
 """
+from cut_map import refuse_cut
 import heapq, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_ways import Land, find_way, in_rings, rounded, walk
@@ -147,7 +148,7 @@ def build(m):
 
 
 if __name__ == "__main__":
-    mid = sys.argv[1]; path = f"map/{mid}/map.json"
+    mid = sys.argv[1]; refuse_cut(mid); path = f"map/{mid}/map.json"
     m = json.load(open(path, encoding="utf-8"))
     if "seas" not in m: sys.exit(f"{mid}: no seas")
     shores, bent, lost = build(m)

@@ -120,7 +120,7 @@ L += [f"| {k} | {', '.join(sorted(v))} |" for k, v in sorted(crit.items())]
 L.append("")
 
 # 9. military economy
-m = load_json("map/europe/map.json"); s = load_json("map/europe/scenario-1200.json")
+m = load_json("map/europe_full/map.json"); s = load_json("map/europe_full/scenario-1200.json")
 prov = merged_provinces(m, s)
 pros = ["men_at_arms", "crossbowmen", "light_cavalry", "knights"]
 avg = sum(cs.unit(u)["value"] for u in pros) / len(pros)

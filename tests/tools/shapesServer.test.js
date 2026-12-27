@@ -14,10 +14,10 @@ import { checkSrc } from "../../tools/shapes/editModel.js";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SERVER = join(ROOT, "tools", "shapes_server.py");
 const PYTHON = process.platform === "win32" ? "py" : "python3";
-const SRC_PATH = join(ROOT, "map", "europe", "shapes_src.json");
+const SRC_PATH = join(ROOT, "map", "europe_full", "shapes_src.json");
 const srcText = await readFile(SRC_PATH, "utf8");
 const src = JSON.parse(srcText);
-const map = JSON.parse(await readFile(join(ROOT, "map", "europe", "map.json"), "utf8"));
+const map = JSON.parse(await readFile(join(ROOT, "map", "europe_full", "map.json"), "utf8"));
 const ctx = { provinceIds: map.provinces.map((p) => p.id), frame: src.frame };
 
 async function pyCheck(obj) {
@@ -25,7 +25,7 @@ async function pyCheck(obj) {
   try {
     const file = join(dir, "src.json");
     await writeFile(file, JSON.stringify(obj));
-    const r = spawnSync(PYTHON, [SERVER, "--check", file, "--map", "europe"], { encoding: "utf8" });
+    const r = spawnSync(PYTHON, [SERVER, "--check", file, "--map", "europe_full"], { encoding: "utf8" });
     return { code: r.status, problems: JSON.parse(r.stdout) };
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -90,23 +90,23 @@ test("HTTP API: status, static files, and every refusal; the source file is neve
 
     const status = await request(port, { path: "/api/status" });
     assert.equal(status.status, 200);
-    const europe = JSON.parse(status.body).maps.find((m) => m.id === "europe");
+    const europe = JSON.parse(status.body).maps.find((m) => m.id === "europe_full");
     assert.ok(europe.scenarios.includes("1200"));
 
-    const page = await request(port, { path: "/map/europe/shapes_src.json" });
+    const page = await request(port, { path: "/map/europe_full/shapes_src.json" });
     assert.equal(page.status, 200);
     assert.equal(page.headers["cache-control"], "no-store");
 
     assert.equal((await request(port, { path: "/api/status", headers: { Host: `evil.example:${port}` } })).status, 403, "wrong Host (DNS rebinding)");
-    assert.equal((await post("/api/shapes/europe/rebuild", { src }, { ...json, Origin: "https://evil.example" })).status, 403, "foreign page");
-    assert.equal((await post("/api/shapes/europe/rebuild", { src }, { "Content-Type": "text/plain" })).status, 415);
+    assert.equal((await post("/api/shapes/europe_full/rebuild", { src }, { ...json, Origin: "https://evil.example" })).status, 403, "foreign page");
+    assert.equal((await post("/api/shapes/europe_full/rebuild", { src }, { "Content-Type": "text/plain" })).status, 415);
     assert.equal((await post("/api/shapes/nowhere/rebuild", { src })).status, 404);
-    assert.equal((await post("/api/shapes/europe/rebuild", { nope: 1 })).status, 400);
+    assert.equal((await post("/api/shapes/europe_full/rebuild", { nope: 1 })).status, 400);
     assert.equal((await post("/api/other", {})).status, 404);
 
     const bad = structuredClone(src);
     bad.extraSeeds.prov_nowhere = [[1, 50]];
-    const refused = await post("/api/shapes/europe/rebuild", { src: bad }, { ...json, Origin: `http://127.0.0.1:${port}` });
+    const refused = await post("/api/shapes/europe_full/rebuild", { src: bad }, { ...json, Origin: `http://127.0.0.1:${port}` });
     assert.equal(refused.status, 400);
     assert.deepEqual(JSON.parse(refused.body).errors, ['extraSeeds: bad name "prov_nowhere"']);
   } finally {
@@ -120,7 +120,7 @@ test("a save writes the file exactly as before when nothing changed (49.0 stays 
   try {
     const file = join(dir, "src.json");
     await writeFile(file, JSON.stringify(src)); // as the browser sends it: whole numbers lose their .0
-    const r = spawnSync(PYTHON, [SERVER, "--check", file, "--map", "europe", "--print-file"], { encoding: "utf8" });
+    const r = spawnSync(PYTHON, [SERVER, "--check", file, "--map", "europe_full", "--print-file"], { encoding: "utf8" });
     assert.equal(r.status, 0);
     assert.equal(r.stdout, srcText);
   } finally {

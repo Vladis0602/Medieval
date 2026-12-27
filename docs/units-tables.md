@@ -159,15 +159,27 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 
 | Realm | Provinces | Income/h | War army | Upkeep share | Pros/day (gold) | Pros/day (manpower) | Rebuild |
 |---|---|---|---|---|---|---|---|
-| Kingdom of France | 4 | 98 | 8 | 26% | 2.2 | 2.2 | 3.6 days |
-| Holy Roman Empire (Hohenstaufen) | 12 | 249 | 24 | 31% | 5.6 | 5.4 | 4.5 days |
+| Kingdom of France | 6 | 144 | 12 | 27% | 3.2 | 3.4 | 3.7 days |
+| Holy Roman Empire (Hohenstaufen) | 10 | 203 | 20 | 31% | 4.6 | 4.3 | 4.6 days |
 | Welf Germany (Otto IV) | 5 | 119 | 10 | 27% | 2.7 | 2.4 | 4.2 days |
 | Kingdom of Denmark | 5 | 152 | 10 | 21% | 3.4 | 2.9 | 3.5 days |
 | Duchy of Poland | 5 | 106 | 10 | 30% | 2.4 | 2.5 | 4.2 days |
 | Kingdom of Hungary | 11 | 267 | 22 | 26% | 6.0 | 5.0 | 4.4 days |
-| Republic of Venice | 2 | 46 | 4 | 28% | 1.0 | 0.8 | 4.9 days |
-| Tsardom of Bulgaria | 4 | 114 | 8 | 22% | 2.6 | 1.9 | 4.2 days |
-| Byzantine Empire | 10 | 237 | 20 | 27% | 5.3 | 4.9 | 4.1 days |
+| Republic of Venice | 3 | 64 | 6 | 30% | 1.4 | 1.3 | 4.6 days |
+| Tsardom of Bulgaria | 5 | 134 | 10 | 24% | 3.0 | 2.4 | 4.2 days |
+| Byzantine Empire | 12 | 280 | 24 | 27% | 6.3 | 5.9 | 4.1 days |
+| Kingdom of England | 12 | 305 | 24 | 25% | 6.9 | 6.4 | 3.7 days |
+| Kingdom of Castile | 5 | 108 | 10 | 30% | 2.4 | 2.4 | 4.2 days |
+| Crown of Aragon | 5 | 118 | 10 | 27% | 2.7 | 2.4 | 4.2 days |
+| Kingdom of Portugal | 4 | 93 | 8 | 27% | 2.1 | 2.1 | 3.8 days |
+| Almohad Caliphate | 7 | 182 | 14 | 25% | 4.1 | 3.5 | 4.1 days |
+| Kingdom of Sicily | 5 | 129 | 10 | 25% | 2.9 | 2.3 | 4.3 days |
+| Kingdom of Sweden | 6 | 144 | 12 | 27% | 3.3 | 2.8 | 4.3 days |
+| Novgorod Republic | 5 | 92 | 10 | 35% | 2.1 | 1.8 | 5.5 days |
+| Principality of Kiev | 5 | 131 | 10 | 24% | 2.9 | 2.3 | 4.4 days |
+| Grand Principality of Vladimir | 5 | 110 | 10 | 29% | 2.5 | 2.1 | 4.7 days |
+| Kingdom of Scotland | 4 | 94 | 8 | 27% | 2.1 | 1.9 | 4.2 days |
+| Kingdom of Norway | 4 | 80 | 8 | 32% | 1.8 | 1.5 | 5.2 days |
 
 ## 10. Warships (engine/data/ships.json, D-189)
 

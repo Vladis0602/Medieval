@@ -73,12 +73,14 @@ test("difficulty is told in plain words, from the data", () => {
   assert.match(difficultyText(rules.data.difficulty.levels.normal), /as the scenario sets it/);
 });
 
-test("map/index.json lists every map and scenario file there is", async () => {
-  const { readdirSync, readFileSync } = await import("node:fs");
+test("map/index.json lists every map and scenario file there is, the main map first", async () => {
+  const { existsSync, readdirSync, readFileSync } = await import("node:fs");
   const read = (f) => JSON.parse(readFileSync(f, "utf8"));
-  const files = readdirSync("map", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().map((dir) => ({
+  const files = readdirSync("map", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort((a, b) => existsSync(`map/${a}/cut.json`) - existsSync(`map/${b}/cut.json`) || (a < b ? -1 : 1)).map((dir) => ({
     id: dir, name: read(`map/${dir}/map.json`).name,
     scenarios: readdirSync(`map/${dir}`).filter((f) => /^scenario-.*\.json$/.test(f)).sort().map((f) => { const s = read(`map/${dir}/${f}`); return { id: s.id, name: s.name }; }),
   }));
   assert.deepEqual(await loadMapList(), files, "run python3 tools/build_docs.py");
+  assert.equal(pickScenario(files, []).mapId, "europe_full", "a new game starts on All Europe (D-239)");
+  assert.equal(pickScenario(files, [{ mapId: "europe" }]).mapId, "europe", "the last choice counts");
 });

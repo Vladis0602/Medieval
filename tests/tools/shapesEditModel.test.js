@@ -90,7 +90,7 @@ test("the real map sources pass the save checks", async () => {
 test("formatSrc writes the real file byte for byte, after a trip through JSON", async () => {
   const { readFile } = await import("node:fs/promises");
   const { formatSrc } = await import("../../tools/shapes/editModel.js");
-  const text = await readFile(new URL("../../map/europe/shapes_src.json", import.meta.url), "utf8");
+  const text = await readFile(new URL("../../map/europe_full/shapes_src.json", import.meta.url), "utf8");
   assert.equal(formatSrc(JSON.parse(text)), text);
   assert.match(formatSrc({ ...base(), notes: "é \"q\"" }), /"notes": "é \\"q\\""/);
 });

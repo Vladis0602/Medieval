@@ -17,11 +17,11 @@ const sharedPairs = (m) => new Set(bordersOf(m).filter((b) => b.b && !b.b.starts
 
 test("projection: the map frame, the build_shapes.py scale, and a round trip", () => {
   const frame = frameOf(europe);
-  assert.deepEqual(frame, { lonMin: -1.5, lonMax: 31, latMin: 36.5, latMax: 58 });
+  assert.deepEqual(frame, { lonMin: -2.5, lonMax: 33.1, latMin: 34.3, latMax: 58.3, scaleLat: 49.95 });
   const proj = createProjection(frame);
   assert.equal(proj.width, MAP_WIDTH);
-  assert.deepEqual(proj.toXY(-1.5, 58), [0, 0]);
-  const [x, y] = proj.toXY(31, 36.5);
+  assert.deepEqual(proj.toXY(-2.5, 58.3), [0, 0]);
+  const [x, y] = proj.toXY(33.1, 34.3);
   assert.ok(Math.abs(x - MAP_WIDTH) < 1e-9 && Math.abs(y - proj.height) < 1);
   const [lon, lat] = proj.toLonLat(...proj.toXY(16.37, 48.21));
   assert.ok(Math.abs(lon - 16.37) < 1e-9 && Math.abs(lat - 48.21) < 1e-9);

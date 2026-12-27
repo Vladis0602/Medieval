@@ -235,7 +235,7 @@ def main():
     ap = argparse.ArgumentParser(description="Local helper for the shapes editor.")
     ap.add_argument("--port", type=int, default=8001, help="0 picks a free port")
     ap.add_argument("--check", metavar="FILE", help="check a shapes source file and exit")
-    ap.add_argument("--map", default="europe", help="map id for --check")
+    ap.add_argument("--map", default="europe_full", help="map id for --check")
     ap.add_argument("--print-file", action="store_true", help="with --check: print the text a save would write")
     a = ap.parse_args()
     if a.check:

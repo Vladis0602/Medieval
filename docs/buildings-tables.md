@@ -19,7 +19,7 @@ Each building type uses one slot at any level. Fortifications and Roads use no s
 
 Bonus slots: river +1, coastal +1, rich +1, capital +1.
 
-Europe 1200 slot distribution: 3 slots × 8, 4 slots × 10, 5 slots × 24, 6 slots × 20, 7 slots × 8, 8 slots × 3.
+All Europe 1200 slot distribution: 3 slots × 12, 4 slots × 32, 5 slots × 71, 6 slots × 49, 7 slots × 16, 8 slots × 5, 9 slots × 3.
 
 ## 2. Buildings
 
@@ -49,11 +49,11 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Building | Allowed in | L1 suited | L2 suited | L3 suited | L1 elsewhere (median) |
 |---|---|---|---|---|---|
-| Farmland | 38 provinces | 54 h | 86 h | 138 h | 113 h |
-| Lumber Camp | 37 provinces | 71 h | 113 h | 181 h | 310 h |
-| Mine | 28 provinces | 62 h | 99 h | 158 h | 268 h |
-| Horse Pastures | 36 provinces | 62 h | 99 h | 159 h | 372 h |
-| Market Town | 73 provinces | 83 h | 133 h | 212 h | 254 h |
+| Farmland | 82 provinces | 54 h | 86 h | 138 h | 113 h |
+| Lumber Camp | 110 provinces | 54 h | 86 h | 138 h | 310 h |
+| Mine | 79 provinces | 62 h | 99 h | 158 h | 268 h |
+| Horse Pastures | 78 provinces | 62 h | 99 h | 159 h | 372 h |
+| Market Town | 188 provinces | 76 h | 121 h | 193 h | 250 h |
 
 ## 4. Units and the buildings they need
 
@@ -107,15 +107,27 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 | Realm | Upkeep/h | Gold/h | Share |
 |---|---|---|---|
-| Kingdom of France | 2.7 | 32.4 | 8% |
-| Holy Roman Empire (Hohenstaufen) | 6.2 | 50.2 | 12% |
+| Kingdom of France | 3.1 | 39.4 | 8% |
+| Holy Roman Empire (Hohenstaufen) | 4.8 | 38.8 | 12% |
 | Welf Germany (Otto IV) | 2.9 | 20.2 | 14% |
 | Kingdom of Denmark | 3.2 | 20 | 16% |
 | Duchy of Poland | 3.2 | 14.2 | 23% |
 | Kingdom of Hungary | 5.3 | 65.2 | 8% |
-| Republic of Venice | 2 | 13 | 15% |
-| Tsardom of Bulgaria | 2.7 | 12 | 22% |
-| Byzantine Empire | 8.6 | 70 | 12% |
+| Republic of Venice | 3 | 23.4 | 13% |
+| Tsardom of Bulgaria | 3.2 | 15.4 | 21% |
+| Byzantine Empire | 9.3 | 84.8 | 11% |
+| Kingdom of England | 7.4 | 72.6 | 10% |
+| Kingdom of Castile | 4.2 | 16.2 | 26% |
+| Crown of Aragon | 3.2 | 36.2 | 9% |
+| Kingdom of Portugal | 3 | 26.8 | 11% |
+| Almohad Caliphate | 4.5 | 50.6 | 9% |
+| Kingdom of Sicily | 3.2 | 30.8 | 10% |
+| Kingdom of Sweden | 2.7 | 18.6 | 15% |
+| Novgorod Republic | 2.8 | 28.4 | 10% |
+| Principality of Kiev | 2.6 | 29.2 | 9% |
+| Grand Principality of Vladimir | 2.9 | 10.6 | 27% |
+| Kingdom of Scotland | 2.7 | 17.8 | 15% |
+| Kingdom of Norway | 3 | 20.6 | 15% |
 
 ## 6. Capturing and raiding
 

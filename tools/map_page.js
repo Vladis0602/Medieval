@@ -59,8 +59,8 @@ $("card").addEventListener("click", (e) => { if (e.target.closest("[data-close]"
 $("map-pick").addEventListener("change", (e) => open(e.target.value).catch(fail));
 loadMapList().then((maps) => {
   $("map-pick").innerHTML = maps.flatMap((m) => m.scenarios.map((s) => `<option value="${esc(m.id)}/${esc(s.id)}">${esc(s.name)}</option>`)).join("");
-  // ?map=europe opens another one first. The newest map comes first by itself: it is the one that changes.
-  const want = new URLSearchParams(location.search).get("map") ?? maps.at(-1).id;
+  // ?map=europe opens another one first. The main map comes first by itself.
+  const want = new URLSearchParams(location.search).get("map") ?? maps[0].id;
   $("map-pick").value = [...$("map-pick").options].find((o) => o.value.startsWith(`${want}/`))?.value ?? $("map-pick").options[0].value;
   return open($("map-pick").value);
 }).catch(fail);

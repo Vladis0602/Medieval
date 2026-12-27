@@ -11,12 +11,13 @@ Method (no GIS libraries needed: numpy + scipy + matplotlib):
      and build every province's rings from those shared pieces (neighbours share exact vertices).
   4. Report: provinces that touch on the shapes vs the neighbour list (land/pass links must touch; straits needn't).
 
-Usage (repo root):  python3 tools/build_shapes.py europe [--write] [--report-json PATH] [--units-json PATH]
+Usage (repo root):  python3 tools/build_shapes.py europe_full [--write] [--report-json PATH] [--units-json PATH]
 Outputs: docs/maps/<id>/shapes-preview.png (raster preview) and, with --write, polygons in map.json.
 --report-json also writes the report as JSON (used by the shapes editor, tools/shapes_server.py).
 --units-json writes, for every regional unit, its province shares and where it went (to choose "assign" overrides).
 """
 import json, math, os, sys
+from cut_map import refuse_cut
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
@@ -24,7 +25,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe"
+mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe_full"
+refuse_cut(mid)
 WRITE = "--write" in sys.argv
 REPORT_JSON = sys.argv[sys.argv.index("--report-json") + 1] if "--report-json" in sys.argv else None
 UNITS_JSON = sys.argv[sys.argv.index("--units-json") + 1] if "--units-json" in sys.argv else None

@@ -47,7 +47,7 @@ test("speed, link time and weather attrition match tools/maplib.py on the Europe
   const provs = eu.map.provinces;
   const classes = [...new Set(Object.values(rules.units).map((u) => u.terrainClass))].sort();
   const cases = [];
-  provs.forEach((p, i) => {
+  provs.filter((p) => p.neighbors.length).forEach((p, i) => { // Crete has none by land
     const season = T.seasons.order[i % 4];
     const cls = classes[i % classes.length];
     const n = p.neighbors[i % p.neighbors.length];

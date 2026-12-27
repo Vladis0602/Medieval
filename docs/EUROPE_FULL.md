@@ -75,5 +75,5 @@ the plan of GDD §23.4.
 
 The usual steps (CLAUDE.md, "Map data rules"), with `europe_full` instead of `europe`: `import_coast.py`, `import_regions.py`,
 `build_shapes.py`, then `validate_map.py` and `build_docs.py`. The shapes editor opens it too.
-The provinces shared with `europe` are a copy: a correction there has to be made here as well. Tarnovo, Thessalonica and Croatia
+`europe` is a cut-out of this map (D-239): after a change here run `python3 tools/cut_map.py`. Tarnovo, Thessalonica and Croatia
 are smaller here, because Lovech, Prosek and the Quarnero islands are provinces of their own (D-219).

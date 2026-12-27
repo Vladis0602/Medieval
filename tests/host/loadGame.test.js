@@ -19,12 +19,12 @@ test("createGame loads the Europe 1200 scenario", async () => {
   assert.equal(state.mapId, "europe");
   assert.equal(state.scenarioId, "1200");
   assert.equal(Object.keys(state.provinces).length, world.provinceIds.length);
-  assert.equal(world.provinceIds.length, 73);
+  assert.equal(world.provinceIds.length, 80);
 
   const majors = scenario.realms.map((r) => r.id);
   const minors = Object.keys(state.realms).filter((id) => id.startsWith(MINOR_PREFIX));
   assert.equal(majors.length, 9);
-  assert.equal(minors.length, 15);
+  assert.equal(minors.length, 17);
   assert.equal(Object.keys(state.players).length, majors.length, "one bot per major realm");
 
   for (const r of scenario.realms) {
@@ -38,8 +38,9 @@ test("createGame loads the Europe 1200 scenario", async () => {
     assert.equal(field[0].location, realm.capital);
   }
   const garrisons = Object.values(state.armies).filter((a) => a.role === "garrison");
+  const independent = Object.values(state.provinces).filter((p) => p.owner.startsWith(MINOR_PREFIX));
   const fortifiedRealmProvinces = Object.values(state.provinces).filter((p) => !p.owner.startsWith(MINOR_PREFIX) && p.fortLevel > 0);
-  assert.equal(garrisons.length, minors.length + fortifiedRealmProvinces.length, "a garrison per minor and per fortified realm province (D-097)");
+  assert.equal(garrisons.length, independent.length + fortifiedRealmProvinces.length, "a garrison per independent province and per fortified realm province (D-097)");
   assert.equal(Object.keys(state.relations).length, scenario.startingWars.length);
   for (const p of Object.values(state.provinces)) assert.equal(p.owner, scenario.provinces[p.id].owner);
 
