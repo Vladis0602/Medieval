@@ -100,14 +100,17 @@ test("the sea: Ports for those with a coast, and raiders while they are there", 
   assert.ok(learned(see(s), []).includes("sea"));
 });
 
-test("every realm of the real map gets a first march, and names are escaped", async () => {
-  const { world: europe } = await loadWorld("europe", "1200");
-  const e = createEngine(rules, { world: europe });
-  const without = europe.realmIds.filter((r) => !europe.realms[r].minor).filter((realmId) => {
-    const s = e.createGame({ gameSeed: 1, players: [{ id: "p", realmId }] });
-    return nextHint({ world: europe, engine: e, state: e.visibleState(s, "p"), playerId: "p" }, { seen: only("march") }) === null;
-  });
-  assert.deepEqual(without, []);
+test("every realm of the real maps gets a first march, and names are escaped", async () => {
+  for (const [mapId, overSea] of [["europe_full", ["sweden", "norway"]], ["europe", []]]) {
+    const { world: w } = await loadWorld(mapId, "1200");
+    const e = createEngine(rules, { world: w });
+    const texts = Object.fromEntries(w.realmIds.filter((r) => !w.realms[r].minor).map((realmId) => {
+      const s = e.createGame({ gameSeed: 1, players: [{ id: "p", realmId }] });
+      return [realmId, nextHint({ world: w, engine: e, state: e.visibleState(s, "p"), playerId: "p" }, { seen: only("march") })?.text ?? ""];
+    }));
+    assert.deepEqual(Object.keys(texts).filter((r) => !texts[r]), [], mapId);
+    assert.deepEqual(Object.keys(texts).filter((r) => /over the sea/.test(texts[r])), overSea, "no free land next door: by ship (D-238)");
+  }
   assert.match(hintHtml({ id: "x", title: "<b>", text: "<i>", go: null }), /&lt;b&gt;[\s\S]*&lt;i&gt;/);
 });
 

@@ -8,7 +8,7 @@ import { runAllTargets } from "../../tools/balance.js";
 import { rules } from "../helpers.js";
 
 const targets = await readJson(new URL("../../engine/data/balance_targets.json", import.meta.url));
-const { world } = await loadWorld("europe", "1200", { rules });
+const { world } = await loadWorld("europe_full", "1200", { rules });
 
 test("all commander targets pass, and a battle in the game agrees with the combat formulas (C1)", () => {
   const res = runCommanderTargets(rules, targets, world);

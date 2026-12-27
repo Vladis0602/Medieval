@@ -122,8 +122,8 @@ test("levies go home once a day when it is calm, and at harvest even with an ene
   }
 });
 
-test("nine bots play a week on Europe 1200: nothing refused, land built up, hardly any debts", async () => {
-  const { rules: r, world } = await loadWorld("europe", "1200");
+test("the bots play a week on All Europe: nothing refused, land built up, hardly any debts", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
   const e = createEngine(r, { world });
   const bots = createBots(e);
   let ms = 0;

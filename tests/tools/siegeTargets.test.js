@@ -7,9 +7,9 @@ import { runSiegeTargets } from "../../tools/siegeTargets.js";
 import { rules } from "../helpers.js";
 
 const targets = await readJson(new URL("../../engine/data/balance_targets.json", import.meta.url));
-const { world } = await loadWorld("europe", "1200", { rules });
+const { world } = await loadWorld("europe_full", "1200", { rules });
 
-test("all siege targets pass on Europe 1200; a Granary holds out longer", () => {
+test("all siege targets pass on All Europe; a Granary holds out longer", () => {
   const res = runSiegeTargets(rules, targets, world);
   assert.ok(res.length >= 3);
   assert.deepEqual(res.filter((r) => !r.ok).map((r) => `${r.id} ${r.status} (${r.value})`), []);

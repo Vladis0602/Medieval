@@ -8,7 +8,7 @@ import { loadWorld } from "../../host/loadGame.js";
 import { inconsistencies } from "../consistent.js";
 
 const SPEED = 5000;
-const { rules, world } = await loadWorld("europe", "1200");
+const { rules, world } = await loadWorld("europe_full", "1200");
 const engine = createEngine(rules, { world });
 
 test("ten days of bots leave no loose ends", () => {

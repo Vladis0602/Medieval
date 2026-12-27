@@ -3,7 +3,7 @@
 // kept in the browser, not in the game. nextHint, learned and hintHtml are pure.
 
 import { MS_PER_DAY } from "../../engine/time.js";
-import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, vpNeeded } from "../../engine/index.js";
+import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, planCrossing, vpNeeded } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -38,12 +38,26 @@ function facts(ctx) {
   };
 }
 
-/** For the first march: the independent neighbour of the army with the weakest castle, or else one of the realm. */
+/**
+ * For the first march: the independent neighbour of the army with the weakest castle, or else one of the realm,
+ * or else the independent coast its ships reach soonest (`days`: how long that takes).
+ */
 function easyTarget(f) {
   if (!f.field.length) return null;
   const free = (from) => f.world.provinces[from].neighbors.map((n) => n.id).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
     .sort((a, b) => f.state.provinces[a].fortLevel - f.state.provinces[b].fortLevel || (a < b ? -1 : 1));
-  return free(f.field[0].location)[0] ?? f.mine().flatMap(free)[0] ?? null;
+  const pid = free(f.field[0].location)[0] ?? f.mine().flatMap(free)[0];
+  return pid ? { pid, days: null } : overseas(f);
+}
+
+/** The independent coast the first army reaches soonest on hired ships. */
+function overseas(f) {
+  const known = {};
+  const ways = Object.keys(f.world.seas.ofProvince).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
+    .map((pid) => planCrossing(f.rules, f.world, f.state, f.field[0], pid, known)).filter(Boolean);
+  if (!ways.length) return null;
+  const best = ways.reduce((a, b) => (b.arriveAt < a.arriveAt ? b : a));
+  return { pid: best.dest, days: Math.max(1, Math.round((best.arriveAt - f.state.time) / MS_PER_DAY)) };
 }
 
 /** Levies that stand at home a day after they were called, with nobody attacking. */
@@ -128,7 +142,7 @@ const HINTS = [
   },
   {
     id: "march", title: "Take new land", when: easyTarget, done: (f) => f.field.some((a) => a.move) || Boolean(f.abroad()) || f.state.events.some((e) => e.type === "ProvinceCaptured" && e.payload.to === f.realmId),
-    text: (f, pid, touch) => `${f.name(pid)} is independent, and no realm will defend it. Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
+    text: (f, { pid, days }, touch) => `${f.name(pid)} is independent, and no realm will defend it.${days ? ` It lies over the sea: your army hires ships and is there in about ${days} ${days === 1 ? "day" : "days"}.` : ""} Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
     go: (f) => ({ kind: "army", id: f.field[0].id }),
   },
   {

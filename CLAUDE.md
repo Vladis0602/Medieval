@@ -7,7 +7,8 @@ Project context and rules for Claude Code. Read this before every task.
 **Name:** Restless Crowns
 **What it is:** A medieval real-time grand strategy game in the browser. It has a Supremacy-style province map and pacing, plus commanders (Crusader Kings), sieges and supply (Total War), and AoE-style unit counters.
 **Platforms:** **PC browser first**, mobile browser supported.
-**Current phase:** v1 — single-player vs bots, one hand-made regional map, saved locally. It is built so the same engine can later run on a multiplayer server.
+**Current phase:** v1 — single-player vs bots, two hand-made maps, saved locally. It is built so the same engine can later run on a multiplayer server.
+**Main map:** All Europe (`europe_full`), since 2026-12-27 (D-238). Balance, bot matches, performance checks and new features are done and tested there first. The smaller 1200 map (`europe`) is secondary: it keeps working and passes the tests and the validator, but gets no balance work of its own.
 **Design source of truth:** `docs/GAME_DESIGN.md`. If code and the design doc disagree, stop and ask. Do not quietly pick one.
 
 ## Developer context
@@ -161,8 +162,8 @@ From the repo root:
 - Tests: `npm test`. Headless 4-week game: `npm run headless`. Bot-vs-bot matches, every realm a bot: see "Bot matches" below. Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
 - **Bot matches (D-188), only as often as needed:**
   - Interface, text or map drawing changed: none.
-  - Rules, bots, scenario or balance numbers changed: a short check, `npm run botgames -- --games 12 --pace swift`. It shows crashes, refused orders and big shifts; don't read small differences into 12 matches.
-  - Before merging such changes: the full run once, for everything together: `npm run botgames -- --games 100 --pace swift`, then `npm run botgames -- --write` (100 at Classic, writes the report). Together about an hour on 4 cores.
+  - Rules, bots, scenario or balance numbers changed: a short check on All Europe (the default map of the tool), `npm run botgames -- --games 12 --pace swift`. It shows crashes, refused orders and big shifts; don't read small differences into 12 matches.
+  - Before merging such changes: the full run once, for everything together: `npm run botgames -- --games 100 --pace swift`, then `npm run botgames -- --write` (100 at Classic, writes the report). Together roughly 3 hours on 4 cores. For the smaller map only 12 Swift matches then, for crashes and refused orders: `npm run botgames -- europe 1200 --games 12 --pace swift` (D-238).
 - Map and balance checks: `python3 tools/validate_map.py`, `python3 tools/combat_sim.py`, then `python3 tools/build_docs.py` (regenerates `docs/` and the combat reference; commit the results).
 - Play locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Pages must be served over http: ES modules don't load from `file://`.
 - Shapes editor: `python3 tools/shapes_server.py`, then open http://127.0.0.1:8001/tools/shapes/editor.html (needs numpy, scipy and matplotlib, like `build_shapes.py`).

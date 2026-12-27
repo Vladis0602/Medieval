@@ -194,7 +194,7 @@
     }
 
     async function runSeasons() {
-      const { world } = await loadWorld("europe", "1200", { rules });
+      const { world } = await loadWorld("europe_full", "1200", { rules });
       const t0 = performance.now();
       const res = runSeasonTargets(rules, targets, world);
       showResults("season-targets", "season-summary", res, Math.round(performance.now() - t0), 0);

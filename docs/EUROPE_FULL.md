@@ -2,7 +2,7 @@
 
 **Status 2026-12-26 (D-215): way B of §4 is chosen, and the work has begun.** Step 1, history: done, with
 [terrain, resources and forts](reviews/europe_full-1200-terrain.md) (D-216). Step 2, [links and sea](EUROPE_FULL_LINKS.md): done (D-217). Step 3, balance: done (D-219, D-223), 5 of 5 targets in 24 Swift matches; the full runs come before merging. Step 4, finish: done (D-224); the map is no longer called a draft.
-**Finished as a second map.** What follows is the study of 2026-12-23, kept for its reasons. Numbers in §2 and §3 are from that draft unless a date says otherwise, before ships, new prices, faster marches and wary bots. For the map as it is: [`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md).
+**Since 2026-12-27 it is the main map for development and testing (D-238).** Finished as a second map in D-224. What follows is the study of 2026-12-23, kept for its reasons. Numbers in §2 and §3 are from that draft unless a date says otherwise, before ships, new prices, faster marches and wary bots. For the map as it is: [`docs/maps/europe_full/1200.md`](maps/europe_full/1200.md).
 
 2026-12-23. The question: can the map cover Europe from Portugal to Italy, Sweden and Kievan Rus? **Yes.** A first draft
 is in the game: *New game → Scenario → "All Europe, 1200"*. Data: `map/europe_full/`, tables and pictures:

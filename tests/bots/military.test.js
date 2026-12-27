@@ -159,8 +159,8 @@ test("forts rise where the land faces another realm, as high as the personality 
   assert.deepEqual(think(castles, game({ change: (s) => { low.change(s); s.realms.east.resources.gold = G.castles.keepGold; } })), []);
 });
 
-test("nine bots play a fortnight on Europe 1200: provinces change hands, nothing is refused, no debts but for realms that lost land", async () => {
-  const { rules: r, world } = await loadWorld("europe", "1200");
+test("the bots play a fortnight on All Europe: provinces change hands, nothing is refused, no debts but for realms that lost land", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
   const e = createEngine(r, { world });
   const bots = createBots(e);
   let ms = 0;
