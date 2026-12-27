@@ -26,3 +26,11 @@
 }
 .map-tooltip { border-color: var(--ink); }
 .home-nav .icon, .key-numbers .icon, .hint h2 .icon { color: var(--seal); }
+
+/* Coats of arms (D-246): the rim keeps the colour the realm has on the map. */
+.arms-rim { fill: var(--realm); stroke: var(--realm); stroke-width: 13; }
+.realm-shield:has(.arms) { vertical-align: -0.35em; }
+.realm-shield .icon.icon.arms { width: 1.35em; height: 1.55em; }
+.out-row > .realm-shield .icon.icon.arms { width: 22px; height: 25px; }
+.army-shield .icon.arms, .realm-btn .icon.arms { width: 36px; height: 41px; }
+.ng-realm .icon.arms, .realm-row .realm-shield .icon.icon.arms { width: 28px; height: 32px; }

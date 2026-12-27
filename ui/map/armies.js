@@ -16,14 +16,14 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
   /** Shield width and height. */
-  width: 22,
-  height: 26,
+  width: 26,
+  height: 31,
   /** Space between armies fanned out in one province (centre to centre). */
-  spacing: 26,
+  spacing: 31,
   /** Armies in a capital stand this much higher, so that its star shows (D-169). */
   capitalLift: 7,
   /** Hit radius around a marker's centre: mouse, and touch (larger, D-018: 44 px targets). */
-  hitMouse: 15,
+  hitMouse: 17,
   hitTouch: 22,
 };
 

@@ -3,7 +3,7 @@
 
 import { esc, hexColor } from "./html.js";
 import { formatGameTime } from "./format.js";
-import { icon } from "./parts/icons.js";
+import { icon, shieldIcon } from "./parts/icons.js";
 
 /** An autosave every so often in real time, if anything has happened. */
 const AUTOSAVE_MS = 30_000;
@@ -18,7 +18,7 @@ const mapName = (h, maps) => (maps.length > 1 ? maps.find((m) => m.id === h.mapI
 
 const rowHtml = (h, { levels, paces, maps }, sure) => {
   const what = [h.over ? "Finished" : formatGameTime(h.time), mapName(h, maps), levels[h.difficulty]?.name, paces[h.pace]?.name, h.kind === "auto" ? "Autosave" : "Saved by you", when(h.savedAt)].filter(Boolean).join(" · ");
-  return `<li class="ng-save"><button type="button" class="ng-realm" data-load="${esc(h.id)}"${hexColor(h.color) ? ` style="--realm: ${h.color}"` : ""}>${icon("shield")}<span class="ng-name">${esc(h.realmName)}<span class="muted ng-when">${esc(what)}</span></span></button>`
+  return `<li class="ng-save"><button type="button" class="ng-realm" data-load="${esc(h.id)}"${hexColor(h.color) ? ` style="--realm: ${h.color}"` : ""}>${shieldIcon(h.color)}<span class="ng-name">${esc(h.realmName)}<span class="muted ng-when">${esc(what)}</span></span></button>`
     + `<button type="button" class="btn btn-secondary${sure ? " ng-sure" : ""}" data-remove="${esc(h.id)}" aria-label="${sure ? "Press again to delete" : "Delete"}: ${esc(h.realmName)}, ${esc(what)}">${sure ? "Sure?" : "Delete"}</button></li>`;
 };
 

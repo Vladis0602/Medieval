@@ -4,7 +4,8 @@
 
 import { eachOf, mountTrouble } from "./trouble.js";
 import { pickLayout } from "./layout.js";
-import { iconSprite } from "./parts/icons.js";
+import { knowArms } from "./parts/arms.js";
+import { iconSprite, shieldIcon } from "./parts/icons.js";
 import { createEngine, foodMaxDays, hasPort } from "../engine/index.js";
 import { mountMap } from "./map/mapView.js";
 import { crossingClock } from "./map/crossings.js";
@@ -59,6 +60,7 @@ function applyLayout() {
 function mountRealmButton(realm, onPress) {
   const btn = document.getElementById("btn-realm");
   if (hexColor(realm.color)) btn.style.setProperty("--realm", realm.color);
+  btn.querySelector(".icon").outerHTML = shieldIcon(realm.color);
   document.getElementById("realm-name").textContent = realm.name;
   btn.dataset.hint = `${realm.name}: your ruler, commanders and captives (C)`;
   btn.addEventListener("click", onPress);
@@ -72,6 +74,7 @@ async function start() {
   const debug = params.get("debug") === "1";
   const { loaded: { rules, world, mapData }, setup, host, resumed = false } = await chooseGame(params, PLAYER_ID, debug);
   const { realmId, difficulty, pace } = setup;
+  knowArms(world.scenario.realms);
   // The page has its own engine only to read: rules, forecasts, checks.
   const engine = createEngine(rules, { world });
 

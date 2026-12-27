@@ -7,7 +7,7 @@ import { matchEnd, realmRanking, realmRecord, realmVp, sideRanking, vpHistory, v
 import { MS_PER_DAY } from "../../engine/time.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { icon, shieldIcon } from "../parts/icons.js";
 import { windowHead } from "../parts/window.js";
 import { chartHtml, chartScale, recordHtml } from "./record.js";
 import { listed, percent } from "../format.js";
@@ -45,7 +45,7 @@ export function victoryInfo({ world, rules, state, realmId }, { at = null, table
 }
 
 /** Names in a sentence: "A, B and C". */
-const shield = (r) => `<span${hexColor(r.color) ? ` style="--realm:${r.color}"` : ""}>${icon("shield")}</span>`;
+const shield = (r) => `<span${hexColor(r.color) ? ` style="--realm:${r.color}"` : ""}>${shieldIcon(r.color)}</span>`;
 
 function rankingHtml(rows, name) {
   let place = 0;

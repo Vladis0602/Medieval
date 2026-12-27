@@ -8,6 +8,7 @@ import { blockadeMarkers, fleetMarkers, HULL, PENNANT, restOfLine, SAIL, seaBatt
 import { markerSet, newGroup, placeAt } from "./markerSet.js";
 import { createRouteLayer } from "./routeLayer.js";
 import { hexColor, NO_COLOR } from "../html.js";
+import { hasArms } from "../parts/arms.js";
 
 const INK = "#2b2116", PAPER = "#f4ecd8", FIGHT = "#a3271f", CHOSEN = "#c9a227", WOOD = "#7a5532";
 const RAID_DX = 15; // screen px right of the city dot, level with it: clear of the shields and towers above
@@ -16,10 +17,15 @@ const NUMBER = `text-anchor="middle" dominant-baseline="central" font-weight="bo
 const crossedSwords = (y) => `<circle${y ? ` cy="${y}"` : ""} r="11" fill="${PAPER}" stroke="${FIGHT}" stroke-width="2"/>` +
   `<path${y ? ` transform="translate(0 ${y})"` : ""} d="${SWORDS}" fill="none" stroke="${FIGHT}" stroke-width="2.2" stroke-linecap="round"/>`;
 
-/** An army's shield, with a ship under it at sea; faded and dashed, with its age, where it was last seen (D-137). */
+/** Width of the arms on an army's shield: what is left is a rim in the realm's colour (D-246). */
+const ARMS_W = MARKER.width - 5;
+
+/** An army's shield with its realm's arms and a ribbon with its companies, with a ship under it at sea; faded and dashed, with its age, where it was last seen (D-137). */
 function armyMark(m, fill, layer) {
   const g = newGroup("army", `<path d="${SHIELD}" fill="${fill}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` +
-    `<text y="${(-MARKER.height * 0.42).toFixed(1)}" ${NUMBER} font-size="12" fill="${textOn(fill)}"></text>` +
+    (hasArms(m.owner) ? `<use class="arms" href="#arms-${m.owner}" transform="translate(${-ARMS_W / 2} ${-MARKER.height + (MARKER.width - ARMS_W) / 2}) scale(${ARMS_W / 100})"/>` : "") +
+    `<path class="ribbon" d="M-10-11.5H10L8.5-5.5 10 .5H-10L-8.5-5.5Z" fill="${fill}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>` +
+    `<text class="count" y="-5.2" ${NUMBER} font-size="11" fill="${textOn(fill)}"></text>` +
     (m.sea ? `<path d="${HULL}" transform="translate(0 2)" fill="${WOOD}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : "") +
     (m.age === null ? "" : `<text class="age" y="7" ${NUMBER} font-size="11" fill="${INK}" stroke="${PAPER}" stroke-width="3" paint-order="stroke"></text>`), layer);
   g.dataset.army = m.id;
@@ -28,6 +34,7 @@ function armyMark(m, fill, layer) {
     g.classList.add("last-seen");
     g.firstElementChild.setAttribute("fill-opacity", "0.45");
     g.firstElementChild.setAttribute("stroke-dasharray", "3 2");
+    g.querySelector(".arms")?.setAttribute("opacity", "0.5");
   }
   return g;
 }
@@ -141,7 +148,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
       if (old && (old.dataset.sea === "1") !== Boolean(m.sea)) armies.drop(m.id); // it went on board, or ashore
       const g = armies.get(m.id, m);
       placeAt(g, m.x + m.dx / ppu, m.y + m.dy / ppu, ppu);
-      setText(g.children[1], m.text);
+      setText(g.querySelector(".count"), m.text);
       if (m.age !== null) setText(g.lastElementChild, m.age);
       else lookOfArmy(g, m, marked.armies.has(m.id) || marked.caught.has(m.id), armyLayer);
     }

@@ -6,7 +6,7 @@
 // Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
-import { icon, unitIcon } from "../parts/icons.js";
+import { icon, unitIcon, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
@@ -250,7 +250,7 @@ const backBtn = cancelBtn.replace("Cancel", "Back");
 function headHtml(a) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
   const facts = [a.own ? "" : esc(a.ownerName), a.rough || companyText(a.companies), a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
-  return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${icon("shield")}</span>
+  return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p></div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;

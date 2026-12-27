@@ -10,7 +10,8 @@ import { esc, hexColor } from "./html.js";
 import { MIN_ZOOM } from "./map/camera.js";
 import { provinceFill } from "./map/mapSvg.js";
 import { mountMap } from "./map/mapView.js";
-import { icon } from "./parts/icons.js";
+import { knowArms } from "./parts/arms.js";
+import { icon, shieldIcon } from "./parts/icons.js";
 import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
 
@@ -72,7 +73,7 @@ ${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age} · martial ${s.martial}</dd>` 
 function realmHtml(r, chosen) {
   const style = hexColor(r.color) ? ` style="--realm:${r.color}"` : "";
   const note = r.playable ? r.rating : "Played by a bot";
-  return `<li><button type="button" class="ng-realm" data-realm="${esc(r.id)}" aria-pressed="${chosen}"${r.playable ? "" : " disabled"}${style}>${icon("shield")}<span class="ng-name">${esc(r.name)}</span><span class="badge">${esc(note)}</span></button>${chosen ? detailsHtml(r) : ""}</li>`;
+  return `<li><button type="button" class="ng-realm" data-realm="${esc(r.id)}" aria-pressed="${chosen}"${r.playable ? "" : " disabled"}${style}>${shieldIcon(r.color)}<span class="ng-name">${esc(r.name)}</span><span class="badge">${esc(note)}</span></button>${chosen ? detailsHtml(r) : ""}</li>`;
 }
 
 const segments = (name, title, options, chosen, note) => `<fieldset class="ng-option"><legend>${esc(title)}</legend><div class="ng-segments">${options.map((o) =>
@@ -137,7 +138,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
     patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
     preview.show(setup.realmId);
   };
-  const open = () => { realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); draw(); };
+  const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); draw(); };
   const choose = (change) => { note = ""; list.sure = null; setup = { ...setup, ...change }; draw(); };
   const pickOnMap = (realmId) => {
     if (!realms.some((r) => r.id === realmId && r.playable)) return;

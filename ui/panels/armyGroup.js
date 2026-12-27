@@ -8,7 +8,7 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 import { formatGameTime, plural } from "../format.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { icon, shieldIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
@@ -174,7 +174,7 @@ export function groupBlocked(id, g) {
 export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "pc", together = false } = {}) {
   const aiming = mode === "move";
   const card = aiming && g.aimed ? moveCard(g) : null;
-  const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(g.color)}">${icon("shield")}</span>
+  const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(g.color)}">${shieldIcon(g.color)}</span>
 <div class="army-title"><h2 id="army-title">${armiesText(g.armies.length)} <span class="muted">${plural(g.companies, "company", "companies")}</span></h2>
 <p class="muted">${input === "pc" ? "Shift + click adds or removes one" : "Every order goes to all of them"}</p></div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;

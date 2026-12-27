@@ -5,7 +5,8 @@ import { hasPort, placeName } from "../engine/index.js";
 import { createGame, loadMapList } from "../host/loadGame.js";
 import { esc, label } from "../ui/html.js";
 import { mountMap } from "../ui/map/mapView.js";
-import { icon, iconSprite } from "../ui/parts/icons.js";
+import { knowArms } from "../ui/parts/arms.js";
+import { icon, iconSprite, realmShield } from "../ui/parts/icons.js";
 
 const $ = (id) => /** @type {any} */ (document.getElementById(id));
 const CLOSE = 5; // how far a found province is zoomed in at least
@@ -18,7 +19,7 @@ function cardHtml(pid, { world, state, rules }) {
   const roads = g.neighbors.map((n) => `<li>${icon("road")} ${esc(world.provinces[n.id].name)} <span class="muted">${n.link === "land" ? "" : `${esc(label(n.link))}, `}${Math.round(n.km)} km</span></li>`);
   const seas = Object.keys(world.seas?.zones ?? {}).filter((z) => world.seas.zones[z].coasts.includes(pid)).map((z) => `<li>${icon("anchor")} ${esc(placeName(world, z))}${g.coast?.[z] ? ` <span class="muted">${Math.round(g.coast[z])} km from the town to the shore</span>` : ""}</li>`);
   return `<button type="button" class="btn btn-secondary btn-icon" data-close aria-label="Close">${icon("close")}</button><h2>${esc(g.name)}</h2>
-<p>${esc(g.seat)} · ${esc(owner?.name ?? "")}${state.realms[p.owner]?.capital === pid ? ", its capital" : ""}</p>
+<p>${owner?.minor ? "" : realmShield(owner?.color)}${esc(g.seat)} · ${esc(owner?.name ?? "")}${state.realms[p.owner]?.capital === pid ? ", its capital" : ""}</p>
 <p class="muted">${[label(g.terrain), label(g.resource), ...g.features.map(label), `${label(g.culture)} culture`].map(esc).join(" · ")}</p>
 <p>${esc(rules.data.buildings.fortifications.levels.find((l) => l.level === p.fortLevel)?.name ?? (p.fortLevel ? `Fort level ${p.fortLevel}` : "No walls"))}${hasPort(rules, p) ? ", Port" : ""}</p><ul>${roads.join("")}${seas.join("")}</ul>`;
 }
@@ -28,6 +29,7 @@ async function open(key) {
   const mine = ++turn, [mapId, scenarioId] = key.split("/");
   const { engine: { rules }, world, mapData, state } = await createGame(mapId, scenarioId, 1);
   if (mine !== turn) return;
+  knowArms(world.scenario.realms);
   shown?.map.destroy();
   $("card").hidden = true;
   $("find").value = "";

@@ -2111,3 +2111,10 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **Realm colours:** 68% of the colour over the parchment instead of 50%. The fog is brown instead of blue-grey and lets more colour through (46% instead of 56%, D-211).
 - **Windows:** `ui/manuscript.css`, loaded last: light top bar, red ink for main buttons, icons and initials, ink borders with a gold line. Map names are in Almendra.
 - **Still stand-ins:** the icons, unit and building pictures, coats of arms and army shields.
+
+**Changed the same day (the user: "too dense and probably slow"):** a third as many marks, one drawing per province, prepared in idle moments. Scrolling over new land had become clearly slower and is back to the speed before D-245 (`docs/PERFORMANCE.md`).
+
+### D-246 · ✅ · Coats of arms for all 30 realms (2026-12-27)
+- **What:** every playable realm has a coat of arms, drawn in code in `ui/parts/arms.js` from shared emblems (lion, eagle, lily, castle and so on), all made for the game. They stand wherever a realm's shield stood: army shields, top bar, start screen, Diplomacy, ranking, province window, reports. `docs/COATS_OF_ARMS.md` tells which are of the time and which came later or are made up.
+- **The rim keeps the realm's colour**, so a shield can still be matched to the land on the map. On the map the companies stand on a ribbon in that colour; army shields grew from 22 x 26 to 26 x 31 px to make room.
+- **By realm id, like an icon:** a realm without arms (independents, new realms) keeps the plain shield. The windows know realms by colour, so two realms of a scenario may not share one (tested).
