@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { pointInRings } from "../../ui/map/geometry.js";
+import { insideTest, pointInRings } from "../../ui/map/geometry.js";
 import { glyphPlaces, landMarks } from "../../ui/map/landMarks.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { createRealmEdges, edgeMarks } from "../../ui/map/realmEdges.js";
@@ -32,7 +32,7 @@ test("each terrain has its drawings, always in the same places; plains have none
 test("drawings stand inside their province and leave the town free", () => {
   for (const p of eu.provinces.filter((x) => x.terrain === "mountains")) {
     const [tx, ty] = eu.proj.toXY(p.lon, p.lat);
-    for (const at of glyphPlaces(p, eu.proj, { gap: 9.5, reach: 4.4 })) {
+    for (const at of glyphPlaces(p, eu.proj, { gap: 17, reach: 4.4 })) {
       assert.ok(inside(eu, p.id, at), p.id);
       assert.ok(Math.abs(at[0] - tx) > 7 || Math.abs(at[1] - ty) > 6, `${p.id}: on the town`);
     }
@@ -54,6 +54,17 @@ test("the colour along the borders lies inside its own realm, on realm borders a
   assert.ok(one[0].length < all.get("west")[0].length + all.get("east")[0].length, "no band between two provinces of one realm");
   assert.equal(edges.of((id) => owners[id], () => false).size, 0, "nothing out of view");
   assert.doesNotMatch(edgeMarks(all, world), /minor|undefined|NaN/);
+});
+
+test("the quick inside test agrees with the plain one", () => {
+  for (const p of eu.provinces.slice(0, 40)) {
+    const inside = insideTest(p.polygon), xs = p.polygon.flat().map((q) => q[0]), ys = p.polygon.flat().map((q) => q[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    for (let i = -1; i <= 12; i++) for (let j = -1; j <= 12; j++) {
+      const x = x0 + (x1 - x0) * i / 11.3, y = y0 + (y1 - y0) * j / 11.7;
+      assert.equal(inside(x, y), pointInRings(p.polygon, x, y), `${p.id} ${x} ${y}`);
+    }
+  }
 });
 
 test("both maps have their land picture", () => {

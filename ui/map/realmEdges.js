@@ -2,23 +2,21 @@
 // on the inner side of every realm border and coast, fixed to the land. Pure: no DOM.
 
 import { hexColor } from "../html.js";
-import { pointInRings, ringArea } from "./geometry.js";
+import { insideTest, ringArea } from "./geometry.js";
 
 /** Widths of the bands in map units, one over the other. */
 export const BANDS = [5, 2.2];
 
 /** For every edge of a province's shape: which way is in. Key "x,y|x,y" in the direction of the ring. */
-function inwardEdges(provinces) {
+function inwardEdges(polygon) {
   const sides = new Map();
-  for (const p of provinces) {
-    for (const ring of p.polygon) {
-      const turn = ringArea(ring) > 0 ? 1 : -1; // inside lies left of a ring that turns that way
-      ring.forEach((q, i) => {
-        const r = ring[(i + 1) % ring.length];
-        sides.set(`${p.id}:${q}|${r}`, turn);
-        sides.set(`${p.id}:${r}|${q}`, -turn);
-      });
-    }
+  for (const ring of polygon) {
+    const turn = ringArea(ring) > 0 ? 1 : -1; // inside lies left of a ring that turns that way
+    ring.forEach((q, i) => {
+      const r = ring[(i + 1) % ring.length];
+      sides.set(`${q}|${r}`, turn);
+      sides.set(`${r}|${q}`, -turn);
+    });
   }
   return sides;
 }
@@ -48,19 +46,22 @@ function band(points, side, width, inside) {
  * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
  */
 export function createRealmEdges(model) {
-  const sides = inwardEdges(model.provinces);
   const strips = [];
-  const rings = new Map(model.provinces.map((p) => [p.id, p.polygon.map((r) => r.map(([lon, lat]) => model.proj.toXY(lon, lat)))]));
+  const shapes = new Map(model.provinces.map((p) => [p.id, p.polygon])), tests = new Map(), sides = new Map();
+  const insideOf = (id) => tests.get(id) ?? tests.set(id, insideTest(shapes.get(id).map((r) => r.map(([lon, lat]) => model.proj.toXY(lon, lat))))).get(id);
+  const sidesOf = (id) => sides.get(id) ?? sides.set(id, inwardEdges(shapes.get(id))).get(id);
   for (const { a, b, lines } of model.borders) {
     for (const id of b === null || b.startsWith("offmap:") ? [a] : [a, b]) {
       const draw = () => BANDS.map((width) => lines.map((line) => {
-        const side = sides.get(`${id}:${line[0]}|${line[1]}`);
-        return side ? band(line.map(([lon, lat]) => model.proj.toXY(lon, lat)), side, width, (x, y) => pointInRings(rings.get(id), x, y)) : "";
+        const side = sidesOf(id).get(`${line[0]}|${line[1]}`);
+        return side ? band(line.map(([lon, lat]) => model.proj.toXY(lon, lat)), side, width, insideOf(id)) : "";
       }).join(""));
       strips.push({ id, other: id === a ? b : a, draw, d: /** @type {string[]|null} */ (null) }); // drawn when first in view
     }
   }
   return {
+    /** Works out the bands of a province before they are needed. @param {string} id */
+    prepare(id) { for (const strip of strips) if (strip.id === id) strip.d ??= strip.draw(); },
     /**
      * Path data by realm, for the provinces in `seen`; lands of the independents have no band.
      * @param {(id: string) => string|undefined} ownerOf

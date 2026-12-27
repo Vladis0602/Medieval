@@ -128,17 +128,21 @@ Leaving out coast points closer than 0.6 px changed nothing: there are none.
 
 ### The manuscript look (2026-12-27, D-245)
 
-Emulated phone as above, All Europe on day 1, dragging for 5 s, two runs each. "Close" is two steps in.
+The first measurement only dragged back and forth over the same land and found nothing. The user saw the stutter: every
+province worked out its mountains and trees when it first came into view. A long scroll over new land shows it
+(All Europe, one step in, seven long drags; emulated phone with CPU x4, and PC 1600x900; typical of two or three runs):
 
-| | Before | After |
-|---|---|---|
-| Opening view: frames per second | 53, 54 | 53, 54 |
-| the same: longest pause (budget 100 ms) | 71, 84 ms | 81, 76 ms |
-| Close: frames per second | 56, 57 | 56, 59 |
-| Drawing work (raster) in 5 s, opening view | 2.1, 2.1 s | 2.4, 2.3 s |
+| | Before D-245 | First version | Now |
+|---|---|---|---|
+| Phone: frames per second | 57 | 46 | 56-57 |
+| Phone: longest pause between frames | 50-67 ms | 300 ms | 50-100 ms |
+| PC: frames per second | 51-58 | 38 | 49-56 |
+| PC: longest pause between frames | 33-67 ms | 233 ms | 50-83 ms |
+| Phone: map on screen after | 1.4-1.9 s | not measured this way | 1.3-1.7 s |
 
-The land picture adds about 1 MB to the first download. Working out all mountains and trees at once took 0.8 s on a PC,
-so each province gets its own when it first comes into view.
+What helped: a third as many marks; a quick inside test (`insideTest`); one drawing per province instead of one for
+everything in view; and working them out in idle moments after the map is on screen. The land picture adds about 1 MB
+to the first download, after the map itself. **So the check below must also scroll over land not seen yet.**
 
 ## Check (about 10 minutes, on the PC)
 

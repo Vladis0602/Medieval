@@ -4,7 +4,7 @@
 // together from the pieces in view. It changes only when the map is redrawn, never during a drag (D-083).
 
 import { borderKind } from "./mapSvg.js";
-import { landMarks, LAYERS } from "./landMarks.js";
+import { landMarks, markPaths } from "./landMarks.js";
 import { createRealmEdges, edgeMarks } from "./realmEdges.js";
 import { linesPath } from "./geometry.js";
 
@@ -65,8 +65,8 @@ export function createViewFilter(model) {
 export function createInView(svg, model, ownerOf, world) {
   const filter = createViewFilter(model);
   const drawings = landMarks(model), edges = createRealmEdges(model), edgeLayer = svg.querySelector("g.edges");
-  const inks = LAYERS.map((l) => [l, svg.querySelector(`.terrain-${l}`)]);
-  let drawnFor = "", edgesFor = "", seenNow = /** @type {Set<string>} */ (new Set());
+  const markLayer = svg.querySelector("g.terrain"), markOf = /** @type {Map<string, Element|null>} */ (new Map());
+  let edgesFor = "", seenNow = /** @type {Set<string>} */ (new Set());
   const shapes = new Map(model.provinces.map((p) => [p.id, /** @type {Element[]} */ ([])]));
   for (const el of svg.querySelectorAll("g.provinces > use")) shapes.get(el.getAttribute("href").slice("#shape-".length))?.push(el);
   const names = new Map([...svg.querySelectorAll("text[data-label]")].map((el) => [el.dataset.label, el]));
@@ -77,12 +77,36 @@ export function createInView(svg, model, ownerOf, world) {
   let fits = new Set();
   const put = (el, on) => { const v = on ? "" : "none"; if (el && el.style.display !== v) el.style.display = v; };
 
+  /** A province's mountains and trees, one drawing each: so the browser can leave out those off screen. */
+  function marksOf(id) {
+    if (markOf.has(id)) return markOf.get(id);
+    const d = drawings(id), el = d && document.createElementNS("http://www.w3.org/2000/svg", "g");
+    if (el) {
+      el.style.display = "none";
+      el.innerHTML = markPaths(d);
+      markLayer.append(el);
+    }
+    markOf.set(id, el);
+    return el;
+  }
+  /** Works out the drawings of all provinces while nothing else is going on, so scrolling to new land needn't. */
+  const later = window.requestIdleCallback?.bind(window) ?? ((fn) => setTimeout(() => fn({ timeRemaining: () => 5 }), 50));
+  let ready = false; // the map itself comes first, its details right after
+  const waiting = model.provinces.map((p) => p.id);
+  later(function prepare(idle) {
+    if (!ready) { ready = true; if (area) drawLand(); }
+    while (waiting.length && idle.timeRemaining() > 3) { const id = waiting.pop(); marksOf(id); edges.prepare(id); }
+    if (waiting.length) later(prepare);
+  });
+
   /** The mountains and trees, and the colour along the borders, of the provinces in view. */
   function drawLand() {
-    const ids = [...seenNow], key = ppu < MARKS_PPU ? "" : ids.join();
-    if (key !== drawnFor) {
-      drawnFor = key;
-      for (const [l, el] of inks) el.setAttribute("d", key ? ids.map((id) => drawings(id)?.[l] ?? "").join("") : "");
+    if (!ready) return;
+    const ids = [...seenNow], near = ppu >= MARKS_PPU;
+    put(markLayer, near);
+    if (near) {
+      for (const id of ids) marksOf(id);
+      for (const [id, el] of markOf) put(el, seenNow.has(id));
     }
     const owners = ids.map((id) => `${id}:${ownerOf(id)}`).join();
     if (owners === edgesFor) return;

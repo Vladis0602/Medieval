@@ -307,7 +307,7 @@ ${defs(model, ppu)}
 <g class="provinces" fill-rule="evenodd">${provinces.join("\n")}</g>
 <g class="edges" pointer-events="none"></g>
 <image class="land" href="ui/assets/maps/${encodeURIComponent(model.mapData.id)}/land.webp" width="${proj.width}" height="${proj.height}" preserveAspectRatio="none" pointer-events="none"/>
-<g class="terrain" pointer-events="none" stroke-linecap="round" stroke-linejoin="round"><path class="terrain-light" fill="#f7ebcb" fill-opacity="0.82"/><path class="terrain-leaf" fill="#6f7c49" fill-opacity="0.85"/><path class="terrain-shade" fill="#5b3f22" fill-opacity="0.5"/><path class="terrain-ink" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.8" stroke-width="0.3"/></g>
+<g class="terrain" color="${PALETTE.ink}" pointer-events="none" stroke-linecap="round" stroke-linejoin="round"></g>
 <g class="fog" fill-rule="evenodd" pointer-events="none"></g>
 <g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" vector-effect="non-scaling-stroke">
 <path class="internal-borders" d="${borders.internal}" stroke-width="${SCREEN.internalBorder}" stroke-opacity="0.5" stroke-dasharray="3 2.5" vector-effect="non-scaling-stroke"/>
