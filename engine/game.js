@@ -155,7 +155,7 @@ function addArmy(state, owner, location, units, role) {
 function addArmies(state, rules, world) {
   const s = world.scenario;
   for (const r of s.realms) {
-    addArmy(state, r.id, state.realms[r.id].capital, unitCounts(s.defaults.startArmy, r.startArmyExtra), "field");
+    addArmy(state, r.id, state.realms[r.id].capital, unitCounts(r.startArmy ?? s.defaults.startArmy, r.startArmyExtra), "field");
   }
   const garrisons = s.minors?.garrisons ?? {};
   for (const pid of world.provinceIds) {

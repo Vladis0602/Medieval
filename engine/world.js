@@ -221,6 +221,7 @@ function checkRealms(s, voc, err) {
     (r.commanders ?? []).forEach((c, i) => checkCharacter(c, "commander", r.culture, voc, `${tag} commander ${i + 1}`, err));
     checkResources(r.startResources, voc, `${tag} startResources`, err);
     checkMorale(r.startMorale, `${tag} startMorale`, err);
+    checkUnits(r.startArmy ?? [], voc, `${tag} startArmy`, err); // in place of the scenario's default
     checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);
     checkStartBuildings(r.startBuildings?.capital, voc, `${tag} startBuildings`, err);
   }

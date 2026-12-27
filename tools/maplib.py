@@ -249,7 +249,7 @@ def validate_scenario(m, s):
                 if TRAITS.get(t, {}).get("rulerOnly"): errors.append(f"{tag}: {rid} '{t}' is ruler-only")
         for pid in r.get("moraleOverrides", {}):
             if sp.get(pid, {}).get("owner") != rid: errors.append(f"{tag}: {rid} morale override on {pid} it doesn't own")
-        for u in r.get("startArmyExtra", []):
+        for u in r.get("startArmy", []) + r.get("startArmyExtra", []):
             if u["unit"] not in UNITS: errors.append(f"{tag}: unknown unit {u['unit']}")
     for pid, g in s.get("minors", {}).get("garrisons", {}).items():
         if pid != "default" and not sp.get(pid, {}).get("owner", "").startswith("minor_"):

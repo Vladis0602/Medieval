@@ -73,6 +73,7 @@ const BROKEN = [
   }, "must not start with minor_"],
   ["duplicate realm", (m, s) => { s.realms.push(structuredClone(s.realms[0])); }, "duplicate realm id west"],
   ["unknown unit in a start army", (m, s) => { s.realms[0].startArmyExtra.push({ unit: "dragons", count: 1 }); }, "unknown unit dragons"],
+  ["unknown unit in a realm's own start army", (m, s) => { s.realms[1].startArmy = [{ unit: "dragons", count: 1 }]; }, "unknown unit dragons"],
   ["non-positive unit count", (m, s) => { s.defaults.startArmy[0].count = 0; }, "needs a positive count"],
   ["unknown unit in a garrison", (m, s) => { s.minors.garrisons.default = [{ unit: "dragons", count: 1 }]; }, "unknown unit dragons"],
   ["garrison on a realm's province", (m, s) => { s.minors.garrisons.prov_greenwood = [{ unit: "levy_spearmen", count: 1 }]; }, "prov_greenwood is not a minor's province"],

@@ -355,6 +355,16 @@
      "martial": 6
     }
    ],
+   "startArmy": [
+    {
+     "unit": "levy_spearmen",
+     "count": 1
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 1
+    }
+   ],
    "startArmyExtra": [
     {
      "unit": "light_cavalry",
@@ -1006,6 +1016,16 @@
    "moraleOverrides": {
     "prov_zeta": 55
    },
+   "startArmy": [
+    {
+     "unit": "levy_spearmen",
+     "count": 1
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 1
+    }
+   ],
    "botPersonality": "defensive",
    "intro": "A young mountain realm between Hungary, Bulgaria and Byzantium. You have iron and grain, but timber and horses are scarce, and your brother Vukan in Zeta wants your throne.",
    "designNotes": "Stefan became grand prince in 1196; his brother Vukan ruled Zeta and drove him out in 1202. Here Vukan is a commander, and Zeta starts with low morale."
@@ -1041,6 +1061,16 @@
    "moraleOverrides": {
     "prov_zara": 55
    },
+   "startArmy": [
+    {
+     "unit": "levy_spearmen",
+     "count": 1
+    },
+    {
+     "unit": "men_at_arms",
+     "count": 1
+    }
+   ],
    "botPersonality": "aggressive_cavalry",
    "intro": "Duke Andrew beat his brother, the king of Hungary, and rules here as if he were king himself. The coast brings gold and Hum has iron, but grain and horses are short. Venice wants Zara, and Hungary wants everything back.",
    "designNotes": "Croatia had the same king as Hungary since 1102. Andrew won the duchy by arms in December 1197 and ruled it almost independently; a papal legate reconciled the brothers in 1200. Shown as a realm of its own."

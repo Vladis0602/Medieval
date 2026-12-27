@@ -2096,3 +2096,9 @@ Measured first (profile of whole All Europe matches). The rules and every result
 - **Kept values are safe** because they hang on frozen data or on records that are replaced, never changed. The tests compare them with a fresh look (`vision.test.js`, `purity.test.js`).
 - **Tried and dropped:** `for…in` over the armies. It was slower than `Object.values`.
 - **Checked:** the state after every game day is identical to before, over three whole Swift matches on All Europe and 14 days on the smaller map. Three matches side by side took 162–167 s each, against 301–333 s; on the smaller map the computing time fell by about a quarter.
+
+### D-244 · ✅ · No realm of All Europe starts with an army it can't feed (2026-12-27)
+The user's decision. Serbia, Croatia and Bulgaria lost 1 to 2% of their army a day from the first hour: their capitals lie in mountains or hills and feed 2.7 (Serbia, Croatia) and 4.5 companies in spring.
+- **Armies:** Serbia and Croatia start with 2 companies instead of 4 (1 Levy Spearmen, 1 Men-at-Arms), Bulgaria with 4 instead of 6 (the same and its 2 Light Cavalry). One company less, as first proposed, would not have been enough. Their levy pools are full as before.
+- **Format:** a realm in a scenario may have its own `startArmy` in place of `defaults.startArmy`; `startArmyExtra` still comes on top.
+- A test checks every realm of All Europe at the start. The smaller map keeps its armies.
