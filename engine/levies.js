@@ -21,6 +21,7 @@ import { provinceProductionNow } from "./economy.js";
 import { seasonAt } from "./seasons.js";
 import { isLevied, raisedLevies } from "./raised.js";
 import { enemyArmyIn } from "./orders/construction.js";
+import { armiesByProvince } from "./supply.js";
 import { isMinor } from "./world.js";
 
 const EPS = 1e-9;
@@ -78,11 +79,12 @@ export function levyTick(draft, { rules, world }) {
   const price = rules.data.economy.levies.manpowerPerCompany;
   /** @type {Record<string, {prov: any, grow: number}[]>} */
   const growing = {};
+  const at = armiesByProvince(draft);
   for (const pid of world.provinceIds) {
     const prov = draft.provinces[pid];
     if (isMinor(prov.owner)) continue;
     const room = Math.max(0, levyLimit(rules, world.provinces[pid], prov) - (raised[pid] ?? 0));
-    if (prov.levyPool < room && !enemyArmyIn(draft, pid, prov.owner)) (growing[prov.owner] ??= []).push({ prov, grow: Math.min(step, room - prov.levyPool) });
+    if (prov.levyPool < room && !enemyArmyIn(draft, pid, prov.owner, at.get(pid) ?? [])) (growing[prov.owner] ??= []).push({ prov, grow: Math.min(step, room - prov.levyPool) });
   }
   for (const [realmId, list] of Object.entries(growing)) {
     const stock = draft.realms[realmId].resources;

@@ -22,6 +22,17 @@ function perProvince(rules, world, counts) {
   return n ? Object.fromEntries(resources.map((r) => [r, sum[r] / n])) : null;
 }
 
+/** What the whole map gives per province, worked out once per world (D-243). @type {WeakMap<object, {rules: any, average: any}>} */
+const AVERAGES = new WeakMap();
+
+function mapAverage(rules, world) {
+  const known = AVERAGES.get(world);
+  if (known?.rules === rules) return known.average;
+  const average = perProvince(rules, world, () => true);
+  AVERAGES.set(world, { rules, average });
+  return average;
+}
+
 /**
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
@@ -32,7 +43,7 @@ function perProvince(rules, world, counts) {
  */
 export function realmProfile(rules, world, state, realmId) {
   const { deficitBelow, surplusAbove } = { ...DEFAULTS, ...world.scenario.diplomacy?.asymmetry };
-  const average = perProvince(rules, world, () => true);
+  const average = mapAverage(rules, world);
   const own = perProvince(rules, world, (pid) => state.provinces[pid].owner === realmId);
   if (!own) return null;
   const relative = Object.fromEntries(Object.keys(own).map((r) => [r, average[r] ? own[r] / average[r] : 1]));

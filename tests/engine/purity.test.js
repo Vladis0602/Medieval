@@ -43,3 +43,35 @@ function check(dir, atLeast, rules) {
   }
   assert.deepEqual(problems, []);
 }
+
+// Tick systems look armies up by province (D-243): the answers must be those of a search through all armies.
+test("armies grouped by province give the same answers as all armies of the state", async () => {
+  const { armiesByProvince } = await import("../../engine/supply.js");
+  const { occupierOf } = await import("../../engine/capture.js");
+  const { raiderOf } = await import("../../engine/raids.js");
+  const { garrisonOf } = await import("../../engine/garrisons.js");
+  const { enemyArmyIn } = await import("../../engine/orders/construction.js");
+  const { isLevied, leviedProvinces } = await import("../../engine/raised.js");
+  const { readFile } = await import("node:fs/promises");
+  const save = JSON.parse(await readFile(new URL("../fixtures/saves/v29.json", import.meta.url), "utf8"));
+  const s = save.game.state ?? save.game;
+  const pids = Object.keys(s.provinces);
+  // Strangers everywhere: standing, raiding and with levies from home.
+  const field = Object.values(s.armies).filter((a) => a.role === "field" && !a.move);
+  assert.ok(field.length > 1);
+  field.forEach((a, i) => { a.location = pids[(i * 7) % pids.length]; a.road = null; a.raiding = i % 2 === 0; if (i % 3 === 0) a.homes = { [pids[i % pids.length]]: { levy_spearmen: 1 } }; });
+  const at = armiesByProvince(s);
+  const levied = leviedProvinces(s);
+  let found = 0;
+  for (const pid of pids) {
+    const here = at.get(pid) ?? [];
+    const { owner } = s.provinces[pid];
+    assert.deepEqual(occupierOf(s, pid, here), occupierOf(s, pid), pid);
+    assert.deepEqual(raiderOf(s, pid, here), raiderOf(s, pid), pid);
+    assert.equal(garrisonOf(s, pid, owner, here), garrisonOf(s, pid, owner), pid);
+    assert.equal(enemyArmyIn(s, pid, owner, here), enemyArmyIn(s, pid, owner), pid);
+    assert.equal(levied.has(pid), isLevied(s, pid), pid);
+    if (occupierOf(s, pid) || raiderOf(s, pid)) found += 1;
+  }
+  assert.ok(found > 0, "some province is occupied or raided");
+});

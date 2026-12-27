@@ -36,8 +36,8 @@ export function fullGarrison(rules, world, state, pid) {
  * @returns {{armyId: string, full: Record<string, number>, missing: number, hours: number}|null}
  *   missing: companies; hours: how long they take to recover outside a siege
  */
-export function garrisonRecovery(rules, world, state, pid) {
-  const army = garrisonOf(state, pid, state.provinces[pid].owner);
+export function garrisonRecovery(rules, world, state, pid, among) {
+  const army = garrisonOf(state, pid, state.provinces[pid].owner, among);
   if (!army) return null;
   const full = fullGarrison(rules, world, state, pid);
   let missing = 0;
@@ -50,8 +50,8 @@ export function garrisonRecovery(rules, world, state, pid) {
  * What is left of a garrison recovers after a siege or battle (D-122): the companies per tick are
  * shared out by what each unit type is missing. The caller makes sure there is no siege.
  */
-export function recoverGarrison(draft, { rules, world }, pid, tickHours) {
-  const r = garrisonRecovery(rules, world, draft, pid);
+export function recoverGarrison(draft, { rules, world }, pid, tickHours, among) {
+  const r = garrisonRecovery(rules, world, draft, pid, among);
   if (!r || battleIn(draft, pid)) return;
   const share = tickHours / r.hours > 1 - 1e-6 ? 1 : tickHours / r.hours; // the last tick lands on exactly full
   const { units } = draft.armies[r.armyId];
@@ -66,10 +66,10 @@ export function recoverGarrison(draft, { rules, world }, pid, tickHours) {
  * some quiet hours in a row (D-180): it starts from nothing and grows like any other. The time starts
  * again whenever it isn't quiet.
  */
-export function newGarrisonDue(draft, ctx, pid, quiet) {
+export function newGarrisonDue(draft, ctx, pid, quiet, among) {
   const { rules, world } = ctx;
   const p = draft.provinces[pid];
-  if (garrisonOf(draft, pid, p.owner) || !Object.keys(fullGarrison(rules, world, draft, pid)).length) p.garrisonDue = null;
+  if (garrisonOf(draft, pid, p.owner, among) || !Object.keys(fullGarrison(rules, world, draft, pid)).length) p.garrisonDue = null;
   else if (!quiet || p.garrisonDue === null) p.garrisonDue = draft.time + rules.buildings.fortifications.newGarrisonAfterHours * MS_PER_HOUR;
   else if (draft.time >= p.garrisonDue) {
     const army = newGarrison(draft, ctx, pid);
@@ -78,9 +78,9 @@ export function newGarrisonDue(draft, ctx, pid, quiet) {
   }
 }
 
-/** A realm's garrison army in a province, or null. */
-export function garrisonOf(state, pid, owner) {
-  return Object.values(state.armies).find((a) => a.role === "garrison" && a.location === pid && a.owner === owner) ?? null;
+/** A realm's garrison army in a province, or null. `among`: the armies of the province, if known already. */
+export function garrisonOf(state, pid, owner, among = Object.values(state.armies)) {
+  return among.find((a) => a.role === "garrison" && a.location === pid && a.owner === owner) ?? null;
 }
 
 /** An empty garrison for the province's owner. */

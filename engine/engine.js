@@ -31,11 +31,20 @@ function deepFreeze(obj) {
   return obj;
 }
 
+/** A deep copy of plain JSON data: the state holds nothing else (three times as fast as structuredClone, D-243). */
+function copyData(x) {
+  if (typeof x !== "object" || x === null) return x;
+  if (Array.isArray(x)) return x.map(copyData);
+  const out = {};
+  for (const k in x) out[k] = copyData(x[k]);
+  return out;
+}
+
 /** Private writable copy. Logged events are immutable records, so they are shared, not copied; so is the
  *  record of applied orders, which grows all match long: applyOrder puts a new one in its place. */
 function cloneState(state) {
   const { events, appliedOrders, ...rest } = state;
-  const draft = structuredClone(rest);
+  const draft = copyData(rest);
   draft.appliedOrders = appliedOrders;
   draft.events = events.slice();
   return draft;

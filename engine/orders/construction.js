@@ -30,8 +30,8 @@ const DEMOLISH_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" } }
 const CANCEL_SCHEMA = { provinceId: { type: "id" }, jobId: { type: "id" } };
 
 /** True if an army of a realm at war with the owner is in the province: one on the road, on its side of the border (D-097), unless a manned border fort holds it up (D-208). */
-export function enemyArmyIn(state, pid, owner) {
-  for (const a of Object.values(state.armies)) { // asked for every province each tick: the cheap questions first
+export function enemyArmyIn(state, pid, owner, among = Object.values(state.armies)) {
+  for (const a of among) { // the cheap questions first; `among`: the armies of the province, if known already
     if (a.owner !== owner && armyProvince(a, state.time) === pid && atWar(state, owner, a.owner) && !heldAtFort(state, a, pid)) return true;
   }
   return false;

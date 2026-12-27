@@ -25,13 +25,25 @@ export const RESOURCES = Object.freeze(["gold", "grain", "timber", "iron", "hors
 /** What raiding fleets carry off from a coast (engine/seaRaids.js, D-206). */
 export const PLUNDERED = Object.freeze(RESOURCES.filter((r) => r !== "manpower"));
 
+/** Land never changes: what a world's province gives is worked out once (D-243). @type {WeakMap<object, {terrain: any, out: Record<string, number>}>} */
+const BASE = new WeakMap();
+
 /**
  * Base production per game hour, before buildings, morale and season (maplib.production, unrounded).
+ * For reading only: a province of a world gives the same object every time.
  * @param {any} terrain  terrain.json
  * @param {{terrain: string, resource: string, features?: string[]}} prov
  * @returns {Record<string, number>}
  */
 export function baseProduction(terrain, prov) {
+  const known = BASE.get(prov);
+  if (known?.terrain === terrain) return known.out;
+  const out = landProduction(terrain, prov);
+  if (Object.isFrozen(prov)) BASE.set(prov, { terrain, out: Object.freeze(out) });
+  return out;
+}
+
+function landProduction(terrain, prov) {
   const pr = terrain.production;
   const mult = pr.multiplier[prov.terrain];
   const out = Object.fromEntries(RESOURCES.map((r) => [r, pr.base[r] * mult[r]]));
@@ -96,7 +108,8 @@ function granaryKeep(buildingsData, buildings) {
  * @returns {Record<string, number>}
  */
 export function buildingBonus(buildingsData, buildings = {}) {
-  const out = Object.fromEntries(RESOURCES.map((r) => [r, 0]));
+  const out = {};
+  for (const r of RESOURCES) out[r] = 0;
   for (const [id, level] of Object.entries(buildings)) {
     const pct = buildingsData.buildings[id]?.effects?.productionPct ?? {};
     for (const [r, v] of Object.entries(pct)) if (r in out) out[r] += v * level;
@@ -141,7 +154,9 @@ export function provinceProduction(rules, prov, { season, buildings = {}, morale
   const seasonal = seasonFactors(rules.terrain, rules.buildings, prov, season, buildings);
   const scale = (Math.max(0, morale) / 100) * outputFactor;
   const penalty = levied ? levyPenalty(rules, season) : {};
-  return Object.fromEntries(RESOURCES.map((r) => [r, base[r] * (1 + bonus[r]) * seasonal[r] * scale * (1 - (penalty[r] ?? 0)) * (r === "gold" ? taxes : 1)]));
+  const out = {};
+  for (const r of RESOURCES) out[r] = base[r] * (1 + bonus[r]) * seasonal[r] * scale * (1 - (penalty[r] ?? 0)) * (r === "gold" ? taxes : 1);
+  return out;
 }
 
 /**
