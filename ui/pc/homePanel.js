@@ -5,9 +5,8 @@
 import { answersDue, waitingInfo } from "../panels/offers.js";
 import { victoryInfo } from "../panels/victory.js";
 import { nextSeason } from "../panels/season.js";
-import { shortRealmName } from "../map/realmNames.js";
 import { patchHtml } from "../dom/patch.js";
-import { formatGameTime } from "../format.js";
+import { formatGameTime, shortRealmName } from "../format.js";
 import { esc } from "../html.js";
 import { icon, realmShield } from "../parts/icons.js";
 

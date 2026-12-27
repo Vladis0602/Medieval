@@ -224,7 +224,6 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 .ranking .won { --realm: var(--gold); }
 .ranking .is-mine th { font-weight: 700; }
 .ranking .is-winner { background: var(--parchment-hover); }
-.victory-window:focus { outline: none; }
 /* The report of a battle (D-229): both sides beside each other, on a phone too. */
 .battle-report { width: min(640px, calc(100% - 20px)); }
 .report-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }

@@ -1,4 +1,5 @@
 // Realm names over their lands when the map is zoomed out (M5.5, U8, D-110). Pure: no DOM.
+import { shortRealmName } from "../format.js";
 import { MARKER } from "./armies.js";
 
 /** On-screen size range (px) of a realm's name. */
@@ -9,16 +10,6 @@ const GLYPH_WIDTH = 0.6;
 const CAPITAL_WEIGHT = 2;
 /** A name may use this share of the width of its land. */
 const FIT_SHARE = 0.9;
-
-/**
- * The name to write on the map: "Kingdom of France" → "France", "Welf Germany (Otto IV)" → "Welf Germany",
- * "Grand Principality of Vladimir" → "Vladimir".
- * @param {string} name
- */
-export function shortRealmName(name) {
-  const plain = name.replace(/\s*\([^)]*\)/g, "").trim();
-  return /^[\p{L}-]+(?: [\p{L}-]+)? of (?:the )?(.+)$/u.exec(plain)?.[1] ?? plain;
-}
 
 /**
  * Where each major realm's name goes: the middle of its largest piece of land, and how wide that is. Straits part

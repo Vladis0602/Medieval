@@ -202,8 +202,8 @@ const RULES = {
     return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   SiegeStarted(p, me, n) {
-    if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
-    if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);
+    if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} surrounds the fort. Food for ${fmtDays(p.food)}.`, { pause: true });
+    if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army surrounds the fort. Its food lasts ${fmtDays(p.food)}.`);
     return null;
   },
   SiegeLeaderChanged(p, me, n) {
@@ -222,7 +222,7 @@ const RULES = {
   },
   WallsBreached(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)}: walls breached`, "The walls no longer protect the garrison.", { pause: true });
-    if (p.realm === me) return news("castle", `${n.prov(p.provinceId)}: walls breached`, "An assault no longer has to climb the walls.");
+    if (p.realm === me) return news("castle", `${n.prov(p.provinceId)}: walls breached`, "Storming troops no longer have to climb the walls.");
     return null;
   },
   AssaultCalledOff(p, me, n) {

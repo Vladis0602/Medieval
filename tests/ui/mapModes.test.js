@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
-import { clearOfCapital, layoutRealmName, overlap, placeRealmNames, REALM_NAME_PX, realmNameSpots, shortRealmName } from "../../ui/map/realmNames.js";
+import { clearOfCapital, layoutRealmName, overlap, placeRealmNames, REALM_NAME_PX, realmNameSpots } from "../../ui/map/realmNames.js";
 import { createMapModel, provinceFill, realmNameMarks } from "../../ui/map/mapSvg.js";
+import { shortRealmName } from "../../ui/format.js";
 import { modesHtml } from "../../ui/panels/mapModePicker.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 

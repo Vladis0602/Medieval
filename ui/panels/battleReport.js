@@ -5,7 +5,7 @@
 import { battlefield } from "../../engine/combat.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor, label, NO_COLOR } from "../html.js";
-import { formatGameTime, listed, percent, plural } from "../format.js";
+import { formatGameTime, listed, percent, plural, shortRealmName } from "../format.js";
 import { icon, realmShield, unitIcon } from "../parts/icons.js";
 import { unitCardsHtml } from "../parts/unitCard.js";
 import { windowHead } from "../parts/window.js";
@@ -37,8 +37,8 @@ function sideInfo(e, k, role, { world, rules, realmId }) {
   const sum = (f) => cards.reduce((s, u) => s + f(u), 0);
   const left = sum((u) => u.count), realms = [...new Set([side.realm, ...(side.realms ?? []), ...(side.allies ?? [])])];
   return {
-    key: k, role: label(role), mine: realms.includes(realmId), names: listed(realms.map((id) => world.realms[id]?.name ?? id)),
-    color: hexColor(world.realms[side.realm]?.color, NO_COLOR), cards, start: sum((u) => u.count + u.lost), left, outcome: outcomeOf(e, k, left),
+    key: k, role: label(role), mine: realms.includes(realmId), names: listed(realms.map((id) => shortRealmName(world.realms[id]?.name ?? id))),
+    colors: realms.map((id) => hexColor(world.realms[id]?.color, NO_COLOR)), cards, start: sum((u) => u.count + u.lost), left, outcome: outcomeOf(e, k, left),
   };
 }
 
@@ -104,7 +104,7 @@ ${ticks.map((i) => `<text x="${x(i).toFixed(1)}" y="${height - 5}" text-anchor="
 }
 
 const sideHtml = (s, kind) => `<section class="report-side${s.outcome === "won" ? " has-won" : ""}" data-side="${s.key}">
-<h3>${realmShield(s.color)}${esc(s.names)}</h3>
+<h3>${s.colors.map((c) => realmShield(c)).join("")}${esc(s.names)}</h3>
 <p class="muted">${s.role} · <strong>${s.outcome}</strong></p>
 <p>${fmtSupply(s.left)} of ${plural(Number(fmtSupply(s.start)), kind.one, kind.many)} left</p>
 ${unitCardsHtml(s.cards, kind.tip, kind.title)}</section>`;

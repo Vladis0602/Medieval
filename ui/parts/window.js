@@ -16,7 +16,7 @@ import { icon } from "./icons.js";
  */
 export function windowHead({ titleId, title, note = "", below = "", tools = "", closeLabel }) {
   return `<header class="window-head">
-<div class="window-title"><h2 id="${esc(titleId)}">${esc(title)}${note ? ` <span class="muted">${esc(note)}</span>` : ""}</h2>${below}</div>
+<div class="window-title"><h2 id="${esc(titleId)}">${esc(title)}${note ? ` <span class="muted note">${esc(note)}</span>` : ""}</h2>${below}</div>
 <div class="window-tools">${tools}<button type="button" class="btn btn-secondary btn-icon" data-close aria-label="${esc(closeLabel)}" data-hint="Close (Esc)">${icon("close")}</button></div>
 </header>`;
 }

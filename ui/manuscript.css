@@ -34,3 +34,14 @@
 .out-row > .realm-shield .icon.icon.arms { width: 22px; height: 25px; }
 .army-shield .icon.arms, .realm-btn .icon.arms { width: 36px; height: 41px; }
 .ng-realm .icon.arms, .realm-row .realm-shield .icon.icon.arms { width: 28px; height: 32px; }
+
+/* The windows over the middle of the map stand on the same light page as the others. */
+.victory-window { background: var(--parchment-light); border-radius: 6px; }
+.window-title .note { white-space: nowrap; }
+.victors { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 120px); justify-content: center; gap: 6px; margin: 8px 0 12px; padding: 14px 8px; border-block: 1px solid var(--bronze); }
+.victors li { display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; }
+.victors li > .icon { width: 24px; height: 24px; fill: var(--gold); stroke: var(--ink); }
+.victors .realm-shield { margin: 0; }
+.victors .realm-shield .icon.icon { width: 52px; height: 60px; }
+.victors strong { font-family: var(--font-head); }
+.trade-way small { display: block; margin-top: 2px; }

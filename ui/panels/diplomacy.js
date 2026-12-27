@@ -6,7 +6,7 @@ import { affinity, allianceOf, alliesOf, atWar, breaksOath, realmProfile, realmR
 import { pairKey } from "../../engine/diplomacy.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, hexColor } from "../html.js";
-import { icon, shieldIcon } from "../parts/icons.js";
+import { icon, shieldIcon, realmShield } from "../parts/icons.js";
 import { dipButton, waitingHtml, waitingInfo } from "./offers.js";
 import { listed } from "../format.js";
 import { refusal } from "./refusal.js";
@@ -65,7 +65,7 @@ export function diplomacyInfo(ctx) {
     needs: mine?.deficits ?? [], plenty: mine?.surpluses ?? [],
     numbers: { truce: D.truceHours, notice: D.leaveNoticeHours, separate: D.trust.changes.separatePeace, oath: D.trust.changes.oathBroken, former: D.trust.changes.formerAllyAttacked, after: D.newAllianceAfterHours },
     alliance: alliance && {
-      members: Object.entries(alliance.members).map(([id, m]) => ({ id, name: name(id), me: id === me, leaves: m.leavesAt === null ? null : Math.max(0, (m.leavesAt - state.time) / MS_PER_HOUR), votes: Object.keys(m.expelVotes).filter((r) => m.expelVotes[r] + D.expelVoteHours * MS_PER_HOUR > state.time).map(name) })),
+      members: Object.entries(alliance.members).map(([id, m]) => ({ id, name: name(id), color: world.realms[id].color, me: id === me, leaves: m.leavesAt === null ? null : Math.max(0, (m.leavesAt - state.time) / MS_PER_HOUR), votes: Object.keys(m.expelVotes).filter((r) => m.expelVotes[r] + D.expelVoteHours * MS_PER_HOUR > state.time).map(name) })),
       limit: world.maxAllianceSize, leave: why("LeaveAlliance", {}), oath: breaksOath(rules, state, me),
     },
     limit: world.maxAllianceSize,
@@ -84,7 +84,7 @@ function allianceHtml(d, v) {
   if (!a) {
     return `<section><h3>Your alliance</h3><p class="muted">You are in no alliance. Up to ${d.limit} realms can ally: they share sight and supply, fight together, trade, and win together.</p></section>`;
   }
-  const rows = a.members.map((m) => `<li><strong>${esc(m.name)}</strong>${m.me ? ` <span class="muted">(you)</span>` : ""}${m.leaves === null ? "" : ` <span class="warn">leaves in ${roughHours(m.leaves)}</span>`}${m.votes.length ? `<br><span class="warn">Votes to expel: ${esc(listed(m.votes))}</span>` : ""}</li>`).join("");
+  const rows = a.members.map((m) => `<li>${realmShield(m.color)}<strong>${esc(m.name)}</strong>${m.me ? ` <span class="muted">(you)</span>` : ""}${m.leaves === null ? "" : ` <span class="warn">leaves in ${roughHours(m.leaves)}</span>`}${m.votes.length ? `<br><span class="warn">Votes to expel: ${esc(listed(m.votes))}</span>` : ""}</li>`).join("");
   const n = d.numbers;
   const leave = v.confirm === "LeaveAlliance"
     ? confirmHtml(`Leave your alliance? You are out in ${n.notice} hours. Your trade contracts end then, and a truce of ${n.truce} hours follows. New allies are possible ${n.after} hours later.${a.oath ? ` <strong class="bad">An ally was just attacked: leaving now breaks your oath and costs ${Math.abs(n.oath)} trust and morale in all your land.</strong>` : ""}`, "LeaveAlliance", "Leave")

@@ -118,7 +118,7 @@ test("the builder starts with a fair swap, shows route and losses, and sends wha
   const t = offerOnTable(ctx(p.state), p.selection.trade);
   assert.notEqual(t.give, t.get);
   assert.match(fairnessHtml(t.fairness), /A fair deal/);
-  assert.match(trade(p.state, p.selection.trade), /By land: \d+ km[\s\S]*is lost on the way/);
+  assert.match(trade(p.state, p.selection.trade), /\d+ km, [^<]+<\/strong> · [\d.]+% is lost on the way[\s\S]*By land/);
   for (const x of ["give:gold", "get:iron", "giveN:100", "giveN:10"]) p.press({ trade: x });
   p.press({ trade: "send" });
   assert.equal(p.why, undefined);

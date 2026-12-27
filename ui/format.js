@@ -28,3 +28,13 @@ export const percent = (share) => `${Math.round(share * 100)}%`;
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** "France, Poland and Venice". */
 export const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/**
+ * A realm's name without its rank, for the map and for lists: "Kingdom of France" → "France", "Welf Germany (Otto IV)" → "Welf Germany",
+ * "Grand Principality of Vladimir" → "Vladimir".
+ * @param {string} name
+ */
+export function shortRealmName(name) {
+  const plain = name.replace(/\s*\([^)]*\)/g, "").trim();
+  return /^[\p{L}-]+(?: [\p{L}-]+)? of (?:the )?(.+)$/u.exec(plain)?.[1] ?? plain;
+}
