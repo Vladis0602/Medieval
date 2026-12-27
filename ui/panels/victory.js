@@ -8,6 +8,7 @@ import { MS_PER_DAY } from "../../engine/time.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor } from "../html.js";
 import { icon, realmShield, shieldIcon } from "../parts/icons.js";
+import { sceneHtml } from "../parts/pictures.js";
 import { windowHead } from "../parts/window.js";
 import { chartHtml, chartScale, recordHtml } from "./record.js";
 import { listed, percent, shortRealmName } from "../format.js";
@@ -82,7 +83,7 @@ export function victoryHtml(v) {
   const title = v.fallen ? "Your realm has fallen" : !v.result ? "Victory and ranking" : v.won ? "Victory" : "Defeat";
   const note = v.result ? "" : `Day ${Math.min(v.day, v.days)} of ${v.days}`;
   return windowHead({ titleId: "victory-title", title, note, closeLabel: "Close the ranking" })
-    + (v.result ? `${victorsHtml(v)}<p>${esc(reasonText(v))}</p>` : v.fallen ? `<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
+    + (v.result ? `${sceneHtml(v.won ? "victory" : "defeat")}${victorsHtml(v)}<p>${esc(reasonText(v))}</p>` : v.fallen ? `${sceneHtml("defeat")}<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
     + (over ? `<div class="btn-row"><button type="button" class="btn" data-close>${v.fallen && v.armies ? "Fight on" : "Look at the map"}</button><button type="button" class="btn btn-secondary" data-again>New game</button></div>` : "")
     + (allied ? `<section><h3>Alliances and lone realms</h3>${rankingHtml(v.sides, "Side")}</section>` : "")
     + `<section><h3>${allied ? "Realms" : "Ranking"}</h3>${rankingHtml(v.realms, "Realm")}</section>`

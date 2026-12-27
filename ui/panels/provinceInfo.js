@@ -22,6 +22,7 @@ import { formatGameTime, plural, rounded } from "../format.js";
 import { esc, label } from "../html.js";
 import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, icon, realmShield, resourceIcon, unitIcon } from "../parts/icons.js";
+import { landPictureHtml } from "../parts/pictures.js";
 import { roughHours } from "./routePreview.js";
 import { lastSeenIn, roughArmy, sightHtml, sightInfo } from "./sight.js";
 import { dayPct, fedText, fmtSupply } from "./losses.js";
@@ -292,7 +293,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
     ? `${battleSection(p)}${revoltSection(p)}${blockadeSection(p)}${capture}${sightHtml(p.sight)}${productionSection(p)}${supplySection(p)}${fortSection(p)}${buildingsSection(p)}${neighboursHtml(p, Boolean(folds.neighbours))}`
     : tab === "troops" ? troopsSection(p) : content;
   return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, tools: talk, closeLabel: "Close the province window" })}
-${landIconsHtml(p)}${keyNumbersHtml(p)}</div>
+${landPictureHtml(p)}${landIconsHtml(p)}${keyNumbersHtml(p)}</div>
 ${tabsHtml(provinceTabs(p, own), tab, "Province")}
 <div class="tab-body" id="tab-body" role="tabpanel" aria-labelledby="tab-${esc(tab)}">
 ${urgent && tab !== "overview" ? `<button type="button" class="alert-strip" data-tab="overview">${icon("warning")} ${esc(urgent)}</button>` : ""}

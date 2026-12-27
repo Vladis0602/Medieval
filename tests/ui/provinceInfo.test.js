@@ -1,5 +1,6 @@
 // Province panel: the facts gathered from world + rules + visible state, and the panel HTML.
 // Uses the 5-province test map.
+import { landPictureHtml } from "../../ui/parts/pictures.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame } from "../../host/loadGame.js";
@@ -84,7 +85,9 @@ test("panel HTML escapes names and ignores colours that aren't #rrggbb", () => {
   const p = provinceInfo("prov_greenwood", ctx);
   const evil = { ...p, name: `<img src=x onerror="alert(1)">`, owner: { ...p.owner, name: "A & B", color: "red;background:url(x)" } };
   const html = provincePanelHtml(evil);
-  assert.ok(!html.includes("<img"));
+  const picture = landPictureHtml(p); // the only image that belongs here
+  assert.ok(picture && html.includes(picture));
+  assert.ok(!html.replace(picture, "").includes("<img"));
   assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
   assert.match(html, /A &amp; B/);
   assert.ok(!html.includes("url(x)"));

@@ -7,6 +7,7 @@ import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor, label, NO_COLOR } from "../html.js";
 import { formatGameTime, listed, percent, plural, shortRealmName } from "../format.js";
 import { icon, realmShield, unitIcon } from "../parts/icons.js";
+import { sceneHtml } from "../parts/pictures.js";
 import { unitCardsHtml } from "../parts/unitCard.js";
 import { windowHead } from "../parts/window.js";
 import { noticeFor } from "../notifications/rules.js";
@@ -65,10 +66,13 @@ function groundOf(e, { rules }) {
   ].filter(Boolean);
 }
 
+/** The picture over the report: ships, walls stormed or defended, or a battle in the open. */
+const sceneOf = (e) => (e.type === "SeaBattleResolved" ? "sea" : e.type === "SallyFought" || e.payload.assault || e.payload.fort ? "storm" : "battle");
+
 /**
  * @param {string} id  the event's id
  * @param {{world: any, rules: any, state: any, realmId: string}} ctx  state: what the player may see
- * @returns {null | {title: string, time: number, place: string|null, rounds: number, ground: string[], fates: string[],
+ * @returns {null | {title: string, scene: ReturnType<typeof sceneOf>, time: number, place: string|null, rounds: number, ground: string[], fates: string[],
  *   sides: ReturnType<typeof sideInfo>[], course: number[][]}}  null: no such battle, or not the player's
  */
 export function battleReport(id, ctx) {
@@ -80,7 +84,7 @@ export function battleReport(id, ctx) {
   const sides = SIDES.map(([k, role]) => sideInfo(e, k, role, ctx)).sort((x, y) => Number(y.mine) - Number(x.mine));
   const rounds = e.payload.rounds ?? [];
   return {
-    title: notice.title, time: e.time, place: notice.provinceId, rounds: rounds.length, ground: groundOf(e, ctx), fates: fatesOf(ctx.state.events, at, ctx),
+    title: notice.title, scene: sceneOf(e), time: e.time, place: notice.provinceId, rounds: rounds.length, ground: groundOf(e, ctx), fates: fatesOf(ctx.state.events, at, ctx),
     sides, course: sides.map((s) => [1, ...rounds.map((r) => r.hpShare[s.key])]),
   };
 }
@@ -113,6 +117,7 @@ ${unitCardsHtml(s.cards, kind.tip, kind.title)}</section>`;
 export function battleReportHtml(r, sea = false) {
   const kind = sea ? { tip: "ship", one: "ship", many: "ships", title: "Ships" } : { tip: "unit", one: "company", many: "companies", title: "Companies" };
   return `${windowHead({ titleId: "report-title", title: r.title, closeLabel: "Close the report" })}
+${sceneHtml(r.scene)}
 <p class="muted">${[formatGameTime(r.time), plural(r.rounds, "round", "rounds"), ...r.ground].map(esc).join(" · ")}</p>
 <div class="report-sides">${r.sides.map((s) => sideHtml(s, kind)).join("")}</div>
 ${r.fates.length ? `<section><h3>Commanders</h3><ul class="plain">${r.fates.map((f) => `<li>${icon("crown")} ${esc(f)}</li>`).join("")}</ul></section>` : ""}
