@@ -71,3 +71,4 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .tile.is-new > .portrait { opacity: 0.55; }
 .build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
 body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
+body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }
