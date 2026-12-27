@@ -1959,6 +1959,7 @@ Asked for by the user, as proposed in the interface review.
 - **Left for v1.5 (GDD §15):** the animated replay. The report is where it would go.
 
 ### D-230 · ✅ · Today's icons and visuals are placeholders (2026-12-26)
+*The style is chosen: D-245.*
 The user wants real art and a real art style later. Until then:
 - No more work on single icons: own icons for unique units wait for the real art; the gold edge tells them apart.
 - Everything drawn keeps going through one place (`ui/parts/icons.js`, the variables in `ui/theme.css`, `ui/parts/unitCard.js`), so that art can be exchanged there without touching the windows. Art for one map goes to `ui/assets/maps/<mapId>/`, and the game must still work where a picture is missing.
@@ -2102,3 +2103,11 @@ The user's decision. Serbia, Croatia and Bulgaria lost 1 to 2% of their army a d
 - **Armies:** Serbia and Croatia start with 2 companies instead of 4 (1 Levy Spearmen, 1 Men-at-Arms), Bulgaria with 4 instead of 6 (the same and its 2 Light Cavalry). One company less, as first proposed, would not have been enough. Their levy pools are full as before.
 - **Format:** a realm in a scenario may have its own `startArmy` in place of `defaults.startArmy`; `startArmyExtra` still comes on top.
 - A test checks every realm of All Europe at the start. The smaller map keeps its armies.
+
+### D-245 · ✅ · The art style: an illuminated manuscript with strong realm colours (2026-12-27)
+Chosen by the user from three sketches of the same screen (`docs/wireframes/art-styles/`): parchment, ink and gold; "stronger realm colours" than in the sketch. It replaces the placeholders of D-230 step by step; first the map and the frames of the windows.
+- **The land picture** (`tools/build_land.py`): light and shadow of the real mountains (open height data, credits in `ui/assets/maps/CREDITS.md`), stains in the paper and lines along the coasts, one transparent picture per map laid over the realm colours. It never changes in a match, so conquests recolour the map as before. Without it the map is only flatter. The validator refuses one drawn for other shapes.
+- **Drawn as lines, sharp at every zoom:** mountains, hills, trees, marsh and steppe (`landMarks.js`, by the game's terrain, not by real height), and a band of strong colour inside each realm's borders (`realmEdges.js`; hidden in the other map modes, whose colours carry a meaning). Both only for what is in view (D-226). The repeating terrain patterns are gone.
+- **Realm colours:** 68% of the colour over the parchment instead of 50%. The fog is brown instead of blue-grey and lets more colour through (46% instead of 56%, D-211).
+- **Windows:** `ui/manuscript.css`, loaded last: light top bar, red ink for main buttons, icons and initials, ink borders with a gold line. Map names are in Almendra.
+- **Still stand-ins:** the icons, unit and building pictures, coats of arms and army shields.

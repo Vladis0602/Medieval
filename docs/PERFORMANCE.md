@@ -126,6 +126,20 @@ map, drawn whole however little was on screen; (2) every redraw makes the browse
 In the opening view of a phone much of All Europe is inside the drawn area, so less can be left out there.
 Leaving out coast points closer than 0.6 px changed nothing: there are none.
 
+### The manuscript look (2026-12-27, D-245)
+
+Emulated phone as above, All Europe on day 1, dragging for 5 s, two runs each. "Close" is two steps in.
+
+| | Before | After |
+|---|---|---|
+| Opening view: frames per second | 53, 54 | 53, 54 |
+| the same: longest pause (budget 100 ms) | 71, 84 ms | 81, 76 ms |
+| Close: frames per second | 56, 57 | 56, 59 |
+| Drawing work (raster) in 5 s, opening view | 2.1, 2.1 s | 2.4, 2.3 s |
+
+The land picture adds about 1 MB to the first download. Working out all mountains and trees at once took 0.8 s on a PC,
+so each province gets its own when it first comes into view.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.

@@ -1,5 +1,6 @@
 // Builds the map as SVG markup: parchment style, realm colours, province and realm borders,
-// coasts and terrain hints. Pure (returns strings), so it is tested in Node; ui/map/mapView.js
+// coasts. The look is an illuminated manuscript (D-245): land.webp shades the land, landMarks.js draws
+// the mountains and trees, realmEdges.js the strong colour along the borders. Pure (returns strings), so it is tested in Node; ui/map/mapView.js
 // puts it on the page and handles input.
 //
 // The map reads ownership from the player's view of the game state (visibleState, D-136).
@@ -19,35 +20,18 @@ export const PALETTE = Object.freeze({
   seaShade: "#8fa9a3",
   offMap: "#e0d4b6",
   ink: "#3b2f1e",
+  realmLine: "#7c1f14", // borders between realms: red ink (D-245)
   neutral: "#b9ae95", // minors and realms without a colour
-  fog: "#2b2f36", // over provinces out of sight (D-211)
-  fogShare: 0.56,
-  tintShare: 0.5, // how much of the realm colour shows over the parchment
+  fog: "#332a20", // over provinces out of sight (D-211)
+  fogShare: 0.46,
+  tintShare: 0.68, // how much of the realm colour shows over the parchment
   select: "#c9a227",
   hover: "#fffaf0",
   builtRoad: "#17110a", // roads built in a province (D-207)
   star: "#f2c230", // capitals
 });
 
-/**
- * Terrain hint marks: light ink over the realm colour, one glyph drawn around (0, 0). Unknown
- * terrains get none, so a new terrain type still renders (CLAUDE.md: new terrains need tables,
- * not code).
- */
-const TERRAIN_GLYPHS = {
-  forest: `<circle cx="0" cy="-2" r="3"/><path d="M0 1v4"/>`,
-  hills: `<path d="M-5 2q5-6 10 0"/>`,
-  mountains: `<path d="M-5 4l5-8 5 8"/>`,
-  marsh: `<path d="M-4 -1h8M-2.5 2h5"/>`,
-  steppe: `<path d="M-1 1.5l1-3 1 3"/>`,
-};
 const PATTERN_SIZE = 28;
-/**
- * Where a tile puts its glyph: the centre and the four corners (each corner holds a quarter, so
- * neighbouring tiles complete it). This lattice nests: the half-size tile has a glyph everywhere
- * the full-size one had, so changing the tile size never moves a mark (see terrainTile).
- */
-const GLYPH_SPOTS = [[PATTERN_SIZE / 2, PATTERN_SIZE / 2], [0, 0], [PATTERN_SIZE, 0], [0, PATTERN_SIZE], [PATTERN_SIZE, PATTERN_SIZE]];
 
 /**
  * Sizes on screen (CSS px) that stay the same at every zoom: lines use non-scaling strokes;
@@ -165,17 +149,12 @@ export function ownerBorders(model, ownerOf) {
 }
 
 function defs(model, ppu) {
-  const pats = Object.entries(TERRAIN_GLYPHS).map(([t, glyph]) => {
-    const marks = GLYPH_SPOTS.map(([x, y]) => `<g transform="translate(${x} ${y})">${glyph}</g>`).join("");
-    return `<pattern id="terrain-${t}" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${PATTERN_SIZE}" height="${PATTERN_SIZE}" patternTransform="${patternTransform(terrainTile(ppu))}">` +
-      `<g fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.32" stroke-width="0.9" stroke-linecap="round">${marks}</g></pattern>`;
-  });
   // The shapes carry the non-scaling stroke: the hover and selection outlines <use> them, and
   // vector-effect is not inherited through <use>.
   const shapes = model.provinces.map((p) => `<path id="shape-${esc(p.id)}" d="${ringsPath(p.polygon, model.proj)}" vector-effect="non-scaling-stroke"/>`);
   const h = PATTERN_SIZE;
   const hatch = `<pattern id="fog-hatch" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${h}" height="${h}" patternTransform="${patternTransform(terrainTile(ppu))}"><path d="M0 ${h}L${h} 0M${-h / 4} ${h / 4}L${h / 4} ${-h / 4}M${h * 0.75} ${h * 1.25}L${h * 1.25} ${h * 0.75}M0 ${h / 2}L${h / 2} 0M${h / 2} ${h}L${h} ${h / 2}" stroke="#11141a" stroke-width="2.2" stroke-opacity="0.34"/></pattern>`;
-  return `<defs>${pats.join("")}${hatch}
+  return `<defs>${hatch}
 ${shapes.join("\n")}</defs>`;
 }
 
@@ -317,22 +296,23 @@ export function buildMapSvg(model, world, view, { debug = false, ppu = DEFAULT_P
   const offMap = Object.values(model.mapData.background?.offMap ?? {}).map((rings) => ringsPath(rings, proj)).join("");
   const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital).filter(Boolean));
   const provinces = model.provinces.map((p) => {
-    const terrain = world.provinces[p.id]?.terrain;
-    const hint = TERRAIN_GLYPHS[terrain] ? `<use href="#shape-${esc(p.id)}" class="terrain" fill="url(#terrain-${terrain})"/>` : "";
-    return `<use href="#shape-${esc(p.id)}" class="province" data-province="${esc(p.id)}" fill="${provinceFill(world, ownerOf(p.id))}"/>${hint}`;
+    return `<use href="#shape-${esc(p.id)}" class="province" data-province="${esc(p.id)}" fill="${provinceFill(world, ownerOf(p.id))}"/>`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="map" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" font-family="Georgia, 'Times New Roman', serif" role="img" aria-label="${esc(world.scenario.name ?? "Map")}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="map" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" font-family="Almendra, Georgia, serif" role="img" aria-label="${esc(world.scenario.name ?? "Map")}">
 ${defs(model, ppu)}
 <rect width="${proj.width}" height="${proj.height}" fill="${PALETTE.sea}"/>
 <path d="${offMap}" fill="${PALETTE.offMap}" fill-rule="evenodd"/>
 <path class="coast-shade" d="${coast}" fill="none" stroke="${PALETTE.seaShade}" stroke-width="${SCREEN.coastShade}" stroke-opacity="0.45" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 <g class="sea" pointer-events="none">${seaMarks(model, ppu)}</g>
 <g class="provinces" fill-rule="evenodd">${provinces.join("\n")}</g>
+<g class="edges" pointer-events="none"></g>
+<image class="land" href="ui/assets/maps/${encodeURIComponent(model.mapData.id)}/land.webp" width="${proj.width}" height="${proj.height}" preserveAspectRatio="none" pointer-events="none"/>
+<g class="terrain" pointer-events="none" stroke-linecap="round" stroke-linejoin="round"><path class="terrain-light" fill="#f7ebcb" fill-opacity="0.82"/><path class="terrain-leaf" fill="#6f7c49" fill-opacity="0.85"/><path class="terrain-shade" fill="#5b3f22" fill-opacity="0.5"/><path class="terrain-ink" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.8" stroke-width="0.3"/></g>
 <g class="fog" fill-rule="evenodd" pointer-events="none"></g>
 <g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" vector-effect="non-scaling-stroke">
 <path class="internal-borders" d="${borders.internal}" stroke-width="${SCREEN.internalBorder}" stroke-opacity="0.5" stroke-dasharray="3 2.5" vector-effect="non-scaling-stroke"/>
 <path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>
-<path class="realm-borders" d="${borders.realm}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
+<path class="realm-borders" d="${borders.realm}" stroke="${PALETTE.realmLine}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
 <g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.42" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
 <g class="built-roads" fill="none" stroke-linecap="butt" stroke-linejoin="round" pointer-events="none"></g>
@@ -341,7 +321,7 @@ ${defs(model, ppu)}
 <g class="sea-labels" pointer-events="none">${seaNameMarks(model, ppu)}</g>
 <g class="ports" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
-<g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.75" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
+<g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.85" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
 <g class="badges" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="realm-names" fill="${PALETTE.ink}" text-anchor="middle" font-weight="bold" pointer-events="none" stroke="${PALETTE.parchment}" stroke-opacity="0.65" paint-order="stroke" stroke-linejoin="round" visibility="hidden"></g>
 <rect class="frame" width="${proj.width}" height="${proj.height}" fill="none" stroke="${PALETTE.ink}" stroke-width="${SCREEN.frame}" vector-effect="non-scaling-stroke" pointer-events="none"/>
@@ -357,7 +337,7 @@ ${defs(model, ppu)}
  */
 export function buildOverlaySvg(model) {
   const { proj } = model;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="map-overlay" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" font-family="Georgia, 'Times New Roman', serif">
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="map-overlay" viewBox="0 0 ${proj.width} ${proj.height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" font-family="Almendra, Georgia, serif">
 <g class="highlight" fill="none" stroke-linejoin="round">
 <use class="hover-mark" visibility="hidden" stroke="${PALETTE.hover}" stroke-width="${SCREEN.hover}" vector-effect="non-scaling-stroke"/>
 <use class="select-mark" visibility="hidden" stroke="${PALETTE.select}" stroke-width="${SCREEN.select}" vector-effect="non-scaling-stroke"/>

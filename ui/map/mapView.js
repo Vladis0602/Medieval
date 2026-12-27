@@ -137,7 +137,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   }
   const mapSize = { width: model.proj.width, height: model.proj.height };
   let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
-  const inView = createInView(svg, model, (id) => owners[id]);
+  const inView = createInView(svg, model, (id) => owners[id], world);
   let hovered = null;
   let selected = null;
   let cam = fitCamera(mapSize);
@@ -215,7 +215,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   /** The provinces out of sight: it changes only when an army enters a province. */
   const darkKey = (state) => (state.sight ? model.provinces.filter((p) => state.sight[p.id] === "none").map((p) => p.id).join() : "");
   /** Colour the provinces another way, or by realm with null. */
-  function setFills(fn) { fillsFor = fn; paint(armyView); drawFog(armyView); }
+  function setFills(fn) {
+    fillsFor = fn;
+    svg.querySelector("g.edges").style.display = fn ? "none" : ""; // the realms' own colours
+    paint(armyView);
+    drawFog(armyView);
+  }
 
   /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
   function setTerrainTile(next) {

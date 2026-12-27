@@ -4,10 +4,14 @@
 // together from the pieces in view. It changes only when the map is redrawn, never during a drag (D-083).
 
 import { borderKind } from "./mapSvg.js";
+import { landMarks, LAYERS } from "./landMarks.js";
+import { createRealmEdges, edgeMarks } from "./realmEdges.js";
 import { linesPath } from "./geometry.js";
 
 /** How far a mark or the width of a line may reach out of its box (px on screen). */
 const REACH = 20;
+/** Mountains and trees show from this zoom (px on screen per map unit): smaller they are only specks. */
+const MARKS_PPU = 1.1;
 
 /** @typedef {[number, number, number, number]} Box  x0, y0, x1, y1 in map units */
 
@@ -56,9 +60,13 @@ export function createViewFilter(model) {
  * @param {SVGSVGElement} svg
  * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
  * @param {(provinceId: string) => string|undefined} ownerOf
+ * @param {import("../../engine/world.js").World} world  the realms' colours
  */
-export function createInView(svg, model, ownerOf) {
+export function createInView(svg, model, ownerOf, world) {
   const filter = createViewFilter(model);
+  const drawings = landMarks(model), edges = createRealmEdges(model), edgeLayer = svg.querySelector("g.edges");
+  const inks = LAYERS.map((l) => [l, svg.querySelector(`.terrain-${l}`)]);
+  let drawnFor = "", edgesFor = "", seenNow = /** @type {Set<string>} */ (new Set());
   const shapes = new Map(model.provinces.map((p) => [p.id, /** @type {Element[]} */ ([])]));
   for (const el of svg.querySelectorAll("g.provinces > use")) shapes.get(el.getAttribute("href").slice("#shape-".length))?.push(el);
   const names = new Map([...svg.querySelectorAll("text[data-label]")].map((el) => [el.dataset.label, el]));
@@ -69,8 +77,22 @@ export function createInView(svg, model, ownerOf) {
   let fits = new Set();
   const put = (el, on) => { const v = on ? "" : "none"; if (el && el.style.display !== v) el.style.display = v; };
 
+  /** The mountains and trees, and the colour along the borders, of the provinces in view. */
+  function drawLand() {
+    const ids = [...seenNow], key = ppu < MARKS_PPU ? "" : ids.join();
+    if (key !== drawnFor) {
+      drawnFor = key;
+      for (const [l, el] of inks) el.setAttribute("d", key ? ids.map((id) => drawings(id)?.[l] ?? "").join("") : "");
+    }
+    const owners = ids.map((id) => `${id}:${ownerOf(id)}`).join();
+    if (owners === edgesFor) return;
+    edgesFor = owners;
+    edgeLayer.innerHTML = edgeMarks(edges.of(ownerOf, (id) => seenNow.has(id)), world);
+  }
+
   function drawBorders() {
     if (!area) return;
+    drawLand();
     const next = filter.borders(area, ppu, ownerOf);
     for (const kind of Object.keys(next)) {
       if (next[kind] === last[kind]) continue;
@@ -80,7 +102,7 @@ export function createInView(svg, model, ownerOf) {
   }
   function drawProvinces() {
     if (!area) return;
-    const seen = filter.provinces(area, ppu);
+    const seen = seenNow = filter.provinces(area, ppu);
     const seats = svg.querySelector("g.seats").children; // in the order of model.provinces (mapSvg.js seatMarks)
     model.provinces.forEach(({ id }, i) => {
       const on = seen.has(id);

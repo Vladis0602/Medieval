@@ -1,0 +1,28 @@
+/* The illuminated manuscript (D-245): red and black ink, gold leaf, double-ruled frames. Loaded last, so it
+   dresses the layout of styles.css; the colours themselves are the variables in theme.css. */
+.topbar, .tabbar, .viewer-bar {
+  --bar: #f1e2bb;
+  --bar-raised: #e6d19c;
+  --bar-text: var(--ink);
+  --bar-soft: var(--ink-soft);
+  --good-on-bar: var(--good);
+  --bad-on-bar: var(--bad);
+  --bronze: #a9772c;
+}
+.topbar, .viewer-bar { border-bottom: 2px solid var(--seal); box-shadow: inset 0 -4px 0 var(--bar), inset 0 -5px 0 var(--bronze); }
+.topbar .btn { color: var(--ink); background: var(--bar-raised); border-color: var(--bronze); }
+.topbar .btn:hover { background: #dcc282; }
+.topbar .btn[aria-pressed="true"] { color: #fff3d6; background: var(--seal); border-color: var(--seal); }
+.topbar .res .icon, .is-paused .topbar .clock-time { color: var(--seal); }
+.tabbar button[aria-pressed="true"] { --gold: var(--seal); }
+.window-title h2::first-letter { color: var(--seal); font-size: 1.35em; }
+.unit-card, .tile, .mini-tile { border-color: var(--ink-soft); }
+
+/* Windows: an ink border with a gold line inside it. An outline takes no room and lies over the content. */
+.side-panel, .menu, .realm-overview, .victory-window, .notice-log, .home-panel, .outliner, .hint, .army-bar, .sheet, .minimap, .modes {
+  border-color: var(--ink);
+  outline: 1px solid var(--bronze);
+  outline-offset: -4px;
+}
+.map-tooltip { border-color: var(--ink); }
+.home-nav .icon, .key-numbers .icon, .hint h2 .icon { color: var(--seal); }
