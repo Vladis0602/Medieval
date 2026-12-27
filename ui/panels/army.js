@@ -1,6 +1,6 @@
 // The army bar's content (D-108): who the selected army belongs to, its companies, where it is (a
 // city, or holding a road) or going and when it arrives, and its commands: Move, Halt, Split,
-// Merge, Disband (its levies, D-114), Pillage (D-099) and Retreat to (the standing order, D-102). Picking a target, companies or
+// Merge, Disband (its levies, D-114), Raid (D-099) and Retreat to (the standing order, D-102). Picking a target, companies or
 // an army to join replaces the companies and commands until it is confirmed or cancelled.
 // Pure: armyInfo() gathers the facts, armyBarHtml() words them; armyBar.js puts them on the page.
 // Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)

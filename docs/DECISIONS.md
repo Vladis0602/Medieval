@@ -1979,3 +1979,17 @@ Both were in the data before D-067 but nothing read them (D-225). The user chose
 - **Same code everywhere:** `retreatShare` in `engine/combat.js` and the same in `tools/combat_sim.py`, with three more reference battles (a border fort among them). The forecast and the battle window read it too.
 - **Saves:** the threshold is worked out from what a battle already holds, so the state has no new field and needs no migration. A battle saved half-way goes on with the new rule.
 - **Balance:** all 40 targets pass with unchanged stats and prices.
+- **Short check:** 12 Swift matches on each map end exactly like the same seeds without the abilities: no crash, no refused order. The reason is that the bots don't recruit either unit: none in four matches looked at closely (two per map), nor any Knights. So matches say nothing about their balance; that rests on the combat simulator. Only the Almohads (All Europe) can recruit Naffatun.
+
+### D-233 · ✅ · The full bot matches on both maps (2026-12-27)
+The 100 + 100 matches per map that D-188 asks for before merging, on the version just before D-232 (which changes no match, see there). Reports: `docs/maps/europe/1200-bots.md` and `docs/maps/europe_full/1200-bots.md` (Classic).
+| | Most frequent winner (limit 2×) | Never wins | Slots used | Refused orders |
+|---|---|---|---|---|
+| All Europe, Swift | the Empire 32 of 100, 1.63× | none | 47% | 0 |
+| All Europe, Classic | Venice 29, 1.42× | none | 50% | 0 |
+| Current map, Swift | France 50, 1.54× | none | 47% | 0 |
+| Current map, Classic | France 48, 1.45× | none | 48% | 0 |
+- All 20 targets are met; no solo victories, and every match runs to the end of the year.
+- **Weak spot, not a target:** at Swift on the current map the Welfs are wiped out in 33 matches and Bulgaria in 25 (Poland 4); Bulgaria wins 5. At Classic nobody is wiped out and Bulgaria wins 12. On All Europe only the Welfs are, in 14 Swift matches.
+- **Still peaceful on All Europe:** 1.8 wars declared per match at Swift and 1.4 at Classic, against 7.3 and 7.7 on the current map.
+- Nothing was changed because of these results.
