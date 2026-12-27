@@ -54,7 +54,7 @@ Not tried: a real phone, and a long game played by a person.
 3. **Long roads in the east: done** (D-217). Two new provinces, Berestye and Yelets, stand on the longest roads. One over 450 km is left,
    Cumania – Great Plain (490 km), as on the current map.
 4. **The sea: done** (D-217). 19 of the 28 dotted crossings stay (6 on the current map); elsewhere armies hire ships.
-5. **Few starting wars.** Only the two of the current map. France against England and Castile against the Almohads are marked as
+5. **No starting wars** since 2026-12-27 (D-234); before that only the two of the current map. France against England and Castile against the Almohads are marked as
    hostile, but nobody is at war on day 1. The history review found that this is right: both pairs were at peace in 1200.
 6. **Alliances:** at most 4 realms (3 on the current map), a guess.
 7. **Shapes** are coarser than on the current map, to stay fast. Names when zoomed out: done (D-224).

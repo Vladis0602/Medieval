@@ -1993,3 +1993,11 @@ The 100 + 100 matches per map that D-188 asks for before merging, on the version
 - **Weak spot, not a target:** at Swift on the current map the Welfs are wiped out in 33 matches and Bulgaria in 25 (Poland 4); Bulgaria wins 5. At Classic nobody is wiped out and Bulgaria wins 12. On All Europe only the Welfs are, in 14 Swift matches.
 - **Still peaceful on All Europe:** 1.8 wars declared per match at Swift and 1.4 at Classic, against 7.3 and 7.7 on the current map.
 - Nothing was changed because of these results.
+
+### D-234 · ✅ · All Europe starts without wars (2026-12-27)
+Chosen by the user: All Europe is to be a calm sandbox with an equal start for everyone, also for multiplayer later, at the price of historical accuracy. The smaller 1200 map keeps its two starting wars and stays as it is. Future historical scenarios (the Reconquista, the Wars of the Roses) may start with wars again.
+- **Changed:** `startingWars` of All Europe is empty; the introductions of the Empire, the Welfs, Bulgaria and Byzantium no longer promise a war. The grudges stay, so the rivals are still likelier to fight. A test guards both maps.
+- **Why it came up:** on the current map, 50 Swift matches without the starting wars wiped out the Welfs 8 times instead of 15 and Bulgaria 10 instead of 16 (same seeds). That was a trial on a copy only.
+- **Short check** (12 Swift matches, against the same seeds of D-233): no crash, no refused order, nobody wiped out. The Welfs end with 11 provinces (median; 4 before), Bulgaria with 9.5 (9 before).
+- **Side effect:** in the median match no province changes hands between realms any more (7 before); 0.8 wars declared per match (1.4 before). All land is taken from independents.
+- **Open:** England won 6 of 12 (2.65× its fair share, limit 2×); France and Portugal never. Too few matches to act on. The results of D-233 for All Europe describe the scenario with the wars; measure again after the map work.

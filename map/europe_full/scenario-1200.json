@@ -126,8 +126,8 @@
     "prov_swabia": 80
    },
    "botPersonality": "balanced_castles",
-   "intro": "Ten provinces across the middle of Europe, spread thin and with low morale. You fight the Welfs for the imperial crown while Poland and Hungary watch your eastern border.",
-   "designNotes": "Spread thin, with low starting morale (the throne dispute). Fights the Welfs for the crown while its eastern flank faces Poland and Hungary."
+   "intro": "Ten provinces across the middle of Europe, spread thin and with low morale. The Welfs claim your imperial crown, and Poland and Hungary watch your eastern border.",
+   "designNotes": "Spread thin, with low starting morale (the throne dispute). Rival of the Welfs for the crown, while its eastern flank faces Poland and Hungary."
   },
   {
    "id": "welf",
@@ -167,8 +167,8 @@
     "gold": 2400
    },
    "botPersonality": "aggressive_infantry",
-   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown and are at war with the Hohenstaufens from the first day.",
-   "designNotes": "Rich Rhineland trade, few provinces. Historical rival claimant to the imperial crown, at war with the HRE from the start."
+   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown, and so do the Hohenstaufens, your much larger neighbour. You start at peace, but don't expect it to last.",
+   "designNotes": "Rich Rhineland trade, few provinces. Historical rival claimant to the imperial crown; starts at peace, with a deep grudge."
   },
   {
    "id": "denmark",
@@ -368,7 +368,7 @@
     }
    ],
    "botPersonality": "aggressive_cavalry",
-   "intro": "A rising power on the Byzantine border. You are at war with Byzantium from the first day, and it has far more land than you.",
+   "intro": "A rising power on the Byzantine border. Byzantium has far more land than you and an old grudge. You start at peace, so use the time to arm.",
    "designNotes": "A rising power on the Byzantine frontier, with Cuman steppe allies nearby. Uses the core roster only in v1 (Balkan culture)."
   },
   {
@@ -414,7 +414,7 @@
     "gold": 2800
    },
    "botPersonality": "defensive_walls",
-   "intro": "Rich, with the strongest walls and far-off Cherson on the Black Sea. But the emperor is weak, morale is low, and you are at war with Bulgaria from the first day.",
+   "intro": "Rich, with the strongest walls and far-off Cherson on the Black Sea. But the emperor is weak, morale is low, and Bulgaria on your border bears an old grudge.",
    "designNotes": "Rich, with the strongest walls, but a weak emperor and low morale (the Angeloi decline). Land borders with Bulgaria and two minors, and distant Cherson. Low morale offsets the wealth."
   },
   {
@@ -911,18 +911,7 @@
    ]
   }
  },
- "startingWars": [
-  {
-   "a": "hre",
-   "b": "welf",
-   "reason": "Throne dispute (1198–1208)"
-  },
-  {
-   "a": "byzantium",
-   "b": "bulgaria",
-   "reason": "Bulgarian–Byzantine wars"
-  }
- ],
+ "startingWars": [],
  "victory": {
   "type": "victory_points",
   "matchYears": 1,
@@ -1723,6 +1712,7 @@
   }
  },
  "simplifications": [
+  "Every realm starts at peace, so that all have a calm start. In 1200 the Hohenstaufens and the Welfs were fighting over the throne, and Bulgaria and Byzantium were at war.",
   "Borders are simplified. Rügen and Pomerania were Danish vassals.",
   "The HRE is split along the 1198–1208 throne dispute; side alignments are simplified.",
   "Flanders, Champagne and Burgundy were great vassals of the French king, not royal domain; they count as French. Istria belonged to the Andechs counts, but its coastal towns (Pola, Capodistria) were sworn to Venice since the 1140s–1150s, so it counts as Venetian. Friuli (the Patriarchate of Aquileia) is an independent minor.",

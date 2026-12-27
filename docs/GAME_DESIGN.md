@@ -598,7 +598,7 @@ Example themes: plague, bountiful harvest, papal demand, rebellious baron, wande
 - **Personalities by culture:** e.g. Western = aggressive cavalry, Byzantine = defensive walls and ransom diplomacy, Nordic = raiding.
 - **No cheating:** bots use the same order API and the same fog-of-war view as players.
 - **Difficulty (D-163):** Easy, Normal or Hard changes only how the player's own realm starts: its stocks and morale (`engine/data/difficulty.json`). Bots play the same on every level and get no bonus. A realm's own rating (easy, medium, hard) is shown beside it when choosing.
-- **Diplomacy (v1):** every realm starts at peace except the scenario's starting wars. Wars begin with a `DeclareWar` order; peace is offered and accepted through orders too. Minors can be attacked without declaring war (D-012). Alliances and trade: §18a.
+- **Diplomacy (v1):** every realm starts at peace except the scenario's starting wars. All Europe has none: it is the calm sandbox, also meant for multiplayer later; smaller historical scenarios may start with wars (D-234). Wars begin with a `DeclareWar` order; peace is offered and accepted through orders too. Minors can be attacked without declaring war (D-012). Alliances and trade: §18a.
 - **Personalities per realm:** set in each scenario file (`botPersonality`), otherwise the usual one of the realm's culture (`byCulture`, D-159); parameters (aggression, honor, trade eagerness, alliance seeking, balance of power, castle focus, winter caution…) in `engine/data/bot_personalities.json`.
 
 ### How bots think about geography, alliances and trade

@@ -55,3 +55,9 @@ test("map and scenario ids must be plain ids, not paths", async () => {
 test("a missing scenario is a clear error", async () => {
   await assert.rejects(createGame("tiny", "nope", 1, { root: FIXTURE_MAPS, rules }), /ENOENT|scenario-nope/);
 });
+
+test("All Europe starts at peace; the smaller 1200 map keeps its starting wars (D-234)", async () => {
+  const wars = async (mapId) => (await loadMapFiles(mapId, "1200")).scenario.startingWars.map((w) => [w.a, w.b].sort().join("-")).sort();
+  assert.deepEqual(await wars("europe_full"), []);
+  assert.deepEqual(await wars("europe"), ["bulgaria-byzantium", "hre-welf"]);
+});
