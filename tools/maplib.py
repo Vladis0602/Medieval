@@ -130,6 +130,8 @@ def validate_map(m):
     if "ways" in m:
         from untangle import crossings
         errors += [f"routes {a} and {b} cut through each other; run tools/build_shores.py {m['id']} --write (D-237)" for a, b in crossings(m)]
+        from forks import FORK_OK, Net
+        errors += [f"{a[0]} {a[1]} and {b[0]} {b[1]} leave {place} too close to each other; run tools/build_shores.py {m['id']} --write (D-250)" for bad, place, a, b in Net(m).pairs() if bad > FORK_OK]
     return errors, warnings
 
 
@@ -192,7 +194,7 @@ def validate_seas(m):
         while dq:
             for n in near[dq.popleft()] - seen: seen.add(n); dq.append(n)
         if len(seen) != len(zones): errors.append(f"seas not connected: {sorted(set(zones) - seen)}")
-    return errors + validate_shores(m)
+    return errors + validate_shores(m) + validate_waters(m)
 
 
 def validate_shores(m):
@@ -216,6 +218,21 @@ def validate_shores(m):
         if not s.get("km", 0) > 0 or wet_km(land, towns, key, s) > INLET_KM:
             out.append(f"shore {key}: its coast road is missing or leaves the province" + redo)
     return out + [f"shores: {k} is no coast" + redo for k in shores if k not in pairs]
+
+
+def validate_waters(m):
+    """No line at sea touches land, and it keeps the distance of tools/sea_ways.py from every shore (D-250)."""
+    if "shores" not in m.get("seas", {}): return []
+    from build_ways import Land
+    from forks import Net
+    from sea_ways import LAGOON_KM, STRAIT_KM, Shore
+    shore = Shore(m, Land(m)); out = []
+    for (kind, key), line in Net(m).parts.items():
+        if kind not in ("sea", "lane"): continue
+        on, close = shore.offences(line, kind == "sea")
+        if on > (LAGOON_KM if kind == "sea" else 0): out.append(f"{kind} {key} runs {on} km over land; run tools/build_shores.py {m['id']} --write (D-250)")
+        elif close > STRAIT_KM: out.append(f"{kind} {key} runs {close} km too close to land; run tools/build_shores.py {m['id']} --write (D-250)")
+    return out
 
 
 def validate_scenario(m, s):

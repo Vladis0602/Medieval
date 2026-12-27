@@ -2137,3 +2137,13 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **"Hold the road"** without a point picked stays as it was: just short of the border, or in a border fort there.
 - **Fleets** still go from sea to sea or into a Port: a place half way between two seas isn't in their rules (D-193).
 - No rule, bot or save changes.
+
+### D-250 · ✅ · Lines at sea keep off the land; routes too close to each other fork (2026-12-28)
+- **Asked by the user:** sea routes cut through land or ran along the beach, and some roads lay almost on top of each other (Brunswick to Mecklenburg and Brandenburg, Znojmo to Pozsony and Nyitra). A rule in km, for this map and later ones.
+- **At sea:** a line never touches land. A lane between two seas stays 15 km off every shore, a route to a port 8 km (from 22 km out on). Where there is less room it keeps to the middle. Up to 30 km of a line may be nearer: straits and fjords. A port's first 3 km don't count, and 5 more km may be on land: only Venice's lagoon needs them. The numbers are in `tools/sea_ways.py`, which also finds the ways.
+- **Side by side:** two routes from one place must be about 24 degrees apart, measured 20 and 40 km after they part, and never come nearer than 6 km again. Else one follows the other and turns off later (`tools/forks.py`). 185 pairs were too close; 11 are left, each only just over the line, where a fork would be worse.
+- **The validator refuses both**, on every map. It finds 157 faults on the map as it was.
+- **The Bosporus is open now.** The coastline data had closed it, so ships sailed over land. `channels` in `shapes_src.json` opens such a strait.
+- **Two sea points moved** off the coast: the Danish Straits and the northern Black Sea.
+- **A ship may cross a strait crossing on the water** (Messina, the Sound): one strait, two ways. So Sicily, Scania and Bithynia have their nearest port again.
+- **In play:** armies still march from town to town in the same time. Sailing times follow the lane lengths: Kattegat to the Danish Straits 15% longer, Ionian to Aegean 13%, Cretan to Aegean 7%, Channel to Biscay 6% shorter, the rest within 5%. Coast roads: Sicily's to the Ionian 31 km instead of 124, Bithynia's to the Black Sea 30 instead of 101, Scania's to the Kattegat 22 instead of 59, Vestland's to the Norwegian Sea 59 instead of 18.

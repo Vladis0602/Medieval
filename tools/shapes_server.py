@@ -23,7 +23,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MAP_DIR = os.path.join(ROOT, "map")
 NAME_RE = re.compile(r"^[a-z0-9_]{1,40}$")  # map ids, land polygon names, off-map group names
-TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "land", "extraSeeds", "offMap"]
+TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "channels", "land", "extraSeeds", "offMap"]
 FRAME_KEYS = ["lonMin", "lonMax", "latMin", "latMax", "pixelDeg"]
 LIMITS = {"landPolygons": 200, "coastPoints": 20000, "seedsPerOwner": 50, "offMapGroups": 50, "notes": 2000, "coastSource": 1000}
 MIN_COAST_POINTS, MIN_OFFMAP_SEEDS = 3, 1
@@ -79,6 +79,7 @@ def check_src(src, province_ids, frame):
     ids = set(province_ids)
     check_groups(src.get("land"), "land", lambda n: bool(NAME_RE.match(n)), frame, MIN_COAST_POINTS, LIMITS["coastPoints"], err)
     if isinstance(src.get("land"), dict) and len(src["land"]) > LIMITS["landPolygons"]: err("land: too many polygons")
+    if "channels" in src: check_groups(src["channels"], "channels", lambda n: bool(NAME_RE.match(n)), frame, 2, LIMITS["seedsPerOwner"], err)
     check_groups(src.get("extraSeeds"), "extraSeeds", lambda n: n in ids, frame, 0, LIMITS["seedsPerOwner"], err)
     check_groups(src.get("offMap"), "offMap", lambda n: bool(NAME_RE.match(n)), frame, MIN_OFFMAP_SEEDS, LIMITS["seedsPerOwner"], err)
     if isinstance(src.get("offMap"), dict) and len(src["offMap"]) > LIMITS["offMapGroups"]: err("offMap: too many areas")
@@ -114,7 +115,8 @@ def src_text(src):
     JSON from the browser loses the .0, and the diff would show every whole number)."""
     ordered = {k: src[k] for k in TOP_KEYS if k in src}
     ordered["frame"] = {k: float(v) for k, v in ordered["frame"].items()}
-    for sec in ("land", "extraSeeds", "offMap"):
+    for sec in ("channels", "land", "extraSeeds", "offMap"):
+        if sec not in ordered: continue
         ordered[sec] = {name: [[float(c) for c in p] for p in pts] for name, pts in ordered[sec].items()}
     return json.dumps(ordered, ensure_ascii=False, indent=1)
 

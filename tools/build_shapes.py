@@ -84,6 +84,14 @@ land = np.zeros(LON.shape, bool)
 for name, poly in SRC["land"].items():
     land |= rasterize(poly)
 
+# 1a. straits the coastline data has closed (the Bosporus, D-250): water along a line, wide enough to see and to sail through
+CHANNEL_KM = 2.6
+for line in SRC.get("channels", {}).values():
+    for (x0, y0), (x1, y1) in zip(line, line[1:]):
+        ux, uy = (x1 - x0) * kx, y1 - y0
+        t = np.clip(((LON - x0) * kx * ux + (LAT - y0) * uy) / (ux * ux + uy * uy), 0, 1)
+        land &= np.hypot((LON - x0) * kx - t * ux, LAT - y0 - t * uy) * 111.2 > CHANNEL_KM
+
 # 1b. a seat on the water's edge (Venice in its lagoon, a harbour town where the simplified coast runs
 # just inland) gets a little land around it, so every province keeps its city.
 SEAT_RADIUS_PX = max(1, round(1 * PX_SCALE))

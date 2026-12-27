@@ -42,7 +42,7 @@ class Land:
     """Which land is where: exact for single points, a grid for the search."""
 
     def __init__(self, m):
-        self.areas = []
+        self.areas = []; self.water = self.corners = None      # sea_ways.Water and shore_points, where a tool keeps them
         for p in m["provinces"]:
             self._add(p["id"], p["polygon"])
         for name, rings in m.get("background", {}).get("offMap", {}).items():
@@ -242,5 +242,7 @@ if __name__ == "__main__":
         if "seas" not in m:                # with seas build_shores.py does it, once the coast roads are there
             from untangle import untangle
             print("still crossing:", untangle(m)[1] or "none")
+            from forks import Net
+            net = Net(m); print("too close to each other:", [(a[1], b[1]) for _, _, a, b in net.gather()] or "none"); net.store()
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"wrote {path}")
