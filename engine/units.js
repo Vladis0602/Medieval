@@ -22,6 +22,8 @@ export const companiesOf = (units) => Object.values(units ?? {}).reduce((s, n) =
  * @property {Record<string, number>} [cost]
  * @property {number} [javelinRound1Pierce]
  * @property {Record<string, number>} [terrainDamage]  per-terrain damage multiplier for this unit
+ * @property {number} [retreatShareMultiplier]  an army of only these retreats at this part of the usual strength (D-232)
+ * @property {number} [borderFortArmorBonus]  added to both armours while its army holds a border or coastal fort (D-232)
  */
 
 /**

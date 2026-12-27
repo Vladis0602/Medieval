@@ -3,6 +3,7 @@
 // of hit points left of everything that has fought on that side; a side breaks and retreats
 // below its retreat threshold (30%). Pure function of the state, tested in Node.
 
+import { retreatShare } from "../../engine/combat.js";
 import { battlesIn, sideRealms } from "../../engine/battles.js";
 import { endName } from "../parts/roadNames.js";
 import { borderFortName } from "../parts/borderForts.js";
@@ -51,7 +52,7 @@ export function battleInfo(pid, { world, rules, view }) {
       ...sideHead(b, k, { world, view }),
       companies: whole,
       strength: side.hp0 > 0 ? hp / side.hp0 : 0,
-      breaksAt: side.retreatAt,
+      breaksAt: retreatShare(rules, side),
     };
   });
   return {

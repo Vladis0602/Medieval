@@ -47,6 +47,8 @@ export function unitTipHtml(rules, id) {
   return `<strong>${esc(u.name)}</strong><br><span class="muted">${esc(label(u.terrainClass))}</span>${rows([
     ["Health", u.hp], u.melee && ["Melee", u.melee], u.pierce && ["Shooting", u.pierce], ["Armour", `${u.meleeArmor} melee, ${u.pierceArmor} arrows`],
     u.charge && ["Charge", signed(u.charge)], ["Speed", `${u.speed} km/h`], beats.length && ["Bonus against", beats.join("<br>")],
+    u.retreatShareMultiplier && ["Alone, retreats at", `${Math.round(rules.combat.retreatAtHpShare * u.retreatShareMultiplier * 100)}% strength, not ${Math.round(rules.combat.retreatAtHpShare * 100)}%`],
+    u.borderFortArmorBonus && ["Holding a border fort", `${signed(u.borderFortArmorBonus)} armour`],
   ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
 }
 

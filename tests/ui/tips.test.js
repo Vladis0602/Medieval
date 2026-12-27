@@ -29,6 +29,12 @@ test("a unit tells what it beats and where it is weak", () => {
   assert.match(unitTipHtml(engine.rules, "knights"), /Weak in .*forest −35%/);
 });
 
+test("units with an ability of their own say so (D-232)", () => {
+  assert.match(clean(unitTipHtml(engine.rules, "teutonic_knights")), /Alone, retreats at<\/dt><dd>15% strength, not 30%/);
+  assert.match(clean(unitTipHtml(engine.rules, "naffatun")), /Holding a border fort<\/dt><dd>\+20 armour/);
+  assert.doesNotMatch(unitTipHtml(engine.rules, "knights"), /retreats at|border fort/);
+});
+
 test("a building shows this level and the next, and which units need it", () => {
   assert.match(buildingTipHtml(engine.rules, "farmland", 1), /Grain output<\/dt><dd>\+25% <span class="muted">→ \+50%/);
   assert.match(buildingTipHtml(engine.rules, "training_grounds", 0), /trains/);

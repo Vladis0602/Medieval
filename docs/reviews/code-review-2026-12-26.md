@@ -54,6 +54,8 @@ None of them could be seen in normal play. Each of the first three has a test.
 
 ## Left, in the order I would do it
 
+(Item 1 was built the night after: D-232.)
+
 1. **Two unit abilities exist only on paper.** Teutonic Knights should lose morale at half the rate, Naffatun should
    protect the garrison of a fort better. Both are in `units.json`; no code reads them. Build them or take them out: a
    decision about the game, not about code.

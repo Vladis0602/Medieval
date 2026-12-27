@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createBattle, fightRound, simulateBattle, battleSummary, battleResolvedPayload,
-  commanderMultiplier, fortHp, fortDamagePerHour, hoursToBreach,
+  commanderMultiplier, retreatShare, reinforceSide, fortHp, fortDamagePerHour, hoursToBreach,
 } from "../../engine/combat.js";
 import { seed } from "../../engine/rng.js";
 import { rules } from "../helpers.js";
@@ -112,6 +112,30 @@ test("retreat below 30% HP ends the battle; the other side wins", () => {
     attacker: side({ levy_spearmen: 4 }), defender: side({ knights: 1 }, { retreatAt: 0.45 }), terrain: "plains",
   });
   assert.ok(cautious.round <= b.round);
+});
+
+test("Teutonic Knights hold out longer, by their share of the strength that has fought (D-232)", () => {
+  const T = rules.units.teutonic_knights.hp, L = rules.units.levy_spearmen.hp;
+  const share = (units, extra) => retreatShare(rules, createBattle(rules, { attacker: side(units, extra), defender: side({ knights: 1 }), terrain: "plains" }).sides.a);
+  close(share({ teutonic_knights: 3 }), 0.15);
+  close(share({ teutonic_knights: 1, levy_spearmen: T / L }), 0.225, "half of the strength");
+  close(share({ teutonic_knights: 3 }, { retreatAt: 0.45 }), 0.225, "with a cautious commander");
+  assert.equal(share({ knights: 3 }), C.retreatAtHpShare);
+  assert.equal(share({}), C.retreatAtHpShare);
+  const b = createBattle(rules, { attacker: side({ teutonic_knights: 1 }), defender: side({ knights: 1 }), terrain: "plains" });
+  close(retreatShare(rules, reinforceSide(rules, b, "a", { levy_spearmen: T / L }).sides.a), 0.225, "reinforcements count");
+  // They fight on between 30% and 15%, and the threshold doesn't move as companies fall.
+  const f = simulateBattle(rules, { attacker: side({ levy_spearmen: 5 }), defender: side({ teutonic_knights: 1 }), terrain: "plains" });
+  assert.equal(f.winner, "a");
+  assert.ok(f.rounds.at(-1).hpShare.b < 0.15 && f.rounds.slice(0, -1).every((r) => r.hpShare.b >= 0.15));
+  close(retreatShare(rules, f.sides.b), 0.15);
+});
+
+test("Naffatun are better armoured in a border fort, only they and only there (D-232)", () => {
+  const lost = (id, effects, opts) => hpLost(round1(side({ men_at_arms: 1 }), side({ [id]: 1 }, { effects }), opts), "b", id);
+  const open = rules.units.men_at_arms.melee - rules.units.naffatun.meleeArmor;
+  close(lost("naffatun", { borderFortBonus: 0.5 }), (lost("naffatun", {}) * (open - 20)) / open / 1.5); // their own arrows are the same in both
+  close(lost("crossbowmen", { borderFortBonus: 0.5 }), lost("crossbowmen", {}) / 1.5);
 });
 
 test("a battle that never breaks stops at maxRounds with no winner", () => {

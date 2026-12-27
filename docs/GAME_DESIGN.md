@@ -371,6 +371,9 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
 - **Professional uniques** are **priced** so their median cost efficiency against the six core units equals the base unit's. All are within ~10%, and each keeps a clear specialty: Longbowmen vs armour, Almogavars in mountains, Huscarls storming walls, Cuman horse archers on the steppe.
 - **Levy uniques** (Longbowmen, Schiltron Spearmen) use the same levy slot, so they are capped at **+20% strength per company**.
 - Current prices relative to the base unit: Chevaliers ×1.05, Cataphracts ×1.25, Varangian Guard ×1.4, Almogavars ×0.7, Naffatun ×0.75 (all in `units-tables.md` §4).
+- **Abilities of their own (D-232):**
+  - *Teutonic Knights* hold out longer: an army of only them retreats at half the usual strength (15%, not 30%; under a *Cautious* commander 22.5%, not 45%). In a mixed army the effect shrinks with their share of the strength that has fought (half: 22.5%).
+  - *Naffatun* companies have +20 to both armours while their army holds a border or coastal fort (§7). Castles give them nothing extra: recruited units are never in a garrison.
 - *Building requirements for every unit are in `engine/data/buildings.json` (`unitRequirements`) and `docs/buildings-tables.md` §4.*
 
 ### Armies ✅
@@ -406,7 +409,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   - **Before a breach, non-siege attackers deal ×0.57 / 0.33 / 0.19 / 0.11** at fort level 1–4. Storming walls without engines is a massacre: a garrison in a Motte-and-Bailey trades ~4.5× better than equal-cost attackers.
   - Non-siege units deal ×0.5 to a level 3 fort and ×0.25 to level 4; `COMBAT_SCALE` doesn't apply to fort damage.
   - Siege times: 4 rams breach a Stone Keep in ~9 h, 2 trebuchets in ~8 h. An equal-cost Men-at-Arms force would need ~44 h; that is a check in the simulator only, because in play only siege engines hit the walls (§14, D-121).
-- **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%.
+- **Retreat:** an army below 30% HP retreats automatically to the nearest friendly province. A *Cautious* commander retreats at 45%. *Teutonic Knights* hold out longer (§9).
 - **Commander fate:** when an army is destroyed or routs, its commander may be killed or captured, far more often when it is destroyed (§11, D-131).
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.

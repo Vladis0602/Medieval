@@ -15,7 +15,7 @@
 import { comeAshore } from "./ashore.js";
 import { armyAnywhere } from "./voyages.js";
 import { armiesHidden } from "./vision.js";
-import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
+import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield, retreatShare } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf, lineUp, sideToJoin, relieves, sideRealms } from "./battles.js";
 import { heldShore } from "./coasts.js";
@@ -264,6 +264,9 @@ function modifiers(rules, start) {
     const traits = Object.entries(traitEffectsFelt(rules, start, k));
     const { vengeancePct, ashorePct, borderFortBonus } = start.sides[k].effects;
     if (borderFortBonus) out.push({ kind: "borderFort", side: ROLE[k], value: 1 + borderFortBonus });
+    for (const [id, n] of Object.entries(units)) if (borderFortBonus && n > 0 && rules.units[id].borderFortArmorBonus) out.push({ kind: "fortUnit", side: ROLE[k], unit: id, value: rules.units[id].borderFortArmorBonus });
+    const holdsTo = retreatShare(rules, start.sides[k]);
+    if (holdsTo < start.sides[k].retreatAt) out.push({ kind: "holdsOut", side: ROLE[k], value: holdsTo });
     if (ashorePct) out.push({ kind: "landing", side: ROLE[k], value: 1 + ashorePct });
     if (vengeancePct) out.push({ kind: "vengeance", side: ROLE[k], value: vengeancePct });
     if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });

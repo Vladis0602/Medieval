@@ -91,8 +91,9 @@ def _trait_damage(u, phase, fx, own_land):
             + (fx.get("cavalryDamagePct", 0) if "Cav" in u["tags"] else 0) + (fx.get("levyDamagePct", 0) if "Levy" in u["tags"] else 0))
 
 
-def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=False):
-    """Damage from side att to each unit type of side deff in one phase. Returns {uid: damage}."""
+def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=False, in_border_fort=False):
+    """Damage from side att to each unit type of side deff in one phase. Returns {uid: damage}.
+    in_border_fort: side deff holds one (some units are better armoured there, D-232)."""
     tot_def = sum(x["count"] for x in deff.values())
     if tot_def <= 0: return {}
     # Screening: in melee, ranged units and engines stand behind a melee line and are hit less often.
@@ -129,7 +130,7 @@ def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=F
         for k, d in deff.items():
             if d["count"] <= 0: continue
             t = d["u"]
-            armor = t[armor_key] + def_armor_add
+            armor = t[armor_key] + def_armor_add + (t.get("borderFortArmorBonus", 0) if in_border_fort else 0)
             hit = max(U["combat"]["minHit"], atk - armor) + sum(v for tag, v in u["bonus"].items() if tag in t["tags"])
             out[k] += n * hit * (weight(d) / tot_w) * tmult * mult * boost
     return out
@@ -143,14 +144,22 @@ def _apply(side, dmg, divisor):
 
 
 def _hp(side): return sum(x["count"] * x["u"]["hp"] for x in side.values())
+def _retreat_share(side, hp0, at):
+    """HP share below which a side retreats, lowered by units that hold out longer (mirrors engine/combat.js retreatShare)."""
+    less = 0.0
+    for x in side.values():
+        if "retreatShareMultiplier" in x["u"] and hp0 > 0: less += (x["start"] * x["u"]["hp"] / hp0) * (1 - x["u"]["retreatShareMultiplier"])
+    return at * (1 - less)
+
+
 def _lost_value(side): return sum((x["start"] - x["count"]) * x["u"]["value"] for x in side.values())
 
 
 SCREEN = [U["combat"].get("screen", {"weight": 1.0, "minMeleeShare": 1.1})]
 
 
-def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60, traits=((), ())):
-    """A attacks, B defends on its own land; traits: each commander's. Returns dict(eff, rounds, lostA, lostB)."""
+def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60, traits=((), ()), border_fort=0):
+    """A attacks, B defends on its own land; traits: each commander's; border_fort: level of the one B holds. Returns dict(eff, rounds, lostA, lostB)."""
     units = units or U
     cs = units["combat"]
     SCREEN[0] = cs.get("screen", {"weight": 1.0, "minMeleeShare": 1.1})
@@ -169,17 +178,18 @@ def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=No
         fortdef = 1 + lv["defenderBonus"]; fort_armor = cs["fort"]["defenderArmorPerLevel"] * fort
     wall = cs.get("fortWallMultiplier2", 1.0) ** (fort / 2) if fort else 1.0  # attackers fighting over intact walls
     def_div = T["defenderBonus"][terrain] * fortdef
+    border = load(D("engine", "data", "buildings.json"))["borderForts"]["levels"][border_fort - 1]["defenderBonus"] if border_fort else 0
     rounds = 0
     for rnd in range(1, max_rounds + 1):
         rounds = rnd
         for phase in ("ranged", "melee", "siege"):
-            mA = cs["combatScale"] * cm(martial[0]) * r() * wall * morale(fxA) * (1 + fxB.get("damageTakenPct", 0))
+            mA = cs["combatScale"] * cm(martial[0]) * r() * wall * morale(fxA) * (1 + fxB.get("damageTakenPct", 0)) * (1 / (1 + border))
             mB = cs["combatScale"] * cm(martial[1]) * r() * morale(fxB) * (1 + fxA.get("damageTakenPct", 0))
             # Engines hit the walls, not the garrison behind them (GDD §10).
-            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor, fxA)
+            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor, fxA, in_border_fort=bool(border))
             dB = _hits(B, A, phase, rnd, terrain, mB, 0, fxB, True)
             _apply(B, dA, def_div); _apply(A, dB, 1.0)
-        if _hp(A) < fxA.get("retreatAtHpShare", cs["retreatAtHpShare"]) * hpA0 or _hp(B) < fxB.get("retreatAtHpShare", cs["retreatAtHpShare"]) * hpB0:
+        if _hp(A) < _retreat_share(A, hpA0, fxA.get("retreatAtHpShare", cs["retreatAtHpShare"])) * hpA0 or _hp(B) < _retreat_share(B, hpB0, fxB.get("retreatAtHpShare", cs["retreatAtHpShare"])) * hpB0:
             break
     la, lb = _lost_value(A), _lost_value(B)
     return {"eff": lb / la if la > 0 else float("inf"), "rounds": rounds, "lostA": la, "lostB": lb}

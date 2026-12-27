@@ -1971,3 +1971,11 @@ Asked for by the user; the art plan (D-230) is deferred.
 - **Build tab:** fort and road stand first among the buildings, in one group; forts towards own and allied land come last; five tiles in a row on a phone. 552 px instead of 792 on a phone, 558 instead of 630 on a PC.
 - **New game:** texts of similar length with room kept for two lines, so the list above hardly moves; own list box; goods with icons.
 - Only drawing and texts changed (also the pace texts in `time.json`), so no bot matches (D-188).
+
+### D-232 · ✅ · Two unit abilities: Teutonic Knights hold out, Naffatun hold border forts (2026-12-27)
+Both were in the data before D-067 but nothing read them (D-225). The user chose to build them.
+- **Teutonic Knights** (`retreatShareMultiplier`, before `moraleLossMultiplier`): a side made up only of them retreats at half the usual strength, 15% instead of 30%. In a mixed side it shrinks with their share, counted in health and from everything that has fought there, reinforcements and allies included; companies lost still count, so the threshold doesn't rise while they die. It multiplies the commander's own threshold (*Cautious*: 22.5% instead of 45%).
+- **Naffatun** (`borderFortArmorBonus`, before `fortArmorBonus`): +20 to both armours for their own companies while their side holds a border or coastal fort. Not in castles: recruited units are never in a garrison.
+- **Same code everywhere:** `retreatShare` in `engine/combat.js` and the same in `tools/combat_sim.py`, with three more reference battles (a border fort among them). The forecast and the battle window read it too.
+- **Saves:** the threshold is worked out from what a battle already holds, so the state has no new field and needs no migration. A battle saved half-way goes on with the new rule.
+- **Balance:** all 40 targets pass with unchanged stats and prices.

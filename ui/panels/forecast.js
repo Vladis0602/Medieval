@@ -143,6 +143,8 @@ function modifierTexts(f, { mine, unit, rules }) {
     if (m.kind === "walls") out.push({ w: 12, text: `The walls cut your damage to ${percent(m.value)}` });
     else if (m.kind === "fort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${percent(1 - 1 / m.value)} less damage behind the walls` });
     else if (m.kind === "borderFort") out.push({ w: 11, text: `${own(m.side) ? "You take" : "They take"} ${percent(1 - 1 / m.value)} less damage in the border fort` });
+    else if (m.kind === "fortUnit") out.push({ w: 9.7, text: `${your} ${unit(m.unit)}: +${m.value} armour in the border fort` });
+    else if (m.kind === "holdsOut") out.push({ w: 9.6, text: `${own(m.side) ? "You hold" : "They hold"} out until ${percent(m.value)} strength` });
     else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
     else if (m.kind === "landing") out.push({ w: 9.8, text: `Just off the ships: ${own(m.side) ? "you deal" : "they deal"} ${percent(1 - m.value)} less damage` });

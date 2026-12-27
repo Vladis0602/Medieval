@@ -7,6 +7,7 @@
 // seeds, same balance).
 
 import { simulateBattle, battleSummary, hoursToBreach } from "../engine/combat.js";
+import { borderFortDef } from "../engine/borderForts.js";
 import { battleEffects } from "../engine/characters.js";
 import { seed as engineSeed } from "../engine/rng.js";
 import { PyRandom } from "./pyrandom.js";
@@ -40,11 +41,13 @@ function randomSource(seedValue, rngKind) {
  * One equal-cost battle: A attacks, B defends.
  * @returns {{eff: number, rounds: number, lostA: number, lostB: number, winner: string|null}}
  */
-export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, martial = [5, 5], seed = null, budget, rng = "python", traits = [[], []] } = {}) {
+export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, martial = [5, 5], seed = null, budget, rng = "python", traits = [[], []], borderFort = 0 } = {}) {
   const total = budget ?? targets.budget;
+  const defends = battleEffects(rules, traits[1], true); // on its own land
+  if (borderFort) defends.effects.borderFortBonus = borderFortDef(rules.buildings, borderFort).defenderBonus;
   const result = simulateBattle(rules, {
     attacker: { units: makeArmy(rules, a, total), martial: martial[0], ...battleEffects(rules, traits[0], false) },
-    defender: { units: makeArmy(rules, b, total), martial: martial[1], ...battleEffects(rules, traits[1], true) }, // on its own land
+    defender: { units: makeArmy(rules, b, total), martial: martial[1], ...defends },
     terrain,
     fortLevel: fort,
   }, { randomForRound: randomSource(seed, rng) });

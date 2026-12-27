@@ -549,6 +549,153 @@
   },
   {
    "a": {
+    "teutonic_knights": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "seed": null,
+   "eff": 1.2423523011418331,
+   "rounds": 5,
+   "lostA": 10697.741601486787,
+   "lostB": 13290.363895627828
+  },
+  {
+   "a": {
+    "teutonic_knights": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "seed": 3,
+   "eff": 1.2782659507540588,
+   "rounds": 5,
+   "lostA": 10462.811143570132,
+   "lostB": 13374.255233995837
+  },
+  {
+   "a": {
+    "teutonic_knights": 1
+   },
+   "b": {
+    "men_at_arms": 1
+   },
+   "seed": 42,
+   "eff": 1.294118879113638,
+   "rounds": 5,
+   "lostA": 10311.32127621206,
+   "lostB": 13344.075532152157
+  },
+  {
+   "a": {
+    "crossbowmen": 1
+   },
+   "b": {
+    "teutonic_knights": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [],
+    [
+     "cautious"
+    ]
+   ],
+   "seed": null,
+   "eff": 1.0915845940023652,
+   "rounds": 3,
+   "lostA": 10820.625084499407,
+   "lostB": 11811.627639715094
+  },
+  {
+   "a": {
+    "crossbowmen": 1
+   },
+   "b": {
+    "teutonic_knights": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [],
+    [
+     "cautious"
+    ]
+   ],
+   "seed": 3,
+   "eff": 1.0343129742549824,
+   "rounds": 3,
+   "lostA": 10950.09297998642,
+   "lostB": 11325.823238498358
+  },
+  {
+   "a": {
+    "crossbowmen": 1
+   },
+   "b": {
+    "teutonic_knights": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "traits": [
+    [],
+    [
+     "cautious"
+    ]
+   ],
+   "seed": 42,
+   "eff": 1.209266096800149,
+   "rounds": 3,
+   "lostA": 10059.768503426798,
+   "lostB": 12164.936992852
+  },
+  {
+   "a": {
+    "men_at_arms": 0.6,
+    "levy_bowmen": 0.4
+   },
+   "b": {
+    "naffatun": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "border_fort": 2,
+   "seed": null,
+   "eff": 0.5293695097181846,
+   "rounds": 3,
+   "lostA": 12901.813788570129,
+   "lostB": 6829.826839730684
+  },
+  {
+   "a": {
+    "men_at_arms": 0.6,
+    "levy_bowmen": 0.4
+   },
+   "b": {
+    "naffatun": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "border_fort": 2,
+   "seed": 3,
+   "eff": 0.510137776017178,
+   "rounds": 3,
+   "lostA": 12901.511689830008,
+   "lostB": 6581.5484807095045
+  },
+  {
+   "a": {
+    "men_at_arms": 0.6,
+    "levy_bowmen": 0.4
+   },
+   "b": {
+    "naffatun": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "border_fort": 2,
+   "seed": 42,
+   "eff": 0.5288686448096139,
+   "rounds": 4,
+   "lostA": 15292.475103400731,
+   "lostB": 8087.710583720305
+  },
+  {
+   "a": {
     "battering_ram": 0.5,
     "knights": 0.5
    },
@@ -905,7 +1052,7 @@
     "teutonic_knights": {
      "median": 1.015657092062275,
      "max": 1.5240857237052858,
-     "min": 0.8483790305782485
+     "min": 0.801040590751955
     },
     "cuman_horse_archers": {
      "median": 0.9458589503053014,
@@ -1256,9 +1403,9 @@
      "min": 0.7331252934270195
     },
     "teutonic_knights": {
-     "median": 1.019336201846603,
+     "median": 1.0178727694057732,
      "max": 1.5355505157919758,
-     "min": 0.8598543404766498
+     "min": 0.8042677625525543
     },
     "cuman_horse_archers": {
      "median": 0.949322115395453,

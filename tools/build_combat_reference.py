@@ -24,6 +24,9 @@ BATTLES = [
     {"a": {"light_cavalry": 1}, "b": {"trebuchet": 1}},
     {"a": {"knights": 0.5, "levy_bowmen": 0.5}, "b": {"men_at_arms": 0.5, "levy_spearmen": 0.5}, "traits": [["brave", "cavalry_master"], ["defender", "inspiring"]]},
     {"a": {"men_at_arms": 1}, "b": {"levy_spearmen": 1}, "fort": 2, "traits": [["inspiring", "reckless"], ["cautious"]]},
+    {"a": {"teutonic_knights": 1}, "b": {"men_at_arms": 1}},
+    {"a": {"crossbowmen": 1}, "b": {"teutonic_knights": 0.5, "levy_spearmen": 0.5}, "traits": [[], ["cautious"]]},
+    {"a": {"men_at_arms": 0.6, "levy_bowmen": 0.4}, "b": {"naffatun": 0.5, "levy_spearmen": 0.5}, "border_fort": 2},
     {"a": {"battering_ram": 0.5, "knights": 0.5}, "b": {"cuman_horse_archers": 1}, "terrain": "steppe"},
 ]
 

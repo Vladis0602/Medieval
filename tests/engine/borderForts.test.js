@@ -97,6 +97,15 @@ test("the forecast counts the fort and the time to prepare the storm; nobody's f
   assert.equal(forecastBattle(rules, world, lost, "foe", { province: HOME, road: AT_FORT }).fort, undefined);
 });
 
+test("Naffatun in the fort and Teutonic Knights anywhere: the forecast says so and the battle agrees (D-232)", () => {
+  const armies = [guard({ naffatun: 4, levy_spearmen: 2 }), foe({ teutonic_knights: 4 })];
+  const s = setup({ level: 2, armies });
+  const f = forecastBattle(rules, world, s, "foe", { province: HOME, road: AT_FORT });
+  assert.deepEqual(f.modifiers.filter((m) => m.kind === "fortUnit"), [{ kind: "fortUnit", side: "defender", unit: "naffatun", value: 20 }]);
+  assert.ok(Math.abs(f.modifiers.find((m) => m.kind === "holdsOut" && m.side === "attacker").value - 0.15) < 1e-9);
+  assert.equal(forecastBattle(rules, world, setup({ armies }), "foe", { province: HOME, road: AT_FORT }).modifiers.some((m) => m.kind === "fortUnit"), false, "no fort, no bonus");
+});
+
 test("while it holds, the enemy in front of it isn't in the province: it goes on building", () => {
   const start = (level) => until(ok(setup({ level, armies: [guard(), foe()] }), "east", "Move", { armyId: "foe", provinceId: HOME }), "BattleStarted");
   const [held, open] = [start(1), start(0)];

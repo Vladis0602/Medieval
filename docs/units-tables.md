@@ -59,14 +59,14 @@ Defined as **changes from their base unit**, so they follow any rebalancing. Pro
 | **Genoese Crossbowmen** | italian | replaces crossbowmen | pierceArmor +20 | 1.0 | 826 | 1.00 | 1.79 | Pavise shield |
 | **Jinetes** | iberian | replaces light cavalry | melee -20, tags = ['Cav', 'Ranged'], pierce = 50, speed = 10 | 1.15 | 876 | 0.99 | 1.37 | Javelin horsemen: skirmish, then close |
 | **Almogavars** | iberian | adds (base men at arms) | hp -200, melee -30, meleeArmor -30, pierceArmor -10, tags = ['Inf'], speed = 5, javelinRound1Pierce = 40, terrainDamage {'hills': 1.25, 'mountains': 1.25} | 0.7 | 640 | 0.92 | 2.99 | Fast light infantry, deadly in rough ground |
-| **Teutonic Knights** | central | adds (base knights) | hp +200, melee -10, meleeArmor +20, pierceArmor +10, charge -20, speed = 5, buildHours = 14, moraleLossMultiplier = 0.5 | 1.1 | 1935 | 1.02 | 1.54 | Armoured military order: endures rather than shocks |
+| **Teutonic Knights** | central | adds (base knights) | hp +200, melee -10, meleeArmor +20, pierceArmor +10, charge -20, speed = 5, buildHours = 14, retreatShareMultiplier = 0.5 | 1.1 | 1935 | 1.02 | 1.54 | Armoured military order: endures rather than shocks |
 | **Cuman Horse Archers** | central | adds (base light cavalry) | tags = ['Cav', 'Archer', 'Ranged'], speed = 9, hp = 800, pierce = 90, melee = 40, meleeArmor = 10, pierceArmor = 40 | 1.0 | 761 | 0.95 | 1.26 | Steppe horse archers (tuned separately: T3/T3b) |
 | **Huscarls** | nordic | replaces men at arms | melee +20, pierceArmor +20, vs Fort +20, speed = 4 | 1.1 | 1000 | 1.00 | 1.93 | Elite axemen with big shields; good at storming walls |
 | **Cataphracts** | byzantine | replaces knights | hp +400, meleeArmor +20, pierceArmor +20, speed = 5 | 1.25 | 2203 | 0.94 | 1.36 | Fully armoured horse and rider: slow, very hard to kill |
 | **Varangian Guard** | byzantine | adds (base men at arms) | hp +200, melee +40, meleeArmor +10, pierceArmor +10, capitalOnly = True, maxCount = 3 | 1.4 | 1270 | 1.00 | 1.23 | Imperial guard axemen; capital only, max 3 |
 | **Druzhina** | rus | replaces knights | charge -30, attritionMultiplier {'forest': 0.7, 'marsh': 0.7} | 0.95 | 1676 | 1.05 | 1.13 | Retinue cavalry hardened to forest and marsh |
 | **Mamluk Cavalry** | middle_eastern | replaces knights | melee -10, tags = ['Cav', 'Heavy', 'Ranged'], pierce = 50 | 1.05 | 1850 | 1.02 | 1.17 | Armoured horse archers: shoot, then charge |
-| **Naffatun** | middle_eastern | adds (base crossbowmen) | hp -100, pierce -40, vs Siege +200, fortArmorBonus = 20 | 0.75 | 623 | 0.92 | 1.34 | Fire-throwers: burn siege engines, defend walls |
+| **Naffatun** | middle_eastern | adds (base crossbowmen) | hp -100, pierce -40, vs Siege +200, borderFortArmorBonus = 20 | 0.75 | 623 | 0.92 | 1.34 | Fire-throwers: burn siege engines, hold border forts |
 
 ## 5. Balance targets — results (100 seeds each)
 
