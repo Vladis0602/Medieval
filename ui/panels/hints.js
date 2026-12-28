@@ -31,7 +31,7 @@ function facts(ctx) {
     siege: () => world.provinceIds.find((pid) => state.provinces[pid].owner !== realmId && ["blockade", "starving"].includes(occupationStatus(engine.rules, world, state, pid)?.phase ?? "") && occupationStatus(engine.rules, world, state, pid).realms.includes(realmId)),
     broke() {
       const [gold] = realmEconomy(world, engine.rules, state, realmId);
-      return state.realms[realmId].upkeepUnpaid || (gold.net < 0 && gold.stock < -gold.net * BROKE_HOURS);
+      return gold.net < 0 && gold.stock < -gold.net * BROKE_HOURS;
     },
     hungry: () => field.find((a) => isHungry(lossesNow(a, ctx))),
     abroad: () => field.find((a) => !a.move && state.provinces[a.location].owner !== realmId),

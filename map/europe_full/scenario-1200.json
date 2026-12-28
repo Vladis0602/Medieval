@@ -1552,8 +1552,7 @@
   },
   "prov_normandy": {
    "owner": "england",
-   "fortLevel": 3,
-   "stronghold": true
+   "fortLevel": 3
   },
   "prov_lorraine": {
    "owner": "minor_lorraine",
@@ -2253,7 +2252,7 @@
    {
     "a": "england",
     "b": "welf",
-    "value": 2,
+    "value": 1,
     "reason": "Otto IV was raised at the court of his uncle Richard I."
    },
    {

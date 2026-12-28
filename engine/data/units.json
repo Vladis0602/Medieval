@@ -4,10 +4,10 @@
  "economy": {
   "upkeep": {
    "professionalPctOfValuePerHour": 0.003,
-   "goldShare": 0.7,
-   "grainShare": 0.3,
+   "goldShare": 0.45,
+   "grainShare": 0.55,
    "levyGrainPerHour": 1.0,
-   "notes": "Professionals: 0.3% of cost value per game hour (half their price per 7-day season), paid 70% gold / 30% grain. Levies cost only grain plus the production penalty while raised (GDD §12)."
+   "notes": "Professionals: 0.3% of cost value per game hour (half their price per 7-day season), paid 45% gold / 55% grain (D-252). Levies cost only grain plus the production penalty while raised (GDD §12)."
   },
   "levyBalanceValueNotes": "Levies are not bought. balanceValue is used only to compare equal-cost armies in the simulator, set from reference-game ratios (a levy spear ≈ 0.6 × heavy infantry)."
  },
@@ -110,8 +110,8 @@
    "speed": 3.5,
    "buildHours": 6,
    "cost": {
-    "gold": 630,
-    "iron": 90,
+    "gold": 480,
+    "iron": 165,
     "grain": 90
    },
    "manpower": 100
@@ -136,9 +136,9 @@
    "speed": 3.5,
    "buildHours": 5,
    "cost": {
-    "gold": 546,
-    "timber": 90,
-    "iron": 72,
+    "gold": 420,
+    "timber": 140,
+    "iron": 110,
     "grain": 36
    },
    "manpower": 100
@@ -162,9 +162,9 @@
    "speed": 8,
    "buildHours": 4,
    "cost": {
-    "gold": 486,
-    "grain": 150,
-    "horses": 12
+    "gold": 390,
+    "grain": 186,
+    "horses": 18
    },
    "manpower": 50,
    "vision": 1
@@ -186,9 +186,9 @@
    "speed": 6,
    "buildHours": 10,
    "cost": {
-    "gold": 1218,
-    "iron": 150,
-    "horses": 24
+    "gold": 930,
+    "iron": 234,
+    "horses": 36
    },
    "manpower": 50
   },

@@ -2,7 +2,7 @@
 // where it can be ordered, and order it there. What is possible, and why not, comes from build.js
 // and recruit.js, so from engine.checkOrder. worksInfo() and worksHtml() are pure.
 
-import { costHtml } from "../parts/cost.js";
+import { costHtml, upkeepText } from "../parts/cost.js";
 import { buildingIcon, icon } from "../parts/icons.js";
 import { foldHtml } from "../parts/window.js";
 import { placeName, BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
@@ -85,7 +85,7 @@ function rowHtml(r, id, stock) {
   const what = whatHtml(r, id);
   const facts = [
     `${hoursText(r.hours)}${r.winter ? " (winter)" : ""}`,
-    !r.unit && r.upkeep > 0 ? `+${r.upkeep.toFixed(1)} gold/h upkeep` : null,
+    !r.unit && Object.keys(r.upkeep).length ? `+${upkeepText(r.upkeep)}/h upkeep` : null,
     r.unit || r.payback === null ? null : Number.isFinite(r.payback) ? `pays back in ${hoursText(r.payback)}` : "adds nothing here",
   ].filter(Boolean).join(" · ");
   const verb = r.ship ? "Build" : r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID && !isBorderFort(r.building) ? "Upgrade" : "Build";

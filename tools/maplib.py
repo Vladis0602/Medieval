@@ -558,7 +558,7 @@ def realm_profiles(m, s):
     for r in s["realms"]:
         ps = [p for p in prov if p["realm"] == r["id"]]
         n = len(ps)
-        rel = {res: (sum(production(p)[res] for p in ps) / n / avg[res]) if avg[res] else 1.0 for res in TRADE_RESOURCES}
+        rel = {res: (sum(production_raw(p)[res] for p in ps) / n / avg[res]) if avg[res] else 1.0 for res in TRADE_RESOURCES}
         terr, clim = defaultdict(int), defaultdict(int)
         for p in ps:
             terr[p["terrain"]] += 1; clim[climate(p)] += 1
@@ -682,7 +682,7 @@ def payback_hours(bid, level, p):
     """Hours for one level of an economy building to repay its cost in resource value (None if no direct return)."""
     eff = B["buildings"][bid]["effects"].get("productionPct", {})
     if not eff: return None
-    pr = production(p)
+    pr = production_raw(p)
     gain = sum(pr[r] * pct * VALUE[r] for r, pct in eff.items())
     return value_of(level_cost(bid, level, p)) / gain if gain > 0 else float("inf")
 
@@ -698,7 +698,7 @@ def realm_upkeep(m, s, realm_id):
     """Gold upkeep per hour at scenario start (forts + starting buildings) vs gold income."""
     prov = [p for p in merged_provinces(m, s) if p["realm"] == realm_id]
     forts = {f["level"]: f for f in B["fortifications"]["levels"]}
-    up = sum(forts[p["fortLevel"]]["upkeep"]["gold"] for p in prov if p["fortLevel"])
+    up = sum(forts[p["fortLevel"]]["upkeep"].get("gold", 0) for p in prov if p["fortLevel"])
     for bid, lvl in capital_buildings(s, realm_id).items():
         up += B["buildings"][bid].get("upkeep", {}).get("gold", 0) * lvl
     gold = sum(production(p)["gold"] for p in prov)

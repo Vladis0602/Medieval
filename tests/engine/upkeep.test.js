@@ -20,13 +20,15 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.a
 const UP = rules.data.units.economy.upkeep;
 
 test("building and fort upkeep per hour come from buildings.json", () => {
-  assert.deepEqual(buildingUpkeep(B, "stables", 1), { gold: 0.5 });
-  assert.deepEqual(buildingUpkeep(B, "stables", 3), { gold: 1.5 }); // upkeepGrowth 1.0: the same per level
+  assert.deepEqual(buildingUpkeep(B, "stables", 1), { gold: 0.2, timber: 0.3 });
+  const three = buildingUpkeep(B, "stables", 3);
+  assert.ok(near(three.gold, 0.6) && near(three.timber, 0.9)); // upkeepGrowth 1.0: the same per level
   assert.deepEqual(buildingUpkeep(B, "farmland", 3), {});
-  assert.deepEqual([0, 1, 2, 3, 4].map((l) => fortUpkeep(B, l).gold ?? 0), [0, 0.2, 0.5, 1.2, 3.0]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((l) => fortUpkeep(B, l).gold ?? 0), [0, 0.1, 0.2, 0.5, 1.2]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((l) => fortUpkeep(B, l).grain ?? 0), [0, 0.1, 0.3, 0.7, 1.8]);
 });
 
-test("army upkeep: professionals pay 0.3% of their value per hour, 70% gold / 30% grain; levies 1 grain each", () => {
+test("army upkeep: professionals pay 0.3% of their value per hour, 45% gold / 55% grain; levies 1 grain each", () => {
   const knights = rules.units.knights.value;
   const u = armyUpkeep(rules, { units: { knights: 2, levy_spearmen: 5 } });
   assert.ok(near(u.gold, 2 * knights * UP.professionalPctOfValuePerHour * UP.goldShare));
@@ -39,13 +41,13 @@ test("realm upkeep adds buildings, forts and armies; minors pay none", () => {
   const s = fresh();
   const up = realmUpkeep(rules, world, s);
   assert.deepEqual(Object.keys(up).sort(), ["east", "west"]);
-  // west: capital Market Town 1 + Training Grounds 1 (0.3), forts 3 + 1 (1.2 + 0.2), army with knights.
-  assert.ok(near(up.west.buildings.gold, 0.3));
-  assert.ok(near(up.west.forts.gold, 1.4));
+  // west: capital Market Town 1 + Training Grounds 1 (0.1 gold, 0.2 timber), forts 3 + 1 (0.5 + 0.1 gold, 0.7 + 0.1 grain), army with knights.
+  assert.ok(near(up.west.buildings.gold, 0.1) && near(up.west.buildings.timber, 0.2));
+  assert.ok(near(up.west.forts.gold, 0.6) && near(up.west.forts.grain, 0.8));
   const army = Object.values(s.armies).find((a) => a.owner === "west");
   assert.deepEqual(up.west.armies, armyUpkeep(rules, army));
-  assert.ok(near(up.west.total.gold, 0.3 + 1.4 + up.west.armies.gold));
-  assert.ok(near(up.west.total.grain, up.west.armies.grain));
+  assert.ok(near(up.west.total.gold, 0.1 + 0.6 + up.west.armies.gold));
+  assert.ok(near(up.west.total.grain, 0.8 + up.west.armies.grain));
 });
 
 /** West with an army it can't afford and an empty treasury. */

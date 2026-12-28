@@ -25,7 +25,7 @@ function wanted({ rules, world, state, realmId }) {
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const morale = mine.reduce((s, pid) => s + state.provinces[pid].morale, 0) / mine.length;
   const net = (realmIncome(rules, world, state)[realmId]?.gold ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total.gold ?? 0) + tradePerHour(state, realmId, "gold");
-  const poor = upkeepUnpaid || (net < 0 && gold / -net < T.poorHours);
+  const poor = (upkeepUnpaid && gold < 1) || (net < 0 && gold / -net < T.poorHours);
   const angry = morale < T.highFromMorale || crisisOf(state, realmId);
   if (poor) return angry ? ["normal", "we are short of gold, but the people would not bear more"] : ["high", "our gold is running out"];
   if (morale < T.lowBelowMorale) return ["low", "the people are close to revolt"];

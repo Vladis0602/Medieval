@@ -182,7 +182,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 
 - **Base production:** derived from terrain, main resource and features (§5a, D-007, D-021). Nothing is stored per province.
 - **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`, and for Gold also × taxes; the levy penalty hits only Gold and Grain (§12)
-- **Upkeep:** professional units cost Gold + Grain every tick. Raised levies cost only Grain (§12).
+- **Upkeep:** professional units and forts cost Gold + Grain every tick, buildings Gold + Timber (D-252). Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
 - **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
@@ -221,11 +221,11 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - Level n costs **level-1 cost × 1.6^(n−1)** and takes **build time × 1.4^(n−1)**.
 - Terrain construction multipliers apply (mountains ×1.4, marsh ×1.3, hills ×1.15, steppe ×1.1).
 - **Winter build time** × (1 + 0.5 × winter severity): ×1.5 continental, ×1.75 northern, ×1.25 mediterranean.
-- **Calibration:** in a province that suits it, a level-1 economy building pays back in **~54 game hours**, level 2 in ~86 h, level 3 in ~138 h (D-211). In unsuited provinces it takes 225–375+ h: still allowed, but a poor investment.
-- **Upkeep (gold per hour):**
+- **Calibration:** in a province that suits it, a level-1 Farmland pays back in **~54 game hours**, level 2 in ~86 h, level 3 in ~138 h; the other economy buildings in ~90–100, 140–160 and 225–255 h (D-211, D-252). In unsuited provinces it takes 300–580 h, on fields 113 h: still allowed, but a poor investment.
+- **Upkeep (per hour, D-252):** buildings pay about 40% in gold and 60% in timber, forts 40% in gold and 60% in grain.
   - Military and trade buildings: 0.3–0.5 per level.
   - Forts: 0.2 / 0.5 / 1.2 / 3.0.
-  - Starting upkeep is 7–23% of gold income. Gold-poor, castle-heavy realms like Poland and Bulgaria feel it most, which is intended.
+  - Starting upkeep takes 4–14% of a realm's gold income. Gold-poor realms like Vladimir and Chernigov feel it most, which is intended.
   - **Unpaid upkeep:** forts decay 1% HP per hour and military buildings stop recruiting.
 
 ### Construction rules
@@ -237,10 +237,10 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 ### Fortifications
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Free garrison | Food |
 |---|---|---|---|---|---|---|---|
-| 1 | Palisade | 40 g, 60 timber | 6 h | 0.2 | +25% | 1 levy | 1 day |
-| 2 | Motte-and-Bailey | 100 g, 100 timber | 12 h | 0.5 | +50% | 2 levies | 2 days |
-| 3 | Stone Keep | 250 g, 60 timber, 40 iron | 24 h | 1.2 | +100% | 3 levies | 4 days |
-| 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 3.0 | +150% | 4 levies | 6 days |
+| 1 | Palisade | 40 g, 60 timber | 6 h | 0.1 g, 0.1 grain | +25% | 1 levy | 1 day |
+| 2 | Motte-and-Bailey | 100 g, 100 timber | 12 h | 0.2 g, 0.3 grain | +50% | 2 levies | 2 days |
+| 3 | Stone Keep | 250 g, 60 timber, 40 iron | 24 h | 0.5 g, 0.7 grain | +100% | 3 levies | 4 days |
+| 4 | Concentric Castle | 500 g, 100 timber, 80 iron | 48 h | 1.2 g, 1.8 grain | +150% | 4 levies | 6 days |
 
 - The free garrison is separate from the levy pool and stays in the province. Every fortified realm province has it from the start of the game (levy spearmen, `buildings.json` `fortifications.garrisonUnit`), and finishing a fort level fills it up to the new level's count (D-097). It sallies out to fight beside its realm's army in the city (§10).
 - **Garrisons recover (D-122):** once the besiegers are beaten off or leave, what is left of the garrison grows back for free, one company every 12 game hours, up to its full strength. Independent provinces do the same, up to the scenario's garrison. Not during a siege or battle, nor while upkeep is unpaid. One that surrendered or was destroyed is replaced (D-180, next point).
@@ -254,9 +254,9 @@ Small forts on the road to a neighbouring province, on your own side just before
 
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |
 |---|---|---|---|---|---|---|
-| 1 | Watchtower | 45 g, 60 timber | 5 h | 0.1 | +25% | 6 h |
-| 2 | Blockhouse | 105 g, 120 timber | 10 h | 0.3 | +50% | 12 h |
-| 3 | Border Keep | 210 g, 90 timber, 45 iron | 18 h | 0.6 | +75% | 24 h |
+| 1 | Watchtower | 45 g, 60 timber | 5 h | 0.1 grain | +25% | 6 h |
+| 2 | Blockhouse | 105 g, 120 timber | 10 h | 0.1 g, 0.2 grain | +50% | 12 h |
+| 3 | Border Keep | 210 g, 90 timber, 45 iron | 18 h | 0.2 g, 0.4 grain | +75% | 24 h |
 
 - One for each border by land or over a pass (not across a strait). **No building slot**; built through the province's construction queue, with the terrain and Winter rules of other forts.
 - **No garrison.** A fort works only while it is **manned**: a field army of the province's owner, or of its ally, stands in it. An **empty fort does nothing**: the enemy marches past.
@@ -359,7 +359,7 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
 
 - **Prices** are in the data; the average professional unit costs ~1,770 resource value, and Knights cost about 2× Men-at-Arms (CK3: 2.2×).
 - **Upkeep:**
-  - Professionals cost **0.3% of their value per game hour**, which is half the price per 7-day season, paid 70% gold and 30% grain. A standing army is the main money sink, so disbanding in peace matters.
+  - Professionals cost **0.3% of their value per game hour**, which is half the price per 7-day season, paid 45% gold and 55% grain (D-252; fleets 70% and 30%). A standing army is the main sink of gold and food, so disbanding in peace matters.
   - Levies cost 1 grain per hour plus the levy production penalty (§12).
 - **Manpower:** professional companies cost 50–100 manpower. Provinces regenerate about 2 per hour (×terrain), roughly one company per province every 2 days. Manpower becomes the limit once trade or loot adds gold.
 - **Military economy** (generated per realm in `units-tables.md` §9):
@@ -910,4 +910,5 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-19 | v0.9 Buildings rework (§7, buildings.json): slots, terrain placement, cost/time growth, calibrated payback, upkeep, Port and Trading Post, recruitment and construction rules, capture options, raiding, strongholds for VP, landmarks (v1.5) |
 | 2026-12-19 | v1.0 Units & combat rebalanced with a simulator (§9, §10, §22): units.json, balance_targets.json, stat scale ×10, screening, fort walls, upkeep and manpower, unique units as deltas, prices ×15 to match the economy, 29/29 targets |
 | 2026-12-19 | v1.1 Roadmap & differentiators (§23): genre gaps, experience features X1–X7, content expansions, community, monetisation rules, priorities |
+| 2026-12-28 | v1.3 Goods matter as much as gold (§6, §7, §9, D-252): upkeep partly in goods, soldiers dearer in iron, timber and horses and cheaper in gold, a lower yield of everything but grain |
 | 2026-12-25 | v1.2 Everything since then is in `docs/DECISIONS.md` (D-069 to D-209): the finished single-player game, the naval layer, border forts, and where version 1 ends |

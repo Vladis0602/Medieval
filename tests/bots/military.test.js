@@ -129,6 +129,19 @@ test("it trains the best addition to its army, within a share of its income, and
   assert.deepEqual(think(barracks, game({ time: days(7), change: (s, e) => { noScout(s, e); e.units = { men_at_arms: 40 }; } })), [], "the army costs enough");
 });
 
+test("nobody is trained whom the grain in store can't feed, and grain promised by an ally doesn't count", () => {
+  const eats = (grain, trades = {}) => think(barracks, game({ time: days(7), change: (s, e) => {
+    s.provinces.prov_ironhold.buildings = { training_grounds: 3, archery_range: 2, stables: 1 };
+    e.units = { levy_spearmen: 30 };
+    s.realms.east.resources.grain = grain;
+    s.trades = trades;
+  } }));
+  assert.equal(eats(50_000)[0].type, "Recruit");
+  assert.deepEqual(eats(1000), []);
+  const promised = { t: { id: "t", from: "west", to: "east", give: { grain: 500 }, get: { gold: 1 }, suspended: null, route: { loss: 0 } } };
+  assert.deepEqual(eats(1000, promised), []);
+});
+
 test("a unit without the building gets the building; the price is kept from the other behaviours", () => {
   const bare = (s, east) => { s.provinces.prov_ironhold.buildings = {}; east.units = { levy_spearmen: 3 }; };
   const [t] = think(barracks, game({ time: days(7), change: bare }));

@@ -103,9 +103,11 @@ function resourceWorth({ rules, world, state, realmId, self }) {
   return Object.fromEntries(Object.entries(value).map(([r, v]) => [r, state.realms[realmId].resources[r] > (glut[r] ?? Infinity) && (upkeep[r] ?? 0) <= (income[r] ?? 0) ? v * glutWorth : lacks.includes(r) || (upkeep[r] ?? 0) > (income[r] ?? 0) ? v * deficitWorth : v]));
 }
 
-/** What may be spent on buildings now. Warlike bots put more gold aside for soldiers. */
-function spendable({ rules, state, realmId, weights, purse }) {
+/** What may be spent on buildings now. Warlike bots put more gold aside for soldiers; a realm that eats more grain than it grows keeps what it eats in grainHours. */
+function spendable({ rules, world, state, realmId, weights, purse }) {
   const { keep, warChest } = rules.data.bots.global.builder;
-  const kept = { ...keep, gold: keep.gold + warChest * weights.aggression };
+  const { grainHours } = rules.data.bots.global.barracks;
+  const eaten = (realmUpkeep(rules, world, state)[realmId]?.total.grain ?? 0) - (realmIncome(rules, world, state)[realmId]?.grain ?? 0);
+  const kept = { ...keep, gold: keep.gold + warChest * weights.aggression, grain: Math.max(keep.grain, eaten * grainHours) };
   return Object.fromEntries(Object.keys(state.realms[realmId].resources).map((r) => [r, purse.left(r) - (kept[r] ?? 0)]));
 }

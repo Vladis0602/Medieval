@@ -204,19 +204,19 @@
  "production": {
   "notes": "Per game hour. amount(r) = base[r] × multiplier[terrain][r]; the main resource adds mainBonus[r]; then features apply. Manpower = base × multiplier. Manpower base 2 (was 10): ≈ one professional company (100 MP) per province every ~2 days, close to the gold-limited build rate, so manpower becomes the next constraint once trade or loot adds gold (D-047).",
   "base": {
-   "gold": 2,
+   "gold": 1.6,
    "grain": 3,
-   "timber": 2,
-   "iron": 1,
-   "horses": 0.5,
+   "timber": 1.6,
+   "iron": 0.7,
+   "horses": 0.32,
    "manpower": 2
   },
   "mainBonus": {
-   "gold": 6,
+   "gold": 4.8,
    "grain": 6,
-   "timber": 6,
-   "iron": 5,
-   "horses": 2.5
+   "timber": 4.8,
+   "iron": 3.5,
+   "horses": 1.6
   },
   "multiplier": {
    "plains": {
@@ -304,17 +304,17 @@
   "notes": "Optional province features from map.json 'features'. Effects stack.",
   "river": {
    "grainMultiplier": 1.25,
-   "goldAdd": 1,
+   "goldAdd": 0.8,
    "defenderBonusAdd": 0.1,
    "description": "Fertile valley, river trade and a line to defend."
   },
   "coastal": {
-   "goldAdd": 2,
+   "goldAdd": 1.6,
    "grainAdd": 1,
    "description": "Trade and fishing, and room for a Port."
   },
   "rich": {
-   "goldAdd": 4,
+   "goldAdd": 3.2,
    "description": "Major trade city or market."
   }
  },

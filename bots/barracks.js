@@ -12,7 +12,7 @@ import { usedSlots } from "../engine/orders/construction.js";
 import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
 import { armyUpkeep, realmUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY } from "../engine/time.js";
-import { borderOf, neighbours, ownArmies, sum, threatsTo, valueOf } from "./intel.js";
+import { borderOf, neighbours, ownArmies, sum, threatsTo, tradePerHour, valueOf } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function barracks(bot) {
@@ -24,6 +24,8 @@ export function barracks(bot) {
   for (const p of Object.values(state.provinces)) if (p.owner === realmId) for (const j of p.recruitment) training[j.unit] = (training[j.unit] ?? 0) + 1;
   const pays = (upkeep.armies.gold ?? 0) + (armyUpkeep(rules, { units: training }).gold ?? 0);
   if (pays >= armyBudget(bot) * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
+
+  if (hungry(bot, upkeep, training)) return [];
 
   const army = { ...training };
   for (const a of ownArmies(bot)) for (const [u, n] of Object.entries(a.units)) army[u] = (army[u] ?? 0) + n;
@@ -42,6 +44,13 @@ export function barracks(bot) {
   if (!bot.allowed("Recruit", { provinceId: site, unit })) return [];
   purse.pay(cost);
   return [{ type: "Recruit", payload: { provinceId: site, unit }, why: `${name}: ${why}` }];
+}
+
+/** Would the grain in store run out within grainHours, with what is in training fed too? Grain bought from allies doesn't count: it may be cut off. */
+function hungry({ rules, world, state, realmId }, upkeep, training) {
+  const eaten = (upkeep.total.grain ?? 0) + (armyUpkeep(rules, { units: training }).grain ?? 0);
+  const net = (realmIncome(rules, world, state)[realmId]?.grain ?? 0) + Math.min(0, tradePerHour(state, realmId, "grain")) - eaten;
+  return state.realms[realmId].resources.grain < -net * rules.data.bots.global.barracks.grainHours;
 }
 
 /** The share of its gold income the realm lets its army cost now. */

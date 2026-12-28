@@ -4,7 +4,7 @@
 // disagree with the engine. PC side panel and mobile bottom sheet share this content.
 
 import { buildingIcon, icon } from "../parts/icons.js";
-import { costHtml, shortText } from "../parts/cost.js";
+import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
@@ -23,7 +23,7 @@ import { borderFortName, buildKey, crewOf, isBorderFort } from "../parts/borderF
  * @property {Record<string, number>} cost
  * @property {number} hours        game hours if it started now (terrain and season included)
  * @property {boolean} winter      the time includes winter slowdown
- * @property {number} upkeep       extra gold upkeep per hour once built
+ * @property {Record<string, number>} upkeep  extra upkeep per hour once built
  * @property {number|null} payback hours to repay the cost at the current morale (economy buildings)
  * @property {string|null} blocked why it can't be ordered now (null = it can)
  * @property {string|null} code    the engine's rejection code behind `blocked`
@@ -59,9 +59,8 @@ function blockedText(rej, cost, resources) {
   }
 }
 
-function sumGold(upkeep) {
-  return upkeep.gold ?? 0;
-}
+/** What a level costs to keep more than the one before it. */
+const moreUpkeep = (next, now) => Object.fromEntries(Object.entries(next).map(([r, v]) => [r, v - (now[r] ?? 0)]).filter(([, v]) => v > 1e-9));
 
 /** Is this a fort of either kind: named by its level, never demolished? */
 const isFort = (bid) => bid === FORT_ID || isBorderFort(bid);
@@ -97,7 +96,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const rej = check("Build", { provinceId: id, building: bid, ...(toward && { toward }) });
     options.push({
       building: bid, toward, key: buildKey(bid, toward), name, level, cost, repair: !isFort(bid) && isRepair(prov, bid, level), hours, winter: hours > work + 1e-6,
-      upkeep: sumGold(upkeepOf(level)) - sumGold(upkeepOf(level - 1)),
+      upkeep: moreUpkeep(upkeepOf(level), upkeepOf(level - 1)),
       payback: paybackOf(level), text: B.buildings[bid]?.description ?? "",
       blocked: rej ? blockedText(rej, cost, resources) : null, code: rej?.code ?? null,
     });
@@ -214,7 +213,7 @@ export function hoursText(h) {
 function optionHtml(o, poorHours, stock, { verb = "Build", quiet = false } = {}) {
   const facts = [
     `${hoursText(o.hours)}${o.winter ? " (winter)" : ""}`,
-    o.upkeep > 0 ? `+${o.upkeep.toFixed(1)} gold/h upkeep` : null,
+    Object.keys(o.upkeep).length ? `+${upkeepText(o.upkeep)}/h upkeep` : null,
     o.payback === null ? null : Number.isFinite(o.payback) ? `pays back in ${hoursText(o.payback)}` : "adds nothing here",
   ].filter(Boolean).join(" · ");
   const slow = isPoor(o, poorHours);

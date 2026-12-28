@@ -2149,7 +2149,7 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **In play:** armies still march from town to town in the same time. Sailing times follow the lane lengths: Kattegat to the Danish Straits 15% longer, Ionian to Aegean 13%, Cretan to Aegean 7%, Channel to Biscay 6% shorter, the rest within 5%. Coast roads: Sicily's to the Ionian 31 km instead of 124, Bithynia's to the Black Sea 30 instead of 101, Scania's to the Kattegat 22 instead of 59, Vestland's to the Norwegian Sea 59 instead of 18.
 
 ### Proposals waiting for the user (2026-12-28)
-- `docs/GOLD_AND_GOODS_PROPOSAL.md`: realms spend 111% of their gold income, but 34% of their grain, 30% of their timber, 12% of their iron and 2% of their horses. Upkeep and prices partly in goods, tried on copies.
+- `docs/GOLD_AND_GOODS_PROPOSAL.md`: steps A to C are built (D-252). Step D (feasts, mercenaries) waits.
 - `docs/COMPETITIVENESS_PLAN.md`: steps after the SWOT analysis, from the ending of a match to spies, stories and multiplayer.
 
 ### D-251 · 🟡 · Full bot matches of 2026-12-28 on All Europe
@@ -2161,3 +2161,13 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **New routes:** 12 matches, no refused orders, as many wars, battles and conquests as before. England wins 7 of 12; too few matches to blame the routes.
 - **Not changed:** the balance. The user decides.
 
+### D-252 · 🟡 · Goods matter as much as gold; England and the Welfs a little weaker
+The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the correction of D-251 (2026-12-28).
+- **Why:** bots spent 111% of their gold income, but 34% of their grain, 30% of their timber and 12% of their iron. Gold decided everything.
+- **Upkeep (A):** professional armies pay 45% gold and 55% grain (was 70 and 30), forts 40% gold and 60% grain, buildings 40% gold and 60% timber. Fleets as before. The level numbers are rounded to 0.1.
+- **Prices (B):** the four field professionals cost 20 to 24% less gold and more iron, timber, grain or horses. Their value is the same, so the simulator's 40 targets still hold.
+- **Yield (C):** gold and timber 20% less, iron 30%, horses 36%; also the gold of rivers, coasts and trade hubs 20%, or it would have counted for more than before. Grain and manpower are unchanged. With horses at 0.32 no realm lacks more than it may, so no province changed its resource.
+- **Bots:** an army may cost a fifth less of the gold income (its food costs more now); nobody is trained while the grain in store would not last 10 days, and grain promised by allies doesn't count, because the contract can end; a realm that eats more than it grows doesn't spend its last grain on buildings. A building may take 225 h to repay (was 200) and a raid bring a fifth less, as everything yields less. High taxes are a cure for missing gold only, not for missing grain.
+- **Screens:** building and fort upkeep shows every good; the alert and the message about unpaid upkeep name what is missing; the tax hint comes only when gold runs out.
+- **England and the Welfs (All Europe only):** their friendship is +1 (was +2), and Normandy is no longer a stronghold, so England starts with 19 points (was 21). All other realms outside Byzantium have only their capital as a stronghold.
+- **Kept out:** step D (feasts, mercenaries), so horses still have little use.

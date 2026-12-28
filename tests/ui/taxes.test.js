@@ -63,6 +63,9 @@ test("a hint about taxes comes when gold runs out", () => {
   const seen = HINT_IDS.filter((id) => id !== "taxes");
   assert.equal(nextHint(ctx(s), { seen }), null);
   s.realms.west.upkeepUnpaid = true;
+  assert.equal(nextHint(ctx(s), { seen }), null, "higher taxes bring no grain");
+  Object.values(s.armies).find((a) => a.owner === "west").units.knights = 40;
+  s.realms.west.resources.gold = 0;
   const h = nextHint(ctx(s), { seen });
   assert.deepEqual([h.id, h.go], ["taxes", { kind: "court", id: "" }]);
   assert.match(h.text, /30% more gold[\s\S]*falls by 10/);

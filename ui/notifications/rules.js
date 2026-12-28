@@ -268,7 +268,7 @@ const RULES = {
     return news("clock", `${label(p.season)} begins`, seasonText(n.rules, p.season));
   },
   UpkeepUnpaid(p, me) {
-    return p.realm === me ? urgent("gold", "Upkeep unpaid", "Forts decay and no troops can be recruited until it is paid.", { provinceId: null }) : null;
+    return p.realm === me ? urgent("gold", "Upkeep unpaid", `You are short of ${Object.keys(p.short ?? {}).join(" and ") || "goods"}. Forts decay and no troops can be recruited until it is paid.`, { provinceId: null }) : null;
   },
   UpkeepPaid(p, me) {
     return p.realm === me ? news("gold", "Upkeep paid again", "Forts repair and recruiting is open.", { provinceId: null }) : null;

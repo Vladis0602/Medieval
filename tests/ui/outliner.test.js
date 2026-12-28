@@ -74,9 +74,11 @@ test("alerts: only what can be acted on, urgent first, gone when dealt with", ()
   assert.equal(alert(s, "attacked"), undefined);
   s.provinces[GW].raid = { realm: "east", since: 0, loot: {}, moraleSteps: 0, strikes: 0 };
   s.realms.west.upkeepUnpaid = true;
+  s.realms.west.resources.grain = 0;
   s.provinces[WM].captureChoice = { realm: "west", until: 1e9 };
   const list = alertsInfo(ctx(s));
   assert.deepEqual(list.slice(0, 3).map((a) => a.id), ["attacked", "unpaid", "choice"]);
+  assert.deepEqual(list[1].cases, [{ kind: "resources", id: "grain", name: "Grain" }], "names what is missing");
   assert.match(alertsHtml(list), /class="alert urgent" data-alert="attacked"[^>]*aria-label="Your land is under attack: Greenwood"/);
   assert.match(alertTipHtml(list[0]), /Greenwood/);
   const moved = run(fresh(), "Move", { armyId: "army_1", provinceId: GW });

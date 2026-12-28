@@ -3,10 +3,11 @@
 // alertsInfo() and alertsHtml() are pure.
 
 import { patchHtml } from "../dom/patch.js";
-import { esc } from "../html.js";
+import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { armyName } from "../map/armies.js";
 import { armyStatus } from "./army.js";
+import { realmEconomy } from "./resourceBar.js";
 import { crisisInfo } from "./succession.js";
 import { captivesInfo, captiveWaits } from "./captives.js";
 import { buildInfo, isPoor } from "./build.js";
@@ -42,12 +43,12 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const hungry = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && isHungry(lossesNow(a, ctx)));
   const waiting = waitingInfo(ctx);
   const cut = Object.values(state.trades).filter((t) => t.suspended !== null);
-  const starving = state.realms[realmId].upkeepUnpaid;
+  const missing = state.realms[realmId].upkeepUnpaid ? realmEconomy(world, ctx.engine.rules, state, realmId).filter((r) => r.upkeep > 0 && r.stock < 1) : [];
   return [
     { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: mine.filter((pid) => threatTo(pid, realmId, state)).map(place("overview")) },
     { id: "landing", glyph: "anchor", urgent: true, title: "Hostile armies at sea off your coast", cases: landingThreats(ctx).map((t) => ({ kind: "look", id: t.zone, name: `${t.name} in the ${world.seas.zones[t.zone].name}` })) },
     { id: "calls", glyph: "bell", urgent: true, title: "Calls to arms: an ally waits for your answer", cases: waiting.calls.filter((c) => c.incoming).map((c) => ({ kind: "diplomacy", id: c.id, name: c.from })) },
-    { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: starving ? [{ kind: "resources", id: "gold", name: "" }] : [] },
+    { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: missing.map((r) => ({ kind: "resources", id: r.id, name: label(r.id) })) },
     { id: "choice", glyph: "flag", urgent: true, title: "Captured: occupy, pillage or raze", cases: choice.map(place("overview")) },
     { id: "revolt", glyph: "warning", urgent: true, title: "Provinces that may revolt in the succession crisis", cases: (crisisInfo(ctx)?.atRisk ?? []).map((r) => place("overview")(r.id)) },
     { id: "captives", glyph: "crown", urgent: false, title: "Captives: a ransom to pay or a decision to make", cases: captivesInfo(ctx).filter(captiveWaits).map((c) => ({ kind: "captives", id: c.id, name: c.name })) },
