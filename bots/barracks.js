@@ -7,23 +7,23 @@
 import { atWar } from "../engine/diplomacy.js";
 import { simulateBattle } from "../engine/combat.js";
 import { provinceSlots, workCost } from "../engine/buildings.js";
-import { realmIncome } from "../engine/economy.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
-import { armyUpkeep, realmUpkeep } from "../engine/upkeep.js";
+import { armyUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY } from "../engine/time.js";
 import { borderOf, hungry, neighbours, ownArmies, sum, threatsTo, valueOf } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function barracks(bot) {
   const { rules, world, state, realmId, purse } = bot;
   const B = rules.data.bots.global.barracks;
   if (state.realms[realmId].upkeepUnpaid) return [];
-  const upkeep = realmUpkeep(rules, world, state)[realmId];
+  const upkeep = upkeepOf(bot);
   const training = {};
   for (const p of Object.values(state.provinces)) if (p.owner === realmId) for (const j of p.recruitment) training[j.unit] = (training[j.unit] ?? 0) + 1;
   const pays = (upkeep.armies.gold ?? 0) + (armyUpkeep(rules, { units: training }).gold ?? 0);
-  if (pays >= armyBudget(bot) * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
+  if (pays >= armyBudget(bot) * (incomeOf(bot).gold ?? 0)) return [];
 
   if (hungry(bot, armyUpkeep(rules, { units: training }).grain)) return [];
 

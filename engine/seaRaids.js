@@ -83,17 +83,18 @@ export function seaRaidTick(draft, ctx) {
   const { raidShareMax } = ctx.rules.sea.fleet;
   for (const zone of Object.keys(cargoes).sort()) {
     const raiders = fleetsIn(draft, zone).filter((f) => f.task === "raid" && !seaBattleOf(draft, f.id));
-    for (const cargo of raiders.length ? cargoes[zone] : []) {
-      const takers = raiders.map((f) => ({ f, victim: raidVictim(draft, f.owner, cargo), share: raidShare(ctx.rules, f) })).filter((x) => x.victim && x.share > 0);
+    for (const sent of raiders.length ? cargoes[zone] : []) {
+      const takers = raiders.map((f) => ({ f, victim: raidVictim(draft, f.owner, sent), share: raidShare(ctx.rules, f) })).filter((x) => x.victim && x.share > 0);
       const wanted = takers.reduce((s, x) => s + x.share, 0);
       if (!wanted) continue;
+      // States share their shipments: a plundered one is replaced, never changed (D-271).
+      const cargo = (draft.shipments[sent.id] = { ...sent, goods: { ...sent.goods }, raided: [...sent.raided, zone] });
       const before = { ...cargo.goods };
       for (const { f, victim, share } of takers) {
         const part = (share * Math.min(wanted, raidShareMax)) / wanted;
         for (const [r, n] of Object.entries(before)) cargo.goods[r] -= n * part;
         take(draft, ctx.rules, f, victim, Object.fromEntries(Object.entries(before).map(([r, n]) => [r, n * part])));
       }
-      cargo.raided.push(zone);
     }
   }
   for (const f of Object.values(draft.fleets)) report(draft, ctx, f);

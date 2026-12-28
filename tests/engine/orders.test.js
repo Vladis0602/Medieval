@@ -126,3 +126,17 @@ test("checkPayload supports every field type", () => {
   }
   assert.throws(() => checkPayload({ x: 1 }, { x: { type: "weird" } }));
 });
+
+test("several orders at once give the same as one after the other, refused ones too, and leave the state before alone (D-271)", () => {
+  const list = [["TestGrant", { amount: 50 }], ["Nonsense", {}], ["TestRoll", { delayMinutes: 0, repeat: 3, cost: 5 }], ["TestRoll", { delayMinutes: 9, repeat: 1, cost: 9999 }], ["TestGrant", { amount: 7 }]]
+    .map(([type, payload], i) => ({ ...order("player_1", type, payload), orderId: `o_${i}` }));
+  list.push(list[0]); // sent twice
+  const s0 = start(), before = JSON.stringify(s0);
+  let one = s0;
+  const singly = list.map((o) => { const { state, ...r } = engine.applyOrder(one, o, 60_000); one = state; return r; });
+  const { state, results } = engine.applyOrders(s0, list, 60_000);
+  assert.deepEqual(results, singly);
+  assert.deepEqual(results.map((r) => r.ok), [true, false, true, false, true, false]);
+  assert.equal(JSON.stringify(state), JSON.stringify(one));
+  assert.equal(JSON.stringify(s0), before);
+});

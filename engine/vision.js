@@ -66,7 +66,7 @@ function scoutRange(rules, army) {
   return Math.max(0, ...Object.entries(army.units).filter(([, n]) => n > 0).map(([id]) => rules.units[id]?.vision ?? 0));
 }
 
-const LEVELS = ["none", "rough", "full", "own"];
+const RANK = { none: 0, rough: 1, full: 2, own: 3 };
 
 /**
  * How well a realm sees each province now, with its allies' eyes too.
@@ -79,9 +79,10 @@ const LEVELS = ["none", "rough", "full", "own"];
 export function provinceSight(rules, world, state, realmId) {
   const sight = realmSight(rules, world, state, realmId);
   for (const ally of alliesOf(state, realmId)) {
-    for (const [pid, level] of Object.entries(realmSight(rules, world, state, ally))) {
-      const shared = level === "own" ? "full" : level;
-      if (LEVELS.indexOf(shared) > LEVELS.indexOf(sight[pid])) sight[pid] = shared;
+    const theirs = realmSight(rules, world, state, ally);
+    for (const pid of world.provinceIds) {
+      const shared = theirs[pid] === "own" ? "full" : theirs[pid];
+      if (RANK[shared] > RANK[sight[pid]]) sight[pid] = shared;
     }
   }
   return sight;
@@ -99,7 +100,8 @@ function realmSight(rules, world, state, realmId) {
   const { borderRange, highGround } = rules.terrain.vision;
   const own = world.provinceIds.filter((id) => state.provinces[id].owner === realmId);
   /** @type {Record<string, Sight>} */
-  const sight = Object.fromEntries(world.provinceIds.map((id) => [id, "none"]));
+  const sight = {};
+  for (const id of world.provinceIds) sight[id] = "none";
   for (const pid of own) {
     const high = highGround.terrains.includes(world.provinces[pid].terrain) && state.provinces[pid].fortLevel >= highGround.requiresFortLevel;
     for (const id of within(world, pid, borderRange + (high ? highGround.extraRange : 0))) sight[id] = "rough";
@@ -107,10 +109,8 @@ function realmSight(rules, world, state, realmId) {
   for (const a of Object.values(state.armies)) {
     if (a.owner !== realmId) continue;
     for (const id of within(world, armyProvince(a, state.time), scoutRange(rules, a))) sight[id] = "full";
-  }
-  // A manned border fort overlooks the province across the border (D-208).
-  for (const a of Object.values(state.armies)) {
-    const fort = a.owner === realmId && a.role === "field" && !a.move ? fortAt(state, a.road) : null;
+    // A manned border fort overlooks the province across the border (D-208).
+    const fort = a.role === "field" && !a.move ? fortAt(state, a.road) : null;
     if (fort && world.provinces[fort.to] && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full"; // one on the coast: seaSight
   }
   for (const pid of own) sight[pid] = "own";

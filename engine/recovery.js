@@ -13,7 +13,7 @@ import { battleOf } from "./battles.js";
 import { addHome } from "./levies.js";
 import { enemyArmyIn } from "./orders/construction.js";
 import { seasonAt } from "./seasons.js";
-import { armyLosses, armyProvince } from "./supply.js";
+import { armiesByProvince, armyLosses, armyProvince } from "./supply.js";
 import { MS_PER_DAY } from "./time.js";
 
 const EPS = 1e-9;
@@ -39,15 +39,15 @@ export function mergeLost(into, from) {
 }
 
 /** Why an army can't recover where it is: "battle", "marching", "land", "unpaid", "enemy" or "hungry"; "" if it can. */
-function hindrance(rules, world, state, army, pid) {
+function hindrance(rules, world, state, army, pid, among) {
   if (battleOf(state, army.id)) return "battle";
   if (army.move) return "marching";
   const { owner } = state.provinces[pid];
   if (owner !== army.owner && !allied(state, owner, army.owner)) return "land";
   if (state.realms[army.owner]?.upkeepUnpaid) return "unpaid";
-  if (enemyArmyIn(state, pid, army.owner)) return "enemy";
+  if (enemyArmyIn(state, pid, army.owner, among)) return "enemy";
   const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
-  return armyLosses(rules, world, state, army, pid, season).over > EPS ? "hungry" : "";
+  return armyLosses(rules, world, state, army, pid, season, undefined, among).over > EPS ? "hungry" : "";
 }
 
 /** Where levies of this unit are replaced from: [province, share]. */
@@ -67,11 +67,12 @@ function sources(state, army, unit, pid) {
 
 /**
  * How an army's damaged companies recover now, or null if it isn't damaged (or its losses aren't known).
+ * @param {Map<string, any[]>} [at]  armiesByProvince, if known already
  * @returns {{full: number, missing: number, blocked: string, share: number, perDay: Record<string, number>, days: number}|null}
  *   full, missing: companies; blocked: see hindrance; share: 1 at home, less at an ally's;
  *   perDay: companies a day per unit; days: until full strength, if the pools have men enough
  */
-export function armyRecovery(rules, world, state, army) {
+export function armyRecovery(rules, world, state, army, at) {
   const lost = Object.entries(army.lost ?? {}).filter(([u, n]) => n > EPS && army.units?.[u] > 0);
   if (army.role !== "field" || !lost.length) return null;
   const R = rules.data.economy.recovery;
@@ -85,7 +86,7 @@ export function armyRecovery(rules, world, state, army) {
   }
   const sum = (o) => Object.values(o).reduce((s, n) => s + n, 0);
   const missing = lost.reduce((s, [, n]) => s + n, 0);
-  return { full: sum(army.units) + missing, missing, blocked: hindrance(rules, world, state, army, pid), share, perDay, days };
+  return { full: sum(army.units) + missing, missing, blocked: hindrance(rules, world, state, army, pid, at?.get(pid)), share, perDay, days };
 }
 
 /** The kinds of company of an army that win strength back now: levies only while a province of theirs has men left. @returns {string[]} */
@@ -106,8 +107,9 @@ function canCallUp(state, army, pid) {
 export function recoveryTick(draft, { rules, world }) {
   if (!world) return;
   const part = rules.time.economyTickMs / MS_PER_DAY;
+  const at = armiesByProvince(draft); // nobody moves here
   for (const army of Object.values(draft.armies)) {
-    const r = armyRecovery(rules, world, draft, army);
+    const r = armyRecovery(rules, world, draft, army, at);
     if (!r || r.blocked) continue;
     const pid = armyProvince(army, draft.time);
     for (const [u, perDay] of Object.entries(r.perDay)) {

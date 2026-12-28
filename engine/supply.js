@@ -113,9 +113,9 @@ export function armiesByProvince(state) {
 }
 
 /** Supply each realm's field armies in a province use now: {realm: slots}. Armies seen only roughly don't count. */
-function usesAt(rules, world, state, pid, season, except = null) {
+function usesAt(rules, world, state, pid, season, except = null, among = Object.values(state.armies)) {
   const uses = {};
-  for (const a of Object.values(state.armies)) {
+  for (const a of among) {
     if (a.id === except || a.role !== "field" || !a.units || armyProvince(a, state.time) !== pid) continue;
     uses[a.owner] = (uses[a.owner] ?? 0) + supplyUse(rules, a.units, world.provinces[pid].terrain, season);
   }
@@ -149,15 +149,16 @@ function realmLimit(rules, geo, season, state, pid, realmId, uses) {
  * @param {string} pid
  * @param {string} season
  * @param {Record<string, number>} [uses]  supply each realm uses there; default: this army plus all others there now
+ * @param {any[]} [among]  the armies of the province, if known already
  * @returns {{limit: number, used: number, over: number, overPct: number, forcedPct: number, byUnit: Record<string, number>, pctPerHour: number}}
  *   byUnit: % per hour per unit type; pctPerHour: the average over the army's companies
  */
-export function armyLosses(rules, world, state, army, pid, season, uses) {
+export function armyLosses(rules, world, state, army, pid, season, uses, among) {
   const geo = world.provinces[pid];
   const own = state.provinces[pid].owner === army.owner;
   const fx = armyEffects(rules, state, army);
   if (!uses) {
-    uses = usesAt(rules, world, state, pid, season, army.id);
+    uses = usesAt(rules, world, state, pid, season, army.id, among);
     uses[army.owner] = (uses[army.owner] ?? 0) + supplyUse(rules, army.units, geo.terrain, season);
   }
   const used = uses[army.owner];

@@ -8,13 +8,13 @@ import { allied, alliesOf, atWar } from "../engine/diplomacy.js";
 import { greatCircleKm } from "../engine/morale.js";
 import { hulls } from "../engine/blockades.js";
 import { workCost } from "../engine/buildings.js";
-import { realmIncome } from "../engine/economy.js";
 import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
 import { hasPort, missingForShip, shipCost, shipRoster } from "../engine/ships.js";
 import { fleetUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { isMinor } from "./intel.js";
 import { voyageZone } from "../engine/voyages.js";
+import { incomeOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function admiral(bot) {
@@ -98,7 +98,7 @@ function shipwrights(bot, mine, ports, reach, share, plunder) {
   const pays = [...mine, ...coming].reduce((s, f) => s + fleetUpkeep(rules, f).gold, 0);
   const use = plunder || Object.keys(tradeIn(bot)).length || state.cargoes.length || hostile(bot).length;
   if (!use && shipCount(shipsOf(mine)) >= A.idleShips) return []; // nothing to plunder, take, guard or fight
-  if (coming.length || pays >= share * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
+  if (coming.length || pays >= share * (incomeOf(bot).gold ?? 0)) return [];
   const yard = (pid) => state.provinces[pid].buildings.shipyard ?? 0;
   const [site] = [...ports].sort((a, b) => yard(b) - yard(a) || (reach[b] ? reach[b].hours : 0) - (reach[a] ? reach[a].hours : 0) || (a < b ? -1 : 1));
   const p = state.provinces[site];

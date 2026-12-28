@@ -2303,3 +2303,11 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 ### D-270 · Supplies where an army is going (2026-12-28)
 - The march preview already told the losses in each province on the way, in the season of arrival (D-117). Two things were missing and are told now: **by ship** what the army loses where it lands, and for **every way** that a season begins within 3 days of arrival which costs at least 1% strength a day more ("Winter begins about 2 days after it arrives").
 - Interface only (`lossesThere` in `ui/panels/losses.js`); the numbers are the engine's.
+
+### D-271 · ✅ · Matches take a fifth less time to compute (2026-12-28)
+Goes on from D-243, again measured first. The rules, the bots' decisions and every result stay the same.
+- **What cost most:** copying the state (524 times per game day, 193 of them for single bot orders) and clearing the copies away, about a quarter of the time; every behaviour of a bot working out its realm's income and upkeep again.
+- **Changes:** `engine.applyOrders` gives several orders at one moment and copies once (`applyOrder` is the same with one); states share what is scheduled and what is on its way in a trade, so such a record is **replaced, never changed** (a raid at sea makes a new one); income and upkeep are worked out once per view (`bots/ledger.js`); recovery looks armies up by province.
+- **Tried and dropped:** more memory for short-lived objects (`--max-semi-space-size`): no gain.
+- **Checked:** the state after every game day is identical over two whole Swift matches on All Europe, 14 days on the smaller map, and two days going on from a late state. Whole matches took 222 and 196 s against 278 and 239 s, four side by side.
+- **What is left** is spread thin: no single part above a tenth. The next real gain would be more processor cores.

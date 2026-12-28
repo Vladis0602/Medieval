@@ -10,10 +10,9 @@ import { levyCost, readyLevies } from "../engine/levies.js";
 import { disbandPlan } from "../engine/orders/levies.js";
 import { raisedLevies } from "../engine/raised.js";
 import { armyProvince } from "../engine/supply.js";
-import { realmIncome } from "../engine/economy.js";
-import { realmUpkeep } from "../engine/upkeep.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { around, campaigning, seasonNow, sum, threatsTo, tradePerHour } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function levies(bot) {
@@ -29,8 +28,9 @@ export function levies(bot) {
 }
 
 /** What the realm earns of a resource per hour, trade included, less what it spends; levies still mustering will eat too. */
-function netPerHour({ rules, world, state, realmId }, r) {
-  const net = (realmIncome(rules, world, state)[realmId]?.[r] ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total[r] ?? 0) + tradePerHour(state, realmId, r);
+function netPerHour(bot, r) {
+  const { rules, state, realmId } = bot;
+  const net = (incomeOf(bot)[r] ?? 0) - (upkeepOf(bot)?.total[r] ?? 0) + tradePerHour(state, realmId, r);
   if (r !== "grain") return net;
   const coming = Object.values(state.provinces).filter((p) => p.owner === realmId).reduce((s, p) => s + p.muster.reduce((n, j) => n + sum(j.units), 0), 0);
   return net - coming * rules.data.units.economy.upkeep.levyGrainPerHour;

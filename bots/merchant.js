@@ -10,13 +10,12 @@
 
 import { alliesOf } from "../engine/diplomacy.js";
 import { placementOk, workCost } from "../engine/buildings.js";
-import { realmIncome } from "../engine/economy.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { matchEnd } from "../engine/victory.js";
 import { dealFairness, fairPrice, fairValues, tradeRoute } from "../engine/trade.js";
-import { realmUpkeep } from "../engine/upkeep.js";
 import { itsHour, tradePerHour } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 const round = (x, digits) => Number(x.toFixed(digits));
 const goodsText = (goods) => Object.entries(goods).map(([r, n]) => `${round(n, 1)} ${r}`).join(" and ") || "nothing";
@@ -50,11 +49,12 @@ function setAside({ rules, state, realmId, purse }) {
  *   cover: the stock (and `more`), after horizonHours of contracts and losses, ÷ the stock wanted. net: per hour, contracts included.
  *   spare: what it could send per hour for some days and still keep what it wants.
  */
-function supplies({ rules, world, state, realmId }) {
+function supplies(bot) {
+  const { rules, state, realmId } = bot;
   const { target, horizonHours } = rules.data.bots.global.trade;
   const have = state.realms[realmId].resources;
-  const income = realmIncome(rules, world, state)[realmId] ?? {};
-  const upkeep = realmUpkeep(rules, world, state)[realmId]?.total ?? {};
+  const income = incomeOf(bot);
+  const upkeep = upkeepOf(bot)?.total ?? {};
   const { resources } = rules.data.economy.trade;
   const trade = Object.fromEntries(resources.map((r) => [r, tradePerHour(state, realmId, r)]));
   const net = Object.fromEntries(resources.map((r) => [r, (income[r] ?? 0) - (upkeep[r] ?? 0) + trade[r]]));

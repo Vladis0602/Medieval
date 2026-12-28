@@ -2,14 +2,12 @@
 // from its own view: an army seen only roughly is guessed from its size, one out of sight isn't there.
 
 import { atWar, allied } from "../engine/diplomacy.js";
-import { realmIncome } from "../engine/economy.js";
 import { seasonAt } from "../engine/seasons.js";
 import { MS_PER_HOUR } from "../engine/time.js";
-import { realmUpkeep } from "../engine/upkeep.js";
-import { matchEnd } from "../engine/victory.js";
 import { armyProvince } from "../engine/supply.js";
 import { isMinor } from "../engine/world.js";
 import { companiesOf as sum } from "../engine/units.js";
+import { harvestIn, incomeOf, upkeepOf } from "./ledger.js";
 
 export { isMinor, sum };
 
@@ -41,11 +39,11 @@ export function tradePerHour(state, realmId, r) {
  * one by then? Grain bought from allies doesn't count: it may be cut off.
  * @param {number} [more]  grain an hour that new soldiers or walls would eat
  */
-export function hungry({ rules, world, state, realmId }, more = 0) {
+export function hungry(bot, more = 0) {
+  const { rules, state, realmId } = bot;
   const { grainHours } = rules.data.bots.global.barracks;
-  const then = { ...state, time: Math.min(state.time + grainHours * MS_PER_HOUR, matchEnd(rules, world) - 1) };
-  const grown = Math.min(...[state, then].map((s) => realmIncome(rules, world, s)[realmId]?.grain ?? 0));
-  const eaten = (realmUpkeep(rules, world, state)[realmId]?.total.grain ?? 0) + more;
+  const grown = Math.min(incomeOf(bot).grain ?? 0, harvestIn(bot, grainHours));
+  const eaten = (upkeepOf(bot)?.total.grain ?? 0) + more;
   const net = grown + Math.min(0, tradePerHour(state, realmId, "grain")) - eaten;
   return state.realms[realmId].resources.grain < -net * grainHours;
 }

@@ -21,7 +21,8 @@ import { MS_PER_DAY } from "./time.js";
  */
 export function realmVp(world, state) {
   /** @type {Record<string, number>} */
-  const out = Object.fromEntries(world.realmIds.map((id) => [id, 0]));
+  const out = {};
+  for (const id of world.realmIds) out[id] = 0;
   for (const pid of world.provinceIds) {
     const owner = state.provinces[pid].owner;
     out[owner] = (out[owner] ?? 0) + world.provinces[pid].vp;

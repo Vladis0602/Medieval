@@ -4,16 +4,17 @@
 // slots left in a province, only what earns most there once fully grown gets one (D-151). Military buildings are the barracks' (barracks.js), forts castles.js.
 // A behaviour of bots/index.js.
 
-import { provinceProduction, realmIncome } from "../engine/economy.js";
+import { provinceProduction } from "../engine/economy.js";
 import { paceOf } from "../engine/pace.js";
 import { placementOk, provinceSlots, slotExempt, winterTimeMultiplier, workCost, workHours } from "../engine/buildings.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { moraleTarget } from "../engine/morale.js";
 import { taxLevel } from "../engine/taxes.js";
-import { buildingUpkeep, realmUpkeep } from "../engine/upkeep.js";
+import { buildingUpkeep } from "../engine/upkeep.js";
 import { seasonInfo } from "../engine/seasons.js";
 import { matchEnd } from "../engine/victory.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function builder(bot) {
@@ -94,20 +95,22 @@ function seasonsAhead({ rules, world, state }) {
 }
 
 /** What a unit of each resource is worth to this realm: more if its land lacks it, or it is being used up, little if it piles up. */
-function resourceWorth({ rules, world, state, realmId, self }) {
+function resourceWorth(bot) {
+  const { rules, state, realmId, self } = bot;
   const { deficitWorth, glut, glutWorth } = rules.data.bots.global.builder;
   const { notes, ...value } = rules.data.economy.resourceValue;
   const lacks = self?.deficits ?? [];
-  const income = realmIncome(rules, world, state)[realmId] ?? {};
-  const upkeep = realmUpkeep(rules, world, state)[realmId]?.total ?? {};
+  const income = incomeOf(bot);
+  const upkeep = upkeepOf(bot)?.total ?? {};
   return Object.fromEntries(Object.entries(value).map(([r, v]) => [r, state.realms[realmId].resources[r] > (glut[r] ?? Infinity) && (upkeep[r] ?? 0) <= (income[r] ?? 0) ? v * glutWorth : lacks.includes(r) || (upkeep[r] ?? 0) > (income[r] ?? 0) ? v * deficitWorth : v]));
 }
 
 /** What may be spent on buildings now. Warlike bots put more gold aside for soldiers; a realm that eats more grain than it grows keeps what it eats in grainHours. */
-function spendable({ rules, world, state, realmId, weights, purse }) {
+function spendable(bot) {
+  const { rules, state, realmId, weights, purse } = bot;
   const { keep, warChest } = rules.data.bots.global.builder;
   const { grainHours } = rules.data.bots.global.barracks;
-  const eaten = (realmUpkeep(rules, world, state)[realmId]?.total.grain ?? 0) - (realmIncome(rules, world, state)[realmId]?.grain ?? 0);
+  const eaten = (upkeepOf(bot)?.total.grain ?? 0) - (incomeOf(bot).grain ?? 0);
   const kept = { ...keep, gold: keep.gold + warChest * weights.aggression, grain: Math.max(keep.grain, eaten * grainHours) };
   return Object.fromEntries(Object.keys(state.realms[realmId].resources).map((r) => [r, purse.left(r) - (kept[r] ?? 0)]));
 }

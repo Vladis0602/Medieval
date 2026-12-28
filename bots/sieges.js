@@ -11,15 +11,14 @@
 import { atWar } from "../engine/diplomacy.js";
 import { battleIn } from "../engine/battles.js";
 import { occupationStatus } from "../engine/capture.js";
-import { realmIncome } from "../engine/economy.js";
 import { forecastAssault, forecastSally } from "../engine/forecast.js";
 import { siegeStatus, engineDamagePerHour } from "../engine/siege.js";
 import { siteCost, siteCrew, siteEngines, siteHours, missingKnowHow, worksOf } from "../engine/siegeworks.js";
 import { armyLosses } from "../engine/supply.js";
-import { realmUpkeep } from "../engine/upkeep.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { outfit } from "./barracks.js";
 import { isMinor, seasonNow } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function sieges(bot) {
@@ -102,7 +101,7 @@ function engines(bot, pid, siege, armies, wait) {
     const payload = { armyId: armies[0].id, unit };
     if (!purse.covers(cost, keepGold)) {
       // Worth saving for, if the gold comes in while the engine still helps: nobody else gets to spend it.
-      const income = (realmIncome(rules, world, state)[realmId]?.gold ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total.gold ?? 0);
+      const income = (incomeOf(bot).gold ?? 0) - (upkeepOf(bot)?.total.gold ?? 0);
       const others = Object.fromEntries(Object.entries(cost).filter(([r]) => r !== "gold"));
       if (purse.covers(others) && income > 0 && (cost.gold + keepGold - purse.left("gold")) / income <= saved - minSavedHours) { purse.pay(cost); return []; }
       continue;

@@ -223,6 +223,15 @@ test("raiders take their share of a hostile cargo once, keep half, and both side
   assert.equal(of(without, "GoodsRaided").length, 0, "a guard takes nothing");
 });
 
+test("states share what is on its way and what is scheduled: a raid and an arrival leave the earlier state alone (D-271)", () => {
+  const { s: s0 } = trading({ raider: 2 });
+  const before = JSON.stringify(s0), freeze = (x) => { if (x && typeof x === "object") { Object.freeze(x); Object.values(x).forEach(freeze); } };
+  freeze(s0); // anything that changed a shared record would throw
+  const s1 = later(s0, 1), s2 = later(s1, 100);
+  assert.ok(of(later(s0, 5), "GoodsRaided").length && !Object.hasOwn(s2.shipments, Object.keys(s0.shipments)[0]));
+  assert.equal(JSON.stringify(s0), before);
+});
+
 test("a large raiding fleet takes no more than the limit, and peace protects a cargo", () => {
   const { s: s0 } = trading({ raider: 9 });
   const sent = Object.values(s0.shipments)[0].goods.grain;

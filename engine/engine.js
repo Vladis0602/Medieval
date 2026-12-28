@@ -41,10 +41,12 @@ function copyData(x) {
 }
 
 /** Private writable copy. Logged events are immutable records, so they are shared, not copied; so is the
- *  record of applied orders, which grows all match long: applyOrder puts a new one in its place. */
+ *  record of applied orders, which grows all match long: applyOrders puts a new one in its place. What is
+ *  scheduled and what is on its way in a trade never changes either (seaRaids.js replaces a plundered one, D-271). */
 function cloneState(state) {
   const { events, appliedOrders, ...rest } = state;
-  const draft = copyData(rest);
+  const draft = {};
+  for (const k in rest) draft[k] = k === "scheduled" ? rest[k].slice() : k === "shipments" ? { ...rest[k] } : copyData(rest[k]);
   draft.appliedOrders = appliedOrders;
   draft.events = events.slice();
   return draft;
@@ -91,7 +93,7 @@ export function createEngine(rules, extensions = {}) {
       emit: (type, payload = {}) => deepFreeze(appendEvent(draft, type, payload)),
       schedule: (at, type, payload = {}) => {
         if (!scheduledHandlers[type]) throw new Error(`engine: no handler for scheduled type "${type}"`);
-        return scheduleEvent(draft, at, type, payload);
+        return scheduleEvent(draft, at, type, copyData(payload)); // its own copy: it is shared from state to state
       },
       cancel: (id) => cancelScheduled(draft, id),
       nextId: (prefix) => nextId(draft, prefix),
@@ -175,16 +177,36 @@ export function createEngine(rules, extensions = {}) {
    * @returns {OrderResult}
    */
   function applyOrder(state, order, time) {
+    const { state: after, results } = applyOrders(state, [order], time);
+    return { state: after, ...results[0] };
+  }
+
+  /**
+   * Several orders at the same moment, one after the other: the same as applyOrder for each in turn, but
+   * the state is copied only once (D-271).
+   * @param {import("./state.js").GameState} state
+   * @param {unknown[]} list
+   * @param {number} time
+   * @returns {{state: import("./state.js").GameState, results: {ok: boolean, ref?: string, code?: string, reason?: string}[]}}
+   */
+  function applyOrders(state, list, time) {
     const current = advanceTo(state, time);
-    const rejection = checkOrder(current, order, time);
-    if (rejection) return { state: current, ok: false, code: rejection.code, reason: rejection.reason };
-    const o = /** @type {{orderId: string, playerId: string, type: string}} */ (order);
-    const draft = cloneState(current);
-    const ref = nextId(draft, "ord");
-    draft.appliedOrders = { ...draft.appliedOrders, [`${o.playerId}/${o.orderId}`]: true };
-    orders[o.type].apply(draft, structuredClone(order), makeCtx(draft, ref, { player: draft.players[o.playerId] }));
-    runUntil(draft, time);
-    return { state: draft, ok: true, ref };
+    let draft = null;
+    const results = list.map((order) => {
+      const rejection = checkOrder(draft ?? current, order, time);
+      if (rejection) return { ok: false, code: rejection.code, reason: rejection.reason };
+      if (!draft) {
+        draft = cloneState(current);
+        draft.appliedOrders = { ...draft.appliedOrders };
+      }
+      const o = /** @type {{orderId: string, playerId: string, type: string}} */ (order);
+      const ref = nextId(draft, "ord");
+      draft.appliedOrders[`${o.playerId}/${o.orderId}`] = true;
+      orders[o.type].apply(draft, structuredClone(order), makeCtx(draft, ref, { player: draft.players[o.playerId] }));
+      runUntil(draft, time);
+      return { ok: true, ref };
+    });
+    return { state: draft ?? current, results };
   }
 
   return {
@@ -202,6 +224,7 @@ export function createEngine(rules, extensions = {}) {
     },
     advanceTo,
     applyOrder,
+    applyOrders,
     /**
      * What a player may know of the state (engine/vision.js): the UI and bots read only this.
      * @param {import("./state.js").GameState} state
