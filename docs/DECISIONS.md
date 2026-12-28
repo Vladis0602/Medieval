@@ -2171,3 +2171,5 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Screens:** building and fort upkeep shows every good; the alert and the message about unpaid upkeep name what is missing; the tax hint comes only when gold runs out.
 - **England and the Welfs (All Europe only):** their friendship is +1 (was +2), and Normandy is no longer a stronghold, so England starts with 19 points (was 21). All other realms outside Byzantium have only their capital as a stronghold.
 - **Kept out:** step D (feasts, mercenaries), so horses still have little use.
+- **Measured:** share of income spent in two Swift matches (before the last change to the bots' food check): gold 111%, grain 62% (was 34), timber 54% (30), iron 34% (12), horses 5% (2). Twelve Swift matches: no refused orders, 3 of 5 targets; England wins 5 of 12, five realms never win. Too few matches to judge; the full runs follow overnight.
+- **Known:** Novgorod, which has little farmland, can still run out of grain while its gold piles up, unless it finds an ally who sells.
