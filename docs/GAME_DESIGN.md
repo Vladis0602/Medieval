@@ -477,7 +477,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 ## 12. Levies vs professionals ✅ (v1)
 
 - **Levy pool:** each province has a pool = `terrain levy base (terrain.json) × morale%`, plus 1 per Farmland level. Full at the start; each province regrows 1 company every 2 game days (×1.5 faster in Spring) for 50 manpower, up to its limit less the companies already raised. It stands still without manpower or with an enemy army in the province (D-114).
-- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province. Whole companies only, spearmen or bowmen (these need an Archery Range there).
+- **Raise Levies order:** per province or realm-wide. Levies muster over 2 game hours and appear in the province. Whole companies only, spearmen or bowmen (these need an Archery Range of level 1 there, Longbowmen too; D-263).
 - **The cost of raising levies:** while a province's levies are raised:
   - that province's Grain and Gold production drop by **−40%** (−80% in Autumn, §13), and its morale target by −10. The first company costs as much as all of them, and mustering counts (D-115);
   - each levy company costs Grain upkeep only.

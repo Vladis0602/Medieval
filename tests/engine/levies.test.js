@@ -274,3 +274,9 @@ test("levies without a home cost no production", () => {
   assert.equal(isLevied(s, W), false, "the starting army's levies");
   assert.equal(isLevied(raise(s, W, 1), W), true);
 });
+
+test("every levy archer needs an Archery Range of level 1, Longbowmen too (D-263)", () => {
+  const archers = Object.keys(rules.units).filter((u) => rules.units[u].kind === "levy" && rules.units[u].tags.includes("Ranged"));
+  assert.deepEqual(archers.sort(), ["levy_bowmen", "longbowmen"]);
+  for (const u of archers) assert.deepEqual(rules.buildings.unitRequirements[u], { archery_range: 1 });
+});

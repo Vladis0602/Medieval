@@ -54,7 +54,7 @@ Defined as **changes from their base unit**, so they follow any rebalancing. Pro
 | Unit | Culture | Replaces / adds | Changes | Cost × | Value | Median vs base | Best matchup vs base | Why |
 |---|---|---|---|---|---|---|---|---|
 | **Chevaliers** | western | replaces knights | melee +20, charge +50, meleeArmor -10 | 1.05 | 1853 | 1.04 | 1.10 | Heaviest-hitting charge in Europe, slightly less armoured |
-| **Longbowmen** | british | replaces levy bowmen | hp +50, vs Heavy +20 | — | 585 | 1.12 | 4.19 | Heavier arrows that punish armour; needs Archery Range 2. +12% over levy bowmen at equal count |
+| **Longbowmen** | british | replaces levy bowmen | hp +50, vs Heavy +20 | — | 585 | 1.12 | 4.19 | Heavier arrows that punish armour; needs Archery Range 1. +12% over levy bowmen at equal count |
 | **Schiltron Spearmen** | british | replaces levy spearmen | meleeArmor +10, vs Cav +10, speed = 3 | — | 540 | 1.17 | 1.30 | Dense spear ring: tougher, slower |
 | **Genoese Crossbowmen** | italian | replaces crossbowmen | pierceArmor +20 | 1.0 | 826 | 1.00 | 1.79 | Pavise shield |
 | **Jinetes** | iberian | replaces light cavalry | melee -20, tags = ['Cav', 'Ranged'], pierce = 50, speed = 10 | 1.15 | 877 | 0.99 | 1.36 | Javelin horsemen: skirmish, then close |

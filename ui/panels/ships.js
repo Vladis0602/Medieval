@@ -1,7 +1,7 @@
 // Building ships (stage 2 of the naval layer, D-189): the ship part of the Recruit tab and of the
 // Build page. Whether an order would be accepted, and why not, comes from engine.checkOrder.
 
-import { shipCost, shipHours, shipRoster } from "../../engine/index.js";
+import { shipCost, shipHours, shipRoster, unitRequirement } from "../../engine/index.js";
 import { fleetUpkeep } from "../../engine/upkeep.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -9,9 +9,13 @@ import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { icon, shipPicture } from "../parts/icons.js";
 import { hoursText } from "./build.js";
 
-function blockedText(rej, cost, resources) {
+/** The yard a ship is built in: "Shipyard 2". */
+export const yardOf = (rules, ship) => Object.entries(unitRequirement(rules.sea.yard, ship).needs).map(([id, level]) => `${rules.buildings.buildings[id].name} ${level}`).join(" and ");
+
+function blockedText(rej, cost, resources, yard) {
   if (rej.code === "NotEnoughResources") return shortText(cost, resources);
-  if (rej.code === "BuildingRequired" && rej.needs) return `Needs ${rej.needs.name} ${rej.needs.level}`;
+  // A Shipyard stands only beside a Port, so without one the engine asks for the Port first. The yard is what the player looks for.
+  if (rej.code === "BuildingRequired" && rej.needs) { const first = `${rej.needs.name} ${rej.needs.level}`; return `Needs ${yard}${yard.includes(first) ? "" : `, and a ${rej.needs.name} before it`}`; }
   if (rej.code === "QueueFull") return "Queue full";
   if (rej.code === "RecruitingStopped") return "Upkeep unpaid: the yards have stopped";
   if (rej.code === "Occupied") return "Under siege";
@@ -29,7 +33,7 @@ export function shipOptions(pid, { world, engine, state, playerId }) {
     const cost = shipCost(rules, ship);
     const rej = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "BuildShip", payload: { provinceId: pid, ship } });
     return { ship, unit: ship, name: u.name, icon: shipPicture(rules, ship), text: u.text, cost, hours: shipHours(rules, ship, prov.buildings), upkeep: fleetUpkeep(rules, { ships: { [ship]: 1 } }), unique: Boolean(u.culture),
-      code: rej?.code ?? null, blocked: rej ? blockedText(rej, cost, state.realms[realmId].resources) : null, locked: rej?.code === "BuildingRequired" };
+      code: rej?.code ?? null, blocked: rej ? blockedText(rej, cost, state.realms[realmId].resources, yardOf(rules, ship)) : null, locked: rej?.code === "BuildingRequired" };
   });
 }
 

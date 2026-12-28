@@ -68,7 +68,7 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 | battering ram | Siege Workshop 1 |
 | trebuchet | Siege Workshop 2 |
 | chevaliers | Stables 2 |
-| longbowmen | Archery Range 2 |
+| longbowmen | Archery Range 1 |
 | schiltron spearmen | nothing (levy) |
 | genoese crossbowmen | Archery Range 2 |
 | jinetes | Stables 1 |

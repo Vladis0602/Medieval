@@ -10,6 +10,7 @@ import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
 import { newWorks, worksHtml, worksInfo } from "../../ui/panels/works.js";
 import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
 import { tipHtml } from "../../ui/panels/tips.js";
+import { shipOptions } from "../../ui/panels/ships.js";
 import { orderFor } from "../../ui/orders.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { createSelection } from "../../ui/selection.js";
@@ -165,4 +166,17 @@ test("plundered coasts show in the fleet bar, the province, its output and the o
   assert.doesNotMatch(tipHtml(`output:${IH}:manpower`, theirs), /Plundered/);
   s.fleets[id].at = WM;
   assert.match(fleetBarHtml(fleetInfo(id, E, ctx(see(s))), { mode: "move" }), /Raid: plunders Ironhold/);
+});
+
+test("a ship names the Shipyard it is built in, also where the Port is still missing (D-263)", () => {
+  const s = setup(), blocked = (ship) => shipOptions(WM, ctx(s)).find((o) => o.ship === ship).blocked;
+  s.provinces[WM].buildings = {};
+  assert.equal(blocked("cog"), "Needs Shipyard 1, and a Port before it");
+  s.provinces[WM].buildings = { port: 1 };
+  assert.equal(blocked("cog"), "Needs Shipyard 1");
+  s.provinces[WM].buildings = { port: 1, shipyard: 1 };
+  assert.equal(blocked("war_galley"), "Needs Shipyard 2");
+  s.provinces[WM].buildings = { shipyard: 2 };
+  assert.equal(blocked("cog"), "Needs Shipyard 1, and a Port before it", "the Port was destroyed");
+  assert.match(tipHtml("ship:war_galley", ctx(s)), /Built in<\/dt><dd>Shipyard 2/);
 });

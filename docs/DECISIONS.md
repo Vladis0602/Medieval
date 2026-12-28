@@ -2255,3 +2255,9 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Strength:** the state knows how much is left of all companies of a kind together, not of each. So companies of a kind show the same share. Experience for single companies (planned by the user) needs a change of the state and a migration.
 - **Not decided: a hard limit of 20 companies.** The design document had a soft limit that was never built. In six saved states of bot matches 2 of 743 armies have more than 20 companies (the largest 27). A limit is an engine rule (merging, mustering, recruiting, siege engines, bots), so it waits for the user's word after the full matches of 2026-12-28.
 - **Cost:** on an emulated phone slowed down four times, dragging close up runs at 47 frames per second instead of 48 to 49; a zoom step takes about 0.01 s longer.
+
+### D-263 · Longbowmen from a level 1 Archery Range; ships name their Shipyard (2026-12-28)
+- **Asked by the user:** levy archers at Archery Range 1, because level 2 is prohibitive and every realm raises too many Levy Spearmen; and ships should ask for a Shipyard, not for "Port 1".
+- **Longbowmen** (England, Scotland) needed level 2 and now need level 1. Levy Bowmen already needed only level 1, so nothing changes for the other realms. No stat or price changed; all 40 combat targets pass.
+- **Why there are so many spearmen:** a province without an Archery Range can raise nothing else, and at the end of three bot matches 95 of 601 realm provinces had one. The change above does not touch that. Open: more ranges built by the bots, or another requirement.
+- **Ships:** the rule was right (Raider and Cog need Shipyard 1, War Galley Shipyard 2, and a Shipyard needs a Port). Only the text was wrong: it named the first building missing, the Port. It now reads "Needs Shipyard 1, and a Port before it", and the ship's tooltip has a line "Built in".

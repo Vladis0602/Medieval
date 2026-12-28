@@ -11,6 +11,7 @@ import { esc, label } from "../html.js";
 import { seasonText } from "../notifications/rules.js";
 import { dayPct, fmtSupply } from "./losses.js";
 import { roughHours } from "./routePreview.js";
+import { yardOf } from "./ships.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { icon, unitIcon } from "../parts/icons.js";
 import { signed } from "../format.js";
@@ -32,6 +33,7 @@ function shipTipHtml(rules, id) {
   return `<strong>${esc(u.name)}</strong>${rows([
     ["Health", u.hp], u.melee && ["Boarding", u.melee], u.pierce && ["Shooting", u.pierce], ["Speed", `${u.speedKmh} km/h`],
     ...Object.entries(u.bonus).filter(([, v]) => v > 0).map(([tag, v]) => ["Bonus against", `${esc(name[tag] ?? label(tag))} ${signed(v)}`]),
+    ["Built in", esc(yardOf(rules, id))],
     ["Takes as a raider", `${Math.round(u.raidShare * 100)}% of a cargo, ${Math.round(u.raidShare * rules.sea.fleet.coastShare * 1000) / 10}% of a coast's output`],
   ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
 }

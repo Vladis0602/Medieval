@@ -262,7 +262,7 @@
      "Heavy": 20
     }
    },
-   "why": "Heavier arrows that punish armour; needs Archery Range 2. +12% over levy bowmen at equal count"
+   "why": "Heavier arrows that punish armour; needs Archery Range 1. +12% over levy bowmen at equal count"
   },
   "schiltron_spearmen": {
    "culture": "british",
