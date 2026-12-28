@@ -1,6 +1,6 @@
 # Plan: how Restless Crowns can stand beside its rivals
 
-2026-12-28. **A proposal; nothing here is built or decided.** It turns the SWOT analysis of 27 December into steps, checked against the game as it is now (All Europe, 203 provinces, 30 realms) and against 85 bot matches at Swift pace from last night's run. Sizes: **S** less than a session, **M** one session, **L** several.
+2026-12-28. **A proposal; nothing here is built or decided.** It turns the SWOT analysis of 27 December into steps, checked against the game as it is now (All Europe, 203 provinces, 30 realms) and against the 100 bot matches at Swift pace of 28 December. Sizes: **S** less than a session, **M** one session, **L** several.
 
 ## 1. Where we can win, and where we can't
 
@@ -18,7 +18,7 @@ We won't match Crusader Kings 3 on characters, Total War on battles or Age of Em
 | Supremacy 1914 | [Pay-to-win is the top complaint](https://niklasnotes.com/dashboard/game/4971/supremacy_1914) in one review analysis; also on [Trustpilot](https://ca.trustpilot.com/review/supremacy1914.com) | Nothing is sold. Say so on the start screen, and keep it a rule | 9 |
 | Supremacy 1914 | Slow pace and long waits | Solved alone (pause, speeds, paces); open for multiplayer | 8 |
 | Call of War | [Maps empty out as players leave](https://www.playsupremacy.com/en/forums/call-of-war-1942/call-of-war-1942-suggestions-criticism/managment-of-inactive-players-310e7cfb) | Our bots can take over a seat; the server part isn't built | 8 |
-| Crusader Kings 3 | [Too easy once you are large](https://steamcommunity.com/app/1158310/discussions/0/4353368163567181439) | Partly solved: size costs, bots resist the leader. The leader on day 21 still wins 81 of 85 matches | 2 |
+| Crusader Kings 3 | [Too easy once you are large](https://steamcommunity.com/app/1158310/discussions/0/4353368163567181439) | Partly solved: size costs, bots resist the leader. The leader on day 21 still wins 96 of 100 matches | 2 |
 | Crusader Kings 3 | Wars without depth | Solved: sieges, supply, seasons | – |
 | Total War | [Agents swarm over the map](https://pcgamer.com/its-time-for-total-war-to-overhaul-its-crappy-agent-system) | No agents yet. Ours are few and never walk the map | 4 |
 | Total War | [Bots with hidden bonuses](https://forum.quartertothree.com/t/total-war-warhammer-2/129123/1285) | Solved: none at any level | – |
@@ -29,9 +29,9 @@ These are single posts, one review analysis and one magazine column. They show w
 
 ## 3. What the matches say about us
 
-- **All 85 matches ran to the last day.** An early win needs 50% of all points alone or 60% together. With 30 realms the winners end with 14% (median; the highest was 18%), so that rule can never apply on All Europe.
-- **The end is known a week early.** The side leading on day 14 won 61 of 85 matches; on day 21, 81 of 85.
-- **The SWOT's cure needs other numbers.** It proposes a countdown for a side that leads the next by 25%. Only 9 of 85 matches *ended* with such a lead; 44 ended with a lead of 10% or more.
+- **All 100 matches ran to the last day.** An early win needs 50% of all points alone or 60% together. With 30 realms the winners end with 14% (median; the highest was 21%), so that rule can never apply on All Europe.
+- **The end is known a week early.** The side leading on day 14 won 73 of 100 matches; on day 21, 96 of 100.
+- **The SWOT's cure needs other numbers.** It proposes a countdown for a side that leads the next by 25%. Only 11 of 100 matches *ended* with such a lead; 55 ended with a lead of 10% or more.
 - **Gold decides everything, goods nothing.** See `GOLD_AND_GOODS_PROPOSAL.md`.
 - **Nothing happens at home.** There was no revolt in a typical match.
 

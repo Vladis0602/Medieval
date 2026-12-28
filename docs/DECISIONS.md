@@ -2151,3 +2151,13 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 ### Proposals waiting for the user (2026-12-28)
 - `docs/GOLD_AND_GOODS_PROPOSAL.md`: realms spend 111% of their gold income, but 34% of their grain, 30% of their timber, 12% of their iron and 2% of their horses. Upkeep and prices partly in goods, tried on copies.
 - `docs/COMPETITIVENESS_PLAN.md`: steps after the SWOT analysis, from the ending of a match to spies, stories and multiplayer.
+
+### D-251 · 🟡 · Full bot matches of 2026-12-28 on All Europe
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe and 12 Swift on the smaller map, all with the version before D-249 and D-250. The report is `docs/maps/europe_full/1200-bots.md` (Classic). Then 12 Swift matches with the new routes (D-250).
+- **Targets:** no refused orders, every realm wins sometimes, 4 of 5 met at both paces. Missed: England wins 30 of 100 at Swift (2.38 times its fair share, limit 2), the Welfs 32 of 100 at Classic (2.44). The smaller map meets all 5.
+- **Why these two:** alliances with the most points at the start tend to win. England starts with 21 points (most realms have 11 to 14) and is often allied with the Welfs (32 and 27 of 100, a friendship of +2 in the scenario). Byzantium has 23, but mostly stands alone.
+- **Weakest:** Bulgaria is wiped out in 11 and Portugal in 8 of 100 Swift matches; nobody is at Classic.
+- **The ending:** no match ends early. The side that leads on day 21 wins 96 (Swift) and 94 (Classic) of 100.
+- **New routes:** 12 matches, no refused orders, as many wars, battles and conquests as before. England wins 7 of 12; too few matches to blame the routes.
+- **Not changed:** the balance. The user decides.
+
