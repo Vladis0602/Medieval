@@ -5,6 +5,8 @@
 const LANDS = new Set(["plains", "forest", "hills", "mountains", "marsh", "steppe"]);
 const SCENES = { battle: [467, 520], storm: [356, 520], sea: [800, 378], victory: [543, 520], defeat: [800, 438] };
 const src = (name) => `ui/assets/pictures/${name}.webp`;
+/** Where a scene lies, for a canvas. @param {"victory"|"defeat"} name */
+export const pictureOf = (name) => src(name);
 
 /** The land of a province as a strip; a capital shows its town. Nothing for a terrain without a picture. @param {{terrain: string, capital?: boolean}} p */
 export function landPictureHtml({ terrain, capital = false }) {

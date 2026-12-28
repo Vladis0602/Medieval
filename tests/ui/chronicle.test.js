@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { buildWorld, createEngine, days } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { chronicleDays, dayPage, reignPage } from "../../ui/chronicle.js";
-import { chronicleHtml } from "../../ui/panels/chronicle.js";
+import { armsPicture } from "../../ui/parts/arms.js";
+import { chronicleHtml, reignShotHtml } from "../../ui/panels/chronicle.js";
+import { fit, reignCard, wrap } from "../../ui/reignCard.js";
 import { rules } from "../helpers.js";
 
 const files = await loadMapFiles("europe_full", "1200");
@@ -75,4 +77,33 @@ test("the end belongs to the last day, and the reign gets its own page", () => {
   assert.match(text, /The first conquest was Wales, on day 3\. The greatest battle was the Battle of .+ on day 4, with 12 companies in the field\. We won it\./);
   assert.match(page.standing, /^The Byzantine Empire won\./);
   assert.match(chronicleHtml(29, c), /The whole reign/);
+});
+
+test("the reign as a picture: the last page and three numbers", () => {
+  const c = ctx(28, [[3, ...taken("prov_wales", minor, "france")], [4, ...battle("b", 6)], [5, ...battle("a", 3)]], { result: { reason: "yearEnd", winners: ["byzantium"] } });
+  const card = reignCard(c);
+  assert.equal(card.title, world.realms.france.name);
+  assert.equal(card.lead, "The Byzantine Empire won.");
+  assert.match(card.text, /The first conquest was Wales/);
+  assert.deepEqual(card.facts.slice(1), [["1", "battle won"], ["1", "province taken"]]);
+  assert.match(card.facts[0].join(" "), /^\d+(st|nd|rd|th) of \d+ realms$/);
+  assert.deepEqual([card.scene, card.file], ["defeat", "restless-crowns-france.png"]);
+  assert.match(chronicleHtml(29, c), /data-keep/);
+  assert.doesNotMatch(chronicleHtml(28, c), /data-keep/);
+});
+
+test("the text of the picture is broken into lines and shrinks until it fits", () => {
+  assert.deepEqual(wrap("one two three four", (s) => s.length, (n) => (n ? 10 : 7)), ["one two", "three four"]);
+  assert.deepEqual(wrap("unbreakable", (s) => s.length, () => 3), ["unbreakable"]);
+  assert.deepEqual(wrap("", (s) => s.length, () => 3), []);
+  assert.deepEqual(fit((s) => Array(s).fill("x"), { most: 9, least: 2, height: 25, leading: 1 }).size, 5);
+  assert.equal(fit((s) => Array(s).fill("x"), { most: 9, least: 7, height: 25, leading: 1 }).size, 7, "never smaller than can be read");
+});
+
+test("the window of the picture: save always, send only where the device can", () => {
+  const shot = { url: "blob:x", alt: "France <won>", file: { name: "a.png" } };
+  assert.match(reignShotHtml(shot, { share: true }), /download="a\.png"[\s\S]*data-share/);
+  assert.doesNotMatch(reignShotHtml(shot, { share: false }), /data-share|<won>/);
+  assert.match(reignShotHtml("failed", { share: false }), /role="alert"/);
+  for (const id of ["france", "nobody"]) assert.equal(armsPicture(id, "#123456").includes(encodeURIComponent(`href="#arms-${id}"`)), id === "france");
 });

@@ -96,3 +96,8 @@ body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
 .advice-note { margin: 12px 0 0; }
 .btn.home-ask { width: calc(100% - 20px); min-height: 34px; margin: 8px 10px 4px; }
 .alert.ask { color: #fff3d6; background: var(--seal); border-color: var(--gold); }
+
+/* The reign as a picture (D-259). */
+.reign-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 52vh; margin: 8px auto 12px; }
+.chronicle-keep { min-height: 44px; margin-top: 10px; }
+.chronicle a.btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }

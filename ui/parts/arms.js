@@ -111,3 +111,10 @@ export function armsIcon(color) {
   const id = byColor.get(color?.toLowerCase());
   return id ? `<svg class="icon arms" viewBox="-9 -9 118 136" aria-hidden="true"><path d="${SHIELD}" class="arms-rim"/><use href="#arms-${id}"/></svg>` : "";
 }
+
+/** A realm's shield as a picture of its own, for a canvas: 354 x 408, its arms or a plain shield in its colour. @param {string} realmId @param {string|null} color */
+export function armsPicture(realmId, color) {
+  const rim = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : BLACK;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="354" height="408" viewBox="-9 -9 118 136"><defs>${armsSymbols()}</defs><path d="${SHIELD}" fill="${rim}" stroke="${rim}" stroke-width="14" stroke-linejoin="round"/>${hasArms(realmId) ? `<use href="#arms-${realmId}"/>` : ""}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}

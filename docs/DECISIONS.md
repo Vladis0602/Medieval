@@ -2222,3 +2222,9 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **How:** `advise()` of the player host asks the usual bot logic, with the personality of the player's realm, what it would order now. It gets the player's view like every bot, so it can't tell what he can't see. It runs in the worker and only when asked. `ui/advice.js` turns orders and reasons into plain words, adds the pressing alerts, and shows one of a kind (siege, march, alliance, building, …) before a second one. This is X5 of the design document.
 - **Why:** new players don't know where to begin, and the bots already know what is sensible. No second set of rules to keep up, and it gets better with every improvement of the bots.
 - **Limits:** its advice is as good as the bots. Small steps (standing orders, ending a raid) stay unsaid. A new kind of bot order needs a line in `ORDERS`.
+
+### D-259 — The reign as a picture to keep or send
+- **Date:** 2026-12-28
+- **Decision:** the last page of the chronicle has "Make a picture of this reign": an upright picture (1080 x 1350, PNG) with the realm's arms, the painting of victory or defeat, the story of the reign and three numbers. The player sees it first, then saves it, or sends it where the device can pass on files.
+- **How:** drawn on a canvas in the page (`ui/panels/reignPicture.js`), with the colours and letters of `ui/theme.css`; what stands on it is pure (`ui/reignCard.js`). No library, no server: the picture never leaves the device by itself. It names the game but no address and nothing about the player.
+- **Why:** a match ends with something worth showing, and it costs nothing to run.
