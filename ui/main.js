@@ -31,6 +31,7 @@ import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
 import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
+import { mountAdvisor } from "./panels/advisor.js";
 import { mountChronicle } from "./panels/chronicle.js";
 import { mountBattleReport } from "./panels/battleReport.js";
 import { mountHome } from "./pc/homePanel.js";
@@ -97,7 +98,7 @@ async function start() {
     mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
   /** The parts that need each other, filled in below. The phone's tabs come last, once the windows they open exist. */
-  const page = { map: null, windows: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
+  const page = { map: null, windows: null, advisor: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
   const selection = createSelection();
   const orders = createOrders({ host, world, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
   const armies = createArmyControl({ page, world, engine, host, playerId: PLAYER_ID, realmId, selection, orders, isMobile });
@@ -201,7 +202,7 @@ async function start() {
     actions: {
       onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onPress: atCourt,
       onCourt: (open) => { if (open && selection.province) map.select(null); makeRoom(); },
-      onLists: () => page.tabBar.refresh(), numbersOf: groups.of,
+      onLists: () => page.tabBar.refresh(), onAsk: () => page.advisor.toggle(true), canAsk: () => page.advisor?.isUsable() ?? false, numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
         onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether,
@@ -246,6 +247,11 @@ async function start() {
     el: document.getElementById("chronicle"), btn: document.getElementById("btn-chronicle"), ctx: () => ({ world, rules, state: host.getState(), realmId }),
     onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); }, onReport: report.open,
   });
+  const advisor = mountAdvisor({
+    el: document.getElementById("advisor"), btn: document.getElementById("btn-advisor"), ctx, ask: host.advise, alerts: windows.alerts, onGo: follow,
+    onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); },
+  });
+  page.advisor = advisor;
   const menu = mountMenu({
     debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
@@ -255,7 +261,7 @@ async function start() {
       if (debug) next.delete("debug"); else next.set("debug", "1");
       return next;
     }, sure),
-    onOpen: () => { notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); },
+    onOpen: () => { notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); advisor.close(); },
   });
   // Away from the page the game waits: it would have to catch up on hours at once (D-165).
   document.addEventListener("visibilitychange", () => { if (document.hidden) host.pause(); });
@@ -281,7 +287,7 @@ async function start() {
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {
     ctx, alerts: windows.alerts, news: () => notices.latest(HOME_NEWS),
-    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true), onChronicle: () => chronicle.toggle(true), onReport: report.open,
+    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true), onChronicle: () => chronicle.toggle(true), onAsk: () => advisor.toggle(true), canAsk: advisor.isUsable, onReport: report.open,
     onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },
   });
   if (debug) mountFriendlyBots(host);
@@ -296,13 +302,13 @@ async function start() {
   mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
   mountSheet(sheetEl, { canDrag, onClose: () => page.tabBar.close() });
   mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
-  mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, chronicle, isMobile, openPage });
+  mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({
     host, engine,
     onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => chronicle.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
-    onOver: () => { report.close(); chronicle.close(); victory.toggle(true); },
+    onOver: () => { report.close(); chronicle.close(); advisor.close(); victory.toggle(true); },
     onTrouble: mountTrouble(),
   });
 }

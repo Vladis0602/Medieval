@@ -84,3 +84,15 @@ body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5
 .icon.back { transform: scaleX(-1); }
 .log-chronicle { min-height: 44px; margin: 0 0 8px; }
 body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
+
+/* The advisor (D-258): a few pieces of advice, each with the way there. */
+.advice { padding: 0; }
+.advice li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--border-soft); }
+.advice li > .icon { flex: none; width: 26px; height: 26px; color: var(--seal); }
+.advice li > div { flex: 1; min-width: 0; }
+.advice strong { font: 1.1rem var(--font-head); }
+.advice p { margin: 2px 0 0; }
+.advice .btn { flex: none; min-height: 44px; }
+.advice-note { margin: 12px 0 0; }
+.btn.home-ask { width: calc(100% - 20px); min-height: 34px; margin: 8px 10px 4px; }
+.alert.ask { color: #fff3d6; background: var(--seal); border-color: var(--gold); }

@@ -49,6 +49,7 @@ export function createSession({ load = loadWorld, now, saves = createSaves() } =
     },
     frame() { host.update(); },
     submit(order) { const { ok, ref, code, reason } = host.submit(order); return { ok, ref, code, reason }; },
+    advise: () => host.advise(),
     pause() { host.pause(); },
     resume() { host.resume(); },
     setSpeed(s) { host.setSpeed(s); },

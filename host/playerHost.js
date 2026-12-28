@@ -51,6 +51,8 @@ export function createPlayerHost({ engine, state, playerId, debug = false, lastS
       const r = held ? { ...held, ok: false, state: host.getState() } : host.submit(order);
       return { ...r, state: see(r.state) };
     },
+    /** What a bot would order now in the player's place, and why: the advisor's words (D-258). Like every bot it knows only his view. */
+    advise: () => { const s = host.getState(); return s.result || s.players[playerId].steward ? [] : bots.think(s, playerId); },
     makeOrder: host.makeOrder,
     gameTime: host.gameTime,
     getSpeed: host.getSpeed,

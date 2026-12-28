@@ -66,13 +66,13 @@ function canBuild(pid, ctx) {
   return Boolean(b?.options.some((o) => !o.blocked && !isPoor(o, b.poorInvestmentHours)));
 }
 
-/** @param {Alert[]} list */
-export function alertsHtml(list) {
+/** @param {Alert[]} list @param {boolean} [advisor]  with the button that asks the advisor (D-258) */
+export function alertsHtml(list, advisor = false) {
   return list.map((a) => {
     const n = a.cases.length;
     const names = a.cases.map((c) => c.name).filter(Boolean).join(", ");
     return `<button type="button" class="alert${a.urgent ? " urgent" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}" aria-label="${esc(`${a.title}${names ? `: ${names}` : ""}`)}">${icon(a.glyph)}${n > 1 ? `<span class="alert-count">${n}</span>` : ""}</button>`;
-  }).join("");
+  }).join("") + (advisor ? `<button type="button" class="alert ask" data-ask data-hint="What should I do now? (I)" aria-label="What should I do now?">${icon("advisor")}</button>` : "");
 }
 
 /** The tooltip of one alert. */
@@ -84,9 +84,9 @@ export function alertTipHtml(a) {
 
 /**
  * @param {HTMLElement} el
- * @param {{ctx: () => any, onGo: (kind: string, id: string) => void}} o
+ * @param {{ctx: () => any, onGo: (kind: string, id: string) => void, onAsk?: () => void, canAsk?: () => boolean}} o
  */
-export function mountAlerts(el, { ctx, onGo }) {
+export function mountAlerts(el, { ctx, onGo, onAsk = () => {}, canAsk = () => false }) {
   /** @type {Alert[]} */
   let list = [];
   let html = "";
@@ -116,6 +116,7 @@ export function mountAlerts(el, { ctx, onGo }) {
     return true;
   }
   el.addEventListener("click", (e) => {
+    if (/** @type {HTMLElement} */ (e.target).closest("[data-ask]")) { onAsk(); return; }
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-alert]");
     if (b) next(/** @type {HTMLElement} */ (b).dataset.alert);
   });
@@ -127,7 +128,7 @@ export function mountAlerts(el, { ctx, onGo }) {
       const c = ctx();
       lookAtSome(c);
       list = alertsInfo(c, (pid) => buildable.get(pid));
-      const h = alertsHtml(list);
+      const h = alertsHtml(list, canAsk());
       if (h !== html) { patchHtml(el, h); html = h; }
     },
     tip: (id) => alertTipHtml(list.find((a) => a.id === id)),

@@ -6,7 +6,7 @@ import { matchEnd, placeName, realmRanking, seasonAt, sideRanking, vpHistory } f
 import { MS_PER_DAY } from "../engine/time.js";
 import { companiesOf } from "../engine/units.js";
 import { annals, armyName } from "./annals.js";
-import { formatGameTime, listed, ordinal, plural, shortRealmName } from "./format.js";
+import { formatGameTime, listed, ordinal, plural, shortRealmName, withArticle } from "./format.js";
 import { label } from "./html.js";
 
 /** @typedef {{world: any, rules: any, state: any, realmId: string}} Ctx  state: the player's view */
@@ -18,8 +18,6 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const grouped = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); m.set(k, [...(m.get(k) ?? []), x]); } return [...m]; };
 const TIMES = ["", "once", "twice"];
 const times = (n) => TIMES[n] ?? `${n} times`;
-/** "France", "the Byzantine Empire". */
-const withArticle = (name) => (/(Empire|Caliphate|Republic|League|States)$/.test(name) ? `the ${name}` : name);
 const sideRealms = (s) => s.realms ?? [s.realm];
 
 /** The day an event belongs to, from 1: what ends the match belongs to its last day. */

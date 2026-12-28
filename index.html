@@ -53,6 +53,7 @@
       <button type="button" id="btn-chronicle" class="menu-row menu-open" aria-controls="chronicle"><span>Chronicle: the match day by day</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
       <button type="button" id="btn-hints" class="menu-row switch" aria-pressed="true">Hints for beginners</button>
+      <button type="button" id="btn-advisor" class="menu-row switch" aria-pressed="true">Advisor: what should I do now?</button>
       <section id="menu-steward" class="menu-steward"></section>
       <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(loads the game again)</span></span></button>
       <section id="menu-debug" hidden>
@@ -91,6 +92,7 @@
           <dt>Diplomacy, trade</dt><dd>F, T</dd>
           <dt>News, list of your realm</dt><dd>N, G</dd>
           <dt>Chronicle</dt><dd>K</dd>
+          <dt>What should I do now?</dt><dd>I</dd>
           <dt>Close</dt><dd>Esc</dd>
         </dl>
         <dl class="tip-rows keys-touch">
@@ -109,6 +111,7 @@
     </section>
     <section class="victory-window" id="victory-window" role="dialog" tabindex="-1" aria-labelledby="victory-title" hidden></section>
     <section class="victory-window chronicle" id="chronicle" role="dialog" tabindex="-1" aria-labelledby="chronicle-title" hidden></section>
+    <section class="victory-window advisor" id="advisor" role="dialog" tabindex="-1" aria-labelledby="advisor-title" hidden></section>
     <section class="victory-window battle-report" id="battle-report" role="dialog" tabindex="-1" aria-labelledby="report-title" hidden></section>
     <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
   </div>

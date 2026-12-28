@@ -99,6 +99,7 @@ export const ICONS = Object.freeze({
   fit: `<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>`,
   warning: `<path d="M12 3l10 18H2zM12 10v5"/><circle cx="12" cy="18" r="1.200" ${F}/>`,
   clock: `<circle cx="12" cy="12" r="9"/><path d="M12 6.500V12l4 2.500"/>`,
+  advisor: `<path d="M8.500 9a3.500 3.500 0 1 1 5.200 3.100c-1.200.7-1.700 1.400-1.700 2.900M12 18.500v.5"/>`,
   bell: `<path d="M5 17c2-2 1.500-5 2-8 .5-3 2.500-5 5-5s4.500 2 5 5c.5 3 0 6 2 8zM10 20.500c1 1 3 1 4 0"/>`,
 });
 

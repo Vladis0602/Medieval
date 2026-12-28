@@ -136,6 +136,8 @@ async function createClient({ line, ask, asked }, { playerId, debug = false, ...
     },
     /** @returns {Promise<{ok: boolean, ref?: string, code?: string, reason?: string, state: any}>} */
     submit: async (order) => ({ ...(await ask("submit", order)), state }),
+    /** What a bot would do in the player's place, for the advisor. @returns {Promise<import("../bots/index.js").Thought[]>} */
+    advise: () => ask("advise"),
     getSpeed: () => speed,
     setSpeed(s) { speed = s; return tell("setSpeed", s); },
     isPaused,

@@ -60,7 +60,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   const court = mountRealmWindow(document.getElementById("realm-window"), {
     name: world.realms[realmId].name, ctx: context, view: courtView, onGo: actions.onGo, onPress: actions.onPress, onToggle: actions.onCourt,
   });
-  const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo });
+  const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo, onAsk: actions.onAsk, canAsk: actions.canAsk });
   const hints = mountHints({ el: document.getElementById("hint"), btn: document.getElementById("btn-hints"), ctx: context, onGo: actions.onGo });
   window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
 

@@ -2215,3 +2215,10 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **How:** `ui/chronicle.js` works it out from the event log as the player sees it, so nothing is stored, old saves have it, and the fog of war holds. A province that changes hands and returns within a day, and battles of one name on one day, are told once.
 - **Why:** a match leaves a story behind instead of a list of messages. No rule, number or bot changed.
 - **Open:** sharing the last page as a picture is not built.
+
+### D-258 — The advisor: what a bot would do in your place
+- **Date:** 2026-12-28
+- **Decision:** a button "What should I do now?" (key I, the overview on PC, a round button beside the alerts elsewhere) names up to three things to do, each with its reason and "Show me", which goes there. It gives no orders. The menu switches it off.
+- **How:** `advise()` of the player host asks the usual bot logic, with the personality of the player's realm, what it would order now. It gets the player's view like every bot, so it can't tell what he can't see. It runs in the worker and only when asked. `ui/advice.js` turns orders and reasons into plain words, adds the pressing alerts, and shows one of a kind (siege, march, alliance, building, …) before a second one. This is X5 of the design document.
+- **Why:** new players don't know where to begin, and the bots already know what is sensible. No second set of rules to keep up, and it gets better with every improvement of the bots.
+- **Limits:** its advice is as good as the bots. Small steps (standing orders, ending a raid) stay unsaid. A new kind of bot order needs a line in `ORDERS`.
