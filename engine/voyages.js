@@ -16,11 +16,11 @@ import { coastHours, fleetsIn, isZone, portOpen, sailingTimes, seaBattleOf, wayT
 import { canEnter, planMove } from "./movement.js";
 import { paceOf } from "./pace.js";
 import { MS_PER_HOUR } from "./time.js";
+import { companiesOf } from "./units.js";
 
 /** Fleet tasks that attack armies at sea. Raiders are after goods. */
 export const HUNTING_TASKS = ["guard", "blockade", "escort"];
 
-export const companiesOf = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
 
 /** Gold for an army's ships: whole companies, damaged ones too. */
 export const passage = (rules, world, army) => Math.ceil(Object.values(army.units).reduce((s, n) => s + Math.ceil(n - 1e-9), 0) * rules.sea.transport.goldPerCompany * (seafarer(rules, world, army.owner)?.priceFactor ?? 1));
@@ -46,7 +46,7 @@ export const canBoard = (rules, world, state, realm, pid, here) => portOpen(rule
  * From a zone to a coast: {path: the zones after it, hours: sailing only}, or null.
  * @param {ReturnType<typeof sailingTimes>} [times]  from that zone, if known already
  */
-export function wayToCoast(rules, world, state, realm, zone, dest, times = sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, zone)) {
+function wayToCoast(rules, world, state, realm, zone, dest, times = sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, zone)) {
   let best = null;
   for (const z of world.seas.ofProvince[dest] ?? []) {
     if (!times[z]) continue;

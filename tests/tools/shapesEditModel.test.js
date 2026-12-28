@@ -28,6 +28,14 @@ test("edits return a new source, rounded to 0.01°, and leave the old one alone"
   assert.ok(Object.is(round(-0.001), 0), "no -0 in the file");
 });
 
+test("channels (D-250) may be left out; a line of water needs two points", () => {
+  const ctx = { provinceIds: ["prov_a", "prov_b"], frame: base().frame };
+  const only = (channels) => checkSrc({ ...base(), channels }, ctx).filter((e) => e.includes("channels"));
+  assert.deepEqual(only(undefined), []);
+  assert.deepEqual(only({ strait: [[2, 42], [3, 43]] }), []);
+  assert.equal(only({ strait: [[2, 42]] }).length, 1);
+});
+
 test("addSeed: a province without extra seeds gets a list; off-map groups too", () => {
   const { src, ref } = addSeed(base(), "seed", "prov_b", [5, 45]);
   assert.deepEqual(ref, { kind: "seed", owner: "prov_b", i: 0 });
@@ -90,7 +98,7 @@ test("the real map sources pass the save checks", async () => {
 test("formatSrc writes the real file byte for byte, after a trip through JSON", async () => {
   const { readFile } = await import("node:fs/promises");
   const { formatSrc } = await import("../../tools/shapes/editModel.js");
-  const text = await readFile(new URL("../../map/europe/shapes_src.json", import.meta.url), "utf8");
+  const text = await readFile(new URL("../../map/europe_full/shapes_src.json", import.meta.url), "utf8");
   assert.equal(formatSrc(JSON.parse(text)), text);
   assert.match(formatSrc({ ...base(), notes: "é \"q\"" }), /"notes": "é \\"q\\""/);
 });

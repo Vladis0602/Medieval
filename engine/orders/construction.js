@@ -16,31 +16,23 @@
 // (building BORDER_FORT_ID, with the neighbour they face in `toward`) go the same way (engine/borderForts.js, D-208).
 
 import { armyProvince } from "../supply.js";
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, isRepair, workCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
 import { fillGarrison } from "../garrisons.js";
 import { paceOf } from "../pace.js";
 import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
-import { BORDER_FORT_ID, borderFortCost, borderFortDef, borderFortHours, fortBorders, heldAtFort } from "../borderForts.js";
+import { BORDER_FORT_ID, borderFortCost, borderFortDef, borderFortHours, fortSites, heldAtFort } from "../borderForts.js";
 import { recentlyRaided } from "../raids.js";
 
 const BUILD_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" }, toward: { type: "id", optional: true } };
 const DEMOLISH_SCHEMA = { provinceId: { type: "id" }, building: { type: "id" } };
 const CANCEL_SCHEMA = { provinceId: { type: "id" }, jobId: { type: "id" } };
 
-/** Province of the order's realm, or a rejection. */
-function ownProvince(state, ctx, pid) {
-  if (!Object.hasOwn(state.provinces, pid)) return { error: reject("UnknownProvince", `Unknown province "${pid}"`) };
-  const prov = state.provinces[pid];
-  if (prov.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${pid} does not belong to your realm`) };
-  return { prov };
-}
-
 /** True if an army of a realm at war with the owner is in the province: one on the road, on its side of the border (D-097), unless a manned border fort holds it up (D-208). */
-export function enemyArmyIn(state, pid, owner) {
-  for (const a of Object.values(state.armies)) {
-    if (a.owner !== owner && atWar(state, owner, a.owner) && armyProvince(a, state.time) === pid && !heldAtFort(state, a, pid)) return true;
+export function enemyArmyIn(state, pid, owner, among = Object.values(state.armies)) {
+  for (const a of among) { // the cheap questions first; `among`: the armies of the province, if known already
+    if (a.owner !== owner && armyProvince(a, state.time) === pid && atWar(state, owner, a.owner) && !heldAtFort(state, a, pid)) return true;
   }
   return false;
 }
@@ -89,7 +81,7 @@ function validateFort(state, ctx, prov) {
 function validateBorderFort(state, ctx, prov, toward) {
   const B = ctx.rules.buildings;
   const geo = ctx.world.provinces[prov.id];
-  if (!fortBorders(geo, B).includes(toward)) return reject("NoBorder", `A border fort must face a neighbour of ${prov.id} by land`);
+  if (!fortSites(geo, B).includes(toward)) return reject("NoBorder", `A border fort must face a neighbour of ${prov.id} by land, or a sea it lies on`);
   const level = nextLevel(prov, BORDER_FORT_ID, toward);
   const max = B.borderForts.levels.length;
   if (level > max) return reject("MaxLevel", `The border fort is already at or queued to level ${max}`);

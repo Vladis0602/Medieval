@@ -19,7 +19,7 @@ import { seasonAt } from "./seasons.js";
 import { seaWeather } from "./sea.js";
 import { hasPort as portIn } from "./ships.js";
 import { portClosed } from "./blockades.js";
-import { MINOR_PREFIX, REBELS } from "./world.js";
+import { isMinor, REBELS } from "./world.js";
 
 /**
  * @typedef {object} TradeRoute
@@ -87,7 +87,7 @@ export function openToTrade(state, realm, pid) {
 /** An independent town on the coast that takes foreign goods through its harbour. */
 const harbourOpen = (state, pid) => {
   const { owner, occupation } = state.provinces[pid];
-  return owner.startsWith(MINOR_PREFIX) && owner !== REBELS && !occupation;
+  return isMinor(owner) && owner !== REBELS && !occupation;
 };
 
 /** Level × an effect, over a province's buildings. */

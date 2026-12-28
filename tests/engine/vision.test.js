@@ -171,3 +171,52 @@ test("the view never changes the state, and shows nothing of an unseen army anyw
   assert.equal(JSON.stringify(s), before);
   assert.ok(!v.includes(field(s, "east").id));
 });
+
+// visibleState passes on every field it doesn't name, so a new one is seen by all until someone decides
+// otherwise. These lists make that a decision: a new field of the state fails here first.
+// Hide it in engine/vision.js, or add it here because GDD §5a says everyone knows it.
+test("everything a player knows of a stranger out of sight is on these lists", () => {
+  const known = (o) => Object.keys(o).filter((k) => o[k] !== null).sort();
+  const s = fresh();
+  const v = see(s);
+  assert.deepEqual(known(v.provinces[H]), ["borderForts", "foraged", "fortLevel", "id", "owner"]);
+  assert.deepEqual(v.provinces[H].foraged, {}, "only what he foraged himself");
+  assert.deepEqual(known(v.realms.east), ["capital", "deeds", "id", "leftAlliance", "rulerId", "status", "taxes", "trust"].filter((k) => s.realms.east[k] !== null));
+  assert.deepEqual(known(v.players.p_east), ["difficulty", "id", "kind", "realmId", "realmOrders", "status"].filter((k) => s.players.p_east[k] !== null));
+  assert.deepEqual(v.players.p_east.realmOrders, []);
+  const lord = Object.values(v.characters).find((c) => c.realmId === "east" && !c.location);
+  if (lord) assert.deepEqual(known(lord).filter((k) => ["location", "armyId", "travel", "captivity", "wins"].includes(k)), []);
+  assert.deepEqual(Object.keys(v).sort(), [
+    // seen by everyone
+    "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt",
+    // filtered, one by one
+    "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "events", "fleets", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
+    // emptied
+    "gameSeed", "nextIds", "scheduled",
+    // added
+    "cargoes", "portsSeen", "seaSeen", "sight", "viewer",
+  ].sort());
+});
+
+// The views of a growing log go on where the last one stopped (D-243): none may show what another log or realm knows.
+test("news: every view is what a first look at the same log would show, also after two games part ways", () => {
+  const say = (s, n, payload) => ({ ...s, events: [...s.events, { id: `evt_x${n}`, time: s.time, type: "RaidStarted", payload }] });
+  const start = fresh();
+  const mine = say(start, 1, { realm: "west", owner: "east" });
+  const theirs = say(start, 2, { realm: "east", owner: "minor_fenmoor" });
+  const later = say(mine, 3, { realm: "east", owner: "minor_fenmoor" });
+  const kept = see(mine).events;
+  const was = structuredClone(kept);
+  for (const s of [start, mine, theirs, later, mine, start]) {
+    for (const realm of ["west", "east"]) assert.deepEqual(see(s, realm).events, see(structuredClone(s), realm).events);
+  }
+  assert.deepEqual(kept, was, "a view handed out doesn't grow");
+  assert.equal(see(theirs).events.length, see(start).events.length, "west doesn't hear of it");
+});
+
+test("a player sees only his own applied orders", () => {
+  const s = { ...fresh(), appliedOrders: { "p_west/a": true, "p_east/b": true, "p_west2/c": true } };
+  assert.deepEqual(see(s).appliedOrders, { "p_west/a": true });
+  assert.deepEqual(see({ ...s, appliedOrders: { ...s.appliedOrders, "p_west/d": true } }).appliedOrders, { "p_west/a": true, "p_west/d": true });
+  assert.deepEqual(see(fresh()).appliedOrders, {});
+});

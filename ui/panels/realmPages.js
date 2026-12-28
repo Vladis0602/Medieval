@@ -29,7 +29,7 @@ export function pageTabsHtml(pages, page, ctx) {
 }
 
 /** @returns {{type: string, payload: any}} the order of a data-dip button */
-export function diplomacyOrder(type, a, b) {
+function diplomacyOrder(type, a, b) {
   if (["DeclareWar", "ProposeAlliance", "ExpelMember"].includes(type)) return { type, payload: { realmId: a } };
   if (type === "ProposePeace") return { type, payload: b === "all" ? { realmId: a, alliance: true } : { realmId: a } };
   if (type === "CallToArms") return { type, payload: { allyId: a, enemyId: b } };

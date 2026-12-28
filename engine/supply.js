@@ -96,6 +96,22 @@ export function armyProvince(army, time) {
   return leg ? pointSide({ a: leg.a, b: leg.b, f: legFraction(leg, time) }) : army.location;
 }
 
+/**
+ * The armies of every province, in the order of the state: for the tick systems that ask about every
+ * province in turn. Out of date as soon as an army comes, goes or moves.
+ * @returns {Map<string, any[]>}  provinces without armies are missing
+ */
+export function armiesByProvince(state) {
+  const out = new Map();
+  for (const a of Object.values(state.armies)) {
+    const pid = armyProvince(a, state.time);
+    const there = out.get(pid);
+    if (there) there.push(a);
+    else out.set(pid, [a]);
+  }
+  return out;
+}
+
 /** Supply each realm's field armies in a province use now: {realm: slots}. Armies seen only roughly don't count. */
 function usesAt(rules, world, state, pid, season, except = null) {
   const uses = {};

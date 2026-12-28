@@ -1,0 +1,74 @@
+/* The illuminated manuscript (D-245): red and black ink, gold leaf, double-ruled frames. Loaded last, so it
+   dresses the layout of styles.css; the colours themselves are the variables in theme.css. */
+.topbar, .tabbar, .viewer-bar {
+  --bar: #f1e2bb;
+  --bar-raised: #e6d19c;
+  --bar-text: var(--ink);
+  --bar-soft: var(--ink-soft);
+  --good-on-bar: var(--good);
+  --bad-on-bar: var(--bad);
+  --bronze: #a9772c;
+}
+.topbar, .viewer-bar { border-bottom: 2px solid var(--seal); box-shadow: inset 0 -4px 0 var(--bar), inset 0 -5px 0 var(--bronze); }
+.topbar .btn { color: var(--ink); background: var(--bar-raised); border-color: var(--bronze); }
+.topbar .btn:hover { background: #dcc282; }
+.topbar .btn[aria-pressed="true"] { color: #fff3d6; background: var(--seal); border-color: var(--seal); }
+.topbar .res .icon, .is-paused .topbar .clock-time { color: var(--seal); }
+.tabbar button[aria-pressed="true"] { --gold: var(--seal); }
+.window-title h2::first-letter { color: var(--seal); font-size: 1.35em; }
+.unit-card, .tile, .mini-tile { border-color: var(--ink-soft); }
+
+/* Windows: an ink border with a gold line inside it. An outline takes no room and lies over the content. */
+.side-panel, .menu, .realm-overview, .victory-window, .notice-log, .home-panel, .outliner, .hint, .army-bar, .sheet, .minimap, .modes {
+  border-color: var(--ink);
+  outline: 1px solid var(--bronze);
+  outline-offset: -4px;
+}
+.map-tooltip { border-color: var(--ink); }
+.home-nav .icon, .key-numbers .icon, .hint h2 .icon { color: var(--seal); }
+
+/* Coats of arms (D-246): the rim keeps the colour the realm has on the map. */
+.arms-rim { fill: var(--realm); stroke: var(--realm); stroke-width: 13; }
+.realm-shield:has(.arms) { vertical-align: -0.35em; }
+.realm-shield .icon.icon.arms { width: 1.35em; height: 1.55em; }
+.out-row > .realm-shield .icon.icon.arms { width: 22px; height: 25px; }
+.army-shield .icon.arms, .realm-btn .icon.arms { width: 36px; height: 41px; }
+.ng-realm .icon.arms, .realm-row .realm-shield .icon.icon.arms { width: 28px; height: 32px; }
+
+/* The windows over the middle of the map stand on the same light page as the others. */
+.victory-window { background: var(--parchment-light); border-radius: 6px; }
+.window-title .note { white-space: nowrap; }
+.victors { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 120px); justify-content: center; gap: 6px; margin: 8px 0 12px; padding: 14px 8px; border-block: 1px solid var(--bronze); }
+.victors li { display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; }
+.victors li > .icon { width: 24px; height: 24px; fill: var(--gold); stroke: var(--ink); }
+.victors .realm-shield { margin: 0; }
+.victors .realm-shield .icon.icon { width: 52px; height: 60px; }
+.victors strong { font-family: var(--font-head); }
+.trade-way small { display: block; margin-top: 2px; }
+
+/* Pictures out of real manuscripts (ui/parts/pictures.js, D-247). */
+.land-picture { display: block; width: calc(100% - 28px); height: auto; margin: 2px 14px 8px; border: 1px solid var(--bronze); box-shadow: 0 0 0 2px var(--parchment-light), 0 0 0 3px var(--gold); }
+.scene { display: block; width: auto; max-width: 100%; height: 210px; margin: 6px auto 12px; object-fit: contain; border: 1px solid var(--bronze); box-shadow: 0 2px 8px rgb(60 35 10 / 0.35); }
+body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
+
+/* Portraits of troops and ships (ui/parts/portraits.js, D-248): ink and flat colour. */
+:root {
+  --art-ink: #2b1d10; --art-sky: #dfe3cc; --art-hill: #a89a58; --art-sea: #6f9aa3; --art-skin: #e8c39a;
+  --art-cloth: #c9b074; --art-light: #f3e2b4; --art-wood: #cdb27c; --art-bark: #8a5d37; --art-hide: #a87b4d;
+  --art-steel: #c3c7c0; --art-mail: #8f979a; --art-red: #a8321f; --art-gold: #d9a531; --art-blue: #3f6187;
+  --art-green: #647b45; --art-bay: #96653f; --art-white: #f1e8d2;
+}
+.portrait { display: block; flex: none; width: 100%; aspect-ratio: 60 / 46; border-bottom: 1px solid var(--art-ink); }
+.unit-card { height: 102px; padding: 0; }
+/* The count lies on the lower edge of the picture, where it hides no face. */
+.unit-card .unit-count { order: 0; position: relative; height: 17px; margin-top: -17px; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
+.unit-card .unit-name { margin-top: 0; padding: 0 2px; height: 2.55em; }
+.unit-card > .icon-lg { margin: 14px 0 8px; }
+.tile:has(> .portrait) { justify-content: flex-start; padding: 0 0 5px; overflow: hidden; }
+.tile > .portrait { border-radius: 5px 5px 0 0; }
+.tile > .portrait ~ .tile-level { top: 0; right: 0; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 0 0 0 4px; }
+.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0 1px; font-size: 0.66rem; letter-spacing: -0.02em; }
+.tile.is-new > .portrait { opacity: 0.55; }
+.build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
+body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
+body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }

@@ -342,7 +342,7 @@
    "set": {
     "speed": 5,
     "buildHours": 14,
-    "moraleLossMultiplier": 0.5
+    "retreatShareMultiplier": 0.5
    },
    "why": "Armoured military order: endures rather than shocks",
    "costMultiplier": 1.1
@@ -459,9 +459,9 @@
     }
    },
    "set": {
-    "fortArmorBonus": 20
+    "borderFortArmorBonus": 20
    },
-   "why": "Fire-throwers: burn siege engines, defend walls",
+   "why": "Fire-throwers: burn siege engines, hold border forts",
    "costMultiplier": 0.75
   }
  }

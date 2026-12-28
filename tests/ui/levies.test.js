@@ -23,9 +23,9 @@ const raised = () => engine.applyOrder(fresh(), order("player_1", "RaiseLevies",
 
 test("the Recruit tab offers the ready levies and says why bowmen can't be raised", () => {
   const html = recruitSectionHtml(recruitInfo(W, ctx(fresh())));
-  assert.match(html, /4 ready · limit 4/);
+  assert.match(html, /4 of 4 ready/);
   assert.match(html, /data-raise="levy_spearmen" data-count="4" aria-label/);
-  assert.match(html, /data-raise="levy_bowmen" data-count="1" disabled/);
+  assert.match(recruitSectionHtml(recruitInfo(W, ctx(fresh())), "", { picked: "levy_bowmen" }), /data-raise="levy_bowmen" data-count="1" disabled/);
   assert.match(html, /Needs Archery Range 1/);
   assert.match(html, /Whole realm \(\d+ companies ready\)/);
   assert.match(recruitSectionHtml(recruitInfo(W, ctx(fresh())), "", { folds: { "realm-levies": true } }), /data-raise-realm="levy_spearmen"/);
@@ -33,10 +33,10 @@ test("the Recruit tab offers the ready levies and says why bowmen can't be raise
 
 test("the tab says what raising costs, before and after; tooltips show it too", () => {
   const before = recruitSectionHtml(recruitInfo(W, ctx(fresh())), "", { folds: { "realm-levies": true } });
-  assert.match(before, /The first company raised costs this province .*per hour and 10 morale\. More companies add only their grain/);
-  assert.match(before, /The provinces also lose .*per hour and morale/);
+  assert.match(before, /The first one costs this province .*\/h.* and 10 morale\. More cost only grain/);
+  assert.match(before, /The provinces also lose .*\/h.* and morale/);
   const s = raised();
-  assert.match(recruitSectionHtml(recruitInfo(W, ctx(s))), /While levies are raised this province loses/);
+  assert.match(recruitSectionHtml(recruitInfo(W, ctx(s))), /Levies raised: this province loses/);
   assert.match(tipHtml(`output:${W}:gold`, ctx(s)), /Levies raised<\/dt><dd>−40%/);
   assert.doesNotMatch(tipHtml(`output:${W}:timber`, ctx(s)), /Levies raised/);
   assert.match(tipHtml(`morale:${W}`, ctx(s)), /Levies raised<\/dt><dd>−10/);

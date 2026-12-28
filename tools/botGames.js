@@ -2,7 +2,7 @@
 // local host's clock, and what matters for the balance is written down. tools/bot_games.js plays
 // many and writes the report; the tests play one. Dev tooling, not game code.
 
-import { allianceOf, createEngine, days, matchEnd, MINOR_PREFIX, MS_PER_DAY, provinceSlots, usedSlots, vpShares } from "../engine/index.js";
+import { allianceOf, createEngine, days, matchEnd, isMinor, MS_PER_DAY, provinceSlots, usedSlots, vpShares } from "../engine/index.js";
 import { createBots } from "../bots/index.js";
 import { createLocalHost } from "../host/localHost.js";
 import { median } from "./balance.js";
@@ -46,7 +46,7 @@ export function playBotGame(rules, world, gameSeed, pace) {
   const engine = createEngine(rules, { world });
   let real = 0;
   const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, pace, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
-  const realmIds = Object.keys(host.getState().realms).filter((r) => !r.startsWith(MINOR_PREFIX));
+  const realmIds = Object.keys(host.getState().realms).filter((r) => !isMinor(r));
   const startVp = vpShares(world, host.getState());
   const last = matchEnd(rules, world) / MS_PER_DAY;
   const leaders = {};

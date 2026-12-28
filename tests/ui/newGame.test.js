@@ -68,17 +68,19 @@ test("the screen: the chosen realm is unfolded, options are pressed, names are e
 });
 
 test("difficulty is told in plain words, from the data", () => {
-  assert.equal(difficultyText({ startResourcesPct: 150, startMoraleAdd: 10 }), "Your realm starts with 50% more gold and goods and 10 more morale. The other realms play the same.");
-  assert.equal(difficultyText({ startResourcesPct: 70, startMoraleAdd: 0 }), "Your realm starts with 30% less gold and goods. The other realms play the same.");
+  assert.equal(difficultyText({ startResourcesPct: 150, startMoraleAdd: 10 }), "You start with 50% more gold and goods and 10 more morale; the others start as usual.");
+  assert.equal(difficultyText({ startResourcesPct: 70, startMoraleAdd: 0 }), "You start with 30% less gold and goods; the others start as usual.");
   assert.match(difficultyText(rules.data.difficulty.levels.normal), /as the scenario sets it/);
 });
 
-test("map/index.json lists every map and scenario file there is", async () => {
-  const { readdirSync, readFileSync } = await import("node:fs");
+test("map/index.json lists every map and scenario file there is, the main map first", async () => {
+  const { existsSync, readdirSync, readFileSync } = await import("node:fs");
   const read = (f) => JSON.parse(readFileSync(f, "utf8"));
-  const files = readdirSync("map", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().map((dir) => ({
+  const files = readdirSync("map", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort((a, b) => existsSync(`map/${a}/cut.json`) - existsSync(`map/${b}/cut.json`) || (a < b ? -1 : 1)).map((dir) => ({
     id: dir, name: read(`map/${dir}/map.json`).name,
     scenarios: readdirSync(`map/${dir}`).filter((f) => /^scenario-.*\.json$/.test(f)).sort().map((f) => { const s = read(`map/${dir}/${f}`); return { id: s.id, name: s.name }; }),
   }));
   assert.deepEqual(await loadMapList(), files, "run python3 tools/build_docs.py");
+  assert.equal(pickScenario(files, []).mapId, "europe_full", "a new game starts on All Europe (D-239)");
+  assert.equal(pickScenario(files, [{ mapId: "europe" }]).mapId, "europe", "the last choice counts");
 });

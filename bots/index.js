@@ -11,12 +11,14 @@ import { provinceSlots, slotExempt } from "../engine/buildings.js";
 import { FORT_ID } from "../engine/forts.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { admiral } from "./admiral.js";
+import { withDrive } from "./ambition.js";
 import { barracks } from "./barracks.js";
 import { builder } from "./builder.js";
 import { diplomat } from "./diplomat.js";
 import { merchant } from "./merchant.js";
 import { coalition } from "./coalition.js";
 import { castles } from "./castles.js";
+import { outposts } from "./outposts.js";
 import { general } from "./general.js";
 import { levies } from "./levies.js";
 import { spoils } from "./spoils.js";
@@ -36,7 +38,7 @@ import { selfProfile } from "./self.js";
  * @property {any} state      what the bot may see (visibleState)
  * @property {string} playerId
  * @property {string} realmId
- * @property {Record<string, number>} weights  its personality
+ * @property {Record<string, number>} weights  its personality, its aggression raised by the drive to win (bots/ambition.js)
  * @property {ReturnType<typeof selfProfile>} self  its realm's strengths and needs (bots/self.js), worked out when first asked for
  * @property {(id: string) => number} chance  a number from 0 to 1, the same for this id all match long (D-161)
  * @property {(type: string, payload: any) => boolean} allowed  would the engine accept this order now?
@@ -46,7 +48,7 @@ import { selfProfile } from "./self.js";
 /** @typedef {{type: string, payload: any, why: string}} Thought  an order, and the reason in plain words */
 
 /** What a bot can still spend in this think: its behaviours pay from the same purse, so none counts on gold another has used. */
-export function createPurse(resources) {
+function createPurse(resources) {
   const left = { ...resources };
   let saved = {};
   return {
@@ -72,7 +74,7 @@ function yardSite(rules, world, view, realmId) {
 }
 
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, admiral, castles, works, builder];
+const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, barracks, admiral, outposts, castles, works, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world
@@ -103,7 +105,9 @@ export function createBots(engine, { behaviours = BEHAVIOURS } = {}) {
       let self;
       // The match's seed is secret, so a behaviour gets only what is drawn from it.
       const chance = (id) => seed(state.gameSeed, `bots/${id}`).next();
-      const bot = { chance, get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights: personalityOf(rules, world, realmId, state.players[playerId]).weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
+      const nature = personalityOf(rules, world, realmId, state.players[playerId]).weights;
+      const weights = state.players[playerId].steward ? nature : withDrive({ rules, world, state: view, realmId }, nature);
+      const bot = { chance, get self() { return (self ??= selfProfile(rules, world, view, realmId)); }, engine, rules, world, state: view, playerId, realmId, weights, allowed, purse: createPurse(view.realms[realmId].resources), busy: new Set() };
       return behaviours.flatMap((b) => {
         const out = b(bot);
         for (const t of out) if (newBuilding(t.type, t.payload)) sites[t.payload.provinceId] = (sites[t.payload.provinceId] ?? 0) + 1;

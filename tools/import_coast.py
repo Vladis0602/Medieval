@@ -16,7 +16,7 @@ import argparse, hashlib, json, math, os, sys, tempfile, urllib.request
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson"
 NE_SHA256 = "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416"
 NE_NAME = "Natural Earth 1:10m land, v5.1.2 (public domain, naturalearthdata.com)"
-TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "land", "extraSeeds", "offMap"]  # as tools/shapes_server.py
+TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "channels", "land", "extraSeeds", "offMap"]  # as tools/shapes_server.py
 DECIMALS = 2          # same rounding as the shapes editor (0.01 deg)
 KM_PER_DEG = 111.32
 

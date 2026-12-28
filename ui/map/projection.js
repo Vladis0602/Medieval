@@ -23,7 +23,7 @@ const FALLBACK_MARGIN_DEG = 0.5;
  */
 export function frameOf(mapData) {
   const f = mapData.background?.frame;
-  if (f) return { lonMin: f.lonMin, lonMax: f.lonMax, latMin: f.latMin, latMax: f.latMax };
+  if (f) return { lonMin: f.lonMin, lonMax: f.lonMax, latMin: f.latMin, latMax: f.latMax, ...(f.scaleLat !== undefined && { scaleLat: f.scaleLat }) }; // scaleLat: a cut-out keeps the scale of the big map (D-239)
   let lonMin = Infinity, lonMax = -Infinity, latMin = Infinity, latMax = -Infinity;
   for (const p of mapData.provinces) {
     const pts = [[p.lon, p.lat], ...(p.polygon ?? []).flat()];
@@ -53,7 +53,7 @@ export function frameOf(mapData) {
  * @returns {Projection}
  */
 export function createProjection(frame, width = MAP_WIDTH) {
-  const kx = Math.cos(((frame.latMin + frame.latMax) / 2) * Math.PI / 180);
+  const kx = Math.cos((frame.scaleLat ?? (frame.latMin + frame.latMax) / 2) * Math.PI / 180);
   const s = width / ((frame.lonMax - frame.lonMin) * kx);
   return {
     width,

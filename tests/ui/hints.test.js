@@ -100,13 +100,25 @@ test("the sea: Ports for those with a coast, and raiders while they are there", 
   assert.ok(learned(see(s), []).includes("sea"));
 });
 
-test("every realm of the real map gets a first march, and names are escaped", async () => {
-  const { world: europe } = await loadWorld("europe", "1200");
-  const e = createEngine(rules, { world: europe });
-  const without = europe.realmIds.filter((r) => !europe.realms[r].minor).filter((realmId) => {
-    const s = e.createGame({ gameSeed: 1, players: [{ id: "p", realmId }] });
-    return nextHint({ world: europe, engine: e, state: e.visibleState(s, "p"), playerId: "p" }, { seen: only("march") }) === null;
-  });
-  assert.deepEqual(without, []);
+test("every realm of the real maps gets a first march, and names are escaped", async () => {
+  for (const [mapId, overSea, hemmedIn] of [["europe_full", ["sweden", "norway"], ["portugal", "almohads", "sicily", "leon", "bohemia"]], ["europe", [], []]]) {
+    const { world: w } = await loadWorld(mapId, "1200");
+    const e = createEngine(rules, { world: w });
+    const texts = Object.fromEntries(w.realmIds.filter((r) => !w.realms[r].minor).map((realmId) => {
+      const s = e.createGame({ gameSeed: 1, players: [{ id: "p", realmId }] });
+      return [realmId, nextHint({ world: w, engine: e, state: e.visibleState(s, "p"), playerId: "p" }, { seen: only("march") })?.text ?? ""];
+    }));
+    assert.deepEqual(Object.keys(texts).filter((r) => !texts[r]), [], mapId);
+    assert.deepEqual(Object.keys(texts).filter((r) => /over the sea/.test(texts[r])), overSea, "no free land next door: by ship (D-238)");
+    assert.deepEqual(Object.keys(texts).filter((r) => /Find an ally/.test(texts[r])), hemmedIn, "only realms around: diplomacy (D-242)");
+  }
   assert.match(hintHtml({ id: "x", title: "<b>", text: "<i>", go: null }), /&lt;b&gt;[\s\S]*&lt;i&gt;/);
+});
+
+test("on a phone a hint is one line until it is tapped (D-226)", () => {
+  const h = hint(fresh(), []);
+  const folded = hintHtml(h, { fold: true });
+  assert.match(folded, /data-hint-more/);
+  assert.ok(folded.includes(h.title) && !folded.includes("data-hint-ok"), "the title, and nothing that dismisses it unread");
+  assert.equal(hintHtml(h, { fold: true, open: true }), hintHtml(h), "opened it is the whole card");
 });

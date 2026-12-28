@@ -15,9 +15,10 @@
 import { MS_PER_HOUR } from "./time.js";
 import { fortHp } from "./combat.js";
 import { battleIn } from "./battles.js";
-import { newGarrisonDue, recoverGarrison } from "./garrisons.js";
+import { garrisonOf, newGarrisonDue, recoverGarrison } from "./garrisons.js";
 import { enemyArmyIn } from "./orders/construction.js";
-import { MINOR_PREFIX } from "./world.js";
+import { armiesByProvince } from "./supply.js";
+import { isMinor } from "./world.js";
 import { roundHalfEven, winterTimeMultiplier } from "./buildings.js";
 
 /** Building id used by Build / CancelConstruction for the next fort level (slots.exempt lists it). */
@@ -107,14 +108,16 @@ export function fortTick(draft, ctx) {
   if (!world) return;
   const F = rules.buildings.fortifications;
   const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
+  const at = armiesByProvince(draft);
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
-    const unpaid = !p.owner.startsWith(MINOR_PREFIX) && draft.realms[p.owner]?.upkeepUnpaid;
-    newGarrisonDue(draft, ctx, pid, !unpaid && !p.occupation && !battleIn(draft, pid) && !enemyArmyIn(draft, pid, p.owner));
+    const here = at.get(pid) ?? [];
+    const unpaid = !isMinor(p.owner) && draft.realms[p.owner]?.upkeepUnpaid;
+    newGarrisonDue(draft, ctx, pid, !unpaid && !p.occupation && !battleIn(draft, pid) && !enemyArmyIn(draft, pid, p.owner, here), here);
     if (p.occupation) continue; // a hostile army in the city: no repair, no refill (D-098)
     const foodMax = foodMaxDays(rules.buildings, p.fortLevel, p.buildings);
     p.food = Math.min(foodMax, p.food + tickHours / F.foodRefillHoursPerDay);
-    if (!unpaid) recoverGarrison(draft, { rules, world }, pid, tickHours);
+    if (!unpaid) recoverGarrison(draft, { rules, world }, pid, tickHours, garrisonOf(draft, pid, p.owner, here) ? here : undefined); // one that came just now isn't in `here`
     if (p.fortLevel <= 0) continue;
     const full = fortHp(rules, p.fortLevel, world.provinces[pid].terrain);
     if (unpaid) p.fortHp = Math.max(0, p.fortHp - full * (F.unpaidDecayPctPerHour / 100) * tickHours);

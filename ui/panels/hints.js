@@ -3,7 +3,7 @@
 // kept in the browser, not in the game. nextHint, learned and hintHtml are pure.
 
 import { MS_PER_DAY } from "../../engine/time.js";
-import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, vpNeeded } from "../../engine/index.js";
+import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, planCrossing, vpNeeded } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -38,12 +38,26 @@ function facts(ctx) {
   };
 }
 
-/** For the first march: the independent neighbour of the army with the weakest castle, or else one of the realm. */
+/**
+ * For the first march: the independent neighbour of the army with the weakest castle, or else one of the realm,
+ * or else the independent coast its ships reach soonest (`days`: how long that takes); `pid` is null where there is none.
+ */
 function easyTarget(f) {
   if (!f.field.length) return null;
   const free = (from) => f.world.provinces[from].neighbors.map((n) => n.id).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
     .sort((a, b) => f.state.provinces[a].fortLevel - f.state.provinces[b].fortLevel || (a < b ? -1 : 1));
-  return free(f.field[0].location)[0] ?? f.mine().flatMap(free)[0] ?? null;
+  const pid = free(f.field[0].location)[0] ?? f.mine().flatMap(free)[0];
+  return pid ? { pid, days: null } : overseas(f) ?? { pid: null, days: null };
+}
+
+/** The independent coast the first army reaches soonest on hired ships. */
+function overseas(f) {
+  const known = {};
+  const ways = Object.keys(f.world.seas.ofProvince).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
+    .map((pid) => planCrossing(f.rules, f.world, f.state, f.field[0], pid, known)).filter(Boolean);
+  if (!ways.length) return null;
+  const best = ways.reduce((a, b) => (b.arriveAt < a.arriveAt ? b : a));
+  return { pid: best.dest, days: Math.max(1, Math.round((best.arriveAt - f.state.time) / MS_PER_DAY)) };
 }
 
 /** Levies that stand at home a day after they were called, with nobody attacking. */
@@ -89,7 +103,7 @@ const HINTS = [
   },
   {
     id: "siege", title: "Your first siege", when: (f) => f.siege(), done: () => false,
-    text: (f, pid) => `Your army has cut off ${f.name(pid)}. When the food runs out the garrison starves, and the province falls. That takes days. Engines are quicker: build some here, then Bombard the walls. Assault storms the castle at once, so read its forecast first.`,
+    text: (f, pid) => `Your army has cut off ${f.name(pid)}. When the food runs out the garrison starves, and the province falls. That takes days. Engines are quicker: build some here, then Bombard the walls. Storm attacks them at once, so read its forecast first.`,
     go: (f, pid) => { const a = f.field.find((x) => x.location === pid && !x.move); return a ? { kind: "army", id: a.id } : null; },
   },
   {
@@ -123,13 +137,13 @@ const HINTS = [
   },
   {
     id: "build", title: "Build something", when: (f) => f.capital, done: (f) => f.own("ConstructionStarted"),
-    text: () => "Buildings bring in more gold and goods, and let you train better troops. Open the Build tab of your capital and press an empty slot, or a building to improve it.",
+    text: () => "Buildings bring in more gold and goods, and let you recruit better companies. Open the Build tab of your capital and press an empty slot, or a building to improve it.",
     go: (f, pid) => ({ kind: "build", id: pid }),
   },
   {
     id: "march", title: "Take new land", when: easyTarget, done: (f) => f.field.some((a) => a.move) || Boolean(f.abroad()) || f.state.events.some((e) => e.type === "ProvinceCaptured" && e.payload.to === f.realmId),
-    text: (f, pid, touch) => `${f.name(pid)} is independent, and no realm will defend it. Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
-    go: (f) => ({ kind: "army", id: f.field[0].id }),
+    text: (f, { pid, days }, touch) => !pid ? "Every neighbor of yours is a realm, and no independent land is within your army's reach. Find an ally first: new land will cost you a war, and an ally makes it safer. Under Diplomacy you see who likes you and who doesn't." : `${f.name(pid)} is independent, and no realm will defend it.${days ? ` It lies over the sea: your army hires ships and is there in about ${days} ${days === 1 ? "day" : "days"}.` : ""} Select your army, ${touch ? "press Move and tap the province" : "press Move and click the province, or right-click it"}. Before you confirm you see the way, the time and the odds.`,
+    go: (f, { pid }) => (pid ? { kind: "army", id: f.field[0].id } : { kind: "diplomacy", id: "" }),
   },
   {
     id: "levies", title: "Calling up levies", when: (f) => f.capital, done: (f) => f.own("LeviesRaised") || f.mine().some((pid) => isLevied(f.state, pid)),
@@ -181,8 +195,12 @@ export function learned(ctx, seen) {
   return HINTS.filter((h) => !seen.includes(h.id) && h.done(f)).map((h) => h.id);
 }
 
-/** @param {NonNullable<ReturnType<typeof nextHint>>} h */
-export function hintHtml(h) {
+/**
+ * @param {NonNullable<ReturnType<typeof nextHint>>} h
+ * @param {{fold?: boolean, open?: boolean}} [o]  fold: only the title until it is tapped (phones, D-226)
+ */
+export function hintHtml(h, { fold = false, open = false } = {}) {
+  if (fold && !open) return `<div class="hint-body is-folded" data-key="${h.id}"><button type="button" class="hint-more" data-hint-more aria-expanded="false">${icon("book")}<strong>${esc(h.title)}</strong><span>Read</span>${icon("chevron")}</button></div>`;
   return `<div class="hint-body" data-key="${h.id}"><h2>${icon("book")}${esc(h.title)}</h2><p>${esc(h.text)}</p>
 <div class="btn-row">${h.go ? `<button type="button" class="btn" data-hint-go>Show me</button>` : ""}<button type="button" class="btn${h.go ? " btn-secondary" : ""}" data-hint-ok>Got it</button><button type="button" class="btn-link" data-hint-off>No more hints</button></div></div>`;
 }
@@ -204,6 +222,8 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
   /** @type {ReturnType<typeof nextHint>} */
   let now = null;
   let html = "";
+  /** The hint the player has opened on a phone. */
+  let opened = "";
   const keep = (next) => {
     prefs = { ...prefs, ...next };
     try { storage?.setItem(KEY, JSON.stringify(prefs)); } catch { /* full or refused: only for now */ }
@@ -217,14 +237,15 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
       if (done.length) keep({ seen: [...prefs.seen, ...done] });
       now = nextHint(c, { seen: prefs.seen, touch: document.body.dataset.input === "touch" });
     }
-    const next = now ? hintHtml(now) : "";
+    const next = now ? hintHtml(now, { fold: document.body.dataset.layout === "mobile", open: opened === now.id }) : "";
     if (next !== html) { patchHtml(el, next); html = next; }
     el.hidden = !now;
   }
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !now) return;
-    if (b.hasAttribute("data-hint-go")) onGo(now.go.kind, now.go.id);
+    if (b.hasAttribute("data-hint-more")) opened = now.id;
+    else if (b.hasAttribute("data-hint-go")) onGo(now.go.kind, now.go.id);
     else if (b.hasAttribute("data-hint-off")) keep({ on: false });
     else keep({ seen: [...prefs.seen, now.id] });
     refresh();

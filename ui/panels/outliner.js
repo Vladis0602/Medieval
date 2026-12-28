@@ -8,7 +8,7 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { esc, label } from "../html.js";
-import { buildingIcon, icon, unitIcon } from "../parts/icons.js";
+import { buildingIcon, icon, realmShield, unitIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { fleetStatus, isIdleFleet } from "./fleet.js";
@@ -19,7 +19,7 @@ import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-export const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
+const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -115,7 +115,7 @@ const numbersHtml = (numbers = []) => numbers.map((n) => `<span class="army-numb
 const BUILDERS = {
   wars: {
     title: "Wars", empty: "At peace with every realm.",
-    rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", `<span class="swatch" style="background:${w.color}"></span>`, esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
+    rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", realmShield(w.color), esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
   },
   crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
   armies: {
@@ -128,7 +128,7 @@ const BUILDERS = {
     rows: (o, v) => o.fleets.map((f) => row(`fleet:${f.id}`, icon(f.fighting ? "swords" : "ship"), `${esc(f.name)} · ${f.ships}`, `${f.idle ? "Idle " : ""}${esc(f.idle ? f.note.replace(/^In /, "in ") : f.note)}`, { cls: f.fighting ? "danger" : "", extra: ` aria-pressed="${f.id === v.fleet}"` })),
   },
   work: {
-    title: "In progress", empty: "Nothing is being built or trained.",
+    title: "In progress", empty: "Nothing is being built or recruited.",
     rows: (o) => o.work.map((w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
       { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" })),
   },

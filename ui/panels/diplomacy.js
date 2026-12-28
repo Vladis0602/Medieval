@@ -5,9 +5,10 @@
 import { affinity, allianceOf, alliesOf, atWar, breaksOath, realmProfile, realmRanking, relationStatus, trustToward } from "../../engine/index.js";
 import { pairKey } from "../../engine/diplomacy.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { esc } from "../html.js";
-import { icon } from "../parts/icons.js";
-import { dipButton, listed, waitingHtml, waitingInfo } from "./offers.js";
+import { esc, hexColor } from "../html.js";
+import { icon, shieldIcon, realmShield } from "../parts/icons.js";
+import { dipButton, waitingHtml, waitingInfo } from "./offers.js";
+import { listed } from "../format.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
 
@@ -64,7 +65,7 @@ export function diplomacyInfo(ctx) {
     needs: mine?.deficits ?? [], plenty: mine?.surpluses ?? [],
     numbers: { truce: D.truceHours, notice: D.leaveNoticeHours, separate: D.trust.changes.separatePeace, oath: D.trust.changes.oathBroken, former: D.trust.changes.formerAllyAttacked, after: D.newAllianceAfterHours },
     alliance: alliance && {
-      members: Object.entries(alliance.members).map(([id, m]) => ({ id, name: name(id), me: id === me, leaves: m.leavesAt === null ? null : Math.max(0, (m.leavesAt - state.time) / MS_PER_HOUR), votes: Object.keys(m.expelVotes).filter((r) => m.expelVotes[r] + D.expelVoteHours * MS_PER_HOUR > state.time).map(name) })),
+      members: Object.entries(alliance.members).map(([id, m]) => ({ id, name: name(id), color: world.realms[id].color, me: id === me, leaves: m.leavesAt === null ? null : Math.max(0, (m.leavesAt - state.time) / MS_PER_HOUR), votes: Object.keys(m.expelVotes).filter((r) => m.expelVotes[r] + D.expelVoteHours * MS_PER_HOUR > state.time).map(name) })),
       limit: world.maxAllianceSize, leave: why("LeaveAlliance", {}), oath: breaksOath(rules, state, me),
     },
     limit: world.maxAllianceSize,
@@ -72,7 +73,7 @@ export function diplomacyInfo(ctx) {
   };
 }
 
-const shield = (color) => `<span class="realm-shield"${/^#[0-9a-fA-F]{6}$/.test(color ?? "") ? ` style="--realm:${color}"` : ""}>${icon("shield")}</span>`;
+const shield = (color) => `<span class="realm-shield"${hexColor(color) ? ` style="--realm:${color}"` : ""}>${shieldIcon(color)}</span>`;
 const STATUS = { war: ["bad", "At war"], alliance: ["good", "Ally"], truce: ["warn", "Truce"], peace: ["muted", "Peace"] };
 
 /** The second press: what happens, and the button that does it. */
@@ -83,7 +84,7 @@ function allianceHtml(d, v) {
   if (!a) {
     return `<section><h3>Your alliance</h3><p class="muted">You are in no alliance. Up to ${d.limit} realms can ally: they share sight and supply, fight together, trade, and win together.</p></section>`;
   }
-  const rows = a.members.map((m) => `<li><strong>${esc(m.name)}</strong>${m.me ? ` <span class="muted">(you)</span>` : ""}${m.leaves === null ? "" : ` <span class="warn">leaves in ${roughHours(m.leaves)}</span>`}${m.votes.length ? `<br><span class="warn">Votes to expel: ${esc(listed(m.votes))}</span>` : ""}</li>`).join("");
+  const rows = a.members.map((m) => `<li>${realmShield(m.color)}<strong>${esc(m.name)}</strong>${m.me ? ` <span class="muted">(you)</span>` : ""}${m.leaves === null ? "" : ` <span class="warn">leaves in ${roughHours(m.leaves)}</span>`}${m.votes.length ? `<br><span class="warn">Votes to expel: ${esc(listed(m.votes))}</span>` : ""}</li>`).join("");
   const n = d.numbers;
   const leave = v.confirm === "LeaveAlliance"
     ? confirmHtml(`Leave your alliance? You are out in ${n.notice} hours. Your trade contracts end then, and a truce of ${n.truce} hours follows. New allies are possible ${n.after} hours later.${a.oath ? ` <strong class="bad">An ally was just attacked: leaving now breaks your oath and costs ${Math.abs(n.oath)} trust and morale in all your land.</strong>` : ""}`, "LeaveAlliance", "Leave")
@@ -117,7 +118,7 @@ function detailHtml(r, d, v) {
   const match = [r.offersUs.length && `They have plenty of ${listed(r.offersUs)}, which you lack.`, r.wantsOurs.length && `They lack ${listed(r.wantsOurs)}, which you have.`].filter(Boolean).join(" ");
   const go = r.capital ? ` <button type="button" class="link" data-go="province:${esc(r.capital)}">Show on the map</button>` : "";
   return `<div class="realm-detail"><dl class="facts">${r.ruler ? `<dt>Ruler</dt><dd>${esc(r.ruler)}</dd>` : ""}
-<dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.provinces} provinces, ${r.vp} VP${go}</dd>
+<dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.provinces} provinces, ${r.vp} victory points${go}</dd>
 <dt>Allies</dt><dd>${r.allies.length ? esc(listed(r.allies)) : "none"}</dd><dt>At war with</dt><dd>${r.enemies.length ? esc(listed(r.enemies)) : "nobody"}</dd>
 <dt>Lacks</dt><dd>${goods(r.needs)}</dd><dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${match ? `<p class="good">${esc(match)}</p>` : ""}${v.dipNotice ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${actionsHtml(r, d, v)}</div>`;
 }

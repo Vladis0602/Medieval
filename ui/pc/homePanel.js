@@ -5,11 +5,10 @@
 import { answersDue, waitingInfo } from "../panels/offers.js";
 import { victoryInfo } from "../panels/victory.js";
 import { nextSeason } from "../panels/season.js";
-import { shortRealmName } from "../map/realmNames.js";
 import { patchHtml } from "../dom/patch.js";
-import { formatGameTime } from "../format.js";
+import { formatGameTime, shortRealmName } from "../format.js";
 import { esc } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { icon, realmShield } from "../parts/icons.js";
 
 /** Sides shown in the race, the player's always among them. */
 const RACE_ROWS = 4;
@@ -17,7 +16,6 @@ const RACE_ROWS = 4;
 const OPEN_PX = 1200;
 const KEY = "medieval.home";
 const EVERY_MS = 500;
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** The buttons: what they open, and the hotkey that does the same. */
 export const HOME_NAV = [
@@ -48,7 +46,7 @@ export function homeInfo(ctx) {
 const navHtml = (due) => `<nav class="home-nav" aria-label="Your realm">${HOME_NAV.map((n) =>
   `<button type="button" data-home="${n.id}" data-hint="${n.name}${n.key ? ` (${n.key})` : ""}">${icon(n.icon)}<span>${n.name}</span>${n.id === "diplomacy" && due ? `<span class="tab-count" aria-label="${due} waiting">${due}</span>` : ""}</button>`).join("")}</nav>`;
 
-const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race-name"><span class="swatch" style="background:${HEX.test(r.color ?? "") ? r.color : "#888888"}"></span><span class="race-who">${r.place}. ${esc(r.name)}${r.mine ? " (you)" : ""}</span><strong>${r.vp}</strong><span class="muted">of ${r.goal}</span></span>`
+const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race-name">${realmShield(r.color)}<span class="race-who">${r.place}. ${esc(r.name)}${r.mine ? " (you)" : ""}</span><strong>${r.vp}</strong><span class="muted">of ${r.goal}</span></span>`
   + `<span class="meter build"><span style="width:${Math.min(100, (r.vp / r.goal) * 100).toFixed(0)}%"></span></span></li>`;
 
 /**
@@ -60,7 +58,7 @@ export function homeHtml(h, { alerts, news, open }) {
   const todo = alerts.map((a) => `<li><button type="button" class="out-row${a.urgent ? " danger" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}">${icon(a.glyph)}<span class="out-text"><strong>${esc(a.title)}</strong><span class="muted home-cut">${esc(names(a))}</span></span>${a.cases.length > 1 ? `<span class="out-count">${a.cases.length}</span>` : ""}</button></li>`).join("");
   const lately = news.map((n) => {
     const inner = `${icon(n.icon)}<span class="out-text"><strong>${esc(n.title)}</strong><span class="muted home-cut">${esc(formatGameTime(n.time))}${n.text ? ` · ${esc(n.text)}` : ""}</span></span>`;
-    const to = n.go ? `page:${n.go}` : n.provinceId ? `at:${n.provinceId}` : "";
+    const to = n.report ? `report:${n.report}` : n.go ? `page:${n.go}` : n.provinceId ? `at:${n.provinceId}` : "";
     return `<li data-key="${esc(n.id)}">${to ? `<button type="button" class="out-row${n.level === "urgent" ? " danger" : ""}" data-news="${esc(to)}">${inner}</button>` : `<div class="out-row">${inner}</div>`}</li>`;
   }).join("");
   const body = !open ? "" : `<div class="home-body">
@@ -73,9 +71,9 @@ export function homeHtml(h, { alerts, news, open }) {
 
 /**
  * @param {HTMLElement} el
- * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
+ * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onReport: (eventId: string) => void, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
  */
-export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews }) {
+export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews, onReport }) {
   let open = window.innerWidth >= OPEN_PX;
   try { const kept = localStorage.getItem(KEY); if (kept !== null) open = kept === "1"; } catch { /* not kept: fine */ }
   let html = "";
@@ -96,7 +94,7 @@ export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, 
       try { localStorage.setItem(KEY, open ? "1" : "0"); } catch { /* not kept: fine */ }
       draw();
     } else if (alert) onAlert(alert);
-    else if (to) { const [kind, id] = to.split(":"); if (kind === "page") onPage(id); else onProvince(id); }
+    else if (to) { const [kind, id] = to.split(":"); if (kind === "report") onReport(id); else if (kind === "page") onPage(id); else onProvince(id); }
     else if (home === "ranking") onRanking();
     else if (home === "news") onNews();
     else if (home === "build" || home === "recruit") onWorks(home);

@@ -6,16 +6,15 @@
 import { canonPoint, pointSide } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
-import { formatGameTime } from "../format.js";
-import { esc } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { formatGameTime, plural } from "../format.js";
+import { esc, NO_COLOR, hexColor } from "../html.js";
+import { icon, shieldIcon } from "../parts/icons.js";
 import { armyName, companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { wayInfo } from "./crossing.js";
 import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** Where an army stands, or null while it marches or fights. */
 function placeOf(a, state) {
@@ -60,7 +59,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
   const free = armies.filter((a) => !a.fighting);
   return {
-    forced: free.length > 0 && free.every((a) => a.forced), armies, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
+    forced: free.length > 0 && free.every((a) => a.forced), armies, color: hexColor(color, NO_COLOR),
     companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
   };
 }
@@ -158,7 +157,7 @@ function moveCard(g) {
   };
 }
 
-const PROMPT = { pc: "Click where to march. Right-click marches at once.", touch: "Tap where to march." };
+const PROMPT = { pc: "Click where to march. Right-click, or dragging an army, marches at once.", touch: "Tap where to march, or drag an army there." };
 
 /** What stops a command for all of them, or "". */
 export function groupBlocked(id, g) {
@@ -175,7 +174,7 @@ export function groupBlocked(id, g) {
 export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "pc", together = false } = {}) {
   const aiming = mode === "move";
   const card = aiming && g.aimed ? moveCard(g) : null;
-  const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(g.color)}">${icon("shield")}</span>
+  const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(g.color)}">${shieldIcon(g.color)}</span>
 <div class="army-title"><h2 id="army-title">${armiesText(g.armies.length)} <span class="muted">${plural(g.companies, "company", "companies")}</span></h2>
 <p class="muted">${input === "pc" ? "Shift + click adds or removes one" : "Every order goes to all of them"}</p></div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
@@ -191,7 +190,7 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "
     return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""} data-hint="${esc(why || `${hint}${key ? ` (${key})` : ""}`)}">${icon(id)}<span>${name}</span></button>`;
   };
   const below = aiming ? `<div class="army-foot"><p class="army-prompt" role="status">${PROMPT[input]}</p>${cancelBtn}</div>`
-    : `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province for all of them. Right-click on the map does the same at once.")}${
+    : `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province or a point on a road for all of them. Right-click on the map does the same at once.")}${
       cmd("halt", "Halt", "H", "All of them stop marching.")}${cmd("merge", "Merge", "", "Those standing in the same place become one army.")}</div>`;
   return `${head}<div class="army-body"><ul class="plain group-list" aria-label="Selected armies">${rows}</ul></div>${wait}${messages}${below}`;
 }

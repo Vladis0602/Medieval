@@ -45,7 +45,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
   function pick(id) {
     picked = id === "new" ? null : id;
     onView();
-    el.querySelector("#build-detail")?.scrollIntoView({ block: "nearest" });
+    el.querySelector("#fresh-detail, #build-detail, #recruit-detail")?.scrollIntoView({ block: "nearest" });
   }
   el.addEventListener("keydown", (e) => { // arrows on the tabs: change tab, don't move the map
     if (!(/** @type {HTMLElement} */ (e.target).matches('[role="tab"]')) || e.ctrlKey || e.metaKey || e.altKey) return;

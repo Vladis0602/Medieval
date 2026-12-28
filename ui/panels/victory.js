@@ -6,10 +6,12 @@
 import { matchEnd, realmRanking, realmRecord, realmVp, sideRanking, vpHistory, vpNeeded } from "../../engine/index.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { patchHtml } from "../dom/patch.js";
-import { esc } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { esc, hexColor } from "../html.js";
+import { icon, realmShield, shieldIcon } from "../parts/icons.js";
+import { sceneHtml } from "../parts/pictures.js";
 import { windowHead } from "../parts/window.js";
 import { chartHtml, chartScale, recordHtml } from "./record.js";
+import { listed, percent, shortRealmName } from "../format.js";
 
 /**
  * @param {{world: any, rules: any, state: any, realmId: string}} ctx
@@ -17,7 +19,7 @@ import { chartHtml, chartScale, recordHtml } from "./record.js";
  */
 export function victoryInfo({ world, rules, state, realmId }, { at = null, table = false } = {}) {
   const V = world.scenario.victory;
-  const named = (id) => ({ id, name: world.realms[id].name, color: world.realms[id].color });
+  const named = (id) => ({ id, name: world.realms[id].name, short: shortRealmName(world.realms[id].name), color: world.realms[id].color });
   const won = (realms) => Boolean(state.result) && realms.every((r) => state.result.winners.includes(r));
   const pair = (share) => ({ share, vp: vpNeeded(world, share) });
   const realms = realmRanking(world, state);
@@ -32,7 +34,7 @@ export function victoryInfo({ world, rules, state, realmId }, { at = null, table
       realms: realms.map((r) => ({ id: r.realmId, name: world.realms[r.realmId].name, role: r.realmId === realmId ? "me" : best.includes(r.realmId) ? "first" : "other" })),
     },
     result: state.result, won: Boolean(state.result?.winners.includes(realmId)),
-    winners: (state.result?.winners ?? []).map((id) => world.realms[id].name),
+    winners: (state.result?.winners ?? []).map(named),
     winnerShare: (state.result?.winners ?? []).reduce((n, id) => n + realmVp(world, state)[id], 0) / world.vpTotal,
     day: Math.floor(state.time / MS_PER_DAY) + 1, days: matchEnd(rules, world) / MS_PER_DAY,
     solo: pair(V.earlyWinShare), alliance: pair(V.alliance.earlyWinShare), member: pair(V.alliance.memberMinShare), minAgeDays: V.alliance.minAgeDays,
@@ -43,33 +45,34 @@ export function victoryInfo({ world, rules, state, realmId }, { at = null, table
   };
 }
 
-const pct = (share) => `${Math.round(share * 100)}%`;
 /** Names in a sentence: "A, B and C". */
-const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
-const shield = (r) => `<span${/^#[0-9a-fA-F]{6}$/.test(r.color ?? "") ? ` style="--realm:${r.color}"` : ""}>${icon("shield")}</span>`;
+const shield = (r) => `<span${hexColor(r.color) ? ` style="--realm:${r.color}"` : ""}>${shieldIcon(r.color)}</span>`;
 
 function rankingHtml(rows, name) {
   let place = 0;
   const body = rows.map((r, i) => {
     if (!i || r.vp !== rows[i - 1].vp || r.provinces !== rows[i - 1].provinces) place = i + 1; // equal ones share a place
     const cls = [r.mine && "is-mine", r.won && "is-winner"].filter(Boolean).join(" ");
-    return `<tr data-key="${esc(r.realms.map((x) => x.id).join("+"))}"${cls ? ` class="${cls}"` : ""}><td>${place}</td><th scope="row">${r.realms.map((x) => shield(x)).join("")}${esc(listed(r.realms.map((x) => x.name)))}${r.mine ? ` <span class="muted">(you)</span>` : ""}${r.fallen ? ` <span class="muted">fallen</span>` : ""}${r.won ? ` <span class="won">${icon("crown")}</span>` : ""}</th>`
-      + `<td>${r.provinces}</td><td>${r.vp}</td><td>${pct(r.share)}</td></tr>`;
+    return `<tr data-key="${esc(r.realms.map((x) => x.id).join("+"))}"${cls ? ` class="${cls}"` : ""}><td>${place}</td><th scope="row">${r.realms.map((x) => shield(x)).join("")}${esc(listed(r.realms.map((x) => x.short)))}${r.mine ? ` <span class="muted">(you)</span>` : ""}${r.fallen ? ` <span class="muted">fallen</span>` : ""}${r.won ? ` <span class="won">${icon("crown")}</span>` : ""}</th>`
+      + `<td>${r.provinces}</td><td>${r.vp}</td><td>${percent(r.share)}</td></tr>`;
   }).join("");
   return `<table class="ranking"><thead><tr><th scope="col">#</th><th scope="col">${name}</th><th scope="col">Prov.</th><th scope="col">VP</th><th scope="col">Share</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
+/** The arms of the winners, large, under a crown each. */
+const victorsHtml = (v) => `<ul class="plain victors">${v.winners.map((w) => `<li>${icon("crown")}${realmShield(w.color)}<strong>${esc(w.short)}</strong></li>`).join("")}</ul>`;
+
 /** What decided the match, in a sentence. */
 function reasonText(v) {
-  const who = listed(v.winners);
+  const who = listed(v.winners.map((w) => w.short));
   const many = v.winners.length > 1;
-  if (v.result.reason === "yearEnd") return `The year is over. ${who} ${many ? "hold" : "holds"} the most victory points: ${pct(v.winnerShare)} of the map.`;
-  return `${who} ${many ? "together hold" : "holds"} ${pct(v.winnerShare)} of all victory points.`;
+  if (v.result.reason === "yearEnd") return `The year is over. ${who} ${many ? "hold" : "holds"} the most victory points: ${percent(v.winnerShare)} of the map.`;
+  return `${who} ${many ? "together hold" : "holds"} ${percent(v.winnerShare)} of all victory points.`;
 }
 
 const waysHtml = (v) => `<section><h3>How the game is won</h3><ul class="plain ways">
-<li><strong>Alone:</strong> hold ${pct(v.solo.share)} of all victory points (${v.solo.vp} of ${v.vpTotal}).</li>
-<li><strong>With allies:</strong> hold ${pct(v.alliance.share)} together (${v.alliance.vp}). Each ally needs at least ${pct(v.member.share)} (${v.member.vp}).</li>
+<li><strong>Alone:</strong> hold ${percent(v.solo.share)} of all victory points (${v.solo.vp} of ${v.vpTotal}).</li>
+<li><strong>With allies:</strong> hold ${percent(v.alliance.share)} together (${v.alliance.vp}). Each ally needs at least ${percent(v.member.share)} (${v.member.vp}).</li>
 <li><strong>At the end of day ${v.days}:</strong> the alliance or realm with the most points wins; if equal, the one with more provinces.</li></ul>
 <p class="muted">An alliance counts once it is ${v.minAgeDays} days old, and so does each member after ${v.minAgeDays} days in it.</p></section>`;
 
@@ -80,7 +83,7 @@ export function victoryHtml(v) {
   const title = v.fallen ? "Your realm has fallen" : !v.result ? "Victory and ranking" : v.won ? "Victory" : "Defeat";
   const note = v.result ? "" : `Day ${Math.min(v.day, v.days)} of ${v.days}`;
   return windowHead({ titleId: "victory-title", title, note, closeLabel: "Close the ranking" })
-    + (v.result ? `<p>${esc(reasonText(v))}</p>` : v.fallen ? `<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
+    + (v.result ? `${sceneHtml(v.won ? "victory" : "defeat")}${victorsHtml(v)}<p>${esc(reasonText(v))}</p>` : v.fallen ? `${sceneHtml("defeat")}<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
     + (over ? `<div class="btn-row"><button type="button" class="btn" data-close>${v.fallen && v.armies ? "Fight on" : "Look at the map"}</button><button type="button" class="btn btn-secondary" data-again>New game</button></div>` : "")
     + (allied ? `<section><h3>Alliances and lone realms</h3>${rankingHtml(v.sides, "Side")}</section>` : "")
     + `<section><h3>${allied ? "Realms" : "Ranking"}</h3>${rankingHtml(v.realms, "Realm")}</section>`

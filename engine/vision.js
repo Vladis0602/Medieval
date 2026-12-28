@@ -18,6 +18,7 @@ import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
 import { voyageZone } from "./voyages.js";
+import { companiesOf } from "./units.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
 
@@ -41,8 +42,17 @@ const PUBLIC_EVENTS = {
   GameEnded: ["reason", "allianceId", "winners"],
 };
 
-/** Provinces within `range` steps of `from`, itself included. */
+/** The land doesn't move: what lies within a range is worked out once per world (D-243). @type {WeakMap<object, Record<string, Set<string>>>} */
+const RANGES = new WeakMap();
+
+/** Provinces within `range` steps of `from`, itself included. For reading only. */
 function within(world, from, range) {
+  let known = RANGES.get(world);
+  if (!known) RANGES.set(world, known = {});
+  return (known[`${from}/${range}`] ??= reach(world, from, range));
+}
+
+function reach(world, from, range) {
   const seen = new Set([from]);
   let edge = [from];
   for (let i = 0; i < range; i++) {
@@ -101,7 +111,7 @@ function realmSight(rules, world, state, realmId) {
   // A manned border fort overlooks the province across the border (D-208).
   for (const a of Object.values(state.armies)) {
     const fort = a.owner === realmId && a.role === "field" && !a.move ? fortAt(state, a.road) : null;
-    if (fort && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full";
+    if (fort && world.provinces[fort.to] && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full"; // one on the coast: seaSight
   }
   for (const pid of own) sight[pid] = "own";
   return sight;
@@ -118,7 +128,7 @@ export function armiesHidden(rules, world, view, pid) {
 
 /** What a rough look tells of an army's size. */
 export function armySize(rules, units) {
-  const companies = Object.values(units).reduce((s, n) => s + n, 0);
+  const companies = companiesOf(units);
   return rules.terrain.vision.armySizes.find((x) => x.max === undefined || companies <= x.max).size;
 }
 
@@ -157,15 +167,50 @@ function takesPart(p, realmId) {
   return is(p.realm) || is(p.owner) || is(p.from) || is(p.to) || is(p.by) || is(p.besieger) || Boolean(p.allies?.includes(realmId)) || side(p.attacker) || side(p.defender);
 }
 
+/** Only the public facts of an event: the same for every realm that wasn't part of it, so worked out once. @type {WeakMap<object, any>} */
+const PUBLIC = new WeakMap();
+/** What each realm knows of a match's log so far, by the log's first event. @type {WeakMap<object, Record<string, {last: any, count: number, known: any[]}>>} */
+const NEWS = new WeakMap();
+
+/**
+ * The log as a realm knows it. Events never change and the log only grows, so a view goes on where the
+ * last one of the same log stopped (D-243).
+ */
 function visibleEvents(events, realmId) {
-  const out = [];
-  for (const e of events) {
+  if (!events.length) return [];
+  let logs = NEWS.get(events[0]);
+  if (!logs) NEWS.set(events[0], logs = {});
+  let log = logs[realmId];
+  if (!log || events[log.count - 1] !== log.last) log = logs[realmId] = { last: null, count: 0, known: [] };
+  addVisible(log.known, events, log.count, realmId);
+  log.last = events.at(-1);
+  log.count = events.length;
+  return log.known.slice(); // the kept list grows; a view handed out doesn't
+}
+
+function addVisible(out, events, from, realmId) {
+  for (let i = from; i < events.length; i++) {
+    const e = events[i];
     if (takesPart(e.payload, realmId)) out.push(e);
     else if (Object.hasOwn(PUBLIC_EVENTS, e.type)) {
-      out.push({ ...e, payload: Object.fromEntries(PUBLIC_EVENTS[e.type].filter((k) => k in e.payload).map((k) => [k, e.payload[k]])) });
+      let seen = PUBLIC.get(e);
+      if (!seen) PUBLIC.set(e, seen = Object.freeze({ ...e, payload: Object.freeze(Object.fromEntries(PUBLIC_EVENTS[e.type].filter((k) => k in e.payload).map((k) => [k, e.payload[k]]))) }));
+      out.push(seen);
     }
   }
-  return out;
+}
+
+/** The applied orders of each player, by the record they come from: applyOrder never changes one, it makes a new one. @type {WeakMap<object, Record<string, any>>} */
+const ORDERS = new WeakMap();
+
+function ordersOf(applied, playerId) {
+  let byPlayer = ORDERS.get(applied);
+  if (!byPlayer) {
+    byPlayer = {};
+    for (const key of Object.keys(applied)) (byPlayer[key.slice(0, key.indexOf("/"))] ??= {})[key] = applied[key];
+    ORDERS.set(applied, byPlayer);
+  }
+  return byPlayer[playerId] ?? {};
 }
 
 /**
@@ -183,7 +228,11 @@ export function visibleState(rules, world, state, playerId) {
   const me = player.realmId;
   const sight = provinceSight(rules, world, state, me);
   const hides = (pid) => rules.terrain.vision.concealment.terrains.includes(world.provinces[pid].terrain);
-  const mapOf = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([id, x]) => [id, fn(x)]).filter(([, x]) => x));
+  const mapOf = (obj, fn) => {
+    const out = {};
+    for (const id of Object.keys(obj)) { const x = fn(obj[id]); if (x) out[id] = x; }
+    return out;
+  };
   const mine = (b) => Object.values(b.sides).some((s) => s.armies.some((id) => state.armies[id]?.owner === me));
   const met = new Set(Object.values(state.battles).filter(mine).flatMap((b) => Object.values(b.sides).flatMap((s) => s.armies)));
 
@@ -232,7 +281,7 @@ export function visibleState(rules, world, state, playerId) {
     players: mapOf(state.players, (p) => (p.id === playerId ? p : { ...p, steward: null, realmOrders: [] })),
     nextIds: {},
     scheduled: [],
-    appliedOrders: Object.fromEntries(Object.entries(state.appliedOrders).filter(([k]) => k.startsWith(`${playerId}/`))),
+    appliedOrders: ordersOf(state.appliedOrders, playerId),
     realms: mapOf(state.realms, (r) => (r.id === me ? r : { ...r, resources: null, upkeepUnpaid: null })),
     provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me))),
     alliances: mapOf(state.alliances, (x) => (Object.hasOwn(x.members, me) ? x : { ...x, members: mapOf(x.members, (m) => ({ ...m, leavesAt: null, scheduleId: null, expelVotes: {} })) })),

@@ -23,7 +23,7 @@
 //   left is eliminated.
 
 import { MS_PER_HOUR } from "./time.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { againstOwner, battleOf, battleIn } from "./battles.js";
 import { garrisonOf } from "./garrisons.js";
 import { greatCircleKm } from "./morale.js";
@@ -37,30 +37,29 @@ import { sideOf } from "./battles.js";
 import { armyEffects } from "./characters.js";
 import { freeCaptives } from "./captives.js";
 import { forgetHome } from "./levies.js";
+import { armiesByProvince } from "./supply.js";
+import { companiesOf } from "./units.js";
 
-const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 const DONE = 1 - 1e-9;
-
-/** Companies in an army (fractional counts included). */
-const companies = (a) => Object.values(a.units).reduce((s, n) => s + n, 0);
 
 /**
  * Who occupies a province's city now: the leading realm, and its and its allies' armies.
  * @param {any} state
  * @param {string} pid
+ * @param {any[]} [among]  the armies of the province, if known already
  * @returns {{realm: string, armies: string[]}|"contested"|null}  "contested": a battle is fought there
  */
-export function occupierOf(state, pid) {
+export function occupierOf(state, pid, among = Object.values(state.armies)) {
   if (battleIn(state, pid)) return "contested";
   const owner = state.provinces[pid].owner;
-  const here = Object.values(state.armies).filter((a) => a.location === pid && a.role === "field" &&
-    !a.move && !a.road && !battleOf(state, a.id));
+  const here = among.filter((a) => a.location === pid && a.role === "field" && !a.move && !a.road && !battleOf(state, a.id));
+  if (!here.some((a) => a.owner !== owner)) return null;
   const enemies = againstOwner(state, owner, here);
   const byRealm = {};
   // Raiding armies don't blockade or occupy (D-099).
   for (const a of enemies) if (!a.raiding) (byRealm[a.owner] ??= []).push(a);
   if (!Object.keys(byRealm).length) return null;
-  const total = (list) => list.reduce((s, a) => s + companies(a), 0);
+  const total = (list) => list.reduce((s, a) => s + companiesOf(a.units), 0);
   const lead = state.provinces[pid].occupation?.realm;
   const [best] = Object.keys(byRealm).map((realm) => ({ realm, force: besiegers(state, pid, realm), own: total(byRealm[realm]) }))
     .map((x) => ({ ...x, all: x.force.length === byRealm[x.realm].length ? x.own : total(x.force) }))
@@ -136,11 +135,12 @@ export function occupationStatus(rules, world, state, pid) {
 export function captureTick(draft, ctx) {
   const { world } = ctx;
   if (!world) return;
+  let at = armiesByProvince(draft);
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
     if (p.penalties.length) p.penalties = p.penalties.filter((x) => x.until > draft.time);
     if (p.captureChoice && p.captureChoice.until <= draft.time) p.captureChoice = null;
-    const occ = occupierOf(draft, pid);
+    const occ = occupierOf(draft, pid, at.get(pid) ?? []);
     if (occ === "contested") continue;
     if (!occ) {
       if (p.occupation) endOccupation(draft, ctx, p, "lifted");
@@ -156,6 +156,7 @@ export function captureTick(draft, ctx) {
       continue;
     }
     advanceOccupation(draft, ctx, p, occ);
+    at = armiesByProvince(draft); // a capture sends armies away
   }
 }
 

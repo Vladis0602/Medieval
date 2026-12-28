@@ -11,12 +11,13 @@ Method (no GIS libraries needed: numpy + scipy + matplotlib):
      and build every province's rings from those shared pieces (neighbours share exact vertices).
   4. Report: provinces that touch on the shapes vs the neighbour list (land/pass links must touch; straits needn't).
 
-Usage (repo root):  python3 tools/build_shapes.py europe [--write] [--report-json PATH] [--units-json PATH]
+Usage (repo root):  python3 tools/build_shapes.py europe_full [--write] [--report-json PATH] [--units-json PATH]
 Outputs: docs/maps/<id>/shapes-preview.png (raster preview) and, with --write, polygons in map.json.
 --report-json also writes the report as JSON (used by the shapes editor, tools/shapes_server.py).
 --units-json writes, for every regional unit, its province shares and where it went (to choose "assign" overrides).
 """
 import json, math, os, sys
+from cut_map import refuse_cut
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
@@ -24,7 +25,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe"
+mid = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "europe_full"
+refuse_cut(mid)
 WRITE = "--write" in sys.argv
 REPORT_JSON = sys.argv[sys.argv.index("--report-json") + 1] if "--report-json" in sys.argv else None
 UNITS_JSON = sys.argv[sys.argv.index("--units-json") + 1] if "--units-json" in sys.argv else None
@@ -81,6 +83,14 @@ def rasterize_window(poly):
 land = np.zeros(LON.shape, bool)
 for name, poly in SRC["land"].items():
     land |= rasterize(poly)
+
+# 1a. straits the coastline data has closed (the Bosporus, D-250): water along a line, wide enough to see and to sail through
+CHANNEL_KM = 2.6
+for line in SRC.get("channels", {}).values():
+    for (x0, y0), (x1, y1) in zip(line, line[1:]):
+        ux, uy = (x1 - x0) * kx, y1 - y0
+        t = np.clip(((LON - x0) * kx * ux + (LAT - y0) * uy) / (ux * ux + uy * uy), 0, 1)
+        land &= np.hypot((LON - x0) * kx - t * ux, LAT - y0 - t * uy) * 111.2 > CHANNEL_KM
 
 # 1b. a seat on the water's edge (Venice in its lagoon, a harbour town where the simplified coast runs
 # just inland) gets a little land around it, so every province keeps its city.

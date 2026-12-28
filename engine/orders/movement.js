@@ -22,8 +22,10 @@
 
 import { reject } from "./validate.js";
 import { straitClosed } from "../blockades.js";
+import { isSea, roadBetween } from "../coasts.js";
 import { canEnter, planDeparture, planMove, standingAt } from "../movement.js";
 import { battleOf } from "../battles.js";
+import { placeName } from "../fleets.js";
 import { armyProvince } from "../supply.js";
 import { ROAD_EPS, legFraction, samePoint, pointSide, canonPoint, motionSig } from "../roads.js";
 import { depart, startNext, stopWaiting, targetProvince, scheduleMeetings, retimeLeg } from "./march.js";
@@ -52,26 +54,13 @@ function ownArmy(state, ctx, id) {
   return { army };
 }
 
-/**
- * Where an army can start a new route from at `time` (engine/movement.js armyStarts); kept for
- * callers that only have the army. A halted army needs armyStarts, which knows its road's speed.
- * @deprecated use armyStarts
- */
-export function routeStarts(army, time) {
-  if (!army.move) return [{ province: army.location, at: time }];
-  const { leg } = army.move;
-  const f = legFraction(leg, time);
-  const msPerFrac = (leg.endAt - leg.startAt) / Math.abs(leg.toFrac - leg.fromFrac || 1);
-  return [{ province: leg.a, at: time + f * msPerFrac }, { province: leg.b, at: time + (1 - f) * msPerFrac }];
-}
-
 /** The order's target: a city, or a point on the road from provinceId toward a neighbour. */
 function targetOf(payload) {
   const { provinceId, toward, frac } = payload;
   return toward === undefined && frac === undefined ? { province: provinceId } : { province: provinceId, toward, frac };
 }
 
-const provName = (ctx, pid) => ctx.world.provinces[pid]?.name ?? pid;
+const provName = (ctx, pid) => placeName(ctx.world, pid);
 
 function checkTarget(state, ctx, army, target) {
   const pid = target.province;
@@ -79,9 +68,10 @@ function checkTarget(state, ctx, army, target) {
   if (target.toward === undefined && target.frac !== undefined) return reject("BadOrder", "frac needs toward");
   if (target.toward !== undefined || target.frac !== undefined) {
     if (target.frac === undefined) return reject("BadOrder", "toward needs frac");
-    if (!ctx.world.provinces[pid].neighbors.some((n) => n.id === target.toward)) {
+    if (!roadBetween(ctx.world, pid, target.toward)) {
       return reject("NoRoad", `No road from ${provName(ctx, pid)} to ${provName(ctx, target.toward)}`);
     }
+    if (isSea(ctx.world, target.toward) && target.frac >= 0.5) return reject("AtSea", `The road from ${provName(ctx, pid)} ends at the shore`);
     if (target.frac <= ROAD_EPS || target.frac >= 1 - ROAD_EPS) return reject("BadOrder", "frac must be between the two cities");
     if (army.road && !army.move && samePoint(army.road, { a: pid, b: target.toward, f: target.frac })) {
       return reject("AlreadyThere", `${army.id} is already there`);

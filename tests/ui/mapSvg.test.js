@@ -23,10 +23,10 @@ test("every province is drawn once, filled with its owner's colour", () => {
   assert.equal(fill("prov_fenmoor"), mixColor(PALETTE.neutral, PALETTE.parchment, PALETTE.tintShare), "minors are neutral");
 });
 
-test("terrain hints: a pattern per terrain that has one; plains have none", () => {
+test("the land picture lies over the realm colours and under the borders (D-245)", () => {
   const svg = buildMapSvg(model, world, state);
-  for (const t of ["forest", "marsh", "hills", "mountains"]) assert.match(svg, new RegExp(`fill="url\\(#terrain-${t}\\)"`));
-  assert.equal(count(svg, /class="terrain"/g), 4, "Westmarch is plains");
+  assert.match(svg, /<image class="land" href="ui\/assets\/maps\/tiny\/land\.webp"/);
+  assert.ok(svg.indexOf('class="province"') < svg.indexOf('class="land"') && svg.indexOf('class="land"') < svg.indexOf('class="realm-borders"'));
 });
 
 test("capitals get a star, every other seat a dot", () => {
@@ -65,11 +65,11 @@ test("names and colours from data files are escaped or checked", () => {
   assert.equal(provinceFill(w, "west"), mixColor(PALETTE.neutral, PALETTE.parchment, PALETTE.tintShare), "a bad colour falls back to neutral");
 });
 
-test("the Europe map builds: 73 provinces, coasts and off-map land", async () => {
+test("the Europe map builds: 88 provinces, coasts and off-map land", async () => {
   const eu = await loadMapFiles("europe", "1200");
   const w = buildWorld(rules, eu.map, eu.scenario);
   const svg = buildMapSvg(createMapModel(eu.map), w, createGame(rules, w, { gameSeed: 1 }));
-  assert.equal(count(svg, /class="province"/g), 73);
+  assert.equal(count(svg, /class="province"/g), 88);
   assert.match(svg, /class="coast" d="M/);
   assert.ok(svg.length < 400_000, `SVG is ${svg.length} bytes`);
 });

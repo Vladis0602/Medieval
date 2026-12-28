@@ -14,10 +14,10 @@ export function seafarer(rules, world, realm) {
   return S?.cultures.includes(world.realms[realm]?.culture) ? S : null;
 }
 
-/** The state of an army that has just come off its ships onto an open shore. */
-export function comeAshore(rules, world, state, realm, provinceId) {
+/** The state of an army that has just come off its ships onto an open shore. `heldUp`: ms before it can fight, in front of a coastal fort (D-222). */
+export function comeAshore(rules, world, state, realm, provinceId, heldUp = 0) {
   const T = rules.sea.transport;
-  return { provinceId, until: Math.ceil(state.time + (T.ashoreHours / paceOf(rules, state).marchSpeed) * MS_PER_HOUR), damage: seafarer(rules, world, realm)?.ashoreDamage ?? T.ashoreDamage };
+  return { provinceId, until: Math.ceil(state.time + heldUp + (T.ashoreHours / paceOf(rules, state).marchSpeed) * MS_PER_HOUR), damage: seafarer(rules, world, realm)?.ashoreDamage ?? T.ashoreDamage };
 }
 
 /** Is an army in a province still in disorder from its landing there? */

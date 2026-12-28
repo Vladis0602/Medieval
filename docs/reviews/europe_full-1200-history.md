@@ -1,7 +1,7 @@
 # Historical review: All Europe (draft), scenario 1200
 
 2026-12-26. A check of `map/europe_full/` against the situation around 1200: owners, rulers, wars and the seats that looked
-doubtful. **Nothing is changed on the map yet**; the last section lists the proposals. The provinces shared with the
+doubtful. **Status: the proposals of sections A and C are on the map since 2026-12-26 (D-215);** the tables are the review as written, "in the draft" means before that. Terrain, resources and forts: [`europe_full-1200-terrain.md`](europe_full-1200-terrain.md). The provinces shared with the
 current map had their own review (`europe-1200-history.md`).
 
 **How sure is this?** Read through web search summaries, mostly of encyclopedia articles, not in books or in full. *(own knowledge)*

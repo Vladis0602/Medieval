@@ -72,6 +72,7 @@ export function createSelection() {
       this.setMode(this.mode === "retreat" ? "retreat" : "move");
       this.target = target;
       this.near = near;
+      this.hold = Boolean(near) && this.mode === "move";
     },
     /** Is the bar waiting for a click or tap on the map? */
     isAiming() { return this.mode === "move" || this.mode === "retreat"; },

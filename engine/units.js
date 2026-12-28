@@ -2,6 +2,9 @@
 // (delta / set / costMultiplier), each with its cost value and terrain class. Mirrors unit() and
 // unit_class() in tools/combat_sim.py exactly, including Python's round-half-to-even on prices.
 
+/** How many companies (or ships) these are, all kinds together. @param {Record<string, number>|null|undefined} units */
+export const companiesOf = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
+
 /**
  * @typedef {object} UnitDef
  * @property {string} id
@@ -19,6 +22,8 @@
  * @property {Record<string, number>} [cost]
  * @property {number} [javelinRound1Pierce]
  * @property {Record<string, number>} [terrainDamage]  per-terrain damage multiplier for this unit
+ * @property {number} [retreatShareMultiplier]  an army of only these retreats at this part of the usual strength (D-232)
+ * @property {number} [borderFortArmorBonus]  added to both armours while its army holds a border or coastal fort (D-232)
  */
 
 /**

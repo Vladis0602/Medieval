@@ -7,7 +7,7 @@ Run (from anywhere; on Windows use `py` instead of `python3`):
 It serves the repository (so the editor and the game modules load) and adds a small API:
     GET  /api/status                      maps that have a shapes_src.json, with their scenarios
     POST /api/shapes/<mapId>/rebuild      body {"src": {...}}: check the source, save map/<mapId>/shapes_src.json,
-                                          run tools/build_shapes.py and tools/build_ways.py <mapId> --write, then tools/validate_map.py
+                                          run tools/build_shapes.py, build_ways.py and build_shores.py <mapId> --write, then tools/validate_map.py
     POST /api/docs                        run tools/build_docs.py (do this before committing a map edit)
 
 It listens on 127.0.0.1 only and refuses requests from other web pages (Host and Origin checks), so a
@@ -23,7 +23,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MAP_DIR = os.path.join(ROOT, "map")
 NAME_RE = re.compile(r"^[a-z0-9_]{1,40}$")  # map ids, land polygon names, off-map group names
-TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "land", "extraSeeds", "offMap"]
+TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "channels", "land", "extraSeeds", "offMap"]
 FRAME_KEYS = ["lonMin", "lonMax", "latMin", "latMax", "pixelDeg"]
 LIMITS = {"landPolygons": 200, "coastPoints": 20000, "seedsPerOwner": 50, "offMapGroups": 50, "notes": 2000, "coastSource": 1000}
 MIN_COAST_POINTS, MIN_OFFMAP_SEEDS = 3, 1
@@ -79,6 +79,7 @@ def check_src(src, province_ids, frame):
     ids = set(province_ids)
     check_groups(src.get("land"), "land", lambda n: bool(NAME_RE.match(n)), frame, MIN_COAST_POINTS, LIMITS["coastPoints"], err)
     if isinstance(src.get("land"), dict) and len(src["land"]) > LIMITS["landPolygons"]: err("land: too many polygons")
+    if "channels" in src: check_groups(src["channels"], "channels", lambda n: bool(NAME_RE.match(n)), frame, 2, LIMITS["seedsPerOwner"], err)
     check_groups(src.get("extraSeeds"), "extraSeeds", lambda n: n in ids, frame, 0, LIMITS["seedsPerOwner"], err)
     check_groups(src.get("offMap"), "offMap", lambda n: bool(NAME_RE.match(n)), frame, MIN_OFFMAP_SEEDS, LIMITS["seedsPerOwner"], err)
     if isinstance(src.get("offMap"), dict) and len(src["offMap"]) > LIMITS["offMapGroups"]: err("offMap: too many areas")
@@ -114,7 +115,8 @@ def src_text(src):
     JSON from the browser loses the .0, and the diff would show every whole number)."""
     ordered = {k: src[k] for k in TOP_KEYS if k in src}
     ordered["frame"] = {k: float(v) for k, v in ordered["frame"].items()}
-    for sec in ("land", "extraSeeds", "offMap"):
+    for sec in ("channels", "land", "extraSeeds", "offMap"):
+        if sec not in ordered: continue
         ordered[sec] = {name: [[float(c) for c in p] for p in pts] for name, pts in ordered[sec].items()}
     return json.dumps(ordered, ensure_ascii=False, indent=1)
 
@@ -146,10 +148,11 @@ def rebuild(mid, src):
         if rc != 0:
             return 200, {"ok": False, "stage": "build", "saved": True, "log": build_log}
         report = read_json(report_path)
-        rc, ways_log = run_tool([os.path.join("tools", "build_ways.py"), mid, "--write"])
-        build_log += ways_log
-        if rc != 0:
-            return 200, {"ok": False, "stage": "build", "saved": True, "log": build_log}
+        for tool in ["build_ways.py"] + (["build_shores.py"] if "seas" in read_json(os.path.join(MAP_DIR, mid, "map.json")) else []):
+            rc, tool_log = run_tool([os.path.join("tools", tool), mid, "--write"])
+            build_log += tool_log
+            if rc != 0:
+                return 200, {"ok": False, "stage": "build", "saved": True, "log": build_log}
     finally:
         os.remove(report_path)
     vrc, vlog = run_tool([os.path.join("tools", "validate_map.py")])
@@ -234,7 +237,7 @@ def main():
     ap = argparse.ArgumentParser(description="Local helper for the shapes editor.")
     ap.add_argument("--port", type=int, default=8001, help="0 picks a free port")
     ap.add_argument("--check", metavar="FILE", help="check a shapes source file and exit")
-    ap.add_argument("--map", default="europe", help="map id for --check")
+    ap.add_argument("--map", default="europe_full", help="map id for --check")
     ap.add_argument("--print-file", action="store_true", help="with --check: print the text a save would write")
     a = ap.parse_args()
     if a.check:

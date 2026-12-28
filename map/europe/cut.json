@@ -1,0 +1,219 @@
+{
+ "notes": "The smaller map is a cut-out of All Europe (D-239). tools/cut_map.py makes map.json from this file and the map named in 'from'; never edit map.json itself. Change the land on the big map. links: sea lanes that lead round outside this map.",
+ "from": "europe_full",
+ "name": "Europe (Normandy to Constantinople)",
+ "margin": 0.6,
+ "previewLabelOffsets": {
+  "prov_austria": [
+   -12,
+   -10,
+   "end"
+  ],
+  "prov_pozsony": [
+   0,
+   22,
+   "middle"
+  ],
+  "prov_nyitra": [
+   0,
+   -12,
+   "middle"
+  ],
+  "prov_venice": [
+   0,
+   26,
+   "middle"
+  ],
+  "prov_verona": [
+   -12,
+   -10,
+   "end"
+  ],
+  "prov_lombardy": [
+   -12,
+   4,
+   "end"
+  ],
+  "prov_zara": [
+   -12,
+   4,
+   "end"
+  ],
+  "prov_croatia": [
+   0,
+   24,
+   "middle"
+  ],
+  "prov_zealand": [
+   -14,
+   4,
+   "end"
+  ],
+  "prov_dyrrhachium": [
+   -12,
+   4,
+   "end"
+  ],
+  "prov_istria": [
+   12,
+   14,
+   "start"
+  ],
+  "prov_carinthia": [
+   -6,
+   20,
+   "end"
+  ],
+  "prov_styria": [
+   12,
+   -6,
+   "start"
+  ],
+  "prov_kuyavia": [
+   -12,
+   4,
+   "end"
+  ],
+  "prov_esztergom": [
+   14,
+   8,
+   "start"
+  ]
+ },
+ "provinces": [
+  "prov_paris",
+  "prov_flanders",
+  "prov_champagne",
+  "prov_burgundy",
+  "prov_franconia",
+  "prov_swabia",
+  "prov_bavaria",
+  "prov_tyrol",
+  "prov_austria",
+  "prov_styria",
+  "prov_carinthia",
+  "prov_bohemia",
+  "prov_moravia",
+  "prov_thuringia",
+  "prov_meissen",
+  "prov_brandenburg",
+  "prov_saxony",
+  "prov_magdeburg",
+  "prov_westphalia",
+  "prov_rhineland",
+  "prov_brabant",
+  "prov_holland",
+  "prov_zealand",
+  "prov_scania",
+  "prov_jutland",
+  "prov_schleswig",
+  "prov_rugen",
+  "prov_lesser_poland",
+  "prov_greater_poland",
+  "prov_silesia",
+  "prov_masovia",
+  "prov_kuyavia",
+  "prov_esztergom",
+  "prov_fehervar",
+  "prov_pozsony",
+  "prov_nyitra",
+  "prov_kassa",
+  "prov_great_plain",
+  "prov_transylvania",
+  "prov_syrmia",
+  "prov_slavonia",
+  "prov_croatia",
+  "prov_zara",
+  "prov_venice",
+  "prov_friuli",
+  "prov_istria",
+  "prov_tarnovo",
+  "prov_vidin",
+  "prov_sredets",
+  "prov_dristra",
+  "prov_constantinople",
+  "prov_adrianople",
+  "prov_philippopolis",
+  "prov_thessalonica",
+  "prov_ohrid",
+  "prov_dyrrhachium",
+  "prov_epirus",
+  "prov_thessaly",
+  "prov_morea",
+  "prov_nicaea",
+  "prov_normandy",
+  "prov_lorraine",
+  "prov_holstein",
+  "prov_mecklenburg",
+  "prov_pomerania",
+  "prov_pomerelia",
+  "prov_prussia",
+  "prov_galicia",
+  "prov_cumania",
+  "prov_serbia",
+  "prov_bosnia",
+  "prov_verona",
+  "prov_lombardy",
+  "prov_artois",
+  "prov_berestye",
+  "prov_volhynia",
+  "prov_quarnero",
+  "prov_lovech",
+  "prov_prosek",
+  "prov_crete", "prov_plzen", "prov_znojmo", "prov_split", "prov_hum", "prov_zeta", "prov_toplica", "prov_hvosno", "prov_peremyshl"
+ ],
+ "links": [
+  {
+   "a": "sea_channel",
+   "b": "sea_ionian_sea",
+   "name": "round Spain",
+   "km": 2400,
+   "stubs": [
+    [
+     [
+      -1.6,
+      50.1
+     ],
+     [
+      -2.5,
+      49.9
+     ]
+    ],
+    [
+     [
+      -2.5,
+      36.3
+     ],
+     [
+      2.5,
+      37.6
+     ],
+     [
+      8.0,
+      37.7
+     ],
+     [
+      11.3,
+      37.5
+     ],
+     [
+      13.0,
+      36.8
+     ],
+     [
+      15.2,
+      36.4
+     ],
+     [
+      17.5,
+      37.2
+     ],
+     [
+      18.6,
+      37.9
+     ]
+    ]
+   ]
+  }
+ ]
+}

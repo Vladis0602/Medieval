@@ -284,8 +284,16 @@
    "sallyGain": 1.6,
    "sallyGainPerRisk": 0.8
   },
+  "ambition": {
+   "notes": "The drive to win (bots/ambition.js, D-235): it closes this share of the gap between a bot's aggression and 1. It grows from the share `from` of the match to `full`, up to base + behind × how far its side's VP are below the strongest side's (0 for the leader) + noLand once no independent province borders its land.",
+   "from": 0.1,
+   "full": 0.4,
+   "base": 0.3,
+   "behind": 0.5,
+   "noLand": 0.4
+  },
   "war": {
-   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. Its allies count for allyShare of their strength. The weakest neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger.",
+   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. Its allies count for allyShare of their strength. A neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger, our own allies who border it counting for helpShare. Of several the best is the one with the highest odds, more than enoughOdds counting no further, × (1 + rival) if its side has more VP than ours (D-235).",
    "fromDay": 2,
    "everyHours": 6,
    "notIn": ["winter"],
@@ -294,7 +302,10 @@
    "minAggression": 0.3,
    "allyShare": 0.6,
    "odds": 2.0,
-   "oddsPerAggression": 0.9
+   "oddsPerAggression": 0.9,
+   "helpShare": 0.5,
+   "enoughOdds": 2,
+   "rival": 0.5
   },
   "barracks": {
    "notes": "Soldiers (bots/barracks.js, D-148). The army may cost shareBase + sharePerAggression × aggression (+ shareAtWar) of the gold income, reached over rampDays. queue: companies in training per province. keepGold: left after recruiting. scoutFrom: from this many companies on, one that sees far. investValue: the purchase each unit is tried with; grounds: how many kinds of land the battles are tried on; expected: the enemy when none is scouted.",
@@ -308,6 +319,16 @@
    "investValue": 2400,
    "grounds": 2,
    "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
+  },
+  "outposts": {
+   "notes": "Border and coastal forts (bots/outposts.js, D-222): only towards realms at war with us, a new one only while an idle army of minCrew companies or more is at hand for it, one that is manned up to level 1 + castleFocus × levels, one work at a time, keepGold left. Worth = (victory points + landWorth) × capitalWorth in the capital × seaWorth on a coast ÷ the ways that enemy has into our land. Idle armies of minCrew companies up to maxHours away man them, if they can hold up what they see coming (bots/general.js).",
+   "levels": 2,
+   "keepGold": 300,
+   "landWorth": 1,
+   "capitalWorth": 2,
+   "seaWorth": 0.5,
+   "minCrew": 2,
+   "maxHours": 48
   },
   "castles": {
    "notes": "Forts (bots/castles.js, D-148): border provinces and the capital up to level 1 + castleFocus × levels, one work at a time, keepGold left.",

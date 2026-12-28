@@ -5,7 +5,7 @@
 import { isId } from "../state.js";
 
 /** Largest accepted payload, as JSON text. Guards the engine against oversized orders. */
-export const MAX_PAYLOAD_CHARS = 4096;
+const MAX_PAYLOAD_CHARS = 4096;
 
 const ORDER_KEYS = ["orderId", "playerId", "issuedAt", "type", "payload"];
 const TYPE_RE = /^[A-Z][A-Za-z0-9]{0,47}$/;
@@ -14,19 +14,21 @@ const TYPE_RE = /^[A-Z][A-Za-z0-9]{0,47}$/;
  * @typedef {object} Rejection
  * @property {string} code    PascalCase reason code, e.g. "UnknownOrderType"
  * @property {string} reason  human-readable explanation
+ * @property {{name: string, level: number}} [needs]  the building that is missing, for "BuildingRequired"
  */
 
 /**
  * @param {string} code
  * @param {string} reason
+ * @param {Partial<Rejection>} [facts]  so that the interface needn't read them out of the text
  * @returns {Rejection}
  */
-export function reject(code, reason) {
-  return { code, reason };
+export function reject(code, reason, facts) {
+  return { code, reason, ...facts };
 }
 
 /** @param {unknown} v */
-export function isPlainObject(v) {
+function isPlainObject(v) {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
@@ -130,4 +132,12 @@ export function checkPayload(payload, schema) {
     if (problem) return reject("BadPayload", problem);
   }
   return null;
+}
+
+/** Province of the order's realm, or a rejection. */
+export function ownProvince(state, ctx, pid) {
+  if (!Object.hasOwn(state.provinces, pid)) return { error: reject("UnknownProvince", `Unknown province "${pid}"`) };
+  const prov = state.provinces[pid];
+  if (prov.owner !== ctx.player.realmId) return { error: reject("NotOwner", `${pid} does not belong to your realm`) };
+  return { prov };
 }

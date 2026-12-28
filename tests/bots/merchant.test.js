@@ -127,8 +127,8 @@ test("a contract it can't keep is cancelled, and one whose road stays cut", () =
   assert.ok(!think(broke, "north").some((t) => t.type === "CancelTrade"));
 });
 
-test("nine bots on Europe 1200 trade within five days, build Ports for allies overseas, and nothing is refused", async () => {
-  const { rules: r, world } = await loadWorld("europe", "1200");
+test("the bots on All Europe trade within five days, build Ports for allies overseas, and nothing is refused", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
   const e = createEngine(r, { world });
   const bots = createBots(e);
   let ms = 0;

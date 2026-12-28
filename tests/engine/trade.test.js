@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createEngine, buildWorld, hours, tradeRoute, fairValues, fairPrice, dealFairness, greatCircleKm, visibleState } from "../../engine/index.js";
+import { createEngine, buildWorld, hours, tradeRoute, fairValues, fairPrice, dealFairness, visibleState } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 

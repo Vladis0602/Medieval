@@ -89,8 +89,8 @@ test("while the steward rules the player's own orders wait; nobody else sees he 
   assert.notEqual(give("Build", { provinceId: "prov_westmarch", building: "farm" }).code, "StewardRules");
 });
 
-test("Europe 1200: a steward runs a realm for a week, hands it back, and then gives no more orders", async () => {
-  const { rules: r, world: w } = await loadWorld("europe", "1200");
+test("All Europe: a steward runs a realm for a week, hands it back, and then gives no more orders", async () => {
+  const { rules: r, world: w } = await loadWorld("europe_full", "1200");
   const e = createEngine(r, { world: w });
   let ms = 0;
   const bots = createBots(e);

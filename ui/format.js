@@ -16,3 +16,25 @@ const NUMBER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }); // 
 
 /** A whole number with thousands separators: "1,050". */
 export const wholeNumber = (n) => NUMBER.format(n);
+/** The same for any number, rounded. */
+export const rounded = (n) => wholeNumber(Math.round(n));
+/** What a realm surely has: rounded down. */
+export const roundedDown = (n) => wholeNumber(Math.floor(n));
+/** "+3", "−0.5". */
+export const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
+/** A share as a percentage: "40%". */
+export const percent = (share) => `${Math.round(share * 100)}%`;
+/** "1 army", "3 armies". */
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** "France, Poland and Venice". */
+export const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/**
+ * A realm's name without its rank, for the map and for lists: "Kingdom of France" → "France", "Welf Germany (Otto IV)" → "Welf Germany",
+ * "Grand Principality of Vladimir" → "Vladimir".
+ * @param {string} name
+ */
+export function shortRealmName(name) {
+  const plain = name.replace(/\s*\([^)]*\)/g, "").trim();
+  return /^[\p{L}-]+(?: [\p{L}-]+)? of (?:the )?(.+)$/u.exec(plain)?.[1] ?? plain;
+}

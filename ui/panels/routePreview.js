@@ -7,9 +7,10 @@
 // the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
-import { enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide, fortsOnWay, stormHours } from "../../engine/index.js";
+import { canonPoint, isSea, enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide, fortsOnWay, stormHours } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
+import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName, fortText } from "../parts/borderForts.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -41,7 +42,7 @@ export const strengthPct = (pct) => (pct < 1 ? "under 1%" : `about ${Math.round(
  * @property {{a: string, b: string, f: number}|null} road   a road target, or null
  * @property {string} fort            the border fort at a road target, or ""
  * @property {{point: any, name: string}|null} [barred]  the first hostile manned border fort on the way (D-208)
- * @property {string} sideName        the target province's name
+ * @property {string} sideName        the target province's name; null on a shore, which has no other side
  * @property {string} target          the Move button's data-target: a province id, or "road:" + roadKey
  * @property {string|null} blocked   the engine's reason the order would be refused
  * @property {string[]} path          provinces from where the route starts to the destination
@@ -77,8 +78,8 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const base = {
     type, provinceId, road, target: road ? `road:${roadKey(road)}` : provinceId,
     fort: fortText(engine.rules, world, state, road),
-    provinceName: road && fortText(engine.rules, world, state, road) ? `the ${fortText(engine.rules, world, state, road)}` : road ? `the road from ${name(road.a)} to ${name(road.b)}` : name(provinceId),
-    sideName: name(provinceId),
+    provinceName: road && fortText(engine.rules, world, state, road) ? `the ${fortText(engine.rules, world, state, road)}` : road ? roadName(world, road) : name(provinceId),
+    sideName: road && isSea(world, canonPoint(road).b) ? null : name(provinceId),
     blocked: problem ? problem.reason : null, path: [], point: null, hours: null, steps: [], warnings: [],
   };
   if (problem) return base;
@@ -90,7 +91,7 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   // Where the line on the map ends: the road point (for a city target, the last city).
   // A manned border fort on the way is fought for first.
   const [bar] = fortsOnWay(state, a, p.path, road, (x, y) => hostile(state, x, y));
-  const barred = bar ? { point: bar.point, name: `${borderFortName(engine.rules, bar.level)} on the road from ${name(bar.provinceId)} to ${name(bar.to)}`, hours: stormHours(engine.rules, state, bar.level) } : null;
+  const barred = bar ? { point: bar.point, name: `${borderFortName(engine.rules, bar.level)} on the road from ${name(bar.provinceId)} to ${endName(world, bar.to)}`, hours: stormHours(engine.rules, state, bar.level) } : null;
   const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, bar ? { province: pointSide(bar.point), road: bar.point } : { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
   const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
     .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
@@ -144,7 +145,7 @@ export function routeTooltipHtml(r) {
   if (r.road) {
     const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
     return `<div class="route-tip"><strong class="route-verb">Right-click: ${r.fort ? "Man" : `${verb} and hold`} ${esc(r.provinceName)}</strong>
-<br>${roughHours(r.hours)} · stops on ${esc(r.sideName)}'s side of the border${forced}${warn}${forecastHtml(r.forecast)}</div>`;
+<br>${roughHours(r.hours)}${r.sideName ? ` · stops on ${esc(r.sideName)}'s side of the border` : ""}${forced}${warn}${forecastHtml(r.forecast)}</div>`;
   }
   const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
   return `<div class="route-tip"><strong class="route-verb">Right-click: ${verb} to ${esc(r.provinceName)}</strong>

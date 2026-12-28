@@ -12,7 +12,8 @@ const PHASES = ["ranged", "melee", "siege"];
  * @property {number|null} [martial]  commander's martial; null or missing = no commander
  * @property {number} [morale]        0–1 damage multiplier (default 1)
  * @property {Record<string, number>} [effects]  what the commander's traits do in battle (engine/characters.js battleEffects)
- * @property {number} [retreatAt]     HP share below which this side retreats (default from data)
+ * @property {number} [retreatAt]     HP share below which this side retreats (default from data); units that
+ *   hold out longer lower it (retreatShare)
  */
 
 /**
@@ -70,6 +71,21 @@ function sideHp(rules, units) {
   return hp;
 }
 
+/**
+ * HP share below which a side retreats: its commander's (or the usual one), lowered by units that hold out
+ * longer (`retreatShareMultiplier`) by their part of everything that has fought on this side (D-232).
+ * @param {import("./rules.js").Rules} rules
+ * @param {{start: Record<string, number>, hp0: number, retreatAt: number}} side
+ */
+export function retreatShare(rules, side) {
+  let less = 0;
+  for (const [id, n] of Object.entries(side.start)) {
+    const u = getUnit(rules, id);
+    if (u.retreatShareMultiplier !== undefined && side.hp0 > 0) less += (n * u.hp / side.hp0) * (1 - u.retreatShareMultiplier);
+  }
+  return side.retreatAt * (1 - less);
+}
+
 /** Share (by count) of a side's units having a tag. */
 export function shareWithTag(rules, units, tag) {
   let tot = 0;
@@ -118,8 +134,9 @@ function attackFor(u, phase, round, chargeOk, terrain, rules) {
 /**
  * Damage dealt by one side to each unit type of the other in one phase (before the defender divisor).
  * Damage is split by count; screening lowers the weight of ranged units and engines in melee.
+ * inBorderFort: the side that is hit holds one (some units are better armoured there, D-232).
  */
-function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx) {
+function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx, inBorderFort = false) {
   const out = {};
   let totDef = 0;
   for (const n of Object.values(def)) totDef += n;
@@ -141,7 +158,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx
     for (const [did, dn] of Object.entries(def)) {
       if (dn <= 0) continue;
       const t = getUnit(rules, did);
-      const armor = t[a.armor] + defArmorAdd;
+      const armor = t[a.armor] + defArmorAdd + (inBorderFort ? t.borderFortArmorBonus ?? 0 : 0);
       let bonus = 0;
       for (const [tag, v] of Object.entries(u.bonus)) if (t.tags.includes(tag)) bonus += v;
       const hit = Math.max(rules.combat.minHit, a.atk - armor) + bonus;
@@ -269,7 +286,7 @@ export function fightRound(rules, battle, random) {
     const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (A.effects.ashorePct ?? 0)) * (1 + (B.effects.damageTakenPct ?? 0)) * (1 / (1 + (B.effects.borderFortBonus ?? 0)));
     const mB = c.combatScale * cmB * r() * B.morale * (1 + (B.effects.ashorePct ?? 0)) * (1 + (A.effects.damageTakenPct ?? 0));
     // While the walls stand, the attacker's engines hit them (engine/siege.js), not the garrison (GDD §10).
-    const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects);
+    const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects, Boolean(B.effects.borderFortBonus));
     const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0, B.effects);
     dealt.a += applyDamage(rules, B.units, dA, defDiv);
     dealt.b += applyDamage(rules, A.units, dB, 1.0);
@@ -277,8 +294,8 @@ export function fightRound(rules, battle, random) {
   b.round = round;
   const hpA = sideHp(rules, A.units);
   const hpB = sideHp(rules, B.units);
-  const outA = hpA < A.retreatAt * A.hp0;
-  const outB = hpB < B.retreatAt * B.hp0;
+  const outA = hpA < retreatShare(rules, A) * A.hp0;
+  const outB = hpB < retreatShare(rules, B) * B.hp0;
   b.rounds.push({
     round,
     charge: { a: chargeA, b: chargeB },

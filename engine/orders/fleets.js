@@ -14,9 +14,8 @@
 import { FLEET_TASKS, fleetRoute, isZone, portOpen, seaBattleOf, shipCount } from "../fleets.js";
 import { missingForShip, shipCost, shipHours, shipProblem } from "../ships.js";
 import { MS_PER_HOUR } from "../time.js";
-import { ownProvince } from "./recruitment.js";
 import { seaContact } from "./seaBattles.js";
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 
 const EPS = 1e-9;
 
@@ -37,7 +36,8 @@ function validateBuild(state, order, ctx) {
   if (error) return error;
   const { name } = rules.sea.units[ship];
   const missing = missingForShip(rules, ship, prov);
-  if (missing) return reject("BuildingRequired", `${name} needs ${rules.buildings.buildings[missing.building].name} ${missing.level} in ${pid}`);
+  const needs = missing && { name: rules.buildings.buildings[missing.building].name, level: missing.level };
+  if (needs) return reject("BuildingRequired", `${name} needs ${needs.name} ${needs.level} in ${pid}`, { needs });
   if (prov.occupation) return reject("Occupied", `${pid} is under siege`);
   if (state.realms[realmId].upkeepUnpaid) return reject("RecruitingStopped", "The shipyards have stopped: your realm can't pay its upkeep");
   const R = rules.buildings.recruitment;

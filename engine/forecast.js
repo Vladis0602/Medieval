@@ -15,12 +15,14 @@
 import { comeAshore } from "./ashore.js";
 import { armyAnywhere } from "./voyages.js";
 import { armiesHidden } from "./vision.js";
-import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield } from "./combat.js";
+import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield, retreatShare } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf, lineUp, sideToJoin, relieves, sideRealms } from "./battles.js";
+import { heldShore } from "./coasts.js";
 import { samePoint, pointSide } from "./roads.js";
 import { defendedFort, stormHours } from "./borderForts.js";
 import { MS_PER_HOUR } from "./time.js";
+import { companiesOf } from "./units.js";
 
 /**
  * @typedef {object} ForecastSide
@@ -67,16 +69,19 @@ import { MS_PER_HOUR } from "./time.js";
  * @param {any} state
  * @param {string} armyId
  * @param {{province: string, road?: {a: string, b: string, f: number}|null}} place
- *   a city ({province}, `landing`: from the sea onto its open shore) or a road point ({road}; province is then its side)
+ *   a city ({province}, `landing`: from the sea onto its open shore; `sea`: from that zone, so that whoever holds the coast road there is met first) or a road point ({road}; province is then its side)
  * @param {string[]} [withIds]  own armies that arrive together with it (D-171)
  * @returns {Forecast|null}
  */
 export function forecastBattle(rules, world, state, armyId, place, withIds = []) {
   const found = armyAnywhere(state, armyId);
   if (!found || found.role !== "field") return null;
-  if (place.landing) {
-    const landed = { ...found, ashore: comeAshore(rules, world, state, found.owner, place.province) };
-    return forecastBattle(rules, world, { ...state, armies: { ...state.armies, [armyId]: landed } }, armyId, { province: place.province }, withIds);
+  if (place.landing || place.sea) {
+    const road = place.sea ? heldShore(state, found.owner, place.province, place.sea) : null;
+    const fort = road && defendedFort(state, road, state.provinces[place.province].owner);
+    const ashore = place.landing ? comeAshore(rules, world, state, found.owner, place.province, fort ? stormHours(rules, state, fort.level) * MS_PER_HOUR : 0) : null;
+    const landed = { ...found, ...(ashore && { ashore }) };
+    return forecastBattle(rules, world, { ...state, armies: { ...state.armies, [armyId]: landed } }, armyId, { province: place.province, road }, withIds);
   }
   const army = found;
   const road = place.road ?? null;
@@ -259,6 +264,9 @@ function modifiers(rules, start) {
     const traits = Object.entries(traitEffectsFelt(rules, start, k));
     const { vengeancePct, ashorePct, borderFortBonus } = start.sides[k].effects;
     if (borderFortBonus) out.push({ kind: "borderFort", side: ROLE[k], value: 1 + borderFortBonus });
+    for (const [id, n] of Object.entries(units)) if (borderFortBonus && n > 0 && rules.units[id].borderFortArmorBonus) out.push({ kind: "fortUnit", side: ROLE[k], unit: id, value: rules.units[id].borderFortArmorBonus });
+    const holdsTo = retreatShare(rules, start.sides[k]);
+    if (holdsTo < start.sides[k].retreatAt) out.push({ kind: "holdsOut", side: ROLE[k], value: holdsTo });
     if (ashorePct) out.push({ kind: "landing", side: ROLE[k], value: 1 + ashorePct });
     if (vengeancePct) out.push({ kind: "vengeance", side: ROLE[k], value: vengeancePct });
     if (m !== 1 || traits.length) out.push({ kind: start.sides[k].martial === null ? "noCommander" : "commander", side: ROLE[k], value: m });
@@ -298,7 +306,7 @@ function wallsOnly(state, at, me, base) {
   if (!(p.fortLevel > 0) || !hostile(state, me, p.owner)) return null;
   const garrison = Object.values(state.armies).filter((a) => a.location === at.province && a.role === "garrison" && a.owner === p.owner && !a.move);
   if (!garrison.length) return null;
-  const companies = garrison.reduce((s, a) => s + Object.values(a.units).reduce((t, n) => t + n, 0), 0);
+  const companies = garrison.reduce((s, a) => s + companiesOf(a.units), 0);
   return { ...base, kind: "walls", walls: { realm: p.owner, companies, fortLevel: p.fortLevel } };
 }
 

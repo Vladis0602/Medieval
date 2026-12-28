@@ -181,3 +181,24 @@ export function joinSegments(segs) {
   });
   return lines;
 }
+
+/**
+ * A quick test of what lies inside a shape, for asking about many points: its edges are sorted into rows,
+ * so each question looks at a few edges instead of all of them. Same answer as pointInRings.
+ * @param {[number, number][][]} rings
+ * @returns {(x: number, y: number) => boolean}
+ */
+export function insideTest(rings) {
+  const edges = rings.flatMap((r) => r.map((p, i) => [p, r[(i + 1) % r.length]])), ys = edges.map(([p]) => p[1]);
+  const top = ys.reduce((a, b) => Math.min(a, b), Infinity), bottom = ys.reduce((a, b) => Math.max(a, b), -Infinity);
+  const count = Math.max(1, Math.ceil(edges.length / 4)), high = (bottom - top) / count || 1;
+  const row = (y) => Math.min(count - 1, Math.floor((y - top) / high));
+  const rows = Array.from({ length: count }, () => []);
+  for (const e of edges) for (let i = row(Math.min(e[0][1], e[1][1])); i <= row(Math.max(e[0][1], e[1][1])); i++) rows[i].push(e);
+  return (x, y) => {
+    if (y < top || y > bottom) return false;
+    let inside = false;
+    for (const [[ax, ay], [bx, by]] of rows[row(y)]) if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    return inside;
+  };
+}

@@ -306,12 +306,12 @@
    "grainMultiplier": 1.25,
    "goldAdd": 1,
    "defenderBonusAdd": 0.1,
-   "description": "Major river: fertile valley, river trade, a defensive line."
+   "description": "Fertile valley, river trade and a line to defend."
   },
   "coastal": {
    "goldAdd": 2,
    "grainAdd": 1,
-   "description": "Coast: trade and fishing. Naval access later (v2)."
+   "description": "Trade and fishing, and room for a Port."
   },
   "rich": {
    "goldAdd": 4,

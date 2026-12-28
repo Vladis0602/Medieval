@@ -3,6 +3,9 @@
 // returns markup that points to it. Decorative by default: the text beside it carries the meaning.
 // Pass a label when an icon stands alone.
 
+import { armsIcon, armsSymbols } from "./arms.js";
+import { portraitHtml, portraitSymbols } from "./portraits.js";
+
 const F = `fill="currentColor" stroke="none"`;
 
 /** Drawings by icon name. */
@@ -16,6 +19,26 @@ export const ICONS = Object.freeze({
   iron: `<path d="M8 6h13v3c-3.500 0-5 1.500-5 4h-5C7 13 4 11 3 8h5z" ${F}/><path d="M13.500 13v3M8 20c0-2.500 2-4 5.500-4s5.500 1.500 5.500 4z"/>`,
   horses: `<path d="M6 21c0-5 3-6 3-9l-4 1.500L3 11l5-5.500L9 3l2.500 2C17 6 20 11 19 21z"/><path d="M12 5.500c3 2 4.500 5 4.500 9"/><circle cx="9.500" cy="8" r=".9" ${F}/>`,
   manpower: `<circle cx="12" cy="7" r="3.500"/><path d="M5 21c0-5 2.500-8 7-8s7 3 7 8z"/>`,
+  // The land (D-227)
+  plains: `<path d="M2 20h20M2 15.500c5-3 8-3 11-1.500s6 1.500 9 0"/><path d="M6 11V6M4 7l2 2 2-2M4 4.500l2 2 2-2M17 10V5M15 6l2 2 2-2M15 3.500l2 2 2-2"/>`,
+  forest: `<path d="M8 2L3 10h2.500L2 16h12l-3.500-6H13z" ${F}/><path d="M8 16v5"/><path d="M17 8l-2.500 4M17 8l4 6h-1.500l2.500 4h-7M18 18v3"/>`,
+  hills: `<path d="M1.500 19C3 12 6 9 9 9s6 3 7.500 10zM13 12c1-1.500 2.300-2 3.500-2 3 0 5 3.500 6 9h-6"/>`,
+  mountains: `<path d="M1.500 20L9 5l4.500 9L16 10l6.500 10z"/><path d="M6.500 10L9 5l2.500 5L10 9l-1.200 2z" ${F}/>`,
+  marsh: `<path d="M2 17c2-1.500 3-1.500 5 0s3 1.500 5 0 3-1.500 5 0 3 1.500 5 0M5 21.500h14"/><path d="M8 14V6M12.500 14V3M17 14V8"/><path d="M8 4v4M12.500 1.500v4M17 6v4" stroke-width="3"/>`,
+  steppe: `<path d="M2 20.500h20"/><path d="M5 20c0-4-1-7-3-9M6 20c0-6 .5-9 2.500-12M12 20c0-5-1-8-3-11M13 20c0-6 1-10 3-13M19 20c0-4-.5-6-2-8M20 20c0-4 .5-6 2-8"/>`,
+  river: `<path d="M9 2c5 3-4 6 0 10s4 6-2 10M15 2c5 3-4 6 0 10s4 6-2 10"/>`,
+  coastal: `<path d="M2 8c2.500-2 4-2 6.500 0s4 2 6.500 0 4-2 7 0M2 13.500c2.500-2 4-2 6.500 0s4 2 6.500 0 4-2 7 0M2 19c2.500-2 4-2 6.500 0s4 2 6.500 0 4-2 7 0"/>`,
+  rich: `<path d="M7 4h10l4.500 6L12 21 2.500 10zM2.500 10h19M9 10l3 11 3-11-3-6z"/>`,
+  snow: `<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.500L12 6l2.500-2.500M9.500 20.500L12 18l2.500 2.500"/>`,
+  sun: `<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M5 19l1.700-1.700M17.300 6.700L19 5"/>`,
+  seasons: `<path d="M5 21C5 11 9 4 20 3c1 10-4 15-12 15"/><path d="M5 21C7 15 10 11 15 8"/>`,
+  people: `<circle cx="8.500" cy="8" r="3.200"/><path d="M2.500 20c0-4.500 2-7 6-7s6 2.500 6 7z"/><path d="M14.500 5.200a3 3 0 1 1 1.500 5.600M16.500 13.300c3.300.2 5 2.700 5 6.700h-3.500"/>`,
+  // What a province is worth and how it is held (D-227)
+  heart: `<path d="M12 21C5 15.500 2.500 12 2.500 8.500 2.500 5.500 4.500 3.500 7 3.500c2.200 0 4 1.200 5 3.500 1-2.300 2.800-3.500 5-3.500 2.500 0 4.500 2 4.500 5 0 3.500-2.500 7-9.500 12.500z"/>`,
+  star: `<path d="M12 2.500l2.900 6.300 6.900.8-5.100 4.700 1.400 6.800L12 17.700l-6.100 3.400 1.400-6.800L2.200 9.600l6.900-.8z"/>`,
+  sack: `<path d="M9 7C5 10 3.500 13.500 3.500 16.500c0 3 2 4.500 5 4.500h7c3 0 5-1.500 5-4.500 0-3-1.500-6.500-5.500-9.500zM8 3h8l-1.500 4h-5z"/><path d="M12 11.500v6M9.800 13l2.200 1.500 2.200-1.500"/>`,
+  wall: `<path d="M2.500 21V6h4v3h3.500V6h4v3h3.500V6h4v15zM2.500 13h19M2.500 17h19M8 13v4M15 13v4M12 17v4M12 9v4"/>`,
+  talk: `<path d="M3 4h18v12H11l-5 5v-5H3zM8 8.500h8M8 12h5"/>`,
   // Units
   spear: `<path d="M5 21L17 7"/><path d="M21 3l-1.500 6.500L15 5z" ${F}/><circle cx="8" cy="10" r="5.500"/><circle cx="8" cy="10" r="1" ${F}/>`,
   bow: `<path d="M8 2c7 3 9 6.500 9 10s-2 7-9 10M8 2v20"/><path d="M2 12h17"/><path d="M23 12l-5-2.500v5z" ${F}/><path d="M2 12l2-2M2 12l2 2"/>`,
@@ -84,7 +107,7 @@ const ID = "icon-";
 /** The sprite with every drawing; put it on the page once, before anything uses icon(). */
 export function iconSprite() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
-    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}</defs></svg>`;
+    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}${portraitSymbols()}</defs></svg>`;
 }
 
 const attr = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -130,3 +153,13 @@ export function unitIcon(rules, id, opts) {
   const byTag = tags.includes("Siege") ? "trebuchet" : tags.includes("Cav") ? "rider" : tags.includes("Ranged") ? "bow" : tags.includes("Spear") ? "spear" : "sword";
   return icon(own ?? byTag, opts);
 }
+
+/** A unit's portrait for cards and tiles (D-248), or its icon if it has none. */
+export const unitPicture = (rules, id) => portraitHtml(id, rules.units[id]?.baseUnit) || unitIcon(rules, id, { cls: "icon-lg" });
+/** The same for a ship. */
+export const shipPicture = (rules, id) => portraitHtml(id, rules.sea.units[id]?.baseUnit) || icon("ship", { cls: "icon-lg" });
+
+/** A realm's coat of arms with a rim in its colour (D-246), or a plain shield in the colour set around it. @param {string|null} [color] */
+export const shieldIcon = (color) => armsIcon(color) || icon("shield");
+/** A realm's shield, before its name (D-231). @param {string|null} [color]  "#rrggbb"; anything else: nobody's */
+export const realmShield = (color) => `<span class="realm-shield"${/^#[0-9a-fA-F]{6}$/.test(color ?? "") ? ` style="--realm:${color}"` : ""}>${shieldIcon(color)}</span>`;

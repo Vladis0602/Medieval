@@ -13,8 +13,8 @@ import { dayPct, fmtSupply } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { unitIcon } from "../parts/icons.js";
+import { signed } from "../format.js";
 
-const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
 const percent = (share) => `${signed(share * 100)}%`;
 const rows = (list) => `<dl class="tip-rows">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
 const note = (text) => (text ? `<p class="tip-note muted">${text}</p>` : "");
@@ -22,7 +22,7 @@ const note = (text) => (text ? `<p class="tip-note muted">${text}</p>` : "");
 const AGAINST = { Cav: "cavalry", Inf: "infantry", Ranged: "ranged", Spear: "spearmen", Siege: "siege engines", Heavy: "heavy units", Levy: "levies", Fort: "forts", Building: "buildings" };
 
 /** A ship: its fighting numbers, what it beats, the waters it likes and what it takes as a raider. */
-export function shipTipHtml(rules, id) {
+function shipTipHtml(rules, id) {
   const u = rules.sea.units[id];
   if (!u) return "";
   const name = { Light: "raiders", Oared: "galleys", Tall: "Cogs" };
@@ -47,6 +47,8 @@ export function unitTipHtml(rules, id) {
   return `<strong>${esc(u.name)}</strong><br><span class="muted">${esc(label(u.terrainClass))}</span>${rows([
     ["Health", u.hp], u.melee && ["Melee", u.melee], u.pierce && ["Shooting", u.pierce], ["Armour", `${u.meleeArmor} melee, ${u.pierceArmor} arrows`],
     u.charge && ["Charge", signed(u.charge)], ["Speed", `${u.speed} km/h`], beats.length && ["Bonus against", beats.join("<br>")],
+    u.retreatShareMultiplier && ["Alone, retreats at", `${Math.round(rules.combat.retreatAtHpShare * u.retreatShareMultiplier * 100)}% strength, not ${Math.round(rules.combat.retreatAtHpShare * 100)}%`],
+    u.borderFortArmorBonus && ["Holding a border fort", `${signed(u.borderFortArmorBonus)} armour`],
   ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
 }
 
@@ -60,6 +62,7 @@ const EFFECTS = {
   winterGrainPenaltyReductionPct: (v, l) => [["Winter grain loss", `${Math.round(v * l * 100)}% less`]],
   movementPenaltyReductionPct: (v, l) => [["Slow terrain", `${Math.round(v * l * 100)}% less`]],
   routeLossReductionPct: (v, l) => [["Trade loss", `${Math.round(v * l * 100)}% less`]],
+  realmCommanderSlotAtLevel: (v, l) => (l >= v ? [["Commander slots", "+1"]] : []),
   goldPerLane: (v, l) => [["For every ally you trade with through it", `${signed(v * l, 1)} gold/h`]],
   seaRouteLossReductionPct: (v, l) => (l > 1 ? [["Sea trade loss", `${Math.round(v * (l - 1) * 100)}% less`]] : []),
 };
@@ -74,8 +77,8 @@ export function buildingTipHtml(rules, id, level = 0) {
   }
   if (id === BORDER_FORT_ID) {
     const now = (l, text) => (l === level ? `<b>${text}</b>` : text);
-    return `<strong>Border fort</strong>${rows(B.borderForts.levels.map((f, i) => [now(i + 1, `${i + 1} ${esc(f.name)}`), `defence ${percent(f.defenderBonus)}, holds attackers up ${f.stormHours} h (at Classic pace)`]))}${
-      note("Works only while your army, or an ally's, stands in it. Then your province goes on building while the enemy is held up, and you see the land across the border. Empty, it does nothing. Taken by storm, it loses a level.")}`;
+    return `<strong>Border or coastal fort</strong>${rows(B.borderForts.levels.map((f, i) => [now(i + 1, `${i + 1} ${esc(f.name)}`), `defence ${percent(f.defenderBonus)}, holds attackers up ${f.stormHours} h (at Classic pace)`]))}${
+      note("Works only while your army, or an ally's, stands in it. Towards a sea it holds up those who land there. Then your province goes on building while the enemy is held up, and you see the land across the border, or the seas beyond. Empty, it does nothing. Taken by storm, it loses a level.")}`;
   }
   const b = B.buildings[id];
   if (!b) return "";
@@ -90,7 +93,7 @@ export function buildingTipHtml(rules, id, level = 0) {
   const needs = Object.entries(B.unitRequirements ?? {}).filter(([, r]) => r && typeof r[id] === "number").map(([u, r]) => rules.units[u] && [`Level ${r[id]}`, esc(rules.units[u].name)]).filter(Boolean);
   if (b.effects?.unlocks === "ships") for (const [s, r] of Object.entries(rules.sea.yard.unitRequirements)) if (r[id] && !rules.sea.units[s].culture) needs.push([`Level ${r[id]}`, esc(rules.sea.units[s].name)]);
   const byLevel = [...new Set(needs.map(([l]) => l))].sort().map((l) => [`${l} ${b.effects?.unlocks === "ships" ? "builds" : "trains"}`, needs.filter(([x]) => x === l).map(([, u]) => u).join("<br>")]);
-  return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? "").replace(/ \(GDD §\d+\)/g, ""))}`;
+  return `<strong>${esc(b.name)}</strong>${level ? ` <span class="muted">level ${level} of ${b.maxLevel}</span>` : ""}${rows([...lines, ...byLevel])}${note(esc(b.description ?? ""))}`;
 }
 
 const DEEDS = { released: "Captive released", executed: "Captive executed", succession: "Succession crisis", oathBroken: "Oath broken" };
@@ -138,7 +141,7 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
 }
 
 /** How many of the player's companies a province feeds, and why. */
-export function supplyTipHtml(pid, { world, engine, state, playerId }) {
+function supplyTipHtml(pid, { world, engine, state, playerId }) {
   const geo = world.provinces[pid], realmId = state.players?.[playerId]?.realmId;
   if (!geo || !realmId) return "";
   const F = engine.rules.terrain.supply.foraging;
@@ -153,9 +156,31 @@ export function supplyTipHtml(pid, { world, engine, state, playerId }) {
 }
 
 /** The season: what it does, and what comes next. */
-export function seasonTipHtml({ world, engine, state }) {
+function seasonTipHtml({ world, engine, state }) {
   const s = seasonInfo(engine.rules.terrain, state.time, world.scenario.startSeason);
   return `<strong>${esc(label(s.season))}</strong> <span class="muted">${esc(label(s.next))} in ${roughHours((s.endsAt - state.time) / MS_PER_HOUR)}</span><br>${esc(seasonText(engine.rules, s.season))}`;
+}
+
+/** What one icon of a province's land stands for, with its numbers. @param {string} what  "terrain:plains", "capital" */
+export function landTipHtml(rules, what) {
+  const T = rules.terrain, [kind, id] = what.split(":");
+  const head = (name, list, text = "") => `<strong>${esc(name)}</strong>${rows(list)}${note(text)}`;
+  if (kind === "capital") return head("Capital", [], "The seat of the realm. If it falls, the realm needs a new one.");
+  if (kind === "stronghold") return head("Stronghold", [], "One of the great fortresses: worth extra victory points.");
+  if (kind === "terrain" && T.supply.base[id] !== undefined) {
+    const more = Object.entries(T.production.multiplier[id]);
+    const which = (test) => more.filter(([, m]) => test(m)).map(([r]) => r).join(", ");
+    const good = which((m) => m > 1), bad = which((m) => m < 1), defence = T.defenderBonus[id];
+    return head(label(id), [["Feeds", `${T.supply.base[id]} companies`], defence !== 1 && ["Defenders", percent(defence - 1)], ["Infantry pace", `${Math.round(T.movement.heavy_infantry[id] * 100)}%`], ["Heavy cavalry pace", `${Math.round(T.movement.heavy_cavalry[id] * 100)}%`]],
+      [good && `Rich in ${good}.`, bad && `Poor in ${bad}.`].filter(Boolean).join("<br>"));
+  }
+  const f = kind === "feature" && T.features[id];
+  if (f) return head(label(id), [f.goldAdd && ["Gold", `${signed(f.goldAdd)}/h`], f.grainAdd && ["Grain", `${signed(f.grainAdd)}/h`], f.grainMultiplier && ["Grain", percent(f.grainMultiplier - 1)], f.defenderBonusAdd && ["Defenders", percent(f.defenderBonusAdd)]], esc(f.description));
+  if (kind === "resource") return head(`Main resource: ${label(id).toLowerCase()}`, [], "This land makes far more of it than of anything else.");
+  const c = kind === "climate" && T.climate.effects[id];
+  if (c) return head(`${label(id)} climate`, [["Winter", c.winterSeverity > 1 ? "harsher" : c.winterSeverity < 1 ? "milder" : "usual"], ["Grain", c.growingSeason === 1 ? "usual" : percent(c.growingSeason - 1)], c.summerHeat && ["Summer", "heat wears down heavy units abroad"]]);
+  if (kind === "culture") return head(`${label(id)} culture`, [], "Under a ruler of another culture its morale is lower.");
+  return "";
 }
 
 /** The fort's walls, food and what it is good for. */
@@ -182,6 +207,7 @@ export function armyTipHtml(a, rules) {
  */
 export function tipHtml(key, ctx) {
   const [kind, id, more] = key.split(":");
+  if (kind === "land") return landTipHtml(ctx.engine.rules, key.slice("land:".length));
   const { rules } = ctx.engine;
   if (kind === "unit") return unitTipHtml(rules, id);
   if (kind === "ship") return shipTipHtml(rules, id);

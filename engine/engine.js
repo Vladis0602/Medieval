@@ -31,10 +31,21 @@ function deepFreeze(obj) {
   return obj;
 }
 
-/** Private writable copy. Logged events are immutable records, so they are shared, not copied. */
+/** A deep copy of plain JSON data: the state holds nothing else (three times as fast as structuredClone, D-243). */
+function copyData(x) {
+  if (typeof x !== "object" || x === null) return x;
+  if (Array.isArray(x)) return x.map(copyData);
+  const out = {};
+  for (const k in x) out[k] = copyData(x[k]);
+  return out;
+}
+
+/** Private writable copy. Logged events are immutable records, so they are shared, not copied; so is the
+ *  record of applied orders, which grows all match long: applyOrder puts a new one in its place. */
 function cloneState(state) {
-  const { events, ...rest } = state;
-  const draft = structuredClone(rest);
+  const { events, appliedOrders, ...rest } = state;
+  const draft = copyData(rest);
+  draft.appliedOrders = appliedOrders;
   draft.events = events.slice();
   return draft;
 }
@@ -170,7 +181,7 @@ export function createEngine(rules, extensions = {}) {
     const o = /** @type {{orderId: string, playerId: string, type: string}} */ (order);
     const draft = cloneState(current);
     const ref = nextId(draft, "ord");
-    draft.appliedOrders[`${o.playerId}/${o.orderId}`] = true;
+    draft.appliedOrders = { ...draft.appliedOrders, [`${o.playerId}/${o.orderId}`]: true };
     orders[o.type].apply(draft, structuredClone(order), makeCtx(draft, ref, { player: draft.players[o.playerId] }));
     runUntil(draft, time);
     return { state: draft, ok: true, ref };

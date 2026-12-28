@@ -142,3 +142,15 @@ for (const f of readdirSync("tests/fixtures/saves")) {
 test("there is a real save of this schema version", () => {
   assert.ok(readdirSync("tests/fixtures/saves").includes(`v${SCHEMA_VERSION}.json`));
 });
+
+test("a new save that doesn't fit whole leaves nothing behind; an older one stays", async () => {
+  const storage = fakeStorage();
+  const store = localStore(storage);
+  await store.put({ id: "old" }, { n: 1 });
+  const { setItem } = storage;
+  storage.setItem = (k, v) => { if (k.endsWith("heads")) throw new Error("full"); setItem(k, v); };
+  await assert.rejects(store.put({ id: "new" }, { n: 2 }), /full/);
+  assert.equal(storage.kept.size, 2);
+  assert.deepEqual((await store.heads()).map((h) => h.id), ["old"]);
+  assert.deepEqual((await store.get("old")).game, { n: 1 });
+});

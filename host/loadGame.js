@@ -61,3 +61,6 @@ export async function createGame(mapId, scenarioId, seed, { players, root, rules
   const engine = createEngine(loaded.rules, { world: loaded.world });
   return { engine, world: loaded.world, mapData: loaded.mapData, state: engine.createGame({ gameSeed: seed, players }) };
 }
+
+/** The scenario's first moment for the map of the new-game screen: what a scenario file says anyway, without its armies. */
+export const openingView = ({ rules, world }) => ({ ...createEngine(rules, { world }).createGame({ gameSeed: 1, players: [] }), armies: {} });

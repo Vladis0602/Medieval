@@ -182,3 +182,12 @@ test("one jump through a hungry winter equals many steps", () => {
   assert.deepEqual(step, engine.advanceTo(s, end));
   assert.ok(step.armies.army_1.units.levy_spearmen < 6);
 });
+
+test("no realm of All Europe starts with an army its capital can't feed (D-244)", async () => {
+  const { armyLosses } = await import("../../engine/supply.js");
+  const { createGame } = await import("../../host/loadGame.js");
+  const { engine, world: w, state } = await createGame("europe_full", "1200", 1);
+  const field = Object.values(state.armies).filter((a) => a.role === "field");
+  assert.equal(field.length, w.scenario.realms.length);
+  for (const a of field) assert.equal(armyLosses(engine.rules, w, state, a, a.location, w.scenario.startSeason).pctPerHour, 0, a.owner);
+});

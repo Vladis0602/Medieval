@@ -2,7 +2,7 @@
 
 A medieval real-time grand strategy game in the browser. Rule a realm of the year 1200: build up provinces, call levies, march and besiege, trade and fight at sea, and win the year alone or with allies, against bots. PC first, phones supported. No install and no account; games are saved in your browser.
 
-**Status:** version 1 is feature-complete and being playtested. What is left: `docs/V1_PROPOSAL.md`.
+**Status:** version 1 is feature-complete and being playtested. Two maps: the original one (9 realms) and All Europe (19). What is left: `docs/V1_PROPOSAL.md`.
 
 **Play / dev tools:** [Game (dev build)](https://vladis0602.github.io/Medieval/) · [Balance simulator](https://vladis0602.github.io/Medieval/tools/simulator.html) · [Headless test](https://vladis0602.github.io/Medieval/tools/headless.html)
 

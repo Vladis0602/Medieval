@@ -22,10 +22,10 @@ export function stewardInfo({ engine, state, playerId }) {
 /** The menu's part. @param {{chosen: string, notice?: string}} o  chosen: a steward's id */
 export function stewardHtml({ kinds, rules, over }, { chosen, notice = "" }) {
   const note = notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : "";
-  if (rules) return `<h3>Your steward</h3><p>${esc(rules.name)}, since ${esc(rules.since)}. He gives every order until you take your realm back.</p><button type="button" class="btn" data-steward="back">Take back my realm</button>${note}`;
+  if (rules) return `<h3>Your steward</h3><p>${esc(rules.name)}, since ${esc(rules.since)}. The steward gives every order until you take your realm back.</p><button type="button" class="btn" data-steward="back">Take back my realm</button>${note}`;
   const kind = kinds.find((k) => k.id === chosen) ?? kinds[0];
   return `<h3>Leave your realm to a steward</h3><p class="muted">A bot rules in your place, at war and in diplomacy too, until you take your realm back.</p>
-<label class="menu-row"><span>His nature</span> <select data-steward-kind>${kinds.map((k) => `<option value="${esc(k.id)}"${k === kind ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select></label>
+<label class="menu-row"><span>Character</span> <select data-steward-kind>${kinds.map((k) => `<option value="${esc(k.id)}"${k === kind ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select></label>
 <p>${esc(kind.text)}</p><button type="button" class="btn btn-secondary" data-steward="over"${over ? " disabled" : ""}>Hand over my realm</button>${note}`;
 }
 

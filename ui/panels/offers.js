@@ -10,8 +10,6 @@ import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
 
 const NUMBER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
-/** "a, b and c" */
-export const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 /** "1,050 iron and 3.5 gold" */
 export const goodsText = (goods) => Object.entries(goods).map(([r, n]) => `${NUMBER.format(n)} ${r}`).join(" and ");
 

@@ -1,13 +1,14 @@
 // Notices about diplomacy and trade (M10, D-145), a part of the rules in rules.js. Pure functions of
 // an event, the player's realm and the namers. What waits for an answer opens its page.
 
+import { listed } from "../format.js";
+
 const DIP = { go: "diplomacy" };
 const TRADE = { go: "trade" };
 const make = (level) => (icon, title, text, extra = {}) => ({ level, icon, title, text, ...extra });
 const [urgent, news, info] = ["urgent", "news", "info"].map(make);
 
 const goods = (g) => Object.entries(g ?? {}).map(([r, v]) => `${Math.round(v).toLocaleString("en-US")} ${r}`).join(", ");
-const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 /** The other one of a pair, or null when the player has no part in it. */
 const other = (a, b, me) => (a === me ? b : b === me ? a : null);
 

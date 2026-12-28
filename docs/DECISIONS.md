@@ -1831,3 +1831,333 @@ D-211 made professionals 40% cheaper, and Classic matches lost half their battle
   4. A question before you march into a likely defeat (D-101): only if it happens to the user in a match.
   5. After version 1: filters for notices, peace terms, and the list in `docs/V1_PROPOSAL.md`. The multiplayer server (D-016) waits for M16.
 - **All-Europe map:** its history is reviewed in `docs/reviews/europe_full-1200-history.md`. Nothing on the map changed; the corrections wait for the user's yes.
+
+### D-215 · ✅ · All Europe becomes the second map now; its history corrected (2026-12-26)
+- **Earlier than planned (the user's choice):** D-209 put this map after version 1. It is finished now, in four steps: history, links and sea, balance, finish (M12.9). No other new features before version 1; notes from the user's playtest come first. `europe` doesn't change and stays the default.
+- **Seats:** the 8 of the history review. Only names: no point on the map moved, so distances, roads and climate are the same. Ingria has none ("—", like Prussia).
+- **Owners:** Smolensk and Pereyaslavl independent, Kozelsk to Chernigov, Spoleto & Ancona to the Pope with Rome, Cherson to Byzantium. 50 independent owners instead of 51. Kiev has 3 provinces (5 before), Byzantium 12 (11 before). What stays simplified is listed in the scenario.
+- **A river in Podolia (the user's choice):** with 3 provinces Kiev had no surplus to trade, which D-025 forbids. The Southern Bug and the Dniester run there; now Kiev has a small surplus of grain (1.33 times the average, 1.3 needed). *Not chosen:* Turov independent too, which would leave Kiev 2 provinces. The margin is thin: any later change of grain on this map can break it, and the validator will say so.
+- **Names for independent owners:** a scenario can name them (`minors.names`), because Rome with Ancona would have been "Latium & Spoleto & Ancona". Used for the Papal States and the Principality of Chernigov. Without a name nothing changes, so `europe` is the same.
+- **Saves of the draft can't be loaded any more:** the list of owners differs, and the game says "the map has changed since this game was saved". No migration, because the next steps change this map again. Saves on `europe` are not affected.
+- **Terrain, resources and forts reviewed,** nothing changed yet: `docs/reviews/europe_full-1200-terrain.md`.
+- **Short check** (12 Swift matches, 12 minutes): all to the end, no refused orders, 3 of 5 targets. France is on the winning side in 6 of 12 (2.6 times its fair share, limit 2), Castile never. Kiev wins 2 and ends with 7 provinces (5 to 9). Twelve matches show no more than a direction; step 3 measures properly.
+
+### D-216 · ✅ · All Europe: coasts, resources and forts corrected (2026-12-26)
+The user took over every recommendation of `docs/reviews/europe_full-1200-terrain.md` (reasons and sources there). Only `europe_full` changes.
+- **Coastal now:** London (Narrow Seas and Channel), Yorkshire (North Sea and Narrow Seas), León and Old Castile (Bay of Biscay). They can build Ports. Their shapes always reached the sea; only the mark was missing.
+- **Bergen** lives from stockfish: gold instead of iron. **Provence** has the Rhône.
+- **Forts:** one level more for Languedoc, Biscay, Algarve, Ladoga, Cherson, Spoleto & Ancona, Estonia, Ulster and Munster; Ingria has none.
+- **Cherson's culture** is Byzantine, so its morale no longer suffers for a foreign culture (the distance to Constantinople still counts).
+- **Left alone:** nine doubts, e.g. hilly Sicily, which would break the rule that no realm is self-sufficient.
+
+### D-217 · ✅ · All Europe: 19 sea crossings, and two new provinces on the long roads (2026-12-26)
+Chosen by the user from the proposal in `docs/EUROPE_FULL_LINKS.md` (distances, hours, reasons). Only `europe_full` changes.
+- **Crossings:** a dotted crossing stays where the water is at most about 60 km wide. Three wider ones stay too: Normandy–Wessex and Leinster–Wales hold England together, Mallorca–Valencia because the engine needs a neighbour for every province. Nine are gone; armies hire ships there (D-198).
+- **`prov_berestye`** (marsh, timber, river, Palisade; with Galicia and Volhynia) replaces the roads Masovia–Turov (537 km) and Galicia–Masovia (519 km). **`prov_yelets`** (steppe, grain, river, Palisade; with Ryazan) replaces Don Steppe–Ryazan (605 km).
+- **Neighbours that follow from the new shapes:** Galicia–Turov, Lithuania–Turov and Severia–Ryazan no longer touch; Lesser Poland–Volhynia does.
+- **Name:** the owner of Galicia, Volhynia and Berestye is called "Galicia–Volhynia" (`minors.names`, D-215) instead of three joined names.
+- **Left:** Cumania–Great Plain (490 km), the same as on the current map.
+- No id changes; the map has 175 provinces. Saves of the draft from before no longer load.
+- **Short check (12 Swift matches, seeds 1–12):** all finished, no order refused, 68 provinces change hands per match. 3 of 5 targets: Denmark wins 5 of 12 (2.11× its fair share, limit 2), Aragon and Vladimir never. Too few matches to judge; step 3 measures it.
+
+### D-218 · ✅ · Bulgaria is playable on all maps (2026-12-26)
+The user's wish; changes D-003 and D-005 for this realm.
+- **On both maps** (`europe` and `europe_full`), marked *hard*: it starts at war with Byzantium, which has 10 and 12 provinces against its 4. In 40 Swift bot matches on `europe_full` it was wiped out in 6, more than any other realm.
+- **Units:** the core roster. The Balkan culture still has no unique units.
+- **Nothing else changes** for matches: no start, rule or bot, so no bot matches are needed.
+
+### D-219 · ✅ · All Europe: fairer starts, and Venice is playable (2026-12-26)
+Chosen by the user from `docs/REALMS_AND_SEA_PROPOSAL.md` (sections 1 and 2). In 40 Swift bot matches realms with 2–4 provinces won 4.3 on average, those with 11–12 won 11. Only `europe_full` changes, apart from the scenario format.
+- **Nine new provinces,** each split from a larger one: Ovruch and Torchesk (Kiev), Minho and Évora (Portugal), Segovia (Castile), Lleida & Tortosa (Aragon), Lovech (Bulgaria), Quarnero (Venice, islands that were in Hungary's Croatia), Prosek (independent, from Thessalonica). 184 provinces now. No id changes; `prov_porto` stays the id of Coimbra, the new one is `prov_braga`.
+- **Bohemia and Moravia** are the independent Kingdom of Bohemia, so the Empire starts with 10 provinces. Henry of Kalden, Philip's marshal, takes King Ottokar's place as its commander, with the same skill.
+- **Starts now:** Venice 3, Portugal 4, most 5, Sweden 6, the Almohads 7, the Empire 10, Hungary 11, Byzantium and England 12.
+- **Venice is playable** here, with a Port and a Shipyard in its capital from the start. On the current map it stays with the bots.
+- **Scenario format:** a realm may have `startBuildings.capital`, added to the scenario's default. Checked like the default, mirrored in `tools/maplib.py`. No change to the game state or saves.
+- **Quarnero** is reached by strait from Istria and Croatia (narrow water, D-217).
+- **Saves** of the draft from before no longer load.
+- **Short check (12 Swift bot matches, seeds 1–12):** all finished, no refused orders, slots 46%. France and Byzantium won 5 each (2.07× the fair share, limit 2×), Venice and Kiev 2; Bulgaria and Vladimir never. Venice ended with 6–8 provinces. Poland ended with 5–6 provinces, against about 10 before; the reason is not known yet. Too few matches to change balance numbers on; the longer measurement was left out at the user's wish.
+
+### D-220 · ✅ · Clear sea routes and port icons (2026-12-26)
+Section 3a of `docs/REALMS_AND_SEA_PROPOSAL.md`, on both maps. Display only: distances, sailing times, orders and saves are as before, so no bot matches.
+- **Routes:** solid lines between the seas, a dot where they meet, and a dashed line from each sea to every coast on it.
+- **Port icons:** one where a dashed line meets the land. Light: no Port, or none seen. Dark: a Port. The red blockade mark now sits on the icon. A click, tap or order on an icon counts for its province.
+- **Ships, armies at sea and the player's own trade** follow the same lines. A fleet in a Port lies just off its icon.
+- **Zoomed out** the icons and dashed lines are hidden, as the province names are. The names of the seas lie above the land and move above, onto or below their dot, wherever they cover least land.
+- **Generated:** `tools/build_shores.py` finds the point on the shore and a line that stays on water (`seas.shores` in `map.json`): 38 coasts on the current map, 127 on All Europe, 2 and 5 of them with a bend. The validator checks them; the shapes editor rebuilds them.
+- **Performance** (emulated Pixel 7, CPU slowed 4×, All Europe, 8 s of dragging and zooming, two runs each): 54 and 54 frames per second, 54 and 56 before; longest pause 78 and 101 ms, 136 and 115 before. The spread between runs is larger than the difference.
+
+### D-221 · ✅ · Roads down to the shore, and a map to look at without the game (2026-12-26)
+The user's wishes. On both maps.
+- **Coast roads:** the line of a sea route goes on from the port icon to the town. For the engine it is a road `{a: province, b: sea zone, f}`: the first half is land, the second water, as the halves of other roads lie in two provinces. Armies can march down and hold the shore, never beyond it (`engine/coasts.js`).
+- **Generated** by `tools/build_shores.py`: length and bends of each (`km`, `land` in `seas.shores`), on the piece of land where the town stands, at most 12 km outside the province over inlets. 38 on the current map, 127 on All Europe, 15 to 255 km. Some port icons moved from islets to the mainland or away from the town. The validator checks them.
+- **Moving armies:** one that boards is drawn walking down to the port icon, one that has landed walking up to the town. The times are as before.
+- **`map.html`:** the maps as a game starts with them, to zoom, search and tap, drawn by the game's own code but with no clock, bots or save. A copy is updated with every change to a map.
+- **Saves:** the state has no new fields (still version 27).
+
+### D-222 · ✅ · Coastal forts, and bots that use forts (2026-12-26)
+Section 3b of `docs/REALMS_AND_SEA_PROPOSAL.md`, on both maps.
+- **Changed from the proposal:** a coastal fort works while an army stands **in** it, not while one is anywhere in the province. It is then the same rule as for border forts (D-208), and the user wants armies to go there.
+- **The rule:** the levels, costs, storming hours and defence bonus of border forts. Who holds a coast road meets landers there, before the city; beaten landers go back to their ships; winners stand on the shore. The disorder of coming ashore starts after the storming hours, else the fort would let it run out.
+- **Bots build** forts (`bots/outposts.js`) only towards realms they are at war with, and a new one only while an idle army is at hand for it. A first version built one per army: most stood empty and cost more realms their upkeep.
+- **Bots man them** with armies that have nothing better to do, if they can hold up what they see coming; go to the fort on the shore when a landing is on its way; send help to a fort being stormed; and leave when too many come, the war ends, or others wait to join them. An army that sees a strong enemy only from inside its fort stays, or it would go in and out for ever.
+- **Bots that land** judge the battle on the shore if they see it held, and march on to the city after winning it.
+- **Test changed:** "hardly any debts" looked at one hour of one week. It now counts all seven evenings (at most 5 realm-days of 63). In 8 weeks of play there are 7 realm-days of debt, 8 before the change.
+- **Short check** (12 Swift bot matches on each map, seeds 1–12): all to the end, no refused orders, 3 of 5 targets on both. Poland wins too often: 6 of 12 on All Europe (2.48× its fair share, limit 2×; 4 before), 9 of 12 on the current map (2.38×; 8 before, 2.06×). Never: Venice and Aragon; Venice and Bulgaria.
+- **What changed with the forts:** on All Europe realms take fewer provinces from each other (3.3 per match, 9.9 before), and Bulgaria ends with 9 provinces instead of 3 or 4. On the current map it is about the same (23.3 and 20.6). Twelve matches show a direction, no more.
+- **In four matches looked at closely** forts were manned on about a tenth of the days they stood, and stormed twice; both held.
+
+### D-223 · ✅ · All Europe balanced through its scenario (2026-12-26)
+Step 3 of the plan for this map. Only `scenario-1200.json` of All Europe changed; the rules, the bots and the current map are untouched.
+- **Why Poland won too often:** through its allies, not its strength (12 to 14 VP). Over 64 matches it stood in a full alliance of four in 41, a typical realm in about 23. No friendship or grudge held anyone back from it, and Hungary counted as a friend.
+- **Changed:** Poland's bot character is `balanced_castles`, not `defensive`. Poland and Hungary are rivals over Galicia (−1, was +1). New friendships (+1): Aragon and Hungary, Byzantium and Vladimir, the Empire and Venice. New grudge (−1): France and Denmark. Every realm without a sum of its own (France, the Welfs, Venice and Byzantium have one; the Welfs' 2,400, once a bonus, is now 100 below the rest) starts with 2,500 gold, 500 more, because the target for used building slots was missed by a hair.
+- **Tried and dropped:** a friendship of France and Venice; France then won 7 of 12.
+- **Measured** (24 Swift matches, seeds 1–24, same data): 5 of 5 targets. Sicily wins most, 8 of 24 (1.75× its fair share, limit 2×); Poland 6; no realm never wins; slots 48%; no refused orders. The second trial, without the Hungarian rivalry and the gold, stood at 2.07× (Poland and France) and 44%.
+- **Not proven:** 24 matches leave room for luck, and changes were tuned on the same seeds. The full 100 + 100 before merging decide.
+- **Too peaceful?** Before the forts nearly all land taken between realms was Byzantium's from Bulgaria. It is 7.7 provinces per match now, 3.3 in the short check of D-222 and 9.9 before the forts. Hardly any realm starts a war of its own: 1.7 declared per match, against 6 or 7 on the current map. Left as it is.
+
+### D-224 · ✅ · All Europe is finished as a second map (2026-12-26)
+Step 4 of the plan. The current map stays the default for new games.
+- **Name:** "All Europe, 1200", without "(draft)": the validator passes, the docs are generated and more than 20 bot matches finish (CLAUDE.md, multi-map rule 6). The full runs before merging are still to come.
+- **Difficulty labels** follow the 24 matches of D-223: easier = large, or it grows and starts in safety; harder = it hardly grows, or it can lose nearly everything. Changed: France, Kiev medium (were harder), Vladimir medium (was easier: safe, but it hardly grows), Hungary easier and Castile harder (were medium). Bots are not people: a guide, not a measurement.
+- **Intros** match the map as it is: the Empire is no longer the largest realm, Byzantium also holds Cherson, and the newer realms are told where they can grow.
+- **Realm names when zoomed out** (both maps, `ui/map/realmNames.js`): no name lies on another; one in the way shrinks or moves a little, at most half its land's width and 22 px. Small realms get a name too, if there is room. Straits part a realm's land, so England's name is no longer in the Channel. Names of seas give way to those of realms, and are left out on the small map of the new-game screen on a phone.
+- **Performance:** `docs/PERFORMANCE.md`. No slower than before, but dragging up close runs at 42 frames per second against 57 on the current map.
+
+### D-225 · ✅ · Code review and clean-up (2026-12-26)
+The user asked for a thorough, honest review with the clean-up done. Findings, what is left and what was not read: `docs/reviews/code-review-2026-12-26.md`.
+- **No rule, number or bot changed.** One match per map ends in exactly the same state as before; saves stay at version 27.
+- **Structure:** the parts that lie over the base map left `ui/map/mapView.js` (`unitLayer`, `routeLayer`, `worksLayer`, `pick`, `keyPan`, `markerSet`); `ui/main.js` only starts the page and wires `chooseGame`, `room`, `armyControl`, `hotkeys` and `debugTools`. Reason: both files did too much to be changed safely.
+- **One place each:** an army's fields (`newArmy`, `engine/state.js`), `ownProvince` (`engine/orders/validate.js`), `isMinor`, `companiesOf`, text helpers (`ui/format.js`).
+- **A rejection can carry facts** (`needs`), so that the interface need not read them out of the English reason.
+- **Settings nothing read are gone** from `buildings.json` and `economy.json`. Two unit abilities nothing reads stay, because building or dropping them is a decision about the game: `moraleLossMultiplier` (Teutonic Knights) and `fortArmorBonus` (Naffatun).
+- **New guards:** `tests/bots/consistency.test.js` (nothing in the state points at what is gone) and a list in `tests/engine/vision.test.js` of all a player knows of a stranger out of sight.
+- **Changed test:** the guard on who may use the full map names the new files; just as strict.
+
+### D-226 · ✅ · Three small interface tasks: smoother dragging, sea names, hints on phones (2026-12-26)
+The user asked for all three. Only drawing changed: no rule, number, bot or save.
+- **Only what is in view is on the base map** (`ui/map/inView.js`): provinces, towns and names outside the drawn area are taken out, and the coast and borders are put together from the pieces in view. It changes only when the map is redrawn anyway (D-083). Nine views compared pixel by pixel with the old version: identical. Numbers: `docs/PERFORMANCE.md`.
+- **Sea names give way to port icons** (`clearSeaNames`, `ui/map/seaLanes.js`): at each zoom a name takes the first of its places without an icon on it, above, on or below its point, else beside it. Before, 14 names of All Europe lay under an icon at the opening zoom; now none in the views checked. A name can therefore change its place when you zoom.
+- **Hints on phones are one line** (title and "Read") until tapped: 3 to 5% of the screen instead of 19 to 27%. "Got it" is only on the opened card, so that nobody dismisses a hint unread. On the PC nothing changed.
+
+### D-227 · ✅ · Interface review: icons, unit cards, windows of one length, one word for each thing (2026-12-26)
+Asked for by the user; findings and word list in `docs/reviews/ui-review-2026-12-26.md`.
+- **Province window:** land as a row of icons (`ui/parts/landIcons.js`), each with a tooltip on hover, focus or tap. Fixed height on PC, the same Overview sections for every province. Neighbours are folded and have no distances: the route preview gives the marching time.
+- **Build and Recruit:** tiles with the details of one below. Poor investments stay in reach, last and marked.
+- **Unit cards** (`ui/parts/unitCard.js`) in armies, fleets and the Troops tab.
+- **Building texts** hold at most 60 characters (tested): what it is for. Numbers are in the tooltip, made from the data.
+- **New-game screen:** shows the real map, so it zooms on any map. `openingView` in `/host` gives the first state without armies, because no UI file may create a game (D-136).
+- **Words:** fort, storm, recruit, raid; "pillage" only for the choice after a capture. Order types keep their names (`Assault`, `Pillage`): they are in saves.
+
+### D-228 · ✅ · A selected army or fleet can be dragged to its target (2026-12-26)
+As in Supremacy 1914. **Only a selected one**, so dragging the map across an army still moves the map. While dragging, the route shows as for a right-click, and near an edge the map moves along. Letting go orders the march at once with a mouse; on a touch screen it opens the same card as a tap on the target, because a finger covers what it points at. Back on its own spot, Esc or a second finger cancels. It gives the same orders as a right-click: no new rules, so no bot matches.
+
+### D-229 · ✅ · Battle reports with unit cards (2026-12-26)
+Asked for by the user, as proposed in the interface review.
+- **What:** every battle the player took part in has a report: storms, sallies and battles at sea too. Both sides beside each other (the player's first) with what came and what was left as unit cards, the ground and what it did for the defender, what became of the commanders, and the strength round by round.
+- **Where:** from the card on the map, the News and the Overview's latest news, which used to lead to the province. "Show on the map" in the report goes there now.
+- **How:** `ui/panels/battleReport.js` reads the event log (`BattleResolved`, `SallyFought`, `SeaBattleResolved`), which has held every round since M5. So nothing changes in the rules or the saves, and battles of older saves have a report too. Only realms that took part see the numbers.
+- **Left for v1.5 (GDD §15):** the animated replay. The report is where it would go.
+
+### D-230 · ✅ · Today's icons and visuals are placeholders (2026-12-26)
+*The style is chosen: D-245.*
+The user wants real art and a real art style later. Until then:
+- No more work on single icons: own icons for unique units wait for the real art; the gold edge tells them apart.
+- Everything drawn keeps going through one place (`ui/parts/icons.js`, the variables in `ui/theme.css`, `ui/parts/unitCard.js`), so that art can be exchanged there without touching the windows. Art for one map goes to `ui/assets/maps/<mapId>/`, and the game must still work where a picture is missing.
+- Open: the style, and where the art comes from (drawn, bought, or free with a licence that allows it).
+
+### D-231 · ✅ · The rest of the interface review: shields, Court, Build, new game (2026-12-26)
+Asked for by the user; the art plan (D-230) is deferred.
+- **Shields for realms** in place of coloured squares, wherever a realm is named (`realmShield` in `ui/parts/icons.js`, one place to put coats of arms later). Legends of the map keep squares: those are colours, not realms.
+- **Court:** name, age, martial skill and traits as small marks; what they do is a hint (hover, or tap on a phone) and is read out by screen readers. Taxes in icons. With two commanders and all warnings 764 px instead of 1197 on a PC, 721 instead of 1169 on a phone. The numbers under the realm window's head are icons, as in the province window.
+- **Build tab:** fort and road stand first among the buildings, in one group; forts towards own and allied land come last; five tiles in a row on a phone. 552 px instead of 792 on a phone, 558 instead of 630 on a PC.
+- **New game:** texts of similar length with room kept for two lines, so the list above hardly moves; own list box; goods with icons.
+- Only drawing and texts changed (also the pace texts in `time.json`), so no bot matches (D-188).
+
+### D-232 · ✅ · Two unit abilities: Teutonic Knights hold out, Naffatun hold border forts (2026-12-27)
+Both were in the data before D-067 but nothing read them (D-225). The user chose to build them.
+- **Teutonic Knights** (`retreatShareMultiplier`, before `moraleLossMultiplier`): a side made up only of them retreats at half the usual strength, 15% instead of 30%. In a mixed side it shrinks with their share, counted in health and from everything that has fought there, reinforcements and allies included; companies lost still count, so the threshold doesn't rise while they die. It multiplies the commander's own threshold (*Cautious*: 22.5% instead of 45%).
+- **Naffatun** (`borderFortArmorBonus`, before `fortArmorBonus`): +20 to both armours for their own companies while their side holds a border or coastal fort. Not in castles: recruited units are never in a garrison.
+- **Same code everywhere:** `retreatShare` in `engine/combat.js` and the same in `tools/combat_sim.py`, with three more reference battles (a border fort among them). The forecast and the battle window read it too.
+- **Saves:** the threshold is worked out from what a battle already holds, so the state has no new field and needs no migration. A battle saved half-way goes on with the new rule.
+- **Balance:** all 40 targets pass with unchanged stats and prices.
+- **Short check:** 12 Swift matches on each map end exactly like the same seeds without the abilities: no crash, no refused order. The reason is that the bots don't recruit either unit: none in four matches looked at closely (two per map), nor any Knights. So matches say nothing about their balance; that rests on the combat simulator. Only the Almohads (All Europe) can recruit Naffatun.
+
+### D-233 · ✅ · The full bot matches on both maps (2026-12-27)
+The 100 + 100 matches per map that D-188 asks for before merging, on the version just before D-232 (which changes no match, see there). Reports: `docs/maps/europe/1200-bots.md` and `docs/maps/europe_full/1200-bots.md` (Classic).
+| | Most frequent winner (limit 2×) | Never wins | Slots used | Refused orders |
+|---|---|---|---|---|
+| All Europe, Swift | the Empire 32 of 100, 1.63× | none | 47% | 0 |
+| All Europe, Classic | Venice 29, 1.42× | none | 50% | 0 |
+| Current map, Swift | France 50, 1.54× | none | 47% | 0 |
+| Current map, Classic | France 48, 1.45× | none | 48% | 0 |
+- All 20 targets are met; no solo victories, and every match runs to the end of the year.
+- **Weak spot, not a target:** at Swift on the current map the Welfs are wiped out in 33 matches and Bulgaria in 25 (Poland 4); Bulgaria wins 5. At Classic nobody is wiped out and Bulgaria wins 12. On All Europe only the Welfs are, in 14 Swift matches.
+- **Still peaceful on All Europe:** 1.8 wars declared per match at Swift and 1.4 at Classic, against 7.3 and 7.7 on the current map.
+- Nothing was changed because of these results.
+
+### D-234 · ✅ · All Europe starts without wars (2026-12-27)
+Chosen by the user: All Europe is to be a calm sandbox with an equal start for everyone, also for multiplayer later, at the price of historical accuracy. The smaller 1200 map keeps its two starting wars and stays as it is. Future historical scenarios (the Reconquista, the Wars of the Roses) may start with wars again.
+- **Changed:** `startingWars` of All Europe is empty; the introductions of the Empire, the Welfs, Bulgaria and Byzantium no longer promise a war. The grudges stay, so the rivals are still likelier to fight. A test guards both maps.
+- **Why it came up:** on the current map, 50 Swift matches without the starting wars wiped out the Welfs 8 times instead of 15 and Bulgaria 10 instead of 16 (same seeds). That was a trial on a copy only.
+- **Short check** (12 Swift matches, against the same seeds of D-233): no crash, no refused order, nobody wiped out. The Welfs end with 11 provinces (median; 4 before), Bulgaria with 9.5 (9 before).
+- **Side effect:** in the median match no province changes hands between realms any more (7 before); 0.8 wars declared per match (1.4 before). All land is taken from independents.
+- **Open:** England won 6 of 12 (2.65× its fair share, limit 2×); France and Portugal never. Too few matches to act on. The results of D-233 for All Europe describe the scenario with the wars; measure again after the map work.
+
+### D-235 · ✅ · Bots have a drive to win (2026-12-27)
+Asked for by the user: bots should be more aggressive, with an inner drive to win. Before, All Europe had 0.8 wars per match and in 9 of 12 matches no land changed hands between realms.
+- **The drive** (`bots/ambition.js`, numbers in `ambition` of `bot_personalities.json`): it closes a share of the gap between a bot's aggression and 1. It grows with the time of the match, with how far its side is behind the strongest one in victory points, and once no independent land is left at its borders. The leader keeps the base only; a player's steward has none.
+- **War on the best prize, not on the weakest:** a bot also counts the help of its own allies who border the target (`helpShare`); before, it compared its army alone with a neighbour and all its allies, so war was hardly ever possible. Of the neighbours it is strong enough for, one whose side is ahead comes first (`rival`).
+- **Both maps**, because the bots are the same. No starting wars on All Europe (D-234).
+- **Measured** (12 Swift matches per map, the map of D-236): All Europe 5.8 wars per match and 9.2 provinces taken between realms (before: 0.8 and 2.1); none in 2 matches of 12 (before: 9). The most frequent winner has 1.83 times its fair share. Current map: 6.6 wars and 27.4 captures (before: 6.2 and 23.2); Poland wins most (2.06 times), as before (2.38).
+
+### D-236 · ✅ · All Europe: crossings of at most 50 km, Artois, Scotland and Norway (2026-12-27)
+From the user's comments on the test copy, each approved there.
+- **Crossings without a Port** cross at most 50 km of open water (`OPEN_WATER_KM` in `tools/build_ways.py`, checked by the validator on maps with seas). Gone: Valencia–Balearics, Uppland–Finland, Normandy–Wessex, Hellas–Crete, Leinster–Wales, Småland–Gotland, Tuscany–Corsica, Estonia–Tavastia. Calabria–Sicily now runs over the Strait of Messina and Constantinople–Bithynia over the Bosporus. This replaces the three exceptions of D-217.
+- **Islands without neighbours:** the Balearics, Crete and Gotland have no road at all; armies reach them only on hired ships. The engine and the validator allow that for provinces on a sea zone.
+- **Artois** (Arras) is a province of its own, out of Flanders, French. It has the Channel coast and the crossing to London.
+- **Scotland** is playable: Lothian (capital), Fife (Perth), Moray, Galloway, under William the Lion; at peace with England, but hostile. The crossing to Ulster now starts in Galloway. Connacht, Munster and Ulster have stronger garrisons.
+- **Norway** is playable: Vestland (capital Bergen), Viken, Trøndelag, Oppland (Hamar), under Sverre. Viken and Oppland, where the Baglers were strongest, start with low morale. Bergen starts with a Granary (level 2), or the first army would go hungry in the mountains. Hålogaland lies north of the map's edge.
+- **Names without "&":** Hellas (both maps), Devon, Ancona, Lleida; the ids stay. The validator refuses "&".
+- **Saves** of All Europe from before no longer fit the map: it has 188 provinces and 21 realms. The current map only has a new name.
+- **Sources** (search summaries): Artois as Isabelle of Hainaut's dowry of 1180; Saint-Omer and Aire back to Flanders in 1200; the Baglers' support in Viken and their hold in Hedmark; Hamar's bishopric since the 1150s; Roland and Alan of Galloway; Perth as royal burgh beside Scone. John's 200 soldiers for Sverre in 1201 come from Sverre's saga; Bishop Nicholas, a leader of the Baglers, fled to Denmark in 1199.
+
+### D-237 · ✅ · Routes fork instead of crossing, and resources are spread better (2026-12-27)
+From the user's comments, approved as listed in `docs/ROUTES_AND_RESOURCES_PROPOSAL.md`. Both maps.
+- **Forks:** where two routes from one town would cut through each other, one follows the other up to that place and forks off (`tools/untangle.py`, the last step of `build_shores.py`). Sea routes of one town swap ports, or two to the same sea join before it. Roads, crossings, coast roads and the sea routes to them are covered; the validator refuses any that cross. The long lanes between seas are not: they may still cut a crossing or a dashed sea route.
+- **Drawing only:** armies march from town to town as before. The place of the border on a road and the length of a coast road are measured along the new line.
+- **Removed crossings:** Jutland–Zealand and Rügen–Zealand. Ships still go there.
+- **Current map:** Croatia's shore now lies on the Lower Adriatic and Zara's on the Upper Adriatic; before, their sea routes crossed.
+- **Resources:** 9 provinces on the current map and 18 on All Europe. Mecklenburg stays grain on the current map: with horses there, Hungary had no surplus left.
+- **The rule** is checked by the validator: a realm of up to 5 provinces lacks one or two resources, a larger one exactly one (`maxDeficitsSmall`, `maxDeficits`, `smallRealm` in the scenario's `asymmetry`).
+- **How well founded:** choices for balance that suit the terrain. Searches support bog iron in Finland and iron working in Rus and Novgorod. The Harz mined mainly copper, lead and silver, so iron in Saxony is a stretch. No source was found for Burgundy, Franconia, Lithuania, Ovruch or Prussia.
+- **Saves:** schema 28. An army on a removed road stands in its last town, a battle there is called off, and Croatia's and Zara's coastal forts face the new sea. Saves of the current map go on; 137 states made with the version before, with armies on those roads, load and play on.
+- **Measured** (12 Swift matches per map, D-235 to D-237 together): no refused orders. Current map: all five targets met; Denmark wins most (8 of 12, 1.89 times its fair share); the Welfs and Bulgaria were each wiped out in 5 (before D-235: 3 and 1). All Europe: 4.8 wars and 7.6 captures between realms per match; the most frequent winner has 1.68 times its fair share; only Portugal never won. The full runs come before merging (D-188).
+
+### D-238 · ✅ · All Europe is the main map (2026-12-27)
+Chosen by the user: development and testing concentrate on All Europe, the smaller 1200 map is secondary.
+- **Meaning:** balance, bot matches, performance checks and new features are for `europe_full`. `europe` must keep working (tests, validator, 12 Swift matches before a merge), but its balance targets no longer hold anything up. The weak Welfs and Bulgaria there stay as they are.
+- **Tests:** the tests that let bots play for days or weeks now do so on All Europe, and the levy, season, siege and commander targets are measured there. The one whole match stays on the smaller map: on All Europe it alone takes minutes, and the 12-match check covers it. Shapes, climate and first steps are checked on both maps. `bot_games.js`, `season_sim.js` and the simulator page take All Europe unless told otherwise.
+- **Found by that:** Sweden and Norway have no independent neighbour by land since D-236, so new players there got no "Take new land" hint. It now names the independent coast their ships reach soonest. And the mainland around Fredericia was drawn as part of Zealand; it belongs to Schleswig now, on All Europe (the smaller map still has it).
+- **Not changed here:** the map that is offered first for a new game (changed in D-239).
+- Replaces for the full runs of D-188: 100 Swift and 100 Classic on All Europe only.
+
+### D-239 · ✅ · One land for every scenario: the smaller 1200 map is cut out of All Europe (2026-12-27)
+Chosen by the user: All Europe is offered first for a new game, and the smaller map takes over its updates.
+- **Cut-out:** `map/europe/cut.json` lists 80 provinces; `tools/cut_map.py` copies them with their terrain, resources, borders, roads, seas and coast roads out of `map/europe_full/map.json`. Land around them is drawn as off-map land. The smaller map has no shapes or regions source of its own any more. The validator refuses an outdated cut-out, and `tests/tools/cutMap.test.js` compares both.
+- **Same scale:** the frame carries `scaleLat`, the middle latitude of the big map, so that a road is as long and turns at the same place on both.
+- **New on the smaller map:** Artois, Berestye, Volhynia, Quarnero, Lovech, Prosek and Crete (73 → 80 provinces, 144 → 151 victory points). Berry is not on it: with a sixth province France would lack two resources, which D-237 allows only up to five. One sea lane "round Spain" exists only here (`links` in `cut.json`), because the way is off the map.
+- **Its scenario:** land that both maps show starts with the same owner and fort (tested). So Bohemia is independent, Henry of Kalden leads the Empire's army in place of Ottokar, and Venice is playable with a Port and a Shipyard. Normandy stays independent, because England is not on this map. The two starting wars stay, as do its own difficulty labels.
+- **Iron:** only the Empire can sell it there (validator warnings for Denmark, Hungary, Venice and Byzantium). Left as it is: the map is secondary, and independent Bohemia, Volhynia and Prosek have iron to take.
+- **Saves** of the smaller map from before no longer load; the game says that the map has changed (as in D-217).
+- **Another year,** such as 1250, is another `scenario-<year>.json` on the same `map.json`: realms, rulers, owners, forts, capitals, garrisons, wars, affinities and victory points. The land stays; two things can still touch it: a border of that year that runs through a province, and the rule that every realm lacks one or two resources, which depends on who holds what.
+- **Two misdrawn pieces on All Europe:** part of Lombardy lay cut off inside Piedmont (Novara, Vercelli, Biella and the Aosta valley now join it to Lombardy, which also carries its pass to Savoy), and Glamorgan was drawn as Devon (now Wales).
+- **Short check** (12 Swift matches on the smaller map, before the two misdrawn pieces were corrected, which moves no link or distance): all finished, no order refused, 4 of 5 targets. Bulgaria now typically ends with 8 provinces instead of 1; the Welfs are still wiped out in most matches.
+
+### D-240 · ✅ · All Europe: the Lombard League and Genoa (2026-12-27)
+From the user's comment on the map page: too much of Italy was independent, so Sicily had no rival there. Approved there.
+- **Lombard League** (Lombardy as capital, Piedmont, Romagna): playable, hostile to the Empire. Milan is now a stronghold with fort level 3.
+- **Republic of Genoa** (Genoa, Savona, Corsica, Bonifacio): playable, a Port and a Shipyard from the start, a rival of Venice.
+- **Two new provinces beyond what was approved:** Savona (from Genoa) and Bonifacio (from Corsica). With only Genoa and Corsica the bot had filled all 11 building slots after a week. More land alone did not cure that, nor did another personality; what did was dropping the larger treasury first given to Genoa (3200 gold, 700 timber). It now starts like everyone else and fills 17 of 21 slots after a week (seeds 1 to 3). The test's limit of 90% is unchanged; Genoa stays the realm that fills its slots fastest.
+- **Papal States:** still independent, with stronger garrisons in Latium and Ancona.
+- **Simplified:** the League was an alliance of cities. Genoa had held Bonifacio since 1195, but Pisa claimed the rest of Corsica; no source was found for Genoa's hold on Savona in 1200, which had its own commune since 1191.
+- **People:** Giacomo Oldani is named among Milan's consuls of 1200 and Malapresa of Lucca as Genoa's podestà of 1200 (Italian Wikipedia; sources differ between Rolandino and Orlandino). Enrico Pescatore was a Genoese privateer, count of Malta by 1203. Ages are guesses.
+- **Measured** (12 Swift matches): no refused orders, 3 of 5 targets. The League typically ends with 6 provinces, Genoa with 5, Sicily with 7 as before: its size has not changed. Novgorod won 6 of 12 (3.07 times its fair share, limit 2); Aragon, Sicily, Vladimir and Scotland never won. Not tuned now, because more realms are proposed (`docs/REALMS_PROPOSAL.md`).
+- **Saves** of All Europe from before no longer load. The smaller map shows only Lombardy and Verona of this and stays as it is.
+
+### D-241 · ✅ · Ports lie where the coast is nearest to the town (2026-12-27)
+From the user's comment on the map page: Bruges had its port 57 km to the west instead of 16 km to the north.
+- **Cause:** `build_shores.py` looked for a point near both the town and the sea zone, kept 22 to 44 km away from the town and away from borders. All 131 ports of All Europe were reviewed: 54 lay more than 40 km further off than the nearest coast, now 4.
+- **Now:** the nearest coast wins. The way over water counts a fifth, so a province on several seas still gets a port towards each. Water between town and port counts against a place. Ports stay at least 14 km from the town, if they can: the road needs room for a fort.
+- **The four left:** Sicily to the Ionian Sea (nearer places made its sea route cross the way to Calabria), Bithynia to the Black Sea, Moray to the Western Isles, Scania to the Kattegat. All four have a nearer port to another sea.
+- **Crossing routes:** if two sea routes still cross after forking, the tool moves one of the ports. A crossing on foot no longer follows a sea route over water.
+- **Croatia** lies on the Lower Adriatic instead of the Upper, because its nearest coast is south of Zara. D-237 had this on the smaller map, and the cut-out of D-239 lost it.
+- **In the game:** coast roads are shorter, so armies reach the shore sooner; their length is measured as before. Sailing times don't change.
+- **Aiming at a coast road:** the margin around the town was a share of the whole line out to the sea, so short coast roads could not be clicked any more. It is now a share of the road itself (`ui/map/roads.js`).
+- **Saves:** schema 29. On the smaller map an army on Croatia's old coast road stands in Knin, and one at sea on the way there sails on. 112 states made with the version before load and play on. Shared code with v28: `storage/migrations/movedRoads.js`.
+- **Measured** (12 Swift matches): no refused orders, the same winners as before the change (3 of 5 targets, see D-240).
+
+### D-242 · ✅ · All Europe: seven more realms (2026-12-27)
+From the user's comment on the map page and their yes to `docs/REALMS_PROPOSAL.md`. Independent provinces fall from 54 to 40, realms rise from 23 to 30.
+- **New realms, 4 provinces each:** the Papal States, Galicia–Volhynia, Chernigov, Serbia, Croatia and Dalmatia, León, Bohemia. Verona joins the Lombard League. All start at peace and are marked *Harder* until the balance is measured.
+- **13 new provinces** (the proposal guessed about 11): Campagna, Spoleto, Peremyshl, Novgorod-Seversky, Zeta, Toplica, Hvosno, Split, Hum, Asturias, Zamora, Plzeň, Znojmo.
+- **Hungary** keeps Slavonia and falls from 11 provinces to 9. Duke Andrew, until now its commander, rules Croatia.
+- **Data changed so that every realm lacks something:** Upper Hungary gives timber instead of gold, or Hungary would lack two resources; Galicia (Halych) lies on the Dniester and has a river. León and Serbia proper no longer touch the sea; Asturias and Zeta do. The seats of León, Ancona and Severia (Kursk) now stand at their real places.
+- **Resources of the new provinces** are chosen to fit the terrain and that rule, not from sources.
+- **Too large to rule (rule change):** the limit is 1.5 fair shares of the map. With 30 realms that fell from 12 provinces to 10, so Byzantium and England lost morale from day 1. It is now never lower than the largest realm's start (12 here). The smaller map is not affected.
+- **First hint:** Portugal, the Almohads, Sicily, León and Bohemia have only realms around them and no free coast in reach. Their "Take new land" hint now says so and sends them to Diplomacy.
+- **History, simplified:** Igor Svyatoslavich held Chernigov from 1198 to 1201 or 1202, his cousin Oleg after him. Pedro Fernández de Castro served León in the 1190s and 1204; no source was found for 1200 itself. No source was found for a papal commander, so those are generated. Vukan is Stefan's commander here, although he fought him. Ages are guesses where sources give none.
+- **Smaller map:** its land follows (88 provinces, 159 victory points). Croatia and Dalmatia are independent there too. Its bots were not measured again.
+- **Saves** of both maps from before no longer load; the game says why.
+- **Measured** (12 Swift matches after each round, final data in the third): no refused orders, 3 of 5 targets each time. With all seven: France most often on the winning side (4 of 12, 2.79 times its fair share, limit 2), 12 of 30 realms never. With about 3 winners per match, 12 matches can't show every realm winning, so nothing was changed. Hungary typically ends with 10 provinces (15 before), Kiev 7 (11), Sicily 6 (7). Realms take 20 provinces from each other per match, against 12 after round 1. Wiped out: Portugal in 2 matches, France, Bulgaria and Bohemia in 1 each. Dragging the map on an emulated phone: 49–52 frames per second, against 51–52 before. The full run decides.
+
+### D-243 · ✅ · The engine computes a match in half the time (2026-12-27)
+Measured first (profile of whole All Europe matches). The rules and every result stay the same.
+- **What cost most:** copying the state at every step (14%); per bot turn, going through every order ever accepted and the whole event log, which only grow (about 20% late in a match); searching all armies again for every province in every tick; working out again what the land gives.
+- **Changes:** a plain copy of the state in place of `structuredClone` (3 times as fast; the state is plain JSON without shared parts); a view of the log goes on where the last one stopped; accepted orders are grouped by player once; tick systems group the armies by province (`armiesByProvince`, passed on as `among`); base production, the map's average and sight ranges are kept per world, which never changes.
+- **Kept values are safe** because they hang on frozen data or on records that are replaced, never changed. The tests compare them with a fresh look (`vision.test.js`, `purity.test.js`).
+- **Tried and dropped:** `for…in` over the armies. It was slower than `Object.values`.
+- **Checked:** the state after every game day is identical to before, over three whole Swift matches on All Europe and 14 days on the smaller map. Three matches side by side took 162–167 s each, against 301–333 s; on the smaller map the computing time fell by about a quarter.
+
+### D-244 · ✅ · No realm of All Europe starts with an army it can't feed (2026-12-27)
+The user's decision. Serbia, Croatia and Bulgaria lost 1 to 2% of their army a day from the first hour: their capitals lie in mountains or hills and feed 2.7 (Serbia, Croatia) and 4.5 companies in spring.
+- **Armies:** Serbia and Croatia start with 2 companies instead of 4 (1 Levy Spearmen, 1 Men-at-Arms), Bulgaria with 4 instead of 6 (the same and its 2 Light Cavalry). One company less, as first proposed, would not have been enough. Their levy pools are full as before.
+- **Format:** a realm in a scenario may have its own `startArmy` in place of `defaults.startArmy`; `startArmyExtra` still comes on top.
+- A test checks every realm of All Europe at the start. The smaller map keeps its armies.
+
+### D-245 · ✅ · The art style: an illuminated manuscript with strong realm colours (2026-12-27)
+Chosen by the user from three sketches of the same screen (`docs/wireframes/art-styles/`): parchment, ink and gold; "stronger realm colours" than in the sketch. It replaces the placeholders of D-230 step by step; first the map and the frames of the windows.
+- **The land picture** (`tools/build_land.py`): light and shadow of the real mountains (open height data, credits in `ui/assets/maps/CREDITS.md`), stains in the paper and lines along the coasts, one transparent picture per map laid over the realm colours. It never changes in a match, so conquests recolour the map as before. Without it the map is only flatter. The validator refuses one drawn for other shapes.
+- **Drawn as lines, sharp at every zoom:** mountains, hills, trees, marsh and steppe (`landMarks.js`, by the game's terrain, not by real height), and a band of strong colour inside each realm's borders (`realmEdges.js`; hidden in the other map modes, whose colours carry a meaning). Both only for what is in view (D-226). The repeating terrain patterns are gone.
+- **Realm colours:** 68% of the colour over the parchment instead of 50%. The fog is brown instead of blue-grey and lets more colour through (46% instead of 56%, D-211).
+- **Windows:** `ui/manuscript.css`, loaded last: light top bar, red ink for main buttons, icons and initials, ink borders with a gold line. Map names are in Almendra.
+- **Still stand-ins:** the icons, unit and building pictures, coats of arms and army shields.
+
+**Changed the same day (the user: "too dense and probably slow"):** a third as many marks, one drawing per province, prepared in idle moments. Scrolling over new land had become clearly slower and is back to the speed before D-245 (`docs/PERFORMANCE.md`).
+
+### D-246 · ✅ · Coats of arms for all 30 realms (2026-12-27)
+- **What:** every playable realm has a coat of arms, drawn in code in `ui/parts/arms.js` from shared emblems (lion, eagle, lily, castle and so on), all made for the game. They stand wherever a realm's shield stood: army shields, top bar, start screen, Diplomacy, ranking, province window, reports. `docs/COATS_OF_ARMS.md` tells which are of the time and which came later or are made up.
+- **The rim keeps the realm's colour**, so a shield can still be matched to the land on the map. On the map the companies stand on a ribbon in that colour; army shields grew from 22 x 26 to 26 x 31 px to make room.
+- **By realm id, like an icon:** a realm without arms (independents, new realms) keeps the plain shield. The windows know realms by colour, so two realms of a scenario may not share one (tested).
+- **Realm names keep clear of the shields:** zoomed out, a name takes the place near its land that hides least of it under the armies standing in sight and the capitals' stars. If more than 15% would stay hidden it is left out: this happens mostly on phones. The player's own realm is placed first. The names are laid out anew on zooming, not when an army moves, so they don't jump about.
+- **The windows seen with real matches:** victory, ranking and battle report stand on the same page as the other windows. The victory screen shows the winners' arms. Lists of several realms use the short names from the map (`shortRealmName`, now in `ui/format.js`). Trade names distance, time and losses first and the way after them. News says "fort" and "storm" as everywhere else.
+
+### D-247 · ✅ · Pictures out of real manuscripts; units from an image generator (2026-12-27)
+- **Decision (the user):** the windows show pictures out of medieval books in the Metropolitan Museum (public domain, CC0): the land in the province window, a scene in the battle report, and one at the end of a match. The pictures of the units will be made with an image generator, in the same style; until then the unit cards keep their icons.
+- **Reason:** nearly all come from one book, the Cloisters Apocalypse (about 1330), so they look like one set; it is free, also commercially. As small unit pictures they are hard to tell apart, and crossbowmen and siege engines are missing.
+- **How:** `ui/parts/pictures.js`; cuts in `tools/cut_pictures.py`; sources and the words for the generator in `docs/PICTURES.md`. The parts are cut so that saints, angels and beasts stay out as far as possible. The pictures only decorate, so they have an empty `alt`.
+
+### D-248 · ✅ · Our own drawn portraits of troops and ships, until painted ones are made (2026-12-27)
+- **Decision (the user):** unit cards show portraits drawn in code in ink and flat colour, like the two soldiers of the style page. Better pictures from an image generator come later (words for it in `docs/PICTURES.md`).
+- **How:** `ui/parts/portraits.js` draws the eight basic units and the three ships as symbols of the page's sprite, so there is nothing to download; the colours are `--art-*` in `ui/manuscript.css`. A unique unit or ship wears the portrait of the one it comes from, with the gold border. `unitPicture` and `shipPicture` (`ui/parts/icons.js`) fall back to the icon. They stand on the unit cards (army and fleet bar, Troops, battle report) and on the tiles of the Recruit tab; small places keep the icons.
+
+### D-249 · ✅ · An army goes to the point of the road you click (2026-12-27)
+- **Asked by the user:** armies seemed to go only from town to town; they should stop anywhere on a road, as in Supremacy. The rules allowed that since D-097, but since D-108 only with Shift, which nobody found and a phone doesn't have.
+- **Now** Move and a click or tap, a right-click, or dropping a dragged army **on a road** means that point. Replaces D-108's "always the province". The confirm card shows "Stop at this point" chosen and the town as the other choice; the mouse shows the route and its end before a right-click.
+- **Against stray clicks** (the reason for D-108): the pointer must be on the line (9 px, a finger 15), 24 px off the towns, and the road at least 56 px long on screen. Else the province is meant, also when zoomed far out. Shift still picks only roads, from further away.
+- **"Hold the road"** without a point picked stays as it was: just short of the border, or in a border fort there.
+- **Fleets** still go from sea to sea or into a Port: a place half way between two seas isn't in their rules (D-193).
+- No rule, bot or save changes.
+
+### D-250 · ✅ · Lines at sea keep off the land; routes too close to each other fork (2026-12-28)
+- **Asked by the user:** sea routes cut through land or ran along the beach, and some roads lay almost on top of each other (Brunswick to Mecklenburg and Brandenburg, Znojmo to Pozsony and Nyitra). A rule in km, for this map and later ones.
+- **At sea:** a line never touches land. A lane between two seas stays 15 km off every shore, a route to a port 8 km (from 22 km out on). Where there is less room it keeps to the middle. Up to 30 km of a line may be nearer: straits and fjords. A port's first 3 km don't count, and 5 more km may be on land: only Venice's lagoon needs them. The numbers are in `tools/sea_ways.py`, which also finds the ways.
+- **Side by side:** two routes from one place must be about 24 degrees apart, measured 20 and 40 km after they part, and never come nearer than 6 km again. Else one follows the other and turns off later (`tools/forks.py`). 185 pairs were too close; 11 are left, each only just over the line, where a fork would be worse.
+- **The validator refuses both**, on every map. It finds 157 faults on the map as it was.
+- **The Bosporus is open now.** The coastline data had closed it, so ships sailed over land. `channels` in `shapes_src.json` opens such a strait.
+- **Two sea points moved** off the coast: the Danish Straits and the northern Black Sea.
+- **A ship may cross a strait crossing on the water** (Messina, the Sound): one strait, two ways. So Sicily, Scania and Bithynia have their nearest port again.
+- **In play:** armies still march from town to town in the same time. Sailing times follow the lane lengths: Kattegat to the Danish Straits 15% longer, Ionian to Aegean 13%, Cretan to Aegean 7%, Channel to Biscay 6% shorter, the rest within 5%. Coast roads: Sicily's to the Ionian 31 km instead of 124, Bithynia's to the Black Sea 30 instead of 101, Scania's to the Kattegat 22 instead of 59, Vestland's to the Norwegian Sea 59 instead of 18.
+
+### Proposals waiting for the user (2026-12-28)
+- `docs/GOLD_AND_GOODS_PROPOSAL.md`: realms spend 111% of their gold income, but 34% of their grain, 30% of their timber, 12% of their iron and 2% of their horses. Upkeep and prices partly in goods, tried on copies.
+- `docs/COMPETITIVENESS_PLAN.md`: steps after the SWOT analysis, from the ending of a match to spies, stories and multiplayer.
+
+### D-251 · 🟡 · Full bot matches of 2026-12-28 on All Europe
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe and 12 Swift on the smaller map, all with the version before D-249 and D-250. The report is `docs/maps/europe_full/1200-bots.md` (Classic). Then 12 Swift matches with the new routes (D-250).
+- **Targets:** no refused orders, every realm wins sometimes, 4 of 5 met at both paces. Missed: England wins 30 of 100 at Swift (2.38 times its fair share, limit 2), the Welfs 32 of 100 at Classic (2.44). The smaller map meets all 5.
+- **Why these two:** alliances with the most points at the start tend to win. England starts with 21 points (most realms have 11 to 14) and is often allied with the Welfs (32 and 27 of 100, a friendship of +2 in the scenario). Byzantium has 23, but mostly stands alone.
+- **Weakest:** Bulgaria is wiped out in 11 and Portugal in 8 of 100 Swift matches; nobody is at Classic.
+- **The ending:** no match ends early. The side that leads on day 21 wins 96 (Swift) and 94 (Classic) of 100.
+- **New routes:** 12 matches, no refused orders, as many wars, battles and conquests as before. England wins 7 of 12; too few matches to blame the routes.
+- **Not changed:** the balance. The user decides.
+

@@ -27,7 +27,7 @@ test("the army bar warns about the player's hungry army only, above its companie
   s.armies.army_1.units.levy_spearmen = 20;
   s.armies.army_2.units.levy_spearmen = 20;
   const html = armyBarHtml(armyInfo("army_1", null, ctx));
-  assert.ok(html.indexOf("Loses about") > 0 && html.indexOf("Loses about") < html.indexOf("army-units"));
+  assert.ok(html.indexOf("Loses about") > 0 && html.indexOf("Loses about") < html.indexOf("unit-cards"));
   assert.equal(armyInfo("army_2", null, ctx).losing, "");
 });
 

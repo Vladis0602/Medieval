@@ -5,10 +5,10 @@ import { atWar, allied } from "../engine/diplomacy.js";
 import { seasonAt } from "../engine/seasons.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { armyProvince } from "../engine/supply.js";
-import { MINOR_PREFIX } from "../engine/world.js";
+import { isMinor } from "../engine/world.js";
+import { companiesOf as sum } from "../engine/units.js";
 
-export const sum = (units) => Object.values(units ?? {}).reduce((s, n) => s + n, 0);
-export const isMinor = (realmId) => realmId.startsWith(MINOR_PREFIX);
+export { isMinor, sum };
 
 /** Is this the hour of the day when the realm looks at its diplomacy? Realms take turns, so that they don't all court each other at once. */
 export function itsHour({ world, state, realmId }) {
@@ -55,7 +55,7 @@ export function threatsTo({ rules, world, state, realmId }) {
   const mine = (pid) => state.provinces[pid].owner === realmId;
   // Ships about to land on our coast count as an army that stands there already.
   const landing = Object.values(state.voyages ?? {}).filter((v) => atWar(state, realmId, v.owner) && state.provinces[v.leg?.to]?.owner === realmId)
-    .map((v) => ({ id: v.id, at: v.leg.to, owner: v.owner, power: power(rules, v.army), companies: v.army.units ? sum(v.army.units) : sizeGuess[v.army.size], inside: true, landing: true }));
+    .map((v) => ({ id: v.id, at: v.leg.to, owner: v.owner, power: power(rules, v.army), companies: v.army.units ? sum(v.army.units) : sizeGuess[v.army.size], inside: true, landing: true, zone: v.leg.from, arriveAt: v.leg.arriveAt }));
   return Object.values(state.armies)
     .filter((a) => a.role === "field" && atWar(state, realmId, a.owner))
     .map((a) => ({ id: a.id, at: armyProvince(a, state.time), owner: a.owner, power: power(rules, a), companies: a.units ? sum(a.units) : sizeGuess[a.size] }))

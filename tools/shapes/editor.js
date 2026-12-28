@@ -458,7 +458,7 @@ $("map-select").addEventListener("change", async (e) => {
 async function start() {
   const maps = await findHelper();
   S.helper = !!maps;
-  S.maps = maps ?? [{ id: params.get("map") ?? "europe", scenarios: params.get("scenario") ? [params.get("scenario")] : [] }];
+  S.maps = maps ?? [{ id: params.get("map") ?? "europe_full", scenarios: params.get("scenario") ? [params.get("scenario")] : [] }];
   $("map-select").innerHTML = S.maps.map((m) => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join("");
   const first = S.maps.find((m) => m.id === params.get("map")) ?? S.maps[0];
   $("map-select").value = first.id;

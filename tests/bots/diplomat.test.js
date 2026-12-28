@@ -36,12 +36,12 @@ const score = (engine, s, realm, other) => { let x; think(engine, s, realm, (bot
 const friends = [{ a: "west", b: "north", value: 3, reason: "" }];
 const foes = [{ a: "west", b: "north", value: -3, reason: "" }];
 
-test("complementarity is the same as in tools/maplib.py on Europe 1200", async () => {
-  const { rules: r, world } = await loadWorld("europe", "1200");
+test("complementarity is the same as in tools/maplib.py on All Europe", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
   const out = spawnSync("python3", ["-c", [
     "import sys, json; sys.path.insert(0, 'tools')",
     "from maplib import load_json, realm_profiles",
-    "p = realm_profiles(load_json('map/europe/map.json'), load_json('map/europe/scenario-1200.json'))",
+    "p = realm_profiles(load_json('map/europe_full/map.json'), load_json('map/europe_full/scenario-1200.json'))",
     "print(json.dumps({r: v['complementarity'] for r, v in p.items()}))",
   ].join("\n")], { cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding: "utf8" });
   assert.equal(out.status, 0, out.stderr);
@@ -193,8 +193,8 @@ test("with 'bots accept every offer' on, that answer is the only one", () => {
   assert.deepEqual(host.botMind("west").thoughts.filter((t) => !t.ok), []);
 });
 
-test("nine bots on Europe 1200 find allies within four days, and no order is refused", async () => {
-  const { rules: r, world } = await loadWorld("europe", "1200");
+test("the bots on All Europe find allies within four days, and no order is refused", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
   const engine = createEngine(r, { world });
   const bots = createBots(engine);
   let ms = 0;

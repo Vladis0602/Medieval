@@ -28,12 +28,13 @@ import { createBattle, fightRound, reinforceSide, setCommand, battleResolvedPayl
 import { winBattle } from "../characters.js";
 import { commanderFate } from "../captives.js";
 import { armyStarts, nearestHome } from "../movement.js";
-import { defendedFort, refuge, stormHours } from "../borderForts.js";
+import { canMan, defendedFort, refuge, stormHours } from "../borderForts.js";
+import { isSea } from "../coasts.js";
 import { MS_PER_HOUR } from "../time.js";
 import { hostile, fightersAt, battleOf, battleAt, sideOf, lineUp, sideRealms, sideToJoin, relieves } from "../battles.js";
 import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke } from "../siege.js";
 import { depart, sendHome } from "./march.js";
-import { takeOff } from "./voyages.js";
+import { callOff, takeOff } from "./voyages.js";
 import { withdrawBeforeBattle } from "./standing.js";
 
 const SIDES = ["a", "b"];
@@ -320,6 +321,12 @@ function retreat(draft, ctx, army, battle, foe, orderly = false) {
     }
     return destroyArmy(draft, ctx, army, "routed", foe);
   }
+  // Beaten on a hostile shore, the way is back onto the ships, not past the enemy into his land.
+  const beach = battle.road && isSea(ctx.world, battle.road.b) && !canMan(draft, army.owner, battle.provinceId);
+  if (beach && takeOff(draft, ctx, army)) {
+    if (!orderly) commanderFate(draft, ctx, army, "beaten", foe);
+    return;
+  }
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
   const best = nearestHome(ctx.rules, ctx.world, draft, army, starts, battle.road ? null : battle.provinceId);
   if (!best) {
@@ -344,6 +351,7 @@ function retreat(draft, ctx, army, battle, foe, orderly = false) {
 
 /** Remove an army. foe: the battle and the enemy who may take its commander; null for hunger and winter. */
 export function destroyArmy(draft, ctx, army, reason, foe = null) {
+  callOff(draft, ctx, army.id);
   delete draft.armies[army.id];
   ctx.emit("ArmyDestroyed", { realm: army.owner, armyId: army.id, provinceId: army.location, reason });
   commanderFate(draft, ctx, army, "destroyed", foe);

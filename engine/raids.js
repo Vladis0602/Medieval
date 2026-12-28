@@ -23,26 +23,27 @@ import { noteRuin } from "./buildings.js";
 import { MS_PER_HOUR } from "./time.js";
 import { againstOwner, battleOf } from "./battles.js";
 import { RESOURCES, provinceProductionNow, penaltyActive } from "./economy.js";
+import { armiesByProvince } from "./supply.js";
+import { companiesOf } from "./units.js";
 
 export const RAID_PENALTY = "raid";
-
-const companies = (a) => Object.values(a.units).reduce((s, n) => s + n, 0);
 
 /**
  * Who raids a province now.
  * @param {any} state
  * @param {string} pid
+ * @param {any[]} [among]  the armies of the province, if known already
  * @returns {{realm: string, armies: string[]}|null}
  */
-export function raiderOf(state, pid) {
+export function raiderOf(state, pid, among = Object.values(state.armies)) {
   const owner = state.provinces[pid].owner;
-  const here = Object.values(state.armies).filter((a) => a.location === pid && a.role === "field" &&
-    !a.move && !battleOf(state, a.id));
+  const here = among.filter((a) => a.location === pid && a.role === "field" && !a.move && !battleOf(state, a.id));
+  if (!here.some((a) => a.raiding)) return null;
   const byRealm = {};
   for (const a of againstOwner(state, owner, here)) if (a.raiding) (byRealm[a.owner] ??= []).push(a);
   const realms = Object.keys(byRealm);
   if (!realms.length) return null;
-  const total = (r) => byRealm[r].reduce((s, a) => s + companies(a), 0);
+  const total = (r) => byRealm[r].reduce((s, a) => s + companiesOf(a.units), 0);
   const realm = realms.sort((x, y) => total(y) - total(x) || (x < y ? -1 : 1))[0];
   return { realm, armies: byRealm[realm].map((a) => a.id) };
 }
@@ -82,9 +83,10 @@ export function raidStatus(rules, state, pid) {
 export function raidTick(draft, ctx) {
   const { world } = ctx;
   if (!world) return;
+  const at = armiesByProvince(draft); // a raid moves no army
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
-    const r = raiderOf(draft, pid);
+    const r = raiderOf(draft, pid, at.get(pid) ?? []);
     if (p.raid && (!r || r.realm !== p.raid.realm)) endRaid(draft, ctx, p);
     if (!r) continue;
     if (!p.raid) startRaid(draft, ctx, p, r);

@@ -59,14 +59,14 @@ Defined as **changes from their base unit**, so they follow any rebalancing. Pro
 | **Genoese Crossbowmen** | italian | replaces crossbowmen | pierceArmor +20 | 1.0 | 826 | 1.00 | 1.79 | Pavise shield |
 | **Jinetes** | iberian | replaces light cavalry | melee -20, tags = ['Cav', 'Ranged'], pierce = 50, speed = 10 | 1.15 | 876 | 0.99 | 1.37 | Javelin horsemen: skirmish, then close |
 | **Almogavars** | iberian | adds (base men at arms) | hp -200, melee -30, meleeArmor -30, pierceArmor -10, tags = ['Inf'], speed = 5, javelinRound1Pierce = 40, terrainDamage {'hills': 1.25, 'mountains': 1.25} | 0.7 | 640 | 0.92 | 2.99 | Fast light infantry, deadly in rough ground |
-| **Teutonic Knights** | central | adds (base knights) | hp +200, melee -10, meleeArmor +20, pierceArmor +10, charge -20, speed = 5, buildHours = 14, moraleLossMultiplier = 0.5 | 1.1 | 1935 | 1.02 | 1.54 | Armoured military order: endures rather than shocks |
+| **Teutonic Knights** | central | adds (base knights) | hp +200, melee -10, meleeArmor +20, pierceArmor +10, charge -20, speed = 5, buildHours = 14, retreatShareMultiplier = 0.5 | 1.1 | 1935 | 1.02 | 1.54 | Armoured military order: endures rather than shocks |
 | **Cuman Horse Archers** | central | adds (base light cavalry) | tags = ['Cav', 'Archer', 'Ranged'], speed = 9, hp = 800, pierce = 90, melee = 40, meleeArmor = 10, pierceArmor = 40 | 1.0 | 761 | 0.95 | 1.26 | Steppe horse archers (tuned separately: T3/T3b) |
 | **Huscarls** | nordic | replaces men at arms | melee +20, pierceArmor +20, vs Fort +20, speed = 4 | 1.1 | 1000 | 1.00 | 1.93 | Elite axemen with big shields; good at storming walls |
 | **Cataphracts** | byzantine | replaces knights | hp +400, meleeArmor +20, pierceArmor +20, speed = 5 | 1.25 | 2203 | 0.94 | 1.36 | Fully armoured horse and rider: slow, very hard to kill |
 | **Varangian Guard** | byzantine | adds (base men at arms) | hp +200, melee +40, meleeArmor +10, pierceArmor +10, capitalOnly = True, maxCount = 3 | 1.4 | 1270 | 1.00 | 1.23 | Imperial guard axemen; capital only, max 3 |
 | **Druzhina** | rus | replaces knights | charge -30, attritionMultiplier {'forest': 0.7, 'marsh': 0.7} | 0.95 | 1676 | 1.05 | 1.13 | Retinue cavalry hardened to forest and marsh |
 | **Mamluk Cavalry** | middle_eastern | replaces knights | melee -10, tags = ['Cav', 'Heavy', 'Ranged'], pierce = 50 | 1.05 | 1850 | 1.02 | 1.17 | Armoured horse archers: shoot, then charge |
-| **Naffatun** | middle_eastern | adds (base crossbowmen) | hp -100, pierce -40, vs Siege +200, fortArmorBonus = 20 | 0.75 | 623 | 0.92 | 1.34 | Fire-throwers: burn siege engines, defend walls |
+| **Naffatun** | middle_eastern | adds (base crossbowmen) | hp -100, pierce -40, vs Siege +200, borderFortArmorBonus = 20 | 0.75 | 623 | 0.92 | 1.34 | Fire-throwers: burn siege engines, hold border forts |
 
 ## 5. Balance targets — results (100 seeds each)
 
@@ -159,15 +159,36 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 
 | Realm | Provinces | Income/h | War army | Upkeep share | Pros/day (gold) | Pros/day (manpower) | Rebuild |
 |---|---|---|---|---|---|---|---|
-| Kingdom of France | 4 | 94 | 8 | 27% | 2.1 | 2.2 | 3.8 days |
-| Holy Roman Empire (Hohenstaufen) | 12 | 247 | 24 | 31% | 5.6 | 5.4 | 4.5 days |
-| Welf Germany (Otto IV) | 5 | 96 | 10 | 33% | 2.2 | 2.4 | 4.6 days |
-| Kingdom of Denmark | 5 | 133 | 10 | 24% | 3.0 | 2.9 | 3.5 days |
+| Kingdom of France | 6 | 144 | 12 | 27% | 3.2 | 3.4 | 3.7 days |
+| Holy Roman Empire (Hohenstaufen) | 10 | 203 | 20 | 31% | 4.6 | 4.3 | 4.6 days |
+| Welf Germany (Otto IV) | 5 | 119 | 10 | 27% | 2.7 | 2.4 | 4.2 days |
+| Kingdom of Denmark | 5 | 152 | 10 | 21% | 3.4 | 2.9 | 3.5 days |
 | Duchy of Poland | 5 | 106 | 10 | 30% | 2.4 | 2.5 | 4.2 days |
-| Kingdom of Hungary | 11 | 267 | 22 | 26% | 6.0 | 5.0 | 4.4 days |
-| Republic of Venice | 2 | 42 | 4 | 30% | 1.0 | 0.8 | 4.9 days |
-| Tsardom of Bulgaria | 4 | 114 | 8 | 22% | 2.6 | 1.9 | 4.2 days |
-| Byzantine Empire | 10 | 237 | 20 | 27% | 5.3 | 4.9 | 4.1 days |
+| Kingdom of Hungary | 9 | 225 | 18 | 26% | 5.1 | 4.1 | 4.4 days |
+| Republic of Venice | 3 | 64 | 6 | 30% | 1.4 | 1.3 | 4.6 days |
+| Tsardom of Bulgaria | 5 | 134 | 10 | 24% | 3.0 | 2.4 | 4.2 days |
+| Byzantine Empire | 12 | 280 | 24 | 27% | 6.3 | 5.9 | 4.1 days |
+| Kingdom of England | 12 | 305 | 24 | 25% | 6.9 | 6.4 | 3.7 days |
+| Kingdom of Castile | 5 | 108 | 10 | 30% | 2.4 | 2.4 | 4.2 days |
+| Crown of Aragon | 5 | 118 | 10 | 27% | 2.7 | 2.4 | 4.2 days |
+| Kingdom of Portugal | 4 | 93 | 8 | 27% | 2.1 | 2.1 | 3.8 days |
+| Almohad Caliphate | 7 | 182 | 14 | 25% | 4.1 | 3.5 | 4.1 days |
+| Kingdom of Sicily | 5 | 129 | 10 | 25% | 2.9 | 2.3 | 4.3 days |
+| Kingdom of Sweden | 6 | 144 | 12 | 27% | 3.3 | 2.8 | 4.3 days |
+| Novgorod Republic | 5 | 92 | 10 | 35% | 2.1 | 1.8 | 5.5 days |
+| Principality of Kiev | 5 | 131 | 10 | 24% | 2.9 | 2.3 | 4.4 days |
+| Grand Principality of Vladimir | 5 | 110 | 10 | 29% | 2.5 | 2.1 | 4.7 days |
+| Kingdom of Scotland | 4 | 94 | 8 | 27% | 2.1 | 1.9 | 4.2 days |
+| Kingdom of Norway | 4 | 80 | 8 | 32% | 1.8 | 1.5 | 5.2 days |
+| Lombard League | 4 | 96 | 8 | 27% | 2.2 | 2.3 | 3.7 days |
+| Republic of Genoa | 4 | 91 | 8 | 28% | 2.1 | 1.7 | 4.6 days |
+| Papal States | 4 | 93 | 8 | 28% | 2.1 | 1.9 | 4.2 days |
+| Galicia–Volhynia | 4 | 75 | 8 | 34% | 1.7 | 1.7 | 4.8 days |
+| Principality of Chernigov | 4 | 98 | 8 | 26% | 2.2 | 1.9 | 4.2 days |
+| Grand Principality of Serbia | 4 | 76 | 8 | 34% | 1.7 | 1.5 | 5.2 days |
+| Duchy of Croatia and Dalmatia | 4 | 89 | 8 | 29% | 2.0 | 1.8 | 4.4 days |
+| Kingdom of León | 4 | 103 | 8 | 25% | 2.3 | 1.9 | 4.2 days |
+| Kingdom of Bohemia | 4 | 87 | 8 | 29% | 2.0 | 2.1 | 4.1 days |
 
 ## 10. Warships (engine/data/ships.json, D-189)
 

@@ -1,7 +1,7 @@
 /** Viewport width (CSS px) at or above which the PC layout is used. */
-export const PC_MIN_WIDTH = 900;
+const PC_MIN_WIDTH = 900;
 /** Up to this height (CSS px) a phone held sideways opens its windows at the side. */
-export const SIDE_MAX_HEIGHT = 500;
+const SIDE_MAX_HEIGHT = 500;
 
 /**
  * Pick the UI layout from viewport width and input type (never the user agent).

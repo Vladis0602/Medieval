@@ -9,18 +9,19 @@
 // Province seats come from map.json and are not edited here.
 
 /** Coordinates are stored to 0.01° (about 1 km): the source files use 2 decimals. */
-export const DECIMALS = 2;
+const DECIMALS = 2;
 /** A coastline polygon needs at least this many points; an off-map group at least one seed. */
-export const MIN_COAST_POINTS = 3;
-export const MIN_OFFMAP_SEEDS = 1;
+const MIN_COAST_POINTS = 3;
+const MIN_OFFMAP_SEEDS = 1;
 /** Caps that keep a bad save from producing a huge file. */
-export const LIMITS = Object.freeze({ landPolygons: 200, coastPoints: 20000, seedsPerOwner: 50, offMapGroups: 50, notes: 2000, coastSource: 1000 });
+const LIMITS = Object.freeze({ landPolygons: 200, coastPoints: 20000, seedsPerOwner: 50, offMapGroups: 50, notes: 2000, coastSource: 1000 });
 /** Land polygon and off-map group names. */
-export const NAME_RE = /^[a-z0-9_]{1,40}$/;
+const NAME_RE = /^[a-z0-9_]{1,40}$/;
 
 const SECTION = { seed: "extraSeeds", offmap: "offMap", coast: "land" };
 // coastSource: where the land polygons came from (written by tools/import_coast.py; the editor keeps it as is).
-const TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "land", "extraSeeds", "offMap"];
+// channels: straits the coastline data has closed, as lines of water (D-250; optional, the editor keeps them as they are).
+const TOP_KEYS = ["schemaVersion", "notes", "coastSource", "frame", "channels", "land", "extraSeeds", "offMap"];
 
 /** Round to DECIMALS, without -0. @param {number} v */
 export const round = (v) => Math.round(v * 10 ** DECIMALS) / 10 ** DECIMALS + 0;
@@ -118,7 +119,7 @@ export function formatSrc(src) {
     if (v !== null && typeof v === "object") {
       const keys = Object.keys(v);
       if (!keys.length) return "{}";
-      return `{\n${keys.map((k) => `${pad}${JSON.stringify(k)}: ${write(v[k], depth + 1, asFloat || ["frame", "land", "extraSeeds", "offMap"].includes(k) && depth === 0)}`).join(",\n")}\n${end}}`;
+      return `{\n${keys.map((k) => `${pad}${JSON.stringify(k)}: ${write(v[k], depth + 1, asFloat || ["frame", "channels", "land", "extraSeeds", "offMap"].includes(k) && depth === 0)}`).join(",\n")}\n${end}}`;
     }
     if (typeof v === "number") return asFloat ? float(v) : String(v);
     return JSON.stringify(v);
@@ -169,6 +170,7 @@ export function checkSrc(src, { provinceIds, frame }) {
   const ids = new Set(provinceIds);
   checkGroups(src.land, "land", (n) => NAME_RE.test(n), frame, MIN_COAST_POINTS, LIMITS.coastPoints, err);
   if (isObj(src.land) && Object.keys(src.land).length > LIMITS.landPolygons) err("land: too many polygons");
+  if (src.channels !== undefined) checkGroups(src.channels, "channels", (n) => NAME_RE.test(n), frame, 2, LIMITS.seedsPerOwner, err);
   checkGroups(src.extraSeeds, "extraSeeds", (n) => ids.has(n), frame, 0, LIMITS.seedsPerOwner, err);
   checkGroups(src.offMap, "offMap", (n) => NAME_RE.test(n), frame, MIN_OFFMAP_SEEDS, LIMITS.seedsPerOwner, err);
   if (isObj(src.offMap) && Object.keys(src.offMap).length > LIMITS.offMapGroups) err("offMap: too many areas");

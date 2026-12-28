@@ -8,16 +8,18 @@
 //         goes back to its home province's pool; those without a home join the pool of the province
 //         they are in, as far as its limit allows. Professionals stay. Not during a battle.
 
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding } from "../recruitment.js";
 import { enemyArmyIn } from "./construction.js";
-import { ownProvince, joinableArmy } from "./recruitment.js";
+import { joinableArmy } from "./recruitment.js";
 import { ownArmy } from "./armies.js";
 import { checkContact } from "./battles.js";
 import { addHome, leviesIn, levyLimit, readyLevies, scaleHomes } from "../levies.js";
 import { raisedLevies } from "../raised.js";
 import { shareLost } from "../recovery.js";
+import { newArmy } from "../state.js";
 import { MS_PER_HOUR } from "../time.js";
+import { callOff } from "./voyages.js";
 
 const RAISE_SCHEMA = { provinceId: { type: "id" }, units: { type: "counts" } };
 const DISBAND_SCHEMA = { armyId: { type: "id" } };
@@ -41,7 +43,8 @@ function validateRaise(state, order, ctx) {
     if (problem) return reject(problem, REASONS[problem](unit));
     const missing = missingBuilding(rules.buildings, unit, prov.buildings);
     if (missing) {
-      return reject("BuildingRequired", `${rules.units[unit].name} needs ${rules.buildings.buildings[missing.building]?.name ?? missing.building} ${missing.level} in ${pid}`);
+      const needs = { name: rules.buildings.buildings[missing.building]?.name ?? missing.building, level: missing.level };
+      return reject("BuildingRequired", `${rules.units[unit].name} needs ${needs.name} ${needs.level} in ${pid}`, { needs });
     }
     wanted += n;
   }
@@ -73,7 +76,7 @@ function levyMuster(draft, item, ctx) {
   let army = joinableArmy(draft, prov.owner, pid);
   if (!army) {
     const id = ctx.nextId("army");
-    army = { id, owner: prov.owner, location: pid, units: {}, commanderId: null, role: "field", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
+    army = newArmy(id, prov.owner, pid);
     draft.armies[id] = army;
   }
   for (const [u, n] of Object.entries(job.units)) {
@@ -140,6 +143,7 @@ function gone(draft, ctx, army, units, homes) {
   if (armyGone) {
     const c = army.commanderId ? draft.characters[army.commanderId] : null;
     if (c) Object.assign(c, { armyId: null, location: army.location });
+    callOff(draft, ctx, army.id);
     delete draft.armies[army.id];
   }
   ctx.emit("LeviesDisbanded", { realm: army.owner, provinceId: army.location, armyId: army.id, units, homes, armyGone });

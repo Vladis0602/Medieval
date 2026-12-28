@@ -9,9 +9,8 @@
 //   Sally {provinceId}: the owner's besieged garrison attacks all besiegers in the open for one combat
 //               round and returns behind the walls (D-125), at most once per sallyCooldownHours.
 
-import { reject } from "./validate.js";
+import { ownProvince, reject } from "./validate.js";
 import { ownArmy } from "./armies.js";
-import { ownProvince } from "./recruitment.js";
 import { MS_PER_HOUR } from "../time.js";
 import { startAssault, fightSally } from "./battles.js";
 import { battleIn } from "../battles.js";

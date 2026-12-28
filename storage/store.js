@@ -24,7 +24,7 @@ const finished = (tx) => new Promise((resolve, reject) => {
 });
 
 /** @param {IDBFactory} factory @returns {Promise<Store>} */
-export async function indexedDbStore(factory) {
+async function indexedDbStore(factory) {
   const opening = factory.open(DB, 1);
   opening.onupgradeneeded = () => {
     opening.result.createObjectStore("heads", { keyPath: "id" });
@@ -68,7 +68,11 @@ export function localStore(storage) {
     },
     async put(head, game) {
       storage.setItem(PREFIX + head.id, JSON.stringify(game)); // when it is full this throws, and the older save stays
-      setHeads([...heads().filter((h) => h.id !== head.id), head]);
+      const before = heads();
+      try { setHeads([...before.filter((h) => h.id !== head.id), head]); } catch (err) {
+        if (!before.some((h) => h.id === head.id)) storage.removeItem(PREFIX + head.id); // or it would fill the storage unseen
+        throw err;
+      }
     },
     async remove(id) {
       setHeads(heads().filter((h) => h.id !== id));

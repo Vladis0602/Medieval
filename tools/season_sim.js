@@ -8,7 +8,7 @@ import { runSeasonTargets } from "./seasonTargets.js";
 import { runSiegeTargets } from "./siegeTargets.js";
 import { runCommanderTargets } from "./commanderTargets.js";
 
-const [mapId = "europe", scenarioId = "1200"] = process.argv.slice(2);
+const [mapId = "europe_full", scenarioId = "1200"] = process.argv.slice(2);
 const rules = await loadRules();
 const [{ world }, targets] = await Promise.all([loadWorld(mapId, scenarioId, { rules }), readJson(new URL("../engine/data/balance_targets.json", import.meta.url))]);
 const results = runSeasonTargets(rules, targets, world);

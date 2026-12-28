@@ -54,10 +54,10 @@ test("scenario checks: a stronghold needs a starting castle, VP values must be w
   assert.throws(() => buildWorld(rules, files.map, bad4), /victory\.points missing/);
 });
 
-test("Europe 1200: 144 VP, 13 strongholds; per-province VP match maplib.province_vp and the generated docs", async () => {
+test("Europe 1200: 159 VP, 13 strongholds; per-province VP match maplib.province_vp and the generated docs", async () => {
   const mf = await loadMapFiles("europe", "1200");
   const eu = buildWorld(rules, mf.map, mf.scenario);
-  assert.equal(eu.vpTotal, 144);
+  assert.equal(eu.vpTotal, 159);
   assert.equal(eu.provinceIds.filter((id) => eu.provinces[id].stronghold).length, 13);
   const py = spawnSync(process.platform === "win32" ? "py" : "python3", ["-c", [
     "import json, sys",

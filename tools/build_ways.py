@@ -10,9 +10,10 @@ border: the share of the line's length where it passes from a to b (on a strait 
 via: the points between the two seats. wet: the shares that lie on water, for the straits (and any land
 link whose shapes leave no dry way). Only looks: distances and marching times stay as they are.
 
-Usage (repo root):  python3 tools/build_ways.py europe [--write]
+Usage (repo root):  python3 tools/build_ways.py europe_full [--write]
 Run it after tools/build_shapes.py (the shapes editor does). No libraries needed. validate_map.py checks the result.
 """
+from cut_map import refuse_cut
 import heapq, json, math, sys
 
 CELL = 0.02           # grid cell, degrees of latitude (about 2 km)
@@ -20,6 +21,8 @@ MARGIN = 1.6          # how far around the two seats to look, degrees
 OTHER_LAND = 150.0    # cost of going through a third province, off-map land or back over the border: only if there is no other way
 WATER = {"land": 200.0, "pass": 200.0, "strait": 9.0}
 SHORE = {1: 1.5, 2: 0.9, 3: 0.5, 4: 0.3, 5: 0.15}   # extra cost close to water or other land, by cells
+OPEN_WATER_KM = 50    # a strait is at most this wide (D-236): a straight line over more looks for the narrows instead; so does validate_map.py
+STRAIT_STRAIGHT_KM = 35   # over less water than this a strait may be a straight line
 STRAIGHT_OK = 0.006   # share of a straight line in the wrong place that nobody sees
 
 
@@ -39,7 +42,7 @@ class Land:
     """Which land is where: exact for single points, a grid for the search."""
 
     def __init__(self, m):
-        self.areas = []
+        self.areas = []; self.water = self.corners = None      # sea_ways.Water and shore_points, where a tool keeps them
         for p in m["provinces"]:
             self._add(p["id"], p["polygon"])
         for name, rings in m.get("background", {}).get("offMap", {}).items():
@@ -208,7 +211,8 @@ def build(m):
             q = by[n["id"]]
             line = [[p["lon"], p["lat"]], [q["lon"], q["lat"]]]; j = judge(land, line, p["id"], q["id"])
             strait = n["link"] == "strait"
-            if j["astray"] + (0 if strait and j["astray"] == 0 and len(j["spans"]) == 1 else j["wet"]) > STRAIGHT_OK:
+            narrow = strait and j["astray"] == 0 and len(j["spans"]) == 1 and j["wet"] * n["km"] <= STRAIT_STRAIGHT_KM
+            if j["astray"] + (0 if narrow else j["wet"]) > STRAIGHT_OK:
                 line = find_way(land, p, q, n["link"]); j = judge(land, line, p["id"], q["id"])
                 for _ in range(2):
                     r = rounded(line); k = judge(land, r, p["id"], q["id"])
@@ -229,11 +233,16 @@ def build(m):
 
 
 if __name__ == "__main__":
-    mid = sys.argv[1]; path = f"map/{mid}/map.json"
+    mid = sys.argv[1]; refuse_cut(mid); path = f"map/{mid}/map.json"
     m = json.load(open(path, encoding="utf-8"))
     ways, wet, astray = build(m); bent = [w["via"] for w in ways.values() if "via" in w]
     print(f"{mid}: {len(ways)} roads, {len(bent)} bent, {sum(len(v) for v in bent)} points; km on water off the straits: {wet or 'none'}; km outside their two provinces: {astray or 'none'}")
     if "--write" in sys.argv:
         m["ways"] = ways
+        if "seas" not in m:                # with seas build_shores.py does it, once the coast roads are there
+            from untangle import untangle
+            print("still crossing:", untangle(m)[1] or "none")
+            from forks import Net
+            net = Net(m); print("too close to each other:", [(a[1], b[1]) for _, _, a, b in net.gather()] or "none"); net.store()
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"wrote {path}")

@@ -5,13 +5,13 @@
 //
 // The only randomness is in commanders the scenario leaves to be generated (engine/characters.js, D-128).
 
-import { createState } from "./state.js";
+import { createState, newArmy } from "./state.js";
 import { appendEvent, nextId } from "./log.js";
 import { addCharacter } from "./characters.js";
 import { fortHp } from "./combat.js";
 import { foodMaxDays } from "./forts.js";
 import { foundAlliance, pairKey } from "./diplomacy.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { garrisonUnits } from "./garrisons.js";
 import { levyLimit } from "./levies.js";
 
@@ -101,18 +101,18 @@ function realmStates(rules, world) {
 
 function startMorale(world, pid, owner) {
   const s = world.scenario;
-  if (owner.startsWith(MINOR_PREFIX)) return s.defaults.startMorale;
+  if (isMinor(owner)) return s.defaults.startMorale;
   const r = s.realms.find((x) => x.id === owner);
   return r.moraleOverrides?.[pid] ?? r.startMorale ?? s.defaults.startMorale;
 }
 
 function addProvinces(state, rules, world) {
-  const capitalBuildings = { ...world.scenario.defaults.startBuildings?.capital };
-  delete capitalBuildings.notes;
+  const { notes, ...capitalBuildings } = world.scenario.defaults.startBuildings?.capital ?? {};
+  const own = Object.fromEntries(world.scenario.realms.map((r) => [r.id, r.startBuildings?.capital]));
   for (const pid of world.provinceIds) {
     const st = world.scenario.provinces[pid];
     const fortLevel = st.fortLevel ?? 0;
-    const buildings = st.capital ? { ...capitalBuildings } : {};
+    const buildings = st.capital ? { ...capitalBuildings, ...own[st.owner] } : {};
     state.provinces[pid] = {
       id: pid,
       owner: st.owner,
@@ -149,25 +149,25 @@ function addCharacters(state, rules, world) {
 
 function addArmy(state, owner, location, units, role) {
   const id = nextId(state, "army");
-  state.armies[id] = { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
+  state.armies[id] = newArmy(id, owner, location, units, role);
 }
 
 function addArmies(state, rules, world) {
   const s = world.scenario;
   for (const r of s.realms) {
-    addArmy(state, r.id, state.realms[r.id].capital, unitCounts(s.defaults.startArmy, r.startArmyExtra), "field");
+    addArmy(state, r.id, state.realms[r.id].capital, unitCounts(r.startArmy ?? s.defaults.startArmy, r.startArmyExtra), "field");
   }
   const garrisons = s.minors?.garrisons ?? {};
   for (const pid of world.provinceIds) {
     const owner = s.provinces[pid].owner;
-    if (!owner.startsWith(MINOR_PREFIX)) continue;
+    if (!isMinor(owner)) continue;
     const units = unitCounts(garrisons[pid] ?? garrisons.default);
     if (Object.keys(units).length) addArmy(state, owner, pid, units, "garrison");
   }
   // Realms' free fort garrisons (D-097), after the minors' so earlier army ids stay the same.
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
-    if (p.owner.startsWith(MINOR_PREFIX)) continue;
+    if (isMinor(p.owner)) continue;
     const units = garrisonUnits(rules, p.fortLevel);
     if (Object.keys(units).length) addArmy(state, p.owner, pid, units, "garrison");
   }

@@ -5,7 +5,7 @@
 import { costHtml } from "../parts/cost.js";
 import { buildingIcon, icon } from "../parts/icons.js";
 import { foldHtml } from "../parts/window.js";
-import { BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
+import { placeName, BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
 import { buildPayload, isBorderFort } from "../parts/borderForts.js";
 import { esc } from "../html.js";
 import { buildInfo, hoursText, isPoor } from "./build.js";
@@ -33,7 +33,7 @@ function buildTiles(mine, ctx) {
     const b = buildInfo(pid, ctx);
     // A fort towards our own or an ally's land is built in the province's window.
     const inner = new Set(b?.borders.filter((t) => t.inner).map((t) => t.toward));
-    return (b?.options ?? []).filter((o) => !inner.has(o.toward)).map((o) => ({ ...o, pid, facing: o.toward ? ctx.world.provinces[o.toward].name : "", province: ctx.world.provinces[pid].name, poor: isPoor(o, b.poorInvestmentHours) }));
+    return (b?.options ?? []).filter((o) => !inner.has(o.toward)).map((o) => ({ ...o, pid, facing: o.toward ? placeName(ctx.world, o.toward) : "", province: ctx.world.provinces[pid].name, poor: isPoor(o, b.poorInvestmentHours) }));
   });
   const tile = (id, name, list) => ({ id, name, glyph: id === REPAIR ? icon("build") : buildingIcon(id), tip: id === REPAIR ? "" : `building:${id}:0`, rows: list.sort(byPayback) });
   return [
@@ -79,7 +79,7 @@ ${t.glyph}<span class="tile-name">${esc(t.name)}</span>${t.ready ? `<span class=
 }
 
 /** What the order would do there: "Level 2", "Stone Keep", "Farmland 1". */
-const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "in training"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.toward ? `${esc(r.name)} towards ${esc(r.facing)}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
+const whatHtml = (r, id) => (r.unit ? (r.queued ? `${r.queued} ${r.ship ? "on the slipway" : "being recruited"}` : "") : id === REPAIR ? `${esc(r.name)} ${r.level}` : r.toward ? `${esc(r.name)} towards ${esc(r.facing)}` : r.building === FORT_ID ? esc(r.name) : r.level > 1 ? `Level ${r.level}` : "New");
 
 function rowHtml(r, id, stock) {
   const what = whatHtml(r, id);

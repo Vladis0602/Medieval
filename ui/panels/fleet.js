@@ -5,15 +5,15 @@
 
 import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { esc } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { esc, NO_COLOR, hexColor } from "../html.js";
+import { icon, shipPicture } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { roughHours } from "./routePreview.js";
+import { unitCardsHtml } from "../parts/unitCard.js";
+import { plural, percent } from "../format.js";
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const shipsText = (n) => plural(n, "ship", "ships");
-const pct = (x) => `${Math.round(x * 100)}%`;
 /** "the North Sea", or "Zara". */
 const the = (world, place) => (isZone(world, place) ? `the ${placeName(world, place)}` : placeName(world, place));
 
@@ -98,9 +98,9 @@ export function fleetInfo(id, target, ctx) {
     order = { to: target, name: placeName(world, target), the: the(world, target), zone: isZone(world, target), blocked, hours: way?.hours ?? 0, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, target) ? meeting(f, target, ctx) : null, catches: isZone(world, target) ? catches(f, target, ctx) : 0, coasts: isZone(world, target) ? coasts(f, target, ctx) : [], armies: isZone(world, target) ? armiesAfloat(f, target, ctx) : 0, closing: isZone(world, target) ? closing(f, target, ctx) : null };
   }
   return {
-    id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : "#888888",
+    id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
     status: `${status.text}${status.etaAt === null ? "" : `, there in ${roughHours((status.etaAt - state.time) / MS_PER_HOUR)}`}`, fighting: status.fighting,
-    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0 })),
+    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, picture: shipPicture(rules, sid) })),
     count: shipsIn(f.ships), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
     speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
     here: atSea && !status.fighting ? meeting(f, f.at, ctx) : null, catches: atSea ? catches(f, f.at, ctx) : 0, closing: atSea ? closing(f, f.at, ctx) : null, holdShips: rules.sea.fleet.holdShips,
@@ -120,7 +120,7 @@ function meetingHtml(m, task) {
   const calm = task === "raid" && !m.guards;
   const head = calm ? "They raid too: no battle" : m.outcome === "win" ? `You win in about ${roughHours(Math.max(1, m.rounds))}` : m.outcome === "loss" ? `You lose in about ${roughHours(Math.max(1, m.rounds))}` : "No side breaks";
   return `<div class="forecast ${calm ? "none" : m.outcome}"><strong>${icon("swords")} ${head}</strong><br>${esc(m.who)}: ${shipsText(m.ships)}${m.friends ? `. Your other fleets and allies there: ${shipsText(m.friends)}` : ""}${
-    calm ? "" : `<br>Strength left: you ${pct(m.left.own)}, they ${pct(m.left.enemy)}<br><span class="muted forecast-note">Expected result with no luck either way.</span>`}</div>`;
+    calm ? "" : `<br>Strength left: you ${percent(m.left.own)}, they ${percent(m.left.enemy)}<br><span class="muted forecast-note">Expected result with no luck either way.</span>`}</div>`;
 }
 
 /** "Closes Zara and Split.", or why it closes nothing. */
@@ -159,8 +159,8 @@ const disbandCard = (a) => ({ body: `<h3>Pay off ${esc(a.name)}</h3><p>${a.count
 
 const TASKS = {
   guard: { name: "Guard", glyph: "shield", text: () => "Fights every hostile fleet that comes here, so your goods pass safely. Enough ships also close a strait to enemy armies." },
-  raid: { name: "Raid", glyph: "flame", text: (a) => `Takes ${pct(a.share)} of every hostile cargo that passes and ${Math.round(a.share * a.coastShare * 1000) / 10}% of what enemy provinces on this sea produce, and keeps ${a.kept === 0.5 ? "half" : pct(a.kept)} of it. Seeks no battle, and slips away from stronger but slower fleets.` },
-  blockade: { name: "Blockade", glyph: "anchor", text: (a) => `Closes the enemy Ports on this sea: no trade through them, and no food for a besieged castle. Takes ${a.holdShips} ships, and fights whoever comes.${a.closing ? ` <strong>${closingText(a.closing)}</strong>` : ""}` },
+  raid: { name: "Raid", glyph: "flame", text: (a) => `Takes ${percent(a.share)} of every hostile cargo that passes and ${Math.round(a.share * a.coastShare * 1000) / 10}% of what enemy provinces on this sea produce, and keeps ${a.kept === 0.5 ? "half" : percent(a.kept)} of it. Seeks no battle, and slips away from stronger but slower fleets.` },
+  blockade: { name: "Blockade", glyph: "anchor", text: (a) => `Closes the enemy Ports on this sea: no trade through them, and no food for a besieged fort. Takes ${a.holdShips} ships, and fights whoever comes.${a.closing ? ` <strong>${closingText(a.closing)}</strong>` : ""}` },
   escort: { name: "Escort", glyph: "flag", text: (a) => `Sails along with your armies that leave from here by ship, and fights whoever is after them.${a.inPort ? "" : " Best in the Port where they board."}` },
 };
 
@@ -179,7 +179,7 @@ function commandsHtml(a, mode) {
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
-const unitsHtml = (a) => `<ul class="plain army-units" aria-label="Ships">${a.ships.map((u) => `<li data-tip="ship:${esc(u.id)}">${icon("ship")}<strong>${countText(u.count)}</strong><span class="army-unit-name">${esc(u.name)}</span></li>`).join("")}</ul>`;
+const unitsHtml = (a) => unitCardsHtml(a.ships, "ship", "Ships");
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a
@@ -191,7 +191,7 @@ export function fleetBarHtml(a, { mode = null, split = {}, notice = "", done = "
 <p class="${a.fighting ? "fight" : "muted"}">${esc(a.status)}</p></div><button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect the fleet" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
   const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
-  const damage = !a.own || !a.damaged ? "" : note(a.inPort ? "muted" : "warn", `Strength ${pct(a.strength)}. ${a.inPort ? `Repairs ${a.repairPct}% a day.` : "Repairs only in your own or an ally's Port."}`);
+  const damage = !a.own || !a.damaged ? "" : note(a.inPort ? "muted" : "warn", `Strength ${percent(a.strength)}. ${a.inPort ? `Repairs ${a.repairPct}% a day.` : "Repairs only in your own or an ally's Port."}`);
   const now = `${a.own ? damage : ""}${a.here ? meetingHtml(a.here, a.task) : ""}${a.catches && a.task === "raid" ? note("", `${plural(a.catches, "hostile cargo is", "hostile cargoes are")} passing now.`) : ""}${a.own && a.task === "raid" && a.coasts.length && !a.fighting ? note("", `Plunders the coast of ${esc(list(a.coasts))}.`) : ""}`;
   const below = !a.commandable ? "" : mode === "move"
     ? `<div class="army-foot"><p class="army-prompt" role="status">${input === "pc" ? "Click a sea or a Port. Right-click sails at once." : "Tap a sea or a Port."}</p>${cancelBtn}</div>` : commandsHtml(a, mode);

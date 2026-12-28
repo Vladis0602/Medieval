@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 27;
+export const SCHEMA_VERSION = 29;
 
 /**
  * @typedef {object} Player
@@ -152,4 +152,16 @@ export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.d
     // The seed is deliberately not in the log: players must never learn it.
     events: [{ id: "evt_1", type: "GameStarted", time: start, payload: { mapId, scenarioId } }],
   };
+}
+
+/**
+ * An army as it begins: standing in a city, without a commander or orders. The one place that lists its fields.
+ * @param {string} id
+ * @param {string} owner
+ * @param {string} location  province id
+ * @param {Record<string, number>} [units]
+ * @param {"field"|"garrison"} [role]
+ */
+export function newArmy(id, owner, location, units = {}, role = "field") {
+  return { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
 }

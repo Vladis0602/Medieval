@@ -2,7 +2,6 @@
 // hourly drift toward it; parity with tools/maplib.py.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createEngine, buildWorld, moraleTarget, driftMorale, distancePenalty, greatCircleKm, hours } from "../../engine/index.js";
@@ -125,15 +124,15 @@ test("scenario loyalty lasts: an override is the province's base for that realm,
   const con = t(euStart, "prov_constantinople");
   assert.equal(con.loyal, true);
   assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market, levies: 0, ruler: 0, deeds: 0, taxes: 0, size: 0 });
-  const zara = t(euStart, "prov_zara");
-  assert.equal(zara.target - zara.parts.ruler, europe.realms.hungary.moraleOverrides.prov_zara, "culture and distance are part of the override");
+  const slavonia = t(euStart, "prov_slavonia");
+  assert.equal(slavonia.target - slavonia.parts.ruler, europe.realms.hungary.moraleOverrides.prov_slavonia, "culture and distance are part of the override");
   assert.equal(t(euStart, "prov_adrianople").loyal, false);
   // Held for a game day, loyal provinces stay at their override.
   const later = createEngine(rules, { world: europe }).advanceTo(euStart, hours(24));
   assert.ok(near(later.provinces.prov_swabia.morale, europe.realms.hre.moraleOverrides.prov_swabia));
   // Captured by another realm (M5), the normal formula applies.
   const taken = structuredClone(euStart);
-  taken.provinces.prov_zara.owner = "venice";
-  assert.equal(t(taken, "prov_zara").loyal, false);
-  assert.equal(t(taken, "prov_zara").parts.base, europe.realms.venice.baseMorale);
+  taken.provinces.prov_slavonia.owner = "venice";
+  assert.equal(t(taken, "prov_slavonia").loyal, false);
+  assert.equal(t(taken, "prov_slavonia").parts.base, europe.realms.venice.baseMorale);
 });

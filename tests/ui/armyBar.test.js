@@ -84,11 +84,13 @@ test("the province is the target; holding the road is a choice, short of the bor
   assert.match(armyBarHtml(hold, { mode: "move" }), /<h3>Hold the road from Westmarch to Greenwood<\/h3>[\s\S]*Stops on Westmarch's side/);
   const near = { a: WM, b: GW, f: 0.7 };
   assert.deepEqual(armyInfo("army_1", { province: GW }, ctx(s), { near }).holdRoad.road, near, "the spot tapped");
+  const stop = armyInfo("army_1", { province: GW }, ctx(s), { near, hold: true });
+  assert.match(armyBarHtml(stop, { mode: "move" }), /data-hold="1" aria-pressed="true">[\s\S]*Stop at this point/);
   assert.equal(armyInfo("army_1", { road: near }, ctx(s)).holdRoad, null, "already a road");
 });
 
 test("someone else's army: what is seen, no commands", () => {
   const html = armyBarHtml(armyInfo("army_2", null, ctx(fresh())), { mode: "move" });
-  assert.match(html, /class="plain army-units"/);
+  assert.match(html, /class="plain unit-cards"/);
   assert.doesNotMatch(html, /data-command|data-army-cancel/);
 });

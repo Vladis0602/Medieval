@@ -18,23 +18,24 @@
 
 :root {
   /* Surfaces */
-  --parchment: #efe3c8;
-  --parchment-light: #f6f1e6;
-  --parchment-hover: #fffaf0;
-  --parchment-deep: #f1e4c4;
+  --parchment: #ecdcb6;
+  --parchment-light: #f7edd3;
+  --parchment-hover: #fdf7e6;
+  --parchment-deep: #eddcae;
   --sea: #b8c9c2;
   --bar: #3b2f1e;
   --bar-raised: #5a4a32;
   /* Text */
-  --ink: #3b2f1e;
-  --ink-soft: #5a4a32;
-  --ink-muted: #6d5e45;
+  --ink: #2f2012;
+  --ink-soft: #523c25;
+  --ink-muted: #67532f;
   --bar-text: #f3e9d2;
   --bar-soft: #cdbb94;
   --link: #2f4f7e;
   /* Lines */
-  --border: #b8a88a;
-  --border-soft: #e3d8c0;
+  --seal: #96271a; /* red ink and sealing wax: main buttons, initials */
+  --border: #bfa673;
+  --border-soft: #dfcda0;
   --bronze: #8a6d3b;
   --gold: #c9a227;
   /* Meaning */
@@ -55,7 +56,6 @@
   --size-l: 1.15rem;
   --size-xl: 1.6rem;
   /* Space and shape */
-  --gap-s: 6px;
   --gap-m: 12px;
   --radius: 6px;
   --shadow: 0 4px 16px rgba(40, 28, 12, 0.3);
@@ -95,13 +95,13 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15
   padding: 0 12px;
   font: 600 var(--size-s)/1 var(--font-text);
   white-space: nowrap;
-  color: var(--bar-text);
-  background: var(--bar-raised);
-  border: 1px solid var(--bar);
+  color: #fff3d6;
+  background: var(--seal);
+  border: 1px solid #4a140c;
   border-radius: var(--radius);
   cursor: pointer;
 }
-.btn:hover { background: #6d5a3d; }
+.btn:hover { background: #ad3424; }
 .btn:active { transform: translateY(1px); }
 .btn-secondary { color: var(--ink); background: var(--parchment-light); border-color: var(--bronze); }
 .btn-secondary:hover { background: var(--parchment-hover); }
@@ -111,7 +111,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15
 .btn-bar[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--gold); }
 .btn-icon { width: var(--tap); padding: 0; font-size: 1rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-.btn:disabled:hover { color: var(--bar-text); background: var(--bar-raised); }
+.btn:disabled:hover { color: #fff3d6; background: var(--seal); }
 .btn-secondary:disabled:hover, .btn-danger:disabled:hover { color: inherit; background: var(--parchment-light); }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 

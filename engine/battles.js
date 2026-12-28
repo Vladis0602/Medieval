@@ -4,13 +4,12 @@
 
 import { ashorePct } from "./ashore.js";
 import { allied, atWar } from "./diplomacy.js";
-import { MINOR_PREFIX } from "./world.js";
+import { isMinor } from "./world.js";
 import { samePoint } from "./roads.js";
 import { borderFortDef } from "./borderForts.js";
 import { battleEffects, bestEffect } from "./characters.js";
 import { deedEffect } from "./deeds.js";
 
-const isMinor = (id) => id.startsWith(MINOR_PREFIX);
 
 /**
  * Two owners whose troops fight when they meet: realms at war, or a realm and an independent

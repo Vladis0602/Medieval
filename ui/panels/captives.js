@@ -35,7 +35,7 @@ export function captivesInfo({ world, engine, state, playerId }) {
 export const captiveWaits = (c) => (c.held ? c.ransom === null : c.ransom !== null);
 
 /** The price on the − / + control: what the player has set, else what is asked, else the usual one. */
-export function askPrice(c, asks = {}) {
+function askPrice(c, asks = {}) {
   return Math.min(c.most, Math.max(1, asks[c.id] ?? c.ransom ?? c.usual));
 }
 

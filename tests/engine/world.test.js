@@ -32,6 +32,13 @@ test("the test map builds into a frozen world", () => {
   assert.ok(Object.isFrozen(w) && Object.isFrozen(w.provinces.prov_fenmoor.neighbors[0]) && Object.isFrozen(w.scenario));
 });
 
+test("a scenario can name an independent owner; otherwise its provinces' names are joined (D-215)", () => {
+  const two = (s) => { s.provinces.prov_highcrag.owner = "minor_fenmoor"; s.realms[1].moraleOverrides = {}; };
+  const joined = build((m, s) => { two(s); }).realms.minor_fenmoor.name;
+  assert.equal(joined, "Fenmoor & Highcrag");
+  assert.equal(build((m, s) => { two(s); s.minors = { ...s.minors, names: { notes: "text", minor_fenmoor: "Free Marshes" } }; }).realms.minor_fenmoor.name, "Free Marshes");
+});
+
 test("the world does not share objects with the loaded files", () => {
   const map = structuredClone(files.map);
   const w = buildWorld(rules, map, structuredClone(files.scenario));
@@ -66,9 +73,13 @@ const BROKEN = [
   }, "must not start with minor_"],
   ["duplicate realm", (m, s) => { s.realms.push(structuredClone(s.realms[0])); }, "duplicate realm id west"],
   ["unknown unit in a start army", (m, s) => { s.realms[0].startArmyExtra.push({ unit: "dragons", count: 1 }); }, "unknown unit dragons"],
+  ["unknown unit in a realm's own start army", (m, s) => { s.realms[1].startArmy = [{ unit: "dragons", count: 1 }]; }, "unknown unit dragons"],
   ["non-positive unit count", (m, s) => { s.defaults.startArmy[0].count = 0; }, "needs a positive count"],
   ["unknown unit in a garrison", (m, s) => { s.minors.garrisons.default = [{ unit: "dragons", count: 1 }]; }, "unknown unit dragons"],
   ["garrison on a realm's province", (m, s) => { s.minors.garrisons.prov_greenwood = [{ unit: "levy_spearmen", count: 1 }]; }, "prov_greenwood is not a minor's province"],
+  ["a name for an unknown minor", (m, s) => { s.minors.names = { minor_nowhere: "Nowhere" }; }, "minor_nowhere is not a minor of this scenario"],
+  ["a name for a realm", (m, s) => { s.minors.names = { west: "West" }; }, "west is not a minor of this scenario"],
+  ["an empty name for a minor", (m, s) => { s.minors.names = { minor_fenmoor: "" }; }, "minor_fenmoor needs a name"],
   ["war with an unknown realm", (m, s) => { s.startingWars.push({ a: "west", b: "north" }); }, "bad pair west / north"],
   ["war with itself", (m, s) => { s.startingWars = [{ a: "west", b: "west" }]; }, "bad pair west / west"],
   ["war listed twice", (m, s) => { s.startingWars.push({ a: "east", b: "west" }); }, "listed twice"],
@@ -77,6 +88,8 @@ const BROKEN = [
   ["unknown resource in a treasury", (m, s) => { s.realms[0].startResources.salt = 5; }, "unknown resource salt"],
   ["unknown start building", (m, s) => { s.defaults.startBuildings.capital.wizard_tower = 1; }, "unknown building wizard_tower"],
   ["start building above max level", (m, s) => { s.defaults.startBuildings.capital.market_town = 99; }, "market_town level 99 out of range"],
+  ["unknown start building of one realm", (m, s) => { s.realms[1].startBuildings = { capital: { wizard_tower: 1 } }; }, "scenario realm east startBuildings: unknown building wizard_tower"],
+  ["a realm's start building above max level", (m, s) => { s.realms[1].startBuildings = { capital: { market_town: 99 } }; }, "scenario realm east startBuildings: market_town level 99 out of range"],
   ["commander without a name", (m, s) => { delete s.realms[1].commanders[0].name; }, "commander 1: needs a name"],
   ["starting allies at war", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east"] }]; }, "west and east start at war"],
   ["starting alliance too big", (m, s) => { s.diplomacy.startingAlliances = [{ members: ["west", "east", "north"] }]; }, "needs 2 to 2 members"],

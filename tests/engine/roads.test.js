@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createEngine, buildWorld, hours, days, armyLinkHours, seasonAt, planMove, canonPoint, samePoint, pointSide,
-  meeting, battleOf, battleAt, fighters, FORT_ID, MS_PER_HOUR,
+  meeting, battleAt, fighters, FORT_ID, MS_PER_HOUR,
 } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";

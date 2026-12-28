@@ -5,8 +5,8 @@ import { easyProvinces, realmIncome, sizePenalty, taxLevel } from "../../engine/
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { refusal } from "./refusal.js";
+import { signed } from "../format.js";
 
-const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(digits)}`;
 
 /** @param {{world: any, engine: any, state: any, playerId: string}} ctx */
 export function taxesInfo(ctx) {
@@ -30,11 +30,11 @@ export function taxesInfo(ctx) {
 export function taxesHtml(t, notice = "") {
   if (!t) return "";
   const level = (l) => `<button type="button" class="btn btn-secondary tax-level" data-tax="${esc(l.id)}" aria-pressed="${l.on}"${l.blocked ? " disabled" : ""}><strong>${esc(l.name)}</strong>
-<span>${signed(l.gold)} gold/h</span><span>${l.morale ? `morale ${signed(l.morale)}` : "morale ±0"}</span></button>`;
+<span>${icon("gold")}<span class="sr-only">Gold </span>${signed(l.gold)}/h</span><span>${icon("heart")}<span class="sr-only">Morale </span>${l.morale ? signed(l.morale) : "±0"}</span></button>`;
   const why = notice || t.blocked;
   const size = t.penalty
-    ? `<p class="warn">${icon("warning")} Too large to rule: you hold ${t.provinces} provinces and rule ${t.easy} with ease. Morale heads ${Math.abs(t.penalty)} lower everywhere.</p>`
-    : `<p class="muted">You hold ${t.provinces} of the ${t.easy} provinces you can rule with ease. Each one more costs ${Math.abs(t.perProvince)} morale everywhere.</p>`;
-  return `<section id="court-taxes"><h3>Taxes</h3><div class="tax-levels" role="group" aria-label="Taxes">${t.levels.map(level).join("")}</div>
-${why ? `<p class="${notice ? "blocked" : "muted"}">${esc(why)}</p>` : ""}<p class="muted">Gold changes at once. Morale follows within hours, and with it everything your provinces make.</p>${size}</section>`;
+    ? `<p class="warn">${icon("warning")} Too large to rule with ease: ${t.provinces} of ${t.easy} provinces, morale −${Math.abs(t.penalty)} everywhere</p>`
+    : `<p class="muted" data-hint="Each province more costs ${Math.abs(t.perProvince)} morale everywhere.">You rule ${t.provinces} of ${t.easy} provinces with ease</p>`;
+  return `<section id="court-taxes"><h3 data-hint="Gold changes at once. Morale follows within hours, and with it everything your provinces make.">Taxes</h3><div class="tax-levels" role="group" aria-label="Taxes">${t.levels.map(level).join("")}</div>
+${why ? `<p class="${notice ? "blocked" : "muted"}">${esc(why)}</p>` : ""}${size}</section>`;
 }

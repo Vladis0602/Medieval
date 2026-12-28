@@ -16,22 +16,16 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
   /** Shield width and height. */
-  width: 22,
-  height: 26,
+  width: 26,
+  height: 31,
   /** Space between armies fanned out in one province (centre to centre). */
-  spacing: 26,
+  spacing: 31,
   /** Armies in a capital stand this much higher, so that its star shows (D-169). */
   capitalLift: 7,
   /** Hit radius around a marker's centre: mouse, and touch (larger, D-018: 44 px targets). */
-  hitMouse: 15,
+  hitMouse: 17,
   hitTouch: 22,
 };
-
-/** Seat point of a province in map units. */
-export function seatPoint(model, pid) {
-  const p = model.mapData.provinces.find((q) => q.id === pid);
-  return p ? model.proj.toXY(p.lon, p.lat) : null;
-}
 
 /** Seat points of every province, built once per map. */
 export function seatPoints(model) {
@@ -65,7 +59,7 @@ export function countText(n) {
 }
 
 /** Ids of the armies fighting a battle. */
-export function fightingArmies(view) {
+function fightingArmies(view) {
   const ids = new Set();
   for (const b of Object.values(view.battles ?? {})) for (const k of ["a", "b"]) for (const id of b.sides[k].armies) ids.add(id);
   return ids;
@@ -150,7 +144,7 @@ export function armyName(army) {
 }
 
 /** Marker ids of armies out of sight start with this. */
-export const SEEN = "seen:";
+const SEEN = "seen:";
 /** The army a marker of that kind stands for, or null for an army in sight. */
 export const seenArmy = (id) => (id?.startsWith(SEEN) ? id.slice(SEEN.length) : null);
 

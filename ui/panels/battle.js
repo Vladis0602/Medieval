@@ -3,7 +3,9 @@
 // of hit points left of everything that has fought on that side; a side breaks and retreats
 // below its retreat threshold (30%). Pure function of the state, tested in Node.
 
+import { retreatShare } from "../../engine/combat.js";
 import { battlesIn, sideRealms } from "../../engine/battles.js";
+import { endName } from "../parts/roadNames.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { wholeCompanies } from "../map/armies.js";
 
@@ -24,7 +26,7 @@ function sideHead(b, k, { world, view }) {
 /** The road a battle is fought on, or nulls for one in the city. */
 function onRoad(b, pid, { world, rules }) {
   const roadTo = b.road ? (b.road.a === pid ? b.road.b : b.road.a) : null;
-  return { roadTo, roadToName: roadTo ? world.provinces[roadTo]?.name ?? roadTo : null, fort: b.fort ? { name: borderFortName(rules, b.fort.level), stormAt: b.fort.stormAt } : null };
+  return { roadTo, roadToName: roadTo ? endName(world, roadTo) : null, fort: b.fort ? { name: borderFortName(rules, b.fort.level), stormAt: b.fort.stormAt } : null };
 }
 
 /**
@@ -50,7 +52,7 @@ export function battleInfo(pid, { world, rules, view }) {
       ...sideHead(b, k, { world, view }),
       companies: whole,
       strength: side.hp0 > 0 ? hp / side.hp0 : 0,
-      breaksAt: side.retreatAt,
+      breaksAt: retreatShare(rules, side),
     };
   });
   return {

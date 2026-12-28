@@ -33,6 +33,7 @@ const fallbackLine = async () => pageLine((await import("./session.js")).createS
 function createAsker(line, onAnswer, onBreak) {
   const waiting = new Map();
   let count = 0;
+  let broken = null; // nobody is there to answer any more
   line.onAnswer = (a) => {
     const w = waiting.get(a.id);
     waiting.delete(a.id);
@@ -41,11 +42,13 @@ function createAsker(line, onAnswer, onBreak) {
     w?.resolve(a.value);
   };
   line.onBreak = (err) => {
+    broken = err;
     for (const w of waiting.values()) w.reject(err);
     waiting.clear();
     onBreak(err);
   };
   return (call, args, want) => new Promise((resolve, reject) => {
+    if (broken) { reject(broken); return; }
     count += 1;
     waiting.set(count, { resolve, reject });
     line.send({ id: count, call, args, want });

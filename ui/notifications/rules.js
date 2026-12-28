@@ -10,7 +10,8 @@
 // Only events that involve the player's realm are shown, plus world news that every ruler would
 // hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
 
-import { BORDER_FORT_ID } from "../../engine/index.js";
+import { placeName, BORDER_FORT_ID } from "../../engine/index.js";
+import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../map/armies.js";
 import { fleetName } from "../map/fleets.js";
@@ -27,6 +28,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @property {string} title
  * @property {string} text
  * @property {string|null} provinceId  where clicking takes you
+ * @property {string} [report]   the event of a battle that has a report (ui/panels/battleReport.js)
  * @property {string} [go]       or the page of the realm it opens ("diplomacy", "trade")
  */
 
@@ -34,15 +36,18 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @param {{world: any, rules: any}} ctx
  */
 function namers({ world, rules }) {
-  const prov = (id) => world.provinces[id]?.name ?? id;
+  const prov = (id) => placeName(world, id);
   const realm = (id) => world.realms[id]?.name ?? id;
-  const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "fortifications" : rules.buildings.buildings[id]?.name ?? id);
+  const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "Fort" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
   const army = (id) => armyName({ id });
   const isSea = (id) => Object.hasOwn(world.seas?.zones ?? {}, id);
   const sea = (id) => (isSea(id) ? world.seas.zones[id].name : prov(id));
   const ship = (id) => rules.sea.units[id]?.name ?? id;
-  return { prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
+  const road = (r) => roadName(world, r);
+  /** What a fort faces. */
+  const facing = (id) => endName(world, id);
+  return { road, facing, prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
 }
 
 const lootText = (loot) => {
@@ -75,6 +80,9 @@ const seaSide = (p, me) => ["attacker", "defender"].find((k) => p[k].realms.incl
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
+/** Battles that are over: their notice opens the report. */
+const FOUGHT = new Set(["BattleResolved", "SallyFought", "SeaBattleResolved"]);
+
 /**
  * The notification for one event, or null if the player isn't told.
  * @param {{id: string, type: string, time: number, payload: any}} e
@@ -86,7 +94,8 @@ export function noticeFor(e, ctx) {
   if (!rule) return null;
   const out = rule(e.payload, ctx.realmId, namers(ctx));
   if (!out) return null;
-  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...out };
+  const report = FOUGHT.has(e.type) && e.payload.start ? { report: e.id } : {};
+  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...out };
 }
 
 const urgent = (icon, title, text, extra = {}) => ({ level: "urgent", icon, title, text, ...extra });
@@ -101,11 +110,11 @@ const RULES = {
     if (!mine) return null;
     const foe = n.realm(mine === "attacker" ? p.defender.realm : p.attacker.realm);
     if (p.assault) {
-      return mine === "attacker" ? info("swords", `Assault on ${n.prov(p.provinceId)}`, "Your army storms the walls.")
-        : urgent("swords", `${n.prov(p.provinceId)} under assault`, `${foe} storms the walls.`, { pause: true });
+      return mine === "attacker" ? info("swords", `Storming ${n.prov(p.provinceId)}`, "Your army storms the walls.")
+        : urgent("swords", `${n.prov(p.provinceId)} is being stormed`, `${foe} storms the walls.`, { pause: true });
     }
     if (p.fort) {
-      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.prov(p.fort.to)}`;
+      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.facing(p.fort.to)}`;
       return urgent("tower", `${n.prov(p.fort.provinceId)}: ${mine === "attacker" ? "storming the border fort" : "border fort attacked"}`, mine === "attacker" ? `Your army prepares to storm the ${fort}, held by ${foe}.` : `${foe} prepares to storm the ${fort}. There is time to send help.`, { pause: true });
     }
     return urgent("swords", `Battle ${placeOf(n, p)}`, mine === "attacker" ? `Your army attacks ${foe}.` : `${foe} attacks your army.`, { pause: true });
@@ -117,18 +126,18 @@ const RULES = {
     if (p.assault) {
       const won = p.winnerRealm === p[mine].realm;
       const where = n.prov(p.provinceId);
-      if (mine === "attacker") return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Assault on ${where} fails`, "Your troops fall back from the walls.");
+      if (mine === "attacker") return won ? news("crown", `${where} stormed`, "The garrison is destroyed. Hold the city for an hour to take it.") : urgent("swords", `Storm of ${where} fails`, "Your troops fall back from the walls.");
       return won || !p.winnerRealm ? news("castle", `${where} holds`, `${foe} falls back from the walls.`) : urgent("swords", `${where} stormed`, `${foe} destroyed the garrison.`);
     }
     if (p.fort && p.winnerRealm) {
-      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.prov(p.fort.to)}`;
+      const fort = `${borderFortName(n.rules, p.fort.level)} towards ${n.facing(p.fort.to)}`;
       if (p.winner === "b") return mine === "defender" ? news("tower", `The border fort holds`, `${foe} is thrown back from the ${fort}.`) : urgent("swords", "Storm of the border fort fails", `Your army falls back from the ${fort}.`);
       const left = p.fort.left ? "It is damaged and one level lower." : "It is destroyed.";
       return mine === "attacker" ? news("crown", "Border fort taken", `The ${fort} is yours to pass. ${left}`) : urgent("tower", "Border fort lost", `${foe} has stormed the ${fort}. ${left}`);
     }
     if (p.winnerRealm === p[mine].realm) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
-    return news("swords", `Battle ${placeOf(n, p)} ends`, "Neither side broke.");
+    return news("swords", `Battle ${placeOf(n, p)} ends`, "Both sides broke and fell back.");
   },
   SallyFought(p, me, n) {
     const where = n.prov(p.provinceId);
@@ -141,29 +150,29 @@ const RULES = {
   },
   CommanderAppointed(p, me, n) {
     if (p.realm !== me) return null;
-    return info("crown", `${p.name} enters your service`, `Martial ${p.martial}, ${p.traits.map((t) => n.rules.data.traits.traits[t]?.name ?? t).join(" and ")}. He waits at ${n.prov(p.provinceId)}.`);
+    return info("crown", `${p.name} enters your service`, `Martial ${p.martial}, ${p.traits.map((t) => n.rules.data.traits.traits[t]?.name ?? t).join(" and ")}. Now at ${n.prov(p.provinceId)}.`);
   },
   CommanderAssigned(p, me, n) {
-    return p.realm === me ? info("crown", `${p.name} takes command`, `He leads ${n.army(p.armyId)} at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? info("crown", `${p.name} takes command`, `Now leads ${n.army(p.armyId)} at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderImproved(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} grows in skill`, `His victories raise his martial to ${p.martial}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} grows in skill`, `Martial is now ${p.martial}, thanks to victories.`) : null;
   },
   CommanderCaptured(p, me, n) {
-    if (p.realm === me) return urgent("crown", `${p.name} captured`, `${n.realm(p.by)} took him ${placeOf(n, p)}.${p.ransom ? ` They ask ${p.ransom} gold.` : ""}`, { pause: true });
-    return p.by === me ? news("crown", `${p.name} is your captive`, `He is ${p.role} of ${n.realm(p.realm)}. Ransom, release or execute him at your court.`) : null;
+    if (p.realm === me) return urgent("crown", `${p.name} captured`, `${n.realm(p.by)} took your commander ${placeOf(n, p)}.${p.ransom ? ` They ask ${p.ransom} gold.` : ""}`, { pause: true });
+    return p.by === me ? news("crown", `${p.name} is your captive`, `${label(p.role)} of ${n.realm(p.realm)}. Ransom, release or execute them at your court.`) : null;
   },
   CommanderKilled(p, me, n) {
     if (p.role === "ruler" && p.realm === me) return null; // RulerDied tells it
-    if (p.realm === me) return urgent("skull", `${p.name} killed`, `He fell ${placeOf(n, p)}.`);
+    if (p.realm === me) return urgent("skull", `${p.name} killed`, `Fell ${placeOf(n, p)}.`);
     return p.by === me ? news("skull", `${p.name} killed`, `The commander of ${n.realm(p.realm)} fell ${placeOf(n, p)}.`) : null;
   },
   CommanderEscaped(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} escaped`, `He got away to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
+    return p.realm === me ? news("crown", `${p.name} escaped`, `Got away to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
   },
   RulerDied(p, me, n) {
     const how = { age: `died at the age of ${p.age}`, battle: "fell in battle", executed: "was executed" }[p.cause];
-    const heir = `${p.heir.name}, ${{ child: "his heir", commander: "his best commander", relative: "a relative" }[p.heir.was]}, takes over`;
+    const heir = `${p.heir.name}, ${{ child: "the heir", commander: "the best commander", relative: "a relative" }[p.heir.was]}, takes over`;
     if (p.realm !== me) return news("crown", `${p.name} is dead`, `The ruler of ${n.realm(p.realm)} ${how}. ${heir}.`, { provinceId: null });
     return urgent("crown", `${p.name} is dead`, `Your ruler ${how}. ${heir}. Until the succession crisis is over, morale falls and restless provinces may revolt.`, { pause: true, provinceId: null });
   },
@@ -173,28 +182,28 @@ const RULES = {
   },
   RansomAsked(p, me, n) {
     if (p.realm !== me) return null;
-    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer lets him go for gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it at your court.`);
+    return p.gold === null ? news("gold", `${p.name}: no ransom any more`, `${n.realm(p.by)} no longer accepts gold.`) : news("gold", `Ransom for ${p.name}`, `${n.realm(p.by)} asks ${p.gold} gold. Pay it at your court.`);
   },
   CommanderRansomed(p, me, n) {
-    if (p.realm === me) return news("crown", `${p.name} is free`, `You paid ${p.gold} gold. He waits at ${n.prov(p.provinceId)}.`);
+    if (p.realm === me) return news("crown", `${p.name} is free`, `You paid ${p.gold} gold. Now at ${n.prov(p.provinceId)}.`);
     return p.by === me ? news("gold", `Ransom paid for ${p.name}`, `${n.realm(p.realm)} paid ${p.gold} gold.`) : null;
   },
   CommanderReleased(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} released`, `${n.realm(p.by)} let him go. He waits at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} released`, `${n.realm(p.by)} let them go. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderFreed(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} is free`, `${n.realm(p.by)} has lost its last land. He waits at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} is free`, `${n.realm(p.by)} has lost its last land. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   CommanderExecuted(p, me, n) {
     if (p.role === "ruler") return null; // RulerDied tells it
-    return p.realm === me ? urgent("skull", `${p.name} executed`, `${n.realm(p.by)} had him killed. Your armies fight harder for a while.`) : null;
+    return p.realm === me ? urgent("skull", `${p.name} executed`, `${n.realm(p.by)} ordered it. Your armies fight harder for a while.`) : null;
   },
   CommanderFoundNoArmy(p, me, n) {
-    return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. He waits at ${n.prov(p.provinceId)}.`) : null;
+    return p.realm === me ? news("crown", `${p.name} finds no army`, `${n.army(p.armyId)} is gone. Now at ${n.prov(p.provinceId)}.`) : null;
   },
   SiegeStarted(p, me, n) {
-    if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} blockades the castle. Food for ${fmtDays(p.food)}.`, { pause: true });
-    if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army blockades the castle. Its food lasts ${fmtDays(p.food)}.`);
+    if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)} besieged`, `${n.realm(p.realm)} surrounds the fort. Food for ${fmtDays(p.food)}.`, { pause: true });
+    if (p.realm === me) return news("castle", `Siege of ${n.prov(p.provinceId)}`, `Your army surrounds the fort. Its food lasts ${fmtDays(p.food)}.`);
     return null;
   },
   SiegeLeaderChanged(p, me, n) {
@@ -213,7 +222,7 @@ const RULES = {
   },
   WallsBreached(p, me, n) {
     if (p.owner === me) return urgent("castle", `${n.prov(p.provinceId)}: walls breached`, "The walls no longer protect the garrison.", { pause: true });
-    if (p.realm === me) return news("castle", `${n.prov(p.provinceId)}: walls breached`, "An assault no longer has to climb the walls.");
+    if (p.realm === me) return news("castle", `${n.prov(p.provinceId)}: walls breached`, "Storming troops no longer have to climb the walls.");
     return null;
   },
   AssaultCalledOff(p, me, n) {
@@ -275,7 +284,7 @@ const RULES = {
       : news("skull", `${n.realm(p.realm)} has fallen`, `Its last province, ${n.prov(p.lastProvince)}, is taken.`, { provinceId: p.lastProvince });
   },
   RealmHandedOver(p, me) {
-    return p.realm === me ? { level: "info", icon: "crown", title: "Your steward rules the realm", text: "He gives every order until you take it back." } : null;
+    return p.realm === me ? { level: "info", icon: "crown", title: "Your steward rules the realm", text: "The steward gives every order until you take it back." } : null;
   },
   RealmTakenBack(p, me) {
     if (p.realm !== me) return null;
@@ -308,16 +317,16 @@ const RULES = {
   },
   ArmyArrived(p, me, n) {
     if (p.realm !== me || !p.final) return null;
-    return info("move", `${n.army(p.armyId)} arrived`, p.road ? `Holding the road ${placeOf(n, p).replace("on the road ", "")}.` : `In ${n.prov(p.provinceId)}.`);
+    return info("move", `${n.army(p.armyId)} arrived`, p.road ? `Holding ${n.road(p.road)}.` : `In ${n.prov(p.provinceId)}.`);
   },
   BuildingCompleted(p, me, n) {
     if (p.realm !== me) return null;
-    if (p.toward) return info("tower", `${n.prov(p.provinceId)}: ${borderFortName(n.rules, p.level)} finished`, `It faces ${n.prov(p.toward)}. It works only while an army stands in it.`);
+    if (p.toward) return info("tower", `${n.prov(p.provinceId)}: ${borderFortName(n.rules, p.level)} finished`, `It faces ${n.facing(p.toward)}. It works only while an army stands in it.`);
     return info("build", `${n.prov(p.provinceId)}: ${n.building(p.building)} ${p.level}`, "Construction finished.");
   },
   UnitRecruited(p, me, n) {
     if (p.realm !== me) return null;
-    return info("manpower", `${n.unit(p.unit)} trained`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
+    return info("manpower", `${n.unit(p.unit)} recruited`, `In ${n.prov(p.provinceId)}, joined ${n.army(p.armyId)}.`);
   },
   SiegeStanceSet(p, me, n) {
     if (p.realm !== me || !p.standing) return null; // your own click needs no news
@@ -353,7 +362,7 @@ const RULES = {
     const mine = seaSide(p, me);
     if (!mine) return null;
     const foe = n.realm(p[mine === "attacker" ? "defender" : "attacker"].realm), at = { provinceId: p.zoneId };
-    if (!p.winnerRealm) return news("ship", `Sea battle in the ${n.sea(p.zoneId)} ends`, "Neither side broke.", at);
+    if (!p.winnerRealm) return news("ship", `Sea battle in the ${n.sea(p.zoneId)} ends`, p.decided === false ? "Neither side broke." : "Both sides broke and fled.", at);
     return p.winnerRealm === p[mine].realm ? news("crown", `Victory in the ${n.sea(p.zoneId)}`, `The fleet of ${foe} is beaten.`, at) : urgent("ship", `Defeat in the ${n.sea(p.zoneId)}`, `${foe} wins the battle; what is left of your fleet flees to a Port.`, at);
   },
   GoodsRaided(p, me, n) {
@@ -406,8 +415,8 @@ const RULES = {
     return p.realm === me ? news("retreat", `${n.army(p.armyId)} leaves by ship`, `No way home by land from ${n.prov(p.provinceId)}: it sails to ${n.prov(p.to)}.`, { provinceId: p.to }) : null;
   },
   ArmyLanded(p, me, n) {
-    if (p.realm === me) return info("ship", `${n.army(p.armyId)} landed`, `In ${n.prov(p.provinceId)}.`);
-    return p.owner === me && p.hostile ? urgent("ship", `Enemy landing in ${n.prov(p.provinceId)}`, `An army of ${n.realm(p.realm)} has come ashore.`, { pause: true }) : null;
+    if (p.realm === me) return info("ship", `${n.army(p.armyId)} landed`, p.road ? `On the shore of ${n.prov(p.provinceId)}, where the enemy meets it.` : `In ${n.prov(p.provinceId)}.`);
+    return p.owner === me && p.hostile ? urgent("ship", `Enemy landing in ${n.prov(p.provinceId)}`, p.road ? `An army of ${n.realm(p.realm)} has come ashore, in front of those who hold the coast.` : `An army of ${n.realm(p.realm)} has come ashore.`, { pause: true }) : null;
   },
   FleetArrived(p, me, n) {
     return p.realm === me ? info("ship", `${n.fleet(p.fleetId)} arrived`, `${n.isSea(p.at) ? "In the" : "In the Port of"} ${n.isSea(p.at) ? n.sea(p.at) : n.prov(p.at)}.`, { provinceId: p.at }) : null;

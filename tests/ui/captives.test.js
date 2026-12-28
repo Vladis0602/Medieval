@@ -22,7 +22,7 @@ const html = (s, v = {}) => courtHtml(courtInfo(ctx(s)), v);
 const waits = (s) => alertsInfo(ctx(s)).some((a) => a.id === "captives");
 
 test("no captives: the court says so, no alert", () => {
-  assert.match(html(state()), /You hold nobody/);
+  assert.match(html(state()), /None\. Beat an army/);
   assert.equal(waits(state()), false);
 });
 

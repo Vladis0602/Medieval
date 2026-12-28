@@ -1,20 +1,21 @@
 // The new-game screen (M12, D-163): pick the scenario, a realm on the map or in the list, the
 // difficulty and the speed. It covers the page until Start is pressed; the game doesn't exist yet.
 
-import { seafarer } from "../engine/index.js";
+import { hasPort, seafarer } from "../engine/index.js";
 import { matchEnd } from "../engine/victory.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { patchHtml } from "./dom/patch.js";
-import { esc } from "./html.js";
-import { buildMapSvg, createMapModel, provinceFill, realmNameMarks } from "./map/mapSvg.js";
-import { realmNameSpots } from "./map/realmNames.js";
-import { icon } from "./parts/icons.js";
+import { esc, hexColor } from "./html.js";
+import { MIN_ZOOM } from "./map/camera.js";
+import { provinceFill } from "./map/mapSvg.js";
+import { mountMap } from "./map/mapView.js";
+import { knowArms } from "./parts/arms.js";
+import { icon, shieldIcon } from "./parts/icons.js";
 import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
 
 const RATINGS = { easy: "Easier", medium: "Medium", hard: "Harder" };
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** The scenario as it starts, in the shape of a game state: enough for the map and the profiles. */
 export function startView(world) {
@@ -49,29 +50,30 @@ export function realmChoices(rules, world) {
 export function difficultyText({ startResourcesPct: pct, startMoraleAdd: morale }) {
   const change = (n, unit, what) => (n === 0 ? null : `${Math.abs(n)}${unit} ${n > 0 ? "more" : "less"} ${what}`);
   const parts = [change(pct - 100, "%", "gold and goods"), change(morale, "", "morale")].filter(Boolean);
-  return parts.length ? `Your realm starts with ${parts.join(" and ")}. The other realms play the same.` : "Your realm starts as the scenario sets it.";
+  return parts.length ? `You start with ${parts.join(" and ")}; the others start as usual.` : "You start as the scenario sets it.";
 }
 
 /** Real hours a whole game takes at a speed, to the nearest half. */
 const realHours = (rules, world, speed) => Math.round((2 * matchEnd(rules, world)) / MS_PER_HOUR / rules.time.gameSpeeds[speed]) / 2;
 
 const list = (items) => (items.length ? esc(items.join(", ")) : "—");
+/** Goods, each with its icon. */
+const goods = (ids) => (ids.length ? ids.map((id) => `<span class="ng-good">${icon(id)}${esc(id)}</span>`).join(" ") : "—");
 
 function detailsHtml(r) {
   const s = r.ruler;
   return `<div class="ng-details">${r.intro ? `<p>${esc(r.intro)}</p>` : ""}<dl class="tip-rows">
-${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age}</dd><dt>Martial skill</dt><dd>${s.martial}</dd>` : ""}
-<dt>Provinces</dt><dd>${r.provinces}</dd>
-<dt>Victory points</dt><dd>${r.vp} of ${r.vpTotal}</dd>
+${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age} · martial ${s.martial}</dd>` : ""}
+<dt>Provinces</dt><dd>${r.provinces}, with ${r.vp} of ${r.vpTotal} victory points</dd>
 <dt>At war with</dt><dd>${r.enemies.length ? list(r.enemies) : "nobody"}</dd>
-<dt>Lacks</dt><dd>${list(r.lacks)}</dd>
-<dt>Plenty of</dt><dd>${list(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
+<dt>Lacks</dt><dd>${goods(r.lacks)}</dd>
+<dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
 }
 
 function realmHtml(r, chosen) {
-  const style = HEX.test(r.color ?? "") ? ` style="--realm:${r.color}"` : "";
+  const style = hexColor(r.color) ? ` style="--realm:${r.color}"` : "";
   const note = r.playable ? r.rating : "Played by a bot";
-  return `<li><button type="button" class="ng-realm" data-realm="${esc(r.id)}" aria-pressed="${chosen}"${r.playable ? "" : " disabled"}${style}>${icon("shield")}<span class="ng-name">${esc(r.name)}</span><span class="badge">${esc(note)}</span></button>${chosen ? detailsHtml(r) : ""}</li>`;
+  return `<li><button type="button" class="ng-realm" data-realm="${esc(r.id)}" aria-pressed="${chosen}"${r.playable ? "" : " disabled"}${style}>${shieldIcon(r.color)}<span class="ng-name">${esc(r.name)}</span><span class="badge">${esc(note)}</span></button>${chosen ? detailsHtml(r) : ""}</li>`;
 }
 
 const segments = (name, title, options, chosen, note) => `<fieldset class="ng-option"><legend>${esc(title)}</legend><div class="ng-segments">${options.map((o) =>
@@ -97,28 +99,22 @@ export function newGameHtml({ rules, world, maps, setup, realms, note = "", save
 <div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
-${segments("speed", "Speed", START_SPEEDS, setup.speed, `A game takes about ${hours === 1 ? "an hour" : `${hours} hours`}. Pause or change speed at any time.`)}
+${segments("speed", "Speed", START_SPEEDS, setup.speed, `About ${hours === 1 ? "an hour" : `${hours} hours`} a game. You can change it later.`)}
 <div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
 }
 
-/** The map with the realms' names; `show` picks out one realm and darkens the rest. */
-function mountPreview(el, { mapData, world }) {
-  const model = createMapModel(mapData);
-  const view = startView(world);
-  const ownerOf = (id) => view.provinces[id].owner;
-  const ppu = () => Math.min(el.clientWidth / model.proj.width, el.clientHeight / model.proj.height) || 0.3;
-  el.innerHTML = buildMapSvg(model, world, view, { ppu: ppu() });
-  const spots = realmNameSpots(model, world, ownerOf, (r) => view.realms[r]?.capital);
-  const names = el.querySelector(".realm-names");
-  names.removeAttribute("visibility");
-  const resize = () => { names.innerHTML = realmNameMarks(spots, ppu()); };
-  resize();
+/**
+ * The game's own map, to zoom and move, with the chosen realm lit and the rest darkened. A click or tap picks a realm.
+ * Armies are left out: they aren't what you choose by.
+ */
+function mountPreview(el, { rules, mapData, world }, start, onRealm) {
+  const ownerOf = (id) => start.provinces[id].owner;
+  const map = mountMap(el, { mapData, world, view: start, keyboard: false, isPort: (p) => hasPort(rules, p), onTap: ({ province }) => { if (province) onRealm(ownerOf(province)); } });
   return {
-    resize,
-    show(realmId) {
-      for (const p of el.querySelectorAll("[data-province]")) p.setAttribute("fill", provinceFill(world, ownerOf(p.dataset.province), ownerOf(p.dataset.province) !== realmId));
-    },
-    realmAt: (target) => { const pid = target.closest?.("[data-province]")?.dataset.province; return pid ? ownerOf(pid) : null; },
+    show: (realmId) => map.setFills(() => Object.fromEntries(world.provinceIds.map((id) => [id, provinceFill(world, ownerOf(id), ownerOf(id) !== realmId)]))),
+    /** Zoomed in, bring a realm picked in the list into view. */
+    find(realmId) { if (map.camera().zoom > MIN_ZOOM) map.centerOn(start.realms[realmId].capital); },
+    destroy: map.destroy,
   };
 }
 
@@ -126,12 +122,12 @@ function mountPreview(el, { mapData, world }) {
  * Show the screen until a new game is chosen or a saved one goes on.
  * @param {{el: HTMLElement, behind: HTMLElement[], maps: any[], loaded: {rules: any, world: any, mapData: any}, wishes: any[],
  *   load: (mapId: string, scenarioId: string) => Promise<{rules: any, world: any, mapData: any}>,
- *   saves: {heads: import("../storage/saves.js").SaveHead[], remove: (id: string) => Promise<void>, resume: (head: any) => Promise<any>}, note?: string}} o
- *   behind: what it covers; resume: starts a saved game, or throws the reason why not
+ *   opening: (loaded: any) => any, saves: {heads: import("../storage/saves.js").SaveHead[], remove: (id: string) => Promise<void>, resume: (head: any) => Promise<any>}, note?: string}} o
+ *   opening: the state a scenario starts from, for the map; behind: what it covers; resume: starts a saved game, or throws the reason why not
  * @returns {Promise<{setup: import("./setup.js").Setup, loaded: {rules: any, world: any, mapData: any}} | {resumed: any}>}
  */
-export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note = "" }) {
-  el.innerHTML = `<div class="ng-map" aria-hidden="true"></div><div class="ng-body"></div>`;
+export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, saves, note = "" }) {
+  el.innerHTML = `<div class="ng-map map-area"></div><div class="ng-body"></div>`;
   const [mapEl, body] = /** @type {HTMLElement[]} */ ([...el.children]);
   let setup = completeSetup(loaded.rules, loaded.world, wishes);
   let realms, preview;
@@ -142,8 +138,13 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note
     patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
     preview.show(setup.realmId);
   };
-  const open = () => { realms = realmChoices(loaded.rules, loaded.world); preview = mountPreview(mapEl, loaded); draw(); };
+  const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); draw(); };
   const choose = (change) => { note = ""; list.sure = null; setup = { ...setup, ...change }; draw(); };
+  const pickOnMap = (realmId) => {
+    if (!realms.some((r) => r.id === realmId && r.playable)) return;
+    choose({ realmId });
+    body.querySelector(`[data-realm="${CSS.escape(realmId)}"]`)?.scrollIntoView({ block: "nearest" });
+  };
   /** Another scenario: the same choices where they exist there. */
   const change = async (value) => {
     const [mapId, scenarioId] = value.split("/");
@@ -157,18 +158,10 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note
   for (const b of behind) b.inert = true;
   el.hidden = false;
   open();
-  const watch = new ResizeObserver(() => preview.resize());
-  watch.observe(mapEl);
-  mapEl.addEventListener("click", (e) => {
-    const realmId = preview.realmAt(e.target);
-    if (!realms.some((r) => r.id === realmId && r.playable)) return;
-    choose({ realmId });
-    body.querySelector(`[data-realm="${CSS.escape(realmId)}"]`)?.scrollIntoView({ block: "nearest" });
-  });
   body.addEventListener("change", (e) => { const s = /** @type {HTMLSelectElement} */ (e.target); if (s.matches("[data-scenario]")) change(s.value); });
   /** Uncover the page: the game's map uses the same shape ids, so this one goes. */
   const close = () => {
-    watch.disconnect();
+    preview.destroy();
     el.hidden = true;
     el.innerHTML = "";
     for (const x of behind) x.inert = false;
@@ -194,7 +187,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, saves, note
     body.addEventListener("click", (e) => {
       const b = /** @type {HTMLElement} */ (e.target).closest("button");
       if (!b) return;
-      if (b.dataset.realm) choose({ realmId: b.dataset.realm });
+      if (b.dataset.realm) { choose({ realmId: b.dataset.realm }); preview.find(b.dataset.realm); }
       else if (b.dataset.difficulty) choose({ difficulty: b.dataset.difficulty });
       else if (b.dataset.pace) choose({ pace: b.dataset.pace });
       else if (b.dataset.speed) choose({ speed: b.dataset.speed });

@@ -30,7 +30,7 @@ export function leaderAgainst({ rules, world, state, realmId }) {
 }
 
 /** "a and b, who hold 38% of all victory points" */
-export const leaderText = (world, { realms, share }) => `${realms.map((r) => world.realms[r].name).join(" and ")}, who ${realms.length > 1 ? "together hold" : "holds"} ${Math.round(share * 100)}% of all victory points`;
+const leaderText = (world, { realms, share }) => `${realms.map((r) => world.realms[r].name).join(" and ")}, who ${realms.length > 1 ? "together hold" : "holds"} ${Math.round(share * 100)}% of all victory points`;
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function coalition(bot) {

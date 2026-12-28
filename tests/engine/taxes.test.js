@@ -60,6 +60,7 @@ test("a steward's taxes end with him", () => {
 test("a realm above 1.5 fair shares of the map loses morale for each province more, up to a limit", () => {
   const easy = easyProvinces(rules, world);
   assert.equal(easy, Math.floor((size.fairShares * world.provinceIds.length) / 2));
+  assert.equal(easyProvinces(rules, { ...world, largestStart: easy + 3 }), easy + 3, "never below the largest start (D-242)");
   assert.equal(sizePenalty(rules, world, easy), 0);
   assert.equal(sizePenalty(rules, world, easy + 2), 2 * size.penaltyPerProvince);
   assert.equal(sizePenalty(rules, world, 500), size.maxPenalty);

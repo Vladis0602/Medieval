@@ -2,7 +2,7 @@
 
 Status: ✅ **approved with all recommendations on 2026-12-25** (D-209). M5 to M7 are done.
 
-*Corrected after the approval: Venice and Bulgaria are played by bots only, so match 2 is Denmark or Byzantium, and only the labels of France and Poland are seen on the new-game screen.*
+*Corrected after the approval: Venice and Bulgaria are played by bots only, so match 2 is Denmark or Byzantium, and only the labels of France and Poland are seen on the new-game screen. Bulgaria is playable since 2026-12-26 (D-218).*
 
 **In short:** the features of version 1 are done, and more than planned (the naval layer, taxes, recovery, border forts). What's missing is proof that a person enjoys playing it. I propose to add **no new features until version 1 is out**: you play three matches, I fix what you find, and we tidy up.
 
@@ -28,7 +28,7 @@ M5 to M7 need no bot matches and don't depend on your playtest, so I can do them
 In the order I'd build them:
 1. **Council goals with rewards,** together with the advisor: the best help for new players.
 2. **Rally points** and **marches with stops.**
-3. **The map of all Europe,** as a second map. It stays in the menu, marked as a draft.
+3. **The map of all Europe,** as a second map. It stays in the menu, marked as a draft. *Started early on 2026-12-26 by the user's choice (D-215) and no longer a draft (D-224); the other points still wait.*
 4. **Event cards.**
 5. **Battle stances and battle reports.**
 6. **Ages,** last: they would lock units that everyone can recruit now, so all balance would have to be done again.

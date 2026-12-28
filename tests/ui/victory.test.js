@@ -17,8 +17,8 @@ const html = (state, realmId = "france") => victoryHtml(victoryInfo({ world, rul
 test("during the match: the ways to win with the scenario's numbers, and every realm ranked", () => {
   const h = html(fresh());
   assert.match(h, /Day 1 of 28/);
-  assert.match(h, /hold 50% of all victory points \(72 of 144\)/);
-  assert.match(h, /hold 60% together \(87\)[\s\S]*at least 10% \(15\)/);
+  assert.match(h, /hold 50% of all victory points \(80 of 159\)/);
+  assert.match(h, /hold 60% together \(96\)[\s\S]*at least 10% \(16\)/);
   assert.equal((h.match(/<tr data-key/g) ?? []).length, 9);
   assert.match(h, /class="is-mine"[\s\S]*\(you\)/);
   assert.doesNotMatch(h, /Alliances and lone realms|New game/);
@@ -67,9 +67,9 @@ test("the chart: you and the leader stand out, the table and the pointer give ev
   assert.equal((of().match(/<path class="is-/g) ?? []).length, 9);
   assert.equal((of().match(/<path class="is-me"/g) ?? []).length, 1);
   assert.match(of(), /Ahead: /);
-  assert.match(of(), /<strong>Day 10<\/strong>.*France 12</);
-  assert.match(of({ at: days(1) }), /<strong>Day 2<\/strong>.*France 11</);
-  assert.match(of({ table: true }), /Start<\/th><th scope="col">Day 7<\/th><th scope="col">Now[\s\S]*France<\/th><td>11<\/td><td>12<\/td><td>12<\/td>/);
+  assert.match(of(), /<strong>Day 10<\/strong>.*France 13</);
+  assert.match(of({ at: days(1) }), /<strong>Day 2<\/strong>.*France 12</);
+  assert.match(of({ table: true }), /Start<\/th><th scope="col">Day 7<\/th><th scope="col">Now[\s\S]*France<\/th><td>12<\/td><td>13<\/td><td>13<\/td>/);
   assert.match(of(), /<dt>Provinces taken<\/dt><dd>1<\/dd>/);
 });
 

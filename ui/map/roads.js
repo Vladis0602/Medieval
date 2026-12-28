@@ -7,7 +7,7 @@
 // (ui/map/ways.js), so a point always lies in the province it belongs to.
 
 /** Ends of a road this close to a seat (share of the line) count as the city, not the road. */
-export const ROAD_END = 0.12;
+const ROAD_END = 0.12;
 
 /**
  * Every road once (a < b), with its kind of link (land, pass, strait).
@@ -21,6 +21,15 @@ export function roadLinks(mapData) {
   }
   return out;
 }
+
+/** The roads from the towns to their shores (D-221): a town and a sea zone. Only their first half is land. */
+export const coastLinks = (mapData) => (mapData.seas?.zones ?? []).flatMap((z) => (z.coasts ?? []).filter((pid) => mapData.seas.shores?.[`${pid}|${z.id}`]).map((pid) => ({ a: pid, b: z.id, link: "coast" })));
+
+/** Where an army stands that is sent to the port icon, just short of the water. */
+const AT_SHORE = 0.46;
+
+/** Where the port icon sends an army: into the fort on that shore, if there is one, else to the shore. */
+export const shorePoint = (view, pid, zone) => ({ a: pid, b: zone, f: view.provinces?.[pid]?.borderForts?.[zone]?.f ?? AT_SHORE });
 
 /**
  * Where a road point is on the map, in map units.
@@ -39,26 +48,31 @@ export const pointXY = (ways, p) => ways.at(p.a, p.b, p.f);
  * @param {number} sx
  * @param {number} sy
  * @param {number} radius  px
+ * @param {{minLine?: number, offTown?: number}} [plain]  for a click that may mean the province as well (D-249): roads
+ *   shorter than minLine px on screen don't count, nor do places within offTown px of a town
  * @returns {{a: string, b: string, f: number}|null}
  */
-export function roadAt(links, ways, toScreen, sx, sy, radius) {
+export function roadAt(links, ways, toScreen, sx, sy, radius, { minLine = 1, offTown = 0 } = {}) {
   let best = null;
   let bestD = radius;
-  for (const { a, b } of links) {
+  for (const { a, b, link } of links) {
     const pts = ways.line(a, b)?.map(([x, y]) => toScreen(x, y));
     if (!pts) continue;
     const lens = pts.slice(1).map(([x, y], i) => Math.hypot(x - pts[i][0], y - pts[i][1]));
     const total = lens.reduce((s, l) => s + l, 0);
-    if (total < 1) continue;
+    if (total < minLine) continue;
+    if (offTown && [pts[0], ...(link === "coast" ? [] : [pts.at(-1)])].some(([x, y]) => Math.hypot(x - sx, y - sy) < offTown)) continue;
     let done = 0;
     for (let i = 0; i < lens.length; i++) {
       const [ax, ay] = pts[i], dx = pts[i + 1][0] - ax, dy = pts[i + 1][1] - ay;
       const g = lens[i] ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / lens[i] ** 2)) : 0;
       const f = (done + lens[i] * g) / total;
       done += lens[i];
-      if (f < ROAD_END || f > 1 - ROAD_END) continue;
+      const share = ways.share(a, b, f);
+      // A coast road's line goes on over the sea: its ends are those of the part on land (D-241).
+      if (link === "coast" ? share < ROAD_END || share > AT_SHORE : f < ROAD_END || f > 1 - ROAD_END) continue;
       const d = Math.hypot(ax + dx * g - sx, ay + dy * g - sy);
-      if (d <= bestD) { best = { a, b, f: Math.round(ways.share(a, b, f) * 1000) / 1000 }; bestD = d; }
+      if (d <= bestD) { best = { a, b, f: Math.round(share * 1000) / 1000 }; bestD = d; }
     }
   }
   return best;

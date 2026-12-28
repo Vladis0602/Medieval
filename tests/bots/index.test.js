@@ -13,7 +13,7 @@ import { rules, FIXTURE_MAPS } from "../helpers.js";
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
 const world = buildWorld(rules, files.map, files.scenario);
 const engine = createEngine(rules, { world });
-const eu = await loadWorld("europe", "1200");
+const eu = await loadWorld("europe_full", "1200");
 const euEngine = createEngine(eu.rules, { world: eu.world });
 
 test("a personality is the defaults with what it sets; unknown ones are refused", () => {
@@ -58,8 +58,9 @@ test("bots take turns spread over the hour, whatever the frame rate", () => {
   const turns = run(1);
   assert.deepEqual(turns, run(29));
   const first = turns.filter(([, t]) => t >= hours(1) && t < hours(2));
-  assert.equal(new Set(first.map(([r]) => r)).size, 8);
-  assert.deepEqual(first.map(([, t]) => t - hours(1)), [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (hours(1) * i) / 8));
+  const n = eu.world.realmIds.filter((r) => !eu.world.realms[r].minor).length - 1; // all but the player's
+  assert.equal(new Set(first.map(([r]) => r)).size, n);
+  assert.deepEqual(first.map(([, t]) => t - hours(1)), Array.from({ length: n }, (_, i) => Math.floor((hours(1) * i) / n)));
 });
 
 test("the log keeps each order with its reason, a refusal too, and counts repeats", () => {

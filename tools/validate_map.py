@@ -7,8 +7,10 @@ Usage (from the repo root):
                                              validate maps in another folder (test fixtures; no previews)
 Exit code 1 on any error. Previews go to docs/maps/<mapId>/preview-<scenarioId>.svg
 """
-import os, sys
+import json, os, sys
 from collections import defaultdict
+from build_land import shapes_hash
+from cut_map import up_to_date
 from maplib import list_maps, validate_map, validate_scenario, merged_provinces, preview_svg, production, T, TERRAIN, validate_asymmetry, validate_buildings
 
 args = sys.argv[1:]
@@ -29,6 +31,11 @@ for mdir, m, scenarios in maps:
     if set(T["terrains"]) != TERRAIN:
         print("ERROR: terrain list in maplib.py doesn't match engine/data/terrain.json"); sys.exit(1)
     errors, warnings = validate_map(m)
+    if not up_to_date(m["id"], root): errors.append("out of date: this map is a cut-out of a bigger one, run python3 tools/cut_map.py (D-239)")
+    land = os.path.join("ui", "assets", "maps", m["id"], "land.json")
+    if previews and os.path.exists(land):
+        with open(land, encoding="utf-8") as f: drawn_for = json.load(f)["shapes"]
+        if drawn_for != shapes_hash(m): errors.append(f"the land picture is out of date: run python3 tools/build_land.py {m['id']} --write (D-245)")
     links = sum(len(p["neighbors"]) for p in m["provinces"]) // 2
     print(f"\n== map '{m['id']}': {len(m['provinces'])} provinces, {links} links")
     for w in warnings: print("  warning:", w)

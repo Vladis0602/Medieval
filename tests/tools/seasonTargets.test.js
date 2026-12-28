@@ -8,9 +8,9 @@ import { levySeasonCost, runSeasonTargets, weatherLoss } from "../../tools/seaso
 import { rules } from "../helpers.js";
 
 const targets = await readJson(new URL("../../engine/data/balance_targets.json", import.meta.url));
-const { world } = await loadWorld("europe", "1200", { rules });
+const { world } = await loadWorld("europe_full", "1200", { rules });
 
-test("all levy and season targets pass on Europe 1200", () => {
+test("all levy and season targets pass on All Europe", () => {
   const res = runSeasonTargets(rules, targets, world);
   assert.ok(res.length >= 6);
   assert.deepEqual(res.filter((r) => !r.ok).map((r) => `${r.id} ${r.status} (${r.value})`), []);

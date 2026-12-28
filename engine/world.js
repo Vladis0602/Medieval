@@ -8,7 +8,7 @@
 // this file checks what the engine relies on to run safely.
 
 import { pairKey } from "./diplomacy.js";
-import { buildSeas, checkSeas } from "./sea.js";
+import { buildSeas, coastOf, checkSeas } from "./sea.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -16,6 +16,8 @@ import { climateZone } from "./terrain.js";
 export const MINOR_PREFIX = "minor_";
 /** Owner of provinces that broke away in a revolt (D-132): a minor on every map, not in realmIds. */
 export const REBELS = `${MINOR_PREFIX}rebels`;
+/** Is this owner an independent land, not a realm? */
+export const isMinor = (ownerId) => ownerId.startsWith(MINOR_PREFIX);
 
 /**
  * @typedef {object} Neighbor
@@ -37,6 +39,7 @@ export const REBELS = `${MINOR_PREFIX}rebels`;
  * @property {number} lat
  * @property {number} lon
  * @property {Neighbor[]} neighbors
+ * @property {Record<string, number>} coast  sea zone → km of its coast road (engine/coasts.js); empty inland and on maps without shores
  * @property {boolean} capital     a realm's capital in the scenario (VP stay with the province)
  * @property {boolean} stronghold  listed as a stronghold in the scenario
  * @property {number} vp           victory points for holding it (fixed by the scenario)
@@ -68,6 +71,8 @@ export const REBELS = `${MINOR_PREFIX}rebels`;
  * @property {string[]} realmIds                 major realms (scenario order), then minors (map order)
  * @property {Record<string, RealmInfo>} realms
  * @property {number} vpTotal                     victory points of the whole map (fixed)
+ * @property {number} majors                      how many major realms the scenario has
+ * @property {number} largestStart                provinces of the major realm that starts with the most
  * @property {any} scenario                      the scenario file as loaded (victory, diplomacy…)
  */
 
@@ -130,7 +135,8 @@ function checkMap(map, voc, err) {
 
 function checkNeighbors(p, byId, voc, err) {
   const tag = `map ${p.id}`;
-  if (!Array.isArray(p.neighbors) || p.neighbors.length === 0) return err(`${tag}: no neighbors`);
+  // An island may have no neighbour at all: armies reach it on hired ships (D-198, D-236).
+  if (!Array.isArray(p.neighbors) || (p.neighbors.length === 0 && !p.features?.includes("coastal"))) return err(`${tag}: no neighbors`);
   const seen = new Set();
   for (const n of p.neighbors) {
     const q = byId[n?.id];
@@ -188,11 +194,15 @@ function checkDefaults(d, voc, err) {
   checkMorale(d.startMorale, "scenario defaults.startMorale", err);
   if (!isNum(d.startMorale)) err("scenario: defaults.startMorale missing");
   checkUnits(d.startArmy ?? [], voc, "scenario defaults.startArmy", err);
-  for (const [bid, lvl] of Object.entries(d.startBuildings?.capital ?? {})) {
-    if (bid === "notes") continue;
-    const b = voc.buildings[bid];
-    if (!b) err(`scenario defaults.startBuildings: unknown building ${bid}`);
-    else if (!Number.isInteger(lvl) || lvl < 1 || lvl > b.maxLevel) err(`scenario defaults.startBuildings: ${bid} level ${lvl} out of range`);
+  const { notes, ...capital } = d.startBuildings?.capital ?? {};
+  checkStartBuildings(capital, voc, "scenario defaults.startBuildings", err);
+}
+
+function checkStartBuildings(list, voc, tag, err) {
+  for (const [bid, lvl] of Object.entries(list ?? {})) {
+    const b = Object.hasOwn(voc.buildings, bid) ? voc.buildings[bid] : null;
+    if (!b) err(`${tag}: unknown building ${bid}`);
+    else if (!Number.isInteger(lvl) || lvl < 1 || lvl > b.maxLevel) err(`${tag}: ${bid} level ${lvl} out of range`);
   }
 }
 
@@ -211,7 +221,9 @@ function checkRealms(s, voc, err) {
     (r.commanders ?? []).forEach((c, i) => checkCharacter(c, "commander", r.culture, voc, `${tag} commander ${i + 1}`, err));
     checkResources(r.startResources, voc, `${tag} startResources`, err);
     checkMorale(r.startMorale, `${tag} startMorale`, err);
+    checkUnits(r.startArmy ?? [], voc, `${tag} startArmy`, err); // in place of the scenario's default
     checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);
+    checkStartBuildings(r.startBuildings?.capital, voc, `${tag} startBuildings`, err);
   }
   return realms;
 }
@@ -254,6 +266,12 @@ function checkMinorsAndDiplomacy(s, realms, voc, err) {
       err(`scenario minors.garrisons: ${key} is not a minor's province`);
     }
     checkUnits(list, voc, `scenario minors.garrisons.${key}`, err);
+  }
+  const owners = new Set(Object.values(s.provinces ?? {}).map((p) => p?.owner));
+  for (const [id, name] of Object.entries(s.minors?.names ?? {})) {
+    if (id === "notes") continue;
+    if (!id.startsWith(MINOR_PREFIX) || !owners.has(id)) err(`scenario minors.names: ${id} is not a minor of this scenario`);
+    if (typeof name !== "string" || !name) err(`scenario minors.names: ${id} needs a name`);
   }
   if (!Array.isArray(s.startingWars ?? [])) err("scenario: startingWars must be a list");
   const pairs = new Set();
@@ -337,7 +355,7 @@ function realmInfo(s, byId) {
   for (const [id, pids] of Object.entries(minorProvinces)) {
     if (id === REBELS) throw new Error(`buildWorld: the owner id ${REBELS} is reserved`);
     realms[id] = {
-      id, name: pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
+      id, name: s.minors?.names?.[id] ?? pids.map((pid) => byId[pid].name).join(" & "), minor: true, culture: byId[pids[0]].culture,
       color: null, playable: false, botPersonality: null, difficulty: null, baseMorale: s.defaults.startMorale,
       moraleOverrides: {},
     };
@@ -380,6 +398,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       resource: p.resource, features: [...(p.features ?? [])],
       culture: p.culture, lat: p.lat, lon: p.lon,
       neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
+      coast: coastOf(mapData.seas, p.id),
       capital: s.provinces[p.id].capital === true,
       stronghold: s.provinces[p.id].stronghold === true,
       vp: provinceVp(s, p.id),
@@ -400,6 +419,8 @@ export function buildWorld(rules, mapData, scenarioData) {
     maxAllianceSize: allianceLimit(s),
     affinities: Object.fromEntries((s.diplomacy?.affinities ?? []).map((x) => [pairKey(x.a, x.b), x.value])),
     vpTotal: mapData.provinces.reduce((sum, p) => sum + provinces[p.id].vp, 0),
+    majors: Object.values(realms).filter((r) => !r.minor).length,
+    largestStart: Math.max(...s.realms.map((r) => Object.values(s.provinces).filter((p) => p.owner === r.id).length)),
     scenario: structuredClone(s),
   });
 }

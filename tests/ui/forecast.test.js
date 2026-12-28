@@ -44,6 +44,14 @@ test("a battle forecast in words: result, both sides, losses and the effects tha
   assert.match(forecastHtml(info, { full: true }), /Your losses: [^<]*Levy Spearmen −/);
 });
 
+test("units with an ability of their own are named among the effects (D-232)", () => {
+  const f = forecastBattle(rules, world, setup(), "army_1", { province: GW });
+  const own = [{ kind: "holdsOut", side: "attacker", value: 0.15 }, { kind: "fortUnit", side: "defender", unit: "naffatun", value: 20 }];
+  const { modifiers } = forecastInfo({ ...f, modifiers: [...own, ...f.modifiers] }, { world, rules });
+  assert.ok(modifiers.includes("You hold out until 15% strength"), modifiers.join(" | "));
+  assert.ok(modifiers.includes("Their Naffatun: +20 armour in the border fort"), modifiers.join(" | "));
+});
+
 test("the route tooltip and the army bar carry the forecast; own land has none", () => {
   const s = setup();
   const r = routePreviewInfo("army_1", GW, ctx(s));

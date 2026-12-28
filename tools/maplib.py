@@ -85,6 +85,7 @@ def validate_map(m):
     P = {p["id"]: p for p in prov}
     if len(P) != len(prov):
         errors.append("duplicate province ids")
+    at_sea = {pid for z in m.get("seas", {}).get("zones", []) for pid in z["coasts"] if pid in P}
     for p in prov:
         if not p["id"].startswith("prov_"): errors.append(f"{p['id']}: ids must start with prov_")
         if p["terrain"] not in TERRAIN: errors.append(f"{p['id']}: bad terrain {p['terrain']}")
@@ -98,7 +99,8 @@ def validate_map(m):
         if p.get("climate") and p["climate"] not in T["climate"]["effects"]: errors.append(f"{p['id']}: unknown climate")
         if "polygon" in p and not p["polygon"]: errors.append(f"{p['id']}: empty polygon")
         if p["culture"] not in CULTURES: errors.append(f"{p['id']}: bad culture {p['culture']}")
-        if not p["neighbors"]: errors.append(f"{p['id']}: no neighbors")
+        if not p["neighbors"] and p["id"] not in at_sea: errors.append(f"{p['id']}: no neighbors, and on no sea zone")
+        if "&" in p["name"]: errors.append(f"{p['id']}: '&' in the name; one name per province (D-236)")
         ids = [n["id"] for n in p["neighbors"]]
         if len(ids) != len(set(ids)): errors.append(f"{p['id']}: duplicate neighbor")
         for n in p["neighbors"]:
@@ -114,14 +116,22 @@ def validate_map(m):
     with_poly = sum(1 for p in prov if "polygon" in p)
     if 0 < with_poly < len(prov): errors.append(f"only {with_poly}/{len(prov)} provinces have polygons; run tools/build_shapes.py --write")
     if prov:
+        near = {p["id"]: {n["id"] for n in p["neighbors"]} for p in prov}
+        for pid in at_sea: near[pid].add("sea")          # armies reach islands on hired ships
+        near["sea"] = at_sea
         seen, dq = {prov[0]["id"]}, deque([prov[0]["id"]])
         while dq:
-            for n in P[dq.popleft()]["neighbors"]:
-                if n["id"] in P and n["id"] not in seen:
-                    seen.add(n["id"]); dq.append(n["id"])
-        if len(seen) != len(P): errors.append(f"map not connected: {sorted(set(P) - seen)}")
+            for n in near[dq.popleft()]:
+                if n in near and n not in seen:
+                    seen.add(n); dq.append(n)
+        if set(P) - seen: errors.append(f"map not connected: {sorted(set(P) - seen)}")
     errors += validate_seas(m)
     errors += validate_ways(m)
+    if "ways" in m:
+        from untangle import crossings
+        errors += [f"routes {a} and {b} cut through each other; run tools/build_shores.py {m['id']} --write (D-237)" for a, b in crossings(m)]
+        from forks import FORK_OK, Net
+        errors += [f"{a[0]} {a[1]} and {b[0]} {b[1]} leave {place} too close to each other; run tools/build_shores.py {m['id']} --write (D-250)" for bad, place, a, b in Net(m).pairs() if bad > FORK_OK]
     return errors, warnings
 
 
@@ -130,7 +140,7 @@ def validate_ways(m):
     (D-204, D-207). Maps without `ways` (test fixtures) are drawn straight."""
     if "ways" not in m:
         return []
-    from build_ways import Land, judge
+    from build_ways import OPEN_WATER_KM, Land, judge
     land = Land(m); P = {p["id"]: p for p in m["provinces"]}; out = []; links = set()
     for p in m["provinces"]:
         for n in p["neighbors"]:
@@ -141,6 +151,8 @@ def validate_ways(m):
             j = judge(land, line, p["id"], q["id"])
             if j["wet"] > sum(b - a for a, b in way.get("wet", [])) + 0.03:
                 out.append(f"road {key} is drawn over water" + redo)
+            if n["link"] == "strait" and "seas" in m and j["wet"] * n["km"] > OPEN_WATER_KM:
+                out.append(f"strait {key}: {j['wet'] * n['km']:.0f} km of open water, more than {OPEN_WATER_KM}; hired ships cross that (D-236)")
             if j["astray"] > 0.04:
                 out.append(f"road {key} runs through a third province or crosses the border more than once" + redo)
             if abs(j["border"] - way.get("border", -1)) > 0.06:
@@ -182,7 +194,45 @@ def validate_seas(m):
         while dq:
             for n in near[dq.popleft()] - seen: seen.add(n); dq.append(n)
         if len(seen) != len(zones): errors.append(f"seas not connected: {sorted(set(zones) - seen)}")
-    return errors
+    return errors + validate_shores(m) + validate_waters(m)
+
+
+def validate_shores(m):
+    """Every coast has a place where the sea routes to it meet its land, with a line over water from there (D-220).
+    Maps without `shores` (test fixtures) are drawn straight from the town."""
+    if "shores" not in m["seas"]:
+        return []
+    from build_shores import INLET_KM, clear, shore_points, wet_km
+    from build_ways import Land
+    land = Land(m); corners, _ = shore_points(m); shores = m["seas"]["shores"]; towns = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}; out = []; redo = f"; run tools/build_shores.py {m['id']} --write"
+    pairs = {f"{pid}|{z['id']}": (pid, z) for z in m["seas"]["zones"] for pid in z["coasts"]}
+    for key, (pid, z) in pairs.items():
+        s = shores.get(key)
+        if not s:
+            out.append(f"shore {key} is missing" + redo); continue
+        if not any(abs(s["at"][0] - x) < 0.002 and abs(s["at"][1] - y) < 0.002 for x, y in corners.get(pid, [])):
+            out.append(f"shore {key} is not on the province's coast" + redo)
+        line = [s["at"], *s.get("via", []), [z["lon"], z["lat"]]]
+        if not all(clear(land, a, b, 0.1 if i == 0 else 0.03) for i, (a, b) in enumerate(zip(line, line[1:]))):
+            out.append(f"shore {key}: its line crosses land" + redo)
+        if not s.get("km", 0) > 0 or wet_km(land, towns, key, s) > INLET_KM:
+            out.append(f"shore {key}: its coast road is missing or leaves the province" + redo)
+    return out + [f"shores: {k} is no coast" + redo for k in shores if k not in pairs]
+
+
+def validate_waters(m):
+    """No line at sea touches land, and it keeps the distance of tools/sea_ways.py from every shore (D-250)."""
+    if "shores" not in m.get("seas", {}): return []
+    from build_ways import Land
+    from forks import Net
+    from sea_ways import LAGOON_KM, STRAIT_KM, Shore
+    shore = Shore(m, Land(m)); out = []
+    for (kind, key), line in Net(m).parts.items():
+        if kind not in ("sea", "lane"): continue
+        on, close = shore.offences(line, kind == "sea")
+        if on > (LAGOON_KM if kind == "sea" else 0): out.append(f"{kind} {key} runs {on} km over land; run tools/build_shores.py {m['id']} --write (D-250)")
+        elif close > STRAIT_KM: out.append(f"{kind} {key} runs {close} km too close to land; run tools/build_shores.py {m['id']} --write (D-250)")
+    return out
 
 
 def validate_scenario(m, s):
@@ -216,13 +266,17 @@ def validate_scenario(m, s):
                 if TRAITS.get(t, {}).get("rulerOnly"): errors.append(f"{tag}: {rid} '{t}' is ruler-only")
         for pid in r.get("moraleOverrides", {}):
             if sp.get(pid, {}).get("owner") != rid: errors.append(f"{tag}: {rid} morale override on {pid} it doesn't own")
-        for u in r.get("startArmyExtra", []):
+        for u in r.get("startArmy", []) + r.get("startArmyExtra", []):
             if u["unit"] not in UNITS: errors.append(f"{tag}: unknown unit {u['unit']}")
     for pid, g in s.get("minors", {}).get("garrisons", {}).items():
         if pid != "default" and not sp.get(pid, {}).get("owner", "").startswith("minor_"):
             errors.append(f"{tag}: garrison on non-minor {pid}")
         for u in g:
             if u["unit"] not in UNITS: errors.append(f"{tag}: unknown unit {u['unit']}")
+    for o, name in s.get("minors", {}).get("names", {}).items():
+        if o == "notes": continue
+        if not o.startswith("minor_") or all(st["owner"] != o for st in sp.values()): errors.append(f"{tag}: minors.names: {o} is not a minor of this scenario")
+        if not isinstance(name, str) or not name: errors.append(f"{tag}: minors.names: {o} needs a name")
     for w in s.get("startingWars", []):
         for x in (w["a"], w["b"]):
             if x not in realms: errors.append(f"{tag}: war with unknown realm {x}")
@@ -433,7 +487,8 @@ def morale_distance_penalty(km_):
 def size_penalty(m, s, owned):
     """Morale a realm of this many provinces loses for being too large to rule (mirrors engine/morale.js sizePenalty)."""
     z = ECON["morale"]["size"]
-    over = owned - int(z["fairShares"] * len(m["provinces"]) / len(s["realms"]))
+    largest = max(sum(st["owner"] == r["id"] for st in s["provinces"].values()) for r in s["realms"])
+    over = owned - max(largest, int(z["fairShares"] * len(m["provinces"]) / len(s["realms"])))
     return max(z["maxPenalty"], over * z["penaltyPerProvince"]) if over > 0 else 0
 
 
@@ -445,8 +500,7 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="no
     p = P[pid]
     owner = owner or s["provinces"][pid]["owner"]
     if buildings is None:
-        buildings = dict(s["defaults"].get("startBuildings", {}).get("capital", {})) if s["provinces"][pid].get("capital") else {}
-        buildings.pop("notes", None)
+        buildings = capital_buildings(s, owner) if s["provinces"][pid].get("capital") else {}
     realm = next((r for r in s["realms"] if r["id"] == owner), None)
     if realm and pid in realm.get("moraleOverrides", {}):  # lasting loyalty: stands in for base, culture, distance
         base, culture, dist = realm["moraleOverrides"][pid], None, 0.0
@@ -538,6 +592,8 @@ def validate_asymmetry(m, s):
     for rid, p in realm_profiles(m, s).items():
         tag = f"scenario {s['id']}: {rid}"
         if not p["deficits"]: errors.append(f"{tag} has no resource deficit (self-sufficient) {p['relative']}")
+        most = rules.get("maxDeficitsSmall" if p["provinces"] <= rules.get("smallRealm", 0) else "maxDeficits")
+        if most and len(p["deficits"]) > most: errors.append(f"{tag} lacks {len(p['deficits'])} resources {p['deficits']}, more than {most} for {p['provinces']} provinces (D-237)")
         if not p["surpluses"]: errors.append(f"{tag} has no surplus to trade {p['relative']}")
         if len(p["surpluses"]) > rules["maxSurpluses"]: errors.append(f"{tag} has too many surpluses {p['surpluses']}")
         for res, partners in p["partnersForDeficit"].items():
@@ -631,14 +687,19 @@ def payback_hours(bid, level, p):
     return value_of(level_cost(bid, level, p)) / gain if gain > 0 else float("inf")
 
 
+def capital_buildings(s, realm_id):
+    """What stands in a realm's capital at the start: the scenario's default and the realm's own startBuildings."""
+    own = next((r.get("startBuildings", {}).get("capital", {}) for r in s["realms"] if r["id"] == realm_id), {})
+    both = {**s["defaults"].get("startBuildings", {}).get("capital", {}), **own}
+    return {k: v for k, v in both.items() if k != "notes"}
+
+
 def realm_upkeep(m, s, realm_id):
     """Gold upkeep per hour at scenario start (forts + starting buildings) vs gold income."""
     prov = [p for p in merged_provinces(m, s) if p["realm"] == realm_id]
     forts = {f["level"]: f for f in B["fortifications"]["levels"]}
     up = sum(forts[p["fortLevel"]]["upkeep"]["gold"] for p in prov if p["fortLevel"])
-    cap = s["defaults"].get("startBuildings", {}).get("capital", {})
-    for bid, lvl in cap.items():
-        if bid == "notes": continue
+    for bid, lvl in capital_buildings(s, realm_id).items():
         up += B["buildings"][bid].get("upkeep", {}).get("gold", 0) * lvl
     gold = sum(production(p)["gold"] for p in prov)
     return round(up, 2), round(gold, 1)
@@ -658,9 +719,9 @@ def validate_buildings(m, s):
         q = b["placement"].get("requiresBuilding")
         if q and q not in B["buildings"]: errors.append(f"buildings.json: {bid} needs unknown building {q}")
     prov = merged_provinces(m, s)
-    cap = {k: v for k, v in s["defaults"].get("startBuildings", {}).get("capital", {}).items() if k != "notes"}
     for p in prov:
         if not p["capital"]: continue
+        cap = capital_buildings(s, p["realm"])
         used = sum(1 for bid in cap if bid not in B["slots"]["exempt"])
         if used > slots(p, True): errors.append(f"scenario {s['id']}: capital {p['id']} start buildings need {used} slots, has {slots(p, True)}")
         for bid, lvl in cap.items():

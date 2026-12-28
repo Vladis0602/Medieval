@@ -228,7 +228,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 
 ---
 
-### Balance pass: more realms (after version 1, with the all-Europe map, D-209) ⬜
+### Balance pass: more realms (with the all-Europe map, M12.9 step 3) ⬜
 **Goal:** every realm has a fair chance to win. Decided 2026-12-23: by changing the scenario, not the bots (D-162).
 - [ ] Add more realms to the scenario
 - [ ] Rebalance starting victory points and province counts
@@ -277,6 +277,17 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] The developer decides on the larger map: a second map, after version 1 (D-209)
 
 **Done when:** the pace feels right in a playtest, and the next mechanics and map are chosen.
+
+### M12.9 — All Europe as a second map 🟨
+**Goal:** `europe_full` is a finished map beside the current one, which stays the default. Started early by the user's choice (D-215).
+- [x] 1. History: 8 seats, 5 owners, simplifications listed (`docs/reviews/europe_full-1200-history.md`)
+- [x] 1b. Terrain, resources and forts: reviewed and corrected, D-216 (`docs/reviews/europe_full-1200-terrain.md`)
+- [x] 2. Links and sea: 19 of 28 crossings stay, two new provinces on the long roads, D-217 (`docs/EUROPE_FULL_LINKS.md`)
+- [x] 3. Balance, through scenario data only: fairer starts and a playable Venice (D-219), friendships, grudges and starting gold (D-223). 24 Swift matches, 5 of 5 targets met. On the way: sea routes, coast roads, coastal forts (D-220 to D-222)
+- [x] 4. Finish: difficulty labels, intros, performance on an emulated phone, labels when zoomed out, no "(draft)" (D-224)
+- [x] 5. Before merging: the full 100 + 100 bot matches on both maps (D-188, D-233)
+
+**Done when:** the validator passes, its docs are generated, the bot games finish, and the user has said yes to the name without "(draft)".
 
 ### M12.7 — Taxes, forced march, realm size 🟨
 **Goal:** three small mechanics from the research (R1–R3).

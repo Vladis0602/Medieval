@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createEngine, buildWorld, hours, days, forecastBattle, visibleState, enemyArmyIn, fortPoint, fortAt, mannedBy, heldAtFort, fortsOnWay,
-  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, battleAt, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
+  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
 } from "../../engine/index.js";
 import { applyCaptureOption } from "../../engine/capture.js";
 import { loadMapFiles } from "../../host/loadGame.js";
@@ -95,6 +95,15 @@ test("the forecast counts the fort and the time to prepare the storm; nobody's f
   assert.equal(f.modifiers.find((m) => m.kind === "borderFort").value, 1.75);
   const lost = setup({ level: 2, armies: [{ ...guard(), owner: "east" }, { ...foe(), owner: "west", at: HOME }] });
   assert.equal(forecastBattle(rules, world, lost, "foe", { province: HOME, road: AT_FORT }).fort, undefined);
+});
+
+test("Naffatun in the fort and Teutonic Knights anywhere: the forecast says so and the battle agrees (D-232)", () => {
+  const armies = [guard({ naffatun: 4, levy_spearmen: 2 }), foe({ teutonic_knights: 4 })];
+  const s = setup({ level: 2, armies });
+  const f = forecastBattle(rules, world, s, "foe", { province: HOME, road: AT_FORT });
+  assert.deepEqual(f.modifiers.filter((m) => m.kind === "fortUnit"), [{ kind: "fortUnit", side: "defender", unit: "naffatun", value: 20 }]);
+  assert.ok(Math.abs(f.modifiers.find((m) => m.kind === "holdsOut" && m.side === "attacker").value - 0.15) < 1e-9);
+  assert.equal(forecastBattle(rules, world, setup({ armies }), "foe", { province: HOME, road: AT_FORT }).modifiers.some((m) => m.kind === "fortUnit"), false, "no fort, no bonus");
 });
 
 test("while it holds, the enemy in front of it isn't in the province: it goes on building", () => {

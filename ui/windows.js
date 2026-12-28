@@ -84,7 +84,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       : tab === "recruit" ? recruitSectionHtml(recruitInfo(id, ctx), orders.notice("recruit"), view) : "";
     const capture = captureInfo(id, ctx);
     panel.show(info, {
-      own, tab, content,
+      own, tab, content, folds: view.folds,
       capture: captureSectionHtml(capture, orders.notice("capture")),
       alert: captureAlert(capture),
     });
@@ -140,12 +140,6 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     tips.refresh();
   }
 
-  /**
-   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, what the
-   * mouse is over (PC) or else the target in the army bar (both layouts) gets a proposed route on
-   * the map; the tooltip then starts with its length and warnings, and right-click confirms.
-   * Without a route, the tooltip is hidden over the selected province, which the window shows.
-   */
   /** A fleet, or a sea. */
   const seaTip = (id, ctx) => (ctx.state.fleets?.[id] ? fleetTipHtml(fleetInfo(id, null, ctx)) : seaTipHtml(id, ctx));
 
@@ -159,8 +153,16 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
   }
 
+  /** While an army is dragged, letting go gives the order, not a right-click (D-228). */
+  const how = (html) => (map.carrying() ? html.replace("Right-click:", "Let go:") : html);
   /** @type {{province: string|null, army: string|null, x: number, y: number}|null} */
   let held = null;
+  /**
+   * Hover tooltip (mouse only) and the route preview (D-095). With an own army selected, what the
+   * mouse is over (PC) or else the target in the army bar (both layouts) gets a proposed route on
+   * the map; the tooltip then starts with its length and warnings, and right-click confirms.
+   * Without a route, the tooltip is hidden over the selected province, which the window shows.
+   */
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
     const { army, group, hovered, aim, mode } = selection;
@@ -178,7 +180,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     }
     if (sailing?.order && aim?.place && !selection.hoveredArmy) {
       const { hoveredSea } = selection;
-      tooltip.show(voyageTipHtml(sailing) + (hoveredSea && hoveredSea !== selection.fleet ? seaTip(hoveredSea, ctx) : ""));
+      tooltip.show(how(voyageTipHtml(sailing)) + (hoveredSea && hoveredSea !== selection.fleet ? seaTip(hoveredSea, ctx) : ""));
       return;
     }
     if (selection.hoveredSea && !selection.hoveredArmy && !hoverRoute && !(march && aim)) { tooltip.show(seaTip(selection.hoveredSea, ctx)); return; }
@@ -189,7 +191,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     }
     const info = hovered && (hovered !== selection.province || hoverRoute || (march && aim)) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
     if (!info) { tooltip.hide(); return; }
-    tooltip.show((hoverRoute ? wayTooltipHtml(hoverRoute) : march && aim ? groupTooltipHtml(march) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
+    tooltip.show(how(hoverRoute ? wayTooltipHtml(hoverRoute) : march && aim ? groupTooltipHtml(march) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));
   }
 
   const chores = createChores([

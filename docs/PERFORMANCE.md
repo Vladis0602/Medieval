@@ -82,6 +82,68 @@ Same emulated phone (Pixel 7, CPU slowed 4×), start of a game at x672, dragging
 
 Not measured: paint per frame, and a late game with many armies.
 
+### Sea routes and port icons (2026-12-26, D-220)
+
+Emulated phone as above, All Europe at the start, 8 s of dragging and zooming, two runs each on the same machine.
+
+| | Before | After |
+|---|---|---|
+| Frames per second | 54, 56 | 54, 54 |
+| Longest pause (budget 100 ms) | 136, 115 ms | 78, 101 ms |
+
+Both are around the budget on this machine; the runs differ more from each other than before from after.
+
+## Results: All Europe finished (2026-12-26, D-224)
+
+Playwright, Pixel 7 emulation with CPU ×4 slowdown, All Europe (184 provinces, 19 realms), debug off. "Lifts" are the sharp
+redraws when the finger lifts; the test drags and lifts about four times a second, more than a player does. Paint per frame was not measured.
+
+| Case | Frames per second | Long tasks |
+|---|---|---|
+| Match running on day 2 at x672, map standing still | 60 | none |
+| The same, dragging up close | 42 (43 before D-224) | lifts of 50 to 105 ms, budget 100 |
+| The same on the current map | 57 | lifts of 53 to 59 ms |
+| Day 1, dragging and zooming, three runs | 54 to 55 (53 to 55 before) | longest 86 to 115 ms (100 to 136 before) |
+
+The big map is slower to drag up close, and its redraw sits at the edge of the budget. No single layer causes it: hiding the names, port
+icons and badges together takes nearly all long tasks away, hiding one of them little. If a real phone stutters, leave out what lies off the screen in
+these three layers first.
+
+### Only what is in view (2026-12-26, D-226)
+
+Emulated phone as above, day 1, dragging up and down for 5 s, two runs each. "Close" is two steps in from the opening view.
+
+| | Before | After |
+|---|---|---|
+| All Europe, opening view: frames per second | 50, 52 | 54, 55 |
+| the same: pauses over 50 ms, out of about 10 lifts | 10, 12 | 3, 4 |
+| All Europe, close: frames per second | 55, 55 | 58, 59 |
+| the same: drawing work in 5 s | 2.3, 2.4 s | 1.3 s |
+| Current map, close: frames per second (one run) | 60 | 60 |
+
+The causes were not the names and icons, as guessed above: (1) the coast and the borders were single lines over the whole
+map, drawn whole however little was on screen; (2) every redraw makes the browser go over all shapes, 2,300 with their copies.
+In the opening view of a phone much of All Europe is inside the drawn area, so less can be left out there.
+Leaving out coast points closer than 0.6 px changed nothing: there are none.
+
+### The manuscript look (2026-12-27, D-245)
+
+The first measurement only dragged back and forth over the same land and found nothing. The user saw the stutter: every
+province worked out its mountains and trees when it first came into view. A long scroll over new land shows it
+(All Europe, one step in, seven long drags; emulated phone with CPU x4, and PC 1600x900; typical of two or three runs):
+
+| | Before D-245 | First version | Now |
+|---|---|---|---|
+| Phone: frames per second | 57 | 46 | 56-57 |
+| Phone: longest pause between frames | 50-67 ms | 300 ms | 50-100 ms |
+| PC: frames per second | 51-58 | 38 | 49-56 |
+| PC: longest pause between frames | 33-67 ms | 233 ms | 50-83 ms |
+| Phone: map on screen after | 1.4-1.9 s | not measured this way | 1.3-1.7 s |
+
+What helped: a third as many marks; a quick inside test (`insideTest`); one drawing per province instead of one for
+everything in view; and working them out in idle moments after the map is on screen. The land picture adds about 1 MB
+to the first download, after the map itself. **So the check below must also scroll over land not seen yet.**
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.
