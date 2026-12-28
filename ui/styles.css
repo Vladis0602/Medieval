@@ -676,6 +676,7 @@ body[data-layout="mobile"] .siege-stances .btn { flex-direction: column; gap: 2p
 .stepper { display: flex; align-items: center; gap: 6px; }
 .stepper output { min-width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
 .merge-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.merge-list .btn { white-space: normal; text-align: left; }
 .troop-head { display: flex; align-items: center; gap: 8px; min-height: var(--tap); }
 .troop-head > span { flex: 1; min-width: 0; }
 
@@ -1057,7 +1058,7 @@ div.out-row:hover { background: none; }
 .mini-own { fill: #fff; stroke: #17110a; stroke-width: 9; }
 .mini-foe { fill: #c8281e; stroke: #17110a; stroke-width: 6; }
 body:not([data-layout="mobile"]) .army-bar { left: 396px; }
-@media (min-width: 1400px) and (min-height: 640px) { body:not([data-layout="mobile"]) .army-bar { right: 300px; } }
+@media (min-width: 1400px) and (min-height: 640px) { body:not([data-layout="mobile"]) .army-bar { right: 300px; max-width: 810px; } } /* a full army in two rows (D-269) */
 @media (max-width: 1399px), (max-height: 639px) { .minimap { display: none; } }
 @media (max-width: 1199px) { body:not([data-layout="mobile"]) .side-panel[hidden] ~ .side-panel[hidden] ~ .army-bar { left: 344px; } }
 

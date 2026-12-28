@@ -9,6 +9,7 @@ import { icon } from "../parts/icons.js";
 import { shipsIn } from "../map/fleets.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { refusal } from "./refusal.js";
+import { lossesThere } from "./losses.js";
 import { roughHours, routeDetailsHtml, routePreviewInfo, routeTooltipHtml } from "./routePreview.js";
 
 /** With a road there too, ships are proposed only if they take at most this share of its time: they cost gold. */
@@ -43,6 +44,7 @@ export function crossingInfo(armyId, provinceId, ctx) {
   return {
     ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(world, state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, me, provinceId), forecast,
     path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
+    supply: Object.values(lossesThere(a, provinceId, v ? state.time + plan.hours * MS_PER_HOUR : plan.arriveAt, ctx)).filter(Boolean),
     ashore: shore ? ashoreFacts(rules, world, state, me, provinceId) : null,
     hours: v ? plan.hours : hours(plan.arriveAt), cost: v ? 0 : plan.cost, danger: dangerOn(new Set(zones), v ? v.at : plan.port, a, ctx),
   };
@@ -105,7 +107,7 @@ function crossingHtml(r, full) {
   const fights = ["battle", "unknown"].includes(r.forecast?.kind);
   const shore = r.shore && (full || fights) ? `<br><span class="muted">Open shore, no Port: landing is slow${fights ? ", and your army fights at ${Math.round(r.ashore.damage * 100)}% until it is in order again, ${roughHours(r.ashore.hours)} after it lands" : ""}.</span>` : "";
   const met = r.held ? `<br><span class="warn">${icon("warning")} They hold the shore there: the battle is fought before you reach the city</span>` : "";
-  return `Arrives in ${roughHours(r.hours)}${price}<br><span class="muted">${stages}</span>${shore}${met}${dangerHtml(r.danger)}${forecastHtml(r.forecast, { full })}`;
+  return `Arrives in ${roughHours(r.hours)}${price}<br><span class="muted">${stages}</span>${shore}${met}${dangerHtml(r.danger)}${(r.supply ?? []).map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("")}${forecastHtml(r.forecast, { full })}`;
 }
 
 /** Tooltip block over a province with an own army selected (PC). */

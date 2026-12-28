@@ -291,6 +291,17 @@ const build = { armyId: "army_2", unit: "battering_ram" };
 const SITE = rules.terrain.siegeOnSite;
 const ramMs = hours(rules.units.battering_ram.buildHours * SITE.buildTimeMultiplier[TERRAIN]);
 
+test("an engine that a full army has no room for forms an army beside it (D-269)", () => {
+  let s = ok(yard({ men_at_arms: rules.data.units.armies.maxCompanies }), "east", "BuildEngine", build);
+  s = engine.advanceTo(s, s.time + ramMs);
+  assert.equal(s.armies.army_2.units.battering_ram, undefined);
+  const { armyId } = eventsOf(s, "EngineBuilt")[0].payload;
+  const beside = s.armies[armyId];
+  assert.deepEqual([Object.keys(beside.units), beside.location, beside.owner], [["battering_ram"], WM, "east"]);
+  assert.ok(beside.units.battering_ram > 0.99);
+  assert.ok(siegeStatus(rules, world, s, WM).armies.includes(armyId), "it takes part in the siege");
+});
+
 test("a ram built on site costs timber and time by terrain, joins the army, and can bombard", () => {
   let s = yard({ men_at_arms: 3 });
   const before = { ...s.realms.east.resources };

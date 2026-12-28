@@ -67,6 +67,11 @@ test("merging: the other army joins the selected one", () => {
   const a = armyInfo("army_1", null, ctx(s));
   assert.deepEqual(a.together.map((b) => b.id), ["army_8"]);
   assert.match(armyBarHtml(a, { mode: "merge" }), /data-merge="army_8"/);
+  const full = pair();
+  full.armies.army_8.units = { knights: 20 };
+  const f = armyInfo("army_1", null, ctx(full));
+  assert.match(f.blocked.merge, /at most 20 companies/);
+  assert.match(armyBarHtml(f, { mode: "merge" }), /data-merge="army_8" disabled>.*too large together/);
   const o = orderFor("Merge", "army_8", { province: null, army: "army_1" });
   const r = engine.applyOrder(s, order("player_1", o.type, o.payload), 0);
   assert.equal(r.ok, true, r.reason);

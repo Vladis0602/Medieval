@@ -2284,9 +2284,21 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Armies of provinces without a town** (Cumania, Prussia, Ingria have "—" in the map data) are called after the province; the news said "Army of — arrived". The province window leaves the dash out too.
 - **Chronicle:** more than two alliances among other realms on one day are told in one sentence; the player's own always in full.
 - **Battle marks** come last: they take a spot beside the town or road clear of names, towns, ports, coins and forts. Marching armies may still cover names, since names would jump about otherwise.
-- The limit of 20 companies per army, approved for after the matches of 2026-12-28, gets D-269.
+- The limit of 20 companies per army is D-269.
 
 ### D-268 · The supply map mode follows the selected army (2026-12-28)
 - With one or more own field armies selected, the supply mode colours each province by the strength they would lose a day there now: none, under 5%, 5 to 15%, more. Without a selection it shows the companies a province feeds, as before.
 - It calls the engine's `armyLosses`, the same as the army bar, so both always agree. Counted: hunger, weather, allies' land, own armies already there, the commander (of a single army). Not counted: losses of a forced march, enemies on the way, the season on arrival.
 - The colours only cover what the player can see: buildings and armies in the fog are not known.
+
+### D-269 · An army holds at most 20 companies (2026-12-28)
+- **The rule** (the user's): at most `armies.maxCompanies` = 20 (units.json), the commander extra, for players and bots. Built before the night's matches instead of after them, with the user's consent, so that they measure it.
+- **Counted at full strength:** a damaged company takes up a whole place, as its card in the army bar does; otherwise a recovering army could grow past the limit.
+- **Merge** is refused if both don't fit. **Recruits, levies and siege engines** are never refused: those that don't fit form a new army beside it, so nobody pays for a company in vain. Levies of one muster stay together. **Split** always works.
+- **Larger armies** of older saves keep their companies and recover, but take in no more. No state changed, so no migration.
+- **Bots** merge only what fits, and count only that when they plan to meet. Engine: `engine/armySize.js`.
+- A battle has no such limit: several armies fight side by side. Garrisons have their own size.
+
+### D-270 · Supplies where an army is going (2026-12-28)
+- The march preview already told the losses in each province on the way, in the season of arrival (D-117). Two things were missing and are told now: **by ship** what the army loses where it lands, and for **every way** that a season begins within 3 days of arrival which costs at least 1% strength a day more ("Winter begins about 2 days after it arrives").
+- Interface only (`lossesThere` in `ui/panels/losses.js`); the numbers are the engine's.

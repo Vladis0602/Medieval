@@ -53,10 +53,12 @@ test("the selection is one army, or a group of at least two", () => {
 test("merging: only armies in the same place, into the one with a commander", () => {
   const s = three();
   s.armies.army_1.commanderId ??= "char_x";
-  assert.deepEqual(mergePlan(IDS, s), [{ into: "army_1", from: ["army_8"] }]);
+  assert.deepEqual(mergePlan(IDS, s, engine.rules), [{ into: "army_1", from: ["army_8"] }]);
   s.armies.army_1.commanderId = null;
-  assert.equal(mergePlan(IDS, s)[0].into, "army_8", "without one: the largest");
-  assert.deepEqual(mergePlan(["army_1", "army_9"], s), []);
+  assert.equal(mergePlan(IDS, s, engine.rules)[0].into, "army_8", "without one: the largest");
+  assert.deepEqual(mergePlan(["army_1", "army_9"], s, engine.rules), []);
+  s.armies.army_8.units = { knights: 20 };
+  assert.deepEqual(mergePlan(IDS, s, engine.rules), [], "too large together (D-269)");
 });
 
 test("a march of the group: arrivals in order, and those already there left out", () => {

@@ -44,6 +44,7 @@ export { levyLimit, levyStatus, readyLevies, levyCost, leviesIn } from "./levies
 export { disbandPlan } from "./orders/levies.js";
 export { raisedLevies, isLevied, levyPenalty } from "./raised.js";
 export { seasonAt, seasonInfo } from "./seasons.js";
+export { companyPlaces, hasRoom, joined, maxCompanies } from "./armySize.js";
 export { supplyLimit, forageShare, provinceSupply, supplyWeight, supplyUse, weatherAttrition, armyProvince, armyLosses } from "./supply.js";
 export { nextStartOf, upkeepPct, trainingHeld } from "./realmorders.js";
 export { heldBySteward } from "./orders/steward.js";

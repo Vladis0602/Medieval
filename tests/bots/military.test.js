@@ -88,6 +88,14 @@ test("armies in one city merge, small ones march to the biggest", () => {
     s.armies.army_x = { ...structuredClone(east), id: "army_x", units: { men_at_arms: 1 }, homes: {}, commanderId: null, location };
   };
   assert.deepEqual(think(general, game({ change: second("prov_ironhold") }))[0].type, "Merge");
+  const crowd = think(general, game({ change: (s, east) => {
+    second("prov_fenmoor")(s, east);
+    Object.assign(east, { units: { men_at_arms: 18 }, location: "prov_fenmoor" }); // abroad: at home the city would have to feed them
+    s.armies.army_x.units = { men_at_arms: 3 };
+    s.armies.army_y = { ...structuredClone(s.armies.army_x), id: "army_y", units: { men_at_arms: 2 } };
+    s.armies.army_z = { ...structuredClone(s.armies.army_x), id: "army_z", units: { men_at_arms: 1 } };
+  } })).filter((t) => t.type === "Merge").map((t) => [t.payload.armyId, t.payload.intoArmyId]);
+  assert.deepEqual(crowd, [["army_y", "army_2"], ["army_z", "army_x"]], "only what fits (D-269)");
   const join = think(general, game({ change: second("prov_highcrag") })).filter((t) => t.payload.armyId === "army_x");
   assert.deepEqual(moves(join), ["prov_ironhold"]);
 });

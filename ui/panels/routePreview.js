@@ -14,7 +14,7 @@ import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName, fortText } from "../parts/borderForts.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
-import { lossText } from "./losses.js";
+import { lossesThere, lossText } from "./losses.js";
 import { lastSeenIn } from "./sight.js";
 
 /**
@@ -96,8 +96,9 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
     .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
   const forcedPct = forcedCost(engine.rules, world, state, a, now, p);
+  const { soon } = lossesThere(a, provinceId, p.arriveAt, { world, engine, state });
   const bars = barred ? [`The ${barred.name} is manned and bars the way: ${roughHours(barred.hours)} to prepare the storm, then a battle`] : [];
-  return { ...base, forcedPct, barred, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...bars, ...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason))], forecast };
+  return { ...base, forcedPct, barred, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...bars, ...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)), ...(soon ? [soon] : [])], forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */

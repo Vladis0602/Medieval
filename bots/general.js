@@ -22,6 +22,7 @@
 
 import { behind, sideOf } from "./ambition.js";
 import { leaderAgainst } from "./coalition.js";
+import { hasRoom, joined } from "../engine/armySize.js";
 import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
@@ -162,12 +163,16 @@ function holdFort(orders, armies, t) {
 /** Armies standing in the same city become one: the strongest keeps its commander. */
 function merge(orders, armies) {
   const { state, realmId } = orders.bot;
-  const at = {};
+  const at = {}; // per city: the armies that stay, each with all that joins it now
   for (const a of armies) {
     if (a.move || a.road || orders.busy.has(a.id)) continue; // a busy one may be gone: disbanded
-    const into = (at[a.location] ??= a);
+    const hosts = (at[a.location] ??= []);
+    const host = hosts.find((h) => hasRoom(orders.bot.rules, h.all, a));
+    if (!host) { hosts.push({ into: a, all: a }); continue; } // the first one here, or the others are full (D-269)
     // A city that can't feed them all: some will leave.
-    if (into !== a && (state.provinces[a.location].owner !== realmId || feeds(orders.bot, a, a.location))) order(orders, a, "Merge", { armyId: a.id, intoArmyId: into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
+    if (state.provinces[a.location].owner === realmId && !feeds(orders.bot, a, a.location)) continue;
+    order(orders, a, "Merge", { armyId: a.id, intoArmyId: host.into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
+    host.all = joined(host.all, a);
   }
 }
 
@@ -184,11 +189,12 @@ function meet(orders, t, free) {
   const { state, realmId, world } = bot;
   const [lead, ...rest] = free.map((x) => x.a).filter((a) => !a.road && state.provinces[a.location].owner === realmId).sort((a, b) => power(bot.rules, b) - power(bot.rules, a));
   if (!rest.length) return false;
-  const units = {};
-  for (const a of [lead, ...rest]) for (const [u, n] of Object.entries(a.units)) units[u] = (units[u] ?? 0) + n;
-  const joint = { ...bot, state: { ...state, armies: { ...state.armies, [lead.id]: { ...lead, units } } } };
+  let all = joined({}, lead); // as many as fit into one army (D-269), the strongest first
+  const coming = rest.filter((a) => hasRoom(bot.rules, all, a) && (all = joined(all, a)));
+  if (!coming.length) return false;
+  const joint = { ...bot, state: { ...state, armies: { ...state.armies, [lead.id]: { ...lead, units: all.units } } } };
   if (!wins(joint, lead, t.at)) return false;
-  for (const a of rest) if (a.location !== lead.location) march(orders, a, lead.location, `Together we beat ${world.realms[t.owner].name} in ${nameOf(bot, t.at)}: meet in ${nameOf(bot, lead.location)}`);
+  for (const a of coming) if (a.location !== lead.location) march(orders, a, lead.location, `Together we beat ${world.realms[t.owner].name} in ${nameOf(bot, t.at)}: meet in ${nameOf(bot, lead.location)}`);
   orders.busy.add(lead.id);
   return true;
 }

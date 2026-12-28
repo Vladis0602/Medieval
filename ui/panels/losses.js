@@ -1,12 +1,16 @@
 // What an army loses to hunger and weather, in words (M6, D-117). Shared by the army bar, the
 // route preview, the list of the realm and the alerts; the numbers come from engine/supply.js.
 
-import { armyLosses, armyProvince, armyRecovery, seasonAt } from "../../engine/index.js";
+import { armyLosses, armyProvince, armyRecovery, seasonAt, seasonInfo } from "../../engine/index.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
+import { label } from "../html.js";
 
 /** An army that hunger costs less than this a day isn't worth an alert. */
 const HUNGRY_PCT_PER_DAY = 0.5;
+
+/** A season that begins this soon after an army arrives is worth a warning, if it costs at least so much more a day. */
+const SOON_DAYS = 3, MUCH_WORSE_PCT = 1;
 
 /** Companies or supply slots, to one decimal. */
 export const fmtSupply = (n) => String(Math.round(n * 10) / 10);
@@ -18,6 +22,23 @@ export const dayPct = (pctPerHour) => (pctPerHour * 24 < 1 ? "under 1%" : `about
 export function lossesNow(a, { world, engine, state }) {
   if (battleOf(state, a.id)) return null;
   return armyLosses(engine.rules, world, state, a, armyProvince(a, state.time), seasonAt(engine.rules.terrain, state.time, world.scenario.startSeason));
+}
+
+/**
+ * What waits for an army where it is going (D-270): its losses there on arrival, and those of the next season if that
+ * begins soon after and is clearly worse. Reckoned with the armies and owners there now.
+ * @returns {{arrival: string, soon: string}}  sentences, "" when there is nothing to tell
+ */
+export function lossesThere(army, pid, arriveAt, { world, engine, state }) {
+  const { rules } = engine, { startSeason } = world.scenario;
+  const lossIn = (season) => armyLosses(rules, world, state, { ...army, move: null }, pid, season);
+  const at = seasonInfo(rules.terrain, arriveAt, startSeason), next = seasonAt(rules.terrain, at.endsAt, startSeason);
+  const there = lossIn(at.season), later = lossIn(next), name = world.provinces[pid]?.name ?? pid;
+  const soon = at.endsAt - arriveAt <= SOON_DAYS * MS_PER_DAY && (later.pctPerHour - there.pctPerHour) * 24 >= MUCH_WORSE_PCT;
+  return {
+    arrival: lossText(there, `in ${name} (${at.season})`),
+    soon: soon ? `${label(next)} begins ${at.endsAt - arriveAt < MS_PER_DAY / 2 ? "right" : fedText(at.endsAt - arriveAt)} after it arrives. ${lossText(later, "there then")}` : "",
+  };
 }
 
 /** "about 4 days" / "less than a day" that the land still feeds the armies there. */

@@ -321,6 +321,8 @@ Each culture group shares the **core roster** (§9) and adds **1–2 unique unit
 
 One unit on the map is a **company** (about 100 soldiers, or one siege engine and its crew).
 
+**An army holds at most 20 companies, and its commander** (D-269, `armies.maxCompanies`), for players and bots. A damaged company takes up a whole place. Merging beyond the limit is refused; recruits, levies and siege engines that don't fit form a new army beside it. Several armies can still fight side by side.
+
 ### How the roster was balanced
 1. **Structure from proven games:**
    - Age of Empires II's damage model (armour subtracts from attack; bonus damage by tag).

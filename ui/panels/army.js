@@ -10,7 +10,7 @@ import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
-import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering } from "../../engine/index.js";
+import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering, hasRoom, maxCompanies } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime, listed, plural } from "../format.js";
@@ -68,7 +68,8 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? (atSea ? atSeaCommands(state.voyages[armyId]) : blockedCommands(a, fighting, ctx)) : {},
-    together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b, ctx), companies: companies(b) })) : [],
+    together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b, ctx), companies: companies(b), fits: hasRoom(rules, a, b) })) : [],
+    max: maxCompanies(rules),
     levies: own && !atSea && a.role === "field" ? leviesOf(a, ctx) : null,
     losing: own && !atSea && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
     food: own && !atSea && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
@@ -202,7 +203,8 @@ function blockedCommands(a, fighting, ctx) {
   else out.halt = refusal("Halt", { armyId: a.id }, ctx)?.reason ?? "";
   const whole = Object.entries(a.units).find(([, n]) => n >= 1);
   out.split = busy || (companies(a) < 2 || !whole ? "One company can't be split" : refusal("Split", { armyId: a.id, units: { [whole[0]]: 1 } }, ctx)?.reason ?? "");
-  out.merge = busy || (armiesTogether(a, ctx.state).length ? "" : "No other army of yours is here");
+  const near = armiesTogether(a, ctx.state), { rules } = ctx.engine;
+  out.merge = busy || (!near.length ? "No other army of yours is here" : near.some((b) => hasRoom(rules, a, b)) ? "" : `An army holds at most ${maxCompanies(rules)} companies. Split some off first`);
   const home = refusal("Disband", { armyId: a.id }, ctx);
   if (!siegeStatus(ctx.engine.rules, ctx.world, ctx.state, a.location)?.armies.includes(a.id)) out.assault = "It isn't besieging a fort";
   else if (busy) out.assault = busy;
@@ -255,7 +257,7 @@ function honoursText(id, ctx) {
 /** Name, owner, size, and what it is doing. */
 function headHtml(a) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
-  const facts = [a.own ? "" : esc(a.ownerName), a.rough || (a.full > a.companies ? `${a.companies} of ${companyText(a.full)}` : companyText(a.companies)), a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
+  const facts = [a.own ? "" : esc(a.ownerName), a.rough || (a.full > a.companies ? `${a.companies} of ${companyText(a.full)}` : companyText(a.companies)), a.own && a.full >= a.max ? "full" : "", a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>${a.honours ? `<p class="army-honours">${icon("crown")} ${esc(a.honours)}</p>` : ""}</div>
@@ -334,7 +336,7 @@ function forceHtml(a) {
 /** What each command does, for its tooltip. */
 const COMMAND_HINTS = {
   move: "Pick a province, or any point on a road. Or right-click there, or drag the army there.", halt: "Stop marching.",
-  split: "Send some companies off as a new army.", merge: "Join another of your armies standing here.",
+  split: "Send some companies off as a new army.", merge: "Join another of your armies standing here. An army holds a limited number of companies, and its commander.",
   disband: "Send this army's levies home.",
   raid: "Loot enemy provinces where the army stands instead of besieging them.", orders: "What to do at a fort, and where to fall back to when a stronger army attacks.",
 };
@@ -436,7 +438,7 @@ function mergeCard(a) {
   if (!a.together.length) return { body: `<p class="blocked">${esc(a.blocked.merge ?? "No other army of yours is here")}</p>`, foot: cancelBtn };
   return {
     body: `<h3>Which army joins ${esc(a.name)}?</h3><ul class="plain merge-list">${a.together.map((b) =>
-      `<li><button type="button" class="btn btn-secondary" data-merge="${esc(b.id)}">${icon("merge")} ${esc(b.name)} · ${companyText(b.companies)}</button></li>`).join("")}</ul>`,
+      `<li><button type="button" class="btn btn-secondary" data-merge="${esc(b.id)}"${b.fits ? "" : " disabled"}>${icon("merge")} ${esc(b.name)} · ${companyText(b.companies)}${b.fits ? "" : " · too large together"}</button></li>`).join("")}</ul>`,
     foot: cancelBtn,
   };
 }

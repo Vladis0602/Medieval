@@ -7,6 +7,7 @@
 //   Split {armyId, units}: the listed companies leave armyId and form a new field army in the
 //         same province, without a commander but with the same siege order. At least one company must stay behind.
 
+import { companyPlaces, hasRoom, joined, maxCompanies } from "../armySize.js";
 import { mergeAshore } from "../ashore.js";
 import { samePoint } from "../roads.js";
 import { reject } from "./validate.js";
@@ -43,6 +44,10 @@ function validateMerge(state, order, ctx) {
   if (b.error) return b.error;
   const together = a.army.road || b.army.road ? samePoint(a.army.road, b.army.road) : a.army.location === b.army.location;
   if (!together) return reject("NotTogether", `${armyId} and ${intoArmyId} are not in the same place`);
+  if (!hasRoom(ctx.rules, b.army, a.army)) {
+    const max = maxCompanies(ctx.rules);
+    return reject("ArmyTooLarge", `An army holds at most ${max} companies: together they have ${companyPlaces(joined(b.army, a.army))}`);
+  }
   return null;
 }
 

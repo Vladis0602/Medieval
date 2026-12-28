@@ -11,13 +11,12 @@
 import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding } from "../recruitment.js";
 import { enemyArmyIn } from "./construction.js";
-import { joinableArmy } from "./recruitment.js";
 import { ownArmy } from "./armies.js";
 import { checkContact } from "./battles.js";
 import { addHome, leviesIn, levyLimit, readyLevies, scaleHomes } from "../levies.js";
 import { raisedLevies } from "../raised.js";
 import { shareLost } from "../recovery.js";
-import { newArmy } from "../state.js";
+import { maxCompanies, takeIn } from "../armySize.js";
 import { MS_PER_HOUR } from "../time.js";
 import { callOff } from "./voyages.js";
 
@@ -73,18 +72,28 @@ function levyMuster(draft, item, ctx) {
   const at = prov.muster.findIndex((j) => j.id === jobId);
   if (at < 0) return; // the province was captured
   const [job] = prov.muster.splice(at, 1);
-  let army = joinableArmy(draft, prov.owner, pid);
-  if (!army) {
-    const id = ctx.nextId("army");
-    army = newArmy(id, prov.owner, pid);
-    draft.armies[id] = army;
+  for (const units of inArmies(job.units, maxCompanies(ctx.rules))) {
+    const army = takeIn(draft, ctx, prov.owner, pid, units);
+    for (const [u, n] of Object.entries(units)) addHome(army, pid, u, n);
+    ctx.emit("LeviesMustered", { realm: prov.owner, provinceId: pid, jobId, units, armyId: army.id });
+    checkContact(draft, ctx, { province: pid }, army.id);
   }
-  for (const [u, n] of Object.entries(job.units)) {
-    army.units[u] = (army.units[u] ?? 0) + n;
-    addHome(army, pid, u, n);
+}
+
+/** Whole companies in groups of at most `max`: more than one only where a province has very many levies. */
+function inArmies(units, max) {
+  const out = [];
+  let room = 0;
+  for (const [u, n] of Object.entries(units)) {
+    for (let left = n; left > 0;) {
+      if (!room) { out.push({}); room = max; }
+      const some = Math.min(left, room);
+      out.at(-1)[u] = some;
+      left -= some;
+      room -= some;
+    }
   }
-  ctx.emit("LeviesMustered", { realm: prov.owner, provinceId: pid, jobId, units: job.units, armyId: army.id });
-  checkContact(draft, ctx, { province: pid }, army.id);
+  return out;
 }
 
 function validateDisband(state, order, ctx) {

@@ -10,6 +10,8 @@ import { groupInfo, groupOrders, groupTooltipHtml } from "../../ui/panels/armyGr
 import { outlinerInfo } from "../../ui/panels/outliner.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { orderFor } from "../../ui/orders.js";
+import { days } from "../../engine/index.js";
+import { lossesThere } from "../../ui/panels/losses.js";
 import { rules, order } from "../helpers.js";
 import { engine, world, map as mapData, setup, fleet, ok, later, of, WM, IH, HC, W, E } from "../fixtures/seaWorld.js";
 
@@ -141,4 +143,17 @@ test("a fleet can be told to escort, and the news tell both sides", () => {
   const told = (realmId) => s.events.map((e) => noticeFor(e, { world, rules, realmId })).filter(Boolean).map((x) => x.title).join("|");
   assert.match(told("west"), /sails.*attacked at sea.*landed/);
   assert.match(told("east"), /A landing turned back/);
+});
+
+test("the card of a crossing tells of hunger where it lands, and of a harsher season soon after (D-270)", () => {
+  const s = game(), small = army(s, "west", WM, { men_at_arms: 1 }), large = army(s, "west", WM, { men_at_arms: 19 });
+  const card = (id) => armyBarHtml(armyInfo(id, { province: IH }, ctx(s)), { mode: "move" });
+  assert.match(card(large), /strength a day in Ironhold \(\w+\): it needs supplies for 19/);
+  assert.doesNotMatch(card(small), /needs supplies/);
+  const { lengthDays, order: seasons } = rules.terrain.seasons, first = Math.max(0, seasons.indexOf(world.scenario.startSeason ?? seasons[0]));
+  const winter = ((seasons.indexOf("winter") - first + seasons.length) % seasons.length) * days(lengthDays);
+  const view = { world, engine, state: s }, a = s.armies[large];
+  assert.match(lossesThere(a, IH, winter - days(2), view).soon, /^Winter begins about 2 days after it arrives\. Loses about \d+% strength a day there then/);
+  assert.equal(lossesThere(a, IH, winter - days(5), view).soon, "", "too far off");
+  assert.equal(lossesThere(a, IH, winter + days(1), view).soon, "", "it is winter already");
 });

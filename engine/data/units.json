@@ -11,6 +11,10 @@
   },
   "levyBalanceValueNotes": "Levies are not bought. balanceValue is used only to compare equal-cost armies in the simulator, set from reference-game ratios (a levy spear ≈ 0.6 × heavy infantry)."
  },
+ "armies": {
+  "maxCompanies": 20,
+  "notes": "The most companies one army can have; its commander is extra (D-269). A damaged company takes up a whole place."
+ },
  "combat": {
   "combatScale": 2.573,
   "retreatAtHpShare": 0.3,

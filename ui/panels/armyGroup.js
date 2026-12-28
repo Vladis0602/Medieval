@@ -3,7 +3,7 @@
 // The engine knows no groups: every army gets an order of its own, and may be refused on its own.
 // To arrive together (D-171) the slowest leaves at once and the others get its arrival in their orders.
 
-import { canonPoint, pointSide } from "../../engine/index.js";
+import { canonPoint, hasRoom, joined, pointSide } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 import { formatGameTime, plural } from "../format.js";
@@ -30,18 +30,24 @@ function placeOf(a, state) {
  * largest with a commander.
  * @param {string[]} ids
  * @param {any} state
+ * @param {any} rules  an army that would make it too large stays by itself, or takes in others (D-269)
  * @returns {{into: string, from: string[]}[]}
  */
-export function mergePlan(ids, state) {
+export function mergePlan(ids, state, rules) {
   const places = new Map();
   for (const id of ids) {
     const at = state.armies[id] && placeOf(state.armies[id], state);
     if (at) places.set(at, [...(places.get(at) ?? []), id]);
   }
   const rank = (id) => (state.armies[id].commanderId ? 1000 : 0) + companies(state.armies[id]);
-  return [...places.values()].filter((g) => g.length > 1).map((g) => {
-    const [into, ...from] = [...g].sort((x, y) => rank(y) - rank(x) || (x < y ? -1 : 1));
-    return { into, from };
+  return [...places.values()].flatMap((g) => {
+    /** @type {{into: string, from: string[], all: any}[]} */
+    const hosts = [];
+    for (const id of [...g].sort((x, y) => rank(y) - rank(x) || (x < y ? -1 : 1))) {
+      const army = state.armies[id], host = hosts.find((h) => hasRoom(rules, h.all, army));
+      if (host) { host.from.push(id); host.all = joined(host.all, army); } else hosts.push({ into: id, from: [], all: army });
+    }
+    return hosts.filter((h) => h.from.length).map(({ into, from }) => ({ into, from }));
   });
 }
 
@@ -52,7 +58,7 @@ export function mergePlan(ids, state) {
  * @param {{together?: boolean}} [o]
  */
 export function groupInfo(ids, target, ctx, { together = false } = {}) {
-  const { state, world } = ctx;
+  const { state, world, engine } = ctx;
   const armies = ids.map((id) => state.armies[id]).filter(Boolean).map((a) => {
     const { text, etaAt, fighting } = armyStatus(a, ctx);
     return { id: a.id, name: armyName(a, ctx), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait || state.embarks?.[a.id]), forced: Boolean(a.forced) };
@@ -61,7 +67,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const free = armies.filter((a) => !a.fighting);
   return {
     forced: free.length > 0 && free.every((a) => a.forced), armies, color: hexColor(color, NO_COLOR),
-    companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
+    companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state, engine.rules), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
   };
 }
 
@@ -164,7 +170,7 @@ const PROMPT = { pc: "Click where to march. Right-click, or dragging an army, ma
 export function groupBlocked(id, g) {
   if (id === "halt") return g.armies.some((a) => a.moving) ? "" : "None of them is marching";
   if (id === "force") return g.armies.some((a) => !a.fighting) ? "" : "They are all fighting";
-  if (id === "merge") return g.merges.length ? "" : "No two of them stand in the same place";
+  if (id === "merge") return g.merges.length ? "" : "No two of them stand in the same place and fit into one army";
   return id === "move" ? "" : "Pick one army for this";
 }
 
