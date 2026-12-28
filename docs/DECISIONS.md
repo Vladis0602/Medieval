@@ -2183,3 +2183,16 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **In play:** a shared port has one coast road and one coastal fort, named by the first of its seas (`ports` in the world, `portName`, `portSeas`). Whoever holds it meets enemies who land there from any of those seas, and a manned fort sees the seas next to all of them. A blockade still closes one sea at a time.
 - **Saves:** still load. A coastal fort that stood on a second road next to the first stays, but can't be raised further.
 
+### D-254 · ✅ · Landmark lakes and rivers; roads go round the lakes (2026-12-28)
+- **Asked by the user:** more flavour, such as Lake Balaton and the Danube, and no road through a lake.
+- **What:** 31 lakes and 50 rivers of All Europe, listed in `map/europe_full/waters_src.json`, taken from Natural Earth (public domain) by `tools/import_waters.py` into `waters` in `map.json`. The smaller map gets its part of them. Modern reservoirs are left out.
+- **Roads:** for `build_ways.py` a lake is water, so roads lead round it: 33 roads and 6 coast roads used to cross one. The validator refuses a road with more than 1.5 km in a lake, and a town in one. Rivers don't bend roads: there are bridges.
+- **Two towns moved to where they are:** Novgorod stood in Lake Ilmen (28 km north now), Ohrid just in its lake (5 km). Their roads are up to 10% longer or 16% shorter: Novgorod to Tver 319 km (was 291), to Ingria 144 (was 172).
+- **Only drawn:** the rules don't know lakes and rivers. The `river` feature of a province, which counts in play, stays as it was and need not match a drawn river.
+- **On the map:** `ui/map/waters.js`; names from a zoom of 1.9 px per map unit on; mountains and trees keep off the water.
+
+### D-255 · ✅ · Realm names fill their land; calmer roads and fog (2026-12-28)
+- **Realm names** lie inside their realm's borders, as large as fits, and turn where the land is long and narrow (12 directions, up to upright). A name may cross water between two parts of a realm. A turned name has to be clearly larger to win over a level one. `ui/map/realmNames.js` looks for the places on a coarse grid (`landGrid.js`) once for each shape a realm takes; the zoom picks the one that is largest and clear of the shields. A name that can't be read inside its borders is left out, except the player's own. Replaces the rules of D-224 and D-246 that let names hang over the neighbours.
+- **Built roads** look like those of an old map: level 1 a firm brown line, level 2 two brown lines with light between them. They get thinner when the map is zoomed out (were 3.6 and 5.6 px of black at every zoom).
+- **Roads and fog:** the thin roads are a little darker (58% ink, was 42%; 1.8 px, was 1.6), the edge of the fog a little lighter and narrower (38%, was 50%; 5.5 px, was 7).
+

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { RESOURCES } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { BADGE, buildingTiles, layoutBadges, RESOURCE_COLORS, rowOffset } from "../../ui/map/badges.js";
-import { builtRoadMarks, builtRoadPaths, createMapModel } from "../../ui/map/mapSvg.js";
+import { builtRoadMarks, builtRoadWidths, builtRoadPaths, createMapModel } from "../../ui/map/mapSvg.js";
 import { buildingIconName, ICONS, resourceIconName } from "../../ui/parts/icons.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
@@ -68,4 +68,7 @@ test("a built road is bold half way to every neighbour by land, wider at level 2
   assert.equal(builtRoadPaths(model, (p) => (p === id ? 2 : 0))[2], one[1]);
   assert.equal(builtRoadPaths(model, (p) => (p === id ? 9 : 0))[2], one[1], "higher levels than drawn look like the highest");
   assert.equal(builtRoadMarks(model, () => 0), "");
+  const parts = (level) => [...builtRoadMarks(model, (p) => (p === id ? level : 0), 1).matchAll(/data-part="(\w+)"/g)].map((x) => x[1]);
+  assert.deepEqual([parts(1), parts(2)], [["edge"], ["edge", "bed"]], "a paved road has light between two lines (D-255)");
+  assert.ok(builtRoadWidths(2, 0.7).edge < builtRoadWidths(2, 2).edge, "thinner when the map is small");
 });

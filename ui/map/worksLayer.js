@@ -2,7 +2,7 @@
 // icons (D-220) and the ways of the player's own trade. Drawn anew only when it changes (D-083).
 
 import { fortMarks, fortMarksSvg } from "./borderForts.js";
-import { builtRoadMarks } from "./mapSvg.js";
+import { builtRoadMarks, builtRoadWidths } from "./mapSvg.js";
 import { portMarks, portMarksSvg } from "./ports.js";
 import { tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { setAttr } from "./markerSet.js";
@@ -34,15 +34,18 @@ export function createWorksLayer(svg, { model, chart, playerRealm, isPort }) {
   const worksKey = (v) => model.provinces.map(({ id }) => { const p = v.provinces[id]; return `${p?.fortLevel}${Object.entries(p?.buildings ?? {})}${JSON.stringify(p?.borderForts ?? {})}`; }).join("|");
   let works = "", portsKey = "";
   const drawRoads = whenNew((v) => {
-    el["built-roads"].innerHTML = builtRoadMarks(model, (id) => v.provinces[id]?.buildings?.road ?? 0);
+    el["built-roads"].innerHTML = builtRoadMarks(model, (id) => v.provinces[id]?.buildings?.road ?? 0, ppu || undefined);
     forts = fortMarks(v, model.ways);
   });
+  /** Roads get thinner as the map gets smaller. */
+  const fitRoads = whenNew(() => { for (const p of el["built-roads"].children) setAttr(p, "stroke-width", builtRoadWidths(Number(p.dataset.level), ppu)[p.dataset.part].toFixed(2)); });
   const drawForts = whenNew(() => { el["border-forts"].innerHTML = fortMarksSvg(forts, ppu); });
   const drawPorts = whenNew(() => { el.ports.innerHTML = portMarksSvg(ports, ppu, area); });
   const drawTrade = whenNew((ways) => { el["trade-ways"].innerHTML = tradeWayMarks(ways); });
   /** The marks with a fixed size on the screen: for this zoom, and the part of the map being drawn. */
   function drawMarks() {
     if (!ppu || !shown) return;
+    fitRoads(`${ppu}|${works}`);
     drawForts(`${ppu}|${works}`);
     drawPorts(`${ppu}|${portsKey}|${area}`);
   }

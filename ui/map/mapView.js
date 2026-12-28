@@ -30,6 +30,7 @@ import { createInView } from "./inView.js";
 import { PORT_MARK } from "./ports.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, linePath, markerCentre, seatPoints } from "./armies.js";
+import { WATER_NAMES_PPU, waterNameMarks, waterNameSize } from "./waters.js";
 import { createKeyPan } from "./keyPan.js";
 import { createPicker } from "./pick.js";
 import { createUnitLayer } from "./unitLayer.js";
@@ -106,7 +107,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const uses = new Map([...svg.querySelectorAll("use.province")].map((el) => [el.dataset.province, el]));
   const labelEls = [...svg.querySelectorAll("text[data-label]")];
   const labelGroup = svg.querySelector("g.labels");
-  const realmNames = svg.querySelector("g.realm-names");
+  const realmNames = svg.querySelector("g.realm-names"), waterNames = svg.querySelector("g.water-names");
   const roads = svg.querySelector("g.roads");
   const seaNames = svg.querySelector("g.sea-names");
   const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
@@ -176,6 +177,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const far = cam.zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
     show(roads, ppu >= ROADS_PPU || chosen.size > 0);
     show(realmNames, far);
+    show(waterNames, ppu >= WATER_NAMES_PPU);
+    if (ppu >= WATER_NAMES_PPU) {
+      if (!waterNames.firstChild) waterNames.innerHTML = waterNameMarks(model); // worked out when first needed
+      waterNames.setAttribute("font-size", waterNameSize(ppu).toFixed(2));
+      waterNames.setAttribute("stroke-width", (2.6 / ppu).toFixed(2));
+    }
     if (seaNames) show(seaNames, ppu >= SEA_NAMES_PPU);
     works.draw(ppu, !far);
     clearSeaNames(seaNames, works.ports(), PORT_MARK.radius, ppu); // no icons, no moves, when far out
@@ -188,7 +195,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const shields = armyMarkers(seats, armyView, armyView.time, roadWays).filter((m) => !m.moving).map((m) => [m.x + m.dx / ppu, m.y + m.dy / ppu]);
     const names = placeRealmNames(nameSpots, ppu, model.proj, { shields, first: playerRealm });
     realmNames.innerHTML = realmNameMarks(names, ppu);
-    hideSeaNames(seaNames, names.map((n) => n.box), ppu);
+    hideSeaNames(seaNames, names.flatMap((n) => n.boxes), ppu);
   }
 
   /** @type {null|((state: any) => Record<string, string>)} the map mode's colours; null = realms */

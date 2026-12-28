@@ -38,13 +38,13 @@ function numbers(text) {
 
 /** Places for a province's drawings, from north to south: one try in every square of a grid, a little off
  *  its middle, so they stand loosely and are quick to work out. @returns {[number, number][]} */
-export function glyphPlaces(province, proj, { gap, reach }, name = labelPoint(province)) {
+export function glyphPlaces(province, proj, { gap, reach }, name = labelPoint(province), wet = () => false) {
   const rings = province.polygon.map((r) => r.map(([lon, lat]) => proj.toXY(lon, lat))), inside = insideTest(rings);
   const xs = rings.flat().map((p) => p[0]), ys = rings.flat().map((p) => p[1]);
   const [x1, y1] = [Math.max(...xs), Math.max(...ys)], high = gap / 1.35; // rows closer than columns: drawings are wider than high
   const [tx, ty] = proj.toXY(province.lon, province.lat), [nx, ny] = proj.toXY(name[0], name[1]);
   const next = numbers(province.id), out = [];
-  const free = (x, y) => (Math.abs(x - tx) > TOWN.x || Math.abs(y - ty) > TOWN.y)
+  const free = (x, y) => !wet(x, y) && (Math.abs(x - tx) > TOWN.x || Math.abs(y - ty) > TOWN.y)
     && (Math.abs(x - nx) > NAME.x || Math.abs(y - ny) > NAME.y)
     && [[0, 0], [-reach, reach * 0.5], [reach, reach * 0.5], [0, -reach]].every(([dx, dy]) => inside(x + dx, y + dy));
   let odd = false;
@@ -76,10 +76,15 @@ const moved = (d, x, y) => d.replace(/([MCHVL])([^A-Za-z]*)/g, (_, c, nums) => {
  */
 export function landMarks(model) {
   const provinces = new Map(model.provinces.map((p) => [p.id, p])), known = new Map();
+  const lakes = (model.mapData.waters?.lakes ?? []).map((l) => l.ring.map(([lon, lat]) => model.proj.toXY(lon, lat)));
+  const banks = (model.mapData.waters?.rivers ?? []).flatMap((r) => r.lines.flatMap((line) => line.map(([lon, lat]) => model.proj.toXY(lon, lat))));
+  const inLake = insideTest(lakes);
+  /** On or at the edge of a lake, or by a river (D-254). */
+  const wet = (x, y) => [[0, 0], [-5, 0], [5, 0], [0, -4], [0, 3]].some(([dx, dy]) => inLake(x + dx, y + dy)) || banks.some(([u, v]) => Math.abs(u - x) < 4 && Math.abs(v - y) < 4);
   return (id) => {
     if (known.has(id)) return known.get(id);
     const p = provinces.get(id), glyph = p && GLYPHS[p.terrain];
-    const places = glyph ? glyphPlaces(p, model.proj, glyph, model.labels[id].at) : [];
+    const places = glyph ? glyphPlaces(p, model.proj, glyph, model.labels[id].at, wet) : [];
     const marks = glyph ? Object.fromEntries(LAYERS.map((l) => [l, glyph[l] ? places.map(([x, y]) => moved(glyph[l], x, y)).join("") : ""])) : null;
     known.set(id, marks);
     return marks;

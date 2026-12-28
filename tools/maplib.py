@@ -136,6 +136,16 @@ def validate_map(m):
     return errors, warnings
 
 
+def in_lake(land, line, most=1.5):
+    """The lake a road runs through, or None: more than `most` km of it; to clip a bank is no matter (D-254)."""
+    wet = {}
+    for a, b in zip(line, line[1:]):
+        long = km({"lon": a[0], "lat": a[1]}, {"lon": b[0], "lat": b[1]}); n = max(1, math.ceil(long / 0.5))
+        for i in range(n):
+            if name := land.lake(a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n): wet[name] = wet.get(name, 0) + long / n
+    return next((name for name, d in wet.items() if d > most), None)
+
+
 def validate_ways(m):
     """Every road runs through its two provinces only, crosses their border once, and no road by land lies on water
     (D-204, D-207). Maps without `ways` (test fixtures) are drawn straight."""
@@ -154,10 +164,13 @@ def validate_ways(m):
                 out.append(f"road {key} is drawn over water" + redo)
             if n["link"] == "strait" and "seas" in m and j["wet"] * n["km"] > OPEN_WATER_KM:
                 out.append(f"strait {key}: {j['wet'] * n['km']:.0f} km of open water, more than {OPEN_WATER_KM}; hired ships cross that (D-236)")
+            if name := in_lake(land, line):
+                out.append(f"road {key} runs through {name} (D-254)" + redo)
             if j["astray"] > 0.04:
                 out.append(f"road {key} runs through a third province or crosses the border more than once" + redo)
             if abs(j["border"] - way.get("border", -1)) > 0.06:
                 out.append(f"road {key}: its border is not where the shapes have it" + redo)
+    out += [f"{p['id']}: the town lies in {l} (D-254)" for p in m["provinces"] if (l := land.lake(p["lon"], p["lat"]))]
     return out + [f"ways: {k} is no link; run tools/build_ways.py {m['id']} --write" for k in m["ways"] if k not in links]
 
 
@@ -224,6 +237,9 @@ def validate_shores(m):
     on_sea = {pid for pid, _ in pairs.values()}
     out += [f"{pid}: lies by the sea, but on no sea zone; add it to a zone's coasts and `coastal` to its features (D-253)" for pid, vs in corners.items() if pid not in on_sea and any(not edge(v) for v in vs)]
     for pid in on_sea:
+        for k, s in shores.items():
+            line = [towns[pid], *s.get("land", []), s["at"]]
+            if k.split("|")[0] == pid and (name := in_lake(land, line)): out.append(f"coast road {k} runs through {name} (D-254)" + redo)
         ports = sorted({tuple(s["at"]) for k, s in shores.items() if k.split("|")[0] == pid})
         out += [f"{pid}: ports at {a} and {b} are less than {PORTS_KM} km apart: one is enough" + redo for i, a in enumerate(ports) for b in ports[i + 1:] if dist(a, b) < PORTS_KM - 1]
         for k, s in shores.items():
