@@ -25,7 +25,7 @@ export function crossingClock(rules, world) {
       return zone && { zone, share: Math.max(0, Math.min(1, 1 - (e.boardedAt - view.time) / boardingMs(rules, view))) };
     },
     /** How long the end of a voyage's last stretch takes on land, in ms; 0 if somebody holds the shore: then it goes no further. */
-    ashoreMs: (view, v) => (heldShore(view, v.owner, v.leg.to, v.leg.from) ? 0 : landingHours(rules, world, view, v.owner, v.leg.to) * MS_PER_HOUR),
+    ashoreMs: (view, v) => (heldShore(world, view, v.owner, v.leg.to, v.leg.from) ? 0 : landingHours(rules, world, view, v.owner, v.leg.to) * MS_PER_HOUR),
   };
 }
 

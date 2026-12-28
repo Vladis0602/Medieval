@@ -19,7 +19,7 @@ Each building type uses one slot at any level. Fortifications and Roads use no s
 
 Bonus slots: river +1, coastal +1, rich +1, capital +1.
 
-All Europe 1200 slot distribution: 3 slots × 11, 4 slots × 34, 5 slots × 80, 6 slots × 52, 7 slots × 17, 8 slots × 6, 9 slots × 3.
+All Europe 1200 slot distribution: 3 slots × 9, 4 slots × 33, 5 slots × 77, 6 slots × 56, 7 slots × 19, 8 slots × 6, 9 slots × 3.
 
 ## 2. Buildings
 
@@ -109,26 +109,26 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 |---|---|---|---|
 | Kingdom of France | 1.3 | 31.5 | 4% |
 | Holy Roman Empire (Hohenstaufen) | 2 | 31 | 6% |
-| Welf Germany (Otto IV) | 1.2 | 16.2 | 7% |
+| Welf Germany (Otto IV) | 1.2 | 21 | 6% |
 | Kingdom of Denmark | 1.3 | 16 | 8% |
 | Duchy of Poland | 1.3 | 11.4 | 11% |
 | Kingdom of Hungary | 1.8 | 35.8 | 5% |
 | Republic of Venice | 1.2 | 18.7 | 6% |
 | Tsardom of Bulgaria | 1.3 | 12.3 | 11% |
 | Byzantine Empire | 3.8 | 67.8 | 6% |
-| Kingdom of England | 3 | 58.1 | 5% |
+| Kingdom of England | 3 | 59.7 | 5% |
 | Kingdom of Castile | 1.7 | 13 | 13% |
-| Crown of Aragon | 1.3 | 29 | 4% |
+| Crown of Aragon | 1.3 | 30.6 | 4% |
 | Kingdom of Portugal | 1.2 | 21.4 | 6% |
 | Almohad Caliphate | 1.8 | 40.5 | 4% |
 | Kingdom of Sicily | 1.3 | 24.6 | 5% |
-| Kingdom of Sweden | 1.1 | 14.9 | 7% |
+| Kingdom of Sweden | 1.1 | 18.1 | 6% |
 | Novgorod Republic | 1.1 | 22.7 | 5% |
 | Principality of Kiev | 1.1 | 23.4 | 5% |
 | Grand Principality of Vladimir | 1.2 | 8.5 | 14% |
 | Kingdom of Scotland | 1.1 | 14.2 | 8% |
 | Kingdom of Norway | 1.2 | 16.5 | 7% |
-| Lombard League | 1.1 | 17.6 | 6% |
+| Lombard League | 1.1 | 20.8 | 5% |
 | Republic of Genoa | 1.4 | 22.1 | 6% |
 | Papal States | 1.2 | 21.3 | 6% |
 | Galicia–Volhynia | 1.2 | 8.6 | 14% |

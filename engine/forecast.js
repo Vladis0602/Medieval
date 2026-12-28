@@ -77,7 +77,7 @@ export function forecastBattle(rules, world, state, armyId, place, withIds = [])
   const found = armyAnywhere(state, armyId);
   if (!found || found.role !== "field") return null;
   if (place.landing || place.sea) {
-    const road = place.sea ? heldShore(state, found.owner, place.province, place.sea) : null;
+    const road = place.sea ? heldShore(world, state, found.owner, place.province, place.sea) : null;
     const fort = road && defendedFort(state, road, state.provinces[place.province].owner);
     const ashore = place.landing ? comeAshore(rules, world, state, found.owner, place.province, fort ? stormHours(rules, state, fort.level) * MS_PER_HOUR : 0) : null;
     const landed = { ...found, ...(ashore && { ashore }) };

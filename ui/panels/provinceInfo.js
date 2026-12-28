@@ -16,7 +16,7 @@ import { riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName, countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
-import { endName } from "../parts/roadNames.js";
+import { endName, seasName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
 import { formatGameTime, plural, rounded } from "../format.js";
 import { esc, label } from "../html.js";
@@ -145,7 +145,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
       .filter((c) => c.location === id && !c.armyId && !c.travel && c.status === "free")
       .map((c) => characterInfo(rules, c)),
     /** Its forts on the borders and the coast (D-208, D-222), and whether anyone is seen in them. */
-    borderForts: Object.entries(dyn?.borderForts ?? {}).map(([to, { level }]) => ({ name: placeName(world, to), level, fort: fortWords(to, level) })),
+    borderForts: Object.entries(dyn?.borderForts ?? {}).map(([to, { level }]) => ({ name: seasName(world, to, id), level, fort: fortWords(to, level) })),
     neighbors: geo.neighbors.map((n) => {
       const o = ownerOf(world, view.provinces?.[n.id]?.owner);
       return { id: n.id, name: world.provinces[n.id].name, link: n.link, ownerName: o?.name ?? null, ownerColor: o?.color ?? null };

@@ -22,7 +22,7 @@
 
 import { reject } from "./validate.js";
 import { straitClosed } from "../blockades.js";
-import { isSea, roadBetween } from "../coasts.js";
+import { isSea, portName, roadBetween } from "../coasts.js";
 import { canEnter, planDeparture, planMove, standingAt } from "../movement.js";
 import { battleOf } from "../battles.js";
 import { placeName } from "../fleets.js";
@@ -68,7 +68,7 @@ function checkTarget(state, ctx, army, target) {
   if (target.toward === undefined && target.frac !== undefined) return reject("BadOrder", "frac needs toward");
   if (target.toward !== undefined || target.frac !== undefined) {
     if (target.frac === undefined) return reject("BadOrder", "toward needs frac");
-    if (!roadBetween(ctx.world, pid, target.toward)) {
+    if (!roadBetween(ctx.world, pid, target.toward) || portName(ctx.world.provinces[pid], target.toward) !== target.toward) {
       return reject("NoRoad", `No road from ${provName(ctx, pid)} to ${provName(ctx, target.toward)}`);
     }
     if (isSea(ctx.world, target.toward) && target.frac >= 0.5) return reject("AtSea", `The road from ${provName(ctx, pid)} ends at the shore`);

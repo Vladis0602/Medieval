@@ -41,7 +41,7 @@ export function crossingInfo(armyId, provinceId, ctx) {
   const forecast = forecastInfo(cachedForecast(rules, world, state, armyId, { province: provinceId, road: null, landing: shore, sea: [...new Set(zones)].at(-1) }), { world, rules });
   const hours = (t) => (t - state.time) / MS_PER_HOUR;
   return {
-    ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, me, provinceId), forecast,
+    ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(world, state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, me, provinceId), forecast,
     path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
     ashore: shore ? ashoreFacts(rules, world, state, me, provinceId) : null,
     hours: v ? plan.hours : hours(plan.arriveAt), cost: v ? 0 : plan.cost, danger: dangerOn(new Set(zones), v ? v.at : plan.port, a, ctx),

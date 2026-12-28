@@ -161,26 +161,26 @@ Average professional unit value 1065; upkeep 3.2/h. Targets: a war army of 2 pro
 |---|---|---|---|---|---|---|---|
 | Kingdom of France | 6 | 119 | 12 | 32% | 2.7 | 3.4 | 4.5 days |
 | Holy Roman Empire (Hohenstaufen) | 10 | 164 | 20 | 39% | 3.7 | 4.3 | 5.4 days |
-| Welf Germany (Otto IV) | 5 | 90 | 10 | 35% | 2.0 | 2.4 | 4.9 days |
+| Welf Germany (Otto IV) | 5 | 98 | 10 | 33% | 2.2 | 2.4 | 4.5 days |
 | Kingdom of Denmark | 5 | 118 | 10 | 27% | 2.7 | 2.9 | 3.8 days |
 | Duchy of Poland | 5 | 88 | 10 | 36% | 2.0 | 2.5 | 5.0 days |
 | Kingdom of Hungary | 9 | 174 | 18 | 33% | 3.9 | 4.1 | 4.6 days |
 | Republic of Venice | 3 | 53 | 6 | 36% | 1.2 | 1.3 | 5.0 days |
 | Tsardom of Bulgaria | 5 | 103 | 10 | 31% | 2.3 | 2.4 | 4.3 days |
 | Byzantine Empire | 12 | 224 | 24 | 34% | 5.1 | 5.9 | 4.7 days |
-| Kingdom of England | 12 | 247 | 24 | 31% | 5.6 | 6.4 | 4.3 days |
+| Kingdom of England | 12 | 250 | 24 | 31% | 5.6 | 6.4 | 4.3 days |
 | Kingdom of Castile | 5 | 87 | 10 | 37% | 2.0 | 2.4 | 5.1 days |
-| Crown of Aragon | 5 | 97 | 10 | 33% | 2.2 | 2.4 | 4.6 days |
+| Crown of Aragon | 5 | 100 | 10 | 32% | 2.2 | 2.4 | 4.4 days |
 | Kingdom of Portugal | 4 | 78 | 8 | 33% | 1.7 | 2.1 | 4.6 days |
 | Almohad Caliphate | 7 | 142 | 14 | 31% | 3.2 | 3.5 | 4.4 days |
 | Kingdom of Sicily | 5 | 101 | 10 | 32% | 2.3 | 2.3 | 4.4 days |
-| Kingdom of Sweden | 6 | 111 | 12 | 34% | 2.5 | 2.8 | 4.8 days |
+| Kingdom of Sweden | 6 | 117 | 12 | 33% | 2.6 | 2.8 | 4.6 days |
 | Novgorod Republic | 5 | 72 | 10 | 44% | 1.6 | 1.8 | 6.1 days |
 | Principality of Kiev | 5 | 100 | 10 | 32% | 2.3 | 2.3 | 4.4 days |
 | Grand Principality of Vladimir | 5 | 84 | 10 | 38% | 1.9 | 2.1 | 5.3 days |
 | Kingdom of Scotland | 4 | 77 | 8 | 33% | 1.7 | 1.9 | 4.6 days |
 | Kingdom of Norway | 4 | 65 | 8 | 39% | 1.5 | 1.5 | 5.5 days |
-| Lombard League | 4 | 82 | 8 | 31% | 1.9 | 2.3 | 4.3 days |
+| Lombard League | 4 | 88 | 8 | 29% | 2.0 | 2.3 | 4.1 days |
 | Republic of Genoa | 4 | 73 | 8 | 35% | 1.7 | 1.7 | 4.8 days |
 | Papal States | 4 | 74 | 8 | 34% | 1.7 | 1.9 | 4.8 days |
 | Galicia–Volhynia | 4 | 61 | 8 | 42% | 1.4 | 1.7 | 5.8 days |

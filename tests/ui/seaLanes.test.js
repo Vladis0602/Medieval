@@ -56,7 +56,10 @@ test("every coast of every map has a port icon on its shore, and a line from the
     const pairs = seas.zones.flatMap((z) => z.coasts.map((pid) => `${pid}|${z.id}`));
     assert.deepEqual(Object.keys(seas.shores).sort(), pairs.sort());
     const view = { provinces: Object.fromEntries(provinces.map((p) => [p.id, { buildings: {} }])) };
-    assert.deepEqual(portMarks(chart, view, () => false).map((x) => x.id).sort(), pairs);
+    const marks = portMarks(chart, view, () => false), spots = new Set(pairs.map((k) => `${k.split("|")[0]} ${seas.shores[k].at}`));
+    assert.equal(marks.length, spots.size, "one icon for a port, however many seas it serves (D-253)");
+    assert.deepEqual(coastLinks(files.map).map((l) => `${l.a}|${l.b}`).sort(), marks.map((x) => x.id).sort());
+    if (id === "europe_full") assert.equal(marks.filter((x) => x.province === "prov_finland").length, 1);
     assert.equal(count(seaMarks(m, 1).match(/class="shore-ways" d="([^"]*)"/)[1]), pairs.length);
     for (const key of pairs) {
       const [pid, zone] = key.split("|");

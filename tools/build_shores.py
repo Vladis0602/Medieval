@@ -1,12 +1,14 @@
 """Find where each sea route meets the land (D-220): the place of the port icon and a line over water to the sea.
 
 For every province on a sea zone this tool takes the point on its own shore nearest its town (D-241), with the
-shortest way over water from there to the zone's point. A long way round counts a little against a point, so a
-province with several seas gets a port towards each. It stores in map.json:
+shortest way over water from there to the zone's point. A long way round counts a little against a point. A province
+on several seas has one port for all of them, or ports at least PORTS_KM apart where its coasts face different ways
+(D-253). It stores in map.json:
 
   "seas": {..., "shores": {"prov_a|sea_b": {"at": [lon, lat], "via": [[lon, lat], ...], "land": [[lon, lat], ...], "km": 41}}}
 
 at: the point on the shore. via: the bends between it and the zone's point, if there are any.
+Routes of one province with the same `at` start at one port; their `land` and `km` are the same.
 land: the bends of the coast road, from the town to the shore inside the province (D-221). km: its length.
 Armies march along the coast road and can hold it, so km counts in the game. Sailing times stay as they are.
 
@@ -15,13 +17,13 @@ Then the lines are led off the land (sea_ways.py) and routes that are too close 
 Run it after tools/build_shapes.py (the shapes editor does). Needs numpy and scipy, like that tool. validate_map.py checks the result.
 """
 from cut_map import refuse_cut
-import heapq, json, math, os, sys
+import json, math, os, sys
+from itertools import permutations
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_ways import Land, find_way, in_rings, rounded, walk
+from forks import dist
 from untangle import crossings, cuts, lines_of, untangle
 
-CELL = 0.04          # grid cell for the ways round, degrees of latitude
-MARGIN = 3.0         # how far around to look for one, degrees
 STEP = 0.02          # how closely a line is checked for land, degrees
 LEAVE = 0.06         # the first stretch from the shore isn't checked: the shore itself is ragged
 SEA = 0.2            # what a way over water counts against one over land: ports lie near their town (D-241)
@@ -30,6 +32,8 @@ INLET_KM = 12        # a coast road may cross a creek this wide in all: nobody s
 NEXT_TO_TOWN = 0.13   # and never this near, if there is another place: the road needs room for a fort
 CLOSE_BORDER = 0.1   # nor at the border, where it could belong to either province
 ACROSS = 3           # water or foreign land between the town and its port counts this many times: the road goes round it
+PORTS_KM = 60        # two ports of one province are at least this far apart, else it has one for both seas (D-253)
+ONE_MORE = 0.11      # what a second port must gain, in degrees, before a province gets one
 ELSEWHERE = 0.2      # a port whose sea route crosses another looks for a place at least this far away
 
 
@@ -57,54 +61,6 @@ def clear(land, a, b, leave=LEAVE):
     return all(i / n * d < leave or land.at(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) is None for i in range(n + 1))
 
 
-def stays_wet(land, line):
-    """Does the whole line stay over water, as validate_map.py checks it?"""
-    line = [[round(c, 3) for c in v] for v in line]
-    return all(clear(land, a, b, 0.09 if i == 0 else 0.03) for i, (a, b) in enumerate(zip(line, line[1:])))
-
-
-def way_round(land, shore, score, sea):
-    """The best shore point and the bends of the shortest way over water to it."""
-    cx = CELL / land.kx
-    x0, x1 = min([sea[0]] + [v[0] for v in shore]) - MARGIN, max([sea[0]] + [v[0] for v in shore]) + MARGIN
-    y0, y1 = min([sea[1]] + [v[1] for v in shore]) - MARGIN, max([sea[1]] + [v[1] for v in shore]) + MARGIN
-    mid = lambda c: ((c[0] + .5) * cx, (c[1] + .5) * CELL)
-    cell = lambda v: (math.floor(v[0] / cx), math.floor(v[1] / CELL))
-    wet = {}
-    def water(c):
-        if c not in wet:
-            x, y = mid(c); wet[c] = x0 <= x <= x1 and y0 <= y <= y1 and land.at(x, y) is None
-        return wet[c]
-    start = cell(sea); best = {start: 0.0}; came = {}; heap = [(0.0, start)]
-    ends = {}
-    for v in shore:
-        c = cell(v)
-        for i in (-1, 0, 1):
-            for j in (-1, 0, 1):
-                ends.setdefault((c[0] + i, c[1] + j), []).append(v)
-    goal, value = None, 1e9
-    while heap:
-        d, at = heapq.heappop(heap)
-        if d > best[at]: continue
-        if d * SEA > value: break
-        for v in ends.get(at, []):
-            if d * SEA + score(v) < value: goal, value = (at, v), d * SEA + score(v)
-        for i in (-1, 0, 1):
-            for j in (-1, 0, 1):
-                c = (at[0] + i, at[1] + j); nd = d + CELL * math.hypot(i, j)
-                if (i or j) and nd < best.get(c, 1e9) and water(c):
-                    best[c] = nd; came[c] = at; heapq.heappush(heap, (nd, c))
-    if not goal: return None
-    pts = [goal[1], mid(goal[0])]; at = goal[0]
-    while at != start: at = came[at]; pts.append(mid(at))
-    pts.append(sea); kept = [pts[0]]; i = 0
-    while i < len(pts) - 1:
-        j = len(pts) - 1
-        while j > i + 1 and not clear(land, pts[i], pts[j], LEAVE if i == 0 else 0): j -= 1
-        kept.append(pts[j]); i = j
-    return kept
-
-
 def coast_road(land, p, at):
     """The bends of the way from the town to a point on its shore, inside the province, and its length in km."""
     pts = [[p["lon"], p["lat"]], list(at)]
@@ -130,69 +86,127 @@ def wet_km(land, town, key, e):
     return e["km"] * stray(land, [town[pid], *e.get("land", []), e["at"]], pid)
 
 
-def build(m, only=None, banned={}, land=None):
-    """All shores, or those in `only`. banned: key → points its port must stay away from. With land.water the lines keep off the land (D-250)."""
-    land = land or Land(m); land.corners = land.corners or shore_points(m); shore, border = map(dict, land.corners); by = {p["id"]: p for p in m["provinces"]}; out = {}; bent = []; lost = []
-    far = lambda a, b: math.hypot((a[0] - b[0]) * land.kx, a[1] - b[1])
-    for pid, vs in shore.items():
-        shore[pid] = [v for v in vs if far(v, (by[pid]["lon"], by[pid]["lat"])) >= NEXT_TO_TOWN] or vs
-    for z in m["seas"]["zones"]:
-        sea = (z["lon"], z["lat"])
-        for pid in z["coasts"]:
-            key = f"{pid}|{z['id']}"
-            if only and key not in only: continue
-            town = (by[pid]["lon"], by[pid]["lat"]); edge = border[pid]
-            memo = {}
-            def score(v):
-                if v not in memo:
-                    memo[v] = far(v, town) + 3 * max(0, CLOSE_TOWN - far(v, town)) + (0.15 if any(far(v, e) < CLOSE_BORDER for e in edge) else 0) + ACROSS * far(v, town) * stray(land, [town, v], pid)
-                return memo[v]
-            near, line, second = list(banned.get(key, [])), None, None
-            for _ in range(20 if not land.water else 8):
-                free = [v for v in shore[pid] if all(far(v, b) >= (ELSEWHERE if b in banned.get(key, []) else 0.02) for b in near)]
-                line = way_round(land, free, score, sea) if free else None
-                if not line: break
-                if land.water:
-                    way = land.water.way(line[0], sea, True); dry = land.water.shore.offences(way, True)[0] if way else 1e9
-                    if way and (second is None or dry < second[0]): second = (dry, way)
-                    if dry == 0: line = way; break
-                elif stays_wet(land, line): break
-                near.append(line[0]); line = None
-            line = line or (second and second[1])       # Venice: no port without its lagoon
-            if not line: lost.append((pid, z["id"])); continue
-            e = {"at": [round(c, 3) for c in line[0]]}
-            if len(line) > 2: e["via"] = [[round(c, 3) for c in v] for v in line[1:-1]]; bent.append(key)
-            road, e["km"] = coast_road(land, by[pid], line[0])
-            if road: e["land"] = [[round(c, 3) for c in v] for v in road]
-            out[key] = e
-    return out, bent, lost
+def same_port(shores, key):
+    """The routes that start at the port of this one, itself among them (D-253)."""
+    pid = key.split("|")[0]; return [k for k in shores if k.split("|")[0] == pid and shores[k]["at"] == shores[key]["at"]]
 
 
-def settle(m, shores, land, tries=4):
+def splits(zones):
+    """Every way to share out some seas among ports."""
+    if not zones: yield []; return
+    first, rest = zones[0], zones[1:]
+    for s in splits(rest):
+        yield [[first], *s]
+        for i in range(len(s)): yield [*s[:i], [first, *s[i]], *s[i + 1:]]
+
+
+class Ports:
+    """Where the ports of each province go: near the town, not far round to the seas they serve, and no two of one
+    province within PORTS_KM of each other. One port serves several seas where a second would gain little (D-253)."""
+
+    def __init__(self, m, land):
+        land.corners = land.corners or shore_points(m); self.m, self.land, self.scores, self.wet = m, land, {}, {}
+        self.by = {p["id"]: p for p in m["provinces"]}; self.sea = {z["id"]: (z["lon"], z["lat"]) for z in m["seas"]["zones"]}
+        self.shore, self.border = land.corners
+        for pid, p in self.by.items():
+            self.shore[pid] = [v for v in self.shore[pid] if self.far(v, (p["lon"], p["lat"])) >= NEXT_TO_TOWN] or self.shore[pid]
+
+    def far(self, a, b): return math.hypot((a[0] - b[0]) * self.land.kx, a[1] - b[1])
+
+    def score(self, pid, v):
+        if (pid, v) not in self.scores:
+            p = self.by[pid]; town = (p["lon"], p["lat"]); d = self.far(v, town)
+            self.scores[pid, v] = d + 3 * max(0, CLOSE_TOWN - d) + (0.15 if any(self.far(v, e) < CLOSE_BORDER for e in self.border[pid]) else 0) + ACROSS * d * stray(self.land, [town, v], pid)
+        return self.scores[pid, v]
+
+    def sail(self, v, z):
+        """The way over water from a point of the shore to a sea, in degrees; dearer close to land."""
+        if v not in self.wet: self.wet[v] = self.land.water.beside(v)
+        return 1e6 if self.wet[v] is None else min(1e6, self.land.water.far(self.sea[z], self.wet[v]) / 111.2)
+
+    def choose(self, pid, zones, gone=(), others=(), split=True):
+        """[(point, its seas)], or None. gone: [(point, how far to stay away)]; others: ports of the province that stay."""
+        vs = [v for v in self.shore[pid] if all(self.far(v, g) >= d for g, d in gone) and all(dist(v, o) >= PORTS_KM for o in others)]
+        best = None; land = {v: self.score(pid, v) for v in vs}; at_sea = {z: {v: SEA * self.sail(v, z) for v in vs} for z in zones}
+        for blocks in splits(zones) if split else [[list(zones)]]:
+            cost = [{v: len(b) * land[v] + sum(at_sea[z][v] for z in b) for v in vs} for b in blocks]; ranked = [sorted(vs, key=lambda v: (c[v], v)) for c in cost]
+            for order in permutations(range(len(blocks))) if len(blocks) > 1 else [(0,)]:
+                for first in ranked[order[0]][:1 if len(blocks) == 1 else 60]:
+                    got = {order[0]: first}
+                    for i in order[1:]:
+                        v = next((v for v in ranked[i] if all(dist(v, o) >= PORTS_KM for o in got.values())), None)
+                        if v is None: break
+                        got[i] = v
+                    if len(got) < len(blocks): continue
+                    total = sum(cost[i][v] for i, v in got.items()) + ONE_MORE * (len(blocks) - 1)
+                    if best is None or total < best[0] - 1e-9: best = (total, [(got[i], blocks[i]) for i in range(len(blocks))])
+        return best[1] if best and best[0] < 1e5 else None
+
+    def entries(self, pid, zones, gone=(), others=(), split=True):
+        """The shores of a province towards these seas, {key: entry}: the first places whose routes stay off the land."""
+        gone, best = list(gone), None
+        for _ in range(8):
+            ports = self.choose(pid, zones, gone, others, split)
+            if not ports: break
+            ways = {z: self.land.water.way(v, self.sea[z], True) for v, b in ports for z in b}
+            dry = {v: sum(self.land.water.shore.offences(ways[z], True)[0] if ways[z] else 1e9 for z in b) for v, b in ports}
+            if best is None or sum(dry.values()) < best[0]: best = (sum(dry.values()), ports, ways)
+            if not best[0]: break
+            gone += [(v, 0.02) for v, d in dry.items() if d]
+        if not best or best[0] >= 1e9: return {}
+        out = {}
+        for v, b in best[1]:
+            at = [round(c, 3) for c in v]; road, km = coast_road(self.land, self.by[pid], v)
+            for z in b:
+                e = out[f"{pid}|{z}"] = {"at": at, "km": km}; way = best[2][z]
+                if len(way) > 2: e["via"] = [[round(c, 3) for c in q] for q in way[1:-1]]
+                if road: e["land"] = [[round(c, 3) for c in q] for q in road]
+        return out
+
+    def all(self):
+        """Every shore of the map in the order of its seas, and the coasts without a way over water."""
+        seas = {}; got = {}
+        for z in self.m["seas"]["zones"]:
+            for pid in z["coasts"]: seas.setdefault(pid, []).append(z["id"])
+        for pid, zones in seas.items(): got.update(self.entries(pid, zones))
+        keys = [f"{pid}|{z['id']}" for z in self.m["seas"]["zones"] for pid in z["coasts"]]
+        return {k: got[k] for k in keys if k in got}, [k for k in keys if k not in got]
+
+
+def one_road(shores):
+    """One port has one road to its town: the first of its seas says which."""
+    for key in shores:
+        for k in same_port(shores, key)[1:]:
+            shores[k].pop("land", None); shores[k].update({x: shores[key][x] for x in ("km", "land") if x in shores[key]})
+
+
+def settle(m, shores, ports, tries=4):
     """Fork the routes (untangle.py). Where a sea route still crosses another route, its port moves to a place from where it doesn't."""
-    banned = {}
+    gone = {}
     for _ in range(tries):
         plain = json.loads(json.dumps(m)); plain["seas"]["shores"] = json.loads(json.dumps(shores))
-        forked, left = untangle(plain, land)
+        forked, left = untangle(plain, ports.land)
         if not left: break
         moved = False; L = lines_of(plain)
         for pair in left:
             options = []
             for key in [k for k in pair if k in shores]:
-                now = shores[key]; ban = list(banned.get(key, []))
+                group = same_port(shores, key); pid = key.split("|")[0]; now = shores[key]; ban = list(gone.get(key, []))
+                others = {tuple(e["at"]) for k, e in shores.items() if k.split("|")[0] == pid and k not in group}
                 for _ in range(4):
-                    ban.append(now["at"]); new, _, lost = build(m, {key}, {key: ban}, land)
-                    if lost: break
-                    now = new[key]; mine = lines_of({**plain, "ways": {}, "seas": {**plain["seas"], "shores": {key: now}}})[key]; town = key.split("|")[0]
-                    hits = sum(bool(cuts(mine, l)) for k, l in L.items() if k != key and town not in k.split("|")) + bool(cuts(mine, L[pair[pair[0] == key]]))
-                    options.append((hits, now["km"], key, now, list(ban)))
+                    ban.append((now["at"], ELSEWHERE)); new = ports.entries(pid, [k.split("|")[1] for k in group], ban, others, split=False)
+                    if not new: break
+                    now = new[key]; mine = lines_of({**plain, "ways": {}, "seas": {**plain["seas"], "shores": new}})
+                    hits = sum(bool(cuts(line, l)) for line in mine.values() for k, l in L.items() if k not in group and pid not in k.split("|")) + bool(cuts(mine[key], L[pair[pair[0] == key]]))
+                    options.append((hits, now["km"], key, new, list(ban)))
                     if not hits: break
             if options:
-                _, _, key, e, ban = min(options, key=lambda o: o[:3])
-                banned[key] = ban; shores = {**shores, key: e}; moved = True; print(f"  {key}: moved to {e['at']}, its route crossed another")
+                _, _, key, new, ban = min(options, key=lambda o: o[:3])
+                for k in new: gone[k] = ban
+                shores = {**shores, **new}; moved = True; print(f"  {key}: moved to {new[key]['at']}, its route crossed another")
                 break
         if not moved: break
-    m.update(plain)
+    one_road(plain["seas"]["shores"]); m.update(plain)
     return forked, left
 
 
@@ -207,16 +221,17 @@ if __name__ == "__main__":
         way = water.way(place[l["a"]], place[l["b"]])
         if way: l["via"] = way[1:-1]
         else: print(f"{mid}: no way over water from {l['a']} to {l['b']}: a closed strait? Open it with `channels` in shapes_src.json")
-    shores, bent, lost = build(m, land=land)
+    ports = Ports(m, land); shores, lost = ports.all()
     town = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}
     off = [(k, round(w)) for k, e in shores.items() if (w := wet_km(land, town, k, e)) > INLET_KM]
     km = sorted(e["km"] for e in shores.values())
     print(f"{mid}: coast roads {km[0]} to {km[-1]} km, middle {km[len(km) // 2]}; more than {INLET_KM} km outside their province: {off or 'none'}")
-    print(f"{mid}: {len(shores)} shores, {len(bent)} with a bend: {', '.join(bent) or 'none'}; no way over water: {lost or 'none'}")
+    print(f"{mid}: {len(shores)} routes to {len({(k.split('|')[0], *e['at']) for k, e in shores.items()})} ports; no way over water: {lost or 'none'}")
     if "--write" in sys.argv:
-        forked, left = settle(m, shores, land)
-        net = Net(m, water.shore); before = len(net.pairs()); near = net.gather(); net.store()
+        forked, left = settle(m, shores, ports)
+        net = Net(m, water.shore); before = len(net.pairs()); near = net.gather(); cut = net.weave(); near = net.pairs(); net.store()
         print(f"{mid}: {len(forked)} routes fork instead of crossing; still crossing: {crossings(m) or 'none'}")
+        print(f"{mid}: routes at sea that cut through each other: {cut or 'none'}")
         print(f"{mid}: routes too close to each other: {before} pairs, now {len(near)}: {[(round(c), a[1], b[1]) for c, _, a, b in near if c > FORK_OK] or 'none worth forking'}")
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"wrote {path}")

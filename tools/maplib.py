@@ -131,6 +131,7 @@ def validate_map(m):
         from untangle import crossings
         errors += [f"routes {a} and {b} cut through each other; run tools/build_shores.py {m['id']} --write (D-237)" for a, b in crossings(m)]
         from forks import FORK_OK, Net
+        errors += [f"{a[0]} {a[1]} and {b[0]} {b[1]} cut through each other at sea; run tools/build_shores.py {m['id']} --write (D-253)" for a, b in Net(m).sea_cuts()]
         errors += [f"{a[0]} {a[1]} and {b[0]} {b[1]} leave {place} too close to each other; run tools/build_shores.py {m['id']} --write (D-250)" for bad, place, a, b in Net(m).pairs() if bad > FORK_OK]
     return errors, warnings
 
@@ -202,7 +203,8 @@ def validate_shores(m):
     Maps without `shores` (test fixtures) are drawn straight from the town."""
     if "shores" not in m["seas"]:
         return []
-    from build_shores import INLET_KM, clear, shore_points, wet_km
+    from build_shores import INLET_KM, PORTS_KM, clear, shore_points, wet_km
+    from forks import dist
     from build_ways import Land
     land = Land(m); corners, _ = shore_points(m); shores = m["seas"]["shores"]; towns = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}; out = []; redo = f"; run tools/build_shores.py {m['id']} --write"
     pairs = {f"{pid}|{z['id']}": (pid, z) for z in m["seas"]["zones"] for pid in z["coasts"]}
@@ -217,6 +219,15 @@ def validate_shores(m):
             out.append(f"shore {key}: its line crosses land" + redo)
         if not s.get("km", 0) > 0 or wet_km(land, towns, key, s) > INLET_KM:
             out.append(f"shore {key}: its coast road is missing or leaves the province" + redo)
+    # A province by the sea has a way to it, and no more ports than it needs (D-253).
+    f = m["background"]["frame"]; edge = lambda v: min(abs(v[0] - f["lonMin"]), abs(v[0] - f["lonMax"]), abs(v[1] - f["latMin"]), abs(v[1] - f["latMax"])) < 0.01
+    on_sea = {pid for pid, _ in pairs.values()}
+    out += [f"{pid}: lies by the sea, but on no sea zone; add it to a zone's coasts and `coastal` to its features (D-253)" for pid, vs in corners.items() if pid not in on_sea and any(not edge(v) for v in vs)]
+    for pid in on_sea:
+        ports = sorted({tuple(s["at"]) for k, s in shores.items() if k.split("|")[0] == pid})
+        out += [f"{pid}: ports at {a} and {b} are less than {PORTS_KM} km apart: one is enough" + redo for i, a in enumerate(ports) for b in ports[i + 1:] if dist(a, b) < PORTS_KM - 1]
+        for k, s in shores.items():
+            if k.split("|")[0] == pid and any(o["at"] == s["at"] and (o["km"], o.get("land")) != (s["km"], s.get("land")) for j, o in shores.items() if j.split("|")[0] == pid): out.append(f"shore {k}: one port, but two roads to it" + redo)
     return out + [f"shores: {k} is no coast" + redo for k in shores if k not in pairs]
 
 

@@ -2173,3 +2173,13 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Kept out:** step D (feasts, mercenaries), so horses still have little use.
 - **Measured:** share of income spent in two Swift matches (before the last change to the bots' food check): gold 111%, grain 62% (was 34), timber 54% (30), iron 34% (12), horses 5% (2). Twelve Swift matches: no refused orders, 3 of 5 targets; England wins 5 of 12, five realms never win. Too few matches to judge; the full runs follow overnight.
 - **Known:** Novgorod, which has little farmland, can still run out of grain while its gold piles up, unless it finds an ally who sells.
+
+### D-253 · ✅ · Every province by the sea has a way to it; one port can serve several seas (2026-12-28)
+- **Asked by the user:** provinces with a coast but no sea route (Dalarna, Tavastia) and pairs of ports next to each other (Finland, Estonia). Both are rules for every map now.
+- **By the sea means a port:** 13 provinces became coastal: Saxony, Westphalia, Brabant, Verona, Romagna, Midlands, Navarre, Teruel, Västergötland, Dalarna, Tavastia, Dnieper Steppe, Don Steppe (four of them on the smaller map). Like every coast they yield a little more gold and grain and have one more building slot. Vladimir and Beloozero only touch the edge of the map. The validator refuses a province with a shore on its mainland and no sea.
+- **New sea:** the Sea of Azov, joined to the northern Black Sea through the strait of Kerch.
+- **One port, several seas:** `tools/build_shores.py` weighs a second port against the way round to the sea, and never puts two of one province less than 60 km apart. 32 coastal provinces are on more than one sea; 16 of them have two ports, on coasts that face different ways (Jutland, Brittany, Calabria), the others one, whose sea route forks. The validator checks the distance.
+- **Nothing crosses at sea:** where two routes have to meet, the one joins the other for a stretch and leaves it again (`Net.weave` in `tools/forks.py`). The validator refuses a crossing. A ship may still pass a road on the water: over a strait, or at a river mouth (the road from Flanders to Holland and Antwerp's route).
+- **In play:** a shared port has one coast road and one coastal fort, named by the first of its seas (`ports` in the world, `portName`, `portSeas`). Whoever holds it meets enemies who land there from any of those seas, and a manned fort sees the seas next to all of them. A blockade still closes one sea at a time.
+- **Saves:** still load. A coastal fort that stood on a second road next to the first stays, but can't be raised further.
+

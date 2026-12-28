@@ -126,6 +126,12 @@ def follow_to(A, B, fork, on):
     return out
 
 
+def between(line, s, e):
+    """The part of a line from km s to km e."""
+    (a, i), (b, j) = at_km(line, s), at_km(line, e); out = [a, *line[i + 1:j + 1], b]
+    return [q for k, q in enumerate(out) if not k or q != out[k - 1]]
+
+
 def cross_count(line, others):
     from untangle import cuts
     return sum(len(cuts(line, o)) for o in others)
@@ -146,15 +152,17 @@ class Net:
 
     def __init__(self, m, water=None):
         from build_ways import Land
-        self.m = m; self.land = Land(m); self.water = water; self.parts = {}; self.ends = {}; self.known = {}; self.boxes = {}
+        self.m = m; self.land = Land(m); self.water = water; self.parts = {}; self.ends = {}; self.known = {}; self.boxes = {}; self.ports = {}
         P = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}; self.links = {f"{p['id']}|{n['id']}": n for p in m["provinces"] for n in p["neighbors"]}
         for k, w in m.get("ways", {}).items():
             a, b = k.split("|"); self._add(("road", k), a, b, [P[a], *w.get("via", []), P[b]])
         seas = m.get("seas", {}); Z = {z["id"]: [z["lon"], z["lat"]] for z in seas.get("zones", [])}
-        for k, s in seas.get("shores", {}).items():
-            a, z = k.split("|")
-            self._add(("coast", k), a, "port " + k, [P[a], *s.get("land", []), s["at"]])
-            self._add(("sea", k), "port " + k, z, [s["at"], *s.get("via", []), Z[z]])
+        shores = seas.get("shores", {})
+        for k, s in shores.items():             # one port, one road to the town, and a route to each of its seas (D-253)
+            a, z = k.split("|"); port = f"port {a} {s['at'][0]} {s['at'][1]}"
+            if port not in self.ports: self._add(("coast", k), a, port, [P[a], *s.get("land", []), s["at"]])
+            self.ports.setdefault(port, []).append(k)
+            self._add(("sea", k), port, z, [s["at"], *s.get("via", []), Z[z]])
         for l in seas.get("links", []):
             if "stubs" not in l: self._add(("lane", l["a"] + "|" + l["b"]), l["a"], l["b"], [Z[l["a"]], *l.get("via", []), Z[l["b"]]])
 
@@ -231,7 +239,7 @@ class Net:
             short = min(lx, ly)
             for fork in sorted(k for k in {8, 15, 24, 34, 46, 60, 80, 105, 140, 180, 230, 290, 360, 20, 175, 200, short - 18, short - 30, short - 45} if 6 < k < short - 5):
                 x0 = nearest(at_km(Y, fork)[0], X)[1]                       # where X is beside the fork
-                for on in sorted({4, 8, 16, 30, 55, lx - x0 - 2}):
+                for on in sorted({2, 4, 8, 16, 30, 55, lx - x0 - 2}):
                     if on < 2 or x0 + on > lx - 1: continue
                     new = follow_to(X, Y, fork, x0 + on); longer = km_of(new) - lx
                     if longer > max(12, 0.12 * lx): continue
@@ -277,6 +285,46 @@ class Net:
             if not self.fork(place, a, b): stuck.add((place, a, b)); continue
             stuck = {s for s in stuck if not {a, b} & {s[1], s[2]}}; moved = True
 
+    def sea_cuts(self):
+        """The routes at sea that cut through each other: [(part, part)], lanes last in a pair (D-253)."""
+        from untangle import cuts
+        ks = sorted((k for k in self.parts if k[0] in ("sea", "lane")), key=lambda k: (k[0] == "lane", k)); box = {}
+        for k in ks: xs, ys = zip(*self.parts[k]); box[k] = min(xs), min(ys), max(xs), max(ys)
+        over = lambda a, b: box[a][0] <= box[b][2] and box[b][0] <= box[a][2] and box[a][1] <= box[b][3] and box[b][1] <= box[a][3]
+        return [(a, b) for i, a in enumerate(ks) for b in ks[i + 1:] if over(a, b) and cuts(self.parts[a], self.parts[b])]
+
+    def weave(self):
+        """Where two routes at sea still cut through each other the one joins the other for a stretch and leaves it again: a
+        junction, no crossing (D-253). Returns the pairs left."""
+        from untangle import cuts
+        for pair in self.sea_cuts():
+            options = []
+            for a, b in (pair, pair[::-1]):
+                A, B = self.parts[a], self.parts[b]; found = cuts(A, B)
+                if not found: break
+                lb = km_of(B); la = km_of(A); p = found[0][3]; s, t = nearest(p, A)[1], nearest(found[-1][3], B)[1]; e = nearest(found[-1][3], A)[1]
+                shared_end = set(self.ends[a]) & set(self.ends[b])
+                for end in shared_end:                      # they end at one place anyway: stay together from there on
+                    X, Y = self.out_of(a, end), self.out_of(b, end); far = nearest(p, Y)[1]; x = nearest(p, X)[1]
+                    for on in (0.5, 5, 15, 30):
+                        if x + on < la - 1: line = follow_to(X, Y, max(1, far), x + on); options.append((a, line if self.ends[a][0] == end else line[::-1], b, B))
+                for off in (12, 25, 40, 60):
+                    for along in (12, 25, 40):
+                        for way in (1, -1):
+                            t0, t1 = t - way * along / 2, t + way * along / 2
+                            if s - off < 1 or e + off > la - 1 or min(t0, t1) < 1 or max(t0, t1) > lb - 1: continue
+                            r = lambda pts: [[round(c, 3) for c in q] for q in pts]; lo, hi = min(t0, t1), max(t0, t1); stretch = r(between(B, lo, hi))
+                            options.append((a, r([*between(A, 0, s - off), *stretch[::way], *between(A, e + off, la)]), b, r([*between(B, 0, lo), *stretch[1:-1], *between(B, hi, lb)])))
+            best = None
+            for k, line, o, other in options:
+                if not self.fits(k, line): continue
+                was = self.parts[k], self.parts[o]; self.parts[k], self.parts[o] = line, other; left = len(self.sea_cuts())
+                value = (left, sum(closeness(self.out_of(k, e, line), self.out_of(x, e)) for e in self.ends[k] for x in self.at(e) if x != k) + max(0, km_of(line) - km_of(was[0])))
+                self.parts[k], self.parts[o] = was
+                if best is None or value < best[0]: best = (value, k, line, o, other)
+            if best and best[0][0] < len(self.sea_cuts()): self.change(best[1], best[2]); self.change(best[3], best[4])
+        return self.sea_cuts()
+
     def store(self):
         """Write the lines back into the map."""
         from build_ways import judge
@@ -293,7 +341,8 @@ class Net:
             elif kind == "lane":
                 next(l for l in m["seas"]["links"] if (l["a"], l["b"]) == (a, b))["via"] = mid
             else:
-                s = m["seas"]["shores"][k]; name = "land" if kind == "coast" else "via"
-                s.pop(name, None)
-                if mid: s[name] = mid
-                if kind == "coast": s["km"] = max(1, round(km_of(line)))
+                name = "land" if kind == "coast" else "via"
+                for one in self.ports[self.ends[kind, k][1]] if kind == "coast" else [k]:
+                    s = m["seas"]["shores"][one]; s.pop(name, None)
+                    if mid: s[name] = mid
+                    if kind == "coast": s["km"] = max(1, round(km_of(line)))

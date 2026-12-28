@@ -18,7 +18,7 @@ export const isBorderFort = (building) => building === BORDER_FORT_ID;
 /** The fort at a road point: "Blockhouse on the road to Ironhold", or "" if there is none. */
 export function fortText(rules, world, state, point) {
   const f = fortAt(state, point);
-  return f ? `${borderFortName(rules, f.level)} on the ${isSea(world, f.to) ? "shore towards" : "road to"} ${endName(world, f.to)}` : "";
+  return f ? `${borderFortName(rules, f.level)} on the ${isSea(world, f.to) ? "shore towards" : "road to"} ${endName(world, f.to, f.provinceId)}` : "";
 }
 
 /** Who holds a province's fort towards a neighbour, as far as the player sees: realm names, or [] if nobody is seen there. */

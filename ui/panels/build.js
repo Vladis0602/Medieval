@@ -4,11 +4,12 @@
 // disagree with the engine. PC side panel and mobile bottom sheet share this content.
 
 import { buildingIcon, icon } from "../parts/icons.js";
+import { seasName } from "../parts/roadNames.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
-  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, placeName, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
+  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -121,7 +122,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const name = B.buildings[j.building]?.name ?? label(j.building);
     const title = j.kind === "demolish" ? `Demolish ${name}`
       : j.repair ? `Repair ${name} ${j.level}`
-      : j.toward ? `${borderFortName(rules, j.level)} towards ${placeName(world, j.toward)}`
+      : j.toward ? `${borderFortName(rules, j.level)} towards ${seasName(world, j.toward, id)}`
       : j.building === FORT_ID ? fortLevelDef(B, j.level).name : `${name} ${j.level}`;
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
@@ -149,8 +150,8 @@ export function buildInfo(id, { world, engine, state, playerId }) {
       demolish: fort || level === 0 ? null : { blocked: rej ? blockedText(rej, {}, resources) : null },
     };
   };
-  /** Is there a hostile coast on this sea? */
-  const hostileSea = (zone) => world.seas.zones[zone].coasts.some((pid) => !world.realms[state.provinces[pid].owner]?.minor && atWar(state, state.provinces[pid].owner, player.realmId));
+  /** Is there a hostile coast on a sea this port serves? */
+  const hostileSea = (port) => portSeas(geo, port).flatMap((z) => world.seas.zones[z].coasts).some((pid) => !world.realms[state.provinces[pid].owner]?.minor && atWar(state, state.provinces[pid].owner, player.realmId));
   /** A border by land or a shore: the fort there, or the place for one. Borders with others come first, enemies before all. */
   const border = (to) => {
     const sea = isSea(world, to);
@@ -160,7 +161,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const job = queue.find((q) => q.toward === to);
     return {
       building: BORDER_FORT_ID, key: buildKey(BORDER_FORT_ID, to), toward: to, level, maxLevel: B.borderForts.levels.length, demolish: null,
-      name: placeName(world, to), sea, fort: level ? borderFortName(rules, level) : "", inner: own, rank: (sea ? hostileSea(to) : atWar(state, owner, player.realmId) && !world.realms[owner]?.minor) ? 0 : own ? 2 : 1,
+      name: seasName(world, to, id), sea, fort: level ? borderFortName(rules, level) : "", inner: own, rank: (sea ? hostileSea(to) : atWar(state, owner, player.realmId) && !world.realms[owner]?.minor) ? 0 : own ? 2 : 1,
       crew: level ? crewOf(world, state, id, to) : [], text: "",
       work: job ? { active: job.active, progress: job.progress } : null, next: options.find((o) => o.toward === to) ?? null,
     };

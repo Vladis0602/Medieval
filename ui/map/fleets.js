@@ -4,6 +4,7 @@
 // one in a Port just off its shore; one under way moves along the lines on the map (D-220).
 
 import { companies, shieldText, wholeCompanies } from "./armies.js";
+import { portsOf } from "../../engine/sea.js";
 import { laneBetween, shoreLine, shoreParts } from "./seaLanes.js";
 
 /** Sizes in screen px. */
@@ -18,7 +19,7 @@ export function seaChart(model) {
   const seats = Object.fromEntries(provinces.map((p) => [p.id, xy([p.lon, p.lat])]));
   const zoneOf = {};
   for (const z of seas.zones) for (const pid of z.coasts ?? []) (zoneOf[pid] ??= []).push(z.id);
-  const lanes = new Map();
+  const lanes = new Map(), ports = {};
   /** Between a town and a sea next to it, by the shore. */
   const shoreWay = (a, b) => (zones[b] && zoneOf[a]?.includes(b) ? shoreLine(model.mapData, a, b).map(xy) : zones[a] && zoneOf[b]?.includes(a) ? shoreWay(b, a).reverse() : null);
   const shores = Object.fromEntries(Object.entries(seas.shores ?? {}).map(([key, s]) => [key, xy(s.at)]));
@@ -26,6 +27,8 @@ export function seaChart(model) {
     zones, zoneOf,
     /** Where the way from a province to a zone leaves the land, or null. @returns {[number, number]|null} */
     shore: (pid, zone) => shores[`${pid}|${zone}`] ?? null,
+    /** The zone that names the port of a province towards this one (D-253). */
+    port: (pid, zone) => (ports[pid] ??= portsOf(seas, pid))[zone] ?? zone,
     /** @param {string} id  a zone or a province */
     at: (id) => zones[id] ?? seats[id] ?? null,
     /** The way between two neighbouring places. @returns {[number, number][]} */
@@ -174,7 +177,11 @@ export function blockadeMarkers(chart, view) {
   if (!chart) return [];
   return Object.entries(view.blockades ?? {}).flatMap(([pid, b]) => b.zones.map((z) => {
     const shore = chart.shore(pid, z);
-    if (shore) return { id: `${pid}|${z}`, x: shore[0], y: shore[1], dx: 0, dy: 0 }; // on the port icon
+    if (shore) { // on the port icon; beside it, on the closed route, if the port serves other seas too
+      const others = chart.zoneOf[pid].some((x) => x !== z && !b.zones.includes(x) && chart.port(pid, x) === chart.port(pid, z));
+      const [dx, dy] = others ? towards(shore, chart.zones[z]) : [0, 0];
+      return { id: `${pid}|${z}`, x: shore[0], y: shore[1], dx: dx * FLEET.blockade, dy: dy * FLEET.blockade };
+    }
     const [x, y] = chart.at(pid);
     const [dx, dy] = towards([x, y], chart.zones[z]);
     return { id: `${pid}|${z}`, x, y, dx: dx * FLEET.blockade, dy: dy * FLEET.blockade };

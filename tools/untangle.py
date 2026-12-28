@@ -43,23 +43,22 @@ def cuts(a, b):
     return sorted(out)
 
 
-def ferry(m, L, straits, a, b):
-    """Is it only a ship that passes a crossing on the water? One strait, two ways: that may be (D-250)."""
-    if b in straits: a, b = b, a
-    if a not in straits or "sea_" not in b: return False
+def ferry(m, L, a, b):
+    """Is it only a ship that passes a road on the water: over a strait, or where a road crosses the mouth of a river? That may be (D-250, D-253)."""
+    if "sea_" in a: a, b = b, a
+    if "sea_" in a or "sea_" not in b: return False
     k = shore_index(m, b); return all(j >= k for _, _, j, _ in cuts(L[a], L[b]))
 
 
 def crossings(m):
     """The pairs of routes that cut through each other."""
-    straits = {p["id"] + "|" + n["id"] for p in m["provinces"] for n in p.get("neighbors", []) if n["link"] == "strait"}
     L = lines_of(m); keys = sorted(L)
     box = {k: (min(x for x, _ in L[k]), min(y for _, y in L[k]), max(x for x, _ in L[k]), max(y for _, y in L[k])) for k in keys}
     out = []
     for i, a in enumerate(keys):
         for b in keys[i + 1:]:
             A, B = box[a], box[b]
-            if A[0] <= B[2] and B[0] <= A[2] and A[1] <= B[3] and B[1] <= A[3] and cuts(L[a], L[b]) and not ferry(m, L, straits, a, b):
+            if A[0] <= B[2] and B[0] <= A[2] and A[1] <= B[3] and B[1] <= A[3] and cuts(L[a], L[b]) and not ferry(m, L, a, b):
                 out.append((a, b))
     return out
 

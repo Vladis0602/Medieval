@@ -15,6 +15,7 @@
 
 import { canMan, fortAt } from "./borderForts.js";
 import { simulateBattle } from "./combat.js";
+import { portSeas } from "./coasts.js";
 import { allied, alliesOf, atWar } from "./diplomacy.js";
 import { greatCircleKm } from "./morale.js";
 import { paceOf } from "./pace.js";
@@ -186,7 +187,7 @@ export function seaSight(world, state, realm) {
   // A manned coastal fort watches the seas next to its own too (D-222).
   for (const a of Object.values(state.armies ?? {})) {
     const fort = eyes.has(a.owner) && a.role === "field" && !a.move ? fortAt(state, a.road) : null;
-    if (fort && isZone(world, fort.to) && canMan(state, a.owner, fort.provinceId)) for (const l of world.seas.zones[fort.to].lanes) if (l.name === null) seen.add(l.id);
+    if (fort && isZone(world, fort.to) && canMan(state, a.owner, fort.provinceId)) for (const z of portSeas(world.provinces[fort.provinceId], fort.to)) for (const l of world.seas.zones[z].lanes) if (l.name === null) seen.add(l.id);
   }
   return seen;
 }

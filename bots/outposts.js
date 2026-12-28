@@ -7,7 +7,7 @@
 import { atWar } from "../engine/diplomacy.js";
 import { battleOf } from "../engine/battles.js";
 import { BORDER_FORT_ID, borderFortCost, borderFortDef, fortPoint, fortSites } from "../engine/borderForts.js";
-import { isSea } from "../engine/coasts.js";
+import { isSea, portSeas } from "../engine/coasts.js";
 import { planMove } from "../engine/movement.js";
 import { samePoint } from "../engine/roads.js";
 import { armyProvince } from "../engine/supply.js";
@@ -57,11 +57,11 @@ function frontSites(bot) {
     .sort((a, b) => (b.near > 0) - (a.near > 0) || b.worth - a.worth || (`${a.pid}|${a.to}` < `${b.pid}|${b.to}` ? -1 : 1));
 }
 
-/** Hostile armies on their ships that are about to land in a province from a sea. */
-const landing = ({ state, realmId }, pid, zone) => Object.values(state.voyages ?? {}).filter((v) => atWar(state, realmId, v.owner) && v.leg?.to === pid && v.leg.from === zone);
+/** Hostile armies on their ships that are about to land at a province's port towards a sea. */
+const landing = ({ world, state, realmId }, pid, zone) => Object.values(state.voyages ?? {}).filter((v) => atWar(state, realmId, v.owner) && v.leg?.to === pid && portSeas(world.provinces[pid], zone).includes(v.leg.from));
 
-/** The enemy who could land here from this sea: one on its way, or one with a coast on it. */
-const landsFrom = (bot, foes, pid, zone) => landing(bot, pid, zone)[0]?.owner ?? foes.find((r) => bot.world.seas.zones[zone].coasts.some((c) => bot.state.provinces[c].owner === r));
+/** The enemy who could land at this port, from any of its seas: one on its way, or one with a coast on one. */
+const landsFrom = (bot, foes, pid, zone) => landing(bot, pid, zone)[0]?.owner ?? foes.find((r) => portSeas(bot.world.provinces[pid], zone).some((z) => bot.world.seas.zones[z].coasts.some((c) => bot.state.provinces[c].owner === r)));
 
 /** Does an army in this fort stand up to them? Its walls count as so many more men. */
 export const holds = ({ rules }, strength, level, against) => strength * (1 + (level ? borderFortDef(rules.buildings, level).defenderBonus : 0)) >= against;
@@ -115,6 +115,6 @@ export function outposts(bot) {
   });
   if (!best) return [];
   purse.pay(borderFortCost(rules.buildings, rules.terrain, best.level + 1, world.provinces[best.pid]));
-  const facing = best.sea ? `the ${world.seas.zones[best.to].name}` : world.provinces[best.to].name;
+  const facing = best.sea ? `the ${portSeas(world.provinces[best.pid], best.to).map((z) => world.seas.zones[z].name).join(" and ")}` : world.provinces[best.to].name;
   return [{ type: "Build", payload: { provinceId: best.pid, building: BORDER_FORT_ID, toward: best.to }, why: `${borderFortDef(rules.buildings, best.level + 1).name} in ${world.provinces[best.pid].name} towards ${facing}: ${world.realms[best.enemy].name} ${best.near > 0 ? "is coming" : "could come"} this way` }];
 }

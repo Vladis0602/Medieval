@@ -2,9 +2,9 @@
 // fort there holds the landing up.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armyLinkHours, fortCoasts, fortSites, forecastBattle, heldShore, landingHours, planMove, roadBetween, seaSight, stormHours, visibleState, BORDER_FORT_ID, MS_PER_HOUR } from "../../engine/index.js";
+import { armyLinkHours, buildWorld, createEngine, fortCoasts, fortSites, forecastBattle, heldShore, landingHours, planMove, portName, portSeas, roadBetween, seaSight, stormHours, visibleState, BORDER_FORT_ID, MS_PER_HOUR } from "../../engine/index.js";
 import { rules } from "../helpers.js";
-import { E, FM, GW, HC, IH, W, WM, engine, later, no, of, ok, setup, world } from "../fixtures/seaWorld.js";
+import { E, FM, GW, HC, IH, W, WM, engine, later, map, no, of, ok, scenario, setup, world } from "../fixtures/seaWorld.js";
 
 const T = rules.sea.transport, B = rules.buildings, F = B.borderForts.position;
 let n = 0;
@@ -100,8 +100,8 @@ test("the forecast of a landing is the battle on the shore, the same as the real
   const f = forecastBattle(rules, world, s, id, { province: GW, landing: true, sea: W });
   assert.deepEqual([f.road, f.fort.level], [shore, 2]);
   assert.ok(f.modifiers.some((m) => m.kind === "borderFort") && f.modifiers.some((m) => m.kind === "landing"));
-  assert.equal(heldShore(s, "west", GW, W).f, F);
-  assert.equal(heldShore(s, "north", GW, W), null);
+  assert.equal(heldShore(world, s, "west", GW, W).f, F);
+  assert.equal(heldShore(world, s, "north", GW, W), null);
 });
 
 test("beaten on the shore they take to their ships again, and a stormed fort loses a level", () => {
@@ -130,4 +130,23 @@ test("a manned coastal fort sees the next seas too, and other realms see who hol
   assert.equal(view.sight[W], undefined);
   assert.ok(landingHours(rules, world, s, "west", IH) > 0);
   assert.doesNotThrow(() => engine.advanceTo(s, s.time + 48 * MS_PER_HOUR));
+});
+
+test("one port for two seas: one road and one fort, which meets landings from either (D-253)", () => {
+  const joined = structuredClone(map);
+  joined.seas.shores[`${FM}|${E}`].at = joined.seas.shores[`${FM}|${W}`].at;
+  const w = buildWorld(rules, joined, scenario), geo = w.provinces[FM], eng = createEngine(rules, { world: w });
+  assert.deepEqual([portName(geo, E), portName(geo, W), portSeas(geo, E)], [W, W, [W, E]]);
+  assert.deepEqual([portName(world.provinces[FM], E), portSeas(world.provinces[FM], E)], [E, [E]], "two ports stay two");
+  assert.deepEqual(fortCoasts(geo, B), [W]);
+  assert.deepEqual(Object.keys(geo.coast), [W, E], "ships sail to both seas");
+  const s = structuredClone(setup({ wars: [["west", "north"]] }));
+  s.provinces[FM].owner = "north";
+  s.provinces[FM].borderForts[W] = { level: 1, f: F };
+  const id = army(s, "north", FM, undefined, { a: FM, b: W, f: F });
+  for (const zone of [W, E]) assert.deepEqual(heldShore(w, s, "west", FM, zone), { a: FM, b: W, f: F });
+  assert.equal(heldShore(world, s, "west", FM, E), null, "with two ports the other is open");
+  const send = (toward) => eng.applyOrder(s, { orderId: "o", playerId: "p_north", issuedAt: s.time, type: "Move", payload: { armyId: id, provinceId: FM, toward, frac: 0.3 } }, s.time);
+  assert.equal(send(E).code, "NoRoad");
+  assert.ok(send(W).ok);
 });

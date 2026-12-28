@@ -32,7 +32,7 @@ import { seafarer } from "../engine/ashore.js";
 import { terrainMultiplier } from "../engine/combat.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
 import { fortPoint, fortsOnWay } from "../engine/borderForts.js";
-import { heldShore } from "../engine/coasts.js";
+import { heldShore, portName } from "../engine/coasts.js";
 import { pointSide, samePoint } from "../engine/roads.js";
 import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -136,7 +136,7 @@ function holdFort(orders, armies, t) {
   const { bot } = orders;
   const { rules, world, state, realmId } = bot;
   const fight = t.landing ? null : battleOf(state, t.id);
-  const site = t.landing ? { pid: t.at, to: t.zone } : fight?.fort ? { pid: fight.fort.provinceId, to: fight.fort.to } : null;
+  const site = t.landing ? { pid: t.at, to: portName(world.provinces[t.at], t.zone) } : fight?.fort ? { pid: fight.fort.provinceId, to: fight.fort.to } : null;
   if (!site || state.provinces[site.pid]?.owner !== realmId || !fortPoint(state, site.pid, site.to)) return false;
   const { level } = state.provinces[site.pid].borderForts[site.to];
   const until = t.landing ? t.arriveAt : fight.fort.stormAt ?? state.time;
@@ -235,7 +235,7 @@ function passes(bot, going, way, pid) {
   const view = { ...state, armies: { ...state.armies, [going.id]: going } };
   if (way.sea) { // somebody holds the shore: that battle comes first (D-222)
     const zone = lastSea(way);
-    if (!heldShore(state, bot.realmId, pid, zone)) return true;
+    if (!heldShore(world, state, bot.realmId, pid, zone)) return true;
     const f = forecastBattle(rules, world, view, going.id, { province: pid, landing: way.sea.shore, sea: zone });
     return f?.winner === undefined || wins(bot, going, pid, f);
   }

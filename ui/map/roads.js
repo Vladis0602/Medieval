@@ -6,6 +6,8 @@
 // measures f by marching time; both halves of it are drawn on their own side of the border
 // (ui/map/ways.js), so a point always lies in the province it belongs to.
 
+import { portsOf } from "../../engine/sea.js";
+
 /** Ends of a road this close to a seat (share of the line) count as the city, not the road. */
 const ROAD_END = 0.12;
 
@@ -22,8 +24,8 @@ export function roadLinks(mapData) {
   return out;
 }
 
-/** The roads from the towns to their shores (D-221): a town and a sea zone. Only their first half is land. */
-export const coastLinks = (mapData) => (mapData.seas?.zones ?? []).flatMap((z) => (z.coasts ?? []).filter((pid) => mapData.seas.shores?.[`${pid}|${z.id}`]).map((pid) => ({ a: pid, b: z.id, link: "coast" })));
+/** The roads from the towns to their ports (D-221): a town and the sea zone the port is named by (D-253). Only their first half is land. */
+export const coastLinks = (mapData) => (mapData.seas?.zones ?? []).flatMap((z) => (z.coasts ?? []).filter((pid) => portsOf(mapData.seas, pid)[z.id] === z.id).map((pid) => ({ a: pid, b: z.id, link: "coast" })));
 
 /** Where an army stands that is sent to the port icon, just short of the water. */
 const AT_SHORE = 0.46;

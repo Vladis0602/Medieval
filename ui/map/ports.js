@@ -1,4 +1,4 @@
-// The port icons (D-220): one where each sea route meets the land, dark with a Port, light without one.
+// The port icons (D-220): one where the sea routes meet the land, dark with a Port, light without one.
 // They lie on the base map and change only when a Port is built, taken away or seen (D-083). A closed
 // Port gets its red mark on the overlay (fleets.js blockadeMarkers). A click on one is a click on its province.
 
@@ -10,7 +10,7 @@ const PAPER = "#f4ecd8";
 export const PORT_MARK = Object.freeze({ radius: 8, hitMouse: 11, hitTouch: 20 });
 
 /**
- * Every shore with its place on the map.
+ * Every port with its place on the map; one that serves several seas has the name of the first (D-253).
  * @param {any} chart  ui/map/fleets.js seaChart(); null for a map without seas
  * @param {any} view   the player's view
  * @param {(prov: any) => boolean} isPort  has a province whose buildings are known a Port?
@@ -18,7 +18,7 @@ export const PORT_MARK = Object.freeze({ radius: 8, hitMouse: 11, hitTouch: 20 }
  */
 export function portMarks(chart, view, isPort) {
   if (!chart) return [];
-  return Object.entries(chart.zoneOf).flatMap(([pid, zones]) => zones.flatMap((zone) => {
+  return Object.entries(chart.zoneOf).flatMap(([pid, zones]) => zones.filter((zone) => chart.port(pid, zone) === zone).flatMap((zone) => {
     const at = chart.shore(pid, zone), p = view.provinces[pid];
     if (!at || !p) return [];
     const port = p.buildings ? isPort(p) : Boolean(view.portsSeen?.includes(pid));

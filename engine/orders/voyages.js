@@ -217,7 +217,7 @@ function lost(draft, ctx, v, foe) {
 /** Ashore. If the land is closed to it by now, it sails to the nearest friendly coast. */
 function land(draft, ctx, v) {
   const { dest, army } = v;
-  const held = heldShore(draft, v.owner, dest, v.at);
+  const held = heldShore(ctx.world, draft, v.owner, dest, v.at);
   if (!canEnter(draft, v.owner, dest)) {
     const to = turnBack(draft, ctx, v);
     if (to) ctx.emit("VoyageDiverted", { realm: v.owner, armyId: v.id, provinceId: dest, to });
