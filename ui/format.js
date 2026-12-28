@@ -43,3 +43,6 @@ export function shortRealmName(name) {
 
 /** A realm's short name inside a sentence: "France", "the Byzantine Empire". */
 export const withArticle = (name) => (/(Empire|Caliphate|Republic|League|States)$/.test(name) ? `the ${name}` : name);
+
+/** The town of a province, or null: a few have none, "—" in the map data. @param {{seat?: string|null}} geo */
+export const townOrNone = (geo) => (geo?.seat && geo.seat !== "—" ? geo.seat : null);

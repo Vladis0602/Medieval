@@ -4,7 +4,7 @@
 
 import { placeName } from "../engine/index.js";
 import { companiesOf } from "../engine/units.js";
-import { ordinal } from "./format.js";
+import { ordinal, townOrNone } from "./format.js";
 
 /** A battle with fewer companies than this at its start, both sides together, is a skirmish: no name, no honour. */
 const NAMED_FROM = 6;
@@ -13,7 +13,7 @@ const NAMED_FROM = 6;
  *   won: null = neither side; winners: the army ids on the winning side */
 
 /** The town of a province: shorter than most provinces' names, and what an army would be called after. */
-const townName = (world, pid) => world.provinces[pid]?.seat ?? placeName(world, pid);
+const townName = (world, pid) => townOrNone(world.provinces[pid]) ?? placeName(world, pid);
 /** @param {string} realm */
 const onSide = (side, realm) => side.realm === realm || Boolean(side.realms?.includes(realm));
 

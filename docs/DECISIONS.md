@@ -2279,3 +2279,9 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Checks:** the phone once per larger package instead of with every change, and no polish for phones alone unless something is broken.
 - **Why:** the large map and the unit cards need a large screen. The mobile layout is built and cheap to keep, and useful for quick looks if matches are ever played online over days.
 - It changes nothing in the engine or for the bot matches, which run without an interface.
+
+### D-267 · Small corrections to news, chronicle and battle marks (2026-12-28)
+- **Armies of provinces without a town** (Cumania, Prussia, Ingria have "—" in the map data) are called after the province; the news said "Army of — arrived". The province window leaves the dash out too.
+- **Chronicle:** more than two alliances among other realms on one day are told in one sentence; the player's own always in full.
+- **Battle marks** come last: they take a spot beside the town or road clear of names, towns, ports, coins and forts. Marching armies may still cover names, since names would jump about otherwise.
+- The limit of 20 companies per army, approved for after the matches of 2026-12-28, gets D-268.

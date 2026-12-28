@@ -19,7 +19,7 @@ import { countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { endName, seasName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
-import { formatGameTime, plural, rounded } from "../format.js";
+import { formatGameTime, plural, rounded, townOrNone } from "../format.js";
 import { esc, label } from "../html.js";
 import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, icon, realmShield, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
@@ -111,7 +111,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
   return {
     id,
     name: geo.name,
-    seat: geo.seat,
+    seat: townOrNone(geo),
     owner,
     capital: !!owner && view.realms?.[owner.id]?.capital === id,
     stronghold: geo.stronghold,

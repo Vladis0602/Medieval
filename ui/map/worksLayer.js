@@ -1,7 +1,7 @@
 // What players leave on the land, on the base map: towns as they grow and the fields of big battles (D-256),
 // built roads, border forts (D-208), port icons (D-220) and the ways of the player's own trade. Drawn anew only when it changes (D-083).
 
-import { battlefieldMarks, battlefieldMarksSvg } from "./battlefields.js";
+import { battlefieldMarks, battlefieldMarksSvg, placeBattlefields } from "./battlefields.js";
 import { fortMarks, fortMarksSvg, placeForts } from "./borderForts.js";
 import { insideTest } from "./geometry.js";
 import { builtRoadMarks, builtRoadWidths } from "./mapSvg.js";
@@ -28,7 +28,7 @@ function whenNew(draw) {
 export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRealm, isPort }) {
   const el = Object.fromEntries(["built-roads", "border-forts", "trade-ways", "ports", "towns", "battlefields"].map((c) => [c, svg.querySelector(`g.${c}`)]));
   const shoreWays = svg.querySelector(".shore-ways");
-  let built = [], forts = [], ports = [], towns = [], fields = [], fieldsKey = "";
+  let built = [], forts = [], ports = [], towns = [], fought = [], fields = [], fieldsKey = "";
   let area = [0, 0, 0, 0];
   let ppu = 0;
   let shown = false; // from the zoom where provinces have names
@@ -56,7 +56,7 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
     drawForts(`${ppu}|${works}`);
     drawPorts(`${ppu}|${portsKey}|${area}`);
     const near = ppu >= TOWNS_PPU;
-    drawFields(near ? `${ppu}|${fieldsKey}` : "", near);
+    if (!near) drawFields("", false);
     drawTowns(near ? `${ppu}|${works}|${area}` : "", near);
   }
 
@@ -68,8 +68,8 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
       works = worksKey(v);
       const changed = drawRoads(works, v);
       if (changed) towns = model.provinces.map((p) => ({ x: seats[p.id][0], y: seats[p.id][1], town: townOf(v.provinces[p.id]) }));
-      fields = battlefieldMarks(battlesOf(v), seats, model.ways);
-      fieldsKey = fields.map((m) => m.id).join();
+      fought = battlefieldMarks(battlesOf(v), seats, model.ways);
+      fieldsKey = fought.map((m) => m.id).join();
       const next = portMarks(chart, v, isPort);
       const key = next.map((m) => Number(m.port)).join("");
       if (key !== portsKey) { portsKey = key; ports = next; }
@@ -78,6 +78,12 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
     },
     /** @param {number[]} next  x, y, width, height in map units */
     setArea(next) { area = next; },
+    /** The marks of battles, last of all, clear of what `boxes` tells (px at this zoom). @param {() => number[][]} boxes */
+    placeFields(boxes) {
+      if (!shown || ppu < TOWNS_PPU || (!fought.length && !fields.length)) return;
+      fields = placeBattlefields(fought, fought.length ? boxes() : [], ppu);
+      drawFields(fields.map((m) => `${m.id}:${m.dx},${m.dy}`).join() + `|${ppu}`, true);
+    },
     /** @param {number} zoom  px per map unit @param {boolean} on  near enough for marks */
     draw(zoom, on = shown) {
       ppu = zoom;

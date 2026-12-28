@@ -195,11 +195,14 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   function drawBadges(ppu) {
     badges.draw(ppu);
     const spots = badges.spots();
-    if (!spots || spots === clearFor) return;
-    clearFor = spots;
+    if (!spots) return;
     const covered = [...spots.values()].map((s) => s.box), r = FORT_MARK.size / 2 + 2;
     const forts = works.forts().map((m) => [m.x * ppu - r, m.y * ppu - r, m.x * ppu + r, m.y * ppu + r]);
-    inView.clearWaters(() => [...placed.towns.values(), ...placed.ports, ...[...placed.names.values()].map((n) => n.box), ...covered, ...forts].map((b) => b.map((v) => v / ppu)), ppu);
+    const boxes = () => [...placed.towns.values(), ...placed.ports, ...[...placed.names.values()].map((n) => n.box), ...covered, ...forts];
+    works.placeFields(boxes);
+    if (spots === clearFor) return;
+    clearFor = spots;
+    inView.clearWaters(() => boxes().map((b) => b.map((v) => v / ppu)), ppu);
   }
 
   // ---- Detail by zoom, and map modes (D-110) ----

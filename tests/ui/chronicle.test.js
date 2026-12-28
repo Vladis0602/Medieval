@@ -107,3 +107,12 @@ test("the window of the picture: save always, send only where the device can", (
   assert.match(reignShotHtml("failed", { share: false }), /role="alert"/);
   for (const id of ["france", "nobody"]) assert.equal(armsPicture(id, "#123456").includes(encodeURIComponent(`href="#arms-${id}"`)), id === "france");
 });
+
+test("a day on which many swear alliances: one sentence for the others, our own in full", () => {
+  const swear = (allianceId, ...members) => [2, "AllianceFormed", { allianceId, members, cause: "agreed" }];
+  const four = [swear("al_1", "england", "scotland"), swear("al_2", "hungary", "serbia", "venice"), swear("al_3", "sweden", "norway"), swear("al_4", "france", "aragon")];
+  const c = ctx(2, [...four, [2, "PeaceMade", { a: "kiev", b: "poland" }]]);
+  assert.match(others(c, 2), /^3 alliances were sworn among the other realms, the largest by Hungary, Serbia and Venice\. Kiev and Poland made peace\.$/);
+  assert.match(own(c, 2), /We swore an alliance with Aragon\./);
+  assert.match(others(ctx(2, four.slice(0, 2)), 2), /England swore an alliance with Scotland\. Hungary swore/);
+});

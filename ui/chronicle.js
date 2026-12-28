@@ -156,17 +156,30 @@ export function chronicleDays(ctx) {
   return { days: ctx.state.result ? days : dayOf(ctx.state.time, days), over };
 }
 
+const SWORN = new Set(["AllianceFormed", "AllianceJoined"]);
+/** More alliances than this among the others on one day are told in one sentence. */
+const FEW_ALLIANCES = 2;
+
+/** News of the other courts. On a day when many swear alliances only how many, and the largest. */
+function otherCourts(court, t) {
+  const list = court.filter((c) => !c.us), alliances = new Map();
+  for (const { e } of list) if (SWORN.has(e.type)) alliances.set(e.payload.allianceId, e.payload.members);
+  if (alliances.size <= FEW_ALLIANCES) return list.map((c) => c.text);
+  const largest = [...alliances.values()].reduce((a, b) => (b.length > a.length ? b : a));
+  return [`${alliances.size} alliances were sworn among the other realms, the largest by ${listed(largest.map(t.realm))}.`, ...list.filter(({ e }) => !SWORN.has(e.type)).map((c) => c.text)];
+}
+
 /** The page of one day, from 1. @param {number} day @param {Ctx} ctx @returns {Page} */
 export function dayPage(day, ctx) {
   const { world, rules, state, realmId } = ctx, days = matchDays(ctx), t = tellers(ctx);
   const events = state.events.filter((e) => dayOf(e.time, days) === day);
   const { out, battles } = fights(events, ctx, t), land = conquests(events, ctx, t);
-  const court = events.map((e) => COURTS[e.type]?.(e.payload, t, e)).filter(Boolean);
+  const court = events.flatMap((e) => { const told = COURTS[e.type]?.(e.payload, t, e); return told ? [{ ...told, e }] : []; });
   const start = day === 1 ? [`Here begins the chronicle of ${t.realm(realmId)}.`] : [];
   const own = [...out, ...land.own, ...court.filter((c) => c.us).map((c) => c.text), ...atHome(events, realmId), ...(ctx.goals === false ? [] : goalsTold(ctx).onDay(day))];
   return {
     title: `Day ${day}`, note: label(seasonAt(rules.terrain, (day - 1) * MS_PER_DAY, world.scenario.startSeason)), ...picture(events, ctx, battles), battles,
-    own: [...start, ...(own.length || start.length ? own : [QUIET[day % QUIET.length]])].map(cap), others: [...court.filter((c) => !c.us).map((c) => c.text), ...land.others].map(cap),
+    own: [...start, ...(own.length || start.length ? own : [QUIET[day % QUIET.length]])].map(cap), others: [...otherCourts(court, t), ...land.others].map(cap),
     standing: standing(ctx, t, day, state.time >= day * MS_PER_DAY || Boolean(state.result)),
   };
 }

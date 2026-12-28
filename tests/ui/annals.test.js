@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { annals, armyName, honoursOf } from "../../ui/annals.js";
-import { battlefieldMarks } from "../../ui/map/battlefields.js";
+import { battlefieldMarks, placeBattlefields } from "../../ui/map/battlefields.js";
 import { seasonLook } from "../../ui/map/seasonLook.js";
 import { townMarksSvg, townOf } from "../../ui/map/towns.js";
 import { battlefieldTipHtml } from "../../ui/panels/battleReport.js";
@@ -79,4 +79,19 @@ test("snow in the north and on the heights, sheaves in autumn, nothing in summer
   assert.ok(look("winter", "mountains", "mediterranean").snow > 0);
   assert.deepEqual(look("autumn", "plains", "continental"), { snow: 0, marks: "harvest" });
   for (const t of ["plains", "forest", "mountains"]) assert.equal(look("summer", t, "northern"), null);
+});
+
+test("a battle's mark gives way to names, towns and other marks", () => {
+  const spots = [[-22, 3], [22, 3], [0, 40]], mark = (id, x) => ({ id, x, y: 50, dx: -22, dy: 3, spots });
+  const at = (boxes, marks = [mark("a", 50)]) => placeBattlefields(marks, boxes, 2).map((m) => [m.dx, m.dy]);
+  assert.deepEqual(at([]), [[-22, 3]], "free: the usual spot");
+  assert.deepEqual(at([[60, 90, 90, 115]]), [[22, 3]], "a name lies on it");
+  assert.deepEqual(at([], [mark("a", 50), mark("b", 50)]), [[-22, 3], [22, 3]]);
+  assert.deepEqual(at([[0, 0, 200, 200], [60, 90, 90, 115], [110, 90, 140, 115]]), [[0, 40]], "no free spot: the least covered");
+});
+
+test("an army raised in a province without a town is called after the province", () => {
+  const bare = { ...world, provinces: { ...world.provinces, [GW]: { ...world.provinces[GW], seat: "—" } } };
+  const s = view([], ["UnitRecruited", { realm: "west", provinceId: GW, armyId: "army_9", unit: "men_at_arms" }]);
+  assert.match(armyName({ id: "army_9" }, { world: bare, state: s }), /Army of Greenwood$/);
 });
