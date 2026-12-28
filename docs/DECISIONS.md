@@ -2147,3 +2147,7 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **Two sea points moved** off the coast: the Danish Straits and the northern Black Sea.
 - **A ship may cross a strait crossing on the water** (Messina, the Sound): one strait, two ways. So Sicily, Scania and Bithynia have their nearest port again.
 - **In play:** armies still march from town to town in the same time. Sailing times follow the lane lengths: Kattegat to the Danish Straits 15% longer, Ionian to Aegean 13%, Cretan to Aegean 7%, Channel to Biscay 6% shorter, the rest within 5%. Coast roads: Sicily's to the Ionian 31 km instead of 124, Bithynia's to the Black Sea 30 instead of 101, Scania's to the Kattegat 22 instead of 59, Vestland's to the Norwegian Sea 59 instead of 18.
+
+### Proposals waiting for the user (2026-12-28)
+- `docs/GOLD_AND_GOODS_PROPOSAL.md`: realms spend 111% of their gold income, but 34% of their grain, 30% of their timber, 12% of their iron and 2% of their horses. Upkeep and prices partly in goods, tried on copies.
+- `docs/COMPETITIVENESS_PLAN.md`: steps after the SWOT analysis, from the ending of a match to spies, stories and multiplayer.
