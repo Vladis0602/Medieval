@@ -187,7 +187,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
 - **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
-  - **Raised by:** Church/Monastery, Market, same culture as the owner, garrison present, a Just ruler, low taxes.
+  - **Raised by:** Church, Market, same culture as the owner, garrison present, a Just ruler, low taxes.
   - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map, or above the largest realm's start if that is more, D-242).
 
 ## 7. Buildings ✅
@@ -210,7 +210,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 |---|---|---|
 | Economy | Farmland, Lumber Camp, Mine, Horse Pastures, Market Town | +20–25% of one resource per level. Farmland also adds +2 supply and +1 levy; Market Town adds +5 morale and +1 supply |
 | Trade | **Trading Post** (new), **Port** (new, coast only) | Lower carriage loss on trade routes (−15% per level, up to −60%); sea trade must start and end at a Port |
-| Stability | Church / Monastery | +8 morale per level, slower morale loss |
+| Stability | Church | +8 morale per level, slower morale loss |
 | Logistics | Granary, Road (no slot) | Castle food +50% per level and a smaller winter grain penalty; Roads remove 40% of the movement penalty per level |
 | Naval (D-189) | **Shipyard** (coast only, beside a Port, 2 levels) | Builds warships (§10a) |
 | Military | Training Grounds, Archery Range, Stables, Siege Workshop | Required to recruit professional units in that province (see `buildings-tables.md` §4); Training Grounds 3 adds a commander slot; Siege Workshop level = realm know-how for building siege engines on site |
@@ -379,7 +379,7 @@ One unit on the map is a **company** (about 100 soldiers, or one siege engine an
 ### Armies ✅
 - Armies are mixed stacks. Speed = the slowest unit.
 - Each army can have **one commander** (§11). An army without a commander fights at −10% damage.
-- Soft stack limit: 20 units; above it, −2% combat efficiency per extra unit. The real limit on army size is supply (§13).
+- Soft stack limit (not built): 20 units; above it, −2% combat efficiency per extra unit. A hard limit of 20 instead is proposed (D-262). The real limit on army size is supply (§13).
 - Armies can be redirected mid-move: they turn around from their current position.
 - **Time of arrival (D-171):** a march order may name one. The army waits where it is and leaves just in time, so that several arrive, and fight, together.
 - **Roads on the map (D-204, D-207):** see §5, "One road, two provinces". Distances and marching times don't depend on the drawing.
@@ -745,6 +745,9 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
 - **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces, taxes, raiders off the coast, the sea, border forts). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
 - **Names on the map** (D-261): a province name never covers a town or castle. Resource and building marks keep clear of both. Names of rivers and lakes take what room is left, and small lakes have none.
+- **Bridges** (D-262): close up, a little bridge stands where a road crosses a river. It gives way to towns, names, marks and forts. Only drawn: no rule knows it.
+- **Morale map mode** (D-262): red to green, to see at a glance where a Church helps most.
+- **Roster** (D-262): the army and fleet bars show a card for every company or ship, and the commander's card, with his portrait, before them.
 - **Council goals** (D-260): two aims for every season, one about land and one at home, without a reward and without any effect on the rules. In the overview (PC), the Realm tab (phone) and the advisor's window; the menu switches them off.
 - Hotkeys: Space = pause (single-player), F1, F2 and F3 = speed (F4 = x5000 with `?debug=1`); Ctrl + 1–9 keeps the selected armies as a number group, the number selects them, pressed again it shows them (D-184), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit (without a province window: the Build page of the realm, D-183); M = move, H = halt, P = raid; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
 

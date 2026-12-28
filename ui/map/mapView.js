@@ -33,6 +33,7 @@ import { annals } from "../annals.js";
 import { TOWN_STAR, TOWNS_PPU } from "./towns.js";
 import { armyMarkers, linePath, markerCentre, seatPoints } from "./armies.js";
 import { WATER_NAMES_PPU, waterNameSize } from "./waters.js";
+import { FORT_MARK } from "./borderForts.js";
 import { createKeyPan } from "./keyPan.js";
 import { createPicker } from "./pick.js";
 import { createUnitLayer } from "./unitLayer.js";
@@ -196,8 +197,9 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     const spots = badges.spots();
     if (!spots || spots === clearFor) return;
     clearFor = spots;
-    const covered = [...spots.values()].map((s) => s.box);
-    inView.clearWaters(() => [...placed.towns.values(), ...placed.ports, ...[...placed.names.values()].map((n) => n.box), ...covered].map((b) => b.map((v) => v / ppu)), ppu);
+    const covered = [...spots.values()].map((s) => s.box), r = FORT_MARK.size / 2 + 2;
+    const forts = works.forts().map((m) => [m.x * ppu - r, m.y * ppu - r, m.x * ppu + r, m.y * ppu + r]);
+    inView.clearWaters(() => [...placed.towns.values(), ...placed.ports, ...[...placed.names.values()].map((n) => n.box), ...covered, ...forts].map((b) => b.map((v) => v / ppu)), ppu);
   }
 
   // ---- Detail by zoom, and map modes (D-110) ----

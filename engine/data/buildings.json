@@ -202,7 +202,7 @@
    "description": "Trades by sea and lets armies board ships."
   },
   "church": {
-   "name": "Church / Monastery",
+   "name": "Church",
    "category": "stability",
    "maxLevel": 2,
    "cost": {

@@ -16,6 +16,7 @@ export const MODES = [
   { id: "resources", name: "Resources", icon: "horses" },
   { id: "economy", name: "Income", icon: "gold" },
   { id: "supply", name: "Supply", icon: "granary" },
+  { id: "morale", name: "Morale", icon: "heart" },
 ];
 
 const RELATION_COLORS = { own: "#4f74b0", war: "#b8402f", neutral: "#d9b765", peace: "#e4dcc6" };
@@ -24,6 +25,10 @@ const TERRAIN_COLORS = { plains: "#d9cf93", forest: "#7f9f6b", hills: "#c2a274",
 const SCALE = ["#efe6cf", "#d6dcb4", "#a9c295", "#74a077", "#47795a"];
 /** Steps of the supply scale (companies fed), the same all year so that the seasons show. */
 const SUPPLY_STEPS = [2, 4, 6, 9];
+
+/** Red to green, for unrest to loyalty, and where the colours change (morale in %). */
+const MORALE_SCALE = ["#b04a35", "#d58a55", "#ead9a0", "#a9c295", "#5f9169"];
+const MORALE_STEPS = [25, 40, 55, 70];
 
 /** What another owner is to the player: own, war, neutral (an independent land) or peace. */
 export function relationTo(owner, { world, state, realmId }) {
@@ -67,14 +72,15 @@ export function mapMode(mode, ctx) {
     const used = [...new Set(ids.map((pid) => world.provinces[pid][key]))].sort();
     return { fills: each((pid) => color(world.provinces[pid][key])), legend: used.map((k) => ({ color: color(k), text: label(k) })) };
   }
-  if (mode === "economy" || mode === "supply") {
-    const values = each((pid) => (mode === "supply" ? provinceSupply(ctx.rules, world, state, pid, ctx.realmId).limit : outputValue(pid, ctx)));
-    const steps = mode === "supply" ? SUPPLY_STEPS : incomeSteps(Object.values(values).filter((v) => v !== null));
+  if (mode === "economy" || mode === "supply" || mode === "morale") {
+    const morale = mode === "morale", scale = morale ? MORALE_SCALE : SCALE, unit = morale ? "%" : "";
+    const values = each((pid) => (morale ? state.provinces[pid].morale : mode === "supply" ? provinceSupply(ctx.rules, world, state, pid, ctx.realmId).limit : outputValue(pid, ctx)));
+    const steps = morale ? MORALE_STEPS : mode === "supply" ? SUPPLY_STEPS : incomeSteps(Object.values(values).filter((v) => v !== null));
     const step = (v) => steps.filter((s) => v >= s).length;
     return {
-      fills: each((pid) => (values[pid] === null ? UNKNOWN : SCALE[step(values[pid])])),
+      fills: each((pid) => (values[pid] === null ? UNKNOWN : scale[step(values[pid])])),
       legend: [
-        ...[0, ...steps].map((from, i) => ({ color: SCALE[i], text: i < steps.length ? `${from} to ${steps[i]}` : `${from} and more` })),
+        ...[0, ...steps].map((from, i) => ({ color: scale[i], text: i < steps.length ? `${from} to ${steps[i]}${unit}` : `${from}${unit} and more` })),
         ...(Object.values(values).includes(null) ? [{ color: UNKNOWN, text: "Unknown until you scout it" }] : []),
       ],
     };

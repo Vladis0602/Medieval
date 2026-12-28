@@ -10,7 +10,7 @@ import { icon, shipPicture } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { roughHours } from "./routePreview.js";
-import { unitCardsHtml } from "../parts/unitCard.js";
+import { rosterHtml } from "../parts/unitCard.js";
 import { plural, percent } from "../format.js";
 
 const shipsText = (n) => plural(n, "ship", "ships");
@@ -179,7 +179,7 @@ function commandsHtml(a, mode) {
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
-const unitsHtml = (a) => unitCardsHtml(a.ships, "ship", "Ships");
+const unitsHtml = (a) => rosterHtml(a.ships, { kind: "ship", name: "Ships" });
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a

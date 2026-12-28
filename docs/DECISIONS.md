@@ -2246,3 +2246,12 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Tested:** `tests/ui/placeNames.test.js` checks both maps at ten zooms, so a new province or town that causes an overlap fails the tests if no spot is found.
 - **Cost:** a zoom step takes about 0.1 s longer on a phone slowed down four times; dragging is unchanged. The names of the waters are written 0.16 s after a zoom.
 - **Not covered:** marching armies, and the marks of battlefields, may still lie over names: they come and go.
+
+### D-262 — Bridges, a morale map mode, and a card for every company
+- **Date:** 2026-12-28
+- **Morale map mode:** a seventh mode with five fixed steps from red (below 25%) to green (70% and more), and grey where the player can't see. For finding where a Church helps. "Church / Monastery" is now just "Church" (the id was `church` already).
+- **Bridges:** `ui/map/bridges.js` finds where the roads and coast roads cross the drawn rivers (335 places on All Europe, 164 on the smaller map). From 2.8 px per map unit up each gets a small bridge of a fixed size on screen. Order of precedence, continuing D-261: towns, province names, coins, tiles and forts, then bridges, then names of waters. A bridge without room is left out and appears further in, where the map is roomier. Where a road only runs along a river there is none. They are placed together with the water names, 0.16 s after a zoom, and only those in view are on the page.
+- **Roster:** the army and fleet bars show one card per company or ship instead of "×4", the commander first, with a portrait in the drawn style of D-248 (a ruler wears a crown; the coat has the realm's colour). His card opens the choice of commander. The Troops tab and battle reports still count by kind: they show many armies in little room.
+- **Strength:** the state knows how much is left of all companies of a kind together, not of each. So companies of a kind show the same share. Experience for single companies (planned by the user) needs a change of the state and a migration.
+- **Not decided: a hard limit of 20 companies.** The design document had a soft limit that was never built. In six saved states of bot matches 2 of 743 armies have more than 20 companies (the largest 27). A limit is an engine rule (merging, mustering, recruiting, siege engines, bots), so it waits for the user's word after the full matches of 2026-12-28.
+- **Cost:** on an emulated phone slowed down four times, dragging close up runs at 47 frames per second instead of 48 to 49; a zoom step takes about 0.01 s longer.

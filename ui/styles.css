@@ -619,6 +619,9 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
 .unit-name { display: flex; align-items: center; height: 2.4em; margin-top: 4px; font-size: var(--size-xs); line-height: 1.2; text-align: center; }
 .unit-card .meter { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; height: 5px; margin: 0; border-radius: 0; }
 .unit-card .meter.strength > span { background: var(--good-bar); }
+/* The roster of an army or fleet: a card for every company, the commander first (D-262). */
+.roster { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px; }
+.card-cover { position: absolute; inset: 0; padding: 0; background: none; border: 0; cursor: pointer; }
 .army-bar .army-note { flex: none; margin: 8px 0 0; font-size: var(--size-s); }
 .army-bar > .army-note { margin: 0; padding: 2px 14px 8px; }
 .army-note + .unit-cards { margin-top: 8px; }

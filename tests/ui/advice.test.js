@@ -48,7 +48,7 @@ test("no advice while a steward rules or when the match is over", () => {
 test("a bot's shorthand becomes plain words", () => {
   const build = say("Build", { provinceId: "prov_esztergom", building: "archery_range" }, "Archery Range 2 in Esztergom: needed for Crossbowmen");
   assert.deepEqual([build.title, build.text], ["Improve Archery Range in Esztergom to level 2", "Needed for Crossbowmen."]);
-  assert.equal(say("Build", { provinceId: "prov_great_plain", building: "church" }, "Church / Monastery 1 in Great Plain repays its cost in about 80 h, the soonest of 23 we can afford").text,
+  assert.equal(say("Build", { provinceId: "prov_great_plain", building: "church" }, "Church 1 in Great Plain repays its cost in about 80 h, the soonest of 23 we can afford").text,
     "It earns its cost back in about 3 days, sooner than anything else we can afford.");
   assert.equal(say("ProposeAlliance", { realmId: "scotland" }, "Kingdom of Scotland would suit us best as an ally: our rulers get on well, we both border Kingdom of England").text, "Our rulers get on well, we both border England.");
   assert.equal(say("ProposeTrade", { realmId: "france", give: { iron: 0.39 }, get: { gold: 1.23 }, days: 4 }, "…").text, "We lack gold and have iron to spare. A fair offer: our 0.4 iron for 1.2 gold an hour, for 4 days.");

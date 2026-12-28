@@ -7,17 +7,18 @@ import { borderKind } from "./mapSvg.js";
 import { landMarks, markPaths } from "./landMarks.js";
 import { createRealmEdges, edgeMarks } from "./realmEdges.js";
 import { seasonLook } from "./seasonLook.js";
+import { bridgeMarks, riverCrossings } from "./bridges.js";
 import { linesPath } from "./geometry.js";
 import { WATER_NAMES_PPU, waterNameMarks, waterPlaces } from "./waters.js";
 
 /** How far a mark or the width of a line may reach out of its box (px on screen). */
 const REACH = 20;
-/** The names of the waters are written this long after a zoom (ms). */
+/** The bridges are drawn and the names of the waters written this long after a zoom (ms). */
 const WATER_WAIT = 160;
 /** Mountains and trees show from this zoom (px on screen per map unit): smaller they are only specks. */
 const MARKS_PPU = 1.1;
-/** How far the name of a river or lake may reach from its middle (map units). */
-const WATER_NAME = 45;
+/** How far the name of a river or lake may reach from its middle (map units), and a bridge. */
+const WATER_NAME = 45, BRIDGE_REACH = 4;
 
 /** @typedef {[number, number, number, number]} Box  x0, y0, x1, y1 in map units */
 
@@ -83,7 +84,9 @@ export function createInView(svg, model, ownerOf, world) {
   let area = null, ppu = 1;
   const seasonLayer = svg.querySelector("g.season");
   let season = null, seasonFor = "";
-  const waterNames = svg.querySelector("g.water-names");
+  const waterNames = svg.querySelector("g.water-names"), bridgeLayer = svg.querySelector("g.bridges");
+  /** The bridges at this zoom, and every place for one. */
+  let bridges = [], crossings = null, bridgesFor = "";
   /** The names of the waters at this zoom, and all the places for them. */
   let named = null, waterSpots = null, writing = 0, namesFor = "";
   /** What they must keep clear of (map units). */
@@ -125,6 +128,7 @@ export function createInView(svg, model, ownerOf, world) {
     if (!ready) { ready = true; if (area) drawLand(); }
     while (waiting.length && idle.timeRemaining() > 3) { const id = waiting.pop(); marksOf(id); edges.prepare(id); }
     if (waiting.length) later(prepare);
+    else later(() => { crossings ??= riverCrossings(model); });
   });
 
   /** The mountains and trees, and the colour along the borders, of the provinces in view. */
@@ -156,14 +160,23 @@ export function createInView(svg, model, ownerOf, world) {
   /** Lakes and rivers. */
   function drawWaters() {
     for (const { el, box } of waters) put(el, filter.meets(area, REACH / ppu)(box));
+    drawBridges();
     nameWaters();
+  }
+  /** What of a list is in view, a bit around it included. */
+  const inArea = (list, near) => { const [x, y, w, h] = area; return list.filter((n) => n.x > x - near && n.x < x + w + near && n.y > y - near && n.y < y + h + near); };
+  /** Where roads cross rivers. */
+  function drawBridges() {
+    if (!area || !bridgeLayer) return;
+    const now = inArea(bridges, BRIDGE_REACH), key = now.length ? `${ppu}|${now.map((b) => b.id).join()}` : "";
+    if (key === bridgesFor) return;
+    bridgesFor = key;
+    bridgeLayer.innerHTML = now.map((b) => b.svg).join("");
   }
   /** Their names: only those in view are on the page at all. Text along a line slows every redraw, even hidden. */
   function nameWaters() {
     if (!area || !waterNames) return;
-    const [x0, y0, w, h] = area;
-    const now = (ppu < WATER_NAMES_PPU ? [] : named ?? [])
-      .filter(({ x, y }) => x > x0 - WATER_NAME && x < x0 + w + WATER_NAME && y > y0 - WATER_NAME && y < y0 + h + WATER_NAME);
+    const now = inArea(ppu < WATER_NAMES_PPU ? [] : named ?? [], WATER_NAME);
     const key = now.map((n) => n.id).join();
     if (key === namesFor) return;
     namesFor = key;
@@ -171,7 +184,10 @@ export function createInView(svg, model, ownerOf, world) {
   }
   /** They are the last to be placed, a moment after a zoom, so that zooming itself stays quick. */
   function writeWaters(at) {
-    named = waterNameMarks(waterSpots ??= waterPlaces(model), at, taken());
+    const first = taken();
+    bridges = bridgeMarks(crossings ??= riverCrossings(model), at, first);
+    named = waterNameMarks(waterSpots ??= waterPlaces(model), at, [...first, ...bridges.map((b) => b.box)]);
+    drawBridges();
     nameWaters();
   }
   function drawProvinces() {
@@ -191,8 +207,8 @@ export function createInView(svg, model, ownerOf, world) {
     draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); drawWaters(); },
     /** Names that fit inside their province at this zoom; shown at the next draw(). @param {Set<string>} ids */
     setNames(ids) { fits = ids; },
-    /** What is written and drawn has moved: the names of the waters go around it. @param {() => number[][]} boxes  x0 y0 x1 y1 in map units  @param {number} ppuOf  the zoom */
-    clearWaters(boxes, ppuOf) { taken = boxes; named = null; if (area) nameWaters(); clearTimeout(writing); if (ppuOf >= WATER_NAMES_PPU) writing = setTimeout(writeWaters, WATER_WAIT, ppuOf); },
+    /** What is written and drawn has moved: the bridges and the names of the waters go around it. @param {() => number[][]} boxes  x0 y0 x1 y1 in map units  @param {number} ppuOf  the zoom */
+    clearWaters(boxes, ppuOf) { taken = boxes; named = null; bridges = []; if (area) { drawBridges(); nameWaters(); } clearTimeout(writing); if (ppuOf >= WATER_NAMES_PPU) writing = setTimeout(writeWaters, WATER_WAIT, ppuOf); },
     destroy() { clearTimeout(writing); },
     /** Another season: snow, ripe fields. @param {string|null} next */
     setSeason(next) {

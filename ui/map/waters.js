@@ -50,6 +50,22 @@ export function waterMarks(model, sea) {
     + lakes.map((l) => { const ring = xy(l.ring); return `<path class="lake" ${boxed(ring)} d="${roundPath(ring, true)}" fill="${sea}" stroke="${INK}" stroke-width="0.7"/>`; }).join("");
 }
 
+/** The rivers as they are drawn, bends included, in map units with their width there. @returns {{width: number, points: [number, number][]}[]} */
+export function riverCourses(model) {
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  return of(model).rivers.flatMap((r) => r.lines.flatMap((l) => pieces(l.map(([x, y]) => model.proj.toXY(x, y)))).map((p) => {
+    const n = p.length, points = [p[0]];
+    // The same curves as roundPath(), in short straight steps.
+    for (let i = 1, from = p[0]; i < n - 1; i++) {
+      const to = i === n - 2 ? p[n - 1] : mid(p[i], p[i + 1]);
+      for (const t of [1 / 3, 2 / 3, 1]) points.push([0, 1].map((k) => (1 - t) ** 2 * from[k] + 2 * t * (1 - t) * p[i][k] + t * t * to[k]));
+      from = to;
+    }
+    if (n === 2) points.push(p[1]);
+    return { width: RIVER_WIDTH[r.size] ?? RIVER_WIDTH[2], points };
+  }));
+}
+
 /** Points every `step` along a line, each the middle of its neighbours: a calm line to write on. */
 function calm(points, step = 3, reach = 5) {
   const even = [points[0]];

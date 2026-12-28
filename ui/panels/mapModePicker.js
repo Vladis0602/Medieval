@@ -7,7 +7,7 @@ import { icon } from "../parts/icons.js";
 import { MODES, mapMode } from "../map/mapModes.js";
 
 /** Titles over the legend that need one. */
-const LEGEND_TITLES = { economy: "Output per hour, in gold", resources: "Main resource", supply: "Your companies each province can feed now" };
+const LEGEND_TITLES = { economy: "Output per hour, in gold", resources: "Main resource", supply: "Your companies each province can feed now", morale: "Morale. A Church helps most where it is low" };
 
 /** What can be drawn under the provinces' names, whatever the mode (D-169). */
 const MARKS = [{ id: "resources", name: "Main resource", icon: "gold" }, { id: "buildings", name: "Fort and buildings", icon: "castle" }];

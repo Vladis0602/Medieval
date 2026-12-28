@@ -98,3 +98,13 @@ test("the player's own realm is named before larger ones, and even when it is sm
   assert.deepEqual(names(null), ["Hungary"]);
   assert.deepEqual(names("Croatia"), ["Croatia"]);
 });
+
+test("morale mode: red where a province is close to unrest, green where it is loyal, unknown out of sight (D-262)", () => {
+  const s = fresh();
+  const color = (m) => { s.provinces[WM].morale = m; const { fills, legend } = mapMode("morale", ctx(s)); return [fills[WM], legend.find((l) => l.color === fills[WM])?.text]; };
+  assert.equal(color(10)[1], "0 to 25%");
+  assert.equal(color(40)[1], "40 to 55%");
+  assert.equal(color(95)[1], "70% and more");
+  assert.equal(new Set([10, 30, 45, 60, 95].map((m) => color(m)[0])).size, 5);
+  assert.equal(color(null)[1], "Unknown until you scout it");
+});

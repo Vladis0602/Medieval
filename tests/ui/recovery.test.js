@@ -20,7 +20,7 @@ test("the army bar: how much of the army is lost, and how it recovers or why it 
   const s = fresh();
   Object.assign(s.armies.army_1, { units: { men_at_arms: 2 }, lost: { men_at_arms: 2 } });
   assert.match(bar(s), /2 of 4 companies&#39; strength lost\. Recovering: full again in about 5 days\./);
-  assert.match(bar(s), /50% strength[\s\S]*×2\/4<\/strong>[\s\S]*width:50%/);
+  assert.match(bar(s), /2 of 4 companies · 50% strength[\s\S]*(<li [^>]*is-single[\s\S]*?50%<\/strong>[\s\S]*?width:50%[\s\S]*?){4}/);
   Object.assign(s.armies.army_1, { units: { levy_spearmen: 3 }, lost: { levy_spearmen: 1 } });
   assert.match(bar(s), /about 1 day, if its levies&#39; provinces have men enough/);
   s.armies.army_1.location = "prov_fenmoor";
