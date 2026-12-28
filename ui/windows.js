@@ -199,7 +199,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
 
   const chores = createChores([
     { every: 100, run: refreshPanel },
-    { every: 100, run: () => refreshTooltip(refreshArmy()) },
+    { every: 100, run: () => { refreshTooltip(refreshArmy()); actions.onArmies(selection.armies()); } },
     { every: 250, run: refreshTopBar },
     { every: 400, run: () => { outliner.refresh(); court.refresh(); actions.onLists(); } },
     { every: 400, run: () => alerts.refresh() },

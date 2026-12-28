@@ -2,12 +2,12 @@
 // colour and explains its colours in a legend. Pure (no DOM). A mode only recolours the base map, a
 // rare change (D-083). The colours are only for show: every fact comes from the engine and its data.
 
-import { atWar, provinceProductionNow, provinceSupply } from "../../engine/index.js";
+import { armyAnywhere, armyLosses, atWar, provinceProductionNow, provinceSupply, seasonAt } from "../../engine/index.js";
 import { label } from "../html.js";
 import { provinceFill } from "./mapSvg.js";
 import { RESOURCE_COLORS, UNKNOWN_COLOR as UNKNOWN } from "./badges.js";
 
-/** @typedef {{world: any, rules: any, state: any, realmId: string}} ModeContext */
+/** @typedef {{world: any, rules: any, state: any, realmId: string, armies?: string[]}} ModeContext  armies: those selected, for the supply mode */
 
 export const MODES = [
   { id: "realms", name: "Realms", icon: "flag" },
@@ -26,6 +26,11 @@ const SCALE = ["#efe6cf", "#d6dcb4", "#a9c295", "#74a077", "#47795a"];
 /** Steps of the supply scale (companies fed), the same all year so that the seasons show. */
 const SUPPLY_STEPS = [2, 4, 6, 9];
 
+/** Green to red, and where the colours change: strength an army would lose a day (%). */
+const LOSS_SCALE = ["#5f9169", "#ead9a0", "#d58a55", "#b04a35"];
+const LOSS_STEPS = [0.5, 5, 15];
+const LOSS_TEXTS = ["Feeds it: no losses", "Under 5% a day", "5 to 15% a day", "Starves: over 15% a day"];
+
 /** Red to green, for unrest to loyalty, and where the colours change (morale in %). */
 const MORALE_SCALE = ["#b04a35", "#d58a55", "#ead9a0", "#a9c295", "#5f9169"];
 const MORALE_STEPS = [25, 40, 55, 70];
@@ -35,6 +40,24 @@ export function relationTo(owner, { world, state, realmId }) {
   if (owner === realmId) return "own";
   if (atWar(state, realmId, owner)) return "war";
   return world.realms[owner]?.minor ? "neutral" : "peace";
+}
+
+/**
+ * What the selected armies would lose in every province if they stood there together now, in % of their strength a
+ * day: hunger and weather, as the army bar counts it (D-268). Null without an own field army selected.
+ * @param {ModeContext} ctx
+ * @returns {Record<string, number>|null}
+ */
+export function lossesOfSelected({ world, rules, state, realmId, armies = [] }) {
+  const mine = armies.map((id) => armyAnywhere(state, id)).filter((a) => a?.owner === realmId && a.role === "field" && a.units);
+  if (!mine.length) return null;
+  const units = {}, picked = new Set(mine.map((a) => a.id));
+  for (const a of mine) for (const [id, n] of Object.entries(a.units)) units[id] = (units[id] ?? 0) + n;
+  const others = { ...state, armies: Object.fromEntries(Object.entries(state.armies).filter(([id]) => !picked.has(id))) };
+  // Several armies have several commanders: only that of a single one counts.
+  const army = { ...mine[0], units, move: null, road: null, commanderId: mine.length > 1 ? null : mine[0].commanderId };
+  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  return Object.fromEntries(world.provinceIds.map((pid) => [pid, armyLosses(rules, world, others, army, pid, season).pctPerHour * 24]));
 }
 
 /** What a province produces per hour now, everything counted in gold (economy.json resourceValue); null when out of sight. */
@@ -55,7 +78,7 @@ function incomeSteps(values) {
  * Colours and legend of a mode.
  * @param {string} mode
  * @param {ModeContext} ctx
- * @returns {{fills: Record<string, string>, legend: {color: string, text: string}[]}}
+ * @returns {{fills: Record<string, string>, legend: {color: string, text: string}[], armies?: boolean}}  armies: the colours are about the selected armies
  */
 export function mapMode(mode, ctx) {
   const { world, state } = ctx;
@@ -71,6 +94,10 @@ export function mapMode(mode, ctx) {
     const color = (k) => colors[k] ?? UNKNOWN;
     const used = [...new Set(ids.map((pid) => world.provinces[pid][key]))].sort();
     return { fills: each((pid) => color(world.provinces[pid][key])), legend: used.map((k) => ({ color: color(k), text: label(k) })) };
+  }
+  const losses = mode === "supply" ? lossesOfSelected(ctx) : null;
+  if (losses) {
+    return { fills: each((pid) => LOSS_SCALE[LOSS_STEPS.filter((s) => losses[pid] >= s).length]), legend: LOSS_TEXTS.map((text, i) => ({ color: LOSS_SCALE[i], text })), armies: true };
   }
   if (mode === "economy" || mode === "supply" || mode === "morale") {
     const morale = mode === "morale", scale = morale ? MORALE_SCALE : SCALE, unit = morale ? "%" : "";

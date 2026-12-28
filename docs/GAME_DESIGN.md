@@ -746,6 +746,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces, taxes, raiders off the coast, the sea, border forts). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
 - **Names on the map** (D-261): a province name never covers a town or castle. Resource and building marks keep clear of both. Names of rivers and lakes take what room is left, and small lakes have none.
 - **Bridges** (D-262): close up, a little bridge stands where a road crosses a river. It gives way to towns, names, marks and forts. Only drawn: no rule knows it.
+- **Supply map mode with an army selected** (D-268): the colours show how much strength that army (or the group together) would lose a day in each province now, from hunger and weather; green feeds it. Without an army: how many companies each province feeds.
 - **Morale map mode** (D-262): red to green, to see at a glance where a Church helps most.
 - **Roster** (D-262): the army and fleet bars show a card for every company or ship, and the commander's card, with his portrait, before them. A green cross marks those that are winning strength back (D-265).
 - **Border forts on the map** (D-265): a drawing for each level, on the land of the province that built it.

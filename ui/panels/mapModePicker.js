@@ -7,7 +7,7 @@ import { icon } from "../parts/icons.js";
 import { MODES, mapMode } from "../map/mapModes.js";
 
 /** Titles over the legend that need one. */
-const LEGEND_TITLES = { economy: "Output per hour, in gold", resources: "Main resource", supply: "Your companies each province can feed now", morale: "Morale. A Church helps most where it is low" };
+const LEGEND_TITLES = { economy: "Output per hour, in gold", resources: "Main resource", supply: "Companies each province can feed now. Select an army to see where it would starve", armies: "Strength the selected army would lose there now, from hunger and weather", morale: "Morale. A Church helps most where it is low" };
 
 /** What can be drawn under the provinces' names, whatever the mode (D-169). */
 const MARKS = [{ id: "resources", name: "Main resource", icon: "gold" }, { id: "buildings", name: "Fort and buildings", icon: "castle" }];
@@ -19,12 +19,14 @@ const readMarks = () => { try { return { resources: true, buildings: true, ...JS
  * @param {string} mode
  * @param {{color: string, text: string}[]} legend
  * @param {Record<string, boolean>} [marks]
+ * @param {boolean} [armies]  the colours are about the selected armies
  */
-export function modesHtml(mode, legend, marks = {}) {
+export function modesHtml(mode, legend, marks = {}, armies = false) {
+  const title = LEGEND_TITLES[armies ? "armies" : mode];
   const buttons = MODES.map((m) => `<button type="button" class="mode" data-mode="${m.id}" aria-pressed="${m.id === mode}">${icon(m.icon)}<span>${esc(m.name)}</span></button>`).join("");
   const rows = legend.map((l) => `<li><span class="swatch" style="background:${l.color}"></span>${esc(l.text)}</li>`).join("");
   return `<div class="mode-list" role="group" aria-label="Map mode">${buttons}</div>${rows
-    ? `<div class="legend">${LEGEND_TITLES[mode] ? `<p class="muted">${LEGEND_TITLES[mode]}</p>` : ""}<ul class="plain">${rows}</ul></div>` : ""}
+    ? `<div class="legend">${title ? `<p class="muted">${title}</p>` : ""}<ul class="plain">${rows}</ul></div>` : ""}
 <div class="marks" role="group" aria-label="Under the names"><p class="muted">Under the names, closer in</p>${MARKS.map((m) =>
   `<button type="button" class="menu-row switch" data-mark="${m.id}" aria-pressed="${marks[m.id] !== false}"><span>${icon(m.icon)} ${m.name}</span></button>`).join("")}</div>`;
 }
@@ -53,7 +55,7 @@ export function mountMapModes({ el, controls, map, ctx }) {
     btn.setAttribute("aria-label", `Map mode: ${m.name}`);
     btn.setAttribute("aria-expanded", String(!el.hidden));
     btn.classList.toggle("is-on", mode !== MODES[0].id);
-    if (!el.hidden) patchHtml(el, modesHtml(mode, mapMode(mode, ctx()).legend, marks));
+    if (!el.hidden) { const m = mapMode(mode, ctx()); patchHtml(el, modesHtml(mode, m.legend, marks, m.armies)); }
   };
   const set = (next) => {
     mode = next;
@@ -73,7 +75,15 @@ export function mountMapModes({ el, controls, map, ctx }) {
     render();
   });
   render();
+  let followed = "";
   return {
+    /** Other armies are selected: the supply mode is about them. */
+    follow(ids) {
+      const key = ids.join();
+      if (key === followed) return;
+      followed = key;
+      if (mode === "supply") set(mode);
+    },
     /** The next mode (hotkey V); the window opens to show what the colours mean. */
     next() { el.hidden = false; set(MODES[(MODES.findIndex((m) => m.id === mode) + 1) % MODES.length].id); },
     refresh: () => set(mode),

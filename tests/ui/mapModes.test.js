@@ -1,9 +1,9 @@
 // Map modes and realm names (M5.5, D-110).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld } from "../../engine/index.js";
+import { armyLosses, createEngine, buildWorld, seasonAt } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
+import { lossesOfSelected, mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
 import { boxesOf, namePlaces, overlap, placeRealmNames, REALM_NAME_PX, realmNameSpots } from "../../ui/map/realmNames.js";
 import { createMapModel, provinceFill, realmNameMarks } from "../../ui/map/mapSvg.js";
 import { shortRealmName } from "../../ui/format.js";
@@ -107,4 +107,23 @@ test("morale mode: red where a province is close to unrest, green where it is lo
   assert.equal(color(95)[1], "70% and more");
   assert.equal(new Set([10, 30, 45, 60, 95].map((m) => color(m)[0])).size, 5);
   assert.equal(color(null)[1], "Unknown until you scout it");
+});
+
+test("supply mode with an army selected: what it would lose in each province, as the army bar counts it (D-268)", () => {
+  const s = fresh(), mine = Object.values(s.armies).find((a) => a.owner === "west" && a.role === "field"), theirs = Object.values(s.armies).find((a) => a.owner === "east");
+  const at = (armies) => ({ ...ctx(s), armies });
+  assert.equal(lossesOfSelected(at([])), null);
+  assert.equal(lossesOfSelected(at([theirs.id])), null, "only for the player's own");
+  assert.equal(mapMode("supply", at([])).armies, undefined);
+  mine.units = { levy_spearmen: 60 };
+  const losses = lossesOfSelected(at([mine.id])), season = seasonAt(rules.terrain, s.time, world.scenario.startSeason);
+  for (const pid of world.provinceIds) assert.ok(Math.abs(losses[pid] - armyLosses(engine.rules, world, s, mine, pid, season).pctPerHour * 24) < 1e-9, pid);
+  const { fills, legend, armies } = mapMode("supply", at([mine.id]));
+  assert.equal(armies, true);
+  assert.equal(legend.find((l) => l.color === fills[mine.location]).text, "Starves: over 15% a day");
+  s.armies.army_99 = { ...mine, id: "army_99", units: { levy_spearmen: 10 } };
+  assert.ok(lossesOfSelected(at([mine.id, "army_99"]))[mine.location] > losses[mine.location], "a group eats together");
+  s.armies.army_99.units = {};
+  mine.units = { levy_spearmen: 1 };
+  assert.equal(mapMode("supply", at([mine.id])).legend.find((l) => l.color === mapMode("supply", at([mine.id])).fills[mine.location]).text, "Feeds it: no losses");
 });

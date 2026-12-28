@@ -2284,4 +2284,9 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Armies of provinces without a town** (Cumania, Prussia, Ingria have "—" in the map data) are called after the province; the news said "Army of — arrived". The province window leaves the dash out too.
 - **Chronicle:** more than two alliances among other realms on one day are told in one sentence; the player's own always in full.
 - **Battle marks** come last: they take a spot beside the town or road clear of names, towns, ports, coins and forts. Marching armies may still cover names, since names would jump about otherwise.
-- The limit of 20 companies per army, approved for after the matches of 2026-12-28, gets D-268.
+- The limit of 20 companies per army, approved for after the matches of 2026-12-28, gets D-269.
+
+### D-268 · The supply map mode follows the selected army (2026-12-28)
+- With one or more own field armies selected, the supply mode colours each province by the strength they would lose a day there now: none, under 5%, 5 to 15%, more. Without a selection it shows the companies a province feeds, as before.
+- It calls the engine's `armyLosses`, the same as the army bar, so both always agree. Counted: hunger, weather, allies' land, own armies already there, the commander (of a single army). Not counted: losses of a forced march, enemies on the way, the season on arrival.
+- The colours only cover what the player can see: buildings and armies in the fog are not known.

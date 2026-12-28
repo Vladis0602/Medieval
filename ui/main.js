@@ -99,7 +99,7 @@ async function start() {
     mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
   /** The parts that need each other, filled in below. The phone's tabs come last, once the windows they open exist. */
-  const page = { map: null, windows: null, advisor: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
+  const page = { map: null, windows: null, advisor: null, modes: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
   const selection = createSelection();
   const orders = createOrders({ host, world, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
   const armies = createArmyControl({ page, world, engine, host, playerId: PLAYER_ID, realmId, selection, orders, isMobile });
@@ -202,6 +202,7 @@ async function start() {
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
       onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onPress: atCourt,
+      onArmies: (ids) => page.modes?.follow(ids),
       onCourt: (open) => { if (open && selection.province) map.select(null); makeRoom(); },
       onLists: () => page.tabBar.refresh(), onAsk: () => page.advisor.toggle(true), canAsk: () => page.advisor?.isUsable() ?? false, numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
@@ -227,9 +228,9 @@ async function start() {
   covered.observe(mapEl);
   covered.observe(sheetEl);
 
-  const modes = mountMapModes({
+  const modes = page.modes = mountMapModes({
     el: document.getElementById("map-modes"), controls: /** @type {HTMLElement} */ (mapEl.querySelector(".map-controls")), map,
-    ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
+    ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId, armies: selection.armies() }),
   });
   /** Save, then go to another address; only when `sure` also if that fails. False: not saved, still here. */
   const leave = async (next, sure) => {
