@@ -10,7 +10,7 @@ import { riverNameLines, waterMarks, waterNameMarks, waterNameSize } from "../..
 test("both maps show their lakes and rivers with their names", async () => {
   for (const [id, some] of [["europe_full", ["Balaton", "Danube", "Vänern", "Volga"]], ["europe", ["Balaton", "Danube"]]]) {
     const model = createMapModel((await loadMapFiles(id, "1200")).map), { lakes, rivers } = model.mapData.waters;
-    const marks = waterMarks(model, "#abcdef"), names = waterNameMarks(model);
+    const marks = waterMarks(model, "#abcdef"), names = waterNameMarks(model).map((n) => n.svg).join("");
     assert.equal(marks.match(/class="lake"/g).length, lakes.length);
     assert.equal(marks.match(/class="river"/g).length, rivers.length);
     assert.doesNotMatch(marks + names, /NaN|undefined/);

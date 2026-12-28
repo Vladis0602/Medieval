@@ -7,11 +7,14 @@ import { borderKind } from "./mapSvg.js";
 import { landMarks, markPaths } from "./landMarks.js";
 import { createRealmEdges, edgeMarks } from "./realmEdges.js";
 import { linesPath } from "./geometry.js";
+import { WATER_NAMES_PPU, waterNameMarks } from "./waters.js";
 
 /** How far a mark or the width of a line may reach out of its box (px on screen). */
 const REACH = 20;
 /** Mountains and trees show from this zoom (px on screen per map unit): smaller they are only specks. */
 const MARKS_PPU = 1.1;
+/** How far the name of a river or lake may reach from its middle (map units). */
+const WATER_NAME = 45;
 
 /** @typedef {[number, number, number, number]} Box  x0, y0, x1, y1 in map units */
 
@@ -40,6 +43,8 @@ export function createViewFilter(model) {
   const pieces = model.borders.map((border) => ({ border, box: boxOf(border.lines, proj), d: linesPath(border.lines, proj) }));
   const meets = ([ax, ay, aw, ah], near) => ([x0, y0, x1, y1]) => x1 > ax - near && x0 < ax + aw + near && y1 > ay - near && y0 < ay + ah + near;
   return {
+    /** Does a box meet an area, or nearly? */
+    meets,
     /** The provinces in an area ([x, y, width, height]) at `ppu` px per map unit. @returns {Set<string>} */
     provinces(area, ppu) {
       const inside = meets(area, REACH / ppu);
@@ -73,6 +78,9 @@ export function createInView(svg, model, ownerOf, world) {
   const lines = { coast: [...svg.querySelectorAll(".coast, .coast-shade")], realm: [...svg.querySelectorAll(".realm-borders")], internal: [...svg.querySelectorAll(".internal-borders")] };
   const last = { coast: "", realm: "", internal: "" };
   let area = null, ppu = 1;
+  const waterNames = svg.querySelector("g.water-names");
+  let named = null, namesFor = "";
+  const waters = [...svg.querySelectorAll("g.waters [data-box]")].map((el) => ({ el, box: el.dataset.box.split(" ").map(Number) }));
   /** Provinces whose name fits at this zoom. */
   let fits = new Set();
   const put = (el, on) => { const v = on ? "" : "none"; if (el && el.style.display !== v) el.style.display = v; };
@@ -124,6 +132,22 @@ export function createInView(svg, model, ownerOf, world) {
       for (const el of lines[kind]) el.setAttribute("d", next[kind]);
     }
   }
+  /** Lakes and rivers. */
+  function drawWaters() {
+    for (const { el, box } of waters) put(el, filter.meets(area, REACH / ppu)(box));
+    nameWaters();
+  }
+  /** Their names: only those in view are on the page at all. Text along a line slows every redraw, even hidden. */
+  function nameWaters() {
+    if (!area || !waterNames) return;
+    const [x0, y0, w, h] = area;
+    const now = ppu < WATER_NAMES_PPU ? [] : (named ??= waterNameMarks(model))
+      .filter(({ x, y }) => x > x0 - WATER_NAME && x < x0 + w + WATER_NAME && y > y0 - WATER_NAME && y < y0 + h + WATER_NAME);
+    const key = now.map((n) => n.id).join();
+    if (key === namesFor) return;
+    namesFor = key;
+    waterNames.innerHTML = now.map((n) => n.svg).join("");
+  }
   function drawProvinces() {
     if (!area) return;
     const seen = seenNow = filter.provinces(area, ppu);
@@ -138,7 +162,7 @@ export function createInView(svg, model, ownerOf, world) {
   }
   return {
     /** The map is redrawn. @param {[number, number, number, number]} nextArea  @param {number} nextPpu */
-    draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); },
+    draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); drawWaters(); },
     /** Names that fit inside their province at this zoom; shown at the next draw(). @param {Set<string>} ids */
     setNames(ids) { fits = ids; },
     /** Provinces changed hands. */

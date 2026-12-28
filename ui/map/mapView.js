@@ -30,7 +30,7 @@ import { createInView } from "./inView.js";
 import { PORT_MARK } from "./ports.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { armyMarkers, linePath, markerCentre, seatPoints } from "./armies.js";
-import { WATER_NAMES_PPU, waterNameMarks, waterNameSize } from "./waters.js";
+import { WATER_NAMES_PPU, waterNameSize } from "./waters.js";
 import { createKeyPan } from "./keyPan.js";
 import { createPicker } from "./pick.js";
 import { createUnitLayer } from "./unitLayer.js";
@@ -179,7 +179,6 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     show(realmNames, far);
     show(waterNames, ppu >= WATER_NAMES_PPU);
     if (ppu >= WATER_NAMES_PPU) {
-      if (!waterNames.firstChild) waterNames.innerHTML = waterNameMarks(model); // worked out when first needed
       waterNames.setAttribute("font-size", waterNameSize(ppu).toFixed(2));
       waterNames.setAttribute("stroke-width", (2.6 / ppu).toFixed(2));
     }

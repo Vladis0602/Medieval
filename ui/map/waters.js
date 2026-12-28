@@ -29,11 +29,17 @@ function roundPath(points, closed) {
   return `M${at(points[0])}${points.slice(1, -1).map((p, i) => `Q${at(p)} ${i === n - 3 ? at(points[n - 1]) : mid(p, points[i + 2])}`).join("")}${n === 2 ? `L${at(points[1])}` : ""}`;
 }
 
-/** Lakes and rivers, one element each: the browser leaves out those off screen. */
+/** Longest piece of a river drawn as one element (points): long ones are cut, so only what is in view is drawn. */
+const PIECE = 60;
+const pieces = (line) => Array.from({ length: Math.ceil((line.length - 1) / PIECE) }, (_, i) => line.slice(i * PIECE, (i + 1) * PIECE + 1));
+/** `data-box`: x0 y0 x1 y1 in map units, for inView.js. */
+const boxed = (points) => { const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]); return `data-box="${[Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((v) => v.toFixed(1)).join(" ")}"`; };
+
+/** Lakes and rivers; those out of view are left out (inView.js). */
 export function waterMarks(model, sea) {
-  const { lakes, rivers } = of(model), { proj } = model;
-  return rivers.map((r) => `<path class="river" d="${r.lines.map((l) => roundPath(l.map(([x, y]) => proj.toXY(x, y)), false)).join("")}" fill="none" stroke="${RIVER}" stroke-width="${RIVER_WIDTH[r.size] ?? RIVER_WIDTH[2]}"/>`).join("")
-    + lakes.map((l) => `<path class="lake" d="${roundPath(l.ring.map(([x, y]) => proj.toXY(x, y)), true)}" fill="${sea}" stroke="${INK}" stroke-width="0.7"/>`).join("");
+  const { lakes, rivers } = of(model), xy = (line) => line.map(([x, y]) => model.proj.toXY(x, y));
+  return rivers.map((r) => `<g class="river" stroke-width="${RIVER_WIDTH[r.size] ?? RIVER_WIDTH[2]}" fill="none" stroke="${RIVER}">${r.lines.flatMap((l) => pieces(xy(l))).map((l) => `<path ${boxed(l)} d="${roundPath(l, false)}"/>`).join("")}</g>`).join("")
+    + lakes.map((l) => { const ring = xy(l.ring); return `<path class="lake" ${boxed(ring)} d="${roundPath(ring, true)}" fill="${sea}" stroke="${INK}" stroke-width="0.7"/>`; }).join("");
 }
 
 /** Points every `step` along a line, each the middle of its neighbours: a calm line to write on. */
@@ -84,19 +90,23 @@ export function riverNameLines(points, name, busy) {
   return out;
 }
 
-/** The names, written along the rivers and on or under the lakes. */
+/**
+ * The names, written along the rivers and on or under the lakes, each with where it is, so that only those in
+ * view are put on the page (inView.js).
+ * @returns {{id: string, x: number, y: number, svg: string}[]}
+ */
 export function waterNameMarks(model) {
   const { lakes, rivers } = of(model), { proj } = model;
-  if (!lakes.length && !rivers.length) return "";
+  if (!lakes.length && !rivers.length) return [];
   const busy = model.provinces.flatMap((p) => [proj.toXY(p.lon, p.lat), proj.toXY(...model.labels[p.id].at)]);
   const f = (v) => v.toFixed(1);
   const along = rivers.flatMap((r, i) => riverNameLines(r.lines[0].map(([x, y]) => proj.toXY(x, y)), r.name, busy).map((line, j) =>
-    `<path id="river-${i}-${j}" d="M${line.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}" stroke="none" fill="none"/><text dy="-0.3em"><textPath href="#river-${i}-${j}" startOffset="50%">${esc(r.name)}</textPath></text>`));
-  const on = lakes.map((l) => {
+    ({ id: `r${i}-${j}`, x: line[line.length >> 1][0], y: line[line.length >> 1][1], svg: `<path id="river-${i}-${j}" d="M${line.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}" stroke="none" fill="none"/><text dy="-0.3em"><textPath href="#river-${i}-${j}" startOffset="50%">${esc(r.name)}</textPath></text>` })));
+  const on = lakes.map((l, i) => {
     const xy = l.ring.map(([x, y]) => proj.toXY(x, y)), xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const inside = x1 - x0 > l.name.length * GLYPH * NAME * 1.5 && y1 - y0 > NAME * 2;
-    return `<text x="${f((x0 + x1) / 2)}" y="${f(inside ? (y0 + y1) / 2 : y1)}" dy="${inside ? "0.35em" : "1em"}">${esc(l.name)}</text>`;
+    return { id: `l${i}`, x: (x0 + x1) / 2, y: y1, svg: `<text x="${f((x0 + x1) / 2)}" y="${f(inside ? (y0 + y1) / 2 : y1)}" dy="${inside ? "0.35em" : "1em"}">${esc(l.name)}</text>` };
   });
-  return [...along, ...on].join("");
+  return [...along, ...on];
 }

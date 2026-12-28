@@ -2182,6 +2182,7 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Nothing crosses at sea:** where two routes have to meet, the one joins the other for a stretch and leaves it again (`Net.weave` in `tools/forks.py`). The validator refuses a crossing. A ship may still pass a road on the water: over a strait, or at a river mouth (the road from Flanders to Holland and Antwerp's route).
 - **In play:** a shared port has one coast road and one coastal fort, named by the first of its seas (`ports` in the world, `portName`, `portSeas`). Whoever holds it meets enemies who land there from any of those seas, and a manned fort sees the seas next to all of them. A blockade still closes one sea at a time.
 - **Saves:** still load. A coastal fort that stood on a second road next to the first stays, but can't be raised further.
+- **Bot check** (12 Swift matches, before D-254): no refused orders, 3 of 5 targets met. France won 4 (2.7 times its fair share); Poland, Byzantium, Sicily, Novgorod, Norway and the Papal States never. No balance change: the full run decides.
 
 ### D-254 · ✅ · Landmark lakes and rivers; roads go round the lakes (2026-12-28)
 - **Asked by the user:** more flavour, such as Lake Balaton and the Danube, and no road through a lake.
@@ -2189,6 +2190,7 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Roads:** for `build_ways.py` a lake is water, so roads lead round it: 33 roads and 6 coast roads used to cross one. The validator refuses a road with more than 1.5 km in a lake, and a town in one. Rivers don't bend roads: there are bridges.
 - **Two towns moved to where they are:** Novgorod stood in Lake Ilmen (28 km north now), Ohrid just in its lake (5 km). Their roads are up to 10% longer or 16% shorter: Novgorod to Tver 319 km (was 291), to Ingria 144 (was 172).
 - **Only drawn:** the rules don't know lakes and rivers. The `river` feature of a province, which counts in play, stays as it was and need not match a drawn river.
+- **Speed:** names along a river slow every redraw even while hidden (48 → 43 frames per second up close on an emulated phone), so only the names in view are on the page, and rivers are cut into pieces (`inView.js`): 46 again.
 - **On the map:** `ui/map/waters.js`; names from a zoom of 1.9 px per map unit on; mountains and trees keep off the water.
 
 ### D-255 · ✅ · Realm names fill their land; calmer roads and fog (2026-12-28)
