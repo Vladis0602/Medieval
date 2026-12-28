@@ -25,6 +25,7 @@ import { createSaver } from "./saves.js";
 import { createArmyGroups } from "./armyGroups.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { newWorks } from "./panels/works.js";
+import { groupMarch } from "./panels/armyGroup.js";
 import { wayInfo } from "./panels/crossing.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
@@ -141,16 +142,20 @@ async function start() {
   /** A button on a page of the realm that is no link. */
   const atCourt = (b) => pressRealm(b, { selection, orders, openPage, refresh: () => windows.refresh(), ctx });
 
-  /** Send what is selected to a target of the map. */
-  const command = (target) => {
+  /** Through hostile land nobody marches without the player saying so: the bar asks first (D-275). */
+  const asks = (way) => Boolean(way?.ask);
+  /** Send what is selected to a target of the map; with Shift it is one more stop on the way. */
+  const command = (aimed, shift = false) => {
+    if (shift && aimed?.province && selection.any() && !selection.fleet) { armies.addStop(aimed.province); return; }
+    const target = selection.onRoute(aimed);
     if (selection.fleet) { // it keeps its task there
       if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
       return;
     }
-    if (selection.group.length) { if (target) marchGroup(target); return; }
+    if (selection.group.length) { if (target && asks(groupMarch(selection.group, target, ctx(), selection))) aim(aimed); else if (target) marchGroup(target); return; }
     if (!ownArmy()) return;
     if (selection.mode === "retreat") { if (target) aim(target); return; }
-    if (target) { const way = wayInfo(selection.army, target, ctx()); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: with Shift you can only pick a point on a road.");
+    if (target) { const way = wayInfo(selection.army, target, ctx()); if (asks(way)) aim(aimed); else orders.march(target, way?.sea ? way.type : null); }
   };
 
   /** @type {ReturnType<typeof mountMinimap>|null} */
@@ -161,6 +166,7 @@ async function start() {
     isPort: (p) => hasPort(rules, p),
     seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason),
     crossings: crossingClock(rules, world),
+    rules,
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
@@ -175,16 +181,18 @@ async function start() {
       makeRoom();
       if (id) map.reveal(id);
     },
-    // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, fleet, battle, target, shift, x, y }) => {
+    // While the bar waits for a target a click aims, with Shift it sets a stop; else it selects.
+    onTap: ({ province, army, fleet, rider, battle, target, shift, x, y }) => {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
-      if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target); return; }
+      if ((ownArmy() || selection.group.length) && shift && target?.province) { armies.addStop(target.province); return; }
+      if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target) aim(target); return; }
       if (ownFleet() && selection.isAiming()) { if (target?.place) aim(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
       if (fleet) { pickFleet(fleet); return; }
+      if (rider) { pickArmy(rider); return; } // a commander on his way: the army he rides to
       if (battle && !selection.any()) { report.open(battle); return; }
       if (!province && selection.any()) deselectArmy(); // the sea clears both
       map.select(province);
@@ -209,6 +217,7 @@ async function start() {
       bar: {
         onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
+        onDropStop: armies.dropStop,
         onWay: (by) => { selection.by = by === "sea" ? "sea" : "land"; windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },

@@ -8,6 +8,7 @@ import { FORT_MARK, fortNear } from "./borderForts.js";
 import { pxPerUnit, screenToMap } from "./camera.js";
 import { FLEET } from "./fleets.js";
 import { PORT_MARK } from "./ports.js";
+import { RIDER } from "./riders.js";
 import { roadAt } from "./roads.js";
 
 /** Without Shift the mouse or a finger must be on a road's line, px off the towns, and the road long enough
@@ -60,6 +61,8 @@ export function createPicker({ container, model, chart, links, mapSize, boxSize,
     toBox, toScreen, province,
     army: (clientX, clientY) => markerAt(units.markers(), toScreen, ...toBox(clientX, clientY), reach(MARKER)),
     fleet: (clientX, clientY) => markerAt(units.ships(), toScreen, ...toBox(clientX, clientY), reach(FLEET)),
+    /** A commander on his way to an army. */
+    rider: (clientX, clientY) => fortNear(units.riders(), toScreen, ...toBox(clientX, clientY), reach(RIDER)),
     /** On the sea chart: a province, or on water the nearest zone. */
     place(clientX, clientY) {
       const pid = province(clientX, clientY);
@@ -77,7 +80,6 @@ export function createPicker({ container, model, chart, links, mapSize, boxSize,
     fort: (clientX, clientY) => fortNear(forts(), toScreen, ...toBox(clientX, clientY), reach(FORT_MARK)),
     /** The event of the battle fought there, or null. */
     battlefield: (clientX, clientY) => fortNear(battlefields(), toScreen, ...toBox(clientX, clientY), reach(FIELD_MARK))?.id ?? null,
-    road: (clientX, clientY, radius) => roadAt(links, model.ways, toScreen, ...toBox(clientX, clientY), radius),
     /** The point of a road right under the pointer. */
     onRoad: (clientX, clientY) => roadAt(links, model.ways, toScreen, ...toBox(clientX, clientY), reach(ROAD_HIT), ROAD_PLAIN),
   };

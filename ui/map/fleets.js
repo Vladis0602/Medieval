@@ -136,20 +136,22 @@ export function voyageRest(chart, v, time, ashoreMs = 0) {
 }
 
 /**
- * Armies at sea (D-198): like the shield of an army on land (armyMarkers), above their ships.
- * @returns {{id: string, owner: string, age: null, sea: true, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
+ * Armies at sea (D-198), and those landing (`ship` false: they have left their ships): like the shield of an army on land (armyMarkers), above their ships.
+ * @returns {{id: string, owner: string, age: null, sea: true, ship: boolean, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
  */
 export function voyageMarkers(chart, view, clock = null) {
   if (!chart) return [];
   const out = [];
   const lying = new Map();
   for (const v of Object.values(view.voyages ?? {}).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    const at = v.leg ? voyageRest(chart, v, view.time, clock && !chart.zones[v.leg.to] ? clock.ashoreMs(view, v) : 0)[0] : chart.at(v.at);
+    const walk = v.leg && clock && !chart.zones[v.leg.to] ? clock.ashoreMs(view, v) : 0;
+    const at = v.leg ? voyageRest(chart, v, view.time, walk)[0] : chart.at(v.at);
+    const ship = !(walk > 0 && v.leg.arriveAt - view.time <= walk); // landed: it walks up to the town
     if (!at) continue;
     const key = v.leg ? `${v.leg.from}|${v.leg.to}|${v.leg.arriveAt}` : v.at; // those that sail together lie side by side
     const n = lying.get(key) ?? 0;
     lying.set(key, n + 1);
-    out.push({ id: v.id, owner: v.owner, age: null, sea: true, x: at[0], y: at[1], dx: n * FLEET.spacing, dy: -FLEET.aboveShip, moving: Boolean(v.leg), count: v.army.units ? companies(v.army) : null, text: shieldText(v.army), fighting: false, retreating: Boolean(v.retreat) });
+    out.push({ id: v.id, owner: v.owner, age: null, sea: true, ship, x: at[0], y: at[1], dx: n * FLEET.spacing, dy: ship ? -FLEET.aboveShip : 0, moving: Boolean(v.leg), count: v.army.units ? companies(v.army) : null, text: shieldText(v.army), fighting: false, retreating: Boolean(v.retreat) });
   }
   return out;
 }

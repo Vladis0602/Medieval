@@ -76,13 +76,13 @@ function dangerOn(zones, start, army, { world, engine, state }) {
 export function wayInfo(armyId, target, ctx, by = null) {
   if (ctx.state.voyages?.[armyId]) return target?.province ? crossingInfo(armyId, target.province, ctx) : null;
   const land = routePreviewInfo(armyId, target, ctx);
-  const sea = target?.province ? crossingInfo(armyId, target.province, ctx) : null;
+  const sea = target?.province && !target.via ? crossingInfo(armyId, target.province, ctx) : null;
   if (!sea) return land;
   // A Port that is missing is worth telling only where no road leads either; land at peace stays closed by sea too.
   if (sea.hours === null) return land && (!land.blocked || sea.code !== "NoPort") ? land : land ? { ...sea, provinceName: land.provinceName } : null;
   if (!land) return by === "sea" ? sea : null; // it is there, or on its way by road
   if (land.blocked) return sea;
-  const quick = !sea.blocked && !sea.danger.foes.length && sea.hours <= land.hours * SEA_WORTH;
+  const quick = !sea.blocked && (land.ask || (!sea.danger.foes.length && sea.hours <= land.hours * SEA_WORTH)); // and rather by ship than through hostile land
   const [way, other] = (by ? by === "sea" : quick) ? [sea, land] : [land, sea];
   return { ...way, by: way === sea ? "sea" : "land", other: { by: way === sea ? "land" : "sea", hours: other.hours } };
 }

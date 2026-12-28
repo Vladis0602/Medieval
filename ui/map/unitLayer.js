@@ -6,6 +6,8 @@ import { TOWN_LIFT, TOWNS_PPU } from "./towns.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, crackPath, flamePath, MARKER, raidMarkers, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
 import { onTheirWay } from "./crossings.js";
 import { blockadeMarkers, fleetMarkers, HULL, PENNANT, restOfLine, SAIL, seaBattleMarkers, voyageMarkers } from "./fleets.js";
+import { RIDER } from "./riders.js";
+import { ICONS } from "../parts/icons.js";
 import { markerSet, newGroup, placeAt } from "./markerSet.js";
 import { createRouteLayer } from "./routeLayer.js";
 import { hexColor, NO_COLOR } from "../html.js";
@@ -27,10 +29,10 @@ function armyMark(m, fill, layer) {
     (hasArms(m.owner) ? `<use class="arms" href="#arms-${m.owner}" transform="translate(${-ARMS_W / 2} ${-MARKER.height + (MARKER.width - ARMS_W) / 2}) scale(${ARMS_W / 100})"/>` : "") +
     `<path class="ribbon" d="M-10-11.5H10L8.5-5.5 10 .5H-10L-8.5-5.5Z" fill="${fill}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>` +
     `<text class="count" y="-5.2" ${NUMBER} font-size="11" fill="${textOn(fill)}"></text>` +
-    (m.sea ? `<path d="${HULL}" transform="translate(0 2)" fill="${WOOD}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : "") +
+    (m.ship ? `<path d="${HULL}" transform="translate(0 2)" fill="${WOOD}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : "") +
     (m.age === null ? "" : `<text class="age" y="7" ${NUMBER} font-size="11" fill="${INK}" stroke="${PAPER}" stroke-width="3" paint-order="stroke"></text>`), layer);
   g.dataset.army = m.id;
-  g.dataset.sea = m.sea ? "1" : "";
+  g.dataset.ship = m.ship ? "1" : "";
   if (m.age !== null) {
     g.classList.add("last-seen");
     g.firstElementChild.setAttribute("fill-opacity", "0.45");
@@ -45,6 +47,13 @@ function fleetMark(m, fill, layer) {
     `<text x="1.500" y="-5" ${NUMBER} font-size="12" fill="${textOn(fill)}"></text>`, layer);
   g.dataset.fleet = m.id;
   return g;
+}
+
+/** A commander riding to an army (D-274): round, with a rider in place of arms and companies, so that nobody takes him for one. */
+function riderMark(m, fill, layer) {
+  const ink = textOn(fill);
+  return newGroup("rider", `<circle r="${RIDER.radius}" fill="${fill}" stroke="${CHOSEN}" stroke-width="2.5"/><circle r="${RIDER.radius + 1.5}" fill="none" stroke="${INK}" stroke-width="1"/>` +
+    `<g transform="translate(-8.5 -8.5) scale(.71)" color="${ink}" stroke="${ink}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.rider}</g>`, layer);
 }
 
 /** A tower in the occupier's colour over an occupied city (D-098). At a siege its ring is the garrison's
@@ -113,13 +122,15 @@ const setText = (el, text) => { if (el.textContent !== text) el.textContent = te
  * @param {any} o.roadWays  the lines of the roads (ways.js)
  * @param {string|null} o.playerRealm
  * @param {any} o.crossings  the clock of armies boarding and landing (crossings.js), or null
+ * @param {((view: any) => any[])|null} [o.ridersOf]  the commanders on their way to an army (riders.js)
  * @param {(prov: any) => number} [o.foodMax]
  */
-export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, foodMax }) {
+export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, ridersOf = null, foodMax }) {
   const armyLayer = overlay.querySelector("g.armies"), battleLayer = overlay.querySelector("g.battles");
   const fillOf = (realm) => hexColor(world.realms[realm]?.color, NO_COLOR);
   const armies = markerSet((m) => armyMark(m, fillOf(m.owner), armyLayer));
   const fleets = markerSet((m) => fleetMark(m, fillOf(m.owner), armyLayer));
+  const onRide = markerSet((m) => riderMark(m, fillOf(m.owner), armyLayer));
   const sieges = markerSet((s) => siegeMark(s, fillOf(s.realm), battleLayer));
   const raids = markerSet((r) => raidMark(r, fillOf(r.realm), battleLayer));
   const closed = markerSet(() => closedMark(battleLayer));
@@ -130,7 +141,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     return g;
   });
   /** What is drawn, for finding what is under the pointer. */
-  let markers = [], ships = [];
+  let markers = [], ships = [], riders = [];
   let ppu = 0;
   /** What is marked as selected: armies, those inside the loop being drawn, or a fleet. */
   const marked = { armies: new Set(), caught: new Set(), fleet: /** @type {string|null} */ (null) };
@@ -148,7 +159,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     placeArmies();
     for (const m of markers) {
       const old = armies.peek(m.id);
-      if (old && (old.dataset.sea === "1") !== Boolean(m.sea)) armies.drop(m.id); // it went on board, or ashore
+      if (old && (old.dataset.ship === "1") !== Boolean(m.ship)) armies.drop(m.id); // it went on board, or ashore
       const g = armies.get(m.id, m);
       placeAt(g, m.x + m.dx / ppu, m.y + m.dy / ppu, ppu);
       setText(g.querySelector(".count"), m.text);
@@ -156,6 +167,11 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
       else lookOfArmy(g, m, marked.armies.has(m.id) || marked.caught.has(m.id), armyLayer);
     }
     armies.sweep();
+  }
+  function drawRiders() {
+    riders = ridersOf?.(view).map((r) => ({ ...r, dx: 0, dy: 0 })) ?? [];
+    for (const r of riders) placeAt(onRide.get(r.id, r), r.x, r.y, ppu);
+    onRide.sweep();
   }
   /** Fights, sieges and raids on land. */
   function drawWar() {
@@ -187,9 +203,10 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     if (!zoom) return;
     ppu = zoom;
     drawArmies();
+    drawRiders();
     drawWar();
     drawFleets();
-    routes.draw(view, markers, ppu);
+    routes.draw(view, markers, ppu, riders);
   }
 
   return {
@@ -197,6 +214,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     /** Army shields and ships as drawn: their place and their shift in px. */
     markers: () => markers,
     ships: () => ships,
+    riders: () => riders,
     /** The state to draw from now on. */
     update(next) { view = next; draw(); },
     /** Mark armies (and those inside a loop) or a fleet as selected. @param {Partial<typeof marked>} next */

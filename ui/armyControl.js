@@ -124,8 +124,18 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
     } else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
     else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
+  /** Shift + click (D-275): the way of the selected armies goes through there, and ends there until the next one. */
+  const addStop = (province) => {
+    if (!selection.isRouting() && selection.armies().every((id) => host.getState().voyages[id])) { orders.refuse("army", "Ships sail straight to a coast: only a way by land can have stops."); return; }
+    selection.addStop(province);
+    orders.clearNotice("army");
+    page.windows.refresh();
+    page.makeRoom();
+  };
+  const dropStop = () => { selection.dropStop(); orders.clearNotice("army"); page.windows.refresh(); };
   /** Point the selected army at a target: the bar asks to confirm it. On a road (D-249) it stops at that point, and one army is offered the town too. */
   const aim = (target) => {
+    if (selection.isRouting() && target.province) { addStop(target.province); return; }
     const town = target.road && target.near;
     if (town && (selection.mode === "retreat" || !selection.group.length)) selection.aimAt({ province: town }, target.road);
     else selection.aimAt(target);
@@ -160,5 +170,5 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
   };
   const command = (id) => (selection.fleet ? fleetCommand(id) : selection.group.length ? groupCommand(id) : armyCommand(id));
 
-  return { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, switchTogether, doubleTapped, aim, command };
+  return { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, switchTogether, doubleTapped, aim, addStop, dropStop, command };
 }

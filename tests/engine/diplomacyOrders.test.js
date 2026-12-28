@@ -77,7 +77,6 @@ test("war: armies marching toward each other on a road meet there", () => {
   s = structuredClone(s);
   army(s, "north").location = WM; // a guest whose way home leads the other way
   s = ok(s, "north", "Move", { armyId: army(s, "north").id, provinceId: FM });
-  s = later(s, 2);
   s = ok(s, "west", "DeclareWar", { realmId: "north" });
   assert.equal(s.scheduled.filter((x) => x.type === "RoadMeet").length, 1, "one meeting for the pair");
   s = later(s, 90);

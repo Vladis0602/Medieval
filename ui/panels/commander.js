@@ -38,6 +38,11 @@ export function whereabouts(c, { world, state }) {
   return state.voyages?.[c.armyId] ? `Leads ${armyName({ id: c.armyId }, { world, state })} at sea` : c.armyId ? `Leads ${armyName({ id: c.armyId }, { world, state })} in ${place}` : `In ${place}`;
 }
 
+/** A commander on his way, under the pointer. */
+export function riderTipHtml(c, ctx) {
+  return c?.travel ? `<strong>${esc(c.name)}</strong><br>${esc(whereabouts(c, ctx))}<br><span class="muted">There in ${roughHours(Math.max(0, (c.travel.arriveAt - ctx.state.time) / MS_PER_HOUR))}</span>` : "";
+}
+
 /** Everyone who could lead the army, and what a new commander costs. */
 export function commandInfo(a, ctx, refusal) {
   const { world, engine, state } = ctx;
@@ -68,7 +73,7 @@ export function leaderHtml(a, mode) {
     : `<strong>No commander</strong> <span class="muted">${a.noLeader}</span>`;
   const coming = rider ? `<br><span class="muted">${esc(rider.name)} takes command in ${roughHours(rider.hours)}</span>` : "";
   return `<div class="army-note army-leader"><p>${icon("crown")} ${text}${coming}</p>${a.commandable
-    ? `<button type="button" class="btn btn-secondary" data-command="commander" aria-pressed="${mode === "commander"}">${l ? "Change…" : "Choose…"}</button>` : ""}</div>`;
+    ? `<button type="button" class="btn btn-secondary" data-command="commander" aria-pressed="${mode === "commander"}">${l ? "Change commander" : "Choose commander"}</button>` : ""}</div>`;
 }
 
 /** The card's content: every lord with his button, and appointing a new one. */

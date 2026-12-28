@@ -120,6 +120,16 @@ export function position(army, time) {
   return { city: false, a: leg.a, b: leg.b, f: leg.fromFrac + (leg.toFrac - leg.fromFrac) * k };
 }
 
+/**
+ * Economy-tick system: no army stays in land closed to it (D-273), e.g. where a third realm has just taken the
+ * province it stood in. Those who fight, and those on their way home already, are left alone.
+ */
+export function closedLandTick(draft, ctx) {
+  if (!ctx.world) return;
+  const fighting = new Set(Object.values(draft.battles).flatMap((b) => [...b.sides.a.armies, ...b.sides.b.armies]));
+  for (const army of Object.values(draft.armies)) if (army.role === "field" && !army.move?.passage && !fighting.has(army.id)) sendHome(draft, ctx, army);
+}
+
 /** Schedule this army's meetings with hostile armies on its road (D-097); `only`: with some of them. */
 export function scheduleMeetings(draft, ctx, army, only = () => true) {
   for (const m of meetingsOf(draft, army, draft.time)) {
@@ -130,7 +140,7 @@ export function scheduleMeetings(draft, ctx, army, only = () => true) {
   }
 }
 
-/** An army in land closed to it, or on the road into it, marches to its realm's nearest province. */
+/** An army in land closed to it, or on the road into it, marches to its realm's nearest province; by ship if it would have to cross a third realm's land. */
 export function sendHome(draft, ctx, army) {
   const leg = army.move?.leg;
   const heading = leg ? pointSide({ a: leg.a, b: leg.b, f: leg.toFrac }) : null;
@@ -140,7 +150,8 @@ export function sendHome(draft, ctx, army) {
   army.raiding = false;
   army.forced = false;
   const best = nearestHome(ctx.rules, ctx.world, draft, army, armyStarts(ctx.rules, ctx.world, draft, army, draft.time));
-  if (!best) { if (!army.move) takeOff(draft, ctx, army); return; }
+  if ((!best || best.trespass) && !army.move && !army.road && takeOff(draft, ctx, army)) return;
+  if (!best) return;
   depart(draft, ctx, army, { ...best, point: null, direct: false }, { province: best.dest });
   ctx.emit("ArmySentHome", { realm: army.owner, armyId: army.id, from: here, dest: best.dest, route: best.path, etaAt: best.arriveAt });
 }

@@ -96,7 +96,8 @@ export function planCrossing(rules, world, state, army, dest, known = {}) {
     const sailAt = boardAt + handling(rules, state, T.boardHours) * MS_PER_HOUR;
     const landAt = sailAt + way.hours * MS_PER_HOUR;
     const arriveAt = landAt + land * MS_PER_HOUR;
-    if (!best || arriveAt < best.arriveAt) best = { port, dest, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, world, army) };
+    const worse = best && (Boolean(march?.hostile) - Boolean(best.march?.hostile) || arriveAt - best.arriveAt) >= 0; // rather a longer march than one through hostile land
+    if (!worse) best = { port, dest, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, world, army) };
   }
   return best;
 }

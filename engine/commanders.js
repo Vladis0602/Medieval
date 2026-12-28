@@ -40,7 +40,7 @@ export function lordProvince(state, c) {
 /**
  * A lord's ride to an army: he travels like one company of the unit in appointment.rideAs, on the
  * roads that realm's armies may use.
- * @returns {{here: boolean, to: string, arriveAt: number}|null}  here: he is there already; null: no way there
+ * @returns {{here: boolean, to: string, arriveAt: number, path?: string[]}|null}  here: he is there already; null: no way there
  */
 export function rideTo(rules, world, state, c, army) {
   const to = armyProvince(army, state.time);
@@ -49,5 +49,5 @@ export function rideTo(rules, world, state, c, army) {
   const old = c.armyId ? state.armies[c.armyId] : null;
   const rider = { owner: c.realmId, commanderId: c.id, units: { [rules.data.traits.appointment.rideAs]: 1 }, location: from, move: null, road: old?.road ?? null };
   const route = findRoute(rules, world, state, rider, armyStarts(rules, world, state, rider, state.time), to);
-  return route && { here: false, to, arriveAt: Math.ceil(route.arriveAt) };
+  return route && { here: false, to, arriveAt: Math.ceil(route.arriveAt), path: route.path };
 }

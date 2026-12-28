@@ -64,7 +64,8 @@ export function checkOrderShape(order) {
 
 /**
  * @typedef {object} FieldSpec
- * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"|"counts"|"amounts"} type
+ * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"|"ids"|"counts"|"amounts"} type
+ *   ids: a list of string ids, at most maxItems;
  *   counts: a plain object of id → positive integer (e.g. companies per unit type), at most maxKeys keys;
  *   amounts: the same with numbers from min to max (e.g. goods per resource)
  * @property {boolean} [optional]
@@ -72,6 +73,7 @@ export function checkOrderShape(order) {
  * @property {number} [max]        integer/number: highest allowed value
  * @property {number} [maxLength]  string: longest allowed length
  * @property {readonly string[]} [values]  enum: allowed values
+ * @property {number} [maxItems]   ids: most entries allowed
  * @property {number} [maxKeys]    counts: most keys allowed (default 32)
  */
 
@@ -79,6 +81,8 @@ function checkField(key, value, spec) {
   switch (spec.type) {
     case "id":
       return isId(value) ? null : `${key} must be a string id`;
+    case "ids":
+      return Array.isArray(value) && value.length <= spec.maxItems && value.every(isId) ? null : `${key} must be a list of at most ${spec.maxItems} ids`;
     case "string":
       if (typeof value !== "string") return `${key} must be a string`;
       return spec.maxLength !== undefined && value.length > spec.maxLength ? `${key} is longer than ${spec.maxLength}` : null;

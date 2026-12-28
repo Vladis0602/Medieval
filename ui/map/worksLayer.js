@@ -31,6 +31,7 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
   let built = [], forts = [], ports = [], towns = [], fought = [], fields = [], fieldsKey = "";
   let area = [0, 0, 0, 0];
   let ppu = 0;
+  let fieldsOn = true;
   let shown = false; // from the zoom where provinces have names
 
   /** What roads, forts and badges show. */
@@ -78,10 +79,13 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
     },
     /** @param {number[]} next  x, y, width, height in map units */
     setArea(next) { area = next; },
+    /** Are the marks of battles wanted? They change with the next placeFields. @param {boolean} on */
+    setFields(on) { fieldsOn = on; },
     /** The marks of battles, last of all, clear of what `boxes` tells (px at this zoom). @param {() => number[][]} boxes */
     placeFields(boxes) {
       if (!shown || ppu < TOWNS_PPU || (!fought.length && !fields.length)) return;
-      fields = placeBattlefields(fought, fought.length ? boxes() : [], ppu);
+      const marks = fieldsOn ? fought : [];
+      fields = placeBattlefields(marks, marks.length ? boxes() : [], ppu);
       drawFields(fields.map((m) => `${m.id}:${m.dx},${m.dy}`).join() + `|${ppu}`, true);
     },
     /** @param {number} zoom  px per map unit @param {boolean} on  near enough for marks */

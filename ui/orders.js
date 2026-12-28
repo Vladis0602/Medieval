@@ -30,16 +30,16 @@ function buttonTarget(value) {
 /**
  * @param {string} type   the order type
  * @param {string} value  the button's value: a target, building, unit, job or capture option
- * @param {{province: string|null, army: string|null, split?: Record<string, number>}} selected
+ * @param {{province: string|null, army: string|null, split?: Record<string, number>, target?: any}} selected
  * @returns {{type: string, payload: any, section: "army"|"capture"|"recruit"|"build"|"captives"|"court"}}
  */
-export function orderFor(type, value, { province, army, fleet = null, split = {} }) {
+export function orderFor(type, value, { province, army, fleet = null, split = {}, target = null }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Fleet") return { ...fleetOrder(value, fleet, split), section: "army" };
   if (type === "BuildShip") return order("recruit", { provinceId: province, ship: value });
   if (type === "CancelShip") return order("recruit", { provinceId: province, jobId: value });
   if (type === "Embark" || type === "RedirectVoyage") return order("army", { armyId: army, provinceId: value });
-  if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload(buttonTarget(value)) });
+  if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload({ ...buttonTarget(value), via: target?.via }) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
   if (type === "AppointCommander") return order(value === "court" ? "court" : "army", {});
   if (type === "AssignCommander") { // "char_3", or "char_3:off" to relieve him

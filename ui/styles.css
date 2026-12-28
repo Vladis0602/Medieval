@@ -662,6 +662,8 @@ body[data-layout="mobile"] .order-choice.fleet-tasks { grid-template-columns: re
 .order-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
 .order-choice .btn { min-width: 0; padding-inline: 6px; }
 .order-choice .btn[aria-pressed="true"] { opacity: 1; background: var(--parchment-deep); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
+.route-stops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; }
+.route-stops .icon { width: 16px; height: 16px; }
 .order-retreat { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .siege-stances { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
 .siege-stances .btn { min-width: 0; padding-inline: 6px; }
@@ -695,7 +697,7 @@ body[data-layout="mobile"] .command span { white-space: normal; line-height: 1.1
   right: 12px;
   z-index: 3;
   width: 244px;
-  max-height: calc(100% - 282px); /* clear of the zoom buttons */
+  max-height: calc(100% - 332px); /* clear of the map buttons */
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -753,6 +755,8 @@ body[data-layout="mobile"] .alerts { top: 8px; left: 8px; }
 .marks .icon { width: 18px; height: 18px; }
 .map-controls .mode-btn .icon { width: 22px; height: 22px; }
 .map-controls .mode-btn.is-on { background: var(--gold); }
+body[data-layout="mobile"] .marks-btn { display: none; } /* no room above a sheet: the switches are in the map modes */
+.map-controls .mode-btn.is-off .icon { opacity: 0.4; }
 .modes { position: absolute; right: 68px; bottom: 12px; z-index: 5; width: 236px; max-height: calc(100% - 24px); overflow-y: auto; padding: 8px; background: var(--parchment-light); border: 1px solid var(--bronze); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); }
 .modes[hidden] { display: none; }
 .mode { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0 10px; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; border-left: 3px solid transparent; cursor: pointer; }

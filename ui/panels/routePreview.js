@@ -31,6 +31,9 @@ export function roughHours(h) {
   return rest ? `${d} d ${rest} h` : `${d} d`;
 }
 
+/** Under a way the player draws himself (D-275). @param {string[]} via  the stops before the last one */
+export const routeStopsHtml = (via) => `<p class="route-stops muted">${icon("flag")} Your own way: ${via.length + 1} ${via.length ? "stops" : "stop"}. Shift + click adds one. <button type="button" class="btn btn-secondary" data-drop-stop>Take back the last</button></p>`;
+
 /** "about 5%" or "under 1%". */
 export const strengthPct = (pct) => (pct < 1 ? "under 1%" : `about ${Math.round(pct)}%`);
 
@@ -49,6 +52,8 @@ export const strengthPct = (pct) => (pct < 1 ? "under 1%" : `about ${Math.round(
  * @property {number|null} hours      march length from now
  * @property {{province: string, name: string, hours: number}[]} steps   each province entered, hours from now
  * @property {string[]} warnings
+ * @property {string[]} [via]         the stops the player set (D-275)
+ * @property {boolean} [ask]          it leads through hostile land and nobody said so: the player confirms it
  * @property {number} [forcedPct]     what a forced march there costs, in % of its strength (D-177)
  * @property {ReturnType<typeof forecastInfo>} [forecast]  the battle forecast when hostile troops are there (D-101)
  */
@@ -69,21 +74,22 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const road = t?.road ?? null;
   const provinceId = road ? pointSide(road) : t?.province;
   if (!a || !provinceId || a.owner !== realmId || !world.provinces[provinceId]) return null;
-  if (!(again && a.move) && alreadyThere(a, road, provinceId)) return null;
+  if (!t.via?.length && !(again && a.move) && alreadyThere(a, road, provinceId)) return null;
   const now = state.time;
   const type = a.move ? "Redirect" : "Move";
   const name = (pid) => world.provinces[pid]?.name ?? pid;
-  const payload = { armyId, ...targetPayload(road ? { road } : { province: provinceId }) };
+  const via = t.via?.length ? { via: t.via } : {};
+  const payload = { armyId, ...targetPayload({ ...(road ? { road } : { province: provinceId }), ...via }) };
   const problem = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type, payload }); // null = accepted
   const base = {
     type, provinceId, road, target: road ? `road:${roadKey(road)}` : provinceId,
     fort: fortText(engine.rules, world, state, road),
     provinceName: road && fortText(engine.rules, world, state, road) ? `the ${fortText(engine.rules, world, state, road)}` : road ? roadName(world, road) : name(provinceId),
     sideName: road && isSea(world, canonPoint(road).b) ? null : name(provinceId),
-    blocked: problem ? problem.reason : null, path: [], point: null, hours: null, steps: [], warnings: [],
+    blocked: problem ? problem.reason : null, path: [], point: null, hours: null, steps: [], warnings: [], ...via,
   };
   if (problem) return base;
-  const engineTarget = road ? { province: road.a, toward: road.b, frac: road.f } : { province: provinceId };
+  const engineTarget = { ...(road ? { province: road.a, toward: road.b, frac: road.f } : { province: provinceId }), ...via };
   const p = previewMove(engine.rules, world, state, a, now, engineTarget);
   if (!p) return { ...base, blocked: "No route" };
   const steps = p.steps.map((s) => ({ province: s.province, name: name(s.province), hours: (s.arriveAt - now) / MS_PER_HOUR }));
@@ -98,7 +104,10 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const forcedPct = forcedCost(engine.rules, world, state, a, now, p);
   const { soon } = lossesThere(a, provinceId, p.arriveAt, { world, engine, state });
   const bars = barred ? [`The ${barred.name} is manned and bars the way: ${roughHours(barred.hours)} to prepare the storm, then a battle`] : [];
-  return { ...base, forcedPct, barred, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...bars, ...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)), ...(soon ? [soon] : [])], forecast };
+  // Nobody told it to go through hostile land, but the road leads nowhere else (D-275).
+  const through = p.hostile ? [...new Set(p.path.slice(1))].filter((pid) => enemyLand(state, realmId, pid) && !t.via?.includes(pid)).map(name) : [];
+  if (through.length) bars.unshift(`The only way by land goes through enemy land: ${through.join(", ")}`);
+  return { ...base, ask: through.length > 0, forcedPct, barred, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...bars, ...lost, ...routeWarnings(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason)), ...(soon ? [soon] : [])], forecast };
 }
 
 /** Is the army already at (or on its way to) the target? */

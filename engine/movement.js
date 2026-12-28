@@ -142,7 +142,8 @@ const passable = (rules, world, state, realmId, a, b) => canEnter(state, realmId
 
 /**
  * Is an army where it may not be, e.g. in a former enemy's land after peace (D-139), or on its way
- * home from there? It can't stay: it may only leave, or go home, and may cross any land to get there.
+ * home from there? It can't stay: it may only leave, or go home. It may cross the land it is in, and a
+ * third realm's only if there is no other way (D-273).
  */
 export function homeward(state, army) {
   return Boolean(army.move?.passage) || !canEnter(state, army.owner, armyProvince(army, state.time));
@@ -155,18 +156,40 @@ export const goesHome = (state, army, dest) => state.provinces[dest]?.owner === 
  * Fastest route by travel time (Dijkstra), with each link timed in the season the army would
  * start it. Starts are {province, at}: one for a standing army, two for an army redirected
  * mid-link (back to where it came from, or on to where it was going). Every province after the
- * start must be enterable and no strait on the way closed, except on a way home out of closed land. Ties go to the lower province id, so routes are deterministic.
+ * start must be enterable and no strait on the way closed. A way home out of closed land may go on
+ * through that realm's land, and through any other land only if nothing else leads home (`trespass`).
+ * To a place that is not hostile itself it goes through hostile land only if there is no other way (`hostile`, D-275).
+ * Ties go to the lower province id, so routes are deterministic.
  * @param {any} rules
  * @param {any} world
  * @param {any} state
  * @param {{owner: string, units: Record<string, number>}} army
  * @param {{province: string, at: number}[]} starts  at = game ms when the army is there
  * @param {string} dest
- * @returns {{path: string[], arriveAt: number}|null}  path from the chosen start to dest
+ * @returns {{path: string[], arriveAt: number, trespass?: true, hostile?: true}|null}  path from the chosen start to dest
  */
 export function findRoute(rules, world, state, army, starts, dest) {
   if (!world.provinces[dest] || !canEnter(state, army.owner, dest)) return null;
-  const home = goesHome(state, army, dest);
+  const legal = (a, b) => passable(rules, world, state, army.owner, a, b);
+  if (!goesHome(state, army, dest)) {
+    const hostile = (pid) => enemyLand(state, army.owner, pid);
+    if (!hostile(dest)) {
+      const calm = starts.length > 1 ? starts.filter((s) => s.province === army.location || !hostile(s.province)) : starts;
+      const around = search(rules, world, state, army, calm, dest, (a, b) => !hostile(b) && legal(a, b));
+      if (around) return around;
+    }
+    const out = search(rules, world, state, army, starts, dest, legal);
+    return out && !hostile(dest) && !hostile(armyProvince(army, state.time)) && out.path.slice(1).some(hostile) ? { ...out, hostile: true } : out;
+  }
+  const host = state.provinces[armyProvince(army, state.time)]?.owner;
+  const out = search(rules, world, state, army, starts, dest, (a, b) => state.provinces[b].owner === host || legal(a, b));
+  if (out) return out;
+  const any = search(rules, world, state, army, starts, dest, () => true);
+  return any && { ...any, trespass: true };
+}
+
+/** The search of findRoute; `open(a, b)`: may the army go from a on to b? */
+function search(rules, world, state, army, starts, dest, may) {
   const startSeason = world.scenario.startSeason;
   const best = new Map();
   const prev = new Map();
@@ -188,7 +211,7 @@ export function findRoute(rules, world, state, army, starts, dest) {
     const t = best.get(cur);
     const season = seasonAt(rules.terrain, t, startSeason);
     for (const n of world.provinces[cur].neighbors) {
-      if (done.has(n.id) || (!home && !passable(rules, world, state, army.owner, cur, n.id))) continue;
+      if (done.has(n.id) || !may(cur, n.id)) continue;
       const at = t + armyLinkHours(rules, world, state, army, cur, n.id, season) * MS_PER_HOUR;
       if (!best.has(n.id) || at < best.get(n.id)) {
         best.set(n.id, at);
@@ -231,15 +254,19 @@ export function armyStarts(rules, world, state, army, time) {
 }
 
 /**
- * The way to an army's nearest own province by marching time, except `skip`, or null.
+ * The way to an army's nearest own province by marching time, except `skip`, or null. One it can reach without
+ * crossing closed land comes first, then one where no enemy army stands (D-273).
  * @returns {{path: string[], arriveAt: number, startAt: number, dest: string}|null}
  */
 export function nearestHome(rules, world, state, army, starts, skip = null) {
+  const beset = new Set(Object.values(state.armies).filter((a) => a.role === "field" && !a.move && !a.road && !isMinor(a.owner) && atWar(state, army.owner, a.owner)).map((a) => a.location));
+  const better = (x, y) => Boolean(x.trespass) - Boolean(y.trespass) || beset.has(x.dest) - beset.has(y.dest) || x.arriveAt - y.arriveAt || (x.dest < y.dest ? -1 : 1);
   let best = null;
   for (const [dest, p] of Object.entries(state.provinces)) {
     if (p.owner !== army.owner || dest === skip) continue;
-    const r = findRoute(rules, world, state, army, starts, dest);
-    if (r && (!best || r.arriveAt < best.arriveAt || (r.arriveAt === best.arriveAt && dest < best.dest))) best = { ...r, dest };
+    const found = findRoute(rules, world, state, army, starts, dest);
+    const r = found && { ...found, dest };
+    if (r && (!best || better(r, best) < 0)) best = r;
   }
   return best && { ...best, startAt: starts.find((s) => s.province === best.path[0]).at };
 }
@@ -267,8 +294,8 @@ function onRoad(rules, world, state, army, p, q, time) {
 
 /**
  * A march target: a province's city, or a point on the road from `province` toward its
- * neighbour `toward`, `frac` of the way (D-097).
- * @typedef {{province: string, toward?: string, frac?: number}} MoveTarget
+ * neighbour `toward`, `frac` of the way (D-097). `via`: cities to go through first, in this order (D-275).
+ * @typedef {{province: string, toward?: string, frac?: number, via?: string[]}} MoveTarget
  */
 
 /**
@@ -286,6 +313,25 @@ function onRoad(rules, world, state, army, p, q, time) {
  */
 export function planMove(rules, world, state, army, time, target) {
   const starts = armyStarts(rules, world, state, army, time);
+  if (!target.via?.length) return planFrom(rules, world, state, army, time, target, starts);
+  /** @type {any} */
+  let way = { path: [] };
+  let from = starts;
+  for (const stop of target.via) {
+    const r = findRoute(rules, world, state, army, from, stop);
+    if (!r) return null;
+    way = joinWays(way, r);
+    from = [{ province: stop, at: r.arriveAt }];
+  }
+  const last = planFrom(rules, world, state, { ...army, move: null, road: null, location: from[0].province }, time, target, from);
+  return last && { ...last, ...joinWays(way, last), startAt: starts.find((s) => s.province === way.path[0]).at };
+}
+
+/** One way after another: the second starts where the first ends. */
+const joinWays = (a, b) => ({ path: a.path.length ? [...a.path, ...b.path.slice(1)] : b.path, arriveAt: b.arriveAt, ...((a.hostile || b.hostile) && { hostile: true }) });
+
+/** planMove from these starts, straight to the target. */
+function planFrom(rules, world, state, army, time, target, starts) {
   const startAt = (path) => starts.find((s) => s.province === path[0]).at;
   if (target.toward === undefined) {
     const r = findRoute(rules, world, state, army, starts, target.province);
@@ -301,10 +347,11 @@ export function planMove(rules, world, state, army, time, target) {
     const r = findRoute(rules, world, state, army, starts, end); // null from the sea
     if (!r || straitClosed(rules, world, state, army.owner, end, other)) continue;
     const arriveAt = r.arriveAt + share * roadMs(rules, world, state, army, end, other, r.arriveAt);
-    options.push({ path: r.path, arriveAt, startAt: startAt(r.path), point: { a: end, b: other, f: share }, direct: false });
+    options.push({ path: r.path, arriveAt, startAt: startAt(r.path), point: { a: end, b: other, f: share }, direct: false, ...(r.hostile && { hostile: true }) });
   }
   let best = null;
-  for (const o of options) if (!best || o.arriveAt < best.arriveAt) best = o;
+  const calm = options.filter((o) => !o.hostile);
+  for (const o of calm.length ? calm : options) if (!best || o.arriveAt < best.arriveAt) best = o;
   return best;
 }
 

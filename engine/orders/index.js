@@ -43,6 +43,7 @@ import { REALM_ORDERS, realmOrderTick } from "./realmorders.js";
 import { STEWARD_ORDERS } from "./steward.js";
 import { TAX_ORDERS } from "./taxes.js";
 import { FLEET_ORDERS, FLEET_SCHEDULED, fleetTick } from "./fleets.js";
+import { closedLandTick } from "./march.js";
 import { VOYAGE_ORDERS, VOYAGE_SCHEDULED, voyageTick } from "./voyages.js";
 import { SEA_BATTLE_SCHEDULED } from "./seaBattles.js";
 import { coastRaidTick, seaRaidTick } from "../seaRaids.js";
@@ -69,9 +70,10 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M8: birthdays and rulers who die of age come right after the season (engine/succession.js, D-132);
  * M12: then the realms' standing orders, for the levies of the new season (engine/orders/realmorders.js, D-167);
  * supply and weather losses come after them (engine/orders/supply.js, D-117);
+ * D-273: armies in land that is closed to them now go home (engine/orders/march.js);
  * M12.8: then damaged companies recover (engine/recovery.js, D-179);
  * the naval layer: then fleets repair and meet, and raiders take from what passes (engine/orders/fleets.js, engine/seaRaids.js, D-190, D-192), and armies at sea wait or go on (engine/orders/voyages.js, D-198);
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, upkeepTick, captureTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, upkeepTick, captureTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];

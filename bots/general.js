@@ -37,6 +37,7 @@ import { heldShore, portName } from "../engine/coasts.js";
 import { pointSide, samePoint } from "../engine/roads.js";
 import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { reachesFort, readyToLeave, trapOn, turnBack, wayOut } from "./caution.js";
 import { crossTo, hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
 import { emptyPosts, holds, hoursToSite, postOf, unfit } from "./outposts.js";
 import { feeds, quarters } from "./quarters.js";
@@ -51,6 +52,7 @@ export function general(bot) {
   const orders = { bot, out: [], busy: bot.busy };
   for (const a of armies) if (a.move || a.wait || state.embarks[a.id]) orders.busy.add(a.id);
   for (const a of armies) if (a.raiding && !a.move && !a.road && state.provinces[a.location].owner === bot.realmId) order(orders, a, "StopPillage", { armyId: a.id }, "Back home: no more raiding");
+  orders.out.push(...turnBack(bot, armies));
   merge(orders, armies);
   defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside || battleOf(state, t.id)?.fort)));
   const posted = armies.filter((a) => a.road && !a.move && !stepOff(orders, a, armies));
@@ -60,6 +62,7 @@ export function general(bot) {
   man(orders, home);
   settle(orders, home);
   gather(orders, home, posted);
+  orders.out.push(...readyToLeave(bot, armies.filter((a) => !orders.busy.has(a.id))));
   return orders.out;
 }
 
@@ -81,6 +84,8 @@ function order({ bot, out, busy }, army, type, payload, why) {
 /** March, with an order to slip away home if a stronger enemy comes upon it abroad. */
 function march(orders, army, pid, why) {
   const { bot, out } = orders;
+  const way = planMove(bot.rules, bot.world, bot.state, army, bot.state.time, { province: pid });
+  if (way && trapOn(bot, army, [...way.path, pid])) return false; // it would walk into a battle it loses (D-272)
   if (!order(orders, army, "Move", { armyId: army.id, provinceId: pid }, why)) return false;
   if (bot.state.provinces[pid].owner === bot.realmId) return true;
   const home = nearestHome(bot.rules, bot.world, bot.state, army, armyStarts(bot.rules, bot.world, bot.state, army, bot.state.time));
@@ -106,7 +111,10 @@ function stepOff(orders, army, armies) {
     const site = postOf(bot, army);
     const more = site && !site.near && armies.some((a) => a !== army && a.location === army.location && !a.road && !a.move && !orders.busy.has(a.id));
     const why = !site ? "No enemy comes this way any more" : unfit(bot, army, site, true) ?? (more ? "others wait there to join us" : null);
-    return why !== null && march(orders, army, army.location, `Back to ${here}: ${why}`);
+    if (why === null) return false;
+    if (march(orders, army, army.location, `Back to ${here}: ${why}`)) return true;
+    const out = wayOut(bot, army); // the enemy would beat us in the city too: past it, or stay behind these walls
+    return out !== null && march(orders, army, out, `Away to ${nameOf(bot, out)}: ${why}`);
   }
   // Abroad: on to the city, if that is what we came for; else home.
   const f = forecastBattle(bot.rules, bot.world, state, army.id, { province: army.location });
@@ -124,7 +132,7 @@ function man(orders, home) {
   const idle = () => home.filter((a) => !orders.busy.has(a.id));
   if (!idle().length) return;
   for (const site of emptyPosts(bot)) {
-    const [best] = idle().filter((a) => !unfit(bot, a, site)).map((a) => ({ a, hours: hoursToSite(bot, a, site) })).filter((x) => x.hours <= maxHours).sort((x, y) => x.hours - y.hours);
+    const [best] = idle().filter((a) => !unfit(bot, a, site)).map((a) => ({ a, hours: hoursToSite(bot, a, site) })).filter((x) => x.hours <= maxHours && reachesFort(bot, x.a, site)).sort((x, y) => x.hours - y.hours);
     if (best) post(orders, best.a, site, `${bot.world.realms[site.enemy].name} ${site.near > 0 ? "is" : "could be"} coming this way: man the fort in ${nameOf(bot, site.pid)}`);
   }
 }
@@ -239,6 +247,7 @@ const lastSea = (way) => way.sea.path.at(-1);
 function passes(bot, going, way, pid) {
   const { rules, world, state } = bot;
   const view = { ...state, armies: { ...state.armies, [going.id]: going } };
+  if (trapOn({ ...bot, state: view }, going, [...(way.sea ? [] : way.path ?? []), pid])) return false;
   if (way.sea) { // somebody holds the shore: that battle comes first (D-222)
     const zone = lastSea(way);
     if (!heldShore(world, state, bot.realmId, pid, zone)) return true;

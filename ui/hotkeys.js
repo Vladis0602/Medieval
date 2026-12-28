@@ -10,6 +10,7 @@ import { newWorks } from "./panels/works.js";
 export function mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage }) {
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
+  // Backspace takes back the last stop of a way (D-275).
   // Without a province window, B and R open the Build page of the realm (D-183).
   onHotkey((key) => {
     if (key === "escape") {
@@ -21,6 +22,7 @@ export function mountHotkeys({ host, selection, armies, groups, map, windows, mo
       else modes.close();
       return;
     }
+    if (key === "backspace" && selection.isRouting()) { armies.dropStop(); return; }
     const cmd = { m: "move", h: "halt", p: "raid", q: "force" }[key];
     if (cmd) { armies.command(cmd); return; }
     if (!windows.isPanelOpen()) {
@@ -71,5 +73,6 @@ export function mountHotkeys({ host, selection, armies, groups, map, windows, mo
     else if (key === "i") advisor.toggle();
     else if (key === "g") windows.toggleOutliner();
     else if (key === "v") modes.next();
+    else if (key === "x") modes.flipExtras();
   });
 }

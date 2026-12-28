@@ -2311,3 +2311,29 @@ Goes on from D-243, again measured first. The rules, the bots' decisions and eve
 - **Tried and dropped:** more memory for short-lived objects (`--max-semi-space-size`): no gain.
 - **Checked:** the state after every game day is identical over two whole Swift matches on All Europe, 14 days on the smaller map, and two days going on from a late state. Whole matches took 222 and 196 s against 278 and 239 s, four side by side.
 - **What is left** is spread thin: no single part above a tenth. The next real gain would be more processor cores.
+
+### D-272 · Bots don't walk into lost battles (2026-12-28)
+From the user's playthrough: bots left their fort and attacked a much larger army, and were wiped out.
+- **Cause:** a field army in a city fights in the open, beside its garrison (GDD §10, D-097). Bots marched into such cities, or stayed there, without asking whether they would win.
+- **Now** (`bots/caution.js`, with the real battle forecast and only what the bot sees): no march into or through a city where the army would lose; armies on their way there turn off; armies at home get the standing order "retreat if stronger"; no march to a border fort the enemy reaches first; no last sally while a relief army is coming.
+- **Not changed:** that a garrison joins a relief battle in its city. That is a rule for everyone, not a choice of the bot.
+- **Measured** on three saved All Europe matches, five days each: sides that lost clearly outnumbered (under 70% of the enemy's strength) fell from 76 of 202 to 55 of 156, and without garrisons being stormed, which have no choice, from about 60 to 40. The rest: enemies hidden from the bot or arriving later, landings from the sea, armies caught while fleeing.
+
+### D-273 · Only allies and enemies in a realm's land (2026-12-28)
+From the playthrough: a Castilian army marched through England without war or alliance.
+- **Two gaps:** an army stayed for days in a province that a third realm had just taken; and the "way home" after a peace could lead across any realm's land.
+- **Now:** every tick, armies in closed land are sent home. The way home uses the land they are in and land open to them, else ships; another realm's land only if nothing else leads home, without stopping. Beaten armies flee to a province without an enemy army first.
+- **Left over:** an army with no way home by land or sea stays where it is (one case in three days of a late match).
+
+### D-274 · Calmer map, riders, landings (2026-12-28)
+- **Button** above the map modes (key X; on a phone the switches in the map modes window): buildings and old battlefields off or on, kept in the browser.
+- **Riding commanders** are drawn on the way to their army. The road is worked out from the event he set out with; nothing new in the state.
+- **An army that has landed** loses its ship on the map as soon as it walks from the shore to the town. This was only a drawing mistake.
+- "Change commander" is written in full.
+
+### D-275 · Marches avoid hostile land, and own ways with Shift (2026-12-28)
+From the playthrough: Home Counties to Normandy led through enemy Artois.
+- `findRoute` goes through the land of a realm at war only if the target is there or no other way exists (`hostile`), also if the detour is longer. The same rule holds for bots.
+- **Screen:** a hostile way gives way to a ship; without one, a right-click opens the card instead of marching at once.
+- **Own way:** `Move` and `Redirect` take `via`, up to 20 cities in order, each checked like a target. Shift + click sets them. Shift no longer picks roads: since D-249 a plain click does that. Ways by land only; PC only (D-266).
+- **Saves:** `via` is an optional part of a waiting army's target; older saves simply have none, so no new schema version.

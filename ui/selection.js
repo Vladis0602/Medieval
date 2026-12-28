@@ -5,7 +5,7 @@ import { newDraft } from "./panels/trade.js";
 import { newWorks } from "./panels/works.js";
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
-/** @typedef {{province?: string, road?: RoadPoint, place?: string}} Target  place: a sea zone or a Port, for a fleet */
+/** @typedef {{province?: string, road?: RoadPoint, place?: string, via?: string[]}} Target  place: a sea zone or a Port, for a fleet; via: the player draws the way himself, with these stops before it (D-275) */
 /** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|"commander"|null} ArmyMode  what the army bar is busy with (D-108) */
 
 export function createSelection() {
@@ -75,6 +75,26 @@ export function createSelection() {
       this.target = target;
       this.near = near;
       this.hold = Boolean(near) && this.mode === "move";
+    },
+    /** Is the player setting the stops of a march (Shift + click, D-275)? */
+    isRouting() { return Boolean(this.target?.via); },
+    /** A target at the end of the way drawn so far; by itself if there is none. @param {Target|null} target @returns {Target|null} */
+    onRoute(target) {
+      const { via, province } = this.target ?? {};
+      if (!via || !target || !(target.province || target.road)) return target;
+      const { near, ...end } = target;
+      return target.province === province && !target.road ? this.target : { ...end, via: [...via, province] };
+    },
+    /** One more stop: the way ends there for now. @param {string} province */
+    addStop(province) {
+      const target = this.isRouting() ? this.onRoute({ province }) : { province, via: [] };
+      this.setMode("move");
+      this.target = target;
+    },
+    /** Take the last stop away again. */
+    dropStop() {
+      const { via } = this.target;
+      this.target = via.length ? { province: via.at(-1), via: via.slice(0, -1) } : null;
     },
     /** Is the bar waiting for a click or tap on the map? */
     isAiming() { return this.mode === "move" || this.mode === "retreat"; },

@@ -4,6 +4,8 @@
 
 import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { seenArmy } from "./map/armies.js";
+import { riderOf } from "./map/riders.js";
+import { riderTipHtml } from "./panels/commander.js";
 import { lastSeenInfo, lastSeenTipHtml } from "./panels/sight.js";
 import { patchHtml } from "./dom/patch.js";
 import { provinceInfo, provinceTooltipHtml } from "./panels/provinceInfo.js";
@@ -141,8 +143,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     tips.refresh();
   }
 
-  /** A fleet, or a sea. */
-  const seaTip = (id, ctx) => (ctx.state.fleets?.[id] ? fleetTipHtml(fleetInfo(id, null, ctx)) : seaTipHtml(id, ctx));
+  /** A fleet, a commander on his way (riders.js), or a sea. */
+  const seaTip = (id, ctx) => (riderOf(id) ? riderTipHtml(ctx.state.characters[riderOf(id)], ctx) : ctx.state.fleets?.[id] ? fleetTipHtml(fleetInfo(id, null, ctx)) : seaTipHtml(id, ctx));
 
   /** What a long press shows: the army there, or the province. */
   function tileTip(at, ctx) {
@@ -166,7 +168,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
    */
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
-    const { army, group, hovered, aim, mode } = selection;
+    const { army, group, hovered, mode } = selection;
+    const aim = selection.onRoute(selection.aim);
     const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
     const sailing = selection.fleet && ctx.state.fleets?.[selection.fleet]?.owner === realmId ? fleetInfo(selection.fleet, (aim ?? selection.target)?.place ?? null, ctx) : null;
     map.setVoyage(sailing?.order && !sailing.order.blocked ? { path: sailing.order.path, back: sailing.order.back } : null);

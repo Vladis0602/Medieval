@@ -29,6 +29,7 @@ export function createRouteLayer(layer, { chart, seats, roadWays, playerRealm, c
   const line = (attrs) => { const el = svgEl("path", { ...ON_SCREEN, ...attrs }); layer.append(el); return el; };
   const marches = markerSet(() => line({}));
   const voyages = markerSet((id) => line(id ? { class: "voyage", "stroke-dasharray": "7 5" } : PROPOSED));
+  const rides = markerSet(() => line({ "stroke-dasharray": "2 6" }));
   /** Each proposed march: its line and end point, kept for the next one. @type {SVGElement[][]} */
   const pairs = [];
   /** @type {any[]} {armyId, path, point}; point: a road target (D-097), line: the seas it crosses */
@@ -115,9 +116,12 @@ export function createRouteLayer(layer, { chart, seats, roadWays, playerRealm, c
   }
 
   return {
-    draw(nextView, nextMarkers, nextPpu) {
+    /** @param {any[]} [riders]  commanders on their way (riders.js) */
+    draw(nextView, nextMarkers, nextPpu, riders = []) {
       [view, markers, ppu] = [nextView, nextMarkers, nextPpu];
       drawMarches();
+      for (const r of riders) { const el = rides.get(r.id); setAttr(el, "d", linePath(r.line)); strength(el, marked.armies.has(r.armyId)); }
+      rides.sweep();
       drawProposals();
       drawVoyages();
     },

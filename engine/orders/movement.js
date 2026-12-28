@@ -34,12 +34,15 @@ import { callOff, startBoarding } from "./voyages.js";
 
 export { legFraction };
 
+/** Most stops a player can set on the way (D-275): it only keeps orders short. */
+const MAX_STOPS = 20;
 const MOVE_SCHEMA = {
   armyId: { type: "id" },
   provinceId: { type: "id" },
   toward: { type: "id", optional: true },
   frac: { type: "number", min: 0, max: 1, optional: true },
   arriveAt: { type: "number", min: 0, optional: true },
+  via: { type: "ids", maxItems: MAX_STOPS, optional: true },
 };
 const ARMY_SCHEMA = { armyId: { type: "id" } };
 
@@ -56,8 +59,8 @@ function ownArmy(state, ctx, id) {
 
 /** The order's target: a city, or a point on the road from provinceId toward a neighbour. */
 function targetOf(payload) {
-  const { provinceId, toward, frac } = payload;
-  return toward === undefined && frac === undefined ? { province: provinceId } : { province: provinceId, toward, frac };
+  const { provinceId, toward, frac, via } = payload;
+  return { province: provinceId, ...((toward !== undefined || frac !== undefined) && { toward, frac }), ...(via?.length && { via }) };
 }
 
 const provName = (ctx, pid) => placeName(ctx.world, pid);
@@ -76,13 +79,15 @@ function checkTarget(state, ctx, army, target) {
     if (army.road && !army.move && samePoint(army.road, { a: pid, b: target.toward, f: target.frac })) {
       return reject("AlreadyThere", `${army.id} is already there`);
     }
-  } else if (!army.move && !army.road && pid === army.location) {
+  } else if (!army.move && !army.road && pid === army.location && !target.via) {
     return reject("AlreadyThere", `${army.id} is already in ${provName(ctx, pid)}`);
   }
   const dest = targetProvince(target);
-  if (!canEnter(state, army.owner, dest)) {
-    const owner = state.provinces[dest].owner;
-    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${provName(ctx, dest)}`);
+  for (const stop of [...(target.via ?? []), dest]) {
+    if (!Object.hasOwn(state.provinces, stop)) return reject("UnknownProvince", `Unknown province "${stop}"`);
+    if (canEnter(state, army.owner, stop)) continue;
+    const owner = state.provinces[stop].owner;
+    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${provName(ctx, stop)}`);
   }
   if (!planMove(ctx.rules, ctx.world, state, army, state.time, target)) {
     if (planMove(ctx.rules, ctx.world, { ...state, fleets: {} }, army, state.time, target)) return reject("StraitClosed", `Hostile ships close the strait on the way to ${provName(ctx, dest)}. Beat them at sea first`);

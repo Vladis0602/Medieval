@@ -88,7 +88,8 @@ export function parseRoadKey(s) {
   return a && b && Number.isFinite(n) ? { a, b, f: n } : null;
 }
 
-/** A march target for the engine's Move order: a province, or a road point. */
+/** A march target for the engine's Move order: a province, or a road point, and the stops set on the way. */
 export function targetPayload(target) {
-  return target.road ? { provinceId: target.road.a, toward: target.road.b, frac: target.road.f } : { provinceId: target.province };
+  const via = target.via?.length ? { via: target.via } : {};
+  return target.road ? { provinceId: target.road.a, toward: target.road.b, frac: target.road.f, ...via } : { provinceId: target.province, ...via };
 }

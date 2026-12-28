@@ -36,6 +36,7 @@ import { WATER_NAMES_PPU, waterNameSize } from "./waters.js";
 import { FORT_MARK } from "./borderForts.js";
 import { createKeyPan } from "./keyPan.js";
 import { createPicker } from "./pick.js";
+import { createRiders } from "./riders.js";
 import { createUnitLayer } from "./unitLayer.js";
 import { createWorksLayer } from "./worksLayer.js";
 
@@ -60,9 +61,6 @@ function zoomControls() {
 <button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" data-hint="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
   return box;
 }
-
-/** How far from a road line, in screen px, Shift still aims at it (PC). */
-const ROAD_HIT_AIM = 24;
 
 /** Realms are named instead of provinces while most of the map is in view: up to this zoom (1 = the
  *  whole map), or this many screen px per map unit. Roads show from ROADS_PPU, or for a selected army (D-110). */
@@ -101,7 +99,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, debug = false, keyboard = true, seasonOf = () => null, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, mayDrag = () => false, onDrop = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, rules = null, debug = false, keyboard = true, seasonOf = () => null, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, mayDrag = () => false, onDrop = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -363,12 +361,12 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   const pick = createPicker({
     container, model, chart, mapSize, boxSize, links: [...roadLinks(mapData), ...coastLinks(mapData)], camera: () => cam,
-    units: { markers: () => units.markers(), ships: () => units.ships() }, ports: works.ports, forts: works.forts, battlefields: works.battlefields,
+    units: { markers: () => units.markers(), ships: () => units.ships(), riders: () => units.riders() }, ports: works.ports, forts: works.forts, battlefields: works.battlefields,
   });
   /**
    * What the selected army is sent to from a screen point (D-108, D-249): the point of a road under the pointer
    * (`near`: the province there); the place of another army when its marker is under it; else the province there.
-   * With Shift only the road close by.
+   * With Shift always the province: the next stop of a way the player draws (D-275).
    * @returns {Target|null}
    */
   function aimAt(clientX, clientY, shift = false) {
@@ -378,20 +376,16 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       return at && { place: at };
     }
     if (!chosen.size) return null;
-    const fort = armyView.voyages?.[[...chosen][0]] ? null : pick.fort(clientX, clientY);
+    const fort = shift || armyView.voyages?.[[...chosen][0]] ? null : pick.fort(clientX, clientY);
     if (fort) return { road: fort.point };
     // The port icon of the province it stands in: down to the shore, to hold it (D-221), or into the fort there (D-222).
     const first = armyView.armies?.[[...chosen][0]];
-    const port = first && pick.port(clientX, clientY);
+    const port = first && !shift && pick.port(clientX, clientY);
     if (port && port.province === first.location) return { road: shorePoint(armyView, port.province, port.zone) };
-    if (shift && !armyView.voyages?.[[...chosen][0]]) {
-      const road = pick.road(clientX, clientY, ROAD_HIT_AIM);
-      return road && { road };
-    }
     const other = armyView.armies[pick.army(clientX, clientY)];
     if (other && !chosen.has(other.id)) return other.road ? { road: other.road } : { province: other.location };
     const id = pick.province(clientX, clientY);
-    const road = armyView.voyages?.[[...chosen][0]] ? null : pick.onRoad(clientX, clientY);
+    const road = shift || armyView.voyages?.[[...chosen][0]] ? null : pick.onRoad(clientX, clientY);
     return road ? { road, near: id ?? undefined } : id && { province: id };
   }
   /** @type {Target|null} */
@@ -412,7 +406,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   let chosen = new Set();
   /** The selected fleet. @type {string|null} */
   let fleet = null;
-  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, foodMax });
+  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, ridersOf: rules ? createRiders({ rules, world, seats, ways: roadWays }) : null, foodMax });
 
   /** Mark these armies as selected; none with []. @param {string[]} ids */
   function selectArmies(ids) {
@@ -532,7 +526,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (g.type !== "tap") stopGlide();
     if (g.type === "tap") {
       onTap({
-        x: g.x, y: g.y, province: pick.province(g.x, g.y), army: pick.army(g.x, g.y), fleet: pick.fleet(g.x, g.y), battle: pick.battlefield(g.x, g.y), shift: tapShift,
+        x: g.x, y: g.y, province: pick.province(g.x, g.y), army: pick.army(g.x, g.y), fleet: pick.fleet(g.x, g.y), rider: pick.rider(g.x, g.y)?.armyId ?? null, battle: pick.battlefield(g.x, g.y), shift: tapShift,
         target: aimAt(g.x, g.y, tapShift),
       });
       return;
@@ -563,7 +557,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       if (gestures.mode() !== "press" && !(carry && !carry.on)) return;
       gestures.reset();
       carry = null;
-      onHold({ province: pick.province(e.clientX, e.clientY), army: pick.army(e.clientX, e.clientY), sea: pick.fleet(e.clientX, e.clientY) ?? pick.zone(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
+      onHold({ province: pick.province(e.clientX, e.clientY), army: pick.army(e.clientX, e.clientY), sea: pick.fleet(e.clientX, e.clientY) ?? pick.rider(e.clientX, e.clientY)?.id ?? pick.zone(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
     }, LONG_PRESS_MS);
   }
   // A selected army or fleet dragged from its marker (D-228): what it would do shows as for a right-click, and
@@ -658,7 +652,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
       const army = pick.army(e.clientX, e.clientY);
       mouse = [e.clientX, e.clientY];
       setAim(aimAt(e.clientX, e.clientY, e.shiftKey));
-      const ship = army ? null : pick.fleet(e.clientX, e.clientY);
+      const ship = army ? null : pick.fleet(e.clientX, e.clientY) ?? pick.rider(e.clientX, e.clientY)?.id ?? null;
       const field = army || ship ? null : pick.battlefield(e.clientX, e.clientY);
       setHover(pick.province(e.clientX, e.clientY), army, ship ?? pick.zone(e.clientX, e.clientY), field);
       svg.classList.toggle("over-army", Boolean(army ?? ship ?? field));
@@ -692,7 +686,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if ((chosen.size || fleet) && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey));
+    if ((chosen.size || fleet) && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey), e.shiftKey);
   });
 
   // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
@@ -794,8 +788,8 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
 
   return {
     svg, overlay, model, update, select,
-    /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
-    setBadges(next) { badges.setShown(next); drawBadges(lastPpu); },
+    /** Switch the resource coins, building tiles or old battlefields on or off. @param {{resources?: boolean, buildings?: boolean, battles?: boolean}} next */
+    setBadges(next) { badges.setShown(next); works.setFields(next.battles ?? true); drawBadges(lastPpu); },
     selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
     /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },

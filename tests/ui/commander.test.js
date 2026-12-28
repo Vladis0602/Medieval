@@ -21,7 +21,7 @@ test("the bar says who leads, or what it costs to have nobody", () => {
   assert.match(bar(fresh()), /No commander<\/strong> <span class="muted">−10% damage/);
   const html = bar(lead(fresh(), { characterId: "char_2", armyId: "army_1" }));
   assert.match(html, /Led by <strong>Sir Bertram<\/strong> <span class="muted">martial 7 \(\+10% damage\) · Brave, Cavalry Master/);
-  assert.match(html, /data-command="commander"[^>]*>Change…/);
+  assert.match(html, /data-command="commander"[^>]*>Change commander/);
 });
 
 test("the card lists every lord, and says why nobody new can be appointed", () => {

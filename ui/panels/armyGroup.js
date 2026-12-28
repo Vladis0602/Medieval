@@ -11,10 +11,10 @@ import { esc, NO_COLOR, hexColor } from "../html.js";
 import { icon, shieldIcon } from "../parts/icons.js";
 import { armyName } from "../annals.js";
 import { companies } from "../map/armies.js";
-import { armyStatus } from "./army.js";
+import { armyStatus, marchGoal } from "./army.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { wayInfo } from "./crossing.js";
-import { roughHours, routePreviewInfo, strengthPct } from "./routePreview.js";
+import { roughHours, routePreviewInfo, routeStopsHtml, strengthPct } from "./routePreview.js";
 
 
 /** Where an army stands, or null while it marches or fights. */
@@ -80,7 +80,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
 export function groupMarch(ids, target, ctx, { together = false } = {}) {
   const all = ids.map((id) => {
     const fresh = wayInfo(id, target, ctx);
-    return { id, name: armyName({ id }, ctx), onWay: !fresh, preview: fresh ?? (together ? routePreviewInfo(id, target, ctx, { again: true }) : null) };
+    return { id, name: armyName({ id }, ctx), onWay: !fresh, preview: fresh ?? (together ? routePreviewInfo(id, { ...target, via: ctx.state.armies[id]?.move ? marchGoal(ctx.state.armies[id]).via : undefined }, ctx, { again: true }) : null) };
   }).filter((a) => a.preview);
   const spread = (list) => Math.max(...list.map((a) => a.preview.hours)) - Math.min(...list.map((a) => a.preview.hours));
   if (!all.length || (all.every((a) => a.onWay) && spread(all) < SAME_HOURS)) return null;
@@ -88,7 +88,7 @@ export function groupMarch(ids, target, ctx, { together = false } = {}) {
   const ships = going.filter((a) => a.preview.sea);
   if (ships.length) together = false; // nobody waits for those who go by ship
   return {
-    ships: ships.length, cost: ships.reduce((s, a) => s + a.preview.cost, 0), hunted: ships.some((a) => a.preview.danger.foes.length),
+    ships: ships.length, via: target.via ?? null, ask: going.some((a) => a.preview.ask), cost: ships.reduce((s, a) => s + a.preview.cost, 0), hunted: ships.some((a) => a.preview.danger.foes.length),
     name: all[0].preview.provinceName, together: together && going.length > 1, going, refused: all.filter((a) => a.preview.blocked).map((a) => ({ ...a, why: a.preview.blocked })),
     first: going[0]?.preview.hours ?? 0, last: going.at(-1)?.preview.hours ?? 0,
     forecast: together && going.length > 1 ? forecastTogether(going, target, ctx) : null,
@@ -137,11 +137,12 @@ function marchHtml(m) {
     return `All arrive together in ${roughHours(m.last)}${waits >= APART_HOURS ? `<br><span class="muted">${esc(m.going.at(-1).name)} is the slowest. The others wait where they are, up to ${roughHours(waits)}</span>` : ""}${forcedHtml(m)}${stay}${
       m.forecast ? `<br><span class="muted">All of them:</span>${forecastHtml(m.forecast)}` : ""}`;
   }
+  const through = m.ask ? `<br><span class="warn">${icon("warning")} ${esc(m.going.find((a) => a.preview.ask).preview.warnings[0])}</span>` : "";
   const apart = m.last - m.first >= APART_HOURS;
   const enemy = m.going.find((a) => a.preview.forecast);
   const sea = m.ships ? `<br>${icon("ship")} ${m.ships === m.going.length ? "By ship" : `${armiesText(m.ships)} by ship`}: ${m.cost} gold${m.hunted ? `<br><span class="warn">${icon("warning")} Hostile fleets on the way would sink part of them and turn them back</span>` : ""}` : "";
   const when = !m.going.length ? "" : apart ? `The first arrives in ${roughHours(m.first)}, the last in ${roughHours(m.last)}` : `${m.going.length > 1 ? "They arrive" : "Arrives"} in ${roughHours(m.last)}`;
-  return `${when}${sea}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${forcedHtml(m)}${
+  return `${when}${sea}${through}${apart && enemy ? `<br><span class="warn">${icon("warning")} They don't arrive together: the first may have to fight alone</span>` : ""}${forcedHtml(m)}${
     stay}${
     enemy ? `<br><span class="muted">${esc(enemy.name)} alone:</span>${forecastHtml(enemy.preview.forecast)}` : ""}`;
 }
@@ -159,7 +160,7 @@ function moveCard(g) {
   const m = g.march;
   if (!m) return { body: `<h3>They are already there or on their way</h3>`, foot: cancelBtn };
   return {
-    body: `<h3>March to ${esc(m.name)}</h3><div class="army-route">${marchHtml(m)}</div>`,
+    body: `<h3>March to ${esc(m.name)}</h3>${m.via ? routeStopsHtml(m.via) : ""}<div class="army-route">${marchHtml(m)}</div>`,
     foot: `${cancelBtn}<button type="button" class="btn" data-group-move${m.going.length ? "" : " disabled"}>${icon("move")} Move ${armiesText(m.going.length)}</button>`,
   };
 }

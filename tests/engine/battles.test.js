@@ -159,8 +159,10 @@ test("armies at peace, and a garrison behind walls, don't fight; a garrison with
   // At peace: west and east armies share minor Fenmoor, whose garrison stays inside its fort.
   let s = setup();
   delete s.relations[pairKey("west", "east")];
-  s.armies.army_2.location = FM;
+  s.armies.army_2.location = HC; // at home
   s = ok(s, "p_west", "Move", { armyId: "army_1", provinceId: FM });
+  s = structuredClone(engine.advanceTo(s, s.armies.army_1.move.leg.endAt - 1));
+  s.armies.army_2.location = FM; // just now: it holds nothing yet
   s = engine.advanceTo(s, s.armies.army_1.move.leg.endAt);
   assert.equal(s.armies.army_1.location, FM);
   assert.equal(eventsOf(s, "BattleStarted").length, 0);

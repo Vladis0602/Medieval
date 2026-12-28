@@ -17,6 +17,7 @@ import { siteCost, siteCrew, siteEngines, siteHours, missingKnowHow, worksOf } f
 import { armyLosses } from "../engine/supply.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { outfit } from "./barracks.js";
+import { relieved } from "./caution.js";
 import { isMinor, seasonNow } from "./intel.js";
 import { incomeOf, upkeepOf } from "./ledger.js";
 
@@ -134,7 +135,7 @@ function sally(bot, pid) {
   const f = forecastSally(rules, world, state, pid);
   if (!f) return [];
   const falls = (occupationStatus(rules, world, state, pid).captureAt - state.time) / MS_PER_HOUR;
-  const help = Object.values(state.armies).some((a) => a.owner === realmId && a.move?.dest === pid);
+  const help = relieved(bot, pid);
   if (falls <= S.lastStandHours && !help) return [{ type: "Sally", payload: { provinceId: pid }, why: `${world.provinces[pid].name} falls within ${Math.ceil(falls)} h and no help is coming: a last blow` }];
   if (!(f.besiegersBroke || (f.attacker.strengthEnd >= S.sallyMinLeft && f.defender.lostValue >= f.attacker.lostValue * (S.sallyGain - S.sallyGainPerRisk * weights.riskTolerance)))) return [];
   return [{ type: "Sally", payload: { provinceId: pid }, why: f.besiegersBroke ? `The garrison of ${world.provinces[pid].name} can break the siege` : `The garrison of ${world.provinces[pid].name} hurts the besiegers more than they hurt it` }];
