@@ -58,7 +58,7 @@ Each step is finished, tested and tried by you before the next one starts. One f
 - **Done when:** 30–60% of bot matches end before day 28; the leader on day 14 wins at most 65%; no realm above twice its fair share.
 
 ### Step 3. A better first hour (M)
-1. **Council goals.** Two at a time after the hints end, such as "Take Holland within 6 days" for a small reward. They come from what the bots already work out for a realm.
+1. **Council goals.** Two at a time after the hints end, such as "Take Holland within 6 days" for a small reward. They come from what the bots already work out for a realm. *Built without a reward, two for every season (D-260).*
 2. **Advisor.** "What should I do?" shows the bot's own reasoning for your realm, and can be switched off.
 3. **Fewer clicks:** rally points, so new companies march to a chosen army by themselves.
 - Crusader Kings 3 reworked its tutorial around [short, interactive steps in a real campaign](https://gamedeveloper.com/design/deep-dive-refreshing-the-crusader-kings-iii-tutorial-mode-through-optimized-ux); we follow that idea.

@@ -7,9 +7,10 @@ import { MS_PER_DAY } from "../engine/time.js";
 import { companiesOf } from "../engine/units.js";
 import { annals, armyName } from "./annals.js";
 import { formatGameTime, listed, ordinal, plural, shortRealmName, withArticle } from "./format.js";
+import { goalsTold } from "./goals.js";
 import { label } from "./html.js";
 
-/** @typedef {{world: any, rules: any, state: any, realmId: string}} Ctx  state: the player's view */
+/** @typedef {{world: any, rules: any, state: any, realmId: string, goals?: boolean}} Ctx  state: the player's view; goals: false when the council sets none (D-260) */
 /** @typedef {{title: string, note: string, scene: string|null, land: {terrain: string, capital: boolean}|null, own: string[], others: string[], standing: string, battles: {id: string, text: string}[]}} Page */
 
 const QUIET = ["A quiet day. Nothing worth the ink happened in our realm.", "Nothing stirred in our realm but the wind in the fields.", "The scribe had little to write about our realm today."];
@@ -162,7 +163,7 @@ export function dayPage(day, ctx) {
   const { out, battles } = fights(events, ctx, t), land = conquests(events, ctx, t);
   const court = events.map((e) => COURTS[e.type]?.(e.payload, t, e)).filter(Boolean);
   const start = day === 1 ? [`Here begins the chronicle of ${t.realm(realmId)}.`] : [];
-  const own = [...out, ...land.own, ...court.filter((c) => c.us).map((c) => c.text), ...atHome(events, realmId)];
+  const own = [...out, ...land.own, ...court.filter((c) => c.us).map((c) => c.text), ...atHome(events, realmId), ...(ctx.goals === false ? [] : goalsTold(ctx).onDay(day))];
   return {
     title: `Day ${day}`, note: label(seasonAt(rules.terrain, (day - 1) * MS_PER_DAY, world.scenario.startSeason)), ...picture(events, ctx, battles), battles,
     own: [...start, ...(own.length || start.length ? own : [QUIET[day % QUIET.length]])].map(cap), others: [...court.filter((c) => !c.us).map((c) => c.text), ...land.others].map(cap),
@@ -199,6 +200,8 @@ export function reignPage(ctx) {
   for (const e of state.events) if (e.type === "RulerDied" && e.payload.realm === realmId) own.push(`${COURTS.RulerDied(e.payload, t, e).text.replace(/ died /, ` died on ${day(e.time)} `)}`);
   const friends = (sideRanking(world, state).find((s) => s.realms.includes(realmId))?.realms ?? []).filter((id) => id !== realmId).map(t.realm);
   if (friends.length) own.push(`${listed(friends)} stood by us at the end.`);
+  const goals = ctx.goals === false ? "" : goalsTold(ctx).inAll;
+  if (goals) own.push(goals);
   const rank = realmRanking(world, state).findIndex((r) => r.realmId === realmId) + 1;
   return {
     title: "The whole reign", note: "", scene: won ? "victory" : "defeat", land: null, own: own.map(cap), others: [], battles: greatest ? [{ id: greatest.id, text: greatest.name }] : [],

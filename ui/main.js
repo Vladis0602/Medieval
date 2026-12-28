@@ -32,6 +32,7 @@ import { mountTabBar } from "./mobile/tabBar.js";
 import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
 import { mountAdvisor } from "./panels/advisor.js";
+import { mountGoals } from "./panels/goals.js";
 import { mountChronicle } from "./panels/chronicle.js";
 import { mountBattleReport } from "./panels/battleReport.js";
 import { mountHome } from "./pc/homePanel.js";
@@ -244,11 +245,11 @@ async function start() {
   });
   const report = mountBattleReport({ el: document.getElementById("battle-report"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onShow: (place) => { if (isMobile()) notices.toggleLog(false); chronicle.close(); goTo(place); } });
   const chronicle = mountChronicle({
-    el: document.getElementById("chronicle"), btn: document.getElementById("btn-chronicle"), ctx: () => ({ world, rules, state: host.getState(), realmId }),
+    el: document.getElementById("chronicle"), btn: document.getElementById("btn-chronicle"), ctx: () => ({ world, rules, state: host.getState(), realmId, goals: goals.isOn() }),
     onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); }, onReport: report.open,
   });
   const advisor = mountAdvisor({
-    el: document.getElementById("advisor"), btn: document.getElementById("btn-advisor"), ctx, ask: host.advise, alerts: windows.alerts, onGo: follow,
+    el: document.getElementById("advisor"), btn: document.getElementById("btn-advisor"), ctx, ask: host.advise, alerts: windows.alerts, goals: () => goals.html(), onGo: follow,
     onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); },
   });
   page.advisor = advisor;
@@ -284,16 +285,17 @@ async function start() {
     ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
     onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open, onChronicle: () => chronicle.toggle(true),
   });
+  const goals = mountGoals({ btn: document.getElementById("btn-goals"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onMet: (title) => notices.say(`Council goal met: ${title}`, "star") });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {
-    ctx, alerts: windows.alerts, news: () => notices.latest(HOME_NEWS),
+    ctx, alerts: windows.alerts, goals: () => goals.html({ title: "home-title" }), news: () => notices.latest(HOME_NEWS),
     onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true), onChronicle: () => chronicle.toggle(true), onAsk: () => advisor.toggle(true), canAsk: advisor.isUsable, onReport: report.open,
     onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },
   });
   if (debug) mountFriendlyBots(host);
   if (debug) mountFullMap(host, () => { notices.skip(); map.update(host.getState()); windows.refresh(); modes.refresh(); });
   page.tabBar = mountTabBar({
-    bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
+    bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt, goals: () => goals.html(),
     ctx,
     clearMap: () => { if (selection.any()) deselectArmy(); if (selection.province) map.select(null); },
     windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },
@@ -307,7 +309,7 @@ async function start() {
   windows.refresh();
   startClock({
     host, engine,
-    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => chronicle.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
+    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), goals.refresh, () => victory.refresh(), () => chronicle.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
     onOver: () => { report.close(); chronicle.close(); advisor.close(); victory.toggle(true); },
     onTrouble: mountTrouble(),
   });

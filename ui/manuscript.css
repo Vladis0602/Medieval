@@ -101,3 +101,13 @@ body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
 .reign-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 52vh; margin: 8px auto 12px; }
 .chronicle-keep { min-height: 44px; margin-top: 10px; }
 .chronicle a.btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+
+/* The council's goals (D-260): what is met, and what is too late, stays until the season ends. */
+.goal .muted { white-space: normal; }
+.goal.is-met .icon { color: var(--good); }
+.goal.is-missed { opacity: 0.65; }
+.goal.is-missed strong { text-decoration: line-through; }
+.realm-sheet .goals { margin-bottom: 10px; }
+.realm-sheet .goals h3 { margin: 0; padding: 12px 14px 4px; font-size: var(--size-l); }
+.advisor .goals { margin-top: 14px; }
+.advisor .goal .out-row { min-height: 48px; }

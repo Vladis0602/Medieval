@@ -2228,3 +2228,12 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Decision:** the last page of the chronicle has "Make a picture of this reign": an upright picture (1080 x 1350, PNG) with the realm's arms, the painting of victory or defeat, the story of the reign and three numbers. The player sees it first, then saves it, or sends it where the device can pass on files.
 - **How:** drawn on a canvas in the page (`ui/panels/reignPicture.js`), with the colours and letters of `ui/theme.css`; what stands on it is pure (`ui/reignCard.js`). No library, no server: the picture never leaves the device by itself. It names the game but no address and nothing about the player.
 - **Why:** a match ends with something worth showing, and it costs nothing to run.
+
+### D-260 — Council goals: two aims for every season, without a reward
+- **Date:** 2026-12-28
+- **Decision:** at the start of each season the council sets one goal about land and one at home, to be met before the season ends (step 3.1 of `docs/COMPETITIVENESS_PLAN.md`). They stand in the overview on PC, at the top of the Realm tab on a phone and in the advisor's window; a press goes where the goal can be met. A met goal is announced once. The chronicle tells which were set and met. The menu switches them off.
+- **Land, the first that fits:** win back a lost province; take the weakest independent neighbour; take a province from an enemy at war; find an ally; take independent land across the sea; one more province from anyone; lose none. The same free province is asked for only once.
+- **At home:** in the first season a number of buildings, then companies, a Port, a fort or a trade, each kind once before any comes again.
+- **No reward:** a reward changes the balance. The plan's "small reward" waits for a balance package.
+- **How:** `ui/goals.js` works them out from the scenario and the event log as the player sees it. Nothing is stored, saved games have them too, and a goal once set can't change. The amounts stand at the top of that file, not in `engine/data`, because no rule uses them.
+- **Checked:** in three All Europe bot matches every realm got goals that fit it. Bots don't know of them; in the first season they met every goal at home and 37 of 90 about land, later clearly fewer. A person who aims for them should do better; how hard they are for one is untested.

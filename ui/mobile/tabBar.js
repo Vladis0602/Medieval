@@ -19,10 +19,11 @@ const PAGES = [{ id: "affairs", name: "Affairs" }, ...REALM_PAGES];
  * @param {() => {army: string|null, province: string|null}} o.view
  * @param {(kind: string, id: string) => void} o.onGo
  * @param {(b: HTMLElement) => boolean} [o.onPress]  a button at court that is no link; true if handled
+ * @param {() => string} [o.goals]  the council's goals, above the affairs of the realm
  * @param {() => void} o.clearMap    close the province sheet and the army bar
  * @param {{news: {el: HTMLElement, toggle: (show?: boolean) => void}, menu: {el: HTMLElement, toggle: (show?: boolean) => void}}} o.windows
  */
-export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => false, clearMap, windows }) {
+export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => false, goals = () => "", clearMap, windows }) {
   /** @type {null|"realm"|"armies"} */
   let list = null;
   let page = "affairs";
@@ -32,7 +33,7 @@ export function mountTabBar({ bar, sheetEl, ctx, view, onGo, onPress = () => fal
     if (!list) return;
     const { title, sections } = LISTS[list];
     const next = `${windowHead({ titleId: "realm-sheet-title", title, closeLabel: "Close the list" })}${list === "realm" ? pageTabsHtml(PAGES, page, ctx()) : ""}<div class="sheet-body">${
-      list === "realm" && page !== "affairs" ? realmPageHtml(page, ctx(), view()) : outlinerHtml(outlinerInfo(ctx()), { ...view(), sections, foldable: false })}</div>`;
+      list === "realm" && page !== "affairs" ? realmPageHtml(page, ctx(), view()) : (list === "realm" ? goals() : "") + outlinerHtml(outlinerInfo(ctx()), { ...view(), sections, foldable: false })}</div>`;
     if (next === html) return;
     html = next;
     patchHtml(sheetEl, next);

@@ -196,8 +196,8 @@ export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, o
       if (!logEl.hidden) { renderLog(); store = { ...store, unread: 0 }; }
       syncBell();
     },
-    /** A short answer to something the player did, on the map only: it is no news. @param {string} title */
-    say(title) { dismiss("said"); showToast({ id: "said", icon: "halt", level: "info", title, text: "", time: host.getState().time, provinceId: null }, false); },
+    /** A short answer to something the player did, on the map only: it is no news. @param {string} title @param {string} [sign] */
+    say(title, sign = "halt") { dismiss("said"); showToast({ id: "said", icon: sign, level: "info", title, text: "", time: host.getState().time, provinceId: null }, false); },
     /** The newest entries of the log. */
     latest: (n) => store.items.slice(0, n),
     isLogOpen: () => !logEl.hidden,

@@ -2,6 +2,7 @@
 // with their keys, how the match stands, what needs the player, and the latest news. On a phone the
 // bottom tabs do this. homeInfo() and homeHtml() are pure.
 
+import { goFrom } from "../panels/outliner.js";
 import { answersDue, waitingInfo } from "../panels/offers.js";
 import { victoryInfo } from "../panels/victory.js";
 import { nextSeason } from "../panels/season.js";
@@ -51,9 +52,9 @@ const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race
 
 /**
  * @param {ReturnType<typeof homeInfo>} h
- * @param {{alerts: import("../panels/alerts.js").Alert[], news: import("../notifications/rules.js").Notice[], open: boolean, advisor?: boolean}} o
+ * @param {{alerts: import("../panels/alerts.js").Alert[], news: import("../notifications/rules.js").Notice[], open: boolean, advisor?: boolean, goals?: string}} o  goals: the council's goals, ready made (../panels/goals.js)
  */
-export function homeHtml(h, { alerts, news, open, advisor = false }) {
+export function homeHtml(h, { alerts, news, open, advisor = false, goals = "" }) {
   const names = (a) => a.cases.map((c) => c.name).filter(Boolean).join(", ");
   const todo = alerts.map((a) => `<li><button type="button" class="out-row${a.urgent ? " danger" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}">${icon(a.glyph)}<span class="out-text"><strong>${esc(a.title)}</strong><span class="muted home-cut">${esc(names(a))}</span></span>${a.cases.length > 1 ? `<span class="out-count">${a.cases.length}</span>` : ""}</button></li>`).join("");
   const lately = news.map((n) => {
@@ -64,16 +65,16 @@ export function homeHtml(h, { alerts, news, open, advisor = false }) {
   const body = !open ? "" : `<div class="home-body">
 <section><h3><button type="button" class="out-head" data-home="ranking" data-hint="Victory and ranking">${icon("flag")}Day ${h.day} of ${h.days}<span class="out-count">Ranking</span></button></h3>
 <ul class="plain race">${h.race.map(raceRow).join("")}</ul>${h.season ? `<p class="muted home-note">${esc(h.season)}</p>` : ""}</section>
-<section><h3 class="home-title">Needs your attention</h3>${todo ? `<ul class="plain">${todo}</ul>` : `<p class="muted home-note">Nothing right now.</p>`}${advisor ? `<button type="button" class="btn btn-secondary home-ask" data-home="advisor" data-hint="Your council's advice (I)">${icon("advisor")} What should I do now?</button>` : ""}</section>
+<section><h3 class="home-title">Needs your attention</h3>${todo ? `<ul class="plain">${todo}</ul>` : `<p class="muted home-note">Nothing right now.</p>`}${advisor ? `<button type="button" class="btn btn-secondary home-ask" data-home="advisor" data-hint="Your council's advice (I)">${icon("advisor")} What should I do now?</button>` : ""}</section>${goals}
 <section><h3><button type="button" class="out-head" data-home="news" data-hint="All news (N)">Latest news<span class="out-count">All</span></button></h3>${lately ? `<ul class="plain">${lately}</ul>` : `<p class="muted home-note">Nothing has happened yet.</p>`}<button type="button" class="out-head" data-home="chronicle" data-hint="The match day by day (K)">${icon("book")}Chronicle<span class="out-count">Read</span></button></section></div>`;
   return `${navHtml(h.due)}${body}<button type="button" class="home-fold" data-fold aria-expanded="${open}">${icon("chevron", { cls: "chev" })}${open ? "Show less" : "Show the overview"}</button>`;
 }
 
 /**
  * @param {HTMLElement} el
- * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onReport: (eventId: string) => void, onChronicle: () => void, onAsk: () => void, canAsk: () => boolean, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
+ * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onReport: (eventId: string) => void, onChronicle: () => void, onAsk: () => void, canAsk: () => boolean, goals: () => string, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
  */
-export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews, onReport, onChronicle, onAsk, canAsk }) {
+export function mountHome(el, { ctx, alerts, news, goals, onAlert, onGo, onProvince, onPage, onWorks, onRanking, onNews, onReport, onChronicle, onAsk, canAsk }) {
   let open = window.innerWidth >= OPEN_PX;
   try { const kept = localStorage.getItem(KEY); if (kept !== null) open = kept === "1"; } catch { /* not kept: fine */ }
   let html = "";
@@ -81,7 +82,7 @@ export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, 
   function draw() {
     at = performance.now();
     if (!el.offsetParent) return; // a window is open in its place, or this is a phone
-    const next = homeHtml(homeInfo(ctx()), { alerts: alerts(), news: news(), open, advisor: canAsk() });
+    const next = homeHtml(homeInfo(ctx()), { alerts: alerts(), news: news(), open, advisor: canAsk(), goals: goals() });
     el.classList.toggle("is-open", open);
     if (next !== html) { html = next; patchHtml(el, next); }
   }
@@ -93,7 +94,8 @@ export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, 
       open = !open;
       try { localStorage.setItem(KEY, open ? "1" : "0"); } catch { /* not kept: fine */ }
       draw();
-    } else if (alert) onAlert(alert);
+    } else if (b.dataset.go) goFrom(b, onGo);
+    else if (alert) onAlert(alert);
     else if (to) { const [kind, id] = to.split(":"); if (kind === "report") onReport(id); else if (kind === "page") onPage(id); else onProvince(id); }
     else if (home === "ranking") onRanking();
     else if (home === "news") onNews();
