@@ -2297,6 +2297,7 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Merge** is refused if both don't fit. **Recruits, levies and siege engines** are never refused: those that don't fit form a new army beside it, so nobody pays for a company in vain. Levies of one muster stay together. **Split** always works.
 - **Larger armies** of older saves keep their companies and recover, but take in no more. No state changed, so no migration.
 - **Bots** merge only what fits, and count only that when they plan to meet. Engine: `engine/armySize.js`.
+- **Measured** (12 Swift matches): no refused orders, 3 of 5 targets, France 3.26× and the same seven realms without a win as in the check before (D-264).
 - A battle has no such limit: several armies fight side by side. Garrisons have their own size.
 
 ### D-270 · Supplies where an army is going (2026-12-28)
