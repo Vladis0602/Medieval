@@ -12,7 +12,7 @@ import { battleInfo } from "../../ui/panels/battle.js";
 import { buildingTipHtml } from "../../ui/panels/tips.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { buildPayload } from "../../ui/parts/borderForts.js";
-import { fortMarks, fortMarksSvg, fortNear } from "../../ui/map/borderForts.js";
+import { FORT_MARK, fortMarks, fortMarksSvg, fortNear, placeForts } from "../../ui/map/borderForts.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -98,4 +98,18 @@ test("the battle for it: when the first round is, and the notices of both sides"
 
 test("the tooltip tells what each level does", () => {
   assert.match(buildingTipHtml(rules, BORDER_FORT_ID, 1), /<b>1 Watchtower<\/b>.*defence \+25%, holds attackers up 6 h.*Empty, it does nothing/s);
+});
+
+test("the drawing stands on its own province's land, as near to the border as it fits (D-265)", () => {
+  const ways = { at: (a, b, f) => [f * 100, 10] }, [m] = fortMarks(setup(), ways), border = 50;
+  const own = () => (x) => x < border;
+  for (const ppu of [1, 2, 4, 8]) {
+    const [p] = placeForts([m], ways, own, ppu), edge = p.x + FORT_MARK.size / 2 / ppu;
+    if (p.x * ppu > 40) assert.ok(edge <= border && (p.x === m.x || edge > border - 1.1), `${ppu}: ${edge}`);
+    assert.deepEqual(p.point, m.point, "an army still goes to the fort itself");
+  }
+  const [none] = placeForts([m], ways, () => () => false, 2);
+  assert.equal(none.x, m.x, "nowhere fits: at the fort");
+  const drawings = new Set([1, 2, 3].map((level) => fortMarksSvg([{ ...m, level }], 2)));
+  assert.equal(drawings.size, 3);
 });

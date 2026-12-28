@@ -94,6 +94,7 @@ export const ICONS = Object.freeze({
   chevron: `<path d="M8 4l8 8-8 8"/>`,
   up: `<path d="M12 21V4M5 11l7-7 7 7"/>`,
   plus: `<path d="M12 4v16M4 12h16"/>`,
+  cross: `<path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z" fill="currentColor"/>`,
   minus: `<path d="M4 12h16"/>`,
   lasso: `<path d="M12 4c5.500 0 9.500 2.500 9.500 6s-4 6-9.500 6-9.500-2.500-9.500-6 4-6 9.500-6z" stroke-dasharray="3.500 2.500"/><path d="M7 15.500c-2 1-2 4 .5 4s2 2 .5 3"/>`,
   fit: `<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>`,

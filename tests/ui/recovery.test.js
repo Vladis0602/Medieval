@@ -47,3 +47,17 @@ test("the Build tab: destroyed levels have a Repair button at half price", () =>
   s.provinces[W].ruins = {};
   assert.doesNotMatch(buildSectionHtml(buildInfo(W, ctx(s))), /Damaged/);
 });
+
+test("a green cross on the cards of companies that win strength back, and only on those (D-265)", () => {
+  const s = fresh(), crosses = () => (bar(s).match(/class="recovering"/g) ?? []).length;
+  Object.assign(s.armies.army_1, { units: { men_at_arms: 1.5, levy_spearmen: 2 }, lost: { men_at_arms: 0.5 } });
+  assert.equal(crosses(), 2, "both companies of men-at-arms, not the levies at full strength");
+  s.armies.army_1.lost = { levy_spearmen: 1 };
+  s.provinces[W].levyPool = 2;
+  assert.equal(crosses(), 3);
+  for (const p of Object.values(s.provinces)) p.levyPool = 0;
+  assert.equal(crosses(), 0, "no men left to replace the levies");
+  s.armies.army_1.lost = { men_at_arms: 0.5 };
+  s.armies.army_1.location = "prov_fenmoor";
+  assert.equal(crosses(), 0, "not in foreign land");
+});

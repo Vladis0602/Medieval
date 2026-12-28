@@ -2,7 +2,8 @@
 // card, always the same size, in the army bar, the fleet bar and the Troops tab. What a unit is good for is in its
 // tooltip: hover with a mouse, tap on a touch screen. The bars show the roster (D-262): a card for every company,
 // the commander before them. The game knows the strength of all companies of a kind together, not of each one, so
-// they share it evenly. The upper left corner of a card is kept free for the marks of experience to come.
+// they share it evenly. A green cross in the upper right corner: it is winning strength back (D-265). The upper
+// left corner is kept free for the marks of experience to come.
 
 import { countText, wholeCompanies } from "../map/armies.js";
 import { esc } from "../html.js";
@@ -10,14 +11,17 @@ import { fmtSupply } from "../panels/losses.js";
 import { icon } from "./icons.js";
 import { portraitHtml } from "./portraits.js";
 
+/** The green cross. @param {{recovering?: boolean}} u @param {string} kind */
+const crossHtml = (u, kind) => (u.recovering ? `<span class="recovering">${icon("cross")}<span class="sr-only">${kind === "ship" ? "Under repair" : "Recovering"} </span></span>` : "");
+
 /**
- * @param {{id: string, name: string, picture: string, count: number, lost?: number, unique?: boolean, gone?: boolean}} u
- *   lost: strength it can win back, or lost in a battle; gone: nothing is left of it; picture: markup
+ * @param {{id: string, name: string, picture: string, count: number, lost?: number, recovering?: boolean, unique?: boolean, gone?: boolean}} u
+ *   lost: strength it can win back, or lost in a battle; recovering: it does so now; gone: nothing is left of it; picture: markup
  * @param {string} [kind]  what its tooltip is about: "unit" or "ship"
  */
 export function unitCardHtml(u, kind = "unit") {
   const now = wholeCompanies(u.count), whole = fullSize(u);
-  return `<li class="unit-card${u.unique ? " is-unique" : ""}${u.gone ? " is-gone" : ""}" data-tip="${kind}:${esc(u.id)}">${u.picture}<strong class="unit-count"><span class="sr-only">${esc(u.name)} </span>${
+  return `<li class="unit-card${u.unique ? " is-unique" : ""}${u.gone ? " is-gone" : ""}" data-tip="${kind}:${esc(u.id)}">${u.picture}${crossHtml(u, kind)}<strong class="unit-count"><span class="sr-only">${esc(u.name)} </span>${
     whole > now ? `×${fmtSupply(u.count)}/${whole}` : countText(u.count)}</strong><span class="unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${((u.count / whole) * 100).toFixed(0)}%"></span></span></li>`;
 }
 
@@ -27,7 +31,7 @@ const fullSize = (u) => Math.max(wholeCompanies(u.count), wholeCompanies(u.count
 /** One of several equal companies. @param {Parameters<typeof unitCardHtml>[0]} u @param {string} kind */
 function singleCardHtml(u, kind) {
   const share = Math.round((u.count / fullSize(u)) * 100);
-  return `<li class="unit-card is-single${u.unique ? " is-unique" : ""}" data-tip="${kind}:${esc(u.id)}">${u.picture}${share < 100 ? `<strong class="unit-count">${share}%</strong>` : ""}<span class="unit-name">${esc(u.name)}</span><span class="meter strength"><span style="width:${share}%"></span></span></li>`;
+  return `<li class="unit-card is-single${u.unique ? " is-unique" : ""}" data-tip="${kind}:${esc(u.id)}">${u.picture}${crossHtml(u, kind)}${share < 100 ? `<strong class="unit-count">${share}%</strong>` : ""}<span class="unit-name">${esc(u.name)}</span><span class="meter strength"><span style="width:${share}%"></span></span></li>`;
 }
 
 /** The commander's card: who leads the army, and how well. @param {{name: string, role: string, martial: number}} c @param {{color: string, change: boolean}} o  change: he can be replaced from here */

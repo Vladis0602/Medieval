@@ -10,7 +10,7 @@ import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
-import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
+import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime, listed, plural } from "../format.js";
@@ -52,6 +52,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   const units = Object.entries(a.units ?? {}).filter(([, n]) => n > 0)
     .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id), picture: unitPicture(rules, id), unique: Boolean(rules.units[id]?.culture) }));
+  if (own && !atSea) for (const id of unitsRecovering(rules, world, state, a)) { const u = units.find((x) => x.id === id); if (u) u.recovering = true; }
   const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
   const straight = goal ? wayInfo(armyId, goal, ctx, by) : null;

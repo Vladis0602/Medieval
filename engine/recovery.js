@@ -88,6 +88,20 @@ export function armyRecovery(rules, world, state, army) {
   return { full: sum(army.units) + missing, missing, blocked: hindrance(rules, world, state, army, pid), share, perDay, days };
 }
 
+/** The kinds of company of an army that win strength back now: levies only while a province of theirs has men left. @returns {string[]} */
+export function unitsRecovering(rules, world, state, army) {
+  const r = armyRecovery(rules, world, state, army);
+  if (!r || r.blocked) return [];
+  const pid = armyProvince(army, state.time);
+  return Object.keys(r.perDay).filter((u) => rules.units[u].kind !== "levy" || sources(state, army, u, pid).some((s) => canCallUp(state, army, s.pid)));
+}
+
+/** Can a province send its levies to an army of its realm? */
+function canCallUp(state, army, pid) {
+  const p = state.provinces[pid];
+  return p.owner === army.owner && !enemyArmyIn(state, pid, p.owner) && p.levyPool > 0;
+}
+
 /** Economy-tick system, after the losses to hunger and weather. */
 export function recoveryTick(draft, { rules, world }) {
   if (!world) return;
@@ -111,8 +125,7 @@ function callUp(draft, army, unit, want, pid) {
   let got = 0;
   for (const s of sources(draft, army, unit, pid)) {
     const p = draft.provinces[s.pid];
-    if (p.owner !== army.owner || enemyArmyIn(draft, s.pid, p.owner)) continue;
-    const n = Math.min(want * s.share, p.levyPool);
+    const n = canCallUp(draft, army, s.pid) ? Math.min(want * s.share, p.levyPool) : 0;
     if (!(n > 0)) continue;
     p.levyPool -= n;
     if (s.home) addHome(army, s.pid, unit, n);

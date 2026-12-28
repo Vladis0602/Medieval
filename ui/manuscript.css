@@ -66,6 +66,8 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .unit-card > .icon-lg { margin: 14px 0 8px; }
 .unit-card.is-single { height: 88px; }
 .unit-card.is-single .unit-name { font-size: 0.62rem; line-height: 1.15; letter-spacing: -0.035em; height: 2.5em; padding: 0; overflow: hidden; }
+.unit-card .recovering { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 16px; height: 16px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
+.unit-card .recovering .icon { width: 10px; height: 10px; stroke-width: 0; }
 .unit-card.is-commander { border: 2px solid var(--gold); background: var(--parchment-light); }
 .unit-card.is-commander .unit-name { font-weight: 600; }
 .unit-card.is-commander .unit-count { display: flex; align-items: center; gap: 2px; }

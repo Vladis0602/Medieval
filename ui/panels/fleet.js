@@ -100,7 +100,7 @@ export function fleetInfo(id, target, ctx) {
   return {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
     status: `${status.text}${status.etaAt === null ? "" : `, there in ${roughHours((status.etaAt - state.time) / MS_PER_HOUR)}`}`, fighting: status.fighting,
-    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, picture: shipPicture(rules, sid) })),
+    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, recovering: own && !f.move && !isZone(world, f.at) && (f.lost[sid] ?? 0) > 0.005 && !state.realms[me].upkeepUnpaid, picture: shipPicture(rules, sid) })),
     count: shipsIn(f.ships), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
     speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
     here: atSea && !status.fighting ? meeting(f, f.at, ctx) : null, catches: atSea ? catches(f, f.at, ctx) : 0, closing: atSea ? closing(f, f.at, ctx) : null, holdShips: rules.sea.fleet.holdShips,

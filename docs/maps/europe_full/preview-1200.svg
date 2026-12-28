@@ -9,7 +9,7 @@
 <line x1="309" y1="538" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="357" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="344" y2="555" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="327" y1="465" x2="356" y2="446" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="327" y1="465" x2="356" y2="446" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="327" y1="465" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="357" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="364" y2="585" stroke="#8b7a5e" stroke-width="1.6"/>

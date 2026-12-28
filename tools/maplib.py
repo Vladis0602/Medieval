@@ -78,6 +78,36 @@ def km(a, b):
     return 2 * 6371 * math.asin(math.sqrt(h))
 
 
+def ring_area(ring):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) / 2
+
+
+def in_ring(x, y, ring):
+    odd = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: odd = not odd
+    return odd
+
+
+def detached_parts(provinces):
+    """(province id, ring) of every part of a province, apart from its largest and the one with its seat,
+    that shares a border with another province. An island has only coast and is fine (D-264)."""
+    owners = {}
+    edges = lambda ring: (tuple(sorted((tuple(a), tuple(b)))) for a, b in zip(ring, ring[1:] + ring[:1]))
+    for p in provinces:
+        for ring in p.get("polygon") or []:
+            for e in edges(ring): owners.setdefault(e, set()).add(p["id"])
+    out = []
+    for p in provinces:
+        rings = p.get("polygon") or []
+        if len(rings) < 2: continue
+        largest = max(rings, key=lambda r: abs(ring_area(r)))
+        for ring in rings:
+            if ring is largest or in_ring(p["lon"], p["lat"], ring) or in_ring(*ring[0], largest): continue
+            if any(len(owners[e]) > 1 for e in edges(ring)): out.append((p["id"], ring))
+    return out
+
+
 def validate_map(m):
     """Checks static geography. Returns (errors, warnings)."""
     errors, warnings = [], []
@@ -115,6 +145,8 @@ def validate_map(m):
                 warnings.append(f"long link {p['id']} - {q['id']} ({km(p, q):.0f} km)")
     with_poly = sum(1 for p in prov if "polygon" in p)
     if 0 < with_poly < len(prov): errors.append(f"only {with_poly}/{len(prov)} provinces have polygons; run tools/build_shapes.py --write")
+    for pid, ring in detached_parts(prov):
+        errors.append(f"part of {pid} near {ring[0][1]}, {ring[0][0]} lies between other provinces; run tools/build_shapes.py --write (D-264)")
     if prov:
         near = {p["id"]: {n["id"] for n in p["neighbors"]} for p in prov}
         for pid in at_sea: near[pid].add("sea")          # armies reach islands on hired ships

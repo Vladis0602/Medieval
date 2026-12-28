@@ -11,7 +11,9 @@ export const BANDS = [5, 2.2];
 function inwardEdges(polygon) {
   const sides = new Map();
   for (const ring of polygon) {
-    const turn = ringArea(ring) > 0 ? 1 : -1; // inside lies left of a ring that turns that way
+    // A ring within the others is the shore of a lagoon: the land lies outside it (D-264).
+    const hole = polygon.length > 1 && insideTest(polygon.filter((r) => r !== ring))((ring[0][0] + ring[1][0]) / 2, (ring[0][1] + ring[1][1]) / 2);
+    const turn = ringArea(ring) > 0 !== hole ? 1 : -1; // the land lies left of a ring that turns that way
     ring.forEach((q, i) => {
       const r = ring[(i + 1) % ring.length];
       sides.set(`${q}|${r}`, turn);

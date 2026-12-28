@@ -14,7 +14,7 @@ export { companiesOf } from "./units.js";
 export { forecastBattle, forecastAssault, forecastSally } from "./forecast.js";
 export { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "./siegeworks.js";
 export { garrisonRecovery } from "./garrisons.js";
-export { armyRecovery } from "./recovery.js";
+export { armyRecovery, unitsRecovering } from "./recovery.js";
 export { hulls, portShut, portsToClose, siegeHunger, straitClosed } from "./blockades.js";
 export { siegeStatus, nextSallyAt } from "./siege.js";
 export { RESOURCES, PLUNDERED, baseProduction, seasonFactors, buildingBonus, provinceProduction, provinceProductionNow, productionByProvince, realmIncome, outputFactor } from "./economy.js";

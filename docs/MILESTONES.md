@@ -323,6 +323,8 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [x] **Council goals (D-260):** two aims for every season, no reward; can be turned off
 - [x] **Names clear of castles (D-261):** province names, marks and water names never overlap; small lakes unnamed
 - [x] **Bridges, morale mode, roster (D-262):** bridges where roads cross rivers; morale as map colours; a card for every company and for the commander
+- [x] **Whole provinces (D-264):** no part of a province inside another; lagoons no longer in the realm's colour
+- [x] **Recovery and forts to see (D-265):** a green cross on recovering companies; border forts as drawings on their own land
 - [ ] Simulator: stance rock-paper-scissors targets
 
 **Done when:** every battle has a watchable report, and each stance beats the one it should in the simulator.

@@ -2,7 +2,8 @@
 // built roads, border forts (D-208), port icons (D-220) and the ways of the player's own trade. Drawn anew only when it changes (D-083).
 
 import { battlefieldMarks, battlefieldMarksSvg } from "./battlefields.js";
-import { fortMarks, fortMarksSvg } from "./borderForts.js";
+import { fortMarks, fortMarksSvg, placeForts } from "./borderForts.js";
+import { insideTest } from "./geometry.js";
 import { builtRoadMarks, builtRoadWidths } from "./mapSvg.js";
 import { portMarks, portMarksSvg } from "./ports.js";
 import { tradeWayMarks, tradeWays } from "./seaLanes.js";
@@ -27,7 +28,7 @@ function whenNew(draw) {
 export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRealm, isPort }) {
   const el = Object.fromEntries(["built-roads", "border-forts", "trade-ways", "ports", "towns", "battlefields"].map((c) => [c, svg.querySelector(`g.${c}`)]));
   const shoreWays = svg.querySelector(".shore-ways");
-  let forts = [], ports = [], towns = [], fields = [], fieldsKey = "";
+  let built = [], forts = [], ports = [], towns = [], fields = [], fieldsKey = "";
   let area = [0, 0, 0, 0];
   let ppu = 0;
   let shown = false; // from the zoom where provinces have names
@@ -37,13 +38,15 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
   let works = "", portsKey = "";
   const drawRoads = whenNew((v) => {
     el["built-roads"].innerHTML = builtRoadMarks(model, (id) => v.provinces[id]?.buildings?.road ?? 0, ppu || undefined);
-    forts = fortMarks(v, model.ways);
+    built = fortMarks(v, model.ways);
   });
   /** Roads get thinner as the map gets smaller. */
   const fitRoads = whenNew(() => { for (const p of el["built-roads"].children) setAttr(p, "stroke-width", builtRoadWidths(Number(p.dataset.level), ppu)[p.dataset.part].toFixed(2)); });
   const drawTowns = whenNew((on) => { el.towns.innerHTML = on ? townMarksSvg(towns, ppu, area) : ""; });
   const drawFields = whenNew((on) => { el.battlefields.innerHTML = on ? battlefieldMarksSvg(fields, ppu) : ""; });
-  const drawForts = whenNew(() => { el["border-forts"].innerHTML = fortMarksSvg(forts, ppu); });
+  const tests = new Map();
+  const insideOf = (pid) => tests.get(pid) ?? tests.set(pid, insideTest(model.provinces.find((p) => p.id === pid).polygon.map((r) => r.map(([lon, lat]) => model.proj.toXY(lon, lat))))).get(pid);
+  const drawForts = whenNew(() => { forts = placeForts(built, model.ways, insideOf, ppu); el["border-forts"].innerHTML = fortMarksSvg(forts, ppu); });
   const drawPorts = whenNew(() => { el.ports.innerHTML = portMarksSvg(ports, ppu, area); });
   const drawTrade = whenNew((ways) => { el["trade-ways"].innerHTML = tradeWayMarks(ways); });
   /** The marks with a fixed size on the screen: for this zoom, and the part of the map being drawn. */

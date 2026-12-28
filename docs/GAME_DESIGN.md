@@ -747,7 +747,9 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Names on the map** (D-261): a province name never covers a town or castle. Resource and building marks keep clear of both. Names of rivers and lakes take what room is left, and small lakes have none.
 - **Bridges** (D-262): close up, a little bridge stands where a road crosses a river. It gives way to towns, names, marks and forts. Only drawn: no rule knows it.
 - **Morale map mode** (D-262): red to green, to see at a glance where a Church helps most.
-- **Roster** (D-262): the army and fleet bars show a card for every company or ship, and the commander's card, with his portrait, before them.
+- **Roster** (D-262): the army and fleet bars show a card for every company or ship, and the commander's card, with his portrait, before them. A green cross marks those that are winning strength back (D-265).
+- **Border forts on the map** (D-265): a drawing for each level, on the land of the province that built it.
+- **Whole provinces** (D-264): no part of a province lies inside or between others, even where history had such exclaves.
 - **Council goals** (D-260): two aims for every season, one about land and one at home, without a reward and without any effect on the rules. In the overview (PC), the Realm tab (phone) and the advisor's window; the menu switches them off.
 - Hotkeys: Space = pause (single-player), F1, F2 and F3 = speed (F4 = x5000 with `?debug=1`); Ctrl + 1–9 keeps the selected armies as a number group, the number selects them, pressed again it shows them (D-184), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), V = next map mode; B = build, R = recruit (without a province window: the Build page of the realm, D-183); M = move, H = halt, P = raid; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
 

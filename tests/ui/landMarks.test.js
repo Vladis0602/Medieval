@@ -72,3 +72,15 @@ test("the quick inside test agrees with the plain one", () => {
 test("both maps have their land picture", () => {
   for (const id of ["europe", "europe_full"]) assert.ok(existsSync(`ui/assets/maps/${id}/land.webp`), id);
 });
+
+test("the colour along a lagoon lies on the land around it, not on its water (D-264)", () => {
+  const square = (x, y, r, turn) => { const q = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]; return turn ? q.reverse() : q; };
+  for (const [outer, inner] of [[false, false], [false, true], [true, false], [true, true]]) {
+    const land = square(10, 50, 2, outer), lagoon = square(10, 50, 0.8, inner);
+    const m = createMapModel({ id: "x", provinces: [{ id: "p", name: "P", lat: 51.5, lon: 10, terrain: "plains", features: [], neighbors: [], polygon: [land, lagoon] }] });
+    const water = lagoon.map(([lon, lat]) => m.proj.toXY(lon, lat)), xs = water.map((q) => q[0]), ys = water.map((q) => q[1]);
+    const deep = ([x, y]) => x > Math.min(...xs) + 0.2 && x < Math.max(...xs) - 0.2 && y > Math.min(...ys) + 0.2 && y < Math.max(...ys) - 0.2;
+    const band = createRealmEdges(m).of(() => "r", () => true).get("r").flatMap(points);
+    assert.ok(band.length > 16 && !band.some(deep), `${outer} ${inner}`);
+  }
+});

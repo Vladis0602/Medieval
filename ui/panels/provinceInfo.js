@@ -6,7 +6,7 @@
 // Only what the engine already knows is shown: the window never estimates anything itself.
 
 import { fortHp } from "../../engine/combat.js";
-import { placeName, portShut, provinceSlots, usedSlots } from "../../engine/index.js";
+import { placeName, portShut, provinceSlots, unitsRecovering, usedSlots } from "../../engine/index.js";
 import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
@@ -71,7 +71,7 @@ function ownerOf(world, realmId) {
 /** The province at the far end of the road an army holds. */
 const roadOther = (a) => (a.road.a === a.location ? a.road.b : a.road.a);
 
-function armiesIn(id, { rules, view, world }) {
+function armiesIn(id, { rules, view, world, realmId }) {
   return Object.values(view.armies ?? {})
     .filter((a) => a.location === id)
     .map((a) => ({
@@ -84,7 +84,7 @@ function armiesIn(id, { rules, view, world }) {
       roadToName: a.road ? endName(world, roadOther(a)) : null,
       commander: a.commanderId ? (view.characters?.[a.commanderId]?.name ?? "Unnamed commander") : null,
       rough: roughArmy(a),
-      units: Object.entries(a.units ?? {}).map(([uid, count]) => ({ id: uid, name: rules.units[uid]?.name ?? label(uid), count, lost: a.lost?.[uid] ?? 0, icon: unitIcon(rules, uid), picture: unitPicture(rules, uid), unique: Boolean(rules.units[uid]?.culture) })),
+      units: Object.entries(a.units ?? {}).map(([uid, count]) => ({ id: uid, name: rules.units[uid]?.name ?? label(uid), count, lost: a.lost?.[uid] ?? 0, recovering: a.owner === realmId && unitsRecovering(rules, world, view, a).includes(uid), icon: unitIcon(rules, uid), picture: unitPicture(rules, uid), unique: Boolean(rules.units[uid]?.culture) })),
     }));
 }
 
@@ -138,7 +138,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
       .filter(([, lvl]) => lvl > 0)
       .map(([bid, lvl]) => ({ id: bid, name: buildingDefs[bid]?.name ?? label(bid), level: lvl })),
     freeSlots: known ? Math.max(0, provinceSlots(rules.buildings, geo, !!owner && view.realms?.[owner.id]?.capital === id) - usedSlots(rules.buildings, dyn)) : null,
-    armies: armiesIn(id, { rules, view, world }),
+    armies: armiesIn(id, { rules, view, world, realmId }),
     blockade: view?.blockades?.[id] ? { by: world.realms[view.blockades[id].by]?.name ?? view.blockades[id].by, shut: portShut(world, view, id) } : null,
     garrisonDue: dyn.garrisonDue && !dyn.occupation ? Math.max(0, dyn.garrisonDue - view.time) / MS_PER_HOUR : null,
     garrison: known && !dyn.occupation && !view.realms?.[dyn.owner]?.upkeepUnpaid ? garrisonRecovery(rules, world, view, id) : null,
