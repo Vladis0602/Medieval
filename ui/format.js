@@ -26,6 +26,8 @@ export const signed = (n, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).to
 export const percent = (share) => `${Math.round(share * 100)}%`;
 /** "1 army", "3 armies". */
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** "2nd", "11th". */
+export const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 /** "France, Poland and Venice". */
 export const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 

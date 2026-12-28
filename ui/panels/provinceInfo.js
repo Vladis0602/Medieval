@@ -14,7 +14,8 @@ import { provinceSupply } from "../../engine/supply.js";
 import { revoltRisk } from "../../engine/revolts.js";
 import { riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { armyName, countText, wholeCompanies } from "../map/armies.js";
+import { armyName } from "../annals.js";
+import { countText, wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { endName, seasName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
@@ -75,6 +76,7 @@ function armiesIn(id, { rules, view, world }) {
     .filter((a) => a.location === id)
     .map((a) => ({
       id: a.id,
+      name: armyName(a, { world, state: view }),
       owner: a.owner,
       ownerName: world.realms[a.owner]?.name ?? a.owner,
       role: a.role,
@@ -230,7 +232,7 @@ const blockadeSection = (p) => (p.blockade ? `<section><p>${icon("anchor")} ${p.
 function troopsSection(p) {
   const due = p.garrisonDue === null ? "" : `<section><p>${icon("castle")} No garrison. <span class="muted">A new one comes in about ${roughHours(p.garrisonDue)}, if it stays quiet here, and then grows.</span></p></section>`;
   if (!p.armies.length && !p.lords.length) return `${lastSeenSection(p)}${sightHtml(p.sight)}${due}<section><p class="muted">No troops seen here now.</p></section>`;
-  const armies = p.armies.map((a) => `<li><div class="troop-head">${icon(a.role === "garrison" ? "castle" : "flag")}<span><strong>${a.role === "garrison" ? "Garrison" : esc(armyName(a))}</strong> <span class="muted">${esc(a.ownerName)}${
+  const armies = p.armies.map((a) => `<li><div class="troop-head">${icon(a.role === "garrison" ? "castle" : "flag")}<span><strong>${a.role === "garrison" ? "Garrison" : esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}${
     a.roadTo ? `, on the road to ${esc(a.roadToName)}` : ""}${a.commander ? `, led by ${esc(a.commander)}` : ""}</span></span>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary" data-pick-army="${esc(a.id)}">Select</button>`}</div>${
     a.rough ? `<p>${icon("eye")} ${esc(a.rough)} <span class="muted">· too far away to count</span></p>` : unitCardsHtml(a.units)}${
     a.role === "garrison" && p.garrison ? `<p class="muted">Recovering: full strength in about ${roughHours(p.garrison.hours)}</p>` : ""}</li>`).join("");

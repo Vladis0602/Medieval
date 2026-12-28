@@ -4,7 +4,7 @@
 // answer comes a moment later (host/gameHost.js), so every order returns a promise.
 
 import { readyLevies } from "../engine/index.js";
-import { armyName } from "./map/armies.js";
+import { armyName } from "./annals.js";
 import { buildPayload } from "./parts/borderForts.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
@@ -80,8 +80,9 @@ const DONE_MS = 4000;
  * What an accepted army order did, in a few words.
  * @param {string} type
  * @param {any} payload
+ * @param {{world: any, state: any}} ctx
  */
-function doneText(type, payload) {
+function doneText(type, payload, ctx) {
   if (type === "Move" || type === "Redirect") return "Order given: the army is on its way.";
   if (type === "Embark") return "Order given: ships will take the army across.";
   if (type === "RedirectVoyage") return "Order given: the ships change course.";
@@ -90,8 +91,8 @@ function doneText(type, payload) {
   if (type === "MergeFleets") return "The fleets have joined.";
   if (type === "SplitFleet") return "A new fleet lies beside this one.";
   if (type === "Halt") return "The army has halted.";
-  if (type === "Merge") return `${armyName({ id: payload.armyId })} has joined.`;
-  if (type === "Split") return `Split off from ${armyName({ id: payload.armyId })}.`;
+  if (type === "Merge") return `${armyName({ id: payload.armyId }, ctx)} has joined.`;
+  if (type === "Split") return `Split off from ${armyName({ id: payload.armyId }, ctx)}.`;
   if (type === "Disband") return "The levies have gone home.";
   if (type === "AppointCommander") return "A new commander has entered your service.";
   if (type === "AssignCommander") return payload.armyId ? "Command given." : "Command given up.";
@@ -107,10 +108,10 @@ function doneText(type, payload) {
 }
 
 /**
- * @param {{host: any, playerId: string, selection: ReturnType<typeof import("./selection.js").createSelection>, onDone: () => void, onNewArmy?: (id: string) => void}} o
+ * @param {{host: any, world: any, playerId: string, selection: ReturnType<typeof import("./selection.js").createSelection>, onDone: () => void, onNewArmy?: (id: string) => void}} o
  *   onDone: refresh the screen after an order, accepted or not; onNewArmy: an army was split off
  */
-export function createOrders({ host, playerId, selection, onDone, onNewArmy = () => {} }) {
+export function createOrders({ host, world, playerId, selection, onDone, onNewArmy = () => {} }) {
   let notice = { section: "", text: "" };
   let done = "";
   let timer = 0;
@@ -126,7 +127,7 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
       if (result.ok && !KEEPS_CARD.has(type)) selection.setMode(null);
       const made = result.ok && type === "Split" && result.state.events.findLast((e) => e.type === "ArmySplit");
       if (made) onNewArmy(made.payload.newArmyId);
-      say(result.ok ? doneText(type, payload) : "");
+      say(result.ok ? doneText(type, payload, { world, state: result.state }) : "");
     }
     onDone();
     return result.ok;
@@ -168,7 +169,7 @@ export function createOrders({ host, playerId, selection, onDone, onNewArmy = ()
         if (together && r.ok) arriveAt ??= r.state.events.findLast((e) => e.payload.armyId === payload.armyId && e.payload.etaAt)?.payload.etaAt ?? null;
         results.push(r);
       }
-      const refused = results.flatMap((r, i) => (r.ok ? [] : [`${armyName({ id: list[i].payload.armyId })}: ${r.reason}`]));
+      const refused = results.flatMap((r, i) => (r.ok ? [] : [`${armyName({ id: list[i].payload.armyId }, { world, state: host.getState() })}: ${r.reason}`]));
       const n = results.length - refused.length;
       notice = { section: "army", text: refused.join(". ") };
       if (n && !list.every((o) => KEEPS_CARD.has(o.type))) selection.setMode(null);

@@ -9,7 +9,8 @@ import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, realmShield, unitIcon } from "../parts/icons.js";
-import { armyName, companies } from "../map/armies.js";
+import { armyName } from "../annals.js";
+import { companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { fleetStatus, isIdleFleet } from "./fleet.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
@@ -35,7 +36,7 @@ export function outlinerInfo(ctx) {
     const s = armyStatus(a, ctx);
     const atSea = Boolean(state.voyages?.[a.id]);
     const loss = atSea ? null : lossesNow(a, ctx);
-    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: !atSea && isIdle(a, s, state), fighting: s.fighting, moving: atSea || Boolean(a.move), raiding: Boolean(a.raiding),
+    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a, ctx), companies: companies(a), idle: !atSea && isIdle(a, s, state), fighting: s.fighting, moving: atSea || Boolean(a.move), raiding: Boolean(a.raiding),
       note: s.etaAt === null || a.wait ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const fleets = Object.values(state.fleets ?? {}).filter((f) => f.owner === realmId).map((f) => {

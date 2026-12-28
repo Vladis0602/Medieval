@@ -1,11 +1,13 @@
-// What players build outside their towns, on the base map: built roads, border forts (D-208), port
-// icons (D-220) and the ways of the player's own trade. Drawn anew only when it changes (D-083).
+// What players leave on the land, on the base map: towns as they grow and the fields of big battles (D-256),
+// built roads, border forts (D-208), port icons (D-220) and the ways of the player's own trade. Drawn anew only when it changes (D-083).
 
+import { battlefieldMarks, battlefieldMarksSvg } from "./battlefields.js";
 import { fortMarks, fortMarksSvg } from "./borderForts.js";
 import { builtRoadMarks, builtRoadWidths } from "./mapSvg.js";
 import { portMarks, portMarksSvg } from "./ports.js";
 import { tradeWayMarks, tradeWays } from "./seaLanes.js";
 import { setAttr } from "./markerSet.js";
+import { townMarksSvg, townOf, TOWNS_PPU } from "./towns.js";
 
 /** Calls `draw` only when the key is not the one of the last time. @returns {(key: string, ...rest: any[]) => boolean} */
 function whenNew(draw) {
@@ -20,12 +22,12 @@ function whenNew(draw) {
 
 /**
  * @param {SVGSVGElement} svg  the base map
- * @param {{model: any, chart: any, playerRealm: string|null, isPort: (prov: any) => boolean}} o
+ * @param {{model: any, chart: any, seats: Record<string, [number, number]>, battlesOf: (view: any) => import("../annals.js").Battle[], playerRealm: string|null, isPort: (prov: any) => boolean}} o
  */
-export function createWorksLayer(svg, { model, chart, playerRealm, isPort }) {
-  const el = Object.fromEntries(["built-roads", "border-forts", "trade-ways", "ports"].map((c) => [c, svg.querySelector(`g.${c}`)]));
+export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRealm, isPort }) {
+  const el = Object.fromEntries(["built-roads", "border-forts", "trade-ways", "ports", "towns", "battlefields"].map((c) => [c, svg.querySelector(`g.${c}`)]));
   const shoreWays = svg.querySelector(".shore-ways");
-  let forts = [], ports = [];
+  let forts = [], ports = [], towns = [], fields = [], fieldsKey = "";
   let area = [0, 0, 0, 0];
   let ppu = 0;
   let shown = false; // from the zoom where provinces have names
@@ -39,6 +41,8 @@ export function createWorksLayer(svg, { model, chart, playerRealm, isPort }) {
   });
   /** Roads get thinner as the map gets smaller. */
   const fitRoads = whenNew(() => { for (const p of el["built-roads"].children) setAttr(p, "stroke-width", builtRoadWidths(Number(p.dataset.level), ppu)[p.dataset.part].toFixed(2)); });
+  const drawTowns = whenNew((on) => { el.towns.innerHTML = on ? townMarksSvg(towns, ppu, area) : ""; });
+  const drawFields = whenNew((on) => { el.battlefields.innerHTML = on ? battlefieldMarksSvg(fields, ppu) : ""; });
   const drawForts = whenNew(() => { el["border-forts"].innerHTML = fortMarksSvg(forts, ppu); });
   const drawPorts = whenNew(() => { el.ports.innerHTML = portMarksSvg(ports, ppu, area); });
   const drawTrade = whenNew((ways) => { el["trade-ways"].innerHTML = tradeWayMarks(ways); });
@@ -48,6 +52,9 @@ export function createWorksLayer(svg, { model, chart, playerRealm, isPort }) {
     fitRoads(`${ppu}|${works}`);
     drawForts(`${ppu}|${works}`);
     drawPorts(`${ppu}|${portsKey}|${area}`);
+    const near = ppu >= TOWNS_PPU;
+    drawFields(near ? `${ppu}|${fieldsKey}` : "", near);
+    drawTowns(near ? `${ppu}|${works}|${area}` : "", near);
   }
 
   return {
@@ -57,6 +64,9 @@ export function createWorksLayer(svg, { model, chart, playerRealm, isPort }) {
       drawTrade(ways, ways);
       works = worksKey(v);
       const changed = drawRoads(works, v);
+      if (changed) towns = model.provinces.map((p) => ({ x: seats[p.id][0], y: seats[p.id][1], town: townOf(v.provinces[p.id]) }));
+      fields = battlefieldMarks(battlesOf(v), seats, model.ways);
+      fieldsKey = fields.map((m) => m.id).join();
       const next = portMarks(chart, v, isPort);
       const key = next.map((m) => Number(m.port)).join("");
       if (key !== portsKey) { portsKey = key; ports = next; }
@@ -69,11 +79,13 @@ export function createWorksLayer(svg, { model, chart, playerRealm, isPort }) {
     draw(zoom, on = shown) {
       ppu = zoom;
       shown = on;
-      for (const g of [el["built-roads"], el["border-forts"], el.ports, shoreWays]) if (g) setAttr(g, "visibility", on ? "visible" : "hidden");
+      for (const g of [el["built-roads"], el["border-forts"], el.ports, el.towns, el.battlefields, shoreWays]) if (g) setAttr(g, "visibility", on ? "visible" : "hidden");
       drawMarks();
     },
     /** The marks that can be clicked now. */
     forts: () => (shown ? forts : []),
     ports: () => (shown ? ports : []),
+    /** Where big battles were fought, as drawn: their place in map units. */
+    battlefields: () => (shown && ppu >= TOWNS_PPU ? fields.map((m) => ({ ...m, x: m.x + m.dx / ppu, y: m.y + m.dy / ppu })) : []),
   };
 }

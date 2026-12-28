@@ -2,6 +2,7 @@
 // battles, sieges, raids and closed Ports. Where things are comes from the pure functions in
 // armies.js and fleets.js; this file only draws them. The lines of their ways: routeLayer.js.
 
+import { TOWN_LIFT, TOWNS_PPU } from "./towns.js";
 import { armyMarkers, battleMarkers, BATTLE_MARK_Y, crackPath, flamePath, MARKER, raidMarkers, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
 import { onTheirWay } from "./crossings.js";
 import { blockadeMarkers, fleetMarkers, HULL, PENNANT, restOfLine, SAIL, seaBattleMarkers, voyageMarkers } from "./fleets.js";
@@ -98,6 +99,8 @@ function lookOfFleet(g, m, selected, layer) {
   if (selected) layer.append(g);
 }
 
+/** @param {number} ppu */
+const liftAt = (ppu) => (ppu >= TOWNS_PPU ? TOWN_LIFT : 0);
 const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
 /**
@@ -134,7 +137,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
   const routes = createRouteLayer(overlay.querySelector("g.routes"), { chart, seats, roadWays, playerRealm, crossings, marked });
 
   function placeArmies() {
-    markers = [...armyMarkers(seats, view, view.time, roadWays), ...voyageMarkers(chart, view, crossings)];
+    markers = [...armyMarkers(seats, view, view.time, roadWays, liftAt(ppu)), ...voyageMarkers(chart, view, crossings)];
     // Those who board walk down to their ships.
     for (const w of chart ? onTheirWay(crossings, view) : []) {
       const m = markers.find((x) => x.id === w.id);
@@ -156,9 +159,9 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
   }
   /** Fights, sieges and raids on land. */
   function drawWar() {
-    for (const b of battleMarkers(seats, view, roadWays)) placeAt(battles.get(b.id, b), b.x, b.y, ppu);
+    for (const b of battleMarkers(seats, view, roadWays)) placeAt(battles.get(b.id, b), b.x, b.y - (b.road ? 0 : liftAt(ppu) / ppu), ppu);
     battles.sweep();
-    for (const s of siegeMarkers(seats, view, foodMax)) placeAt(sieges.get(`${s.id}|${s.realm}|${s.blockade ? `b${s.food}` : "h"}|${s.breached}`, s), s.x, s.y, ppu);
+    for (const s of siegeMarkers(seats, view, foodMax)) placeAt(sieges.get(`${s.id}|${s.realm}|${s.blockade ? `b${s.food}` : "h"}|${s.breached}`, s), s.x, s.y - liftAt(ppu) / ppu, ppu);
     sieges.sweep();
     for (const r of raidMarkers(seats, view)) placeAt(raids.get(`${r.id}|${r.realm}`, r), r.x, r.y, ppu);
     raids.sweep();

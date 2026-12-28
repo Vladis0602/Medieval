@@ -6,7 +6,7 @@ import { eachOf, mountTrouble } from "./trouble.js";
 import { pickLayout } from "./layout.js";
 import { knowArms } from "./parts/arms.js";
 import { iconSprite, shieldIcon } from "./parts/icons.js";
-import { createEngine, foodMaxDays, hasPort } from "../engine/index.js";
+import { createEngine, foodMaxDays, hasPort, seasonAt } from "../engine/index.js";
 import { mountMap } from "./map/mapView.js";
 import { crossingClock } from "./map/crossings.js";
 import { seenArmy } from "./map/armies.js";
@@ -98,7 +98,7 @@ async function start() {
   /** The parts that need each other, filled in below. The phone's tabs come last, once the windows they open exist. */
   const page = { map: null, windows: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
   const selection = createSelection();
-  const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
+  const orders = createOrders({ host, world, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
   const armies = createArmyControl({ page, world, engine, host, playerId: PLAYER_ID, realmId, selection, orders, isMobile });
   const { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, aim } = armies;
   const groups = createArmyGroups(host.gameId);
@@ -156,11 +156,12 @@ async function start() {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
     buildingOrder: Object.keys(rules.data.buildings.buildings),
     isPort: (p) => hasPort(rules, p),
+    seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason),
     crossings: crossingClock(rules, world),
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
     openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
-    onHover: (id, army, sea) => { selection.hoveredSea = sea; selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
+    onHover: (id, army, sea, battle) => { selection.hoveredBattle = battle; selection.hoveredSea = sea; selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
     onHold: (at) => windows.explain(at),
     onSelect: (id) => {
       selection.province = id;
@@ -172,7 +173,7 @@ async function start() {
       if (id) map.reveal(id);
     },
     // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, fleet, target, shift, x, y }) => {
+    onTap: ({ province, army, fleet, battle, target, shift, x, y }) => {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
       if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target); return; }
@@ -181,6 +182,7 @@ async function start() {
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
       if (fleet) { pickFleet(fleet); return; }
+      if (battle && !selection.any()) { report.open(battle); return; }
       if (!province && selection.any()) deselectArmy(); // the sea clears both
       map.select(province);
     },

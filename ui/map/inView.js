@@ -6,6 +6,7 @@
 import { borderKind } from "./mapSvg.js";
 import { landMarks, markPaths } from "./landMarks.js";
 import { createRealmEdges, edgeMarks } from "./realmEdges.js";
+import { seasonLook } from "./seasonLook.js";
 import { linesPath } from "./geometry.js";
 import { WATER_NAMES_PPU, waterNameMarks } from "./waters.js";
 
@@ -78,12 +79,25 @@ export function createInView(svg, model, ownerOf, world) {
   const lines = { coast: [...svg.querySelectorAll(".coast, .coast-shade")], realm: [...svg.querySelectorAll(".realm-borders")], internal: [...svg.querySelectorAll(".internal-borders")] };
   const last = { coast: "", realm: "", internal: "" };
   let area = null, ppu = 1;
+  const seasonLayer = svg.querySelector("g.season");
+  let season = null, seasonFor = "";
   const waterNames = svg.querySelector("g.water-names");
   let named = null, namesFor = "";
   const waters = [...svg.querySelectorAll("g.waters [data-box]")].map((el) => ({ el, box: el.dataset.box.split(" ").map(Number) }));
   /** Provinces whose name fits at this zoom. */
   let fits = new Set();
   const put = (el, on) => { const v = on ? "" : "none"; if (el && el.style.display !== v) el.style.display = v; };
+
+  const lookOf = (id) => seasonLook(season, world.provinces[id] ?? {});
+  /** Snow on the trees, brown leaves, or sheaves in the fields (ui/styles.css). */
+  const dress = (id, el) => { if (el) el.dataset.season = lookOf(id)?.marks ?? ""; };
+  /** Snow, over the provinces in view. */
+  function drawSeason() {
+    const looks = [...seenNow].map((id) => [id, lookOf(id)]).filter(([, l]) => l?.snow), key = `${season}|${looks.map(([id]) => id).join()}`;
+    if (key === seasonFor) return;
+    seasonFor = key;
+    seasonLayer.innerHTML = looks.map(([id, l]) => `<use href="#shape-${id}" fill="#fff" fill-opacity="${l.snow}"/>`).join("");
+  }
 
   /** A province's mountains and trees, one drawing each: so the browser can leave out those off screen. */
   function marksOf(id) {
@@ -95,6 +109,7 @@ export function createInView(svg, model, ownerOf, world) {
       markLayer.append(el);
     }
     markOf.set(id, el);
+    dress(id, el);
     return el;
   }
   /** Works out the drawings of all provinces while nothing else is going on, so scrolling to new land needn't. */
@@ -125,6 +140,7 @@ export function createInView(svg, model, ownerOf, world) {
   function drawBorders() {
     if (!area) return;
     drawLand();
+    drawSeason();
     const next = filter.borders(area, ppu, ownerOf);
     for (const kind of Object.keys(next)) {
       if (next[kind] === last[kind]) continue;
@@ -165,6 +181,13 @@ export function createInView(svg, model, ownerOf, world) {
     draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); drawWaters(); },
     /** Names that fit inside their province at this zoom; shown at the next draw(). @param {Set<string>} ids */
     setNames(ids) { fits = ids; },
+    /** Another season: snow, ripe fields. @param {string|null} next */
+    setSeason(next) {
+      if (next === season) return;
+      season = next;
+      for (const [id, el] of markOf) dress(id, el);
+      if (area) drawSeason();
+    },
     /** Provinces changed hands. */
     drawBorders,
     /** The seat marks were made anew. */

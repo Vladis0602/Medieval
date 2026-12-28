@@ -5,7 +5,7 @@
 import { patchHtml } from "../dom/patch.js";
 import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
-import { armyName } from "../map/armies.js";
+import { armyName } from "../annals.js";
 import { armyStatus } from "./army.js";
 import { realmEconomy } from "./resourceBar.js";
 import { crisisInfo } from "./succession.js";
@@ -54,8 +54,8 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
     { id: "captives", glyph: "crown", urgent: false, title: "Captives: a ransom to pay or a decision to make", cases: captivesInfo(ctx).filter(captiveWaits).map((c) => ({ kind: "captives", id: c.id, name: c.name })) },
     { id: "offers", glyph: "hand", urgent: false, title: "Offers waiting for your answer", cases: waiting.offers.filter((o) => o.incoming).map((o) => ({ kind: "diplomacy", id: o.id, name: o.name })) },
     { id: "cut", glyph: "scales", urgent: false, title: "Trade contracts suspended: no open route", cases: cut.map((t) => ({ kind: "trade", id: t.id, name: world.realms[t.from === realmId ? t.to : t.from]?.name ?? "" })) },
-    { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies: they lose strength", cases: hungry.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
-    { id: "idle", glyph: "halt", urgent: false, title: "Idle armies", cases: idle.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
+    { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies: they lose strength", cases: hungry.map((a) => ({ kind: "army", id: a.id, name: armyName(a, ctx) })) },
+    { id: "idle", glyph: "halt", urgent: false, title: "Idle armies", cases: idle.map((a) => ({ kind: "army", id: a.id, name: armyName(a, ctx) })) },
     { id: "build", glyph: "build", urgent: false, title: "Provinces where you could build", cases: mine.filter((pid) => !state.provinces[pid].construction.length && buildable(pid)).map(place("build")) },
   ].filter((a) => a.cases.length);
 }

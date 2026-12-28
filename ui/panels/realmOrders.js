@@ -7,7 +7,7 @@ import { formatGameTime } from "../format.js";
 import { roughHours } from "./routePreview.js";
 import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
-import { armyName } from "../map/armies.js";
+import { armyName } from "../annals.js";
 import { refusal } from "./refusal.js";
 
 const KINDS = {
@@ -79,7 +79,7 @@ export function realmOrdersInfo(ctx, draft = null) {
       : `${o.kind === "RaiseLevies" ? `${unitName(o.unit)} from ${place(o.provinceId)}. ` : ""}${when(o)}.`,
   }));
   const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && (a.standing || a.siegeOrder !== "blockade")).map((a) => ({
-    id: a.id, name: armyName(a),
+    id: a.id, name: armyName(a, ctx),
     text: [a.standing && `retreats to ${place(a.standing.provinceId)} from a stronger enemy`, a.siegeOrder === "assault" ? "storms forts when it would win" : a.siegeOrder === "bombard" && "bombards forts"].filter(Boolean).join("; "),
   }));
   const ahead = seasonsAhead(ctx);

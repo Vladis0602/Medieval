@@ -12,6 +12,7 @@ import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyBarHtml, armyInfo } from "./panels/army.js";
 import { groupBarHtml, groupInfo, groupMarch, groupTooltipHtml } from "./panels/armyGroup.js";
+import { battlefieldTipHtml } from "./panels/battleReport.js";
 import { fleetBarHtml, fleetInfo, fleetTipHtml, seaTipHtml, voyageTipHtml } from "./panels/fleet.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
@@ -189,6 +190,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       tooltip.show(lost ? lastSeenTipHtml(lost) : armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
       return;
     }
+    const field = selection.hoveredBattle && !hoverRoute && !(march && aim) ? battlefieldTipHtml(selection.hoveredBattle, ctx) : "";
+    if (field) { tooltip.show(field); return; }
     const info = hovered && (hovered !== selection.province || hoverRoute || (march && aim)) && provinceInfo(hovered, { world, rules: engine.rules, view: ctx.state, realmId });
     if (!info) { tooltip.hide(); return; }
     tooltip.show(how(hoverRoute ? wayTooltipHtml(hoverRoute) : march && aim ? groupTooltipHtml(march) : "") + provinceTooltipHtml(info) + captureTooltipHtml(captureInfo(hovered, ctx)));

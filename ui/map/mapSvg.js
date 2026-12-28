@@ -318,6 +318,7 @@ ${defs(model, ppu)}
 <path class="coast-shade" d="${coast}" fill="none" stroke="${PALETTE.seaShade}" stroke-width="${SCREEN.coastShade}" stroke-opacity="0.45" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 <g class="sea" pointer-events="none">${seaMarks(model, ppu)}</g>
 <g class="provinces" fill-rule="evenodd">${provinces.join("\n")}</g>
+<g class="season" pointer-events="none"></g>
 <g class="edges" pointer-events="none"></g>
 <image class="land" href="ui/assets/maps/${encodeURIComponent(model.mapData.id)}/land.webp" width="${proj.width}" height="${proj.height}" preserveAspectRatio="none" pointer-events="none"/>
 <g class="waters" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${waterMarks(model, PALETTE.sea)}</g>
@@ -335,6 +336,8 @@ ${defs(model, ppu)}
 <g class="water-names" fill="#2f5d62" text-anchor="middle" font-style="italic" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="1" stroke-opacity="0.55" paint-order="stroke" stroke-linejoin="round" visibility="hidden"></g>
 <g class="sea-labels" pointer-events="none">${seaNameMarks(model, ppu)}</g>
 <g class="ports" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
+<g class="towns" stroke-linejoin="round" pointer-events="none"></g>
+<g class="battlefields" stroke-linecap="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.85" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
 <g class="badges" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>

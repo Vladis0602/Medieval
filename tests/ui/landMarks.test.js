@@ -17,11 +17,13 @@ const eu = createMapModel((await loadMapFiles("europe_full", "1200")).map);
 const points = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
 const inside = (m, id, [x, y]) => pointInRings(m.provinces.find((p) => p.id === id).polygon, ...m.proj.toLonLat(x, y));
 
-test("each terrain has its drawings, always in the same places; plains have none", () => {
+test("each terrain has its drawings, always in the same places; plains only their sheaves, shown in autumn", () => {
   const marks = landMarks(eu);
   const again = landMarks(eu);
   for (const p of eu.provinces) {
-    assert.equal(marks(p.id) !== null, p.terrain !== "plains", p.id);
+    const kinds = Object.entries(marks(p.id) ?? {}).filter(([, d]) => d).map(([k]) => k);
+    assert.ok(marks(p.id), p.id);
+    if (kinds.length) assert.equal(kinds.every((k) => k === "sheaf" || k === "cord"), p.terrain === "plains", p.id); // the smallest have no room for any
     assert.deepEqual(again(p.id), marks(p.id));
   }
   assert.match(marks("prov_serbia").shade, /^M/);

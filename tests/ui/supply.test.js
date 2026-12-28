@@ -82,7 +82,7 @@ test("an alert, the list and the army's tooltip point out a hungry army, only th
   const s = crowded();
   s.armies.army_2.units.levy_spearmen = 20;
   assert.deepEqual(hungry(s).cases.map((c) => [c.kind, c.id]), [["army", "army_1"]]);
-  assert.match(alertsHtml([hungry(s)]), /aria-label="Armies short of supplies: they lose strength: Army 1"/);
+  assert.match(alertsHtml([hungry(s)]), /aria-label="Armies short of supplies: they lose strength: Army of Westford"/);
   assert.match(outlinerHtml(outlinerInfo(ctx(s))), /Short of supplies: loses about \d+% a day/);
   assert.doesNotMatch(outlinerHtml(outlinerInfo(ctx(fresh()))), /loses/);
   assert.match(armyTipHtml(armyInfo("army_1", null, ctx(s), {}), rules), /Loses about/);

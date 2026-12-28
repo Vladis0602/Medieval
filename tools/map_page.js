@@ -1,7 +1,7 @@
 // map.html (D-221): the maps as a game starts with them, to zoom and look at. The game's own drawing and data, but
 // no clock, no bots and no save: only the state of the first moment, which never changes.
 
-import { hasPort, placeName } from "../engine/index.js";
+import { hasPort, placeName, seasonAt } from "../engine/index.js";
 import { createGame, loadMapList } from "../host/loadGame.js";
 import { esc, label } from "../ui/html.js";
 import { mountMap } from "../ui/map/mapView.js";
@@ -37,7 +37,7 @@ async function open(key) {
     $("card").hidden = !pid;
     if (pid) $("card").innerHTML = cardHtml(pid, { world, state, rules });
   };
-  const map = mountMap($("map"), { mapData, world, view: state, buildingOrder: Object.keys(rules.data.buildings.buildings), isPort: (p) => hasPort(rules, p), onSelect: select, onTap: ({ province }) => shown?.map.select(province ?? null) });
+  const map = mountMap($("map"), { mapData, world, view: state, buildingOrder: Object.keys(rules.data.buildings.buildings), isPort: (p) => hasPort(rules, p), seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason), onSelect: select, onTap: ({ province }) => shown?.map.select(province ?? null) });
   shown = { map, byName: new Map(mapData.provinces.map((p) => [p.name.toLowerCase(), p.id])) };
   $("names").innerHTML = mapData.provinces.map((p) => p.name).sort().map((n) => `<option value="${esc(n)}">`).join("");
 }

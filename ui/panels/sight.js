@@ -2,7 +2,8 @@
 // view (engine/vision.js); a state without them (the debug full map) is seen everywhere.
 
 import { armiesHidden } from "../../engine/index.js";
-import { armyName, companies } from "../map/armies.js";
+import { armyName } from "../annals.js";
+import { companies } from "../map/armies.js";
 import { roughHours } from "./routePreview.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { icon } from "../parts/icons.js";

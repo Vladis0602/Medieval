@@ -5,7 +5,7 @@ import { commanderMultiplier } from "../../engine/combat.js";
 import { commanderSlots, lordProvince, realmCharacters, rideTo } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc } from "../html.js";
-import { armyName } from "../map/armies.js";
+import { armyName } from "../annals.js";
 import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
 import { characterHtml, characterInfo } from "./characters.js";
@@ -29,13 +29,13 @@ export function leaderInfo(a, { engine, state }) {
   };
 }
 
-/** Where a lord is and what he does there: "Leads 1st Army in Flanders". */
+/** Where a lord is and what he does there: "Leads Army of Ghent in Flanders". */
 export function whereabouts(c, { world, state }) {
   if (c.status === "captured") return `Held by ${world.realms[c.captivity.realm]?.name ?? c.captivity.realm}`;
-  if (c.travel) return `Riding to ${armyName({ id: c.travel.armyId })}`;
+  if (c.travel) return `Riding to ${armyName({ id: c.travel.armyId }, { world, state })}`;
   const pid = lordProvince(state, c);
   const place = world.provinces[pid]?.name ?? pid;
-  return state.voyages?.[c.armyId] ? `Leads ${armyName({ id: c.armyId })} at sea` : c.armyId ? `Leads ${armyName({ id: c.armyId })} in ${place}` : `In ${place}`;
+  return state.voyages?.[c.armyId] ? `Leads ${armyName({ id: c.armyId }, { world, state })} at sea` : c.armyId ? `Leads ${armyName({ id: c.armyId }, { world, state })} in ${place}` : `In ${place}`;
 }
 
 /** Everyone who could lead the army, and what a new commander costs. */

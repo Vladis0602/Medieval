@@ -9,7 +9,8 @@ import { battleOf } from "../../engine/battles.js";
 import { formatGameTime, plural } from "../format.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
 import { icon, shieldIcon } from "../parts/icons.js";
-import { armyName, companies } from "../map/armies.js";
+import { armyName } from "../annals.js";
+import { companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { wayInfo } from "./crossing.js";
@@ -54,7 +55,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const { state, world } = ctx;
   const armies = ids.map((id) => state.armies[id]).filter(Boolean).map((a) => {
     const { text, etaAt, fighting } = armyStatus(a, ctx);
-    return { id: a.id, name: armyName(a), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait || state.embarks?.[a.id]), forced: Boolean(a.forced) };
+    return { id: a.id, name: armyName(a, ctx), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait || state.embarks?.[a.id]), forced: Boolean(a.forced) };
   }).sort((a, b) => b.companies - a.companies);
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
   const free = armies.filter((a) => !a.fighting);
@@ -73,7 +74,7 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
 export function groupMarch(ids, target, ctx, { together = false } = {}) {
   const all = ids.map((id) => {
     const fresh = wayInfo(id, target, ctx);
-    return { id, name: armyName({ id }), onWay: !fresh, preview: fresh ?? (together ? routePreviewInfo(id, target, ctx, { again: true }) : null) };
+    return { id, name: armyName({ id }, ctx), onWay: !fresh, preview: fresh ?? (together ? routePreviewInfo(id, target, ctx, { again: true }) : null) };
   }).filter((a) => a.preview);
   const spread = (list) => Math.max(...list.map((a) => a.preview.hours)) - Math.min(...list.map((a) => a.preview.hours));
   if (!all.length || (all.every((a) => a.onWay) && spread(all) < SAME_HOURS)) return null;

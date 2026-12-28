@@ -36,6 +36,8 @@ export function createSelection() {
     hovered: null,
     /** @type {string|null} the army marker under the mouse */
     hoveredArmy: null,
+    /** The battlefield under the mouse: the event of its battle. */
+    hoveredBattle: null,
     /** What a right-click would go to (PC only). @type {Target|null} */
     aim: null,
     /** The fleet, or the sea zone, under the mouse. @type {string|null} */

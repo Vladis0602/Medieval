@@ -13,7 +13,7 @@
 import { placeName, BORDER_FORT_ID } from "../../engine/index.js";
 import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName } from "../parts/borderForts.js";
-import { armyName } from "../map/armies.js";
+import { armyName } from "../annals.js";
 import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
 import { DIPLOMACY_RULES } from "./diplomacyRules.js";
@@ -35,12 +35,12 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 /**
  * @param {{world: any, rules: any}} ctx
  */
-function namers({ world, rules }) {
+function namers({ world, rules, state }) {
   const prov = (id) => placeName(world, id);
   const realm = (id) => world.realms[id]?.name ?? id;
   const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "Fort" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
-  const army = (id) => armyName({ id });
+  const army = (id) => armyName({ id }, { world, state });
   const isSea = (id) => Object.hasOwn(world.seas?.zones ?? {}, id);
   const sea = (id) => (isSea(id) ? world.seas.zones[id].name : prov(id));
   const ship = (id) => rules.sea.units[id]?.name ?? id;
@@ -86,7 +86,7 @@ const FOUGHT = new Set(["BattleResolved", "SallyFought", "SeaBattleResolved"]);
 /**
  * The notification for one event, or null if the player isn't told.
  * @param {{id: string, type: string, time: number, payload: any}} e
- * @param {{world: any, rules: any, realmId: string}} ctx
+ * @param {{world: any, rules: any, realmId: string, state?: any}} ctx  state: the player's view, for the names of his armies
  * @returns {Notice|null}
  */
 export function noticeFor(e, ctx) {
@@ -438,7 +438,7 @@ export const NOTICE_TYPES = Object.freeze(Object.keys(RULES));
  * were already read) is enough; a new game (fewer events than the cursor) starts over.
  * @param {{events: any[]}} state
  * @param {number} cursor
- * @param {{world: any, rules: any, realmId: string}} ctx
+ * @param {{world: any, rules: any, realmId: string, state?: any}} ctx  state: the player's view, for the names of his armies
  * @returns {{notices: Notice[], cursor: number}}
  */
 export function collectNotices(state, cursor, ctx) {
@@ -446,7 +446,7 @@ export function collectNotices(state, cursor, ctx) {
   const from = cursor > events.length ? 0 : cursor;
   const notices = [];
   for (let i = from; i < events.length; i++) {
-    const n = noticeFor(events[i], ctx);
+    const n = noticeFor(events[i], { ...ctx, state });
     if (n) notices.push(n);
   }
   return { notices, cursor: events.length };

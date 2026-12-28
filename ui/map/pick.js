@@ -3,6 +3,7 @@
 // any zoom, and while the picture is being moved too. Points are CSS px as in pointer events.
 
 import { MARKER, markerAt } from "./armies.js";
+import { FIELD_MARK } from "./battlefields.js";
 import { FORT_MARK, fortNear } from "./borderForts.js";
 import { pxPerUnit, screenToMap } from "./camera.js";
 import { FLEET } from "./fleets.js";
@@ -27,8 +28,9 @@ const ZONE_HIT = 45; // px around the point of a zone where its name is
  * @param {any} o.units  unitLayer.js
  * @param {() => any[]} o.ports  the port icons shown now
  * @param {() => any[]} o.forts  the border forts shown now
+ * @param {() => any[]} o.battlefields  the marks of battles shown now
  */
-export function createPicker({ container, model, chart, links, mapSize, boxSize, camera, units, ports, forts }) {
+export function createPicker({ container, model, chart, links, mapSize, boxSize, camera, units, ports, forts, battlefields }) {
   const coarse = window.matchMedia("(pointer: coarse)");
   const reach = (mark) => (coarse.matches ? mark.hitTouch : mark.hitMouse);
   /** In the visible box's px. */
@@ -73,6 +75,8 @@ export function createPicker({ container, model, chart, links, mapSize, boxSize,
     },
     port: (clientX, clientY) => portNear(clientX, clientY, reach(PORT_MARK)),
     fort: (clientX, clientY) => fortNear(forts(), toScreen, ...toBox(clientX, clientY), reach(FORT_MARK)),
+    /** The event of the battle fought there, or null. */
+    battlefield: (clientX, clientY) => fortNear(battlefields(), toScreen, ...toBox(clientX, clientY), reach(FIELD_MARK))?.id ?? null,
     road: (clientX, clientY, radius) => roadAt(links, model.ways, toScreen, ...toBox(clientX, clientY), radius),
     /** The point of a road right under the pointer. */
     onRoad: (clientX, clientY) => roadAt(links, model.ways, toScreen, ...toBox(clientX, clientY), reach(ROAD_HIT), ROAD_PLAIN),

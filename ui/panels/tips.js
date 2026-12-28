@@ -12,7 +12,7 @@ import { seasonText } from "../notifications/rules.js";
 import { dayPct, fmtSupply } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { unitIcon } from "../parts/icons.js";
+import { icon, unitIcon } from "../parts/icons.js";
 import { signed } from "../format.js";
 
 const percent = (share) => `${signed(share * 100)}%`;
@@ -195,7 +195,7 @@ function fortTipHtml(pid, { engine, state }) {
  */
 export function armyTipHtml(a, rules) {
   if (!a) return "";
-  return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span><br>${esc(a.status)}${
+  return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span>${a.honours ? `<br>${icon("crown")} ${esc(a.honours)}` : ""}<br>${esc(a.status)}${
     a.rough ? note(`${a.rough}. Too far away to count its companies.`) : rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
     a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}`;
 }

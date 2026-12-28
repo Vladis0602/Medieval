@@ -70,14 +70,14 @@ function fightingArmies(view) {
  * on a road (and its army markers).
  * @param {Record<string, [number, number]>} seats
  * @param {{battles?: Record<string, any>}} view
- * @returns {{id: string, provinceId: string, x: number, y: number}[]}
+ * @returns {{id: string, provinceId: string, road: boolean, x: number, y: number}[]}
  */
 export function battleMarkers(seats, view, ways = createWays(seats)) {
   const out = [];
   for (const id of Object.keys(view.battles ?? {}).sort()) {
     const b = view.battles[id];
     const at = b.road ? pointXY(ways, b.road) : seats[b.provinceId];
-    if (at) out.push({ id, provinceId: b.provinceId, x: at[0], y: at[1] });
+    if (at) out.push({ id, provinceId: b.provinceId, road: Boolean(b.road), x: at[0], y: at[1] });
   }
   return out;
 }
@@ -137,12 +137,6 @@ export function crackPath() {
   return "M0.8 -7L-1.2 -2.6L1.4 -0.4L-0.8 6";
 }
 
-/** "army_7" → "Army 7" (armies have no names until commanders name them, M8). */
-export function armyName(army) {
-  const n = /_(\d+)$/.exec(army.id)?.[1];
-  return n ? `Army ${n}` : army.id;
-}
-
 /** Marker ids of armies out of sight start with this. */
 const SEEN = "seen:";
 /** The army a marker of that kind stands for, or null for an army in sight. */
@@ -158,10 +152,11 @@ export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return 
  * Armies lost from sight (view.lastSeen, D-137) stand where they were last seen, with `age`.
  * @param {{armies: Record<string, any>, lastSeen?: Record<string, any>}} view
  * @param {number} time  game ms
+ * @param {number} [lift]  px armies in a town stand higher, so that the town under them shows (towns.js)
  * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
  *   x, y in map units; dx, dy = offset in screen px
  */
-export function armyMarkers(seats, view, time, ways = createWays(seats)) {
+export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 0) {
   const out = [];
   const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital));
   const standing = new Map();
@@ -185,7 +180,7 @@ export function armyMarkers(seats, view, time, ways = createWays(seats)) {
     const road = a.road ? canonPoint(a.road) : null;
     const at = road ? pointXY(ways, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: !road && capitals.has(a.location) ? -MARKER.capitalLift : 0, moving: false, count, text, fighting, retreating };
+    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: road ? 0 : -Math.max(lift, capitals.has(a.location) ? MARKER.capitalLift : 0), moving: false, count, text, fighting, retreating };
     out.push(m);
     const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
     if (!standing.has(key)) standing.set(key, []);

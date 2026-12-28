@@ -2191,6 +2191,7 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Two towns moved to where they are:** Novgorod stood in Lake Ilmen (28 km north now), Ohrid just in its lake (5 km). Their roads are up to 10% longer or 16% shorter: Novgorod to Tver 319 km (was 291), to Ingria 144 (was 172).
 - **Only drawn:** the rules don't know lakes and rivers. The `river` feature of a province, which counts in play, stays as it was and need not match a drawn river.
 - **Speed:** names along a river slow every redraw even while hidden (48 → 43 frames per second up close on an emulated phone), so only the names in view are on the page, and rivers are cut into pieces (`inView.js`): 46 again.
+- **Measured** (12 Swift matches, moved towns and new roads): no refused orders, 3 of 5 targets; France won 4 of 12 (2.79 times its fair share), nine realms never. Too few to act on.
 - **On the map:** `ui/map/waters.js`; names from a zoom of 1.9 px per map unit on; mountains and trees keep off the water.
 
 ### D-255 · ✅ · Realm names fill their land; calmer roads and fog (2026-12-28)
@@ -2198,3 +2199,11 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Built roads** look like those of an old map: level 1 a firm brown line, level 2 two brown lines with light between them. They get thinner when the map is zoomed out (were 3.6 and 5.6 px of black at every zoom).
 - **Roads and fog:** the thin roads are a little darker (58% ink, was 42%; 1.8 px, was 1.6), the edge of the fog a little lighter and narrower (38%, was 50%; 5.5 px, was 7).
 
+### D-256 · ✅ · The map remembers: battlefields, named armies, growing towns, seasons (2026-12-28)
+- **Asked by the user:** package A of the flavour ideas. It changes no rule, number or bot.
+- **Worked out, not stored:** everything comes from the player's view and its event log (`ui/annals.js`), so there is no new save version, and saved matches have it too.
+- **Battlefields** (`ui/map/battlefields.js`): crossed swords where the player's own battles on land with 6 companies or more were fought, one mark for each place. Pointing at it tells the battles there, a click or tap opens the report, and the report leads to earlier battles at the same place. Not for battles at sea.
+- **Named armies:** the player's armies are called after the town they were raised in: "Army of Paris", "2nd Army of Paris". A split army takes the place of the one it came from; a number set free is given again. The army's bar and tooltip name the battles it won ("Victor at Flanders and Upper Lorraine"); an army that joins another brings its honours. Of foreign armies only a number is shown, because more isn't known.
+- **Towns** (`ui/map/towns.js`): drawn in four sizes by building levels plus twice the fort's level, with the fort as fence, wall, towers and keep, and a spire for a church. Of towns out of sight only the fort is known, so they look smaller. From afar the dots stay.
+- **Seasons** (`ui/map/seasonLook.js`): snow in winter in the north and centre and on all mountains, white trees; sheaves on the plains and brown woods in autumn; some snow left on the heights in spring. A tint of gold over the fields was tried and dropped: it made blue and red realms grey and brown.
+- **Speed:** dragging up close on an emulated phone 40 frames per second (was 41-42), 39-40 in winter, 41-42 in autumn.

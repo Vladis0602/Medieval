@@ -607,6 +607,7 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
 .army-shield .icon { display: block; width: 34px; height: 34px; fill: var(--realm); stroke: var(--ink); }
 .army-title { flex: 1; min-width: 0; }
 .army-title h2 { font: bold var(--size-l)/1.25 var(--font-head); }
+.army-honours { font-size: var(--size-s); color: #7a5a12; }
 .army-title h2 .muted { font: var(--size-s) var(--font-text); }
 .army-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 10px; }
 /* A company or a ship as a card (ui/parts/unitCard.js, D-227): always the same size. */
@@ -1056,3 +1057,10 @@ body:not([data-layout="mobile"]) .army-bar { left: 396px; }
 @media (min-width: 1400px) and (min-height: 640px) { body:not([data-layout="mobile"]) .army-bar { right: 300px; } }
 @media (max-width: 1399px), (max-height: 639px) { .minimap { display: none; } }
 @media (max-width: 1199px) { body:not([data-layout="mobile"]) .side-panel[hidden] ~ .side-panel[hidden] ~ .army-bar { left: 344px; } }
+
+/* Drawn towns take the place of the dots (D-256); the trees follow the season. */
+svg.map.has-towns .seat { display: none; }
+.terrain-sheaf, .terrain-cord { display: none; }
+.terrain [data-season="harvest"] > * { display: inline; }
+.terrain [data-season="snow"] .terrain-leaf { fill: #f2f4f1; }
+.terrain [data-season="rust"] .terrain-leaf { fill: #b86a2a; }

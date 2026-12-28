@@ -8,14 +8,15 @@
 
 import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
-import { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "../../engine/index.js";
+import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { forcedCost, standingAt } from "../../engine/movement.js";
-import { formatGameTime, plural } from "../format.js";
+import { formatGameTime, listed, plural } from "../format.js";
 import { esc, label, NO_COLOR, hexColor } from "../html.js";
-import { armyName, companies, countText, strength, wholeCompanies } from "../map/armies.js";
+import { armyName, honoursOf } from "../annals.js";
+import { companies, countText, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf, sideOf } from "../../engine/battles.js";
 import { unitCardsHtml } from "../parts/unitCard.js";
 import { fedText, fmtSupply, lossesNow, lossText, recoveryText } from "./losses.js";
@@ -58,7 +59,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const pid = goal?.province ?? null;
   const order = hold && road ? road : straight;
   return {
-    id: armyId, name: armyName(a), own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
+    id: armyId, name: armyName(a, ctx), honours: own ? honoursText(armyId, ctx) : "", own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : "",
@@ -66,7 +67,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? (atSea ? atSeaCommands(state.voyages[armyId]) : blockedCommands(a, fighting, ctx)) : {},
-    together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b), companies: companies(b) })) : [],
+    together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b, ctx), companies: companies(b) })) : [],
     levies: own && !atSea && a.role === "field" ? leviesOf(a, ctx) : null,
     losing: own && !atSea && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
     food: own && !atSea && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
@@ -244,13 +245,19 @@ const companyText = (n) => plural(n, "company", "companies");
 const cancelBtn = `<button type="button" class="btn btn-secondary" data-army-cancel>Cancel</button>`;
 const backBtn = cancelBtn.replace("Cancel", "Back");
 
+/** "Victor at Nyitra and Brno", with how many more. */
+function honoursText(id, ctx) {
+  const places = [...new Set(honoursOf(id, ctx).map((b) => placeName(ctx.world, b.provinceId)))];
+  return places.length ? `Victor at ${listed(places.length > 2 ? [...places.slice(0, 2), `${places.length - 2} more`] : places)}` : "";
+}
+
 /** Name, owner, size, and what it is doing. */
 function headHtml(a) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
   const facts = [a.own ? "" : esc(a.ownerName), a.rough || companyText(a.companies), a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
-<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p></div>
+<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>${a.honours ? `<p class="army-honours">${icon("crown")} ${esc(a.honours)}</p>` : ""}</div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
