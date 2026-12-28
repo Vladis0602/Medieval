@@ -50,6 +50,7 @@
       <p id="save-news" class="muted save-news" role="status"></p>
       <button type="button" id="btn-new-game" class="menu-row menu-go"><span>New game, or load a save</span></button>
       <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
+      <button type="button" id="btn-chronicle" class="menu-row menu-open" aria-controls="chronicle"><span>Chronicle: the match day by day</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
       <button type="button" id="btn-hints" class="menu-row switch" aria-pressed="true">Hints for beginners</button>
       <section id="menu-steward" class="menu-steward"></section>
@@ -89,6 +90,7 @@
           <dt>Your court</dt><dd>C, or the shield</dd>
           <dt>Diplomacy, trade</dt><dd>F, T</dd>
           <dt>News, list of your realm</dt><dd>N, G</dd>
+          <dt>Chronicle</dt><dd>K</dd>
           <dt>Close</dt><dd>Esc</dd>
         </dl>
         <dl class="tip-rows keys-touch">
@@ -106,6 +108,7 @@
       </section>
     </section>
     <section class="victory-window" id="victory-window" role="dialog" tabindex="-1" aria-labelledby="victory-title" hidden></section>
+    <section class="victory-window chronicle" id="chronicle" role="dialog" tabindex="-1" aria-labelledby="chronicle-title" hidden></section>
     <section class="victory-window battle-report" id="battle-report" role="dialog" tabindex="-1" aria-labelledby="report-title" hidden></section>
     <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
   </div>

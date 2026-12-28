@@ -5,9 +5,9 @@ import { groupKey } from "./armyGroups.js";
 import { newWorks } from "./panels/works.js";
 
 /**
- * @param {{host: any, selection: any, armies: ReturnType<typeof import("./armyControl.js").createArmyControl>, groups: any, map: any, windows: any, modes: any, notices: any, isMobile: () => boolean, openPage: (page: string, section?: string) => void}} o
+ * @param {{host: any, selection: any, armies: ReturnType<typeof import("./armyControl.js").createArmyControl>, groups: any, map: any, windows: any, modes: any, notices: any, chronicle: any, isMobile: () => boolean, openPage: (page: string, section?: string) => void}} o
  */
-export function mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, isMobile, openPage }) {
+export function mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, chronicle, isMobile, openPage }) {
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   // Without a province window, B and R open the Build page of the realm (D-183).
@@ -56,7 +56,7 @@ export function mountHotkeys({ host, selection, armies, groups, map, windows, mo
   // Tab: the next idle army; Shift + Tab: the next province where something could be built (D-172).
   // Whoever moves through the buttons with the keyboard, or has a window over the map open, keeps the browser's Tab.
   onHotkey((key, e) => {
-    if (key !== "tab" || ["menu", "victory-window", "battle-report", "notice-log"].some((id) => !document.getElementById(id).hidden)) return;
+    if (key !== "tab" || ["menu", "victory-window", "battle-report", "chronicle", "notice-log"].some((id) => !document.getElementById(id).hidden)) return;
     if (document.activeElement !== document.body && document.activeElement?.matches(":focus-visible")) return;
     e.preventDefault();
     const found = windows.nextAlert(e.shiftKey ? "build" : "idle");
@@ -67,6 +67,7 @@ export function mountHotkeys({ host, selection, armies, groups, map, windows, mo
     if (key === "c") document.getElementById("btn-realm").click();
     else if (key === "f" || key === "t") windows.court.flip(key === "f" ? "diplomacy" : "trade");
     else if (key === "n") notices.toggleLog();
+    else if (key === "k") chronicle.toggle();
     else if (key === "g") windows.toggleOutliner();
     else if (key === "v") modes.next();
   });

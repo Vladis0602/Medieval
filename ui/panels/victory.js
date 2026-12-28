@@ -84,17 +84,17 @@ export function victoryHtml(v) {
   const note = v.result ? "" : `Day ${Math.min(v.day, v.days)} of ${v.days}`;
   return windowHead({ titleId: "victory-title", title, note, closeLabel: "Close the ranking" })
     + (v.result ? `${sceneHtml(v.won ? "victory" : "defeat")}${victorsHtml(v)}<p>${esc(reasonText(v))}</p>` : v.fallen ? `${sceneHtml("defeat")}<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
-    + (over ? `<div class="btn-row"><button type="button" class="btn" data-close>${v.fallen && v.armies ? "Fight on" : "Look at the map"}</button><button type="button" class="btn btn-secondary" data-again>New game</button></div>` : "")
+    + (over ? `<div class="btn-row"><button type="button" class="btn" data-close>${v.fallen && v.armies ? "Fight on" : "Look at the map"}</button><button type="button" class="btn btn-secondary" data-chronicle>Read the chronicle</button><button type="button" class="btn btn-secondary" data-again>New game</button></div>` : "")
     + (allied ? `<section><h3>Alliances and lone realms</h3>${rankingHtml(v.sides, "Side")}</section>` : "")
     + `<section><h3>${allied ? "Realms" : "Ranking"}</h3>${rankingHtml(v.realms, "Realm")}</section>`
     + chartHtml(v.chart) + recordHtml(v.record);
 }
 
 /**
- * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void, onAgain: () => void}} o
+ * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => Parameters<typeof victoryInfo>[0], onOpen: () => void, onAgain: () => void, onChronicle?: () => void}} o
  *   onOpen: close whatever it would cover; onAgain: to the new-game screen
  */
-export function mountVictory({ el, btn, ctx, onOpen, onAgain }) {
+export function mountVictory({ el, btn, ctx, onOpen, onAgain, onChronicle = () => {} }) {
   let announced = "";
   /** @type {{at: number|null, table: boolean}} */
   const look = { at: null, table: false };
@@ -116,6 +116,7 @@ export function mountVictory({ el, btn, ctx, onOpen, onAgain }) {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b?.hasAttribute("data-close")) toggle(false);
     else if (b?.hasAttribute("data-again")) onAgain();
+    else if (b?.hasAttribute("data-chronicle")) onChronicle();
     else if (b?.hasAttribute("data-chart-table")) { look.table = !look.table; draw(); }
   });
   // The day under the pointer, or the finger: its numbers show below the chart.

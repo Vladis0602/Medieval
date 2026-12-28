@@ -85,10 +85,10 @@ Each step is finished, tested and tried by you before the next one starts. One f
 - **Done when:** at least a third of the wars between realms end with terms.
 
 ### Step 7. Stories (L)
-1. **Daily chronicle (S–M):** one illuminated page a day with conquests, the ranking and the biggest battle. It suits the manuscript style and changes no rules.
+1. **Daily chronicle (S–M, built 2026-12-28, D-257):** one illuminated page a day with conquests, the ranking and the biggest battle. It suits the manuscript style and changes no rules.
 2. **Rivalries (M):** rulers remember betrayals, ransoms and lost battles, and say so in their offers.
 3. **Event cards (L, planned as M15):** start with 20 good ones, not 100.
-4. **A last page for every match** with your story and a picture to share.
+4. **A last page for every match** with your story (built, D-257) and a picture to share (open).
 - **Done when:** you can retell a match the day after.
 
 ### Step 8. Reasons to come back, then other people (L)

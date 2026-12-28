@@ -76,6 +76,7 @@ export function logHtml(store, { autoPause }) {
       : `<div class="notice-open">${inner}</div>`}</li>`;
   }).join("");
   return windowHead({ titleId: "notice-log-title", title: "News", closeLabel: "Close the news" })
+    + `<button type="button" class="btn btn-secondary log-chronicle" data-chronicle>${icon("book")} Read it day by day</button>`
     + `<p class="muted log-note">Newest first, the last ${LOG_SIZE}. Auto-pause is ${autoPause ? "on" : "off"}: `
     + `${autoPause ? "the game stops when your land or armies are attacked." : "the game keeps running."}</p>`
     + (rows ? `<ul class="plain notice-list">${rows}</ul>` : `<p class="muted">Nothing has happened yet.</p>`);
@@ -98,10 +99,11 @@ export function bellLabel(unread) {
  * @param {(provinceId: string) => void} o.onOpen  show a province (select + centre)
  * @param {(page: string) => void} [o.onGo]  open a page of the realm ("diplomacy")
  * @param {(eventId: string) => void} [o.onReport]  open the report of a battle
+ * @param {() => void} [o.onChronicle]  open the chronicle
  * @param {boolean} [o.loaded]  a saved game goes on: its past fills the log, already read
  * @param {Storage|null} [o.storage]
  */
-export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onReport = () => {}, onOpenLog = () => {}, loaded = false, storage = safeStorage() }) {
+export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onReport = () => {}, onChronicle = () => {}, onOpenLog = () => {}, loaded = false, storage = safeStorage() }) {
   let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
   let store = { ...(loaded ? addToLog({ items: [], unread: 0 }, collectNotices(host.getState(), 0, ctx).notices) : { items: [] }), unread: 0 };
   let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
@@ -156,6 +158,7 @@ export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, o
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
     if (b.hasAttribute("data-close")) toggleLog(false);
+    else if (b.hasAttribute("data-chronicle")) onChronicle();
     else if (b.dataset.report) onReport(b.dataset.report);
     else if (b.dataset.go) onGo(b.dataset.go);
     else if (b.dataset.province) {

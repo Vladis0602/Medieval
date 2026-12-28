@@ -65,15 +65,15 @@ export function homeHtml(h, { alerts, news, open }) {
 <section><h3><button type="button" class="out-head" data-home="ranking" data-hint="Victory and ranking">${icon("flag")}Day ${h.day} of ${h.days}<span class="out-count">Ranking</span></button></h3>
 <ul class="plain race">${h.race.map(raceRow).join("")}</ul>${h.season ? `<p class="muted home-note">${esc(h.season)}</p>` : ""}</section>
 <section><h3 class="home-title">Needs your attention</h3>${todo ? `<ul class="plain">${todo}</ul>` : `<p class="muted home-note">Nothing right now.</p>`}</section>
-<section><h3><button type="button" class="out-head" data-home="news" data-hint="All news (N)">Latest news<span class="out-count">All</span></button></h3>${lately ? `<ul class="plain">${lately}</ul>` : `<p class="muted home-note">Nothing has happened yet.</p>`}</section></div>`;
+<section><h3><button type="button" class="out-head" data-home="news" data-hint="All news (N)">Latest news<span class="out-count">All</span></button></h3>${lately ? `<ul class="plain">${lately}</ul>` : `<p class="muted home-note">Nothing has happened yet.</p>`}<button type="button" class="out-head" data-home="chronicle" data-hint="The match day by day (K)">${icon("book")}Chronicle<span class="out-count">Read</span></button></section></div>`;
   return `${navHtml(h.due)}${body}<button type="button" class="home-fold" data-fold aria-expanded="${open}">${icon("chevron", { cls: "chev" })}${open ? "Show less" : "Show the overview"}</button>`;
 }
 
 /**
  * @param {HTMLElement} el
- * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onReport: (eventId: string) => void, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
+ * @param {{ctx: () => any, alerts: () => any[], news: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onProvince: (id: string) => void, onReport: (eventId: string) => void, onChronicle: () => void, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void, onNews: () => void}} o
  */
-export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews, onReport }) {
+export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, onWorks, onRanking, onNews, onReport, onChronicle }) {
   let open = window.innerWidth >= OPEN_PX;
   try { const kept = localStorage.getItem(KEY); if (kept !== null) open = kept === "1"; } catch { /* not kept: fine */ }
   let html = "";
@@ -97,6 +97,7 @@ export function mountHome(el, { ctx, alerts, news, onAlert, onProvince, onPage, 
     else if (to) { const [kind, id] = to.split(":"); if (kind === "report") onReport(id); else if (kind === "page") onPage(id); else onProvince(id); }
     else if (home === "ranking") onRanking();
     else if (home === "news") onNews();
+    else if (home === "chronicle") onChronicle();
     else if (home === "build" || home === "recruit") onWorks(home);
     else if (home) onPage(home);
   });

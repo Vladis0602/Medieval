@@ -2207,3 +2207,11 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Towns** (`ui/map/towns.js`): drawn in four sizes by building levels plus twice the fort's level, with the fort as fence, wall, towers and keep, and a spire for a church. Of towns out of sight only the fort is known, so they look smaller. From afar the dots stay.
 - **Seasons** (`ui/map/seasonLook.js`): snow in winter in the north and centre and on all mountains, white trees; sheaves on the plains and brown woods in autumn; some snow left on the heights in spring. A tint of gold over the fields was tried and dropped: it made blue and red realms grey and brown.
 - **Speed:** dragging up close on an emulated phone 40 frames per second (was 41-42), 39-40 in winter, 41-42 in autumn.
+
+### D-257 — The chronicle: the match as a book, one page a day
+- **Date:** 2026-12-28
+- **Decision:** a window tells the match day by day, and one more page looks back on the whole reign once the match is over or the realm has fallen (steps 7.1 and part of 7.4 of `docs/COMPETITIVENESS_PLAN.md`). It opens from the menu, the news, the overview, the victory window and with K; it never opens by itself.
+- **What a page holds:** the player's battles (from 6 companies by name, with their reports), land won and lost, his wars and alliances, rulers and commanders, what was built and raised; apart from that the public news of the other realms; and where he stands against the day before. The last page: first conquest, greatest battle, most honoured army, most stubborn enemy, final place.
+- **How:** `ui/chronicle.js` works it out from the event log as the player sees it, so nothing is stored, old saves have it, and the fog of war holds. A province that changes hands and returns within a day, and battles of one name on one day, are told once.
+- **Why:** a match leaves a story behind instead of a list of messages. No rule, number or bot changed.
+- **Open:** sharing the last page as a picture is not built.

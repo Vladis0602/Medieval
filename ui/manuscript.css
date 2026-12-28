@@ -72,3 +72,15 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
 body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
 body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }
+
+/* The chronicle (D-257): a written page with a painted first letter. */
+.chronicle-text, .chronicle-other { font-size: var(--size-l); line-height: 1.55; }
+.chronicle-text { margin: 10px 0; }
+.chronicle-text::first-letter { float: left; margin: 4px 9px 0 0; padding: 5px 9px 3px; font: 2.5rem/1 var(--font-head); color: #fff3d6; background: var(--seal); border: 2px solid var(--gold); border-radius: 3px; }
+.chronicle-other { margin: 0; }
+.chronicle-standing { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--bronze); }
+.chronicle-turn { position: sticky; bottom: -13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px -12px -13px; padding: 8px 12px 9px; background: var(--parchment-light); box-shadow: 0 2px 0 var(--parchment-light), 0 3px 0 var(--bronze), 0 6px 0 var(--parchment-light); }
+.chronicle-turn .btn { min-width: 112px; min-height: 44px; }
+.icon.back { transform: scaleX(-1); }
+.log-chronicle { min-height: 44px; margin: 0 0 8px; }
+body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
