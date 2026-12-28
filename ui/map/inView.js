@@ -8,10 +8,12 @@ import { landMarks, markPaths } from "./landMarks.js";
 import { createRealmEdges, edgeMarks } from "./realmEdges.js";
 import { seasonLook } from "./seasonLook.js";
 import { linesPath } from "./geometry.js";
-import { WATER_NAMES_PPU, waterNameMarks } from "./waters.js";
+import { WATER_NAMES_PPU, waterNameMarks, waterPlaces } from "./waters.js";
 
 /** How far a mark or the width of a line may reach out of its box (px on screen). */
 const REACH = 20;
+/** The names of the waters are written this long after a zoom (ms). */
+const WATER_WAIT = 160;
 /** Mountains and trees show from this zoom (px on screen per map unit): smaller they are only specks. */
 const MARKS_PPU = 1.1;
 /** How far the name of a river or lake may reach from its middle (map units). */
@@ -82,7 +84,10 @@ export function createInView(svg, model, ownerOf, world) {
   const seasonLayer = svg.querySelector("g.season");
   let season = null, seasonFor = "";
   const waterNames = svg.querySelector("g.water-names");
-  let named = null, namesFor = "";
+  /** The names of the waters at this zoom, and all the places for them. */
+  let named = null, waterSpots = null, writing = 0, namesFor = "";
+  /** What they must keep clear of (map units). */
+  let taken = () => /** @type {number[][]} */ ([]);
   const waters = [...svg.querySelectorAll("g.waters [data-box]")].map((el) => ({ el, box: el.dataset.box.split(" ").map(Number) }));
   /** Provinces whose name fits at this zoom. */
   let fits = new Set();
@@ -157,12 +162,17 @@ export function createInView(svg, model, ownerOf, world) {
   function nameWaters() {
     if (!area || !waterNames) return;
     const [x0, y0, w, h] = area;
-    const now = ppu < WATER_NAMES_PPU ? [] : (named ??= waterNameMarks(model))
+    const now = (ppu < WATER_NAMES_PPU ? [] : named ?? [])
       .filter(({ x, y }) => x > x0 - WATER_NAME && x < x0 + w + WATER_NAME && y > y0 - WATER_NAME && y < y0 + h + WATER_NAME);
     const key = now.map((n) => n.id).join();
     if (key === namesFor) return;
     namesFor = key;
     waterNames.innerHTML = now.map((n) => n.svg).join("");
+  }
+  /** They are the last to be placed, a moment after a zoom, so that zooming itself stays quick. */
+  function writeWaters(at) {
+    named = waterNameMarks(waterSpots ??= waterPlaces(model), at, taken());
+    nameWaters();
   }
   function drawProvinces() {
     if (!area) return;
@@ -181,6 +191,9 @@ export function createInView(svg, model, ownerOf, world) {
     draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); drawWaters(); },
     /** Names that fit inside their province at this zoom; shown at the next draw(). @param {Set<string>} ids */
     setNames(ids) { fits = ids; },
+    /** What is written and drawn has moved: the names of the waters go around it. @param {() => number[][]} boxes  x0 y0 x1 y1 in map units  @param {number} ppuOf  the zoom */
+    clearWaters(boxes, ppuOf) { taken = boxes; named = null; if (area) nameWaters(); clearTimeout(writing); if (ppuOf >= WATER_NAMES_PPU) writing = setTimeout(writeWaters, WATER_WAIT, ppuOf); },
+    destroy() { clearTimeout(writing); },
     /** Another season: snow, ripe fields. @param {string|null} next */
     setSeason(next) {
       if (next === season) return;

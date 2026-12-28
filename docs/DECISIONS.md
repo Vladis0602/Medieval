@@ -2237,3 +2237,12 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **No reward:** a reward changes the balance. The plan's "small reward" waits for a balance package.
 - **How:** `ui/goals.js` works them out from the scenario and the event log as the player sees it. Nothing is stored, saved games have them too, and a goal once set can't change. The amounts stand at the top of that file, not in `engine/data`, because no rule uses them.
 - **Checked:** in three All Europe bot matches every realm got goals that fit it. Bots don't know of them; in the first season they met every goal at home and 37 of 90 about land, later clearly fewer. A person who aims for them should do better; how hard they are for one is untested.
+
+### D-261 — Nothing written on the map lies on something else
+- **Date:** 2026-12-28
+- **Decision (the user's rule):** a province's name never lies on a town or castle. Names of rivers and lakes give way to both, and small lakes have no name. The order is: towns, province names, resource coins with the fort and building tiles, names of the waters.
+- **How:** `ui/map/placeNames.js` works out, for each zoom, a spot for every name on its own land: its usual one if free, else the nearest. Room is kept for the largest town, so a name doesn't move when a town grows. Names keep off ports and off the garrisons of capitals where they can. The coins and tiles look for room around the name; if all of them don't fit, the coin stands alone. `ui/map/waters.js` takes the straightest free stretch of a river, or leaves the name out.
+- **Lakes:** a lake below about 430 km² is never named (14 of 31 on All Europe), a larger one once it is as long on the map as its name. Water names appear at a slightly closer zoom than before (2.2 instead of 1.9 px per map unit), when they can be read.
+- **Tested:** `tests/ui/placeNames.test.js` checks both maps at ten zooms, so a new province or town that causes an overlap fails the tests if no spot is found.
+- **Cost:** a zoom step takes about 0.1 s longer on a phone slowed down four times; dragging is unchanged. The names of the waters are written 0.16 s after a zoom.
+- **Not covered:** marching armies, and the marks of battlefields, may still lie over names: they come and go.

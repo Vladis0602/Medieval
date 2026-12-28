@@ -9,6 +9,11 @@ export const TOWN_LIFT = 15;
 /** Where a capital's star goes beside the drawing (px). */
 export const TOWN_STAR = [15, -7];
 
+/** Room for a town of any size with its walls, around its point (px at size 1): so names keep clear as it grows. */
+export const TOWN_BOX = [-14.5, -12, 14.5, 9];
+/** How large towns are drawn at a zoom (`ppu`: px per map unit). */
+export const townScale = (ppu) => Math.min(1.35, 0.85 + ppu * 0.08);
+
 const INK = "#3b2f1e", WALL = "#f4ecd8", ROOF = "#a5422c", STONE = "#cfc3a6";
 /** Buildings that are no houses of the town. */
 const OUTSIDE = new Set(["road"]);
@@ -66,7 +71,7 @@ export function townSvg({ size, walls, church }) {
  * @param {{x: number, y: number, town: ReturnType<typeof townOf>}[]} towns  @param {number} ppu  px per map unit
  */
 export function townMarksSvg(towns, ppu, [ax, ay, aw, ah]) {
-  const near = 20 / ppu, scale = (Math.min(1.35, 0.85 + ppu * 0.08) / ppu).toFixed(5);
+  const near = 20 / ppu, scale = (townScale(ppu) / ppu).toFixed(5);
   return towns.filter((t) => t.x > ax - near && t.x < ax + aw + near && t.y > ay - near && t.y < ay + ah + near)
     .map((t) => `<g transform="translate(${t.x.toFixed(2)} ${t.y.toFixed(2)}) scale(${scale})">${townSvg(t.town)}</g>`).join("");
 }

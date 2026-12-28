@@ -2,7 +2,7 @@
 // its fort and buildings as small tiles with their level. Pure (no DOM); badgeLayer.js draws them.
 //
 // Semantic zoom, like names (labels.js): the coin appears once it fits the province on screen, the
-// tiles once they all fit too, in at most two rows. The Road building has no tile: built roads are
+// tiles once they all fit too, in at most two rows; placeNames.js finds them a free spot. The Road building has no tile: built roads are
 // drawn on the map itself. Only what the player may see is shown: buildings out of sight are null
 // (D-136), while forts are public.
 
@@ -62,18 +62,4 @@ export function layoutBadges(count, widthPx, shown) {
     return /** @type {[number, number]} */ ([((row ? i - first : i) - (n - 1) / 2) * step, row * BADGE.row]);
   });
   return { coin: coin ? at[0] : null, tiles: fits ? at.slice(coin ? 1 : 0) : [] };
-}
-
-/**
- * How far under the name's point the first row goes (px): lower when the city would be behind it, so
- * that the city and the armies on it stay in view.
- * @param {number} dx  from the name's point to the city, px
- * @param {number} dy
- * @param {number} rows
- * @param {number} width  of the longest row
- */
-export function rowOffset(dx, dy, rows, width) {
-  const top = BADGE.below - BADGE.coin / 2, bottom = BADGE.below + (rows - 1) * BADGE.row + BADGE.coin / 2;
-  const behind = Math.abs(dx) < width / 2 + 8 && dy > top - 8 && dy < bottom + 8;
-  return behind ? dy + 8 + BADGE.coin / 2 : BADGE.below;
 }

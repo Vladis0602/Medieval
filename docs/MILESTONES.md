@@ -321,6 +321,7 @@ No engine rule changes. Target: `docs/wireframes/ui-v2.html`. References like U1
 - [ ] **Replays (X6):** re-run a battle or a whole match from seed + orders; shareable battle-report link/export
 - [x] **Advisor (X5, D-258):** optional hints generated from the bot reasoning and realm profiles; can be turned off
 - [x] **Council goals (D-260):** two aims for every season, no reward; can be turned off
+- [x] **Names clear of castles (D-261):** province names, marks and water names never overlap; small lakes unnamed
 - [ ] Simulator: stance rock-paper-scissors targets
 
 **Done when:** every battle has a watchable report, and each stance beats the one it should in the simulator.

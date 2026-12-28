@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RESOURCES } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { BADGE, buildingTiles, layoutBadges, RESOURCE_COLORS, rowOffset } from "../../ui/map/badges.js";
+import { BADGE, buildingTiles, layoutBadges, RESOURCE_COLORS } from "../../ui/map/badges.js";
 import { builtRoadMarks, builtRoadWidths, builtRoadPaths, createMapModel } from "../../ui/map/mapSvg.js";
 import { buildingIconName, ICONS, resourceIconName } from "../../ui/parts/icons.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
@@ -44,11 +44,6 @@ test("tiles take two rows at most, inside the province and never on top of each 
 test("each kind can be switched off", () => {
   assert.equal(layoutBadges(3, 200, { resources: false, buildings: true }).coin, null);
   assert.deepEqual(layoutBadges(3, 200, { resources: true, buildings: false }), { coin: [0, 0], tiles: [] });
-});
-
-test("the row moves below a city that would be behind it", () => {
-  assert.equal(rowOffset(200, 13, 1, 60), BADGE.below);
-  assert.ok(rowOffset(5, 13, 1, 60) - BADGE.coin / 2 > 13);
 });
 
 test("every resource has a colour and a drawing, every building a drawing of its own", () => {

@@ -18,7 +18,7 @@ import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, patternTransfor
 import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, startCamera, wheelFactor, zoomAt } from "./camera.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
-import { layoutLabels } from "./labels.js";
+import { namePlaces, placeNames } from "./placeNames.js";
 import { placeRealmNames, realmNameSpots } from "./realmNames.js";
 import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
@@ -128,14 +128,15 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
   const chart = seaChart(model);
   const seats = seatPoints(model);
   const { ways: roadWays } = model;
-  const badges = createBadgeLayer(badgeGroup, { model, world, seats, order: buildingOrder, nameRows: debug ? 2 : 1 });
+  const places = namePlaces(model, chart);
+  const badges = createBadgeLayer(badgeGroup, { world, places, order: buildingOrder, nameRows: debug ? 2 : 1 });
   const works = createWorksLayer(svg, { model, chart, seats, battlesOf: (v) => annals({ world, state: v }, playerRealm).battles, playerRealm, isPort });
   /** What was built: roads, forts, ports, and the badges with them. */
   function drawWorks(v) {
     const changed = works.update(v);
     if (!changed) return;
     badges.setView(v);
-    if (lastPpu && badgeGroup.style.display !== "none") badges.draw(lastPpu);
+    if (lastPpu && badgeGroup.style.display !== "none") drawBadges(lastPpu);
   }
   const mapSize = { width: model.proj.width, height: model.proj.height };
   let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
@@ -168,11 +169,35 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     labelGroup.setAttribute("stroke-width", (SCREEN.labelHalo / ppu).toFixed(2));
     seaNames?.setAttribute("font-size", (SEA_SCREEN.nameSize / ppu).toFixed(2));
     seaNames?.setAttribute("stroke-width", (SEA_SCREEN.halo / ppu).toFixed(2));
-    const layout = layoutLabels(model.labels, ppu);
-    for (const el of labelEls) if (layout[el.dataset.label].visible) el.setAttribute("font-size", layout[el.dataset.label].fontUnits.toFixed(2));
-    inView.setNames(new Set(Object.keys(layout).filter((id) => layout[id].visible)));
+    nameProvinces(ppu);
     showDetail(ppu);
     units.draw(ppu);
+  }
+
+  /** The province names, each on free ground (placeNames.js). */
+  function nameProvinces(ppu) {
+    placed = placeNames(places, ppu, new Set(capitals.split(",")));
+    badges.setNames(placed);
+    for (const el of labelEls) {
+      const n = placed.names.get(el.dataset.label);
+      if (!n) continue;
+      el.setAttribute("font-size", (n.font / ppu).toFixed(2));
+      el.setAttribute("transform", `translate(${(n.x / ppu - Number(el.getAttribute("x"))).toFixed(2)} ${(n.y / ppu - Number(el.getAttribute("y"))).toFixed(2)})`);
+    }
+    inView.setNames(new Set(placed.names.keys()));
+  }
+  /** @type {null|ReturnType<typeof placeNames>} */
+  let placed = null;
+  /** The coins and tiles the names of the waters were last placed around. */
+  let clearFor = null;
+  /** The coins and tiles, and then the names of the waters around them. */
+  function drawBadges(ppu) {
+    badges.draw(ppu);
+    const spots = badges.spots();
+    if (!spots || spots === clearFor) return;
+    clearFor = spots;
+    const covered = [...spots.values()].map((s) => s.box);
+    inView.clearWaters(() => [...placed.towns.values(), ...placed.ports, ...[...placed.names.values()].map((n) => n.box), ...covered].map((b) => b.map((v) => v / ppu)), ppu);
   }
 
   // ---- Detail by zoom, and map modes (D-110) ----
@@ -191,7 +216,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     works.draw(ppu, !far);
     clearSeaNames(seaNames, works.ports(), PORT_MARK.radius, ppu); // no icons, no moves, when far out
     if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
-    if (!far) badges.draw(ppu);
+    if (!far) drawBadges(ppu);
     // Names carry their own visibility, so the group is taken out as a whole.
     if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
     if (!far) { hideSeaNames(seaNames, [], ppu); return; }
@@ -261,7 +286,7 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (zoomed) { rescale(ppu); lastPpu = ppu; }
     inView.draw(area, ppu);
     if (zoomed) return;
-    if (badgeGroup.style.display !== "none") { badges.draw(ppu); works.draw(ppu); } // after a drag: other provinces are in view
+    if (badgeGroup.style.display !== "none") { drawBadges(ppu); works.draw(ppu); } // after a drag: other provinces are in view
   }
 
   /**
@@ -759,12 +784,13 @@ export function mountMap(container, { mapData, world, view, debug = false, keybo
     if (frame) cancelAnimationFrame(frame);
     stopGlide();
     clearTimeout(wheelTimer);
+    inView.destroy();
   }
 
   return {
     svg, overlay, model, update, select,
     /** Switch the resource coins or building tiles on or off. @param {{resources?: boolean, buildings?: boolean}} next */
-    setBadges(next) { badges.setShown(next); badges.draw(lastPpu); },
+    setBadges(next) { badges.setShown(next); drawBadges(lastPpu); },
     selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
     /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },

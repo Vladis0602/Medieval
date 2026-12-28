@@ -4,7 +4,8 @@
 
 import { buildingIconName, ICONS, resourceIconName } from "../parts/icons.js";
 import { FORT_ID } from "../../engine/forts.js";
-import { BADGE, buildingTiles, layoutBadges, RESOURCE_COLORS, rowOffset, UNKNOWN_COLOR } from "./badges.js";
+import { BADGE, buildingTiles, RESOURCE_COLORS, UNKNOWN_COLOR } from "./badges.js";
+import { placeBadges } from "./placeNames.js";
 
 const INK = "#3b2f1e", PAPER = "#f6f1e6";
 
@@ -26,34 +27,39 @@ function tileMark([x, y], { id, level }) {
 
 /**
  * @param {SVGGElement} layer
- * @param {{model: any, world: any, seats: Record<string, [number, number]>, order: string[], nameRows?: number}} o
+ * @param {{world: any, places: ReturnType<typeof import("./placeNames.js").namePlaces>, order: string[], nameRows?: number}} o
  *   order: building ids in the order to show them; nameRows: lines of text at a name (2 with ids)
  */
-export function createBadgeLayer(layer, { model, world, seats, order, nameRows = 1 }) {
+export function createBadgeLayer(layer, { world, places, order, nameRows = 1 }) {
   const shown = { resources: true, buildings: true };
-  const spots = model.provinces.map((p) => ({ id: p.id, at: model.proj.toXY(...model.labels[p.id].at), width: model.labels[p.id].width }));
   /** @type {Map<string, {el: SVGGElement, key: string, tf: string}>} */
   const drawn = new Map();
-  let view = null;
-
+  let view = null, placed = null;
+  /** Where all of them go: worked out anew after a zoom, and when something is built. @type {null|ReturnType<typeof placeBadges>} */
+  let spots = null, spotsKey = "";
+  /** @type {null|Map<string, import("./badges.js").Tile[]>} */
+  let tiles = null;
   /** @type {number[]} the part of the map being drawn: x, y, width, height in map units */
   let area = [0, 0, 0, 0];
-  /** Marks reach this far from a name (px). */
+  /** Marks reach this far from their middle (px). */
   const REACH = 110;
+
+  function place(ppu) {
+    tiles ??= new Map(places.provinces.map(({ id }) => [id, buildingTiles(view.provinces[id], order)]));
+    const key = `${ppu}|${shown.resources}${shown.buildings}|${[...tiles.values()].map((t) => t.length).join()}`;
+    if (key !== spotsKey || !spots) { spotsKey = key; spots = placeBadges(places, placed, ppu, (id) => tiles.get(id).length, shown, nameRows); }
+    return { spots, tiles };
+  }
   function draw(ppu) {
-    if (!view || !ppu) return;
-    const near = REACH / ppu;
-    for (const { id, at, width } of spots) {
-      if (at[0] < area[0] - near || at[0] > area[0] + area[2] + near || at[1] < area[1] - near || at[1] > area[1] + area[3] + near) {
-        drawn.get(id)?.el.remove();
-        drawn.delete(id);
+    if (!view || !ppu || !placed) return;
+    const { spots: at, tiles: all } = place(ppu), near = REACH / ppu;
+    for (const { id } of places.provinces) {
+      const s = at.get(id), x = s && s.x / ppu, y = s && s.y / ppu;
+      let d = drawn.get(id);
+      if (!s || x < area[0] - near || x > area[0] + area[2] + near || y < area[1] - near || y > area[1] + area[3] + near) {
+        if (d) { d.el.remove(); drawn.delete(id); }
         continue;
       }
-      const tiles = buildingTiles(view.provinces[id], order);
-      const { coin, tiles: spotsAt } = layoutBadges(tiles.length, width * ppu, shown);
-      const all = [...(coin ? [coin] : []), ...spotsAt];
-      let d = drawn.get(id);
-      if (!all.length) { if (d) { d.el.remove(); drawn.delete(id); } continue; }
       if (!d) {
         const el = document.createElementNS("http://www.w3.org/2000/svg", "g");
         el.dataset.badges = id;
@@ -61,24 +67,25 @@ export function createBadgeLayer(layer, { model, world, seats, order, nameRows =
         d = { el, key: "", tf: "" };
         drawn.set(id, d);
       }
-      const key = `${coin}|${spotsAt.map((xy, i) => `${tiles[i].id}${tiles[i].level}@${xy}`).join()}`;
+      const tiles = all.get(id), key = `${s.coin}|${s.tiles.map((xy, i) => `${tiles[i].id}${tiles[i].level}@${xy}`).join()}`;
       if (key !== d.key) {
         d.key = key;
-        d.el.innerHTML = (coin ? coinMark(coin, world.provinces[id].resource) : "") + spotsAt.map((xy, i) => tileMark(xy, tiles[i])).join("");
+        d.el.innerHTML = (s.coin ? coinMark(s.coin, world.provinces[id].resource) : "") + s.tiles.map((xy, i) => tileMark(xy, tiles[i])).join("");
       }
-      const rows = all.at(-1)[1] ? 2 : 1;
-      const longest = 2 * Math.max(...all.map(([x]) => Math.abs(x))) + BADGE.coin;
-      const dy = rowOffset((seats[id][0] - at[0]) * ppu, (seats[id][1] - at[1]) * ppu, rows, longest) + (nameRows - 1) * 13;
-      const tf = `translate(${at[0].toFixed(1)} ${(at[1] + dy / ppu).toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
+      const tf = `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(1 / ppu).toFixed(5)})`;
       if (tf !== d.tf) { d.tf = tf; d.el.setAttribute("transform", tf); }
     }
   }
   return {
     draw,
+    /** The towns and names at a new zoom. @param {ReturnType<typeof import("./placeNames.js").placeNames>} next */
+    setNames(next) { placed = next; spots = null; },
+    /** Where the coins and tiles are now; the same object until one of them moves. */
+    spots: () => spots,
     /** @param {number[]} next  x, y, width, height */
     setArea(next) { area = next; },
     /** @param {any} next  the player's view */
-    setView(next) { view = next; },
+    setView(next) { view = next; tiles = null; },
     /** @param {Partial<typeof shown>} next */
     setShown(next) { Object.assign(shown, next); },
   };
