@@ -6,7 +6,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 **Name:** Restless Crowns
 **What it is:** A medieval real-time grand strategy game in the browser. It has a Supremacy-style province map and pacing, plus commanders (Crusader Kings), sieges and supply (Total War), and AoE-style unit counters.
-**Platforms:** **PC browser first**, mobile browser supported.
+**Platforms:** **PC browser first**. The mobile browser is kept working, but not designed for (D-266).
 **Current phase:** v1 — single-player vs bots, two hand-made maps, saved locally. It is built so the same engine can later run on a multiplayer server.
 **Main map:** All Europe (`europe_full`), since 2026-12-27 (D-238). Balance, bot matches, performance checks and new features are done and tested there first. The smaller 1200 map (`europe`) is secondary: it keeps working and passes the tests and the validator, but gets no balance work of its own. Its land is cut out of All Europe (D-239).
 **Design source of truth:** `docs/GAME_DESIGN.md`. If code and the design doc disagree, stop and ask. Do not quietly pick one.
@@ -15,7 +15,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 - Solo developer, working on a **PC** (since 2026-12-20, D-068; earlier work was done on an Android phone). The game targets PC first and still supports mobile browsers.
 - Local tools: Node 22+ and Python 3 (on Windows, `py` instead of `python3`). Still **no npm dependencies** and no build step: the game is plain ES modules.
-- Every change must be testable in a browser in both layouts: the **PC layout** in a normal window, and the **mobile layout** via the browser's device emulation (DevTools → device toolbar, Ctrl+Shift+M in Chrome/Edge; any width below 900 px, touch). Check on a real phone at least once per milestone that changes the UI.
+- Check every change in the browser in the **PC layout**. Check the **mobile layout** once per larger package, not with every change (D-266): does it open, can the main things be done, are there errors? Use the browser's device emulation (DevTools → device toolbar, Ctrl+Shift+M in Chrome/Edge; any width below 900 px, touch).
 - Explain any manual step (deploy, config) in plain numbered steps.
 
 ## Tech stack
@@ -128,10 +128,10 @@ Project context and rules for Claude Code. Read this before every task.
 5. Map-specific UI assets (backgrounds, coats of arms) live in `/ui/assets/maps/<mapId>/`; the UI must still work with placeholders if they're missing.
 6. A new map or scenario is "done" when the validator passes, its docs are generated, and 20 headless bot-vs-bot games finish (M11 tooling).
 
-## UI rules (PC first, mobile second)
+## UI rules (PC first, mobile kept working, D-266)
 
 - Design the PC layout first: side panels, hover tooltips, right-click orders, hotkeys.
-- Every PC interaction needs a mobile equivalent: hover → tap or long-press, right-click → select target + confirm, side panel → bottom sheet.
+- Everything needed to play must also work in the mobile layout, in a simple form: hover → tap or long-press, right-click → select target + confirm, side panel → bottom sheet. Extras and fine detail may be PC only. No polish for phones alone, unless something is broken.
 - Never put essential information only in a hover tooltip.
 - Tap targets ≥ 44 px in the mobile layout.
 - Switch layouts by viewport width and input type, not by user-agent sniffing.
@@ -157,7 +157,7 @@ Project context and rules for Claude Code. Read this before every task.
 1. Read the relevant section of `docs/GAME_DESIGN.md` and the current milestone in `docs/MILESTONES.md`.
 2. Keep each change to a single milestone task. Don't start the next one unasked.
 3. If the design is ambiguous, list the options and ask. Don't guess silently.
-4. After finishing: summarize what changed, how to test it (PC layout and mobile layout), and any open questions. **End every report with the links below.**
+4. After finishing: summarize what changed, how to test it (PC layout; mobile layout when it was checked), and any open questions. **End every report with the links below.**
 5. Record any architectural choice in `docs/DECISIONS.md` (date, decision, reason).
 
 ## Running it locally (PC)

@@ -18,7 +18,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 1. **Decisions over clicks.** Few, meaningful orders that play out over time.
 2. **Medieval dilemmas.** Levies vs harvest, blockade vs assault, campaign vs winter. Every choice has a cost.
 3. **History you can feel.** Every culture fights differently, and the differences are grounded in real armies.
-4. **PC first, playable anywhere.** Designed for mouse and keyboard and fully playable on mobile.
+4. **PC first.** Designed for mouse and keyboard and a large screen. The phone is kept playable in a simpler form (D-266).
 5. **Multiplayer-ready from day one.** Single-player is the first mode, not a separate game.
 6. **Asymmetric by design: no realm stands alone.** Location gives every realm built-in strengths and weaknesses through terrain, resources and climate. Nobody has everything, so alliances and trade are the natural way to win, and winning alone is possible but slow and costly. This holds on **every map** and is checked by the tools (§18a).
 
@@ -37,7 +37,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 |---|---|---|---|
 | Mode | Single-player vs up to 8 bots + 12 independent minors | + stances, battle reports, Ages, events | Multiplayer, 9 human slots per map (bots fill empty ones) |
 | Match length (real time) | 1, 2 or 4 h without pauses, by speed | same | ~4 weeks at multiplayer speed |
-| Platform | **PC browser first**, mobile browser supported | same | Optional app wrappers |
+| Platform | **PC browser first**, mobile browser kept working (D-266) | same | Optional app wrappers |
 | Map | "Europe c. 1200": Normandy → Constantinople, 80 provinces, cut out of All Europe (D-239, `docs/maps/europe/1200.md`) | + all Europe (`docs/maps/europe_full/1200.md`, a second map, D-224) | + Near East |
 | Playable cultures | 5 cultures = 8 playable realms; Venice is played by bots (see §8) | 6 | All 9 culture groups |
 | Save | Local | Local | Server |
@@ -731,7 +731,7 @@ The single-player game is built as a client that happens to run the server engin
 - **Lose:** a realm falls with its last province (D-165). If its capital falls while it holds others, one of them becomes the capital. With an army still in the field it can take a province and rise again. The match goes on without it.
 - **Afterwards:** the end screen shows the victory points of every realm over the year and what the player's own realm did.
 
-## 21. UI / UX — PC first, mobile second
+## 21. UI / UX — PC first, mobile kept working (D-266)
 
 Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.html`.
 

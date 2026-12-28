@@ -2273,3 +2273,9 @@ The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the corr
 - **Asked by the user.** A company or ship that is winning strength back shows a green cross in the upper right corner of its card; the upper left stays free for experience (D-262). The rules are those of D-179; levies show it only while a province of theirs has men left.
 - **Border forts** were a dark square with a number. Now each level has its drawing: a watchtower, a blockhouse behind stakes, a stone keep. It has a fixed size on screen, so from afar it would reach across the border: it moves back along its road until it lies wholly in the province that built it. The fort itself, where an army stands, stays where it was.
 - **Measured** for D-263 to D-265 together: 12 Swift matches, no refused order, 3 of 5 targets (France 5 wins, 3.26 times its fair share; 7 realms never won). Dragging on an emulated phone: 50 to 51 frames a second, as before.
+
+### D-266 · PC first, the phone kept working (2026-12-28)
+- **Decided by the user:** new features are designed for the PC. The mobile layout stays and must allow everything needed to play, in a simple form; extras and fine detail may be PC only.
+- **Checks:** the phone once per larger package instead of with every change, and no polish for phones alone unless something is broken.
+- **Why:** the large map and the unit cards need a large screen. The mobile layout is built and cheap to keep, and useful for quick looks if matches are ever played online over days.
+- It changes nothing in the engine or for the bot matches, which run without an interface.
