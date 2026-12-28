@@ -142,6 +142,13 @@ test("nobody is trained whom the grain in store can't feed, and grain promised b
   assert.deepEqual(eats(1000, promised), []);
 });
 
+test("a realm that can't feed a garrison builds no walls, except next to an enemy", () => {
+  const food = (grain, calm) => think(castles, game({ time: days(7), change: (s, e) => { if (calm) peace(s); e.units = { levy_spearmen: 60 }; s.realms.east.resources.grain = grain; } }));
+  assert.equal(food(50_000, true)[0]?.type, "Build");
+  assert.deepEqual(food(100, true), []);
+  assert.equal(food(100, false)[0]?.type, "Build");
+});
+
 test("a unit without the building gets the building; the price is kept from the other behaviours", () => {
   const bare = (s, east) => { s.provinces.prov_ironhold.buildings = {}; east.units = { levy_spearmen: 3 }; };
   const [t] = think(barracks, game({ time: days(7), change: bare }));

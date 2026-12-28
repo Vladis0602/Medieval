@@ -5,10 +5,12 @@
 
 import { atWar, allied } from "../engine/diplomacy.js";
 import { FORT_ID, fortLevelCost, fortLevelDef, maxFortLevel } from "../engine/forts.js";
-import { isMinor } from "./intel.js";
+import { fortUpkeep } from "../engine/upkeep.js";
+import { hungry, isMinor } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
-export function castles({ rules, world, state, realmId, weights, allowed, purse, self }) {
+export function castles(bot) {
+  const { rules, world, state, realmId, weights, allowed, purse, self } = bot;
   const { levels, keepGold } = rules.data.bots.global.castles;
   const own = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   if (own.some((pid) => state.provinces[pid].construction.some((j) => j.building === FORT_ID))) return [];
@@ -28,6 +30,9 @@ export function castles({ rules, world, state, realmId, weights, allowed, purse,
   }).filter((x) => x.rank > 0).sort((a, b) => b.rank - a.rank || b.choke - a.choke || a.level - b.level || world.provinces[b.pid].vp - world.provinces[a.pid].vp);
   const best = plans.find((x) => purse.covers(x.cost, keepGold) && allowed("Build", { provinceId: x.pid, building: FORT_ID }));
   if (!best) return [];
+  // Its garrison eats: walls the realm can't feed are only for a province next to an enemy.
+  const food = (level) => fortUpkeep(rules.buildings, level).grain ?? 0;
+  if (best.rank < 3 && hungry(bot, food(best.level) - food(best.level - 1))) return [];
   purse.pay(best.cost);
   const reason = best.pid === capital && !best.against ? "it guards our capital" : `it ${best.choke ? "holds the way in from" : "faces"} ${world.realms[best.against].name}`;
   return [{ type: "Build", payload: { provinceId: best.pid, building: FORT_ID }, why: `${fortLevelDef(rules.buildings, best.level).name} in ${world.provinces[best.pid].name}: ${reason}` }];

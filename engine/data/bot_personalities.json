@@ -308,7 +308,7 @@
    "rival": 0.5
   },
   "barracks": {
-   "notes": "Soldiers (bots/barracks.js, D-148). The army may cost shareBase + sharePerAggression × aggression (+ shareAtWar) of the gold income, reached over rampDays (a fifth less since D-252, which moved upkeep from gold to grain). Nobody is trained while the grain in store would not last grainHours, bought grain left out. queue: companies in training per province. keepGold: left after recruiting. scoutFrom: from this many companies on, one that sees far. investValue: the purchase each unit is tried with; grounds: how many kinds of land the battles are tried on; expected: the enemy when none is scouted.",
+   "notes": "Soldiers (bots/barracks.js, D-148). The army may cost shareBase + sharePerAggression × aggression (+ shareAtWar) of the gold income, reached over rampDays (a fifth less since D-252, which moved upkeep from gold to grain). Nobody is trained while the grain in store would not last grainHours, bought grain left out and at the harvest of the season by then if it is poorer. Forts wait for the same reason, unless an enemy is next to them. queue: companies in training per province. keepGold: left after recruiting. scoutFrom: from this many companies on, one that sees far. investValue: the purchase each unit is tried with; grounds: how many kinds of land the battles are tried on; expected: the enemy when none is scouted.",
    "shareBase": 0.24,
    "sharePerAggression": 0.24,
    "shareAtWar": 0.12,
