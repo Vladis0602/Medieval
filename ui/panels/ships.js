@@ -58,9 +58,9 @@ export function shipsInfo(pid, ctx) {
   return { options, queue, ports, stock: state.realms[state.players[ctx.playerId].realmId].resources };
 }
 
-/** Which port the ship will lie in, where a province has several. @param {{id: string, name: string}[]} ports */
-const portsHtml = (ports, port) => (ports.length ? `<p class="ship-port">Port it will lie in</p><div class="acts" role="group" aria-label="Port the ship will lie in">${ports.map((p, i) =>
-  `<button type="button" class="btn btn-secondary" data-port="${esc(p.id)}" aria-pressed="${p.id === port}"${i ? "" : ` data-hint="Nearest to the city"`}>${icon("anchor")} ${esc(p.name)}</button>`).join("")}</div>` : "");
+/** Which port the ship will lie in, where a province has several. @param {{id: string, name: string}[]} ports @param {(id: string) => string} [attr]  what its buttons carry */
+export const portsHtml = (ports, port, attr = (id) => `data-port="${esc(id)}"`) => (ports.length ? `<p class="ship-port">Port it will lie in</p><div class="acts" role="group" aria-label="Port the ship will lie in">${ports.map((p, i) =>
+  `<button type="button" class="btn btn-secondary" ${attr(p.id)} aria-pressed="${p.id === port}"${i ? "" : ` data-hint="Nearest to the city"`}>${icon("anchor")} ${esc(p.name)}</button>`).join("")}</div>` : "");
 
 /** A picked ship with its price and the button that builds it. `port`: the player's choice, or null for the port nearest to the city. */
 export function shipOptionHtml(o, stock, ports = [], port = null) {

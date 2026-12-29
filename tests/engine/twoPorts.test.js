@@ -6,6 +6,7 @@ import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { fleetMarkers, seaChart } from "../../ui/map/fleets.js";
 import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
+import { newWorks, pressWorks, worksHtml, worksInfo } from "../../ui/panels/works.js";
 import { order } from "../helpers.js";
 
 const { rules, world } = await loadWorld("europe_full", "1200");
@@ -109,4 +110,22 @@ test("the Recruit tab asks for the port only where there are two, the nearest fi
   assert.match(html(HC, { port: far }), new RegExp(`data-ship="raider:${far}"`));
   const one = world.provinceIds.find((id) => s.provinces[id].owner === "england" && new Set(Object.values(world.provinces[id].ports)).size === 1);
   assert.doesNotMatch(html(one), /data-port=/);
+});
+
+test("the realm's page for ships asks for the port in each province with two (D-295)", () => {
+  const s = game();
+  const ctx = { world, engine, state: s, playerId: "p" };
+  const far = world.provinces[HC].ports[FAR], home = world.provinces[HC].homePort;
+  const selection = { works: { ...newWorks(), kind: "ships", pick: "raider" } };
+  const html = () => worksHtml(worksInfo(ctx, selection.works), selection);
+  const given = [];
+  const press = (value) => assert.ok(pressWorks({ dataset: { works: value } }, { selection, orders: { give: (o) => given.push(o), clearNotice() {} }, refresh() {}, now: () => 0 }));
+  assert.match(html(), new RegExp(`data-works="ship:${HC}:raider:${home}"`));
+  press(`port:${HC}:${far}`);
+  assert.match(html(), new RegExp(`data-works="port:${HC}:${far}" aria-pressed="true"`));
+  assert.match(html(), new RegExp(`data-works="ship:${HC}:raider:${far}"`));
+  press(`ship:${HC}:raider:${far}`);
+  press("ship:prov_x:cog");
+  assert.deepEqual(given.map((o) => o.payload), [{ provinceId: HC, ship: "raider", port: far }, { provinceId: "prov_x", ship: "cog" }]);
+  assert.ok(engine.applyOrder(s, order("p", given[0].type, given[0].payload, s.time), s.time).ok);
 });

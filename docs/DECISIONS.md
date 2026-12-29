@@ -2489,5 +2489,9 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 
 ### D-294 · 2026-12-29 · The port of a new ship can be chosen; unrest says how many guards are missing
 
-- **Port (the user's idea, D-291):** `BuildShip` takes an optional `port`. In a province with two ports the Recruit tab asks which one, by the seas it serves; the one nearest to the city is preset. The choice stays with the ship on the slipway, and it joins a fleet that lies in that port. Bots and the page "Build ships" for the whole realm use the preset port. The job on the slipway has the field only when a port was named, so old saves need no change.
+- **Port (the user's idea, D-291):** `BuildShip` takes an optional `port`. In a province with two ports the Recruit tab asks which one, by the seas it serves; the one nearest to the city is preset. The choice stays with the ship on the slipway, and it joins a fleet that lies in that port. Bots use the preset port. The job on the slipway has the field only when a port was named, so old saves need no change.
 - **Unrest:** every restless province says what is missing, for example "2 more companies in the city prevent it", in the list of the realm and in its window. The number comes from the engine (`revoltRisk().missing`).
+
+### D-295 · 2026-12-29 · The realm's page for ships asks for the port too
+
+- **Why:** asked by the user after D-294. Every province with two ports has the same choice in its row; the choice stays while the page is open, also when another ship is picked.

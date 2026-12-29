@@ -11,7 +11,7 @@ import { buildPayload, isBorderFort } from "../parts/borderForts.js";
 import { esc } from "../html.js";
 import { buildInfo, hoursText, isPoor } from "./build.js";
 import { recruitOptions } from "./recruit.js";
-import { shipOptions } from "./ships.js";
+import { portChoices, portsHtml, shipOptions } from "./ships.js";
 
 /** The tile that lists what raiders and pillage destroyed. */
 const REPAIR = "repair";
@@ -20,8 +20,8 @@ const DOUBLE_CLICK_MS = 300;
 /** Not enough in stock passes by itself: the row stays in its place, so the list doesn't jump. */
 const stays = (o) => !o.blocked || o.code === "NotEnoughResources";
 
-/** What the page starts with. blocked: is the list of what isn't possible open? null: only if there is no other. */
-export const newWorks = () => ({ kind: "build", pick: null, blocked: null, at: -Infinity });
+/** What the page starts with. blocked: is the list of what isn't possible open? null: only if there is no other. ports: {province: the port chosen for its new ships} (D-294). */
+export const newWorks = () => ({ kind: "build", pick: null, blocked: null, ports: {}, at: -Infinity });
 
 const byTime = (a, b) => a.hours - b.hours || a.province.localeCompare(b.province);
 /** Soonest repaid first; without a payback the lowest level first. */
@@ -53,8 +53,10 @@ function unitTiles(mine, ctx) {
   });
 }
 
-function shipTiles(mine, ctx) {
-  const rows = mine.flatMap((pid) => shipOptions(pid, ctx).map((o) => ({ ...o, pid, province: ctx.world.provinces[pid].name, queued: ctx.state.provinces[pid].slipway.length })));
+function shipTiles(mine, ctx, chosen) {
+  const ports = Object.fromEntries(mine.map((pid) => [pid, portChoices(ctx.world, pid)]));
+  const portOf = (pid) => ports[pid].find((p) => p.id === chosen[pid])?.id ?? ports[pid][0]?.id ?? null;
+  const rows = mine.flatMap((pid) => shipOptions(pid, ctx).map((o) => ({ ...o, pid, ports: ports[pid], port: portOf(pid), province: ctx.world.provinces[pid].name, queued: ctx.state.provinces[pid].slipway.length })));
   return [...new Set(rows.map((r) => r.ship))].map((id) => {
     const list = rows.filter((r) => r.ship === id).sort(byTime);
     return { id, name: list[0].name, glyph: shipPicture(ctx.engine.rules, id), tip: `ship:${id}`, rows: list };
@@ -70,7 +72,7 @@ export function worksInfo(ctx, works) {
   const { world, state, playerId } = ctx;
   const { realmId } = state.players[playerId];
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
-  const tiles = TILES[works.kind](mine, ctx).map((t) => ({ ...t, ready: t.rows.filter((r) => !r.blocked).length }));
+  const tiles = TILES[works.kind](mine, ctx, works.ports).map((t) => ({ ...t, ready: t.rows.filter((r) => !r.blocked).length }));
   return { kind: works.kind, coast: mine.some((pid) => world.seas?.ofProvince[pid]), tiles, picked: tiles.find((t) => t.id === works.pick) ?? null, stock: state.realms[realmId].resources };
 }
 
@@ -92,8 +94,9 @@ function rowHtml(r, id, stock) {
   const verb = r.ship ? "Build" : r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID && !isBorderFort(r.building) ? "Upgrade" : "Build";
   return `<li class="build-option${r.blocked ? " is-blocked" : ""}"><div class="build-text"><button type="button" class="link" data-go="look:${esc(r.pid)}" data-hint="Show it on the map"><strong>${esc(r.province)}</strong></button>${what ? ` <span class="muted">${what}</span>` : ""}
 <br>${costHtml(r.cost, stock)}
-<br><span class="muted${r.poor ? " warn" : ""}">${facts}${r.poor && Number.isFinite(r.payback) ? " · poor investment" : ""}</span>${r.blocked ? `<br><span class="blocked">${esc(r.blocked)}</span>` : ""}</div>
-<button type="button" class="btn" data-works="${r.ship ? "ship" : r.unit ? "recruit" : "build"}:${esc(r.pid)}:${esc(r.unit ?? r.key)}"${r.blocked ? " disabled" : ""} aria-label="${verb} ${esc(r.name)} in ${esc(r.province)}">${verb}</button></li>`;
+<br><span class="muted${r.poor ? " warn" : ""}">${facts}${r.poor && Number.isFinite(r.payback) ? " · poor investment" : ""}</span>${r.blocked ? `<br><span class="blocked">${esc(r.blocked)}</span>` : ""}${
+    r.ports && stays(r) ? portsHtml(r.ports, r.port, (z) => `data-works="port:${esc(r.pid)}:${esc(z)}"`) : ""}</div>
+<button type="button" class="btn" data-works="${r.ship ? "ship" : r.unit ? "recruit" : "build"}:${esc(r.pid)}:${esc(r.unit ?? r.key)}${r.port ? `:${esc(r.port)}` : ""}"${r.blocked ? " disabled" : ""} aria-label="${verb} ${esc(r.name)} in ${esc(r.province)}">${verb}</button></li>`;
 }
 
 function listHtml(w, t, open) {
@@ -106,7 +109,7 @@ function listHtml(w, t, open) {
 
 /**
  * Buttons carry data-works: "kind:build", "pick:farmland", "build:<province>:<building>",
- * "recruit:<province>:<unit>", "ship:<province>:<ship>".
+ * "recruit:<province>:<unit>", "ship:<province>:<ship>[:<port>]", "port:<province>:<port>".
  * @param {ReturnType<typeof worksInfo>} w
  * @param {{works: ReturnType<typeof newWorks>, worksNotice?: string}} view
  */
@@ -137,9 +140,10 @@ export function pressWorks(button, { selection, orders, refresh, now = () => per
     refresh();
     return true;
   }
+  if (what === "port") { selection.works = { ...works, ports: { ...works.ports, [a]: b } }; refresh(); return true; }
   const at = now();
   const again = what === "build" && at - works.at < DOUBLE_CLICK_MS;
   selection.works = { ...works, at };
-  if (!again) orders.give(what === "build" ? { type: "Build", payload: buildPayload(a, b), section: "works" } : what === "ship" ? { type: "BuildShip", payload: { provinceId: a, ship: b }, section: "works" } : { type: "Recruit", payload: { provinceId: a, unit: b }, section: "works" });
+  if (!again) orders.give(what === "build" ? { type: "Build", payload: buildPayload(a, b), section: "works" } : what === "ship" ? { type: "BuildShip", payload: { provinceId: a, ship: rest[0], ...(rest[1] && { port: rest[1] }) }, section: "works" } : { type: "Recruit", payload: { provinceId: a, unit: b }, section: "works" });
   return true;
 }
