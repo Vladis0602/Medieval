@@ -41,7 +41,7 @@ test("armies: idle at home, on the march with its time, and never someone else's
   assert.match(o.armies[0].note, /^To Greenwood · (\d+ d )?\d+ h$/);
 });
 
-test("work in progress: soonest first, what waits last; provinces count it", () => {
+test("what is built and who is recruited: two lists, soonest first, what waits last; provinces count what is built (D-292)", () => {
   let s = fresh();
   s.realms.west.resources = { gold: 9999, grain: 9999, timber: 9999, iron: 9999, horses: 9999, manpower: 9999 };
   s.provinces[WM].buildings = { ...s.provinces[WM].buildings, training_grounds: 2 };
@@ -49,14 +49,16 @@ test("work in progress: soonest first, what waits last; provinces count it", () 
   s = run(s, "Recruit", { provinceId: WM, unit: "men_at_arms" });
   s = run(s, "Recruit", { provinceId: WM, unit: "men_at_arms" });
   const o = outlinerInfo(ctx(s));
-  assert.equal(o.work.length, 3);
-  assert.ok(o.work[0].hours <= o.work[1].hours);
-  assert.equal(o.work.at(-1).active, false);
+  assert.deepEqual([o.work.length, o.recruits.length], [1, 2]);
+  assert.ok(o.recruits[0].hours <= o.recruits[1].hours);
+  assert.equal(o.recruits.at(-1).active, false);
+  assert.match(outlinerHtml(outlinerInfo(ctx(fresh())), { sections: LISTS.armies.sections }), /Recruiting[\s\S]*Nobody is being recruited/, "shown with nothing in it too");
+  assert.doesNotMatch(outlinerHtml(o, { sections: LISTS.provinces.sections }), /data-go="recruit:/);
   const html = outlinerHtml(o, { folds: { provinces: true } });
   assert.match(html, /data-go="build:prov_westmarch"/);
   assert.match(html, /data-go="recruit:prov_westmarch"/);
   assert.match(html, /· waiting/);
-  assert.match(html, /3 in progress/);
+  assert.match(html, /1 in progress/);
   assert.equal(o.provinces[0].capital, true);
 });
 
@@ -103,7 +105,7 @@ test("the switch between armies and provinces: counts, one pressed; the two halv
   const html = switchHtml(o, "provinces");
   assert.match(html, /data-list="armies" aria-pressed="false"[\s\S]*Armies <span class="muted">1</);
   assert.match(html, /data-list="provinces" aria-pressed="true"/);
-  assert.deepEqual([...new Set([...LISTS.armies.sections, ...LISTS.provinces.sections])].sort(), ["armies", "crisis", "fleets", "provinces", "unrest", "wars", "work"]);
+  assert.deepEqual([...new Set([...LISTS.armies.sections, ...LISTS.provinces.sections])].sort(), ["armies", "crisis", "fleets", "provinces", "recruits", "unrest", "wars", "work"]);
   const view = outlinerHtml(o, { sections: LISTS.provinces.sections, folds: { provinces: true } });
   assert.match(view, /data-go="province:prov_westmarch"/);
   assert.doesNotMatch(view, /data-go="army:/);

@@ -20,10 +20,10 @@ import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-const SECTIONS = ["crisis", "unrest", "wars", "armies", "fleets", "work", "provinces"];
+const SECTIONS = ["crisis", "unrest", "wars", "armies", "fleets", "recruits", "work", "provinces"];
 /** The two halves of the list on a PC (D-288). A crisis shows in both. */
 export const LISTS = {
-  armies: { name: "Armies", sections: ["crisis", "unrest", "wars", "armies", "fleets"] },
+  armies: { name: "Armies", sections: ["crisis", "unrest", "wars", "armies", "fleets", "recruits"] },
   provinces: { name: "Provinces", sections: ["crisis", "unrest", "work", "provinces"] },
 };
 
@@ -52,15 +52,17 @@ export function outlinerInfo(ctx) {
     const s = fleetStatus(f, ctx);
     return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
-  const work = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
+  const jobs = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
+  // What is built belongs to the provinces, who is raised to the armies (D-292).
+  const work = jobs.filter((j) => j.kind === "build"), recruits = jobs.filter((j) => j.kind !== "build");
   const capital = state.realms[realmId].capital;
   const provinces = mine.map((pid) => {
     const p = state.provinces[pid];
-    const jobs = work.filter((w) => w.province === pid).length;
+    const works = work.filter((w) => w.province === pid).length;
     const threat = threatTo(pid, realmId, state);
-    return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
+    return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs: works, threat };
   }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
-  return { crisis: crisisInfo(ctx), unrest: unrestInfo(ctx).filter((r) => r.cause === "conquest"), wars, armies, fleets, work, provinces };
+  return { crisis: crisisInfo(ctx), unrest: unrestInfo(ctx).filter((r) => r.cause === "conquest"), wars, armies, fleets, recruits, work, provinces };
 }
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
@@ -122,6 +124,10 @@ const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>
 /** The number groups an army is in (D-184). */
 const numbersHtml = (numbers = []) => numbers.map((n) => `<span class="army-number" aria-label="Group ${esc(n)}">${esc(n)}</span>`).join("");
 
+/** Something under way: what, where, how long still. */
+const jobRow = (w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
+  { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" });
+
 const BUILDERS = {
   wars: {
     title: "Wars", empty: "At peace with every realm.",
@@ -138,11 +144,8 @@ const BUILDERS = {
     title: "Fleets", hideEmpty: true, empty: "",
     rows: (o, v) => o.fleets.map((f) => row(`fleet:${f.id}`, icon(f.fighting ? "swords" : "ship"), `${esc(f.name)} · ${f.ships}`, `${f.idle ? "Idle " : ""}${esc(f.idle ? f.note.replace(/^In /, "in ") : f.note)}`, { cls: f.fighting ? "danger" : "", extra: ` aria-pressed="${f.id === v.fleet}"` })),
   },
-  work: {
-    title: "In progress", empty: "Nothing is being built or recruited.",
-    rows: (o) => o.work.map((w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
-      { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" })),
-  },
+  recruits: { title: "Recruiting", empty: "Nobody is being recruited.", rows: (o) => o.recruits.map(jobRow) },
+  work: { title: "In progress", empty: "Nothing is being built.", rows: (o) => o.work.map(jobRow) },
   provinces: {
     title: "Provinces", empty: "You hold no land.",
     rows: (o, v) => o.provinces.map((p) => row(`province:${p.id}`, icon(p.capital ? "crown" : "castle"), esc(p.name),

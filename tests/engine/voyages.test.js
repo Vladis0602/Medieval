@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { armyAnywhere, ashorePct, createBattle, createEngine, raidLootFactor, forecastBattle, planCrossing, planMove, realmUpkeep, visibleState, fightRound } from "../../engine/index.js";
 import { order, rules } from "../helpers.js";
+import { changeHands } from "../../engine/capture.js";
 import { destroyArmy } from "../../engine/orders/battles.js";
 import { inconsistencies } from "../consistent.js";
 import { GW, HC, IH, W, WM, engine, fleet, later, no, of, ok, setup, world } from "../fixtures/seaWorld.js";
@@ -270,4 +271,24 @@ test("one long step gives the same as many small ones", () => {
   let small = s;
   for (let i = 0; i < 300; i++) small = later(small, 0.5);
   assert.deepEqual(later(s, 150), small);
+});
+
+test("a province that falls while its relief is landing is an open shore for it from then on (D-292)", () => {
+  const start = () => { let s = setup({ wars: [["west", "north"]] }); s.provinces[GW].owner = "west"; s.provinces[GW].buildings.port = 1; const id = army(s, "west", WM); return [embark(s, "west", id, GW), id]; };
+  const hour = 3_600_000;
+  const legTo = (id) => (x) => x.voyages[id]?.leg?.to === GW;
+  // The province falls when `left` hours of the way remain; the relief needs `then` hours from there on.
+  const fall = (left) => {
+    let [s, id] = start();
+    s = until(s, legTo(id));
+    const end = s.voyages[id].leg.arriveAt;
+    s = engine.advanceTo(s, end - left * hour);
+    const cancelled = [], planned = [];
+    changeHands(s, { rules, world, emit() {}, cancel: (x) => cancelled.push(x), schedule: (at) => { planned.push(at); return "again"; } }, s.provinces[GW], "north");
+    const v = s.voyages[id];
+    assert.deepEqual([cancelled.length, planned, v.scheduleId], [1, [v.leg.arriveAt], "again"]);
+    return (v.leg.arriveAt - s.time) / hour;
+  };
+  assert.ok(Math.abs(fall(T.portHours + 1) - (T.shoreHours + 1)) < 0.01, "still at sea: the whole landing on an open shore");
+  assert.ok(Math.abs(fall(T.portHours / 2) - T.shoreHours / 2) < 0.01, "half way to the city: half of it is left");
 });

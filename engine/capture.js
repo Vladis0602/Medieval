@@ -27,6 +27,7 @@ import { isMinor } from "./world.js";
 import { againstOwner, battleOf, battleIn } from "./battles.js";
 import { garrisonOf } from "./garrisons.js";
 import { conquestOf, greatCircleKm } from "./morale.js";
+import { retimeLandings } from "./orders/voyages.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost, noteRuin } from "./buildings.js";
@@ -239,7 +240,7 @@ export function changeHands(draft, ctx, p, to) {
   p.conquest = null;
   p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)
   forgetHome(draft, p.id);
-  p.owner = to;
+  retimeLandings(draft, ctx, p.id, () => { p.owner = to; });
   return lost;
 }
 

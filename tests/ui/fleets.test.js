@@ -102,7 +102,7 @@ test("ships are built from the Recruit tab and the Build page, and show in the l
   const page = worksInfo(ctx(view), works);
   assert.ok(page.tiles.length >= 3);
   assert.match(worksHtml(page, { works }), new RegExp(`data-works="ship:${WM}:cog"`));
-  assert.ok(outlinerInfo(ctx(view)).work.some((w) => w.name === "Raider"));
+  assert.ok(outlinerInfo(ctx(view)).recruits.some((w) => w.name === "Raider"));
   assert.doesNotMatch(outlinerHtml(outlinerInfo(ctx(view))), /out-fleets/);
   fleet(s, "west", WM, { cog: 2 });
   assert.match(outlinerHtml(outlinerInfo(ctx(see(s)))), /data-go="fleet:/);

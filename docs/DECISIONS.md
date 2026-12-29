@@ -2474,3 +2474,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Rule:** a new ship always lies in the port nearest to the city (by the coast road). A fleet that comes in lies in the port it came by, and leaves by the seas of that port: from the Home Counties' eastern port to the Channel it sails through the Narrow Seas. Fleets in different ports of a province can't merge. `fleet.port` (schema 30, with D-289); a fleet of an older save counts as lying in the port nearest to the city.
 - **Later, perhaps:** a choice of port when building a ship (the user's idea).
 - **The hooded figure** (an army too far away to make out) stood for one's own army while it walked from the shore to the city: it still counted as being at sea. It has its own figure now. An ally's army that boards no longer leaves such a figure behind either.
+
+### D-292 · 2026-12-29 · Relief that lands in a fallen province lands slowly; recruiting has its own list
+
+- **Seen by the user:** shortly after they took a province, an enemy relief army landed at its port and rushed to the city. It was no forced march. The landing (4 h in a friendly Port, 12 h on an open shore) was timed when the ships began their last stretch, so an army still at sea when the province fell kept the quick landing of a friendly Port.
+- **Rule:** when a province changes hands, the landings under way there are timed anew. Still at sea: the whole landing as under the new owner. Already ashore: the rest of the way grows or shrinks in proportion, so the figure doesn't jump (`retimeLandings`).
+- **Not changed:** a landing has a fixed time, however long the road from the port is. In a friendly Port (4 h) that is about 10 km/h on a typical coast road of 42 km, against 4 km/h for infantry. Walking it at the army's own speed would take about 15 h instead: a change of balance, left to the user.
+- **Your realm:** the armies' half has a list "Recruiting" (companies, levies, ships, siege engines), also when it is empty; "In progress" in the provinces' half lists only what is built. The number behind a province counts what is built too. On a phone: the Armies and the Realm tab.

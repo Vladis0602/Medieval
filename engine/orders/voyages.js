@@ -141,6 +141,25 @@ function voyageLeg(draft, item, ctx) {
   if (!meetsHostiles(draft, ctx, v)) sailOn(draft, ctx, v);
 }
 
+/**
+ * A province changes hands while ships are on their last stretch to it: a landing timed for a friendly Port
+ * takes as long as one on an open shore now, and the other way round (D-292). What is left of the walk to the
+ * city grows or shrinks with it, so nobody jumps on the map.
+ * @param {() => void} change  gives the province its new owner
+ */
+export function retimeLandings(draft, ctx, pid, change) {
+  const msFor = (v) => landingHours(ctx.rules, ctx.world, draft, v.owner, pid) * MS_PER_HOUR;
+  const coming = Object.values(draft.voyages).filter((v) => v.leg?.to === pid).map((v) => ({ v, was: msFor(v) }));
+  change();
+  for (const { v, was } of coming) {
+    const now = msFor(v), left = v.leg.arriveAt - draft.time;
+    if (now === was) continue;
+    ctx.cancel(v.scheduleId);
+    v.leg.arriveAt = Math.ceil(draft.time + (left > was ? left - was + now : (left * now) / was));
+    v.scheduleId = ctx.schedule(v.leg.arriveAt, "VoyageLeg", { armyId: v.id });
+  }
+}
+
 /** In a zone: does it have to wait for its escort's battle, or is it attacked? */
 function meetsHostiles(draft, ctx, v) {
   if (v.retreat) return false;
