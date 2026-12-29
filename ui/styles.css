@@ -671,6 +671,16 @@ body[data-layout="mobile"] .siege-stances .btn { flex-direction: column; gap: 2p
 .army-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .army-foot .btn:not(.btn-secondary) { min-width: 9em; }
 .army-prompt { flex: 1; font-weight: 600; }
+/* While the bar waits for a click it is one line, and while an army is dragged it lets the map through (D-296). */
+.army-bar:has(.army-aim) { width: fit-content; }
+.army-aim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; }
+.army-aim h2 { font-size: 1.05rem; }
+.army-aim .army-prompt { flex: none; }
+.aim-ways { display: flex; gap: 4px; }
+.aim-ways .btn { padding-inline: 10px; }
+.aim-ways .btn[aria-pressed="true"] { background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--gold); }
+.map-area.carrying ~ .army-bar { opacity: 0.15; pointer-events: none; }
+.army-note.done { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .army-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
 .army-choice .btn[aria-pressed="true"] { background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--gold); }
 .split-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }

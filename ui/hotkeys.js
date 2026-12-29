@@ -5,9 +5,9 @@ import { groupKey } from "./armyGroups.js";
 import { newWorks } from "./panels/works.js";
 
 /**
- * @param {{host: any, selection: any, armies: ReturnType<typeof import("./armyControl.js").createArmyControl>, groups: any, map: any, windows: any, modes: any, notices: any, chronicle: any, advisor: any, isMobile: () => boolean, openPage: (page: string, section?: string) => void}} o
+ * @param {{host: any, selection: any, orders: any, armies: ReturnType<typeof import("./armyControl.js").createArmyControl>, groups: any, map: any, windows: any, modes: any, notices: any, chronicle: any, advisor: any, isMobile: () => boolean, openPage: (page: string, section?: string) => void}} o
  */
-export function mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage }) {
+export function mountHotkeys({ host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage }) {
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   // Backspace takes back the last stop of a way (D-275).
@@ -23,6 +23,7 @@ export function mountHotkeys({ host, selection, armies, groups, map, windows, mo
       return;
     }
     if (key === "backspace" && selection.isRouting()) { armies.dropStop(); return; }
+    if (key === "z") { orders.undo(); return; } // the last march (D-296)
     const cmd = { m: "move", h: "halt", p: "raid", q: "force" }[key];
     if (cmd) { armies.command(cmd); return; }
     if (!windows.isPanelOpen()) {

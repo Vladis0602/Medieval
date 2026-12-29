@@ -180,7 +180,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
   let fading;
   /** What is marked as selected: armies, those inside the loop being drawn, or a fleet. */
   const marked = { armies: new Set(), caught: new Set(), fleet: /** @type {string|null} */ (null) };
-  const routes = createRouteLayer(overlay.querySelector("g.routes"), { chart, seats, roadWays, playerRealm, crossings, marked });
+  const routes = createRouteLayer(overlay.querySelector("g.routes"), newGroup("way-labels", "", overlay), { chart, seats, roadWays, world, playerRealm, crossings, marked });
 
   function placeArmies() {
     markers = [...armyMarkers(seats, view, view.time, roadWays, liftAt(ppu), look.spacing), ...voyageMarkers(chart, view, crossings)];
@@ -283,5 +283,6 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     /** Proposed marches, one, several or none with null; and a proposed voyage of the selected fleet. */
     propose: routes.propose,
     proposeVoyage: routes.proposeVoyage,
+    tell: routes.tell,
   };
 }

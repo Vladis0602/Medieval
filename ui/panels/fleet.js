@@ -7,6 +7,7 @@ import { infoHtml } from "../parts/info.js";
 import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, portLain, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
+import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, shipPicture } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
@@ -184,19 +185,19 @@ const unitsHtml = (a) => rosterHtml(a.ships, { kind: "ship", name: "Ships" });
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a
- * @param {{mode?: string|null, split?: Record<string, number>, notice?: string, done?: string, input?: "pc"|"touch"}} [view]
+ * @param {{mode?: string|null, split?: Record<string, number>, notice?: string, done?: string, undo?: boolean, input?: "pc"|"touch"}} [view]
  */
-export function fleetBarHtml(a, { mode = null, split = {}, notice = "", done = "", input = "pc" } = {}) {
+export function fleetBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, input = "pc" } = {}) {
   const card = !a.commandable ? null : mode === "move" && a.order ? moveCard(a) : mode === "split" ? splitCard(a, split) : mode === "merge" && a.together.length ? mergeCard(a) : mode === "disband" && !a.blocked.disband ? disbandCard(a) : null;
   const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${icon("ship")}</span><div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${a.own ? "" : `${esc(a.ownerName)} · `}${shipsText(a.count)} · ${a.speed} km/h</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${esc(a.status)}</p></div><button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect the fleet" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
-  const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
+  const messages = messagesHtml({ notice, done, undo });
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const damage = !a.own || !a.damaged ? "" : note(a.inPort ? "muted" : "warn", `Strength ${percent(a.strength)}. ${a.inPort ? `Repairs ${a.repairPct}% a day.` : "Repairs only in your own or an ally's Port."}`);
   const now = `${a.own ? damage : ""}${a.here ? meetingHtml(a.here, a.task) : ""}${a.catches && a.task === "raid" ? note("", `${plural(a.catches, "hostile cargo is", "hostile cargoes are")} passing now.`) : ""}${a.own && a.task === "raid" && a.coasts.length && !a.fighting ? note("", `Plunders the coast of ${esc(list(a.coasts))}.`) : ""}`;
-  const below = !a.commandable ? "" : mode === "move"
-    ? `<div class="army-foot"><p class="army-prompt" role="status">${input === "pc" ? "Click a sea or a Port. Right-click sails at once." : "Tap a sea or a Port."}</p>${cancelBtn}</div>` : commandsHtml(a, mode);
-  return `${head}<div class="army-body">${unitsHtml(a)}${now}${a.commandable && mode !== "move" ? tasksHtml(a) : ""}</div>${messages}${below}`;
+  if (a.commandable && mode === "move") return `${aimLineHtml({ name: a.name, prompt: input === "pc" ? "Click a sea or a Port" : "Tap a sea or a Port" })}${messages}`;
+  const below = a.commandable ? commandsHtml(a, mode) : "";
+  return `${head}<div class="army-body">${unitsHtml(a)}${now}${a.commandable ? tasksHtml(a) : ""}</div>${messages}${below}`;
 }
 
 /** Tooltip block for a right-click with a fleet selected (PC). */

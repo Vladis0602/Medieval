@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createEngine, buildWorld, pairKey } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { armyName } from "../../ui/annals.js";
-import { armyMarkers, companies, linePath, MARKER, markerAt, routeLine, seatPoints, textOn } from "../../ui/map/armies.js";
+import { armyMarkers, companies, linePath, MARKER, markerAt, seatPoints, textOn } from "../../ui/map/armies.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -55,12 +55,7 @@ test("a moving army is drawn along its link at the engine's fraction, and its ro
   assert.equal(m.moving, true);
   assert.ok(Math.abs(m.x - (seats[leg.a][0] + seats[leg.b][0]) / 2) < 1e-6);
   assert.ok(Math.abs(m.y - (seats[leg.a][1] + seats[leg.b][1]) / 2) < 1e-6);
-  const line = routeLine(seats, a, mid);
-  assert.deepEqual(line[0], [m.x, m.y]);
-  assert.deepEqual(line.slice(1), [seats[leg.b], ...a.move.path.map((p) => seats[p])]);
-  assert.equal(line.at(-1), seats[IH]);
   assert.equal(linePath([[0, 0], [1.25, 2]]), "M0.0 0.0L1.3 2.0");
-  assert.deepEqual(routeLine(seats, fresh().armies.army_1, 0), []);
 });
 
 test("hit-testing picks the nearest marker within the radius (shield centre above the seat)", () => {

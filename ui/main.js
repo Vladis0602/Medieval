@@ -139,6 +139,7 @@ async function start() {
   /** A button on a page of the realm that is no link. */
   const atCourt = (b) => pressRealm(b, { selection, orders, openPage, refresh: () => windows.refresh(), ctx });
 
+  const isTouch = () => document.body.dataset.input === "touch";
   /** Through hostile land nobody marches without the player saying so: the bar asks first (D-275). */
   const asks = (way) => Boolean(way?.ask);
   /** Send what is selected to a target of the map; with Shift it is one more stop on the way. */
@@ -152,7 +153,7 @@ async function start() {
     if (selection.group.length) { if (target && asks(groupMarch(selection.group, target, ctx(), selection))) aim(aimed); else if (target) marchGroup(target); return; }
     if (!ownArmy()) return;
     if (selection.mode === "retreat") { if (target) aim(target); return; }
-    if (target) { const way = wayInfo(selection.army, target, ctx()); if (asks(way)) aim(aimed); else orders.march(target, way?.sea ? way.type : null); }
+    if (target) { const way = wayInfo(selection.army, target, ctx(), selection.by); if (asks(way)) aim(aimed); else orders.march(target, way?.sea ? way.type : null); }
   };
 
   /** @type {ReturnType<typeof mountMinimap>|null} */
@@ -178,13 +179,13 @@ async function start() {
       makeRoom();
       if (id) map.reveal(id);
     },
-    // While the bar waits for a target a click aims, with Shift it sets a stop; else it selects.
+    // While the bar waits for a target a click sends the army there (D-296), a tap aims first, with Shift it sets a stop; else it selects.
     onTap: ({ province, army, fleet, rider, battle, target, shift, x, y }) => {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
       if ((ownArmy() || selection.group.length) && shift && target?.province) { armies.addStop(target.province); return; }
-      if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target) aim(target); return; }
-      if (ownFleet() && selection.isAiming()) { if (target?.place) aim(target); return; }
+      if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target && isTouch()) aim(target); else if (target) command(target); return; }
+      if (ownFleet() && selection.isAiming()) { if (target?.place && isTouch()) aim(target); else if (target?.place) command(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
@@ -212,10 +213,10 @@ async function start() {
       onLists: () => page.tabBar.refresh(), onAsk: () => page.advisor.toggle(true), canAsk: () => page.advisor?.isUsable() ?? false, numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
-        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether,
+        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether, onUndo: orders.undo,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
         onDropStop: armies.dropStop,
-        onWay: (by) => { selection.by = by === "sea" ? "sea" : "land"; windows.refresh(); },
+        onWay: (by) => { selection.by = by || null; windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
         onAction: ({ type, value }) => orders.button(type, value),
@@ -311,7 +312,7 @@ async function start() {
   mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
   mountSheet(sheetEl, { canDrag, onClose: () => page.tabBar.close() });
   mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
-  mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage });
+  mountHotkeys({ host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({

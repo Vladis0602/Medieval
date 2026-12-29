@@ -71,7 +71,9 @@ export function createSelection() {
     setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.by = null; this.split = {}; },
     /** Aim the army: "move" unless the bar waits for a place to retreat to. */
     aimAt(target, near = null) {
+      const { by } = this;
       this.setMode(this.mode === "retreat" ? "retreat" : "move");
+      this.by = by;
       this.target = target;
       this.near = near;
       this.hold = Boolean(near) && this.mode === "move";

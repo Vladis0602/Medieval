@@ -322,6 +322,9 @@ function supplyLine(s) {
  * @param {ProvinceInfo} p
  * @returns {string}
  */
+/** One line under the way of a march (D-296): whose land, and its fort. */
+export const provinceLineHtml = (p) => `<span class="unit">${p.owner ? `${realmShield(p.owner.color)}${esc(p.owner.name)}` : "Unclaimed"}</span> <span class="unit">${icon("castle")}${p.fort ? esc(p.fort.name) : "No fort"}</span>`;
+
 export function provinceTooltipHtml(p, { hover = true } = {}) {
   const owner = p.owner ? `${realmShield(p.owner.color)}${esc(p.owner.name)}` : "Unclaimed";
   const land = landFacts(p).filter((f) => !/^(climate|culture)/.test(f.key)).map((f) => `<span class="unit">${icon(f.glyph)}${esc(f.key.startsWith("resource") ? label(p.resource) : f.name)}</span>`).join("");

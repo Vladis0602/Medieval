@@ -588,7 +588,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
       clearTimeout(holdTimer);
       stopGlide();
       carry.on = true;
-      svg.classList.add("carrying");
+      for (const el of [svg, container]) el.classList.add("carrying");
     }
     carryFrame ||= requestAnimationFrame(carryAlong);
   }
@@ -600,7 +600,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     const target = on && drop && markAt(...at) !== id ? aimAt(...at, shift) : null;
     carry = null;
     if (!on) return;
-    svg.classList.remove("carrying");
+    for (const el of [svg, container]) el.classList.remove("carrying");
     apply(cam);
     setAim(null);
     onDrop(target, touch);
@@ -790,7 +790,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     svg, overlay, model, update, select,
     /** Switch the resource coins, building tiles or old battlefields on or off. @param {{resources?: boolean, buildings?: boolean, battles?: boolean}} next */
     setBadges(next) { badges.setShown(next); works.setFields(next.battles ?? true); drawBadges(lastPpu); },
-    othersAt: units.othersAt, selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
+    othersAt: units.othersAt, selectArmies, selectFleet, setVoyage: units.proposeVoyage, setTold: units.tell, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
     /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,

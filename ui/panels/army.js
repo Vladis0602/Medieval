@@ -6,13 +6,14 @@
 // Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
+import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering, hasRoom, maxCompanies } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { forcedCost, standingAt } from "../../engine/movement.js";
+import { forcedCost, previewMove, standingAt } from "../../engine/movement.js";
 import { formatGameTime, listed, plural } from "../format.js";
 import { esc, label, NO_COLOR, hexColor } from "../html.js";
 import { armyName, honoursOf } from "../annals.js";
@@ -245,6 +246,25 @@ export function marchGoal(a) {
   return { province: m.dest, via: way.slice(0, -1) };
 }
 
+/**
+ * What the map writes at the end of the way of an army of the player's: the place, when it arrives, and when it comes
+ * to each city before (D-296). Null for one that goes nowhere.
+ * @returns {{name: string, eta: number, startAt?: number, times?: number[]}|null}
+ */
+export function wayTold(armyId, ctx) {
+  const { world, engine, state } = ctx;
+  const a = armyAnywhere(state, armyId);
+  if (!a) return null;
+  const { etaAt } = armyStatus(a, ctx);
+  const dest = state.voyages?.[armyId]?.dest ?? state.embarks?.[armyId]?.dest;
+  const goal = a.move ? marchGoal(a) : a.wait?.target;
+  if (etaAt === null || (!dest && !goal)) return null;
+  const name = world.provinces[dest ?? goal.province]?.name ?? "";
+  if (dest || a.wait || a.move.retreat) return { name, eta: etaAt };
+  const p = previewMove(engine.rules, world, state, a, state.time, goal);
+  return p ? { name: goal.toward === undefined ? name : "On the road", eta: p.arriveAt, startAt: p.startAt, times: [...p.steps.map((s) => s.arriveAt), ...(goal.toward === undefined ? [] : [p.arriveAt])] } : { name, eta: etaAt };
+}
+
 /** @typedef {NonNullable<ReturnType<typeof armyInfo>>} ArmyInfo */
 
 const companyText = (n) => plural(n, "company", "companies");
@@ -463,8 +483,8 @@ ${lost.length ? `<p class="blocked">Lost, because the pool is full: ${lost.map((
 
 /** What the bar asks for while it waits for a click on the map. */
 const PROMPTS = {
-  move: { pc: "Click a province or a point on a road. Right-click marches at once.", touch: "Tap a province or a point on a road." },
-  retreat: { pc: "Click the province to fall back to.", touch: "Tap the province to fall back to." },
+  move: { pc: "Click a province or a road", touch: "Tap a province or a road" },
+  retreat: { pc: "Click the province to fall back to", touch: "Tap the province to fall back to" },
 };
 
 /**
@@ -475,9 +495,11 @@ const PROMPTS = {
  * @param {Record<string, number>} [view.split]  companies picked for the new army
  * @param {string} [view.notice]                 why the last order was refused
  * @param {string} [view.done]                   what the last order did
+ * @param {boolean} [view.undo]                  a march that can still be taken back
+ * @param {"land"|"sea"|null} [view.by]          how to get there, if the player chose
  * @param {"pc"|"touch"} [view.input]
  */
-export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", input = "pc" } = {}) {
+export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, by = null, input = "pc" } = {}) {
   const card = !a.commandable ? null
     : mode === "move" && a.aimedAt ? moveCard(a)
       : mode === "retreat" && a.aimedAt ? retreatCard(a)
@@ -488,11 +510,10 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
                 : mode === "engines" ? enginesCard(a)
                   : mode === "orders" ? ordersCard(a)
                     : mode === "commander" && a.command ? { body: a.blocked.commander ? `<p class="blocked">${esc(a.blocked.commander)}</p>` : commandCardHtml(a.name, a.command), foot: backBtn } : null;
-  const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
+  const messages = messagesHtml({ notice, done, undo });
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? forceHtml(a) : ""}${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
-  const below = !a.commandable ? "" : prompt
-    ? `<div class="army-foot"><p class="army-prompt" role="status">${prompt[input]}</p>${cancelBtn}</div>`
-    : commandsHtml(a, mode);
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable && !prompt ? forceHtml(a) : ""}${messages}${below}`;
+  if (prompt) return `${aimLineHtml({ name: a.name, prompt: prompt[input], ...(mode === "move" && !a.atSea && { by }) })}${messages}`;
+  const below = a.commandable ? commandsHtml(a, mode) : "";
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable ? forceHtml(a) : ""}${messages}${below}`;
 }

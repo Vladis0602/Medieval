@@ -8,6 +8,7 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 import { formatGameTime, plural } from "../format.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
+import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, shieldIcon } from "../parts/icons.js";
 import { armyName } from "../annals.js";
 import { companies } from "../map/armies.js";
@@ -165,7 +166,7 @@ function moveCard(g) {
   };
 }
 
-const PROMPT = { pc: "Click where to march. Right-click, or dragging an army, marches at once.", touch: "Tap where to march, or drag an army there." };
+const PROMPT = { pc: "Click where to march", touch: "Tap where to march" };
 
 /** What stops a command for all of them, or "". */
 export function groupBlocked(id, g) {
@@ -177,9 +178,9 @@ export function groupBlocked(id, g) {
 
 /**
  * @param {ReturnType<typeof groupInfo>} g
- * @param {{mode?: string|null, notice?: string, done?: string, input?: "pc"|"touch", together?: boolean}} [view]
+ * @param {{mode?: string|null, notice?: string, done?: string, undo?: boolean, input?: "pc"|"touch", together?: boolean}} [view]
  */
-export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "pc", together = false } = {}) {
+export function groupBarHtml(g, { mode = null, notice = "", done = "", undo = false, input = "pc", together = false } = {}) {
   const aiming = mode === "move";
   const card = aiming && g.aimed ? moveCard(g) : null;
   const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(g.color)}">${shieldIcon(g.color)}</span>
@@ -188,7 +189,7 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
   const wait = `<button type="button" class="switch group-together" data-group-together aria-pressed="${together}" data-hint="The faster armies wait where they are and leave later, so that all arrive at once.">Arrive together</button>
 <button type="button" class="switch group-together" data-command="force" aria-pressed="${g.forced}" data-hint="Hurry through your own and your allies' land, until the march ends. It costs strength (Q).">Forced march</button>`;
-  const messages = `${notice ? `<p class="army-note blocked" role="alert">${esc(notice)}</p>` : ""}${done ? `<p class="army-note done" role="status">${esc(done)}</p>` : ""}`;
+  const messages = messagesHtml({ notice, done, undo });
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${wait}${messages}<div class="army-foot">${card.foot}</div>`;
   const rows = g.armies.map((a) => `<li><button type="button" class="group-army" data-pick-army="${esc(a.id)}" data-hint="Select only this army"><strong>${esc(a.name)} · ${a.companies}</strong>
 <span class="${a.fighting ? "fight" : "muted"}">${esc(a.status)}${a.etaAt === null ? "" : ` · ${esc(formatGameTime(a.etaAt))}`}</span></button>
@@ -197,8 +198,8 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", input = "
     const why = groupBlocked(id, g);
     return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""} data-hint="${esc(why || `${hint}${key ? ` (${key})` : ""}`)}">${icon(id)}<span>${name}</span></button>`;
   };
-  const below = aiming ? `<div class="army-foot"><p class="army-prompt" role="status">${PROMPT[input]}</p>${cancelBtn}</div>`
-    : `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province or a point on a road for all of them. Right-click on the map does the same at once.")}${
+  if (aiming) return `${aimLineHtml({ name: armiesText(g.armies.length), prompt: PROMPT[input] })}${wait}${messages}`;
+  const below = `<div class="army-commands is-group" role="group" aria-label="Commands">${cmd("move", "Move", "M", "Pick a province or a point on a road for all of them. Right-click on the map does the same at once.")}${
       cmd("halt", "Halt", "H", "All of them stop marching.")}${cmd("merge", "Merge", "", "Those standing in the same place become one army.")}</div>`;
   return `${head}<div class="army-body"><ul class="plain group-list" aria-label="Selected armies">${rows}</ul></div>${wait}${messages}${below}`;
 }

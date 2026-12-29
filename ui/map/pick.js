@@ -11,9 +11,9 @@ import { PORT_MARK } from "./ports.js";
 import { RIDER } from "./riders.js";
 import { roadAt } from "./roads.js";
 
-/** Without Shift the mouse or a finger must be on a road's line, px off the towns, and the road long enough
- *  on screen to leave room for a click on the province (D-249). */
-const ROAD_HIT = { hitMouse: 9, hitTouch: 15 };
+/** The province is meant unless the mouse or a finger is really on a road's line: px from it, px off the towns, and the
+ *  road long enough on screen to leave room for a click on the province (D-249, D-296). */
+const ROAD_HIT = { hitMouse: 5, hitTouch: 15 };
 const ROAD_PLAIN = { minLine: 56, offTown: 24 };
 const ZONE_HIT = 45; // px around the point of a zone where its name is
 

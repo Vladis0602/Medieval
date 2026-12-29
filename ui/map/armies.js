@@ -212,24 +212,6 @@ export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 
 }
 
 /**
- * Route line of a moving army in map units: its current position, the end of the leg it is on
- * (a city, or a road point it will halt at), every province still on its path, then the road
- * point at the end if it marches to one.
- * @param {Record<string, [number, number]>} seats
- * @param {any} army
- * @param {number} time
- * @returns {[number, number][]}
- */
-export function routeLine(seats, army, time, ways = createWays(seats)) {
-  if (!army.move?.leg) return [];
-  const { leg, path } = army.move;
-  const f = legFraction(leg, time);
-  const city = leg.toFrac === 1 ? leg.b : leg.toFrac === 0 ? leg.a : null;
-  if (!city) return ways.part(leg.a, leg.b, f, leg.toFrac); // it halts on this road
-  return marchLine(ways, seats, { road: { a: leg.a, b: leg.b, f } }, [city, ...path], army.move.point);
-}
-
-/**
  * Where a waiting army will march (army.wait, D-171): from its marker through its planned route.
  * @param {Record<string, [number, number]>} seats
  * @param {any} army

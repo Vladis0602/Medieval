@@ -3,6 +3,7 @@
 // was refused, to show it in its own section. The engine decides; nothing is checked here. The
 // answer comes a moment later (host/gameHost.js), so every order returns a promise.
 
+import { MARCHES, undoOrders } from "./undo.js";
 import { readyLevies } from "../engine/index.js";
 import { armyName } from "./annals.js";
 import { buildPayload } from "./parts/borderForts.js";
@@ -76,8 +77,9 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
 /** Orders after which their card stays open, for the next one. */
 const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander", "ForceMarch", "StopForceMarch"]);
 
-/** How long "Order given" stays in the army bar (real time). */
+/** How long "Order given" stays in the army bar (real time); longer while a march can be taken back. */
 const DONE_MS = 4000;
+const UNDO_MS = 10000;
 
 /**
  * What an accepted army order did, in a few words.
@@ -118,19 +120,23 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
   let notice = { section: "", text: "" };
   let done = "";
   let timer = 0;
-  const say = (text) => {
+  /** The march that can still be taken back: who, and the state before it. @type {{ids: string[], before: any}|null} */
+  let last = null;
+  const say = (text, march = null) => {
     done = text;
+    last = march;
     clearTimeout(timer);
-    if (text) timer = setTimeout(() => { done = ""; onDone(); }, DONE_MS);
+    if (text) timer = setTimeout(() => { done = ""; last = null; onDone(); }, march ? UNDO_MS : DONE_MS);
   };
   const send = async ({ type, payload, section }) => {
+    const before = host.getState();
     const result = await host.submit(host.makeOrder(playerId, type, payload));
     notice = { section, text: result.ok ? "" : result.reason };
     if (section === "army") {
       if (result.ok && !KEEPS_CARD.has(type)) selection.setMode(null);
       const made = result.ok && type === "Split" && result.state.events.findLast((e) => e.type === "ArmySplit");
       if (made) onNewArmy(made.payload.newArmyId);
-      say(result.ok ? doneText(type, payload, { world, state: result.state }) : "");
+      say(result.ok ? doneText(type, payload, { world, state: result.state }) : "", result.ok && MARCHES.has(type) ? { ids: [payload.fleetId ?? payload.armyId], before } : null);
     }
     onDone();
     return result.ok;
@@ -164,7 +170,7 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
      *   get as their time of arrival (D-171). One with an `etaAt` is on its way and needs no order to be first.
      */
     each: async (list, doneAll, together = false) => {
-      const results = [];
+      const results = [], before = host.getState();
       let arriveAt = null;
       for (const { type, payload, etaAt = null } of list) { // in turn: a merge changes what the next may do
         if (together && arriveAt === null && etaAt !== null) { arriveAt = etaAt; results.push({ ok: true }); continue; }
@@ -176,13 +182,28 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
       const n = results.length - refused.length;
       notice = { section: "army", text: refused.join(". ") };
       if (n && !list.every((o) => KEEPS_CARD.has(o.type))) selection.setMode(null);
-      say(n ? doneAll(n) : "");
+      const gone = list.filter((o, i) => results[i].ok && MARCHES.has(o.type)).map((o) => o.payload.armyId);
+      say(n ? doneAll(n) : "", n && gone.length ? { ids: gone, before } : null);
       onDone();
     },
     /** Why the last order of this section was refused, or "". */
     notice: (section) => (notice.section === section ? notice.text : ""),
     /** What the last army order did, for a few seconds, or "". */
     done: () => done,
+    /** Can the last march still be taken back? */
+    canUndo: () => Boolean(last),
+    /** Take the last march back: everyone goes on with what he did before. */
+    undo: async () => {
+      if (!last) return;
+      const list = undoOrders(last.ids, last.before, host.getState());
+      last = null;
+      const results = [];
+      for (const { type, payload } of list) results.push(await host.submit(host.makeOrder(playerId, type, payload)));
+      notice = { section: "army", text: results.find((r) => !r.ok)?.reason ?? "" };
+      selection.setMode(null);
+      say(results.some((r) => r.ok) ? "Order taken back." : "");
+      onDone();
+    },
     /** Say in a section why something can't be done, without sending an order. */
     refuse: (section, text) => { notice = { section, text }; say(""); onDone(); },
     clearNotice: (section) => { if (!section || notice.section === section) { notice = { section: "", text: "" }; say(""); } },

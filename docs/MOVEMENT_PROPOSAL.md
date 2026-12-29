@@ -24,13 +24,13 @@ Tried in the browser on 2026-12-29 (PC, 1400 × 900) and read from the code.
 
 ## Proposal
 
-### Step 1 · Orders in one gesture (screen only)
+### Step 1 · Orders in one gesture (screen only) — built, D-296
 - Move, then **one click: the army goes.** The question stays where it matters: through enemy land, and on touch screens. A refused target says why at the mouse.
 - **Undo** for a few seconds after each order, so a wrong click costs nothing.
 - While aiming, the bar shrinks to one line and the tooltip to destination, time of arrival and warnings; the rest on request.
 - The province is meant unless the mouse is really on the road (about 5 px, not 9), and the end of the line shows which: a ring around the town, or the army's outline on the road.
 
-### Step 2 · A way you can read (screen only)
+### Step 2 · A way you can read (screen only) — built, D-296
 - A solid line with a dark rim and an **arrowhead**, above names and icons. Gold while you plan, the realm's colour under way, **red where it leads through enemy land**, dashed at sea.
 - The **time of arrival at the end of the line**, and a small mark for each day on the way.
 - The ways of all your armies stay visible but thin; the selected one is strong. Hostile armies you see get a short arrow in the direction they march, only as far as the rules let you see.
