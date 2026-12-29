@@ -2,6 +2,7 @@
 // matters, a log behind the bell button with an unread count, and single-player auto-pause.
 // The HTML builders and the store are pure (tested in Node); mountNotifications wires the DOM.
 
+import { infoHtml } from "../parts/info.js";
 import { icon, realmShield } from "../parts/icons.js";
 import { seasonHtml } from "../parts/seasonPictures.js";
 import { windowHead } from "../parts/window.js";
@@ -49,9 +50,10 @@ const leads = (n) => (n.report ? ` data-report="${esc(n.report)}"` : n.go ? ` da
 /** What a notice shows first: a season, the arms of the other realm with the icon in their corner, or the icon. */
 export const noticeSign = (n) => (n.season ? seasonHtml(n.season) : `<span class="notice-icon${n.realm ? " has-arms" : ""}">${n.realm ? realmShield(n.realm.color) : ""}${icon(n.icon)}</span>`);
 
-const body = (n) => noticeSign(n)
+/** @param {string} time  when it happened, as it should read */
+const body = (n, time = formatGameTime(n.time)) => noticeSign(n)
   + `<span class="notice-body"><strong>${esc(n.title)}</strong> <span class="notice-text">${esc(n.text)}</span>${n.report ? ` <span class="notice-more">Battle report</span>` : ""}`
-  + `<span class="notice-time muted">${esc(formatGameTime(n.time))}</span></span>`;
+  + `<span class="notice-time muted">${esc(time)}</span></span>`;
 
 /**
  * One card. A card with a province opens it on click or tap; the × only dismisses.
@@ -72,17 +74,20 @@ export function toastHtml(n, { paused = false } = {}) {
  * @param {{autoPause: boolean}} opts
  */
 export function logHtml(store, { autoPause }) {
+  let day = ""; // a heading for each day, so that a line needs only the hour
   const rows = store.items.map((n, i) => {
+    const [on, hour = ""] = formatGameTime(n.time).split(" · ");
+    const head = on === day ? "" : `<li class="notice-day">${esc(on)}</li>`;
+    day = on;
     const cls = `notice ${n.level}${i < store.unread ? " unread" : ""}`;
-    const inner = body(n);
-    return `<li class="${cls}">${leads(n)
+    const inner = body(n, hour);
+    return `${head}<li class="${cls}">${leads(n)
       ? `<button type="button" class="notice-open"${leads(n)}>${inner}</button>`
       : `<div class="notice-open">${inner}</div>`}</li>`;
   }).join("");
   return windowHead({ titleId: "notice-log-title", title: "News", closeLabel: "Close the news" })
-    + `<button type="button" class="btn btn-secondary log-chronicle" data-chronicle>${icon("book")} Read it day by day</button>`
-    + `<p class="muted log-note">Newest first, the last ${LOG_SIZE}. Auto-pause is ${autoPause ? "on" : "off"}: `
-    + `${autoPause ? "the game stops when your land or armies are attacked." : "the game keeps running."}</p>`
+    + `<div class="log-top"><button type="button" class="btn btn-secondary log-chronicle" data-chronicle>${icon("book")} Read it day by day</button>`
+    + `<span class="muted">Auto-pause ${autoPause ? "on" : "off"}${infoHtml(`${autoPause ? "The game stops when your land or armies are attacked." : "The game keeps running when you are attacked."} Change it in the menu. The list holds the last ${LOG_SIZE} messages.`)}</span></div>`
     + (rows ? `<ul class="plain notice-list">${rows}</ul>` : `<p class="muted">Nothing has happened yet.</p>`);
 }
 

@@ -36,7 +36,7 @@ test("once set: the bar shows the order with Cancel, and another province replac
   const r = engine.applyOrder(fresh(), order("player_1", "SetStandingOrder", { armyId: "army_1", kind: "RetreatIfStronger", provinceId: GW }), 0);
   assert.equal(r.ok, true, r.reason);
   const bar = armyBarHtml(armyInfo("army_1", null, ctx(r.state)));
-  assert.match(bar, /Standing order: retreat to <strong>Greenwood<\/strong> if attacked by a stronger army/);
+  assert.match(bar, /Falls back to <strong>Greenwood<\/strong> before a stronger army/);
   assert.match(bar, /data-standing="clear"/);
   assert.match(card("army_1", GW, ctx(r.state)), /data-standing="set"[^>]* disabled/, "already set");
   assert.match(card("army_1", WM, ctx(r.state)), /Replaces the order to fall back to Greenwood/);

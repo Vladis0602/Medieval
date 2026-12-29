@@ -2431,3 +2431,11 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Not put together:** armies of different realms, allies included; armies that fight or flee with those that don't; armies at sea, on their way to a ship, or only remembered.
 - Zooming in opens a pile by itself once its armies are far enough apart. The loop and double click still catch every army in a pile.
 - **Limit:** armies of different realms that are close to each other can still overlap.
+
+### D-287: Fewer words in the windows (2026-12-29)
+
+- **Asked for by the user:** review all windows for less text, with tooltips where they fit. The review, with words before and after: `docs/reviews/text-review-2026-12-29.md`.
+- **Decision:** a window shows what is the case and what can be done. Explanations of rules sit behind a small "i" (`infoHtml` in `ui/parts/info.js`) or in the tooltip of the thing itself; both open on hover, keyboard focus and tap. Warnings, prices and reasons for a refusal stay visible.
+- Traits and martial skill are chips with their effect as tooltip; goods are icons in Trade and Diplomacy; realms take one line; the News are grouped by day; the ranking of single realms and the list of keys are folded.
+- **Reason:** the same rules were printed every time a window opened, and some facts stood there twice.
+- Interface only: rules, numbers and bots are unchanged.

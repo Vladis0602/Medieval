@@ -59,9 +59,21 @@ export function characterInfo(rules, c) {
   };
 }
 
-/** @param {ReturnType<typeof characterInfo>} c */
-export function characterHtml(c) {
-  const facts = [label(c.role), c.age === null ? "" : `${Math.floor(c.age)} years`, `martial ${c.martial}`].filter(Boolean).join(" · ");
-  return `<strong>${esc(c.name)}</strong> <span class="muted">${esc(facts)}</span>${
-    c.traits.map((t) => `<br><span class="trait">${traitIcon(t.id)}${esc(t.name)}</span> <span class="muted">${esc(t.text)}</span>`).join("")}`;
+const chipHtml = (glyph, words, hint) => `<span class="chip" tabindex="0" data-hint="${esc(hint)}">${glyph}${words}<span class="sr-only">: ${esc(hint)}</span></span>`;
+
+/**
+ * Martial skill and traits as chips; what each does is its tooltip (D-287).
+ * @param {{martial: number, winsToGo: number|null, traits: {id: string, name: string, text: string}[]}} c
+ * @param {string} [effect]  what the skill does: "+10% damage"
+ */
+export function skillsHtml(c, effect = "") {
+  const wins = c.winsToGo ? `Martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
+  const hint = [`Martial skill${effect ? `: ${effect} when leading an army` : ""}`, wins].filter(Boolean).join(". ");
+  return `<span class="chips">${chipHtml(icon("swords"), `<span class="sr-only">Martial </span>${c.martial}`, hint)}${c.traits.map((t) => chipHtml(traitIcon(t.id), esc(t.name), t.text)).join("")}</span>`;
+}
+
+/** @param {ReturnType<typeof characterInfo>} c @param {string} [effect]  what the martial skill does */
+export function characterHtml(c, effect = "") {
+  const facts = [c.role === "ruler" ? "Ruler" : "", c.age === null ? "" : `${Math.floor(c.age)}`].filter(Boolean).join(" · ");
+  return `<strong>${esc(c.name)}</strong>${facts ? ` <span class="muted">${esc(facts)}</span>` : ""}${skillsHtml(c, effect)}`;
 }

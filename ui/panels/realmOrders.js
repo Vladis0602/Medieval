@@ -7,6 +7,7 @@ import { formatGameTime } from "../format.js";
 import { roughHours } from "./routePreview.js";
 import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
+import { infoHtml } from "../parts/info.js";
 import { armyName } from "../annals.js";
 import { refusal } from "./refusal.js";
 
@@ -80,7 +81,7 @@ export function realmOrdersInfo(ctx, draft = null) {
   }));
   const armies = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && (a.standing || a.siegeOrder !== "blockade")).map((a) => ({
     id: a.id, name: armyName(a, ctx),
-    text: [a.standing && `retreats to ${place(a.standing.provinceId)} from a stronger enemy`, a.siegeOrder === "assault" ? "storms forts when it would win" : a.siegeOrder === "bombard" && "bombards forts"].filter(Boolean).join("; "),
+    text: [a.standing && `falls back to ${place(a.standing.provinceId)}`, a.siegeOrder === "assault" ? "storms forts when it would win" : a.siegeOrder === "bombard" && "bombards forts"].filter(Boolean).join("; "),
   }));
   const ahead = seasonsAhead(ctx);
   const { max } = rules.data.economy.realmOrders;
@@ -123,13 +124,12 @@ export function realmOrdersHtml(r, { ruleNotice = "" } = {}) {
 <div class="acts">${o.past ? "" : btn(`edit:${o.id}`, "Change", { name: `Change: ${o.title}` })}${btn(`delete:${o.id}`, "Delete", { name: `Delete: ${o.title}` })}</div></div></li>`);
   const writing = r.draft && !r.draft.id;
   return `<div class="court">
-<section><h3>Realm <span class="muted">${r.orders.length} of ${r.max}</span></h3>
-<p class="muted">Carried out without asking you again.${r.steward ? " They rest while your steward rules." : ""}</p>
+<section><h3>Standing orders <span class="muted">${r.orders.length} of ${r.max}</span>${infoHtml("Carried out without asking you again.")}</h3>
+${r.steward ? `<p class="muted">They rest while your steward rules.</p>` : r.orders.length ? "" : `<p class="muted">None yet.</p>`}
 ${ruleNotice && !r.draft ? `<p class="blocked" role="alert">${esc(ruleNotice)}</p>` : ""}
 ${r.orders.length ? `<ul class="plain">${r.orders.map(row).join("")}</ul>` : ""}</section>
-<section>${writing ? draftHtml(r.draft, ruleNotice) : `<h3>New order</h3><ul class="plain">${r.kinds.map((k) => `<li class="waiting">${icon(k.glyph)}<div><strong>${k.name}</strong><br><span class="muted">${esc(k.text)}</span>${k.blocked ? `<br><span class="blocked">${esc(k.blocked)}</span>` : ""}</div>${btn(`new:${k.id}`, "Add", { off: Boolean(k.blocked), name: `Add: ${k.name}` })}</li>`).join("")}</ul>`}</section>
-<section><h3>Armies</h3>${r.armies.length ? `<ul class="plain">${r.armies.map((a) => `<li class="waiting">${icon("flag")}<div><button type="button" class="link" data-go="army:${esc(a.id)}">${esc(a.name)}</button><br><span class="muted">${esc(a.text)}</span></div></li>`).join("")}</ul>` : ""}
-<p class="muted">An army's own orders, at forts and against stronger enemies, are under Orders in its bar.</p></section>
+<section>${writing ? draftHtml(r.draft, ruleNotice) : `<h3>New order</h3><ul class="plain">${r.kinds.map((k) => `<li class="waiting">${icon(k.glyph)}<div><strong>${k.name}</strong>${infoHtml(k.text)}${k.blocked ? `<br><span class="blocked">${esc(k.blocked)}</span>` : ""}</div>${btn(`new:${k.id}`, "Add", { off: Boolean(k.blocked), name: `Add: ${k.name}` })}</li>`).join("")}</ul>`}</section>
+<section><h3>Armies${infoHtml("An army's own orders, at forts and against stronger enemies, are under Orders in its bar.")}</h3>${r.armies.length ? `<ul class="plain">${r.armies.map((a) => `<li class="waiting">${icon("flag")}<div><button type="button" class="link" data-go="army:${esc(a.id)}">${esc(a.name)}</button><br><span class="muted">${esc(a.text)}</span></div></li>`).join("")}</ul>` : `<p class="muted">No army has orders of its own.</p>`}</section>
 </div>`;
 }
 

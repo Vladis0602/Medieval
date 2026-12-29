@@ -17,8 +17,8 @@ const html = (state, realmId = "france") => victoryHtml(victoryInfo({ world, rul
 test("during the match: the ways to win with the scenario's numbers, and every realm ranked", () => {
   const h = html(fresh());
   assert.match(h, /Day 1 of 28/);
-  assert.match(h, /hold 50% of all victory points \(80 of 159\)/);
-  assert.match(h, /hold 60% together \(96\)[\s\S]*at least 10% \(16\)/);
+  assert.match(h, /80 VP<\/strong> alone[\s\S]*50% of all 159 victory points/);
+  assert.match(h, /96 VP<\/strong> with allies[\s\S]*60% of all 159 victory points together, and each ally at least 16 \(10%\)/);
   assert.equal((h.match(/<tr data-key/g) ?? []).length, 9);
   assert.match(h, /class="is-mine"[\s\S]*\(you\)/);
   assert.doesNotMatch(h, /Alliances and lone realms|New game/);

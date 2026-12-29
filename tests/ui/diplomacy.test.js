@@ -6,7 +6,7 @@ import { loadMapFiles } from "../../host/loadGame.js";
 import { friendlyOrders } from "../../host/friendlyBots.js";
 import { alertsInfo } from "../../ui/panels/alerts.js";
 import { diplomacyHtml, diplomacyInfo } from "../../ui/panels/diplomacy.js";
-import { answersDue, dealText, fairnessHtml, waitingInfo } from "../../ui/panels/offers.js";
+import { answersDue, dealHtml, fairnessHtml, waitingInfo } from "../../ui/panels/offers.js";
 import { pageTabsHtml, pressRealm, REALM_PAGES } from "../../ui/panels/realmPages.js";
 import { newDraft, offerOnTable, tradeHtml, tradeInfo } from "../../ui/panels/trade.js";
 import { noticeFor, NOTICE_TYPES } from "../../ui/notifications/rules.js";
@@ -47,10 +47,10 @@ function presser(s, realm = "west") {
 test("every other realm is listed with status and trust; names are escaped", () => {
   const html = dip(game());
   assert.equal(html.match(/class="realm-row"/g).length, 3);
-  assert.match(html, /Northern &lt;Realm&gt;<\/strong><span class="muted">Trust 60</, "old friends trust more");
-  assert.match(html, /You are in no alliance/);
+  assert.match(html, /Northern &lt;Realm&gt;<\/strong><\/span><span class="row-trust[^>]*>.*?Trust <\/span>60</, "old friends trust more");
+  assert.match(html, /None\. Up to 3 realms can ally[\s\S]*data-hint="Allies share sight and supply/);
   const open = dip(game(), { realm: "north" });
-  assert.match(open, /60 between you two: an old friendship/);
+  assert.match(open, /60 with you: an old friendship/);
   assert.match(open, /data-dip="ProposeAlliance:north">/);
   assert.match(open, /data-dip="ask:DeclareWar:north">/);
 });
@@ -64,7 +64,7 @@ test("war needs a second press, which says who will be called", () => {
   assert.match(dip(p.state, p.selection), /Declare war on Northern &lt;Realm&gt;\? It starts at once\.[^<]*will be called to its defence/);
   p.press({ dip: "DeclareWar:north" });
   assert.deepEqual(p.sent, [{ type: "DeclareWar", payload: { realmId: "north" }, section: "diplomacy" }]);
-  assert.match(dip(p.state, p.selection), /At war[\s\S]*data-dip="ProposePeace:north">Offer peace</);
+  assert.match(dip(p.state, p.selection), /At war[\s\S]*data-dip="ProposePeace:north" data-hint="Peace brings a truce of \d+ hours[^"]*">Offer peace</);
 });
 
 test("an offer waits with both; accepting it makes the alliance", () => {
@@ -84,7 +84,7 @@ test("an offer waits with both; accepting it makes the alliance", () => {
 test("a call to arms: what each answer means, and joining", () => {
   const s = send(game("west", "north"), "east", "DeclareWar", { realmId: "north" });
   const html = dip(s);
-  assert.match(html, /Call to arms[\s\S]*has attacked your ally Northern &lt;Realm&gt;[\s\S]*gain 10 trust[\s\S]*15 trust lost/);
+  assert.match(html, /Call to arms[\s\S]*has attacked your ally Northern &lt;Realm&gt;[\s\S]*\+10 trust[\s\S]*−15 trust/);
   assert.equal(alertsInfo(ctx(s), () => false).find((a) => a.id === "calls").urgent, true);
   const p = presser(s);
   p.press({ dip: html.match(/data-dip="(AnswerCallToArms:[^"]+:yes)"/)[1] });
@@ -118,12 +118,12 @@ test("the builder starts with a fair swap, shows route and losses, and sends wha
   const t = offerOnTable(ctx(p.state), p.selection.trade);
   assert.notEqual(t.give, t.get);
   assert.match(fairnessHtml(t.fairness), /A fair deal/);
-  assert.match(trade(p.state, p.selection.trade), /\d+ km, [^<]+<\/strong> · [\d.]+% is lost on the way[\s\S]*By land/);
+  assert.match(trade(p.state, p.selection.trade), /\d+ km · <strong>[\d.]+% lost<\/strong>[\s\S]*data-hint="By land/);
   for (const x of ["give:gold", "get:iron", "giveN:100", "giveN:10"]) p.press({ trade: x });
   p.press({ trade: "send" });
   assert.equal(p.why, undefined);
   assert.deepEqual(p.sent.at(-1).payload.give, { gold: 210 });
-  assert.match(trade(p.state, p.selection.trade), /A trade<\/strong> offered to[\s\S]*You give 210 gold and get \d+ iron/);
+  assert.match(trade(p.state, p.selection.trade), /A trade<\/strong> offered to[\s\S]*You give [\s\S]*210<span class="sr-only"> gold<\/span>[\s\S]*, get [\s\S]*\d+<span class="sr-only"> iron/);
 });
 
 test("the same goods never go both ways, amounts stay above zero, and a gift asks nothing", () => {
@@ -142,7 +142,7 @@ test("the same goods never go both ways, amounts stay above zero, and a gift ask
   p.press({ trade: "give:gold" });
   assert.deepEqual([now().get, now().payload], ["", { realmId: "north", give: { gold: 100 } }]);
   p.press({ trade: "send" });
-  assert.match(trade(p.state, p.selection.trade), /On the way[\s\S]*100 gold to Northern|On the way[\s\S]*gold to Northern/);
+  assert.match(trade(p.state, p.selection.trade), /On the way[\s\S]*\d+<span class="sr-only"> gold<\/span><\/span> to Northern/);
 });
 
 test("contracts: days, what is running, suspended when the route is cut, and ending one", () => {
@@ -153,7 +153,7 @@ test("contracts: days, what is running, suspended when the route is cut, and end
   p.press({ trade: "send" });
   assert.equal(p.why, undefined);
   let s = send(p.state, "north", "AcceptTrade", { proposalId: Object.keys(p.state.proposals)[0] });
-  assert.match(trade(s), /Contracts<\/h3>[\s\S]*days to go[\s\S]*per hour/);
+  assert.match(trade(s), /Contracts<\/h3>[\s\S]*days to go[\s\S]*You give [\s\S]*\/h/);
   s = structuredClone(s);
   s.realms.west.capital = null; // no way without a capital
   s = engine.advanceTo(s, s.time + hours(7));
@@ -167,7 +167,7 @@ test("contracts: days, what is running, suspended when the route is cut, and end
 
 test("an incoming trade offer under fog: worded from the player's side; a partner without the goods is found out on accepting", () => {
   let s = send(game("west", "north"), "north", "ProposeTrade", { realmId: "west", give: { iron: 100 }, get: { gold: 900 } });
-  assert.match(trade(s), /offers a trade[\s\S]*You give 900 gold and get 100 iron[\s\S]*Bad for you[\s\S]*data-dip="AcceptTrade:[^"]+">Accept/);
+  assert.match(trade(s), /offers a trade[\s\S]*You give [\s\S]*900<span class="sr-only"> gold[\s\S]*100<span class="sr-only"> iron[\s\S]*Bad for you[\s\S]*data-dip="AcceptTrade:[^"]+">Accept/);
   s = structuredClone(s);
   s.realms.north.resources.iron = 0;
   const p = presser(s);
@@ -178,8 +178,8 @@ test("an incoming trade offer under fog: worded from the player's side; a partne
 });
 
 test("deals in words", () => {
-  assert.equal(dealText({ give: { gold: 1200 }, get: { iron: 3.5 }, days: 1 }), "You give 1,200 gold and get 3.5 iron per hour, for 1 day");
-  assert.equal(dealText({ give: {}, get: { grain: 10 }, days: null }), "You get 10 grain as a gift");
+  assert.match(dealHtml({ give: { gold: 1200 }, get: { iron: 3.5 }, days: 1 }), /^You give .*1,200<span class="sr-only"> gold<\/span><\/span>\/h, get .*3\.5<span class="sr-only"> iron<\/span><\/span>\/h <span class="muted">for 1 day</);
+  assert.match(dealHtml({ give: {}, get: { grain: 10 }, days: 0 }), /^A gift: you get .*10<span class="sr-only"> grain</);
   assert.match(fairnessHtml(1.2), /Good for you: 20% above/);
   assert.match(fairnessHtml(0.5), /Bad for you: 50% below/);
   assert.equal(fairnessHtml(null), "");

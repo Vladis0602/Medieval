@@ -3,6 +3,7 @@
 // fleetBarHtml() words them, both pure. What is allowed comes from engine.checkOrder, and the
 // forecast from the real combat code (engine/fleets.js seaForecast).
 
+import { infoHtml } from "../parts/info.js";
 import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
@@ -158,16 +159,16 @@ const mergeCard = (a) => ({ body: `<h3>Which fleet joins ${esc(a.name)}?</h3><ul
 const disbandCard = (a) => ({ body: `<h3>Pay off ${esc(a.name)}</h3><p>${a.count === 1 ? "The ship is" : `All ${a.count} ships are`} gone for good, and so is their upkeep. Nothing is refunded.</p>`, foot: `${cancelBtn}<button type="button" class="btn btn-danger" data-fleet="disband">${icon("home")} Pay off</button>` });
 
 const TASKS = {
-  guard: { name: "Guard", glyph: "shield", text: () => "Fights every hostile fleet that comes here, so your goods pass safely. Enough ships also close a strait to enemy armies." },
-  raid: { name: "Raid", glyph: "flame", text: (a) => `Takes ${percent(a.share)} of every hostile cargo that passes and ${Math.round(a.share * a.coastShare * 1000) / 10}% of what enemy provinces on this sea produce, and keeps ${a.kept === 0.5 ? "half" : percent(a.kept)} of it. Seeks no battle, and slips away from stronger but slower fleets.` },
-  blockade: { name: "Blockade", glyph: "anchor", text: (a) => `Closes the enemy Ports on this sea: no trade through them, and no food for a besieged fort. Takes ${a.holdShips} ships, and fights whoever comes.${a.closing ? ` <strong>${closingText(a.closing)}</strong>` : ""}` },
-  escort: { name: "Escort", glyph: "flag", text: (a) => `Sails along with your armies that leave from here by ship, and fights whoever is after them.${a.inPort ? "" : " Best in the Port where they board."}` },
+  guard: { name: "Guard", glyph: "shield", text: () => "Fights every hostile fleet that comes here.", more: () => "Your goods pass safely. Enough ships also close a strait to enemy armies." },
+  raid: { name: "Raid", glyph: "flame", text: () => `Robs hostile cargoes and coasts, avoids battle.`, more: (a) => `Takes ${percent(a.share)} of every hostile cargo that passes and ${Math.round(a.share * a.coastShare * 1000) / 10}% of what enemy provinces on this sea produce, and keeps ${a.kept === 0.5 ? "half" : percent(a.kept)} of it. Slips away from stronger but slower fleets.` },
+  blockade: { name: "Blockade", glyph: "anchor", text: (a) => (a.closing ? `<strong>${closingText(a.closing)}</strong>` : "Closes the enemy Ports on a sea."), more: (a) => `No trade passes through them, and no food for a besieged fort. Takes ${a.holdShips} ships, and fights whoever comes.` },
+  escort: { name: "Escort", glyph: "flag", text: (a) => `Sails along with your armies that leave from here.${a.inPort ? "" : " Best in the Port where they board."}`, more: () => "It fights whoever is after them." },
 };
 
 function tasksHtml(a) {
   return `<div class="order-choice fleet-tasks" role="group" aria-label="What to do at sea">${Object.entries(TASKS).map(([id, t]) =>
     `<button type="button" class="btn btn-secondary" data-fleet="task:${id}" aria-pressed="${a.task === id}"${a.task === id ? " disabled" : ""}>${icon(t.glyph)} ${t.name}</button>`).join("")}</div>
-<p class="muted">${TASKS[a.task].text(a)}${a.inPort && a.task !== "escort" ? " In Port it does nothing: send it to sea." : ""}</p>`;
+<p class="muted">${a.inPort && a.task !== "escort" ? "In Port it does nothing: send it to sea." : TASKS[a.task].text(a)}${infoHtml(`${TASKS[a.task].name}: ${TASKS[a.task].more(a)}`)}</p>`;
 }
 
 function commandsHtml(a, mode) {

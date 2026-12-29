@@ -133,7 +133,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 - Design the PC layout first: side panels, hover tooltips, right-click orders, hotkeys.
 - Everything needed to play must also work in the mobile layout, in a simple form: hover → tap or long-press, right-click → select target + confirm, side panel → bottom sheet. Extras and fine detail may be PC only. No polish for phones alone, unless something is broken.
-- Never put essential information only in a hover tooltip.
+- Never put essential information only in a hover tooltip. Explanations of rules go behind the "i" (`infoHtml`, `ui/parts/info.js`) or into tooltips; warnings, prices and refusal reasons stay visible (D-287).
 - Tap targets ≥ 44 px in the mobile layout.
 - Switch layouts by viewport width and input type, not by user-agent sniffing.
 - **Performance (D-083, `docs/PERFORMANCE.md`):** the base map SVG changes only on rare events; anything that moves or changes often (armies, routes, hover, selection, sieges) goes on the overlay layer. At most one screen update per frame. Run the performance check at the end of every milestone that changes the map or adds something that moves.

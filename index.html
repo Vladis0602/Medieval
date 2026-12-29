@@ -50,10 +50,10 @@
       <p id="save-news" class="muted save-news" role="status"></p>
       <button type="button" id="btn-new-game" class="menu-row menu-go"><span>New game, or load a save</span></button>
       <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
-      <button type="button" id="btn-chronicle" class="menu-row menu-open" aria-controls="chronicle"><span>Chronicle: the match day by day</span></button>
+      <button type="button" id="btn-chronicle" class="menu-row menu-open" aria-controls="chronicle"><span>Chronicle</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
       <button type="button" id="btn-hints" class="menu-row switch" aria-pressed="true">Hints for beginners</button>
-      <button type="button" id="btn-advisor" class="menu-row switch" aria-pressed="true">Advisor: what should I do now?</button>
+      <button type="button" id="btn-advisor" class="menu-row switch" aria-pressed="true">Advisor</button>
       <button type="button" id="btn-goals" class="menu-row switch" aria-pressed="true">Council goals</button>
       <section id="menu-steward" class="menu-steward"></section>
       <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(loads the game again)</span></span></button>
@@ -70,7 +70,7 @@
         <p class="muted"><span id="clock-detail"></span><br><span id="layout-info"></span></p>
       </section>
       <section>
-        <h3>Controls</h3>
+        <details class="menu-controls"><summary>Controls</summary>
         <dl class="tip-rows keys-pc">
           <dt>Select</dt><dd>Click a province or army</dd>
           <dt>Several armies</dt><dd>Shift + drag around them, or Shift + click</dd>
@@ -109,7 +109,7 @@
           <dt>Build in all your provinces</dt><dd>Realm, then Build</dd>
           <dt>Explain something</dt><dd>Press and hold it</dd>
           <dt>Resize a window</dt><dd>Drag its top edge</dd>
-        </dl>
+        </dl></details>
       </section>
     </section>
     <section class="victory-window" id="victory-window" role="dialog" tabindex="-1" aria-labelledby="victory-title" hidden></section>

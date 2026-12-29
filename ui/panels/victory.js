@@ -9,15 +9,16 @@ import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor } from "../html.js";
 import { icon, realmShield, shieldIcon } from "../parts/icons.js";
 import { sceneHtml } from "../parts/pictures.js";
-import { windowHead } from "../parts/window.js";
+import { infoHtml } from "../parts/info.js";
+import { foldHtml, windowHead } from "../parts/window.js";
 import { chartHtml, chartScale, recordHtml } from "./record.js";
 import { listed, percent, shortRealmName } from "../format.js";
 
 /**
  * @param {{world: any, rules: any, state: any, realmId: string}} ctx
- * @param {{at?: number|null, table?: boolean}} [look]  the day under the pointer, and whether the chart's table is open
+ * @param {{at?: number|null, table?: boolean, realms?: boolean}} [look]  the day under the pointer, and whether the chart's table and the list of single realms are open
  */
-export function victoryInfo({ world, rules, state, realmId }, { at = null, table = false } = {}) {
+export function victoryInfo({ world, rules, state, realmId }, { at = null, table = false, realms: realmsOpen = false } = {}) {
   const V = world.scenario.victory;
   const named = (id) => ({ id, name: world.realms[id].name, short: shortRealmName(world.realms[id].name), color: world.realms[id].color });
   const won = (realms) => Boolean(state.result) && realms.every((r) => state.result.winners.includes(r));
@@ -38,7 +39,7 @@ export function victoryInfo({ world, rules, state, realmId }, { at = null, table
     winnerShare: (state.result?.winners ?? []).reduce((n, id) => n + realmVp(world, state)[id], 0) / world.vpTotal,
     day: Math.floor(state.time / MS_PER_DAY) + 1, days: matchEnd(rules, world) / MS_PER_DAY,
     solo: pair(V.earlyWinShare), alliance: pair(V.alliance.earlyWinShare), member: pair(V.alliance.memberMinShare), minAgeDays: V.alliance.minAgeDays,
-    vpTotal: world.vpTotal,
+    vpTotal: world.vpTotal, realmsOpen,
     /** Alliances that count, and the realms outside them; the same as the realms while there are none. */
     sides: sideRanking(world, state).map((s) => ({ ...s, realms: s.realms.map(named), mine: s.realms.includes(realmId), won: won(s.realms) })),
     realms: realms.map((r) => ({ ...r, realms: [named(r.realmId)], mine: r.realmId === realmId, won: won([r.realmId]) })),
@@ -71,10 +72,9 @@ function reasonText(v) {
 }
 
 const waysHtml = (v) => `<section><h3>How the game is won</h3><ul class="plain ways">
-<li><strong>Alone:</strong> hold ${percent(v.solo.share)} of all victory points (${v.solo.vp} of ${v.vpTotal}).</li>
-<li><strong>With allies:</strong> hold ${percent(v.alliance.share)} together (${v.alliance.vp}). Each ally needs at least ${percent(v.member.share)} (${v.member.vp}).</li>
-<li><strong>At the end of day ${v.days}:</strong> the alliance or realm with the most points wins; if equal, the one with more provinces.</li></ul>
-<p class="muted">An alliance counts once it is ${v.minAgeDays} days old, and so does each member after ${v.minAgeDays} days in it.</p></section>`;
+<li><strong>${v.solo.vp} VP</strong> alone${infoHtml(`${percent(v.solo.share)} of all ${v.vpTotal} victory points.`)}</li>
+<li><strong>${v.alliance.vp} VP</strong> with allies${infoHtml(`${percent(v.alliance.share)} of all ${v.vpTotal} victory points together, and each ally at least ${v.member.vp} (${percent(v.member.share)}). An alliance counts once it is ${v.minAgeDays} days old, and so does each member after ${v.minAgeDays} days in it.`)}</li>
+<li><strong>Most VP</strong> after day ${v.days}${infoHtml("The alliance or realm with the most victory points wins; if equal, the one with more provinces.")}</li></ul></section>`;
 
 /** @param {ReturnType<typeof victoryInfo>} v */
 export function victoryHtml(v) {
@@ -86,7 +86,7 @@ export function victoryHtml(v) {
     + (v.result ? `${sceneHtml(v.won ? "victory" : "defeat")}${victorsHtml(v)}<p>${esc(reasonText(v))}</p>` : v.fallen ? `${sceneHtml("defeat")}<p>You hold no province any more. ${v.armies ? "But you still have an army: take a province, and your realm lives again." : "The other realms fight on without you."}</p>` : waysHtml(v))
     + (over ? `<div class="btn-row"><button type="button" class="btn" data-close>${v.fallen && v.armies ? "Fight on" : "Look at the map"}</button><button type="button" class="btn btn-secondary" data-chronicle>Read the chronicle</button><button type="button" class="btn btn-secondary" data-again>New game</button></div>` : "")
     + (allied ? `<section><h3>Alliances and lone realms</h3>${rankingHtml(v.sides, "Side")}</section>` : "")
-    + `<section><h3>${allied ? "Realms" : "Ranking"}</h3>${rankingHtml(v.realms, "Realm")}</section>`
+    + (allied ? `<section>${foldHtml("realms", `Every realm on its own (${v.realms.length})`, v.realmsOpen, rankingHtml(v.realms, "Realm"))}</section>` : `<section><h3>Ranking</h3>${rankingHtml(v.realms, "Realm")}</section>`)
     + chartHtml(v.chart) + recordHtml(v.record);
 }
 
@@ -96,8 +96,8 @@ export function victoryHtml(v) {
  */
 export function mountVictory({ el, btn, ctx, onOpen, onAgain, onChronicle = () => {} }) {
   let announced = "";
-  /** @type {{at: number|null, table: boolean}} */
-  const look = { at: null, table: false };
+  /** @type {{at: number|null, table: boolean, realms: boolean}} */
+  const look = { at: null, table: false, realms: false };
   let back = null; // what had the focus before
   const draw = () => {
     const v = victoryInfo(ctx(), look);
@@ -117,6 +117,7 @@ export function mountVictory({ el, btn, ctx, onOpen, onAgain, onChronicle = () =
     if (b?.hasAttribute("data-close")) toggle(false);
     else if (b?.hasAttribute("data-again")) onAgain();
     else if (b?.hasAttribute("data-chronicle")) onChronicle();
+    else if (b?.dataset.fold === "realms") { look.realms = !look.realms; draw(); }
     else if (b?.hasAttribute("data-chart-table")) { look.table = !look.table; draw(); }
   });
   // The day under the pointer, or the finger: its numbers show below the chart.

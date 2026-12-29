@@ -5,6 +5,7 @@
 import { dealFairness, fairValues } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc } from "../html.js";
+import { amountsHtml } from "../parts/goods.js";
 import { icon } from "../parts/icons.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
@@ -13,15 +14,15 @@ const NUMBER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 /** "1,050 iron and 3.5 gold" */
 export const goodsText = (goods) => Object.entries(goods).map(([r, n]) => `${NUMBER.format(n)} ${r}`).join(" and ");
 
-/** A deal in words, for the one who sends `give`. */
-export function dealText({ give, get, days }) {
-  const rate = days ? " per hour" : "";
-  const time = days ? `, for ${days} ${days === 1 ? "day" : "days"}` : "";
-  const [out, back] = [goodsText(give), goodsText(get)];
-  if (!back) return `You give ${out}${rate}${time}`;
-  if (!out) return `You get ${back}${rate} as a gift${time}`;
-  return `You give ${out} and get ${back}${rate}${time}`;
-}
+/** Numbers of goods as the offers write them. */
+export const number = (n) => NUMBER.format(n);
+
+/** A deal for the one who sends `give`, in icons: "You give 5 [horse]/h, get 34 [timber]/h". @param {string} rate  "/h" or "" */
+export const dealHtml = ({ give, get, days }, rate = days ? "/h" : "") => {
+  const side = (goods) => `${amountsHtml(goods, number)}${rate}`;
+  const [out, back] = [Object.keys(give).length > 0, Object.keys(get).length > 0];
+  return `${out ? `You give ${side(give)}` : ""}${back ? `${out ? ", get" : "A gift: you get"} ${side(get)}` : ""}${days ? ` <span class="muted">for ${days} ${days === 1 ? "day" : "days"}</span>` : ""}`;
+};
 
 /** Within this much of the fair rate a deal is called fair. */
 const FAIR_BAND = 0.05;
@@ -64,7 +65,7 @@ export function waitingInfo(ctx) {
 /** Things that need the player's answer now. */
 export const answersDue = (w) => w.calls.filter((c) => c.incoming).length + w.offers.filter((o) => o.incoming).length;
 
-export const dipButton = (value, text, { cls = "btn-secondary", off = false } = {}) => `<button type="button" class="btn ${cls}" data-dip="${esc(value)}"${off ? " disabled" : ""}>${esc(text)}</button>`;
+export const dipButton = (value, text, { cls = "btn-secondary", off = false, hint = "" } = {}) => `<button type="button" class="btn ${cls}" data-dip="${esc(value)}"${hint ? ` data-hint="${esc(hint)}"` : ""}${off ? " disabled" : ""}>${esc(text)}</button>`;
 
 const OFFERS = {
   peace: (o) => (o.wide ? `offers peace between both alliances` : `offers peace`),
@@ -80,13 +81,13 @@ function callHtml(c) {
   if (!c.incoming) return `<li class="waiting" data-key="${esc(c.id)}">${icon("clock")}<div><strong>${esc(c.to)}</strong> is called to arms against ${esc(c.enemy)}. ${time}</div></li>`;
   const what = c.defensive ? `${esc(c.enemy)} has attacked your ally ${esc(c.from)}.` : `Your ally ${esc(c.from)} asks you to join the war against ${esc(c.enemy)}.`;
   return `<li class="waiting urgent" data-key="${esc(c.id)}">${icon("swords")}<div><strong>Call to arms</strong> ${time}<p>${what}</p>
-<p class="muted">Joining: you are at war with ${esc(c.enemy)} at once, and gain ${c.gain} trust. ${c.cost ? `Declining, or not answering: ${Math.abs(c.cost)} trust lost.` : "Declining costs nothing."}</p>${c.blocked ? `<p class="blocked">${esc(c.blocked)}</p>` : ""}
+<p class="muted">Join: war at once, +${c.gain} trust. Decline${c.cost ? ` or no answer: −${Math.abs(c.cost)} trust` : ": costs nothing"}.</p>${c.blocked ? `<p class="blocked">${esc(c.blocked)}</p>` : ""}
 <div class="acts">${dipButton(`AnswerCallToArms:${c.id}:yes`, "Join the war", { cls: "", off: Boolean(c.blocked) })}${dipButton(`AnswerCallToArms:${c.id}:no`, "Decline")}</div></div></li>`;
 }
 
 function offerHtml(o) {
   const time = `<span class="muted">${roughHours(o.hours)} left</span>`;
-  const deal = o.deal ? `<p>${esc(dealText(o.deal))}.</p>${o.incoming ? `<p>${fairnessHtml(o.fairness)}</p>` : ""}` : "";
+  const deal = o.deal ? `<p>${dealHtml(o.deal)}</p>${o.incoming ? `<p>${fairnessHtml(o.fairness)}</p>` : ""}` : "";
   const glyph = icon({ peace: "hand", alliance: "shield", trade: "scales" }[o.kind]);
   if (!o.incoming) {
     return `<li class="waiting" data-key="${esc(o.id)}">${glyph}<div><strong>${SENT[o.kind](o)}</strong> offered to ${esc(o.name)}. ${time}${deal}<div class="acts">${dipButton(`DeclineProposal:${o.id}`, "Take it back")}</div></div></li>`;

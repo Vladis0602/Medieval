@@ -54,8 +54,7 @@ function heldHtml(c, { asks = {}, executing = null }) {
   return `<p>${c.ransom === null ? "No ransom asked yet." : `You ask ${goldText(c.ransom)}. ${esc(c.other)} hasn't paid.`}</p>
 <div class="captive-price">${btn(`${to(price - step)} aria-label="Ask less"`, icon("minus"), { off: price - step < step })}<strong>${goldText(price)}</strong>${btn(`${to(price + step)} aria-label="Ask more"`, icon("plus"), { off: price + step > c.most })}${
   btn(`data-captive="Ransom:${esc(c.id)}:${price}"`, c.ransom === null ? "Ask ransom" : "Change", { cls: "", off: price === c.ransom })}</div>
-<div class="captive-acts">${btn(`data-captive="Release:${esc(c.id)}"`, "Release")}${btn(`data-captive="execute:${esc(c.id)}"`, "Execute…")}</div>
-<p class="muted">Release: morale in your land heads ${c.release.moraleAdd} higher for ${c.release.days} days.</p>`;
+<div class="captive-acts">${btn(`data-captive="Release:${esc(c.id)}" data-hint="Morale in your land heads ${c.release.moraleAdd} higher for ${c.release.days} days."`, "Release")}${btn(`data-captive="execute:${esc(c.id)}"`, "Execute…")}</div>`;
 }
 
 /** What an own lord's captor asks, and the button that pays it. */

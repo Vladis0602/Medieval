@@ -8,7 +8,7 @@ import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
 import { personHtml } from "../parts/people.js";
 import { captiveHtml, captivesInfo, paymentHtml } from "./captives.js";
-import { characterInfo, traitIcon } from "./characters.js";
+import { characterInfo, skillsHtml } from "./characters.js";
 import { martialText, whereabouts } from "./commander.js";
 import { refusal } from "./refusal.js";
 import { taxesHtml, taxesInfo } from "./taxes.js";
@@ -47,11 +47,8 @@ export function courtInfo(ctx) {
 const HEIR = { child: "a grown child", relative: "a relative" };
 
 function lordHtml(c) {
-  const wins = c.winsToGo ? `. Martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
   const place = c.go ? `<button type="button" class="link" data-go="${esc(c.go)}">${esc(c.where)}</button>` : `<span class="blocked">${esc(c.where)}</span>`;
-  return `<li class="courtier" data-key="${esc(c.id)}">${personHtml(c, { captive: Boolean(c.captive) })}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}
-<p class="lord-facts"><span class="chip" data-hint="${esc(`${c.effect} when leading an army${wins}`)}">${icon("swords")}<span class="sr-only">Martial </span>${c.martial}<span class="sr-only">: ${esc(c.effect)} when leading an army${wins}</span></span>${
-  c.traits.map((t) => `<span class="chip" data-hint="${esc(t.text)}">${traitIcon(t.id)}${esc(t.name)}<span class="sr-only">: ${esc(t.text)}</span></span>`).join("")}</p>${c.captive ? paymentHtml(c.captive) : ""}</div>${place}</li>`;
+  return `<li class="courtier" data-key="${esc(c.id)}">${personHtml(c, { captive: Boolean(c.captive) })}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}${skillsHtml(c, c.effect)}${c.captive ? paymentHtml(c.captive) : ""}</div>${place}</li>`;
 }
 
 function rulerHtml(r) {

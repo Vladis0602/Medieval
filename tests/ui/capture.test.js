@@ -49,7 +49,7 @@ test("a blockade shows the besieger, the food left and when the fort falls", () 
   const html = captureSectionHtml(c);
   assert.match(html, /#icon-castle"\/><\/svg> Siege/);
   assert.match(html, /Besieged by/);
-  assert.match(html, /1 day of food left/);
+  assert.match(html, /siege-left">1 day</);
   assert.match(html, /Food 9\d%|Food 100%/);
   assert.match(html, /aria-label="Walls 100%"/);
   assert.match(captureTooltipHtml(c), /Food for 1 day · walls 100%/);

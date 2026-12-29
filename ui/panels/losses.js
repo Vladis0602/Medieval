@@ -48,22 +48,23 @@ export function fedText(ms) {
 }
 
 const NOT_RECOVERING = {
-  battle: "", marching: "It recovers when it stands in your own or an ally's land",
-  land: "It doesn't recover here, only in your own or an ally's land",
-  unpaid: "It doesn't recover while your upkeep is unpaid", enemy: "It doesn't recover beside an enemy army",
-  hungry: "It doesn't recover while the land can't feed all your armies here",
+  battle: "", marching: "No recovery on the march",
+  land: "No recovery outside your own and your allies' land",
+  unpaid: "No recovery while your upkeep is unpaid", enemy: "No recovery beside an enemy army",
+  hungry: "No recovery while the land can't feed all your armies here",
 };
 
 /**
- * What an own army has lost and how it recovers (D-179), as a sentence, or "" when it is at full strength.
- * "2 of 8 companies' strength lost. Recovering: full again in about 3 days, if its levies' provinces have men enough"
+ * How an own army recovers (D-179), in a few words, and what lies behind them; null when it is at full strength.
+ * {text: "Full strength in about 3 days", hint: "2 of 8 companies' strength lost. Levies come back only …"}
  */
 export function recoveryText(a, { world, engine, state }) {
   const r = armyRecovery(engine.rules, world, state, a);
-  if (!r || r.missing < 0.05) return "";
+  if (!r || r.missing < 0.05) return null;
   const levies = Object.keys(r.perDay).some((u) => engine.rules.units[u].kind === "levy");
-  const how = r.blocked ? NOT_RECOVERING[r.blocked] : `Recovering: full again in ${fedText(r.days * MS_PER_DAY)}${levies ? ", if its levies' provinces have men enough" : ""}`;
-  return `${fmt(r.missing)} of ${fmt(r.full)} companies' strength lost. ${how}`.replace(/\. $/, "");
+  const text = r.blocked ? NOT_RECOVERING[r.blocked] : `Full strength in ${fedText(r.days * MS_PER_DAY)}`;
+  if (!text) return null;
+  return { text, hint: `${fmt(r.missing)} of ${fmt(r.full)} companies' strength lost. ${r.blocked ? "An army recovers while it stands in your own or an ally's land." : levies ? "Levies recover only while their provinces have men enough." : "It recovers while it stands here."}` };
 }
 
 /** Is an army too big for the land it stands on, enough to matter? */

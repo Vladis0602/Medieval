@@ -19,12 +19,12 @@ const bar = (s) => armyBarHtml(armyInfo("army_1", null, ctx(s)));
 test("the army bar: how much of the army is lost, and how it recovers or why it can't", () => {
   const s = fresh();
   Object.assign(s.armies.army_1, { units: { men_at_arms: 2 }, lost: { men_at_arms: 2 } });
-  assert.match(bar(s), /2 of 4 companies&#39; strength lost\. Recovering: full again in about 5 days\./);
+  assert.match(bar(s), /Full strength in about 5 days[\s\S]*data-hint="2 of 4 companies&#39; strength lost\./);
   assert.match(bar(s), /2 of 4 companies · 50% strength[\s\S]*(<li [^>]*is-single[\s\S]*?50%<\/strong>[\s\S]*?width:50%[\s\S]*?){4}/);
   Object.assign(s.armies.army_1, { units: { levy_spearmen: 3 }, lost: { levy_spearmen: 1 } });
-  assert.match(bar(s), /about 1 day, if its levies&#39; provinces have men enough/);
+  assert.match(bar(s), /about 1 day[\s\S]*Levies recover only while their provinces have men enough/);
   s.armies.army_1.location = "prov_fenmoor";
-  assert.match(bar(s), /It doesn&#39;t recover here, only in your own or an ally&#39;s land\./);
+  assert.match(bar(s), /No recovery outside your own and your allies&#39; land/);
   s.armies.army_1.lost = {};
   assert.doesNotMatch(bar(s), /recover|strength lost/i);
 });

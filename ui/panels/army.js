@@ -16,10 +16,11 @@ import { forcedCost, standingAt } from "../../engine/movement.js";
 import { formatGameTime, listed, plural } from "../format.js";
 import { esc, label, NO_COLOR, hexColor } from "../html.js";
 import { armyName, honoursOf } from "../annals.js";
-import { companies, countText, strength, wholeCompanies } from "../map/armies.js";
+import { companies, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf, sideOf } from "../../engine/battles.js";
 import { rosterHtml } from "../parts/unitCard.js";
-import { fedText, fmtSupply, lossesNow, lossText, recoveryText } from "./losses.js";
+import { infoHtml } from "../parts/info.js";
+import { fedText, lossesNow, lossText, recoveryText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
@@ -63,7 +64,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     id: armyId, name: armyName(a, ctx), honours: own ? honoursText(armyId, ctx) : "", own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
     companies: companies(a), full: units.reduce((s, u) => s + Math.max(wholeCompanies(u.count), wholeCompanies(u.count + u.lost)), 0), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
-    atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : "",
+    atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : null,
     order, here: Boolean(near), holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
@@ -266,10 +267,10 @@ function headHtml(a) {
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */
-const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning")} Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.</p>` : "") + (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery)}.</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
+const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning")} Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.</p>` : "") + (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery.text)}${infoHtml(a.recovery.hint)}</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
-  if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count: only an army there, or light cavalry next to it, sees its companies.</p>`;
+  if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count${infoHtml("Only an army there, or light cavalry next to it, sees its companies.")}</p>`;
   return `${losingHtml(a)}${rosterHtml(a.units, { leader: a.leader, color: a.color, change: a.commandable && !a.blocked.commander })}`;
 }
 
@@ -281,7 +282,7 @@ function siegeHtml(a, mode) {
   const walls = s.breached ? "walls breached" : `walls ${Math.ceil(s.walls * 100)}%${s.breachAt === null ? "" : `, breached about ${esc(formatGameTime(s.breachAt))}`}`;
   const lead = s.leader ? `${s.leader} leads this siege` : "";
   const btn = (id, name, glyph, why = lead) => `<button type="button" class="btn btn-secondary" data-siege="${id}" aria-pressed="${s.stance === id}"${why || s.stance === id ? " disabled" : ""}>${icon(glyph)} ${name}</button>`;
-  return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>${s.allies.length ? `<p class="muted">Together with ${esc(s.allies.join(" and "))}.${lead ? ` ${esc(lead)}: it picks the stance and gets the province.` : " You lead: you get the province."}</p>` : ""}
+  return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>${s.allies.length ? `<p class="muted">With ${esc(s.allies.join(" and "))}. ${lead ? `${esc(lead)}${infoHtml("The leader picks the stance and gets the province.")}` : `You lead${infoHtml("The leader picks the stance and gets the province.")}`}</p>` : ""}
 <div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Storm…</button><button type="button" class="btn btn-secondary" data-command="engines" aria-pressed="${mode === "engines"}">${icon("gear")} Engines…</button></div>${worksLine(s.works)}${
     s.noBombard && !lead && !s.breached ? `<p class="muted">${esc(s.noBombard)}.</p>` : ""}</section>`;
 }
@@ -307,9 +308,8 @@ function enginesCard(a) {
 <br><span class="muted">${roughHours(o.hours)} to build${o.breachHours === null ? "" : ` · one alone breaches these walls in ${roughHours(o.breachHours)}`}</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
 <button type="button" class="btn" data-build-engine="${esc(o.unit)}"${o.blocked ? " disabled" : ""} aria-label="Build ${esc(o.name)}">Build</button></li>`;
   return {
-    body: `<h3>Siege engines for ${esc(a.siege.name)}${w.jobs.length ? ` <span class="muted">${w.jobs.length} of ${w.max}</span>` : ""}</h3>
-${w.jobs.length ? `<ul class="plain cards build-list">${w.jobs.map(job).join("")}</ul>` : ""}<ul class="plain cards build-list">${w.options.map(option).join("")}</ul>
-<p class="muted">Timber and time are for ${esc(w.terrain)}.${w.engineer ? " Your Siege Engineer builds faster." : ""} Finished engines join this army; unfinished ones are refunded when the siege ends.</p>`,
+    body: `<h3>Siege engines for ${esc(a.siege.name)}${w.jobs.length ? ` <span class="muted">${w.jobs.length} of ${w.max}</span>` : ""}${infoHtml(`Timber and time are for ${w.terrain}.${w.engineer ? " Your Siege Engineer builds faster." : ""} Finished engines join this army; unfinished ones are refunded when the siege ends.`)}</h3>
+${w.jobs.length ? `<ul class="plain cards build-list">${w.jobs.map(job).join("")}</ul>` : ""}<ul class="plain cards build-list">${w.options.map(option).join("")}</ul>`,
     foot: backBtn,
   };
 }
@@ -330,7 +330,7 @@ function assaultCard(a) {
 function forceHtml(a) {
   const f = a.force;
   if (!f) return "";
-  const text = f.pct > 0 ? `${roughHours(f.hours)} instead of ${roughHours(f.usual)}, costs ${strengthPct(f.pct)} of its strength` : "No use here: it works only in your own and your allies' land";
+  const text = f.pct > 0 ? `${roughHours(f.hours)}, not ${roughHours(f.usual)}; costs ${strengthPct(f.pct)} strength` : "Only in your own and your allies' land";
   return `<button type="button" class="switch army-switch" data-command="force" aria-pressed="${a.forced}"${f.pct > 0 || a.forced ? "" : " disabled"} data-hint="Hurry through your own and your allies' land, until this march ends (Q)."><span>Forced march <span class="muted">${text}</span></span></button>`;
 }
 
@@ -357,8 +357,8 @@ function commandsHtml(a, mode) {
 /** What an army can be ordered to do at a castle (D-126). */
 const SIEGE_ORDERS = {
   blockade: { name: "Blockade", glyph: "hand", text: () => "Starve the garrison out." },
-  bombard: { name: "Bombard", glyph: "trebuchet", text: () => "Batter the walls as soon as it has a siege engine, and starve the garrison meanwhile." },
-  assault: { name: "Storm", glyph: "swords", text: (a) => `Storm the walls once the forecast says you win with at least ${a.stormMinPct}% of your strength left. Until then bombard, or blockade without engines. All your armies there attack together.` },
+  bombard: { name: "Bombard", glyph: "trebuchet", text: () => "Batter the walls once it has a siege engine; starve the garrison meanwhile." },
+  assault: { name: "Storm", glyph: "swords", text: (a) => `Storm once the forecast says you win with ${a.stormMinPct}% strength left; until then bombard or blockade. All your armies there attack together.` },
 };
 
 /** The three siege orders as buttons, and what the chosen one means. */
@@ -381,11 +381,11 @@ function ordersCard(a) {
 
 /** What the army is told to do besides marching: raiding, and where to fall back. */
 function standingHtml(a) {
-  const raid = a.raiding ? `<p class="army-note fight">${icon("flame")} Raiding: loots enemy provinces where it stands, doesn't besiege, marches ${Math.round(a.slowedPct * 100)}% slower.</p>` : "";
+  const raid = a.raiding ? `<p class="army-note fight">${icon("flame")} Raiding${infoHtml(`Loots enemy provinces where it stands, doesn't besiege, and marches ${Math.round(a.slowedPct * 100)}% slower.`)}</p>` : "";
   const fallBack = a.standing
-    ? `<div class="army-note army-standing"><p>${icon("retreat")} Standing order: retreat to <strong>${esc(a.standing.name)}</strong> if attacked by a stronger army.</p>
+    ? `<div class="army-note army-standing"><p>${icon("retreat")} Falls back to <strong>${esc(a.standing.name)}</strong> before a stronger army</p>
 <button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>` : "";
-  const siege = a.siegeOrder === "blockade" ? "" : `<p class="army-note muted">${icon("castle")} Standing order: ${a.siegeOrder === "assault" ? "storm forts when it would win" : "bombard forts when it has an engine"}.</p>`;
+  const siege = a.siegeOrder === "blockade" ? "" : `<p class="army-note muted">${icon("castle")} ${a.siegeOrder === "assault" ? "Storms forts when it would win" : "Bombards forts when it has an engine"}</p>`;
   return raid + siege + fallBack;
 }
 
@@ -414,7 +414,7 @@ function retreatCard(a) {
   if (!r) return { body: `<p class="blocked">Pick a province, not a road.</p>`, foot: cancelBtn };
   return {
     body: `<h3>Retreat to ${esc(r.name)} if attacked by a stronger army</h3>
-<p class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}When an enemy army arrives that the battle forecast says would beat it, ${esc(a.name)} marches to ${esc(r.name)} instead of fighting.</p>${r.blocked ? `<p class="blocked">${esc(r.blocked)}</p>` : ""}`,
+<p class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}It marches off instead of fighting when the forecast says it would lose.</p>${r.blocked ? `<p class="blocked">${esc(r.blocked)}</p>` : ""}`,
     foot: `${cancelBtn}<button type="button" class="btn" data-standing="set" data-target="${esc(r.provinceId)}"${r.blocked ? " disabled" : ""}>${icon("retreat")} Set order</button>`,
   };
 }
@@ -462,7 +462,7 @@ ${lost.length ? `<p class="blocked">Lost, because the pool is full: ${lost.map((
 
 /** What the bar asks for while it waits for a click on the map. */
 const PROMPTS = {
-  move: { pc: "Click a province or any point on a road. Right-click, or dragging the army, marches at once.", touch: "Tap a province or any point on a road, or drag the army there." },
+  move: { pc: "Click a province or a point on a road. Right-click marches at once.", touch: "Tap a province or a point on a road." },
   retreat: { pc: "Click the province to fall back to.", touch: "Tap the province to fall back to." },
 };
 

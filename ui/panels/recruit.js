@@ -3,6 +3,7 @@
 // cost, manpower, training time and upkeep. Whether an order would be accepted, and why not,
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
+import { infoHtml } from "../parts/info.js";
 import { icon, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
@@ -131,7 +132,7 @@ const lostText = (lost) => Object.entries(lost).map(([r, v]) => `<span class="no
 /** What raising costs the province, before and while levies are raised (D-115). */
 function levyCostHtml(l) {
   const cost = `${lostText(l.cost.lost)} and ${Math.abs(l.cost.morale)} morale${l.harvest ? ", double at harvest" : ""}`;
-  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? `Levies raised: this province loses ${cost}.` : `The first one costs this province ${cost}. More cost only grain.`}</p>`;
+  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? `Levies raised: this province loses ${cost}` : `The first costs this province ${cost}${infoHtml("More of them cost only grain.")}`}</p>`;
 }
 
 /** A picked levy: the buttons that raise it, what that costs, and the whole realm at once. */
@@ -139,7 +140,7 @@ function levyDetailHtml(o, l, folds) {
   const button = (n, text) => `<button type="button" class="btn${n === 1 ? " btn-secondary" : ""}" data-raise="${esc(o.unit)}" data-count="${n}"${o.blocked ? " disabled" : ""} aria-label="Raise ${n} ${esc(o.name)}">${text}</button>`;
   const r = l.realm;
   const realm = r.total > 0 ? foldHtml("realm-levies", `Whole realm (${plural(r.total, "company", "companies")} ready)`, folds["realm-levies"] ?? false,
-    `<div class="raise-realm"><p class="muted">Raises them all as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${resourceIcon("grain")}<span class="sr-only">Grain </span>${Math.round(r.total * l.grain)}/h. The provinces also lose ${lostText(r.lost)} and morale.</p>
+    `<div class="raise-realm"><p class="muted">${esc(r.name)}, ${plural(r.provinces.length, "province", "provinces")}: ${resourceIcon("grain")}<span class="sr-only">Grain </span>${Math.round(r.total * l.grain)}/h, and the land loses ${lostText(r.lost)} and morale</p>
 <button type="button" class="btn" data-raise-realm="${esc(r.unit)}">Raise all ${r.total}</button></div>`) : "";
   return `<ul class="plain cards build-list"><li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>
 <br><span class="muted">Free · ${hoursText(o.hours)} · upkeep ${resourceIcon("grain")}<span class="sr-only">Grain </span>${l.grain}/h</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>

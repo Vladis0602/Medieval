@@ -6,7 +6,7 @@
 // Only what the engine already knows is shown: the window never estimates anything itself.
 
 import { fortHp } from "../../engine/combat.js";
-import { placeName, portShut, provinceSlots, unitsRecovering, usedSlots } from "../../engine/index.js";
+import { portShut, provinceSlots, unitsRecovering, usedSlots } from "../../engine/index.js";
 import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
@@ -15,12 +15,13 @@ import { revoltRisk } from "../../engine/revolts.js";
 import { riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName } from "../annals.js";
-import { countText, wholeCompanies } from "../map/armies.js";
+import { wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { endName, seasName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
 import { formatGameTime, plural, rounded, townOrNone } from "../format.js";
 import { esc, label } from "../html.js";
+import { infoHtml } from "../parts/info.js";
 import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, buildingPicture, icon, realmShield, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { landPictureHtml } from "../parts/pictures.js";
@@ -183,7 +184,7 @@ function productionSection(p) {
 function revoltSection(p) {
   if (!p.revolt) return "";
   const text = riskText({ chance: p.revolt.chance, hours: (p.revolt.nextAt - p.time) / MS_PER_HOUR });
-  return `<section><h3>Unrest</h3><p class="blocked">${text}</p><p class="muted">Morale is low and your realm is in a succession crisis. A field army standing in the city prevents a revolt.</p></section>`;
+  return `<section><h3>Unrest</h3><p class="blocked">${text}</p><p class="muted">A field army in the city prevents a revolt.${infoHtml("Morale is low and your realm is in a succession crisis.")}</p></section>`;
 }
 
 function supplySection(p) {
@@ -230,7 +231,7 @@ function lastSeenSection(p) {
 const blockadeSection = (p) => (p.blockade ? `<section><p>${icon("anchor")} ${p.blockade.shut ? "Port closed" : "Port closed on one side"} by ${esc(p.blockade.by)}. <span class="muted">${p.blockade.shut ? "No goods pass, and it earns no dues." : "Goods still pass on the other side."}</span></p></section>` : "");
 
 function troopsSection(p) {
-  const due = p.garrisonDue === null ? "" : `<section><p>${icon("castle")} No garrison. <span class="muted">A new one comes in about ${roughHours(p.garrisonDue)}, if it stays quiet here, and then grows.</span></p></section>`;
+  const due = p.garrisonDue === null ? "" : `<section><p>${icon("castle")} No garrison. <span class="muted">A new one in about ${roughHours(p.garrisonDue)}${infoHtml("If it stays quiet here. Then it grows.")}</span></p></section>`;
   if (!p.armies.length && !p.lords.length) return `${lastSeenSection(p)}${sightHtml(p.sight)}${due}<section><p class="muted">No troops seen here now.</p></section>`;
   const armies = p.armies.map((a) => `<li><div class="troop-head">${icon(a.role === "garrison" ? "castle" : "flag")}<span><strong>${a.role === "garrison" ? "Garrison" : esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}${
     a.roadTo ? `, on the road to ${esc(a.roadToName)}` : ""}${a.commander ? `, led by ${esc(a.commander)}` : ""}</span></span>${a.role === "garrison" ? "" : `<button type="button" class="btn btn-secondary" data-pick-army="${esc(a.id)}">Select</button>`}</div>${

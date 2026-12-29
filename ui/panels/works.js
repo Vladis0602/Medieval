@@ -4,6 +4,7 @@
 
 import { costHtml, upkeepText } from "../parts/cost.js";
 import { buildingPicture, icon, shipPicture } from "../parts/icons.js";
+import { infoHtml } from "../parts/info.js";
 import { foldHtml } from "../parts/window.js";
 import { placeName, BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
 import { buildPayload, isBorderFort } from "../parts/borderForts.js";
@@ -113,7 +114,7 @@ export function worksHtml(w, { works, worksNotice = "" }) {
   const kind = (id, name) => `<button type="button" class="btn btn-secondary" data-works="kind:${id}" aria-pressed="${w.kind === id}">${name}</button>`;
   return `<section class="court works"><div class="acts" role="group" aria-label="What to order">${kind("build", "Buildings")}${kind("recruit", "Companies")}${w.coast ? kind("ships", "Ships") : ""}</div>
 ${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}
-<p class="muted">${w.kind === "build" ? "Pick a building" : w.kind === "ships" ? "Pick a ship" : "Pick a company"}. The number says in how many of your provinces you can order it now.</p>
+<p class="muted">${w.kind === "build" ? "Pick a building" : w.kind === "ships" ? "Pick a ship" : "Pick a company"}${infoHtml("The number says in how many of your provinces you can order it now.")}</p>
 <div class="tiles">${w.tiles.map((t) => tileHtml(t, w.picked)).join("")}</div>
 <div id="works-list">${w.picked ? listHtml(w, w.picked, works.blocked) : ""}</div></section>`;
 }

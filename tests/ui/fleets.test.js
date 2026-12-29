@@ -160,7 +160,7 @@ test("plundered coasts show in the fleet bar, the province, its output and the o
   assert.match(fleetBarHtml(mine), /Plunders the coast of Ironhold/);
   const theirs = { world, engine, state: engine.visibleState(s, "p_east"), playerId: "p_east" };
   const c = captureInfo(IH, theirs);
-  assert.match(captureSectionHtml(c), /plunders this coast[\s\S]*Ships take 10%[\s\S]*on guard/);
+  assert.match(captureSectionHtml(c), /plunders this coast[\s\S]*They take 10% of its output[\s\S]*on guard/);
   assert.match(captureAlert(c), /^Plundered from the sea by /);
   assert.match(tipHtml(`output:${IH}:gold`, theirs), /Plundered from the sea<\/dt><dd>−10%/);
   assert.doesNotMatch(tipHtml(`output:${IH}:manpower`, theirs), /Plundered/);

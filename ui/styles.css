@@ -349,7 +349,6 @@ body[data-layout="mobile"] .chart-grid text { font-size: 15px; }
   font-size: 0.86rem;
 }
 .notice-log[hidden] { display: none; }
-.log-note { margin: 4px 0 8px; font-size: 0.8rem; }
 .notice-list li { border-bottom: 1px dashed var(--border-soft); }
 .notice-list li:last-child { border-bottom: 0; }
 .notice-list .notice-open { width: 100%; padding: 6px 2px; }
@@ -1072,3 +1071,35 @@ svg.map.has-towns .seat { display: none; }
 .terrain [data-season="harvest"] > * { display: inline; }
 .terrain [data-season="snow"] .terrain-leaf { fill: #f2f4f1; }
 .terrain [data-season="rust"] .terrain-leaf { fill: #b86a2a; }
+
+/* ---- D-287: fewer words. The "i" that keeps an explanation, chips in a row, realms and goods in one line ---- */
+.info-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 4px; font: italic 600 11px/1 var(--font-text); color: var(--ink-soft); vertical-align: 1px; border: 1px solid var(--border); border-radius: 50%; cursor: help; }
+.info-mark:hover { color: var(--ink); border-color: var(--bronze); }
+.info-mark::after { position: absolute; inset: -6px; content: ""; }
+body[data-layout="mobile"] .info-mark::after { inset: -15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+.chip { cursor: help; }
+.army-leader .chips { display: inline-flex; margin: 0 0 0 4px; vertical-align: middle; }
+.court .needs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.needs .muted ~ .muted { margin-left: 8px; }
+.needs .good-item, .good-item[data-hint] { margin-left: 0; }
+.parties { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.party { white-space: nowrap; }
+.party .icon { width: 16px; height: 16px; }
+.plenty { margin-left: 10px; }
+.realm-row { min-height: 38px; }
+body[data-layout="mobile"] .realm-row { min-height: 48px; }
+.row-trust { display: inline-flex; align-items: center; gap: 3px; font-size: var(--size-s); font-variant-numeric: tabular-nums; }
+.row-trust .icon { width: 14px; height: 14px; }
+.outcome .good-item { font-weight: 600; }
+.siege-left { flex: none; min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.ways { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.ways li { padding: 2px 0; border-bottom: 0; }
+.log-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: var(--size-s); }
+.log-top .btn { margin: 0; }
+body[data-layout="mobile"] .log-top { padding: 0 14px; }
+.notice-list .notice-day { padding: 8px 2px 2px; font: 600 var(--size-s) var(--font-text); color: var(--ink-soft); }
+.notice-list .notice-time { display: inline; margin-left: 4px; }
+.menu-controls summary { min-height: 44px; display: flex; align-items: center; font: 600 1.05rem var(--font-head); cursor: pointer; }
+.menu-controls summary::after { content: "+"; margin-left: auto; font: 600 1.2rem var(--font-text); }
+.menu-controls[open] summary::after { content: "−"; }

@@ -55,7 +55,7 @@ test("tooltips tell of taxes and of a realm too large to rule", () => {
   assert.match(resourceTipHtml(gold, rules.data.economy.taxes.levels.high), /High taxes/);
   for (const p of Object.values(s.provinces)) p.owner = "west";
   assert.match(moraleTipHtml(W, ctx(s)), /Realm too large to rule<\/dt><dd>−3/);
-  assert.match(courtHtml(courtInfo(ctx(s))), /Too large to rule with ease: 5 of 3 provinces, morale −3 everywhere/);
+  assert.match(courtHtml(courtInfo(ctx(s))), /5 of 3 provinces: morale −3 everywhere[\s\S]*too large to rule with ease/);
 });
 
 test("a hint about taxes comes when gold runs out", () => {
@@ -75,7 +75,7 @@ test("the forced march: a switch where a march is aimed or under way, with its t
   const s = fresh();
   assert.doesNotMatch(bar(s, null, null), /Forced march/, "not for an army that stands");
   const html = bar(s, G, "move");
-  assert.match(html, /Forced march <span class="muted">46 h instead of 2 d 21 h, costs about 9% of its strength/);
+  assert.match(html, /Forced march <span class="muted">46 h, not 2 d 21 h; costs about 9% strength/);
   const on = does(does(s, "ForceMarch", { armyId: "army_1" }), "Move", { armyId: "army_1", provinceId: G });
   const later = engine.advanceTo(on, hours(5));
   assert.match(bar(later, null, null), /Hurrying to Greenwood[\s\S]*data-command="force" aria-pressed="true"/);
@@ -86,7 +86,7 @@ test("the forced march: a switch where a march is aimed or under way, with its t
 test("in enemy land the switch says it is of no use", () => {
   const s = fresh();
   Object.assign(s.armies.army_1, { location: I });
-  assert.match(bar(s, "prov_highcrag", "move"), /No use here[\s\S]*aria-pressed="false"|aria-pressed="false" disabled[\s\S]*No use here/);
+  assert.match(bar(s, "prov_highcrag", "move"), /data-command="force" aria-pressed="false" disabled[\s\S]*Only in your own and your allies' land/);
 });
 
 test("several armies share one switch, and the march says what it costs", () => {

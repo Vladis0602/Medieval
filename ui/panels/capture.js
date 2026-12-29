@@ -5,6 +5,7 @@
 // Pure functions of the visible state; the outcome numbers come from the engine (captureOutcome),
 // never from a separate estimate.
 
+import { infoHtml } from "../parts/info.js";
 import { icon, realmShield } from "../parts/icons.js";
 import { coastPlunder, occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
 import { formatGameTime, rounded } from "../format.js";
@@ -95,23 +96,18 @@ function occupationHtml(o) {
     return `<p><strong>Occupied by ${who}</strong></p>
 <p class="muted">No garrison left. ${o.mine ? "Yours" : "Taken"} ${esc(formatGameTime(o.captureAt))} if ${o.mine ? "your army still holds" : "it still holds"} the city.</p>`;
   }
-  const state = o.phase === "starving"
-    ? `The garrison is starving: ${rounded(100 - o.starvedPct)}% of its strength left.`
-    : `The garrison has ${daysText(o.foodLasts)} of food left.`;
   const w = o.siege;
   const wallPct = w ? Math.ceil((w.hp / w.fullHp) * 100) : 0;
-  const walls = !w ? "" : w.breached ? " The walls are breached: they no longer protect the garrison."
-    : ` Walls at ${wallPct}%${w.breachAt === null ? "" : `, breached about ${esc(formatGameTime(w.breachAt))} by the bombardment`}.`;
-  const bar = (name, pct, kind) => `<div class="siege-bar"><span>${name}</span><span class="meter ${kind}" role="img" aria-label="${name} ${Math.round(pct)}%"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></span></div>`;
-  const bars = (o.phase === "starving" ? bar("Garrison", 100 - o.starvedPct, "strength") : bar("Food", o.foodMax > 0 ? (o.food / o.foodMax) * 100 : 0, "food")) + (w ? bar("Walls", wallPct, "walls") : "");
+  const walls = !w || w.breached || w.breachAt === null ? "" : `Walls breached about ${esc(formatGameTime(w.breachAt))}. `;
+  const bar = (name, pct, kind, text) => `<div class="siege-bar"><span>${name}</span><span class="meter ${kind}" role="img" aria-label="${name} ${Math.round(pct)}%"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></span><span class="siege-left">${text}</span></div>`;
+  const bars = (o.phase === "starving" ? bar("Garrison", 100 - o.starvedPct, "strength", `starving, ${rounded(100 - o.starvedPct)}%`) : bar("Food", o.foodMax > 0 ? (o.food / o.foodMax) * 100 : 0, "food", daysText(o.foodLasts))) + (w ? bar("Walls", wallPct, "walls", w.breached ? "breached" : `${wallPct}%`) : "");
   return `<p><strong>Besieged by ${who}</strong></p>
-${bars}<p class="muted">${state}${walls}${o.joined ? " Select your army there to bombard or storm it." : ""} Falls about ${esc(formatGameTime(o.captureAt))} if the blockade holds.${o.byShip ? ` Ships bring food into its open Port, so it lasts longer; a fleet that blockades the Port would stop that.` : ""}</p>`;
+${bars}<p class="muted">${walls}Falls about ${esc(formatGameTime(o.captureAt))}${infoHtml(`If the blockade holds.${o.joined ? " Select your army there to bombard or storm it." : ""}`)}${o.byShip ? ` Fed by ship${infoHtml("Ships bring food into its open Port, so it lasts longer; a fleet that blockades the Port would stop that.")}` : ""}</p>`;
 }
 
 function sallyHtml(s, notice) {
   if (!s) return "";
-  return `<h4>Sally out</h4>
-<p class="muted">The garrison attacks everyone in the siege camp for one hour. Best against siege engines with few troops to guard them.</p>
+  return `<h4>Sally out${infoHtml("The garrison attacks everyone in the siege camp for one hour. Best against siege engines with few troops to guard them.")}</h4>
 ${s.blocked ? "" : forecastHtml(s.forecast, { full: true })}${s.blocked || notice ? `<p class="blocked"${notice ? ` role="alert"` : ""}>${esc(s.blocked || notice)}.</p>` : ""}
 <button type="button" class="btn btn-danger" data-sally${s.blocked ? " disabled" : ""}>${icon("swords")} Sally out</button>`;
 }
@@ -120,13 +116,13 @@ function raidHtml(r) {
   const who = `${realmShield(r.color)}${esc(r.realmName)}`;
   const d = r.def;
   return `<p><strong>Raided by ${who}</strong></p>
-<p class="muted">${r.mine ? "Your raiders have taken" : "Raiders have taken"} ${lootText(r.loot)} so far. Morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level lost about ${esc(formatGameTime(r.nextBuildingAt))}. Morale can't recover and nothing can be built until ${rounded(d.penaltyLastsHoursAfter)} h after the raid.</p>`;
+<p class="muted">Taken so far: ${lootText(r.loot)}. Next: morale ${signed(d.moraleChangePerStep)} about ${esc(formatGameTime(r.nextMoraleAt))}, a building level about ${esc(formatGameTime(r.nextBuildingAt))}.${infoHtml(`Morale can't recover and nothing can be built until ${rounded(d.penaltyLastsHoursAfter)} h after the raid.`)}</p>`;
 }
 
 /** What fleets carry off from this coast (D-206). */
 function plunderHtml(p) {
   return `<p><strong>${esc(p.by.join(" and "))} ${p.by.length === 1 ? "plunders" : "plunder"} this coast</strong></p>
-<p class="muted">Ships take ${p.pct}% of what the province produces, except manpower.${p.mine ? " A fleet of yours on guard in that sea would fight them." : ""}</p>`;
+<p class="muted">They take ${p.pct}% of its output${infoHtml(`Everything except manpower.${p.mine ? " A fleet of yours on guard in that sea would fight them." : ""}`)}</p>`;
 }
 
 function penaltiesHtml(list) {

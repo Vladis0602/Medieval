@@ -146,6 +146,7 @@ test("card and log HTML: escaped, clickable when there is a province", () => {
   assert.match(toastHtml({ ...n, provinceId: null, level: "news" }), /role="status".*disabled/);
   const log = logHtml({ items: [n, { ...n, id: "evt_8" }], unread: 1 }, { autoPause: true });
   assert.equal((log.match(/class="notice urgent unread"/g) ?? []).length, 1);
-  assert.match(log, /Auto-pause is on/);
-  assert.match(logHtml({ items: [], unread: 0 }, { autoPause: false }), /Nothing has happened yet[\s\S]*|Auto-pause is off/);
+  assert.match(log, /class="notice-day">Day 2<\/li>[\s\S]*notice-time muted">02:00</, "a heading for the day, the hour on each line");
+  assert.match(log, /Auto-pause on/);
+  assert.match(logHtml({ items: [], unread: 0 }, { autoPause: false }), /Auto-pause off[\s\S]*Nothing has happened yet/);
 });
