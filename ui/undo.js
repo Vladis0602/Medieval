@@ -18,9 +18,9 @@ function backArmy(id, before, now) {
   const was = before.armies?.[id], is = now.armies?.[id];
   if (!was || !is) return null;
   const crossing = before.embarks?.[id];
-  if (crossing) return { type: "Embark", payload: { armyId: id, provinceId: crossing.dest } };
+  if (crossing) return { type: "Embark", payload: { armyId: id, provinceId: crossing.dest, via: [...(was.move?.via ?? []), crossing.port] } };
   const type = is.move ? "Redirect" : "Move";
-  if (was.move) return { type, payload: { armyId: id, ...payloadOf(marchGoal(was)) } };
+  if (was.move) return { type, payload: { armyId: id, ...payloadOf({ ...marchGoal(was), via: was.move.via }) } };
   if (was.wait) return { type, payload: { armyId: id, ...payloadOf(was.wait.target), ...(was.wait.arriveAt > now.time && { arriveAt: was.wait.arriveAt }) } };
   if (!is.move && !is.wait && !now.embarks?.[id]) return null;
   const here = is.move ? standingAt(is, now.time) : is;

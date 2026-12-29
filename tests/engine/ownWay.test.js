@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { armyStarts, days, pairKey, planCrossing, planMove } from "../../engine/index.js";
 import { findRoute } from "../../engine/movement.js";
 import { rules, order } from "../helpers.js";
+import { MIGRATIONS } from "../../storage/migrations/index.js";
+import { stopsAhead } from "../../engine/stops.js";
 import { engine, world, setup, WM, HC } from "../fixtures/seaWorld.js";
 
 const army = (s, location, units = { men_at_arms: 4 }) => (s.armies.army_w = { id: "army_w", owner: "west", location, units, commanderId: null, role: "field", move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} });
@@ -78,4 +80,86 @@ test("a crossing marches to a Port it reaches without hostile land", () => {
   const a = army(s, WM);
   const dest = world.provinceIds.find((p) => p !== WM && world.seas.ofProvince[p] && planCrossing(rules, world, s, a, p));
   if (dest) assert.ok(!planCrossing(rules, world, s, a, dest).march?.hostile);
+});
+
+/** Two towns joined by a road that the fastest way from WM to `dest` doesn't use, and `dest`. */
+function sideRoad(s, a) {
+  for (const x of world.provinceIds) for (const { id: y } of world.provinces[x].neighbors) for (const dest of world.provinceIds) {
+    if ([x, y, dest].includes(HC) || dest === WM || x > y) continue;
+    const { path } = route(s, a, dest) ?? { path: [] };
+    if (path.length && !path.some((p, i) => (p === x && path[i + 1] === y) || (p === y && path[i + 1] === x))) return { a: x, b: y, dest };
+  }
+  throw new Error("no such road");
+}
+const uses = (path, { a, b }) => path.some((p, i) => (p === a && path[i + 1] === b) || (p === b && path[i + 1] === a));
+
+test("a stop on a road leads along that road, and the stops passed are struck off (D-299)", () => {
+  let s = mine();
+  const a = army(s, WM), road = sideRoad(s, a), stop = { a: road.a, b: road.b, f: 0.4 };
+  const plan = planMove(rules, world, s, a, 0, { province: road.dest, via: [stop] });
+  assert.ok(uses(plan.path, stop), plan.path.join());
+  const r = send(s, "Move", { provinceId: road.dest, via: [stop] });
+  assert.ok(r.ok, r.reason);
+  s = r.state;
+  assert.deepEqual(s.armies.army_w.move.via, [stop]);
+  let passed = null;
+  for (let h = 1; h < 24 * 20 && s.armies.army_w.move; h++) {
+    s = engine.advanceTo(s, h * 3_600_000);
+    if (s.armies.army_w.move && !s.armies.army_w.move.via.length) passed ??= s.armies.army_w.location;
+  }
+  assert.equal(s.armies.army_w.location, road.dest);
+  assert.ok(passed === null || [road.a, road.b].includes(passed));
+  assert.ok(Math.abs(s.events.findLast((e) => e.type === "ArmyArrived").time - plan.arriveAt) <= 10);
+});
+
+test("an army on that road already goes on past the point", () => {
+  let s = mineWith(WM);
+  const to = world.provinces[WM].neighbors.find((n) => n.id !== HC).id;
+  s.armies.army_w.road = { a: WM, b: to, f: 0.3 };
+  const plan = (f) => planMove(rules, world, s, s.armies.army_w, 0, { province: to, via: [{ a: WM, b: to, f }] });
+  assert.equal(plan(0.6).arriveAt, armyStarts(rules, world, s, s.armies.army_w, 0).find((x) => x.province === to).at);
+  assert.deepEqual(plan(0.6).path, [to]);
+  assert.deepEqual(plan(0.1).path, [WM, to], "back to the point behind it, by way of the town");
+});
+
+test("bad road stops are refused; the list of those ahead", () => {
+  const s = mineWith(WM), dest = world.provinces[WM].neighbors.find((n) => n.id !== HC).id;
+  const code = (stop) => send(s, "Move", { provinceId: dest, via: [stop] }).code;
+  assert.equal(code({ a: WM, b: WM, f: 0.5 }), "NoRoad");
+  assert.equal(code({ a: WM, b: dest, f: 1 }), "BadPayload");
+  assert.equal(code({ a: WM, b: dest, f: 0.5, x: 1 }), "BadPayload");
+  assert.equal(code({ a: WM, b: Object.keys(world.provinces[WM].coast)[0], f: 0.3 }), "NoRoad", "not down to the shore");
+  const r = { a: "p", b: "q", f: 0.5 };
+  assert.deepEqual(stopsAhead([r, "p", "x"], "q", "p"), ["x"]);
+  assert.deepEqual(stopsAhead([r, "p"], "z", "p"), [r, "p"]);
+  assert.deepEqual(stopsAhead(["a", "b"], null, "a"), ["b"]);
+});
+
+test("a crossing goes through its stops, and boards in the last one if that is a Port", () => {
+  const s = mine();
+  const ports = world.provinceIds.filter((p) => p !== HC && world.seas.ofProvince[p]);
+  for (const p of ports) s.provinces[p].buildings = { port: 1 };
+  const a = army(s, WM);
+  let tried = 0;
+  for (const dest of ports) for (const port of ports) {
+    if (port === dest || port === WM || dest === WM) continue;
+    const plan = planCrossing(rules, world, s, a, dest, { via: [port] });
+    if (!plan) continue;
+    tried++;
+    assert.equal(plan.port, port);
+    assert.equal(plan.march.path.at(-1), port);
+    const r = send(s, "Embark", { provinceId: dest, via: [port] });
+    assert.ok(r.ok, r.reason);
+    assert.equal(r.state.embarks.army_w.port, port);
+    assert.deepEqual(r.state.armies.army_w.move.via, []);
+    const inland = send(s, "Embark", { provinceId: dest, via: [port, WM, port] });
+    assert.deepEqual(inland.state.armies.army_w.move.via, [port, WM]);
+  }
+  assert.ok(tried > 0);
+});
+
+test("v31 → v32: marches of an older save have no stops", () => {
+  const old = { schemaVersion: 31, armies: { a: { id: "a", move: { dest: "x" } }, b: { id: "b", move: null } } };
+  assert.deepEqual(MIGRATIONS[31](old), { schemaVersion: 32, armies: { a: { id: "a", move: { dest: "x", via: [] } }, b: { id: "b", move: null } } });
+  assert.ok(!("via" in old.armies.a.move));
 });

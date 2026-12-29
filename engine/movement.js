@@ -295,8 +295,9 @@ function onRoad(rules, world, state, army, p, q, time) {
 
 /**
  * A march target: a province's city, or a point on the road from `province` toward its
- * neighbour `toward`, `frac` of the way (D-097). `via`: cities to go through first, in this order (D-275).
- * @typedef {{province: string, toward?: string, frac?: number, via?: string[]}} MoveTarget
+ * neighbour `toward`, `frac` of the way (D-097). `via`: the stops to go through first, in this order: cities, or points
+ * of roads to go along (D-275, D-299).
+ * @typedef {{province: string, toward?: string, frac?: number, via?: import("./stops.js").Stop[]}} MoveTarget
  */
 
 /**
@@ -319,13 +320,31 @@ export function planMove(rules, world, state, army, time, target) {
   let way = { path: [] };
   let from = starts;
   for (const stop of target.via) {
-    const r = findRoute(rules, world, state, army, from, stop);
+    const r = typeof stop === "string" ? findRoute(rules, world, state, army, from, stop) : alongRoad(rules, world, state, army, from, stop, from === starts ? time : null);
     if (!r) return null;
     way = joinWays(way, r);
-    from = [{ province: stop, at: r.arriveAt }];
+    from = [{ province: r.path.at(-1), at: r.arriveAt }];
   }
   const last = planFrom(rules, world, state, { ...army, move: null, road: null, location: from[0].province }, time, target, from);
   return last && { ...last, ...joinWays(way, last), startAt: starts.find((s) => s.province === way.path[0]).at };
+}
+
+/**
+ * The fastest way from these starts along a whole road, whichever end comes first (D-299). An army that is on that
+ * road already (`now`: the time, for its first stop) goes on past the point.
+ */
+function alongRoad(rules, world, state, army, starts, { a, b, f }, now) {
+  const options = [];
+  const cur = now === null ? null : onRoad(rules, world, state, army, a, b, now);
+  const ahead = cur && starts.find((s) => s.province === (f >= cur.f ? b : a));
+  if (ahead) options.push({ path: [ahead.province], arriveAt: ahead.at });
+  for (const [end, other] of [[a, b], [b, a]]) {
+    if (!roadBetween(world, end, other) || isSea(world, other) || !canEnter(state, army.owner, other) || straitClosed(rules, world, state, army.owner, end, other)) continue;
+    const r = findRoute(rules, world, state, army, starts, end);
+    if (r) options.push({ ...r, path: [...r.path, other], arriveAt: r.arriveAt + roadMs(rules, world, state, army, end, other, r.arriveAt) });
+  }
+  const calm = options.filter((o) => !o.hostile);
+  return (calm.length ? calm : options).reduce((best, o) => (!best || o.arriveAt < best.arriveAt ? o : best), null);
 }
 
 /** One way after another: the second starts where the first ends. */

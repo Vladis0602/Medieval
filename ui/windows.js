@@ -103,7 +103,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (army && !info) { selection.pickArmy(null); map.selectArmies([]); } // destroyed
     map.setAiming(Boolean(info) && selection.isAiming());
     if (!info) { bar.hide(); return null; }
-    bar.show(army, armyBarHtml(info, { mode, split, by: selection.by, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    bar.show(army, armyBarHtml(info, { mode, split, by: selection.by, adding: selection.adding, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return info;
   }
 
@@ -129,7 +129,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       if (left.length < 2) return refreshArmy();
     }
     map.setAiming(selection.isAiming());
-    bar.show("group", groupBarHtml(groupInfo(selection.group, selection.target, context(), selection), { mode: selection.mode, together: selection.together, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    bar.show("group", groupBarHtml(groupInfo(selection.group, selection.target, context(), selection), { mode: selection.mode, adding: selection.adding, together: selection.together, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return null;
   }
 
@@ -160,10 +160,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
   }
 
+  /** Over the way of an army that can be bent (D-299). */
+  const gripTipHtml = (grip) => (grip.stop ? `<strong>Stop ${grip.index + 1}</strong><p class="muted">Drag it elsewhere, or click to remove it</p>` : `<strong>Pull the way</strong><p class="muted">over a town or a road to add a stop there</p>`);
   /** While an army is dragged, letting go gives the order; after Move a click does (D-228, D-296). */
   const how = (html) => (map.carrying() ? html.replace("Right-click:", "Let go:") : selection.mode === "move" ? html.replace("Right-click:", "Click:").replace("Choose with Move (M).", "Choose it in the bar below.") : html);
   /** A proposed march for the map: its way, and what to write at its end. */
-  const wishOf = (p, ctx) => ({ path: p.path, point: p.point, line: p.line, back: p.back, name: p.road ? p.fort || "On the road" : p.provinceName, eta: p.eta ?? ctx.state.time + p.hours * MS_PER_HOUR, startAt: p.startAt, times: p.times });
+  const wishOf = (p, ctx) => ({ path: p.path, point: p.point, line: p.line, back: p.back, name: p.road ? p.fort || "On the road" : p.provinceName, eta: p.eta ?? ctx.state.time + p.hours * MS_PER_HOUR, startAt: p.startAt, times: p.times, via: p.via ?? (selection.target ? [] : undefined) });
   /** The same for the way the selected army or fleet is on. */
   function toldOf(ctx) {
     const { army, fleet } = selection, f = ctx.state.fleets?.[fleet];
@@ -183,11 +185,12 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   function refreshTooltip(shownArmy = selection.army ? armyInfo(selection.army, selection.target, context(), selection) : null) {
     const ctx = context();
     const { army, group, hovered, mode } = selection;
-    const aim = selection.onRoute(selection.aim);
+    const { pulled } = selection;
+    const aim = pulled ?? selection.onRoute(selection.aim);
     const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
     const sailing = selection.fleet && ctx.state.fleets?.[selection.fleet]?.owner === realmId ? fleetInfo(selection.fleet, (aim ?? selection.target)?.place ?? null, ctx) : null;
     map.setVoyage(sailing?.order && !sailing.order.blocked ? { path: sailing.order.path, back: sailing.order.back, name: sailing.order.name, eta: ctx.state.time + sailing.order.hours * MS_PER_HOUR } : null);
-    const hoverRoute = army && aim && mode !== "retreat" ? wayInfo(army, aim, ctx, selection.by) : null;
+    const hoverRoute = army && aim && mode !== "retreat" ? wayInfo(army, aim, ctx, pulled ? pulled.by : selection.by) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
     if (group.length) map.setRoutePreview((march?.going ?? []).map((a, i, all) => ({ armyId: a.id, ...wishOf(a.preview, ctx), ...(i < all.length - 1 && { name: "" }) })));
     else map.setRoutePreview(shown && !shown.blocked && (shown.path.length || shown.point || shown.line) ? { armyId: army, ...wishOf(shown, ctx) } : null);
@@ -197,6 +200,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       if (html) tooltip.showAt(html, held.x, held.y); else held = null;
       return;
     }
+    if (selection.grip && !pulled) { tooltip.show(gripTipHtml(selection.grip)); return; }
     if (sailing?.order && aim?.place && !selection.hoveredArmy) {
       const { hoveredSea } = selection;
       tooltip.show(how(voyageTipHtml(sailing)) + (hoveredSea && hoveredSea !== selection.fleet ? seaTip(hoveredSea, ctx) : ""));

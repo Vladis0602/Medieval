@@ -21,6 +21,8 @@
 //   If the next province can no longer be entered when the army gets there, it stops.
 
 import { reject } from "./validate.js";
+import { VIA_FIELD, checkStops, closedTo } from "./stops.js";
+import { stopsAhead } from "../stops.js";
 import { straitClosed } from "../blockades.js";
 import { isSea, portName, roadBetween } from "../coasts.js";
 import { canEnter, planDeparture, planMove, standingAt } from "../movement.js";
@@ -34,15 +36,13 @@ import { callOff, startBoarding } from "./voyages.js";
 
 export { legFraction };
 
-/** Most stops a player can set on the way (D-275): it only keeps orders short. */
-const MAX_STOPS = 20;
 const MOVE_SCHEMA = {
   armyId: { type: "id" },
   provinceId: { type: "id" },
   toward: { type: "id", optional: true },
   frac: { type: "number", min: 0, max: 1, optional: true },
   arriveAt: { type: "number", min: 0, optional: true },
-  via: { type: "ids", maxItems: MAX_STOPS, optional: true },
+  via: VIA_FIELD,
 };
 const ARMY_SCHEMA = { armyId: { type: "id" } };
 
@@ -83,12 +83,8 @@ function checkTarget(state, ctx, army, target) {
     return reject("AlreadyThere", `${army.id} is already in ${provName(ctx, pid)}`);
   }
   const dest = targetProvince(target);
-  for (const stop of [...(target.via ?? []), dest]) {
-    if (!Object.hasOwn(state.provinces, stop)) return reject("UnknownProvince", `Unknown province "${stop}"`);
-    if (canEnter(state, army.owner, stop)) continue;
-    const owner = state.provinces[stop].owner;
-    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${provName(ctx, stop)}`);
-  }
+  const problem = checkStops(state, ctx, army.owner, target.via) ?? closedTo(state, ctx, army.owner, dest);
+  if (problem) return problem;
   if (!planMove(ctx.rules, ctx.world, state, army, state.time, target)) {
     if (planMove(ctx.rules, ctx.world, { ...state, fleets: {} }, army, state.time, target)) return reject("StraitClosed", `Hostile ships close the strait on the way to ${provName(ctx, dest)}. Beat them at sea first`);
     return reject("NoRoute", `No way to ${provName(ctx, dest)}: every route crosses the land of a realm you are at peace with`);
@@ -242,6 +238,7 @@ function armyArrived(draft, item, ctx) {
   const here = leg.toFrac === 1 ? leg.b : leg.a;
   army.location = here;
   const move = army.move;
+  move.via = stopsAhead(move.via, leg.toFrac === 1 ? leg.a : leg.b, here);
   const final = !move.path.length && !move.point;
   ctx.emit("ArmyArrived", { realm: army.owner, armyId: army.id, provinceId: here, final });
   army.move = null; // standing in the city while contact is checked

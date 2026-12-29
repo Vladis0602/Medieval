@@ -3,7 +3,7 @@
 // (engine/orders/battles.js). Each step's time is fixed when the army starts it, from the season
 // and roads at that moment; the scheduled ArmyArrived ends the step.
 //
-// army.move = {dest, path, point, leg, scheduleId, retreat?, passage?}: `leg` is the stretch of road it is
+// army.move = {dest, path, point, via, leg, scheduleId, retreat?, passage?}: `via` the player's stops still ahead (engine/stops.js), `leg` is the stretch of road it is
 // on now, `path` the cities to enter after it, and `point` (road targets only) the last stretch
 // from the last city onto the road, {a, b, f}. A leg that ends between two cities halts the army
 // there (army.road). Whenever an army's motion changes, the meetings with hostile armies on its
@@ -12,6 +12,7 @@
 import { armyLinkHours, armyStarts, canEnter, goesHome, nearestHome } from "../movement.js";
 import { seasonAt } from "../seasons.js";
 import { meetingsOf, motionSig, pointSide } from "../roads.js";
+import { stopsAhead } from "../stops.js";
 import { armyProvince } from "../supply.js";
 import { MS_PER_HOUR } from "../time.js";
 import { callOff, takeOff } from "./voyages.js";
@@ -64,7 +65,7 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   const passage = goesHome(draft, army, targetProvince(target)) ? { passage: true } : {};
   if (extra.retreat) army.forced = false;
   army.road = null;
-  army.move = { dest: targetProvince(target), path: [], point: null, leg: null, scheduleId: null, ...passage, ...extra };
+  army.move = { dest: targetProvince(target), path: [], point: null, via: extra.retreat ? [] : target.via ?? [], leg: null, scheduleId: null, ...passage, ...extra };
   if (plan.direct) {
     // Already on the target's road: walk straight along it to the point.
     const goal = here.a === target.province ? target.frac : 1 - target.frac;
@@ -73,6 +74,7 @@ export function depart(draft, ctx, army, plan, target, extra = {}) {
   const [first, ...rest] = plan.path;
   army.move.path = rest;
   army.move.point = plan.point;
+  if (here.city) army.move.via = stopsAhead(army.move.via, null, here.a);
   if (here.city) return startNext(draft, ctx, army, first);
   // On a road: walk to the end the route leaves from, at the speed it has there.
   setLeg(draft, ctx, army, { a: here.a, b: here.b, fromFrac: here.f, toFrac: first === here.b ? 1 : 0, startAt: now, endAt: Math.ceil(plan.startAt) });

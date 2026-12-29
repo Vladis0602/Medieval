@@ -76,6 +76,8 @@ export function createPicker({ container, model, chart, links, mapSize, boxSize,
       const near = chart.nearest(...toMap(clientX, clientY));
       return near && near.d * pxPerUnit(camera(), mapSize, boxSize()) <= ZONE_HIT ? near.id : null;
     },
+    /** What of a way the player may bend; an army there is meant itself. @param {boolean} plan  the way he is planning, not the one under way */
+    grip: (clientX, clientY, plan, touch) => units.gripAt(toScreen, ...toBox(clientX, clientY), touch, plan),
     port: (clientX, clientY) => portNear(clientX, clientY, reach(PORT_MARK)),
     fort: (clientX, clientY) => fortNear(forts(), toScreen, ...toBox(clientX, clientY), reach(FORT_MARK)),
     /** The event of the battle fought there, or null. */

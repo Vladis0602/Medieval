@@ -18,11 +18,12 @@ import { patchHtml } from "../dom/patch.js";
  * @param {(what: string) => void} [on.onFleet]  a button of the fleet bar: "task:raid", "go:guard" (D-193)
  * @param {(by: string) => void} [on.onWay]  "land" or "sea" (D-198)
  * @param {() => void} [on.onDropStop]           take back the last stop of a way (D-275)
+ * @param {() => void} [on.onAddStop]            every click sets a stop, or no longer (D-299)
  * @param {() => void} [on.onUndo]               take the last march back (D-296)
  * @param {() => void} on.onTogether            switch "Arrive together" (D-171)
  * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
  */
-export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onUndo = () => {}, onProvince = () => {}, onFleet = () => {}, onWay = () => {}, onDropStop = () => {} }) {
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onUndo = () => {}, onProvince = () => {}, onFleet = () => {}, onWay = () => {}, onDropStop = () => {}, onAddStop = () => {} }) {
   let html = "";
   let shown = "";
   el.addEventListener("click", (e) => {
@@ -41,6 +42,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     else if (b.hasAttribute("data-undo")) onUndo();
     else if (d.by !== undefined && !d.splitUnit) onWay(d.by);
     else if (b.hasAttribute("data-drop-stop")) onDropStop();
+    else if (b.hasAttribute("data-add-stop")) onAddStop();
     else if (d.hold) onHold(d.hold === "1");
     else if (d.splitUnit) onSplit(d.splitUnit, Number(d.by), Number(d.max));
     else if (b.hasAttribute("data-split-go")) onAction({ type: "Split", value: "" });

@@ -35,7 +35,7 @@ Tried in the browser on 2026-12-29 (PC, 1400 × 900) and read from the code.
 - The **time of arrival at the end of the line**, and a small mark for each day on the way.
 - The ways of all your armies stay visible but thin; the selected one is strong. Hostile armies you see get a short arrow in the direction they march, only as far as the rules let you see.
 
-### Step 3 · Bend the way with the mouse (small rule change)
+### Step 3 · Bend the way with the mouse (small rule change) — built, D-299
 - **Take hold of the line and pull it** over another town or road: that becomes a stop, shown as a numbered flag. Drag a flag to move it, click it to remove it.
 - An "Add stop" button does the same as Shift + click.
 - Stops may also be points on a road, and a stop in a Port may continue by ship. The rules accept only towns now.

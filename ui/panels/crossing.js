@@ -20,22 +20,22 @@ const seaName = (world, z) => world.seas.zones[z]?.name ?? z;
 
 /**
  * An army's way to a coast by ship: a crossing from land, or another landing for one at sea.
- * Null when there is nothing to show: no coast, not the player's army, or on its way there already.
+ * `via`: the stops of its way to the ships (D-299). Null when there is nothing to show: no coast, not the player's army, or on its way there already.
  */
-export function crossingInfo(armyId, provinceId, ctx) {
+export function crossingInfo(armyId, provinceId, ctx, via = undefined) {
   const { world, engine, state, playerId } = ctx;
   const { rules } = engine;
   const me = state.players?.[playerId]?.realmId;
   const a = armyAnywhere(state, armyId);
   if (!a || a.owner !== me || a.role !== "field" || !world.seas?.ofProvince?.[provinceId]) return null;
   const v = state.voyages?.[armyId];
-  if ((v ? v.dest : state.embarks?.[armyId]?.dest) === provinceId) return null;
+  if ((!via || v) && (v ? v.dest : state.embarks?.[armyId]?.dest) === provinceId) return null;
   const type = v ? "RedirectVoyage" : "Embark";
-  const problem = refusal(type, { armyId, provinceId }, ctx);
+  const problem = refusal(type, { armyId, provinceId, ...(!v && via?.length && { via }) }, ctx);
   if (problem?.code === "AlreadyThere") return null;
   const name = world.provinces[provinceId].name;
-  const base = { sea: true, type, provinceId, provinceName: name, sideName: name, target: provinceId, road: null, point: null, blocked: problem?.reason ?? null, code: problem?.code ?? null, path: [], zones: [], back: false, hours: null, steps: [], warnings: [] };
-  const plan = problem?.code === "NotEnoughResources" || !problem ? (v ? planVoyage(rules, world, state, v, provinceId) : planCrossing(rules, world, state, a, provinceId)) : null;
+  const base = { sea: true, type, provinceId, provinceName: name, sideName: name, target: provinceId, road: null, point: null, blocked: problem?.reason ?? null, code: problem?.code ?? null, path: [], zones: [], back: false, hours: null, steps: [], warnings: [], ...(via && { via }) };
+  const plan = problem?.code === "NotEnoughResources" || !problem ? (v ? planVoyage(rules, world, state, v, provinceId) : planCrossing(rules, world, state, a, provinceId, { via })) : null;
   if (!plan) return base;
   const shore = openShore(rules, state, me, provinceId);
   // The zones it still comes to; for one at sea also the one it is in.
@@ -44,7 +44,7 @@ export function crossingInfo(armyId, provinceId, ctx) {
   const hours = (t) => (t - state.time) / MS_PER_HOUR;
   return {
     ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(world, state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, a, provinceId, zones.at(-1)), forecast,
-    path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
+    path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, portId: v ? null : plan.port, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
     supply: Object.values(lossesThere(a, provinceId, v ? state.time + plan.hours * MS_PER_HOUR : plan.arriveAt, ctx)).filter(Boolean),
     ashore: shore ? ashoreFacts(rules, world, state, me, provinceId) : null,
     hours: v ? plan.hours : hours(plan.arriveAt), eta: v ? state.time + plan.hours * MS_PER_HOUR : plan.arriveAt, cost: v ? 0 : plan.cost, danger: dangerOn(new Set(zones), v ? v.at : plan.port, a, ctx),
@@ -77,15 +77,17 @@ function dangerOn(zones, start, army, { world, engine, state }) {
 export function wayInfo(armyId, target, ctx, by = null) {
   if (ctx.state.voyages?.[armyId]) return target?.province ? crossingInfo(armyId, target.province, ctx) : null;
   const land = routePreviewInfo(armyId, target, ctx);
-  const sea = target?.province && !target.via ? crossingInfo(armyId, target.province, ctx) : null;
+  const sea = target?.province ? crossingInfo(armyId, target.province, ctx, target.via) : null;
   // Who chose the ship is never sent by land instead: he is told why not (D-296).
-  if (by === "sea" && land && (!sea || sea.hours === null)) return sea ? { ...sea, provinceName: land.provinceName } : { ...land, blocked: target?.via ? "The stops you set lead over land" : "Ships can only land on a coast" };
+  if (by === "sea" && land && (!sea || sea.hours === null)) return sea ? { ...sea, provinceName: land.provinceName } : { ...land, blocked: "Ships can only land on a coast" };
   if (!sea) return land;
   // A Port that is missing is worth telling only where no road leads either; land at peace stays closed by sea too.
   if (sea.hours === null) return land && (!land.blocked || sea.code !== "NoPort") ? land : land ? { ...sea, provinceName: land.provinceName } : null;
   if (!land) return by === "sea" ? sea : null; // it is there, or on its way by road
   if (land.blocked) return sea;
-  const quick = !sea.blocked && (land.ask || (!sea.danger.foes.length && sea.hours <= land.hours * SEA_WORTH)); // and rather by ship than through hostile land
+  // Stops over land mean a way by land, unless the last one is the Port it would sail from.
+  const last = target.via?.at(-1);
+  const quick = !sea.blocked && (last === undefined || last === sea.portId || land.ask) && (land.ask || (!sea.danger.foes.length && sea.hours <= land.hours * SEA_WORTH)); // and rather by ship than through hostile land
   const [way, other] = (by ? by === "sea" : quick) ? [sea, land] : [land, sea];
   return { ...way, by: way === sea ? "sea" : "land", other: { by: way === sea ? "land" : "sea", hours: other.hours } };
 }

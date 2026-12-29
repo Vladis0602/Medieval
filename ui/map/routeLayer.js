@@ -2,12 +2,13 @@
 // proposed before he gives the order (D-095, D-193, D-296), and which way hostile armies in sight are
 // walking. Called by unitLayer.js; wayDrawing.js draws one way.
 
-import { linePath, waitingLine } from "./armies.js";
+import { linePath, textOn, waitingLine } from "./armies.js";
 import { fleetLine, voyageLine } from "./fleets.js";
 import { PALETTE } from "./mapSvg.js";
-import { markerSet, newGroup, setAttr, svgEl } from "./markerSet.js";
+import { markerSet, newGroup, placeAt, setAttr, svgEl } from "./markerSet.js";
 import { pointXY } from "./roads.js";
-import { drawLabel, drawWay as drawLine, newWay } from "./wayDrawing.js";
+import { gripAt, stopXY, wayPieces } from "./bends.js";
+import { drawLabel, drawWay as drawLine, flagHtml, newWay } from "./wayDrawing.js";
 import { dayMarks, routeStretches, trimEnd, wayParts } from "./wayMarks.js";
 import { atWar, enemyLand } from "../../engine/index.js";
 import { legFraction } from "../../engine/roads.js";
@@ -29,7 +30,7 @@ function strength(el, selected) {
  * @typedef {{name?: string, eta?: number|null, startAt?: number|null, times?: number[], voyage?: {port: string, line: string[]}|null}} Told
  */
 const keyOfTold = (p) => `${p?.name ?? ""}@${Math.round((p?.eta ?? 0) / 60000)}`;
-const keyOfMarch = (p) => `${p.armyId}:${p.path.join()}:${p.back ?? ""}${p.line?.join() ?? ""}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}${keyOfTold(p)}`;
+const keyOfMarch = (p) => `${p.armyId}:${p.path.join()}:${p.back ?? ""}${p.line?.join() ?? ""}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}${JSON.stringify(p.via ?? "")}${keyOfTold(p)}`;
 const keyOfVoyage = (v) => (v ? `${v.back}:${v.path.join()}${keyOfTold(v)}` : "");
 /** @param {Told|null|undefined} told */
 const labelOf = (told) => (told?.name && told.eta ? { title: told.name, text: formatGameTime(told.eta) } : null);
@@ -47,10 +48,21 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
   const ways = markerSet(() => newWay(layer));
   const plans = markerSet(() => newWay(layer, "way route-preview"));
   const labels = markerSet(() => newGroup("way-label", "", labelLayer));
+  const flags = markerSet(([n, color]) => newGroup("way-flag", flagHtml(n, color, textOn(color)), labelLayer));
+  /** The ways the player can bend: those with their stops as last drawn. @type {{pieces: any[], flags: any[], plan: boolean, color: string}[]} */
+  let bends = [];
   /** A way, and the box at its end if it tells something. */
-  function drawWay(g, { label = null, ...way }, ppu, kind = "own") {
+  function drawWay(g, { label = null, stretches: _, ...way }, ppu, kind = "own") {
     const end = drawLine(g, way, ppu);
     if (end && label) drawLabel(labels.get(kind, kind), label, end, ppu);
+  }
+  /** A way whose stops the player may change. @param {any[]} stretches @param {any[]} via */
+  const bendable = (stretches, via, plan) => bends.push({ plan, color: plan ? PALETTE.select : own, pieces: wayPieces(stretches, via, roadWays), flags: via.map((s) => stopXY(s, seats, roadWays)).filter(Boolean) });
+  /** The flags of the stops: of the plan, if there is one. */
+  function drawFlags() {
+    const { color, flags: at } = bends.find((b) => b.plan) ?? bends[0] ?? { color: own, flags: [] };
+    at.forEach(([x, y], i) => placeAt(flags.get(`${color}${i}`, [i + 1, color]), x, y, ppu));
+    flags.sweep();
   }
   /** @type {any[]} {armyId, path, point} and Told; point: a road target (D-097), line: the seas it crosses */
   let proposed = [];
@@ -68,7 +80,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
   function overLand(army, from, path, point, clock) {
     const stretches = routeStretches(from, path, point, { now: view.time, ...clock });
     const parts = wayParts(stretches, roadWays);
-    return { land: parts.flatMap((p, i) => (i ? p.points.slice(1) : p.points)), enemy: parts.filter((p) => enemyLand(view, army.owner, p.province)).map((p) => p.points), days: clock?.times?.length ? dayMarks(stretches, roadWays) : [] };
+    return { land: parts.flatMap((p, i) => (i ? p.points.slice(1) : p.points)), enemy: parts.filter((p) => enemyLand(view, army.owner, p.province)).map((p) => p.points), days: clock?.times?.length ? dayMarks(stretches, roadWays) : [], stretches };
   }
   /** Its times, one for each of the `n` places after the end of this stretch; that end is told too when it has only just left. */
   const clockOf = (t, n) => (t?.times?.length === n ? t : t?.times?.length === n + 1 ? { startAt: t.times[0], times: t.times.slice(1) } : null);
@@ -90,6 +102,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
       const { leg, path, point } = a.move;
       const city = leg.toFrac === 1 ? leg.b : leg.toFrac === 0 ? leg.a : null;
       const way = overLand(a, onLeg(leg), city ? [city, ...path] : [], city ? point : { a: leg.a, b: leg.b, f: leg.toFrac }, clockOf(t, city ? path.length + (point ? 1 : 0) : 1));
+      if (look === "chosen" && !a.move.retreat && !a.move.passage) bendable(way.stretches, a.move.via ?? [], false);
       drawWay(g, { ...way, sea, look, color: own, end: t ? (city && !point ? "town" : "spot") : null, label: labelOf(t) }, ppu);
     }
   }
@@ -134,7 +147,9 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
     proposed.forEach((wish, i) => {
       const m = markers.find((x) => x.id === wish.armyId);
       if (!m || (wish.path.length < 2 && !wish.point && !wish.line)) return;
-      drawWay(plans.get(String(i)), { ...marchPlan(wish, m), look: "plan", color: PALETTE.select, end: wish.point && pointXY(roadWays, wish.point) ? "spot" : "town", label: labelOf(wish) }, ppu, "plan");
+      const plan = marchPlan(wish, m);
+      if (wish.via && plan.stretches) bendable(plan.stretches, wish.via, true);
+      drawWay(plans.get(String(i)), { ...plan, look: "plan", color: PALETTE.select, end: wish.point && pointXY(roadWays, wish.point) ? "spot" : "town", label: labelOf(wish) }, ppu, "plan");
     });
     const ship = view.fleets?.[marked.fleet];
     if (chart && ship && voyage) drawWay(plans.get("sea"), { land: [], sea: fleetLine(chart, ship, view.time, voyage), look: "plan", color: PALETTE.select, label: labelOf(voyage) }, ppu, "plan");
@@ -144,10 +159,12 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
   /** Everything of the player's own. While he plans another way, only that one tells its arrival. */
   function drawOwn() {
     if (!view) return;
+    bends = [];
     drawMarches();
     drawVoyages();
     ways.sweep();
     drawProposals();
+    drawFlags();
     if (labels.peek("plan") && (proposed.some((p) => p.name) || voyage)) labels.drop("own");
     labels.sweep();
   }
@@ -173,6 +190,11 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
       if (keyOfVoyage(next) === keyOfVoyage(voyage)) return;
       voyage = next;
       drawOwn();
+    },
+    /** What of the ways the player may bend is under the pointer. @param {(x: number, y: number) => [number, number]} toScreen */
+    gripAt(toScreen, sx, sy, touch, plan) {
+      for (const b of bends) { const grip = b.plan === plan && gripAt(b, toScreen, sx, sy, touch); if (grip) return grip; }
+      return null;
     },
     /** What to write at the end of the selected one's way, from the next drawing on. @param {Record<string, Told>} next */
     tell(next) { told = next; },

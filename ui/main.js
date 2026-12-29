@@ -148,7 +148,7 @@ async function start() {
       orders.refuse("army", `An army can't stop there. ${isTouch() ? "Tap" : "Click"} a province or, to cross the sea, the coast where it should land.`);
       return;
     }
-    if (shift && aimed?.province && selection.any() && !selection.fleet) { armies.addStop(aimed.province); return; }
+    if ((shift || selection.adding) && (aimed?.province || aimed?.road) && selection.any() && !selection.fleet) { armies.addStop(aimed); return; }
     const target = selection.onRoute(aimed);
     if (selection.fleet) { // it keeps its task there
       if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
@@ -187,7 +187,7 @@ async function start() {
     onTap: ({ province, army, fleet, rider, battle, target, shift, x, y }) => {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
-      if ((ownArmy() || selection.group.length) && shift && target?.province) { armies.addStop(target.province); return; }
+      if ((ownArmy() || selection.group.length) && (shift || (selection.adding && selection.isAiming())) && (target?.province || target?.road)) { armies.addStop(target); return; }
       if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target && isTouch()) aim(target); else command(target); return; }
       if (ownFleet() && selection.isAiming()) { if (target?.place && isTouch()) aim(target); else if (target?.place) command(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
@@ -204,6 +204,9 @@ async function start() {
     onLasso: pickArmies,
     // Dragging a selected army (D-228): with a mouse letting go orders it, as a right-click does; on a touch screen it asks first.
     mayDrag: ({ army, fleet }) => (army ? Boolean(ownArmy()) || isOwn(army) : Boolean(fleet) && ownFleet()),
+    bending: () => armies.bending(),
+    onGrip: (grip) => { selection.grip = grip; windows.refreshTooltip(); },
+    onPull: (...a) => armies.pull(...a),
     onDrop: (target, touch) => { if (!target) windows.refresh(); else if (touch) aim(target); else command(target); },
     onView: (area) => minimap?.setView(area),
     onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
@@ -219,7 +222,7 @@ async function start() {
       bar: {
         onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether, onUndo: orders.undo,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
-        onDropStop: armies.dropStop,
+        onDropStop: armies.dropStop, onAddStop: armies.switchAdding,
         onWay: (by) => { selection.by = by || null; windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },

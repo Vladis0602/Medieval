@@ -7,6 +7,7 @@ export { deathChance, heirOf } from "./succession.js";
 export { revoltRisk } from "./revolts.js";
 export { rollCharacter, traitEffects, battleEffects } from "./characters.js";
 export { commanderSlots, lordProvince, realmCharacters, rideTo } from "./commanders.js";
+export { stopProvinces } from "./stops.js";
 export { packHorsesPerDay } from "./pack.js";
 export { SCHEMA_VERSION, isId } from "./state.js";
 export { buildWorld, MINOR_PREFIX, REBELS, isMinor } from "./world.js";

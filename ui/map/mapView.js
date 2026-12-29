@@ -91,6 +91,9 @@ const FILLS_MS = 1000;
  * @param {(ids: string[]) => void} [opts.onLasso]  the player drew around these armies of his own (D-170); may be empty
  * @param {(mark: {army: string|null, fleet: string|null}) => boolean} [opts.mayDrag]  may the player give this selected army or fleet orders?
  * @param {(target: Target|null, touch: boolean) => void} [opts.onDrop]  it was dragged from its place and let go here (D-228); null = dropped back
+ * @param {() => "plan"|"way"|null} [opts.bending]  which way the player may bend now (D-299): the one he plans, or that of the selected army
+ * @param {(grip: any) => void} [opts.onGrip]  what of it is under the mouse (./bends.js); null: nothing
+ * @param {(grip: any, target: Target|null, done?: boolean, remove?: boolean) => void} [opts.onPull]  it is pulled to there, or let go there
  * @param {(area: [number, number, number, number]) => void} [opts.onView]  what is on screen now, [x, y, width, height] in map units; once per frame at most
  * @param {string|null} [opts.playerRealm]  route lines are drawn for this realm's armies, and the map opens on its capital
  * @param {(view: any) => string|null} [opts.seasonOf]  the season, for the look of the land
@@ -99,7 +102,7 @@ const FILLS_MS = 1000;
  *   province stays under a window; the same whether a window is open or not, so closing one moves nothing
  * @param {import("./camera.js").Pad} [opts.openingPad]  what the opening view leaves free for a window
  */
-export function mountMap(container, { mapData, world, view, rules = null, debug = false, keyboard = true, seasonOf = () => null, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, mayDrag = () => false, onDrop = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
+export function mountMap(container, { mapData, world, view, rules = null, debug = false, keyboard = true, seasonOf = () => null, onHover = () => {}, onHold = () => {}, onSelect = () => {}, onTap = () => {}, onCommand = () => {}, onAim = () => {}, onLasso = () => {}, mayDrag = () => false, onDrop = () => {}, bending = () => null, onGrip = () => {}, onPull = () => {}, onView = () => {}, playerRealm = null, buildingOrder = [], isPort = () => false, crossings = null, foodMax = undefined, room = () => ({}), openingPad = {} }) {
   const model = createMapModel(mapData);
   container.innerHTML = buildMapSvg(model, world, view, { debug }) + buildOverlaySvg(model);
   container.append(zoomControls());
@@ -361,12 +364,12 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
 
   const pick = createPicker({
     container, model, chart, mapSize, boxSize, links: [...roadLinks(mapData), ...coastLinks(mapData)], camera: () => cam,
-    units: { markers: () => units.markers(), ships: () => units.ships(), riders: () => units.riders() }, ports: works.ports, forts: works.forts, battlefields: works.battlefields,
+    units: { markers: () => units.markers(), ships: () => units.ships(), riders: () => units.riders(), gripAt: (...a) => units.gripAt(...a) }, ports: works.ports, forts: works.forts, battlefields: works.battlefields,
   });
   /**
    * What the selected army is sent to from a screen point (D-108, D-249): the point of a road under the pointer
    * (`near`: the province there); the place of another army when its marker is under it; else the province there.
-   * With Shift always the province: the next stop of a way the player draws (D-275).
+   * With Shift it is the next stop of a way the player draws (D-275): a province or a road between two, never the shore.
    * @returns {Target|null}
    */
   function aimAt(clientX, clientY, shift = false) {
@@ -385,8 +388,19 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     const other = armyView.armies[pick.army(clientX, clientY)];
     if (other && !chosen.has(other.id)) return other.road ? { road: other.road } : { province: other.location };
     const id = pick.province(clientX, clientY);
-    const road = shift || armyView.voyages?.[[...chosen][0]] ? null : pick.onRoad(clientX, clientY);
+    const line = armyView.voyages?.[[...chosen][0]] ? null : pick.onRoad(clientX, clientY);
+    const road = shift && chart?.zones[line?.b] ? null : line;
     return road ? { road, near: id ?? undefined } : id && { province: id };
+  }
+  // Bending the way (D-299): the line or a stop under the pointer. A finger bends only a way being planned: else it moves the map.
+  /** @returns {import("./bends.js").Grip|null} */
+  const gripUnder = (x, y, touch) => { const plan = chosen.size && bending(); return plan && (!touch || plan === "plan") && !pick.army(x, y) ? pick.grip(x, y, plan === "plan", touch) : null; };
+  let grip = null;
+  function setGrip(next) {
+    if (next?.index === grip?.index && next?.stop === grip?.stop) return;
+    grip = next;
+    svg.classList.toggle("over-way", Boolean(next));
+    onGrip(next);
   }
   /** @type {Target|null} */
   let aim = null;
@@ -562,7 +576,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   }
   // A selected army or fleet dragged from its marker (D-228): what it would do shows as for a right-click, and
   // letting go gives the order. Near an edge the map moves along.
-  /** @type {null|{pointer: number, start: [number, number], at: [number, number], on: boolean, touch: boolean, shift: boolean, id: string}} */
+  // The way itself is pulled in the same manner (`grip`).
+  /** @type {null|{pointer: number, start: [number, number], at: [number, number], on: boolean, touch: boolean, shift: boolean, id: string|null, grip: any}} */
   let carry = null;
   let carryFrame = 0;
   const grabbed = (e) => {
@@ -577,7 +592,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     const push = (v, before, after) => (v < before + CARRY_EDGE_PX ? CARRY_STEP_PX : v > after - CARRY_EDGE_PX ? -CARRY_STEP_PX : 0);
     const dx = push(x, pad.left ?? 0, width - (pad.right ?? 0)), dy = push(y, pad.top ?? 0, height - (pad.bottom ?? 0));
     if (dx || dy) { preview(panBy(cam, mapSize, boxSize(), dx, dy, room())); carryFrame = requestAnimationFrame(carryAlong); }
-    setAim(aimAt(...carry.at, carry.shift));
+    if (carry.grip) onPull(carry.grip, aimAt(...carry.at, true));
+    else setAim(aimAt(...carry.at, carry.shift));
     if (!carry.touch) setHover(pick.province(...carry.at));
   }
   function carryMove(e) {
@@ -594,16 +610,18 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   }
   /** The drag is over; without `drop` nothing is ordered. */
   function endCarry(drop = false) {
-    const { on, at, touch, shift, id } = carry;
+    const { on, at, touch, shift, id, grip: held } = carry;
     cancelAnimationFrame(carryFrame);
     carryFrame = 0;
-    const target = on && drop && markAt(...at) !== id ? aimAt(...at, shift) : null;
+    const target = held ? null : on && drop && markAt(...at) !== id ? aimAt(...at, shift) : null;
     carry = null;
     if (!on) return;
     for (const el of [svg, container]) el.classList.remove("carrying");
     apply(cam);
     setAim(null);
-    onDrop(target, touch);
+    setGrip(null);
+    if (held) onPull(held, drop ? aimAt(...at, true) : null, true);
+    else onDrop(target, touch);
   }
   let middle = false; // the middle button only moves the map: its click is no tap
   svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }); // no scrolling circle
@@ -624,8 +642,9 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
       try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       return;
     }
-    const id = gestures.active() ? null : grabbed(e);
-    if (id) carry = { pointer: e.pointerId, start: [e.clientX, e.clientY], at: [e.clientX, e.clientY], on: false, touch: e.pointerType === "touch", shift: e.shiftKey, id };
+    const id = gestures.active() ? null : grabbed(e), touch = e.pointerType === "touch";
+    const held = id || gestures.active() || e.shiftKey ? null : gripUnder(e.clientX, e.clientY, touch);
+    if (id || held) carry = { grip: held, pointer: e.pointerId, start: [e.clientX, e.clientY], at: [e.clientX, e.clientY], on: false, touch, shift: e.shiftKey, id };
     else onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
     hold(e);
     try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
@@ -651,7 +670,9 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     if (e.pointerType === "mouse") {
       const army = pick.army(e.clientX, e.clientY);
       mouse = [e.clientX, e.clientY];
-      setAim(aimAt(e.clientX, e.clientY, e.shiftKey));
+      const held = e.shiftKey ? null : gripUnder(e.clientX, e.clientY, false);
+      setAim(held ? null : aimAt(e.clientX, e.clientY, e.shiftKey));
+      setGrip(held);
       const ship = army ? null : pick.fleet(e.clientX, e.clientY) ?? pick.rider(e.clientX, e.clientY)?.id ?? null;
       const field = army || ship ? null : pick.battlefield(e.clientX, e.clientY);
       setHover(pick.province(e.clientX, e.clientY), army, ship ?? pick.zone(e.clientX, e.clientY), field);
@@ -663,7 +684,9 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     if (carry?.pointer !== e.pointerId) return;
     clearTimeout(holdTimer);
     if (carry.on) { carry.at = [e.clientX, e.clientY]; endCarry(true); return; }
+    const flag = carry.grip?.stop ? carry.grip : null;
     carry = null; // a click after all
+    if (flag) { setGrip(null); onPull(flag, null, true, true); return; }
     tapShift = e.shiftKey;
     onGesture({ type: "tap", x: e.clientX, y: e.clientY });
   });
@@ -682,7 +705,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   svg.addEventListener("pointercancel", (e) => { if (carry?.pointer === e.pointerId) endCarry(); });
   svg.addEventListener("pointercancel", (e) => { if (stroke?.pointer === e.pointerId) endStroke(true); });
   svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
-  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setHover(null); } });
+  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setGrip(null); setHover(null); } });
   // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
   svg.addEventListener("contextmenu", (e) => {
     e.preventDefault();

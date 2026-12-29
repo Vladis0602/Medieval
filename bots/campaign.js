@@ -56,7 +56,7 @@ export function marchTo(bot, army, pid) {
  */
 export const crossTo = (known) => (bot, army, pid) => {
   const { rules, world, state } = bot;
-  const sea = planCrossing(rules, world, state, army, pid, known);
+  const sea = planCrossing(rules, world, state, army, pid, { known });
   if (!sea || sea.path.some((z) => hunters(state, z, army.owner).length)) return null;
   return { arriveAt: sea.arriveAt, hours: (sea.arriveAt - state.time) / MS_PER_HOUR, lossPct: 0, winterPass: false, sea };
 };

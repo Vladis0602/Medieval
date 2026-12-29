@@ -42,7 +42,7 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
     return order("recruit", { provinceId: province, ship, ...(port && { port }) });
   }
   if (type === "CancelShip") return order("recruit", { provinceId: province, jobId: value });
-  if (type === "Embark" || type === "RedirectVoyage") return order("army", { armyId: army, provinceId: value });
+  if (type === "Embark" || type === "RedirectVoyage") return order("army", { armyId: army, provinceId: value, ...(type === "Embark" && target?.via?.length && { via: target.via }) });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload({ ...buttonTarget(value), via: target?.via }) });
   if (ARMY_ONLY.has(type)) return order("army", { armyId: army });
   if (type === "AppointCommander") return order(value === "court" ? "court" : "army", {});
@@ -160,7 +160,7 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
     },
     /** March the selected army to {province} or {road}: Redirect if it is already moving. By ship: `type`. */
     march: (target, type = null) => {
-      if (type) return send({ type, payload: { armyId: selection.army, provinceId: target.province }, section: "army" });
+      if (type) return send({ type, payload: { armyId: selection.army, provinceId: target.province, ...(type === "Embark" && target.via?.length && { via: target.via }) }, section: "army" });
       const a = host.getState().armies[selection.army];
       return send({ type: a?.move ? "Redirect" : "Move", payload: { armyId: selection.army, ...targetPayload(target) }, section: "army" });
     },

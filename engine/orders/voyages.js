@@ -1,7 +1,7 @@
 // Armies cross the sea (stage 4 of the naval layer, D-198 to D-201). Rules and state: engine/voyages.js.
 //
-//   Embark {armyId, provinceId}        march to the Port from which it gets to that coast soonest, hire
-//     ships there and cross. Paid when it has boarded. Any march order, or Halt, before that calls it off.
+//   Embark {armyId, provinceId, via?}  march to the Port from which it gets to that coast soonest, hire
+//     ships there and cross. With stops (D-299) through them first; if the last one is a Port, from there. Paid when it has boarded. Any march order, or Halt, before that calls it off.
 //   RedirectVoyage {armyId, provinceId}  an army at sea lands somewhere else.
 // Boarded -> VoyageLeg from zone to zone -> the last leg includes the landing -> back in state.armies,
 // where it fights whoever stands in the city, or whoever holds the coast road to that sea (D-222): then it
@@ -24,9 +24,11 @@ import { MS_PER_HOUR } from "../time.js";
 import { boardingMs, canBoard, escortFights, hunters, landingHours, nearestShore, openShore, passage, planCrossing, planVoyage, seaWay, sunkShare } from "../voyages.js";
 import { checkContact, dropSpentCompanies } from "./battles.js";
 import { depart, stopWaiting } from "./march.js";
+import { VIA_FIELD, checkStops } from "./stops.js";
 import { reject } from "./validate.js";
 
 const SCHEMA = { armyId: { type: "id" }, provinceId: { type: "id" } };
+const EMBARK_SCHEMA = { ...SCHEMA, via: VIA_FIELD };
 const nameOf = (ctx, pid) => ctx.world.provinces[pid]?.name ?? pid;
 
 function checkCoast(state, ctx, realm, pid) {
@@ -37,7 +39,7 @@ function checkCoast(state, ctx, realm, pid) {
 }
 
 function validateEmbark(state, order, ctx) {
-  const { armyId, provinceId: dest } = order.payload;
+  const { armyId, provinceId: dest, via } = order.payload;
   if (Object.hasOwn(state.voyages, armyId)) return reject("AtSea", "This army is at sea already");
   if (!Object.hasOwn(state.armies, armyId)) return reject("UnknownArmy", `Unknown army "${armyId}"`);
   const army = state.armies[armyId];
@@ -46,10 +48,10 @@ function validateEmbark(state, order, ctx) {
   if (army.role !== "field") return reject("NotFieldArmy", `${armyId} is a garrison`);
   if (battleOf(state, armyId)) return reject("InBattle", "This army is fighting a battle");
   if (army.move?.retreat) return reject("Retreating", "This army is retreating");
-  const problem = checkCoast(state, ctx, realm, dest);
+  const problem = checkCoast(state, ctx, realm, dest) ?? checkStops(state, ctx, realm, via);
   if (problem) return problem;
-  if (!army.move && !army.road && army.location === dest) return reject("AlreadyThere", `${armyId} is already in ${nameOf(ctx, dest)}`);
-  if (!planCrossing(ctx.rules, ctx.world, state, army, dest)) return reject("NoPort", `No open Port of yours or your allies' from which this army could sail to ${nameOf(ctx, dest)}`);
+  if (!army.move && !army.road && army.location === dest && !via?.length) return reject("AlreadyThere", `${armyId} is already in ${nameOf(ctx, dest)}`);
+  if (!planCrossing(ctx.rules, ctx.world, state, army, dest, { via })) return reject("NoPort", `No open Port of yours or your allies' from which this army could sail to ${nameOf(ctx, dest)}`);
   return tooPoor(state, ctx, army);
 }
 
@@ -59,12 +61,12 @@ function tooPoor(state, ctx, army) {
 }
 
 function applyEmbark(draft, order, ctx) {
-  const { armyId, provinceId: dest } = order.payload;
+  const { armyId, provinceId: dest, via } = order.payload;
   const army = draft.armies[armyId];
-  const plan = planCrossing(ctx.rules, ctx.world, draft, army, dest);
+  const plan = planCrossing(ctx.rules, ctx.world, draft, army, dest, { via });
   callOff(draft, ctx, armyId);
   stopWaiting(ctx, army);
-  if (plan.march) depart(draft, ctx, army, plan.march, { province: plan.port });
+  if (plan.march) depart(draft, ctx, army, plan.march, { province: plan.port, via: plan.stops });
   draft.embarks[armyId] = { port: plan.port, dest, boardedAt: null, scheduleId: null };
   ctx.emit("ArmyEmbarkOrdered", { realm: army.owner, armyId, provinceId: army.location, port: plan.port, dest, etaAt: Math.ceil(plan.arriveAt) });
   if (!plan.march) startBoarding(draft, ctx, army);
@@ -296,7 +298,7 @@ export function voyageTick(draft, ctx) {
 }
 
 export const VOYAGE_ORDERS = {
-  Embark: { schema: SCHEMA, validate: validateEmbark, apply: applyEmbark },
+  Embark: { schema: EMBARK_SCHEMA, validate: validateEmbark, apply: applyEmbark },
   RedirectVoyage: { schema: SCHEMA, validate: validateRedirect, apply: applyRedirect },
 };
 export const VOYAGE_SCHEDULED = { ArmyBoarded: armyBoarded, VoyageLeg: voyageLeg };

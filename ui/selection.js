@@ -6,7 +6,8 @@ import { newDraft } from "./panels/trade.js";
 import { newWorks } from "./panels/works.js";
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
-/** @typedef {{province?: string, road?: RoadPoint, place?: string, via?: string[]}} Target  place: a sea zone or a Port, for a fleet; via: the player draws the way himself, with these stops before it (D-275) */
+/** @typedef {import("../engine/stops.js").Stop} Stop */
+/** @typedef {{province?: string, road?: RoadPoint, place?: string, via?: Stop[]}} Target  place: a sea zone or a Port, for a fleet; via: the player draws the way himself, with these stops before it (D-275) */
 /** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|"commander"|null} ArmyMode  what the army bar is busy with (D-108) */
 
 export function createSelection() {
@@ -31,6 +32,12 @@ export function createSelection() {
     hold: false,
     /** By land or by sea, if the player chose (D-198). @type {"land"|"sea"|null} */
     by: null,
+    /** Every click on the map sets a stop, until it is switched off ("Add stop", D-299). */
+    adding: false,
+    /** What of the army's way is under the mouse (ui/map/bends.js), and the target with the way pulled there now. @type {any} */
+    grip: null,
+    /** @type {(Target & {by?: "land"|"sea"|null})|null} */
+    pulled: null,
     /** Companies picked for a new army, by unit. @type {Record<string, number>} */
     split: {},
     /** The province under the mouse (PC only). @type {string|null} */
@@ -69,12 +76,12 @@ export function createSelection() {
     /** Every selected army. @returns {string[]} */
     armies() { return this.group.length ? this.group : this.army ? [this.army] : []; },
     /** @param {ArmyMode} mode */
-    setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.by = null; this.split = {}; },
+    setMode(mode) { this.mode = mode; this.target = null; this.near = null; this.hold = false; this.by = null; this.adding = false; this.pulled = null; this.split = {}; },
     /** Aim the army: "move" unless the bar waits for a place to retreat to. */
     aimAt(target, near = null) {
-      const { by } = this;
+      const { by, adding } = this;
       this.setMode(this.mode === "retreat" ? "retreat" : "move");
-      this.by = by;
+      Object.assign(this, { by, adding });
       this.target = target;
       this.near = near;
       this.hold = Boolean(near) && this.mode === "move";
@@ -83,22 +90,25 @@ export function createSelection() {
     isRouting() { return Boolean(this.target?.via); },
     /** A target at the end of the way drawn so far; by itself if there is none. By ship the province is meant, not a road in it. @param {Target|null} target @returns {Target|null} */
     onRoute(target) {
-      if (this.by === "sea" && target?.road) return { province: pointSide(target.road) };
-      const { via, province } = this.target ?? {};
-      if (!via || !target || !(target.province || target.road)) return target;
-      const { near, ...end } = target;
-      return target.province === province && !target.road ? this.target : { ...end, via: [...via, province] };
+      const { via, province, road } = this.target ?? {};
+      if (!target || !(target.province || target.road)) return target;
+      const { near, ...end } = this.by === "sea" && target.road ? { province: pointSide(target.road) } : target;
+      if (!via) return this.by === "sea" ? end : target;
+      return end.province && end.province === province ? this.target : { ...end, via: [...via, road ?? province] };
     },
-    /** One more stop: the way ends there for now. @param {string} province */
-    addStop(province) {
-      const target = this.isRouting() ? this.onRoute({ province }) : { province, via: [] };
+    /** One more stop: the way ends there for now. A target picked before is the first one. @param {Target} place */
+    addStop({ near, ...place }) {
+      if (this.mode === "move" && this.target && !this.target.via) this.target = { ...this.target, via: [] };
+      const target = this.isRouting() ? this.onRoute(place) : { ...place, via: [] };
+      const { by, adding } = this;
       this.setMode("move");
-      this.target = target;
+      Object.assign(this, { target, by, adding });
     },
     /** Take the last stop away again. */
     dropStop() {
       const { via } = this.target;
-      this.target = via.length ? { province: via.at(-1), via: via.slice(0, -1) } : null;
+      const last = via.at(-1);
+      this.target = last === undefined ? null : { ...(typeof last === "string" ? { province: last } : { road: last }), via: via.slice(0, -1) };
     },
     /** Is the bar waiting for a click or tap on the map? */
     isAiming() { return this.mode === "move" || this.mode === "retreat"; },

@@ -5,6 +5,7 @@ import { linePath, shieldPath } from "./armies.js";
 import { PALETTE } from "./mapSvg.js";
 import { newGroup, placeAt, setAttr } from "./markerSet.js";
 import { trimEnd } from "./wayMarks.js";
+import { FLAG } from "./bends.js";
 import { esc } from "../html.js";
 
 /** Widths in px: a way being planned, that of the selected army, and those of the others. */
@@ -18,6 +19,11 @@ const HEAD = "M0 0L-13 -7.500L-9.500 0L-13 7.500Z";
 /** Px between two marks of days, and between a mark and the ends of the way. */
 const DAY_GAP = 46;
 const LABEL_OFF = 30;
+
+/** The flag of a stop the player set (D-299), with its number; a wide foot to take hold of it. */
+export const flagHtml = (n, color, ink) => `<circle cx="${FLAG.x}" cy="${FLAG.y}" r="13" fill="transparent" stroke="none"/><circle r="3.500" fill="${PALETTE.parchment}" stroke="${PALETTE.ink}" stroke-width="1.6"/>
+<path d="M0 0V-27" stroke="${PALETTE.ink}" stroke-width="2.200"/><path d="M0 -27H17L13 -19.500L17 -12H0Z" fill="${color}" stroke="${PALETTE.ink}" stroke-width="1.4"/>
+<text x="7" y="-15.500" font-size="11" font-weight="700" text-anchor="middle" fill="${ink}" stroke="none">${n}</text>`;
 
 const line = (cls, more = "") => `<path class="${cls}" vector-effect="non-scaling-stroke" ${more}/>`;
 const hide = (el, on) => setAttr(el, "visibility", on ? "hidden" : "inherit");

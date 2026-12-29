@@ -2528,7 +2528,13 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Interface:** a switch beside the forced march in the bar of an army and of a group. Other realms can't see it unless they see the army's companies.
 - **Saves:** schema v31, older armies have none.
 
+### D-299 (2026-12-29): The way of an army can be bent with the mouse
+- **Decision** (the user: "Yes, build both after tonight's work, starting with path bending"): step 3 of docs/MOVEMENT_PROPOSAL.md. Pull the line over a town or a road: a stop with a numbered flag. Drag the flag to move it, click it to remove it, Esc lets go. "Add stop" does what Shift + click does, for the mouse and for fingers.
+- **An army under way** gets the new way at once (Undo takes it back); if it would now lead through hostile land, the bar asks first. On a touch screen only a way being planned can be pulled, so that moving the map never sends an army elsewhere.
+- **Rules:** a stop is a town or a point on a road, `{a, b, f}` (engine/stops.js). At a road point the army goes along that whole road, from whichever end is quicker, through no hostile land if it can. It doesn't halt or turn round there: only the last point is where it stops. No stops on the roads down to the shore.
+- **By ship:** `Embark` takes stops too. If the last one is a Port open to the army it boards there, else in the best Port after the stops. With stops the way goes by land unless the last one is the Port it would sail from, or the player chooses *By ship*. Armies at sea can't have stops.
+- **Saves:** schema v32: `army.move.via`, the stops still ahead. Bots set none.
+
 ### D-300 (2026-12-29): An army's number counts its companies, whatever their strength
 - **Decision** (the user: a figurine showed 4 where the army bar showed 6 companies): every count on the screen, on the map, in lists and in the bars, for armies and fleets, is the number of cards (`headCounts` in ui/map/armies.js): what stands plus what it can still win back. The strength is said beside it in %.
 - Another realm's damaged army is still counted by the strength you see: what it can win back isn't known. The rules (battles, supply, upkeep, the limit of 20) are unchanged.
-

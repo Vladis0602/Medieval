@@ -52,6 +52,7 @@ body {
 .map-area svg.map.over-army:not(.dragging), .map-area svg.map.over-army:not(.dragging) .province { cursor: pointer; }
 .map-area svg.map:not(.dragging) .province { cursor: pointer; }
 .map-area svg.map:is(.over-road, .aiming):not(.dragging), .map-area svg.map:is(.over-road, .aiming):not(.dragging) .province { cursor: crosshair; }
+.map-area svg.map.over-way:not(.dragging, .carrying), .map-area svg.map.over-way:not(.dragging, .carrying) .province { cursor: grab; }
 .map-area svg.map.lassoing, .map-area svg.map.lassoing .province { cursor: crosshair !important; }
 /* Paper grain over the map: a fixed screen overlay, so it costs nothing while panning or zooming. */
 .map-area::after {
@@ -669,6 +670,7 @@ body[data-layout="mobile"] .army-switches .army-switch { width: 100%; }
 .order-choice .btn { min-width: 0; padding-inline: 6px; }
 .order-choice .btn[aria-pressed="true"] { opacity: 1; background: var(--parchment-deep); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
 .route-stops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; }
+.route-stops .btn[aria-pressed="true"], .army-aim [data-add-stop][aria-pressed="true"] { background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--gold); }
 .route-stops .icon { width: 16px; height: 16px; }
 .order-retreat { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .siege-stances { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }

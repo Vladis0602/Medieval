@@ -22,9 +22,9 @@ const ctx = (s) => ({ world, engine, state: engine.visibleState(s, "p_west"), pl
 test("Shift + click adds stops, a click ends the way, Backspace takes one back", () => {
   const sel = createSelection();
   sel.pickArmy("army_a");
-  sel.addStop(GW);
-  sel.addStop(GW);
-  sel.addStop(IH);
+  sel.addStop({ province: GW });
+  sel.addStop({ province: GW });
+  sel.addStop({ province: IH });
   assert.deepEqual(sel.target, { province: IH, via: [GW] }, "the same stop twice counts once");
   assert.deepEqual(targetPayload(sel.onRoute({ province: FM })), { provinceId: FM, via: [GW, IH] });
   assert.deepEqual(sel.onRoute({ province: IH }), sel.target);

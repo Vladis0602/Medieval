@@ -6,7 +6,7 @@
 // Whether an order would be accepted, and why not, comes from engine.checkOrder. The route (D-095)
 // and the battle forecast (D-101) come from routePreview.js. PC and mobile share it.
 
-import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
+import { ADD_PROMPT, aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
 import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
@@ -421,7 +421,7 @@ function standingHtml(a) {
 }
 
 /** The confirm card of a march: where, how long, what to expect, and the two ways to do it. */
-function moveCard(a) {
+function moveCard(a, adding) {
   const o = a.order;
   if (!o) return { body: `<h3>${esc(a.name)} is already there or on its way</h3>`, foot: cancelBtn };
   const attack = o.forecast?.kind === "battle";
@@ -431,7 +431,7 @@ function moveCard(a) {
     ? `<div class="army-choice" role="group" aria-label="Where to stop">
 <button type="button" class="btn btn-secondary" data-hold="0" aria-pressed="${!a.hold}">Go to ${esc(a.aimedAt.name)}</button>
 <button type="button" class="btn btn-secondary" data-hold="1" aria-pressed="${a.hold}">${icon(a.holdRoad.fort ? "tower" : "road")} ${a.holdRoad.fort ? "Man the fort" : a.here ? "Stop at this point" : "Hold the road"}</button></div>` : "";
-  const stops = o.via || a.aimedAt?.via ? routeStopsHtml(o.via ?? []) : "";
+  const stops = a.atSea ? "" : routeStopsHtml(a.aimedAt?.via ?? null, adding);
   const side = o.road && !o.blocked && o.sideName ? `<br><span class="muted">Stops on ${esc(o.sideName)}'s side of the border</span>` : "";
   return {
     body: `<h3>${esc(title)}</h3>${stops}${waySwitchHtml(o)}${choice}<div class="army-route">${o.blocked ? `<p class="blocked">${esc(o.blocked)}</p>` : `${wayDetailsHtml(o).replace(/^<br>/, "")}${side}`}</div>${o.forecast?.kind === "walls" && !o.blocked && !a.raiding ? `<h3>When it arrives</h3>${siegeOrderHtml(a)}` : ""}`,
@@ -507,11 +507,12 @@ const PROMPTS = {
  * @param {string} [view.done]                   what the last order did
  * @param {boolean} [view.undo]                  a march that can still be taken back
  * @param {"land"|"sea"|null} [view.by]          how to get there, if the player chose
+ * @param {boolean} [view.adding]               every click sets a stop
  * @param {"pc"|"touch"} [view.input]
  */
-export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, by = null, input = "pc" } = {}) {
+export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, by = null, adding = false, input = "pc" } = {}) {
   const card = !a.commandable ? null
-    : mode === "move" && a.aimedAt ? moveCard(a)
+    : mode === "move" && a.aimedAt ? moveCard(a, adding)
       : mode === "retreat" && a.aimedAt ? retreatCard(a)
         : mode === "split" ? splitCard(a, split)
           : mode === "merge" ? mergeCard(a)
@@ -523,7 +524,7 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
   const messages = messagesHtml({ notice, done, undo });
   if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
-  if (prompt) return `${aimLineHtml({ name: a.name, prompt: prompt[input], ...(mode === "move" && !a.atSea && { by }) })}${messages}`;
+  if (prompt) return `${aimLineHtml({ name: a.name, prompt: adding ? ADD_PROMPT[input] : prompt[input], ...(mode === "move" && !a.atSea && { by, adding }) })}${messages}`;
   const below = a.commandable ? commandsHtml(a, mode) : "";
   return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
 }

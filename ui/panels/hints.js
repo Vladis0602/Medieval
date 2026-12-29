@@ -54,7 +54,7 @@ function easyTarget(f) {
 function overseas(f) {
   const known = {};
   const ways = Object.keys(f.world.seas.ofProvince).filter((pid) => f.world.realms[f.state.provinces[pid].owner]?.minor)
-    .map((pid) => planCrossing(f.rules, f.world, f.state, f.field[0], pid, known)).filter(Boolean);
+    .map((pid) => planCrossing(f.rules, f.world, f.state, f.field[0], pid, { known })).filter(Boolean);
   if (!ways.length) return null;
   const best = ways.reduce((a, b) => (b.arriveAt < a.arriveAt ? b : a));
   return { pid: best.dest, days: Math.max(1, Math.round((best.arriveAt - f.state.time) / MS_PER_DAY)) };

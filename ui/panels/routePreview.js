@@ -7,14 +7,15 @@
 // the route with arrival times, seasons and losses to hunger and weather (previewMove, D-117). A target is a province, or a point on a road to stop at (D-097).
 
 import { icon } from "../parts/icons.js";
-import { canonPoint, isSea, enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide, fortsOnWay, stormHours } from "../../engine/index.js";
+import { canonPoint, isSea, enemyLand, forcedCost, hostile, previewMove, seasonAt, samePoint, pointSide, fortsOnWay, stopProvinces, stormHours } from "../../engine/index.js";
 import { forecastInfo, forecastHtml, cachedForecast } from "./forecast.js";
 import { targetPayload, roadKey } from "../map/roads.js";
 import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName, fortText } from "../parts/borderForts.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
-import { formatGameTime } from "../format.js";
+import { ADD_HINT } from "../parts/aimBar.js";
+import { formatGameTime, plural } from "../format.js";
 import { lossesThere, lossText } from "./losses.js";
 import { lastSeenIn } from "./sight.js";
 
@@ -35,8 +36,9 @@ export function roughHours(h) {
   return rest ? `${d} d ${rest} h` : `${d} d`;
 }
 
-/** Under a way the player draws himself (D-275). @param {string[]} via  the stops before the last one */
-export const routeStopsHtml = (via) => `<p class="route-stops muted">${icon("flag")} Your own way: ${via.length + 1} ${via.length ? "stops" : "stop"}. Shift + click adds one. <button type="button" class="btn btn-secondary" data-drop-stop>Take back the last</button></p>`;
+/** The stops of a way the player draws himself (D-275, D-299), and the button for more. @param {any[]|null} via  the stops before the last one; null: none set yet @param {boolean} [adding] */
+export const routeStopsHtml = (via, adding = false) => `<p class="route-stops muted">${via ? `${icon("flag")} Your own way: ${plural(via.length + 1, "stop", "stops")}. ` : ""}<button type="button" class="btn btn-secondary" data-add-stop aria-pressed="${adding}" data-hint="${ADD_HINT}">Add stop</button>${
+  via ? ` <button type="button" class="btn btn-secondary" data-drop-stop>Take back the last</button>` : ""}</p>`;
 
 /** "about 5%" or "under 1%". */
 export const strengthPct = (pct) => (pct < 1 ? "under 1%" : `about ${Math.round(pct)}%`);
@@ -82,7 +84,7 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const road = t?.road ?? null;
   const provinceId = road ? pointSide(road) : t?.province;
   if (!a || !provinceId || a.owner !== realmId || !world.provinces[provinceId]) return null;
-  if (!t.via?.length && !(again && a.move) && alreadyThere(a, road, provinceId)) return null;
+  if (!t.via?.length && !((again || t.via) && a.move) && alreadyThere(a, road, provinceId)) return null;
   const now = state.time;
   const type = a.move ? "Redirect" : "Move";
   const name = (pid) => world.provinces[pid]?.name ?? pid;
@@ -113,7 +115,8 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   const { soon } = lossesThere(a, provinceId, p.arriveAt, { world, engine, state });
   const bars = barred ? [`The ${barred.name} is manned and bars the way: ${roughHours(barred.hours)} to prepare the storm, then a battle`] : [];
   // Nobody told it to go through hostile land, but the road leads nowhere else (D-275).
-  const through = p.hostile ? [...new Set(p.path.slice(1))].filter((pid) => enemyLand(state, realmId, pid) && !t.via?.includes(pid)).map(name) : [];
+  const told = new Set((t.via ?? []).flatMap(stopProvinces));
+  const through = p.hostile ? [...new Set(p.path.slice(1))].filter((pid) => enemyLand(state, realmId, pid) && !told.has(pid)).map(name) : [];
   if (through.length) bars.unshift(`The only way by land goes through enemy land: ${through.join(", ")}`);
   const notes = routeNotes(engine.rules, world, state, a, p, seasonAt(engine.rules.terrain, now, world.scenario.startSeason));
   return { ...base, notes, ask: through.length > 0, eta: p.arriveAt, startAt: p.startAt, times: [...p.steps.map((s) => s.arriveAt), ...(road ? [p.arriveAt] : [])], forcedPct, barred, path: p.path, point: road, hours: (p.arriveAt - now) / MS_PER_HOUR, steps, warnings: [...bars, ...lost, ...hungerOnWay(world, p), ...notes, ...(soon ? [soon] : [])], forecast };

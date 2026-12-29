@@ -64,8 +64,8 @@ export function checkOrderShape(order) {
 
 /**
  * @typedef {object} FieldSpec
- * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"|"ids"|"counts"|"amounts"} type
- *   ids: a list of string ids, at most maxItems;
+ * @property {"id"|"string"|"integer"|"number"|"boolean"|"enum"|"ids"|"stops"|"counts"|"amounts"} type
+ *   ids: a list of string ids, at most maxItems; stops: the same, or points on roads {a, b, f};
  *   counts: a plain object of id → positive integer (e.g. companies per unit type), at most maxKeys keys;
  *   amounts: the same with numbers from min to max (e.g. goods per resource)
  * @property {boolean} [optional]
@@ -77,12 +77,16 @@ export function checkOrderShape(order) {
  * @property {number} [maxKeys]    counts: most keys allowed (default 32)
  */
 
+const isRoadPoint = (v) => isPlainObject(v) && Object.keys(v).length === 3 && isId(v.a) && isId(v.b) && Number.isFinite(v.f) && v.f > 0 && v.f < 1;
+
 function checkField(key, value, spec) {
   switch (spec.type) {
     case "id":
       return isId(value) ? null : `${key} must be a string id`;
     case "ids":
       return Array.isArray(value) && value.length <= spec.maxItems && value.every(isId) ? null : `${key} must be a list of at most ${spec.maxItems} ids`;
+    case "stops": // the stops of a march (engine/stops.js): town ids, or points on roads
+      return Array.isArray(value) && value.length <= spec.maxItems && value.every((v) => isId(v) || isRoadPoint(v)) ? null : `${key} must be a list of at most ${spec.maxItems} towns or road points`;
     case "string":
       if (typeof value !== "string") return `${key} must be a string`;
       return spec.maxLength !== undefined && value.length > spec.maxLength ? `${key} is longer than ${spec.maxLength}` : null;

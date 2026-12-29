@@ -282,6 +282,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     mark(next) { Object.assign(marked, next); draw(); },
     /** Proposed marches, one, several or none with null; and a proposed voyage of the selected fleet. */
     propose: routes.propose,
+    gripAt: routes.gripAt,
     proposeVoyage: routes.proposeVoyage,
     tell: routes.tell,
   };

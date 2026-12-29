@@ -89,28 +89,32 @@ export function seaWay(rules, world, state, army, port, dest, known = {}) {
 }
 
 /**
- * The fastest crossing for an army on land: march to a Port, board, sail, land.
- * @returns {{port: string, dest: string, march: ReturnType<typeof planMove>|null, boardAt: number, sailAt: number, landAt: number,
+ * The fastest crossing for an army on land: march to a Port, board, sail, land. With stops (`via`, D-299) it goes
+ * through those first; the last one is where it boards, if that is a Port open to it.
+ * @returns {{port: string, dest: string, stops: import("./stops.js").Stop[], march: ReturnType<typeof planMove>|null, boardAt: number, sailAt: number, landAt: number,
  *   arriveAt: number, path: string[], shore: boolean, cost: number}|null}
  *   march: null if it stands in the Port; landAt: when it begins to land
  */
-export function planCrossing(rules, world, state, army, dest, known = {}) {
+export function planCrossing(rules, world, state, army, dest, { known = {}, via = [] } = {}) {
   if (!world.seas.ofProvince[dest] || !canEnter(state, army.owner, dest)) return null;
   const T = rules.sea.transport;
   let best = null;
-  for (const port of Object.keys(world.seas.ofProvince)) {
-    const here = !army.move && !army.road && army.location === port;
+  const last = via.at(-1), stands = !army.move && !army.road ? army.location : null;
+  const chosen = typeof last === "string" && world.seas.ofProvince[last] && last !== dest && canBoard(rules, world, state, army.owner, last, stands === last && via.length === 1) ? last : null;
+  const stops = chosen ? via.slice(0, -1) : via;
+  for (const port of chosen ? [chosen] : Object.keys(world.seas.ofProvince)) {
+    const here = stands === port && !stops.length;
     if (!canBoard(rules, world, state, army.owner, port, here)) continue;
     const way = seaWay(rules, world, state, army, port, dest, known);
     if (!way) continue;
-    const march = here ? null : planMove(rules, world, state, army, state.time, { province: port });
+    const march = here ? null : planMove(rules, world, state, army, state.time, { province: port, via: stops });
     if (!here && !march) continue;
     const boardAt = here ? state.time : march.arriveAt;
     const sailAt = boardAt + handling(rules, state, T.boardHours) * MS_PER_HOUR;
     const landAt = sailAt + way.hours * MS_PER_HOUR;
     const arriveAt = landAt + way.land * MS_PER_HOUR;
     const worse = best && (Boolean(march?.hostile) - Boolean(best.march?.hostile) || arriveAt - best.arriveAt) >= 0; // rather a longer march than one through hostile land
-    if (!worse) best = { port, dest, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, world, army) };
+    if (!worse) best = { port, dest, stops, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, world, army) };
   }
   return best;
 }
