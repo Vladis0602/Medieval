@@ -2349,3 +2349,9 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Smaller map:** 4 of 5. Bulgaria won none of 12, the Welfs were wiped out in 8. Left alone (D-238).
 - **The playthrough fixes** (12 Swift matches, commit 43c623c, against the same 12 seeds before): no refused orders, battles 102 → 66 (median), conquests between realms 18 → 13, wars 14 → 15. 3 of 5 targets, as usual with 12 matches: too few to judge who wins. The full runs above do not cover these fixes, so they are due again before the merge.
 - **Not changed:** the balance. The user decides.
+
+### D-277 · 🟡 · Sredets starts with a stronger fort
+- **Why:** Bulgaria was wiped out in 21 of 100 Swift matches (D-276), its land going mostly to Byzantium. Sredets had only a level 1 fort and borders two Byzantine provinces, Philippopolis and Thessalonica.
+- **Decision (the user, 2026-12-29):** Sredets starts with fort level 2 instead of 1. Nothing else changes; the Empire, barely over its limit at Swift, is left alone.
+- **Both maps:** the smaller 1200 map gets it too, because its starting land must agree with All Europe (D-239).
+- **Next:** the full matches on the night of 29 December cover this and the playthrough fixes (D-272 to D-275).

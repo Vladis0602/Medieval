@@ -114,7 +114,7 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | Duchy of Poland | 1.3 | 11.4 | 11% |
 | Kingdom of Hungary | 1.8 | 35.8 | 5% |
 | Republic of Venice | 1.2 | 18.7 | 6% |
-| Tsardom of Bulgaria | 1.3 | 12.3 | 11% |
+| Tsardom of Bulgaria | 1.4 | 12.3 | 11% |
 | Byzantine Empire | 3.8 | 67.8 | 6% |
 | Kingdom of England | 3 | 59.7 | 5% |
 | Kingdom of Castile | 1.7 | 13 | 13% |
