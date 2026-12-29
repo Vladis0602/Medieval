@@ -38,8 +38,8 @@ export const MARKER = {
  */
 export function armyLook(ppu) {
   if (ppu < FIGURES_PPU) return { figures: false, scale: 1, height: MARKER.height, spacing: MARKER.spacing };
-  const scale = Math.min(1.15, 0.8 + (ppu - FIGURES_PPU) * 0.15);
-  return { figures: true, scale, height: 46 * scale, spacing: 42 * scale };
+  const scale = Math.min(1, 0.68 + (ppu - FIGURES_PPU) * 0.13);
+  return { figures: true, scale, height: 46 * scale, spacing: 46 * scale };
 }
 
 /** Seat points of every province, built once per map. */

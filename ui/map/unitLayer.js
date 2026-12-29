@@ -26,7 +26,7 @@ const ARMS_W = MARKER.width - 5;
 
 const armsAt = (owner, x, y, width, more = "") => (hasArms(owner) ? `<use class="arms" href="#arms-${owner}" transform="translate(${x} ${y}) scale(${width / 100})"${more}/>` : "");
 const ribbon = (d, fill) => `<path class="ribbon" d="${d}" fill="${fill}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
-const countAt = (x, y, fill) => `<text class="count" x="${x}" y="${y}" ${NUMBER} font-size="11" fill="${textOn(fill)}"></text>`;
+const countAt = (x, y, fill, size = 11) => `<text class="count" x="${x}" y="${y}" ${NUMBER} font-size="${size}" fill="${textOn(fill)}"></text>`;
 const ageAt = (m, y) => (m.age === null ? "" : `<text class="age" y="${y}" ${NUMBER} font-size="11" fill="${INK}" stroke="${PAPER}" stroke-width="3" paint-order="stroke"></text>`);
 /** The outline shows whether an army is selected or fights (lookOfArmy); one only remembered is faded and dashed (D-137). */
 const outline = (fill, seen) => `class="outline" fill="${fill}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"${seen ? ` fill-opacity="0.45" stroke-dasharray="3 2"` : ""}`;
@@ -44,7 +44,7 @@ function figureSvgOf(m, fill) {
   const seen = m.age !== null, base = `cy="-2" rx="18" ry="7"`;
   const arms = m.kind === "commander" ? armsAt(m.owner, -29, -56, 19) : armsAt(m.owner, -23, -18, 16);
   return `<g class="as-figure"><g class="size"><ellipse ${base} fill="none" stroke="${PAPER}" stroke-width="4.5"/><ellipse ${base} ${outline(fill, seen)}/>` +
-    `<g${seen ? ` opacity="0.5"` : ""}>${figureSvg(m.kind, fill)}${arms}</g>${ribbon("M0-7.500H20L18.500-1.500 20 4.500H0L1.500-1.500Z", fill)}${countAt(10, -1.2, fill)}${ageAt(m, 11)}</g></g>`;
+    `<g${seen ? ` opacity="0.5"` : ""}>${figureSvg(m.kind, fill)}${arms}</g>${ribbon("M0-9H22L20.500-2 22 5H0L1.500-2Z", fill)}${countAt(11, -1.6, fill, 13)}${ageAt(m, 11)}</g></g>`;
 }
 
 /** An army both ways; which one shows is up to the zoom (.is-near, ui/manuscript.css), so that one fades into the other. */
