@@ -146,12 +146,15 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** A fleet, a commander on his way (riders.js), or a sea. */
   const seaTip = (id, ctx) => (riderOf(id) ? riderTipHtml(ctx.state.characters[riderOf(id)], ctx) : ctx.state.fleets?.[id] ? fleetTipHtml(fleetInfo(id, null, ctx)) : seaTipHtml(id, ctx));
 
+  /** An army, and those on the same spot that its mark stands for. */
+  const armyTip = (id, ctx) => armyTipHtml(armyInfo(id, null, ctx, {}), engine.rules, map.othersAt(id).map((o) => armyInfo(o, null, ctx, {})).filter(Boolean));
+
   /** What a long press shows: the army there, or the province. */
   function tileTip(at, ctx) {
     if (at.sea) return seaTip(at.sea, ctx);
     const lost = lastSeenInfo(seenArmy(at.army), { world, view: ctx.state });
     if (lost) return lastSeenTipHtml(lost);
-    if (at.army && armyAnywhere(ctx.state, at.army)) return armyTipHtml(armyInfo(at.army, null, ctx, {}), engine.rules);
+    if (at.army && armyAnywhere(ctx.state, at.army)) return armyTip(at.army, ctx);
     const info = at.province && provinceInfo(at.province, { world, rules: engine.rules, view: ctx.state, realmId });
     return info ? provinceTooltipHtml(info, { hover: false }) + captureTooltipHtml(captureInfo(at.province, ctx)) : "";
   }
@@ -190,7 +193,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (selection.hoveredSea && !selection.hoveredArmy && !hoverRoute && !(march && aim)) { tooltip.show(seaTip(selection.hoveredSea, ctx)); return; }
     if (selection.hoveredArmy && !hoverRoute && !(march && aim)) {
       const lost = lastSeenInfo(seenArmy(selection.hoveredArmy), { world, view: ctx.state });
-      tooltip.show(lost ? lastSeenTipHtml(lost) : armyTipHtml(armyInfo(selection.hoveredArmy, null, ctx, {}), engine.rules));
+      tooltip.show(lost ? lastSeenTipHtml(lost) : armyTip(selection.hoveredArmy, ctx));
       return;
     }
     const field = selection.hoveredBattle && !hoverRoute && !(march && aim) ? battlefieldTipHtml(selection.hoveredBattle, ctx) : "";

@@ -5,6 +5,7 @@
 import { figureKind, figureSvg } from "../parts/figures.js";
 import { TOWN_LIFT, TOWNS_PPU } from "./towns.js";
 import { armyLook, armyMarkers, battleMarkers, BATTLE_MARK_Y, crackPath, flamePath, MARKER, raidMarkers, seenArmy, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
+import { pileUp } from "./piles.js";
 import { onTheirWay } from "./crossings.js";
 import { blockadeMarkers, fleetMarkers, HULL, PENNANT, restOfLine, SAIL, seaBattleMarkers, voyageMarkers } from "./fleets.js";
 import { RIDER } from "./riders.js";
@@ -27,6 +28,8 @@ const ARMS_W = MARKER.width - 5;
 const armsAt = (owner, x, y, width, more = "") => (hasArms(owner) ? `<use class="arms" href="#arms-${owner}" transform="translate(${x} ${y}) scale(${width / 100})"${more}/>` : "");
 const ribbon = (d, fill) => `<path class="ribbon" d="${d}" fill="${fill}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
 const countAt = (x, y, fill, size = 11) => `<text class="count" x="${x}" y="${y}" ${NUMBER} font-size="${size}" fill="${textOn(fill)}"></text>`;
+/** "+1": other armies of the realm stand on the same spot (piles.js). Shown only then. */
+const moreAt = (m, x, y) => (m.ship || m.age !== null ? "" : `<g class="more" visibility="hidden" transform="translate(${x} ${y})"><circle r="8.500" fill="${PAPER}" stroke="${INK}" stroke-width="1.200"/><text ${NUMBER} font-size="10.500" fill="${INK}"></text></g>`);
 const ageAt = (m, y) => (m.age === null ? "" : `<text class="age" y="${y}" ${NUMBER} font-size="11" fill="${INK}" stroke="${PAPER}" stroke-width="3" paint-order="stroke"></text>`);
 /** The outline shows whether an army is selected or fights (lookOfArmy); one only remembered is faded and dashed (D-137). */
 const outline = (fill, seen) => `class="outline" fill="${fill}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"${seen ? ` fill-opacity="0.45" stroke-dasharray="3 2"` : ""}`;
@@ -36,7 +39,7 @@ function shieldSvg(m, fill) {
   const seen = m.age !== null;
   return `<g class="as-shield"><path d="${SHIELD}" ${outline(fill, seen)}/>${armsAt(m.owner, -ARMS_W / 2, -MARKER.height + (MARKER.width - ARMS_W) / 2, ARMS_W, seen ? ` opacity="0.5"` : "")}` +
     ribbon("M-10-11.5H10L8.5-5.5 10 .5H-10L-8.5-5.5Z", fill) + countAt(0, -5.2, fill) +
-    (m.ship ? `<path d="${HULL}" transform="translate(0 2)" fill="${WOOD}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : "") + `${ageAt(m, 7)}</g>`;
+    (m.ship ? `<path d="${HULL}" transform="translate(0 2)" fill="${WOOD}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : "") + `${ageAt(m, 7)}${moreAt(m, 13, -29)}</g>`;
 }
 
 /** The same army as a figurine on a base in its realm's colour (D-284); the arms stand before it, or hang from its commander's banner. */
@@ -44,7 +47,7 @@ function figureSvgOf(m, fill) {
   const seen = m.age !== null, base = `cy="-2" rx="18" ry="7"`;
   const arms = m.kind === "commander" ? armsAt(m.owner, -29, -56, 19) : armsAt(m.owner, -23, -18, 16);
   return `<g class="as-figure"><g class="size"><ellipse ${base} fill="none" stroke="${PAPER}" stroke-width="4.5"/><ellipse ${base} ${outline(fill, seen)}/>` +
-    `<g${seen ? ` opacity="0.5"` : ""}>${figureSvg(m.kind, fill)}${arms}</g>${ribbon("M0-9H22L20.500-2 22 5H0L1.500-2Z", fill)}${countAt(11, -1.6, fill, 13)}${ageAt(m, 11)}</g></g>`;
+    `<g${seen ? ` opacity="0.5"` : ""}>${figureSvg(m.kind, fill)}${arms}</g>${ribbon("M0-9H22L20.500-2 22 5H0L1.500-2Z", fill)}${countAt(11, -1.6, fill, 13)}${ageAt(m, 11)}${moreAt(m, 22, -17)}</g></g>`;
 }
 
 /** An army both ways; which one shows is up to the zoom (.is-near, ui/manuscript.css), so that one fades into the other. */
@@ -108,6 +111,16 @@ function lookOfArmy(g, m, selected, layer) {
     line.setAttribute("stroke-dasharray", look === "retreat" ? "3 2" : "none");
   }
   if (selected) layer.append(g); // on top of the others
+}
+
+/** How many more armies this mark stands for. */
+function showMore(g, n) {
+  if ((g.dataset.more ?? "0") === String(n)) return;
+  g.dataset.more = String(n);
+  for (const el of g.getElementsByClassName("more")) {
+    el.setAttribute("visibility", n ? "inherit" : "hidden");
+    setText(el.lastElementChild, `+${n}`);
+  }
 }
 
 /** The same for a fleet; one that raids flies a black pennant. */
@@ -178,8 +191,9 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     // Those who board walk down to their ships.
     for (const w of chart ? onTheirWay(crossings, view) : []) {
       const m = markers.find((x) => x.id === w.id);
-      if (m && !m.fighting) { [m.x, m.y] = restOfLine(chart.land(w.port, w.zone), w.share)[0]; m.dx = m.dy = 0; }
+      if (m && !m.fighting) { [m.x, m.y] = restOfLine(chart.land(w.port, w.zone), w.share)[0]; m.dx = m.dy = 0; m.boarding = true; m.spot = undefined; }
     }
+    pileUp(markers, { ppu, height: look.height, spacing: look.spacing, isOpen: (id) => marked.armies.has(id) });
   }
   /** Shields become figurines or the other way round: both are on the page only while the one fades into the other. */
   function changeOver() {
@@ -197,6 +211,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     changeOver();
     placeArmies();
     for (const m of markers) {
+      if (m.hidden) continue; // taken off the page by the sweep
       const old = armies.peek(m.id);
       if (old && old.dataset.kind !== m.kind) armies.drop(m.id); // it went on board or ashore, or another figure stands for it
       const g = armies.get(m.id, m);
@@ -204,7 +219,10 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
       if (look.figures && !m.ship) setAttr(g.lastElementChild.firstElementChild, "transform", `scale(${look.scale.toFixed(2)})`);
       setTexts(g, "count", m.text);
       if (m.age !== null) setTexts(g, "age", m.age);
-      else lookOfArmy(g, m, marked.armies.has(m.id) || marked.caught.has(m.id), armyLayer);
+      else {
+        showMore(g, m.others.length);
+        lookOfArmy(g, m, marked.armies.has(m.id) || [m.id, ...m.others].some((id) => marked.caught.has(id)), armyLayer);
+      }
     }
     armies.sweep();
   }
@@ -254,6 +272,8 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     draw,
     /** Army shields and ships as drawn: their place and their shift in px. */
     markers: () => markers,
+    /** The armies a mark stands for besides its own (piles.js). @param {string} id */
+    othersAt: (id) => markers.find((m) => m.id === id)?.others ?? [],
     ships: () => ships,
     riders: () => riders,
     /** The state to draw from now on. */

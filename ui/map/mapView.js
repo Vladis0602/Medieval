@@ -790,7 +790,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     svg, overlay, model, update, select,
     /** Switch the resource coins, building tiles or old battlefields on or off. @param {{resources?: boolean, buildings?: boolean, battles?: boolean}} next */
     setBadges(next) { badges.setShown(next); works.setFields(next.battles ?? true); drawBadges(lastPpu); },
-    selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
+    othersAt: units.othersAt, selectArmies, selectFleet, setVoyage: units.proposeVoyage, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
     /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,

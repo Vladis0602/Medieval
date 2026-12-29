@@ -14,7 +14,7 @@ import { roughHours } from "./routePreview.js";
 import { yardOf } from "./ships.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { icon, unitIcon } from "../parts/icons.js";
-import { signed } from "../format.js";
+import { plural, signed } from "../format.js";
 
 const percent = (share) => `${signed(share * 100)}%`;
 const rows = (list) => `<dl class="tip-rows">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
@@ -194,12 +194,14 @@ function fortTipHtml(pid, { engine, state }) {
  * An army on the map, as the army bar would describe it.
  * @param {NonNullable<ReturnType<typeof import("./army.js").armyInfo>>|null} a
  * @param {any} rules
+ * @param {any[]} [others]  armyInfo() of the armies on the same spot that it stands for (piles.js)
  */
-export function armyTipHtml(a, rules) {
+export function armyTipHtml(a, rules, others = []) {
   if (!a) return "";
   return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span>${a.honours ? `<br>${icon("crown")} ${esc(a.honours)}` : ""}<br>${esc(a.status)}${
     a.rough ? note(`${a.rough}. Too far away to count its companies.`) : rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
-    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}`;
+    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}${
+    others.length ? `<p class="tip-note">Also here, click to see them side by side:${others.map((o) => `<br>${esc(o.name)} · ${esc(o.rough || plural(o.companies, "company", "companies"))}`).join("")}</p>` : ""}`;
 }
 
 /**

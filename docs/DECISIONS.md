@@ -2423,3 +2423,11 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - Words stay beside every picture. Map marks, the top bar, tooltips and short lists keep their icons.
 - All faces are men's, as all rulers and the names of commanders in the data are. If a woman joins them, she needs her own drawing.
 - Each drawing is in the page's sprite once. Rules, numbers and bots are unchanged.
+
+### D-286: Armies on the same spot share one mark (2026-12-29)
+
+- **Decision (the user's):** field armies of one realm that would mostly cover each other on screen (nearer than 70% of a mark's height, `ui/map/piles.js`) are drawn as one figurine or shield with "+1" for the others. The largest stands for them, so none behind it is larger; the number on it is its own companies, not the sum. The tooltip names the others with their companies.
+- **It opens with a click:** while one of the armies is selected, they stand side by side and each can be clicked. It closes when none is selected.
+- **Not put together:** armies of different realms, allies included; armies that fight or flee with those that don't; armies at sea, on their way to a ship, or only remembered.
+- Zooming in opens a pile by itself once its armies are far enough apart. The loop and double click still catch every army in a pile.
+- **Limit:** armies of different realms that are close to each other can still overlap.
