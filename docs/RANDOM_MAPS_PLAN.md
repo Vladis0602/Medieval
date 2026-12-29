@@ -20,8 +20,8 @@ A map where every realm starts equally strong, and where people want to play a s
 Quick trials with our own resource rule, on paper maps without geography:
 
 - **Pure chance doesn't work.** When resources and terrain are dealt at random, only 1 to 2 of 100 maps pass our rule. The usual fault: a realm has nothing to sell.
-- **Dealing and then improving works.** The trial tool deals, then changes one province at a time and keeps what helps. In 24 of 25 tries every realm passed the rule within about 7 seconds. In 21 of them (all but 4) every realm lacked exactly the one resource it should, and the richest realm was nearly always at most about 5% richer than the poorest.
-- **Still hard:** the softer rule "at least two realms can sell what you lack" was met in only 5 of the 25. The real tool must aim for it from the start.
+- **Dealing and then improving works.** The trial tool deals, then changes one province at a time and keeps what helps. In 24 of 25 tries every realm passed the rule within about 7 seconds. Where the tool also aimed for it, every realm lacked exactly the one resource it should in 15 of 17 tries. In 22 of 25 the richest realm was at most 5% richer than the poorest (7% at worst).
+- **Still hard:** the softer rule "at least two realms can sell what you lack" was met in only 6 of the 25. Doubling every resource for exactly two realms helps (4 of 9), so the plan does that.
 - **Not tested:** the same with geography. Neighbouring land should look alike, which leaves the tool less freedom.
 - **Time:** on this computer, 4 fast bot matches on the smaller map took about 1 minute. Drawing shapes, roads and sea routes of All Europe takes a bit over 2 minutes; 75 provinces should need less.
 
