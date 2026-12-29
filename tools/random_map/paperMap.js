@@ -7,7 +7,7 @@ import { asMeant, makeLand } from "./land.js";
 import { makeProvinces } from "./provinces.js";
 import { makeStarts, roadDistances } from "./starts.js";
 import { deal } from "./dealing.js";
-import { emptyLand, gifts, fairReport, placeMeasures } from "./fairness.js";
+import { dealReport, emptyLand, gifts, placeMeasures, placeReport } from "./fairness.js";
 
 /** 0 for the lowest value of the list, 1 for the highest, evenly in between. */
 function ranks(list) {
@@ -42,8 +42,11 @@ export function makePaperMap(number, recipe, terrain) {
   const land = { near, far, coastal };
   const starts = makeStarts(rng("starts"), recipe, land);
   if (!starts) return { number, kind, failed: "no room for a realm" };
+  const places = placeMeasures(land, starts), placed = placeReport(places, emptyLand(land, starts.owner), gifts(land, starts.owner), recipe.fair);
+  // unfair places can't be mended by resources: no need to deal them
+  if (placed.some((r) => !r.ok)) return { number, kind, fair: false, report: placed };
   const high = ranks(means(noise(rng("heights"), size, { wave: 70, octaves: 3 }), cells, count)), wet = ranks(means(noise(rng("rain"), size, { wave: 85, octaves: 3 }), cells, count));
   const dealt = deal(rng("dealing"), recipe, terrain, { ...land, groups: starts.groups, high, wet });
-  const places = placeMeasures(land, starts), report = fairReport(places, emptyLand(land, starts.owner), gifts(land, starts.owner), dealt, recipe.fair);
+  const report = [...dealReport(dealt, places.length, recipe.fair), ...placed];
   return { number, kind, size, cells, towns, links, coastal, ...starts, provinces: dealt.provinces, hand: dealt.hand, realms: dealt.realms, places, looks: dealt.looks, report, fair: report.every((r) => r.ok) };
 }

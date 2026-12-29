@@ -22,7 +22,7 @@ function forPage(m) {
     number: m.number, kind: m.kind, report: m.report, outline: shapes,
     towns: m.towns.map(spot), owner: m.owner, capitals: m.capitals, terrain: m.provinces.map((p) => p.terrain), resource: m.provinces.map((p) => p.resource),
     straits: m.links.filter((l) => l.kind === "strait").map((l) => [l.a, l.b]),
-    realms: m.places.map((p, r) => ({ lacks: m.realms[r].lacks, twice: m.hand[r].twice, independents: p.independents, rivals: p.rivals, coastal: p.coastal, worth: m.realms[r].worth })),
+    realms: m.places.map((p, r) => ({ lacks: m.realms[r].lacks, twice: m.hand[r].twice, independents: p.independents, rivals: p.rivals, coastal: p.coastal, first: p.share, easy: p.easy, joints: p.joints, worth: m.realms[r].worth })),
   };
 }
 
@@ -33,7 +33,8 @@ function choose(maps, show) {
   return out.sort((a, b) => recipe.land.kinds.indexOf(a.kind) - recipe.land.kinds.indexOf(b.kind) || a.number - b.number);
 }
 
-const summary = ({ number, kind, failed, fair, looks, report }) => ({ number, kind, failed, fair, looks, report });
+/** What a worker hands back: a fair map ready for the page. */
+const summary = (m) => ({ number: m.number, kind: m.kind, failed: m.failed, fair: m.fair, looks: m.looks, report: m.report, page: m.fair ? forPage(m) : null });
 
 async function main() {
   const option = (name, or) => { const i = process.argv.indexOf(name); return i < 0 ? or : Number(process.argv[i + 1]); };
@@ -49,7 +50,7 @@ async function main() {
   const best = choose(maps, show), broken = {};
   for (const m of maps) for (const id of m.failed ? [m.failed] : m.report.filter((r) => !r.ok).map((r) => r.id)) broken[id] = (broken[id] ?? 0) + 1;
   const fair = maps.filter((m) => m.fair).length;
-  const data = { made: count, fair, columns: recipe.size.columns, rows: recipe.size.rows, maps: best.map((m) => forPage(makePaperMap(m.number, recipe, terrain))) };
+  const data = { made: count, fair, columns: recipe.size.columns, rows: recipe.size.rows, firstName: option("--name", 1), maps: best.map((m) => m.page) };
   const page = read("paper_page.html").replace("<!--SPRITE-->", () => `<svg width="0" height="0"><defs>${[...recipe.resources, ...Object.keys(terrain.production.multiplier)].map((n) => `<symbol id="i-${n}" viewBox="0 0 24 24">${ICONS[n]}</symbol>`).join("")}</defs></svg>`).replace("/*DATA*/null", () => JSON.stringify(data));
   mkdirSync(new URL("../../docs/random_maps/", import.meta.url), { recursive: true });
   writeFileSync(new URL("../../docs/random_maps/paper-maps.html", import.meta.url), page);

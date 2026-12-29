@@ -1,5 +1,5 @@
 // The starting places: ten groups of five connected provinces, as alike as possible. A first guess is improved
-// step by step: a realm gives up one province and takes another, or moves its capital.
+// step by step: a realm swaps a province, takes one over from a neighbour, moves its capital or settles elsewhere.
 
 import { emptyLand, gifts, unfairPlaces, placeMeasures } from "./fairness.js";
 
@@ -38,22 +38,64 @@ function firstGuess(rng, land, realms, size) {
   return { owner, groups, capitals };
 }
 
-/** One change, done in place. @returns {(() => void)|null}  undoes it; null: nothing changed */
-function change(rng, land, s) {
-  const r = rng.int(0, s.groups.length - 1), group = s.groups[r];
-  if (rng.chance(0.2)) {
-    const was = s.capitals[r];
-    s.capitals[r] = rng.pick(group);
-    return s.capitals[r] === was ? null : () => { s.capitals[r] = was; };
+/** Provinces a realm can reach by land that fit the test. */
+const besideRealm = (land, group, fits) => [...new Set(group.flatMap((p) => byLand(land.near, p)))].filter(fits);
+
+/** A realm settles anew around a province that is free: the way into an empty corner. */
+function reseat(rng, land, s, r) {
+  const size = s.groups[r].length;
+  for (const p of s.groups[r]) s.owner[p] = -1;
+  const free = s.owner.map((o, p) => (o < 0 ? p : -1)).filter((p) => p >= 0), capital = rng.pick(free), group = [capital];
+  while (group.length < size) {
+    const open = besideRealm(land, group, (p) => s.owner[p] < 0 && !group.includes(p));
+    if (!open.length) return false;
+    const ties = open.map((p) => byLand(land.near, p).filter((x) => group.includes(x)).length + rng.next());
+    group.push(open[ties.indexOf(Math.max(...ties))]);
   }
-  const open = [...new Set(group.flatMap((p) => byLand(land.near, p)))].filter((p) => s.owner[p] < 0);
-  if (!open.length) return null;
+  for (const p of group) s.owner[p] = r;
+  s.groups[r] = group; s.capitals[r] = capital;
+  return true;
+}
+
+/** A realm takes a province from its neighbour, who takes another one: untangles two realms. */
+function takeOver(rng, land, s, r) {
+  const wanted = besideRealm(land, s.groups[r], (p) => s.owner[p] >= 0 && s.owner[p] !== r && !s.capitals.includes(p));
+  if (!wanted.length) return false;
+  const gain = rng.pick(wanted), q = s.owner[gain], lose = rng.pick(s.groups[r]);
+  if (lose === s.capitals[r]) return false;
+  const mine = [...s.groups[r].filter((p) => p !== lose), gain], rest = s.groups[q].filter((p) => p !== gain);
+  const open = besideRealm(land, rest, (p) => p === lose || s.owner[p] < 0);
+  if (!open.length) return false;
+  const other = rng.pick(open), theirs = [...rest, other];
+  if (!connected(mine, land.near) || !connected(theirs, land.near)) return false;
+  s.owner[lose] = -1; s.owner[gain] = r; s.owner[other] = q;
+  s.groups[r] = mine; s.groups[q] = theirs;
+  return true;
+}
+
+/** A realm gives up one province and takes a free one. */
+function shift(rng, land, s, r) {
+  const group = s.groups[r], open = besideRealm(land, group, (p) => s.owner[p] < 0);
+  if (!open.length) return false;
   const gain = rng.pick(open), lose = rng.pick(group);
-  if (lose === s.capitals[r]) return null;
+  if (lose === s.capitals[r]) return false;
   const next = [...group.filter((p) => p !== lose), gain];
-  if (!connected(next, land.near)) return null;
+  if (!connected(next, land.near)) return false;
   s.groups[r] = next; s.owner[gain] = r; s.owner[lose] = -1;
-  return () => { s.groups[r] = group; s.owner[gain] = -1; s.owner[lose] = r; };
+  return true;
+}
+
+function moveCapital(rng, land, s, r) {
+  const was = s.capitals[r];
+  s.capitals[r] = rng.pick(s.groups[r]);
+  return s.capitals[r] !== was;
+}
+
+/** One change on a copy. Null: nothing came of it. */
+function changed(rng, land, was) {
+  const s = { owner: [...was.owner], groups: [...was.groups], capitals: [...was.capitals] }, r = rng.int(0, s.groups.length - 1), dice = rng.next();
+  const move = dice < 0.15 ? moveCapital : dice < 0.2 ? reseat : dice < 0.45 ? takeOver : shift;
+  return move(rng, land, s, r) ? s : null;
 }
 
 /**
@@ -66,18 +108,17 @@ export function makeStarts(rng, recipe, land) {
   let s = null;
   for (let k = 0; k < recipe.starts.tries && !s; k++) s = firstGuess(rng, land, recipe.realms, recipe.provincesPerRealm);
   if (!s) return null;
-  const cost = () => unfairPlaces(placeMeasures(land, s), emptyLand(land, s.owner), recipe.fair) + 0.06 * gifts(land, s.owner);
-  let now = cost(), best = now, kept = structuredClone(s);
-  const { steps } = recipe.starts;
+  const cost = (x) => unfairPlaces(placeMeasures(land, x), emptyLand(land, x.owner), gifts(land, x.owner), recipe.fair) + 0.06 * gifts(land, x.owner);
+  let now = cost(s), best = now, kept = s;
+  const { steps, daring } = recipe.starts;
   for (let k = 0; k < steps; k++) {
-    const undo = change(rng, land, s);
-    if (!undo) continue;
-    const next = cost();
-    // now and then a small step back, less and less: else it gets stuck early
-    if (next <= now + 0.35 * (1 - k / steps) ** 2 * rng.next()) {
-      now = next;
-      if (now < best) { best = now; kept = structuredClone(s); }
-    } else undo();
+    const tried = changed(rng, land, s);
+    if (!tried) continue;
+    const next = cost(tried);
+    // now and then a step back, less and less: else it gets stuck early
+    if (next > now + daring * (1 - k / steps) ** 2 * rng.next()) continue;
+    s = tried; now = next;
+    if (now < best) { best = now; kept = s; }
   }
   return kept;
 }

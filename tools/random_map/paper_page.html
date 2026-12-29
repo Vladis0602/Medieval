@@ -42,7 +42,8 @@ td.n,th.n{text-align:center}td{white-space:nowrap}caption{text-align:left;font-s
 .show svg{display:block;width:100%;height:auto}
 .card div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px}
 #picks{margin:0;font-size:17px}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.wide{overflow-x:auto}
+@media(max-width:860px){td,th{padding-left:4px;padding-right:4px}main{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@ td.n,th.n{text-align:center}td{white-space:nowrap}caption{text-align:left;font-s
 <header><h1>Twelve random maps</h1><p id="intro"></p></header>
 <main>
  <section id="big"><div class="bar"><h2 id="name"></h2><span id="views" class="bar"></span></div><div id="map"></div><div id="key"></div></section>
- <section><ul id="facts"></ul><table><caption>Beside each realm: how many rival realms and independent provinces touch it.</caption><thead><tr><th>Realm</th><th>Lacks</th><th>Twice</th><th class="n">Rivals</th><th class="n">Indep.</th><th class="n">Coast</th></tr></thead><tbody id="realms"></tbody></table></section>
+ <section><ul id="facts"></ul><div class="wide"><table><caption>Rivals: realms beside it. Free land: independent provinces it reaches first; one reached by two realms at once counts half for each. Alone: of those, the ones no other realm reaches as soon. Inner borders: borders between its own five provinces; a snake has 4.</caption><thead><tr><th>Realm</th><th>Lacks</th><th>Twice</th><th class="n">Rivals</th><th class="n">Free land</th><th class="n">Alone</th><th class="n">Inner borders</th><th class="n">Coast</th></tr></thead><tbody id="realms"></tbody></table></div></section>
 </main>
 <div id="all"><div class="bar"><h2 style="margin-right:auto">All twelve</h2><p id="picks"></p><button id="copy" type="button">Copy my picks</button></div><div class="grid" id="grid"></div></div>
 <script>
@@ -62,6 +63,7 @@ const LAND={plains:'#d9cf8a',forest:'#7f9f68',hills:'#c3a56f',mountains:'#94877c
 const GOODS={gold:'#e0b530',grain:'#dfd08a',timber:'#7f9f68',iron:'#98a3ad',horses:'#c08a5a'};
 const VIEWS=['realms','resources','terrain'],FREE='#e9dcb8',letter=(r)=>'ABCDEFGHIJ'[r];
 const ico=(n)=>`<svg class="icon" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const name=(k)=>D.firstName+k;
 let now=0,view='realms',picks=[];
 try{picks=JSON.parse(localStorage.getItem('paper-map-picks')||'[]').filter((n)=>D.maps.some((m)=>m.number===n))}catch{}
 const fill=(m,p,v)=>v==='realms'?(m.owner[p]<0?FREE:REALM[m.owner[p]]):v==='resources'?GOODS[m.resource[p]]:LAND[m.terrain[p]];
@@ -70,24 +72,24 @@ function draw(m,v,large){
     const c=m.capitals.indexOf(p),dark=v==='realms'&&m.owner[p]>=0,ink=dark?'#fff':'#2f2012',what=v==='terrain'?m.terrain[p]:m.resource[p];
     const tip=`<title>${m.owner[p]<0?'Independent':'Realm '+letter(m.owner[p])}: ${m.terrain[p]}, ${m.resource[p]}</title>`;
     return `<g>${tip}<circle cx="${x}" cy="${y}" r="5" fill="transparent"/>${c>=0?`<circle cx="${x}" cy="${y}" r="6.6" fill="${fill(m,p,v)}" stroke="${ink}" stroke-width=".7"/><text x="${x-3.4}" y="${y+2}" text-anchor="middle" font-size="7" font-weight="700" fill="${ink}">${letter(c)}</text><use href="#i-${what}" x="${x}" y="${y-3}" width="5.4" height="5.4" color="${ink}" style="stroke:${ink};fill:none;stroke-width:2"/>`:`<use href="#i-${what}" x="${x-2.7}" y="${y-2.7}" width="5.4" height="5.4" color="${ink}" style="stroke:${ink};fill:none;stroke-width:2"/>`}</g>`}).join(''):m.capitals.map((p)=>`<circle cx="${m.towns[p][0]}" cy="${m.towns[p][1]}" r="2.6" fill="#fff" stroke="#2f2012" stroke-width=".8"/>`).join('');
-  return `<svg viewBox="0 0 ${D.columns} ${D.rows}" role="img" aria-label="Map ${m.number}, ${m.kind}"><path d="${m.outline.coast}" fill="none" stroke="#8fa8a0" stroke-width="5" stroke-linejoin="round"/>${m.outline.provinces.map((d,p)=>`<path d="${d}" fill="${fill(m,p,v)}" fill-rule="evenodd"/>`).join('')}<path d="${m.outline.borders}" fill="none" stroke="#2f2012" stroke-opacity=".35" stroke-width=".5"/><path d="${m.outline.realms}" fill="none" stroke="#2f2012" stroke-width="${v==='realms'?.9:1.3}" stroke-linejoin="round"/><path d="${m.outline.coast}" fill="none" stroke="#2f2012" stroke-width=".8" stroke-linejoin="round"/>${m.straits.map(([a,b])=>`<path d="M${m.towns[a]}L${m.towns[b]}" stroke="#96271a" stroke-width=".8" stroke-dasharray="2 1.6"/>`).join('')}${marks}</svg>`}
+  return `<svg viewBox="0 0 ${D.columns} ${D.rows}" role="img" aria-label="${m.kind}"><path d="${m.outline.coast}" fill="none" stroke="#8fa8a0" stroke-width="5" stroke-linejoin="round"/>${m.outline.provinces.map((d,p)=>`<path d="${d}" fill="${fill(m,p,v)}" fill-rule="evenodd"/>`).join('')}<path d="${m.outline.borders}" fill="none" stroke="#2f2012" stroke-opacity=".35" stroke-width=".5"/><path d="${m.outline.realms}" fill="none" stroke="#2f2012" stroke-width="${v==='realms'?.9:1.3}" stroke-linejoin="round"/><path d="${m.outline.coast}" fill="none" stroke="#2f2012" stroke-width=".8" stroke-linejoin="round"/>${m.straits.map(([a,b])=>`<path d="M${m.towns[a]}L${m.towns[b]}" stroke="#96271a" stroke-width=".8" stroke-dasharray="2 1.6"/>`).join('')}${marks}</svg>`}
 const value=(m,id)=>m.report.find((r)=>r.id===id).value;
 function show(){
   const m=D.maps[now];
-  $('name').textContent=`Map ${now+1}: ${m.kind}`;
+  $('name').textContent=`Map ${name(now)}: ${m.kind}`;
   $('map').innerHTML=draw(m,view,true);
   $('views').innerHTML=VIEWS.map((v)=>`<button type="button" data-view="${v}" aria-pressed="${v===view}">${cap(v)}</button>`).join('');
   const key=view==='realms'?[['Independent',FREE]]:Object.entries(view==='terrain'?LAND:GOODS);
   $('key').innerHTML=key.map(([n,c])=>`<span><i style="background:${c}"></i>${cap(n)}</span>`).join('')+(m.straits.length?'<span><b style="color:#96271a">- - -</b> Strait, armies cross on foot</span>':'')+'<span>Circle with a letter: capital</span>';
-  $('facts').innerHTML=[['Richest realm against poorest',`${value(m,'value')}×`],['Farthest way to a rival capital against the shortest',`${value(m,'distance')}×`],['Longest open border against the shortest',`${value(m,'border')}×`],['Most independent provinces in one piece',value(m,'emptyLand')],['Independent provinces inside a single realm',value(m,'gifts')]].map(([a,b])=>`<li>${a}: <b>${b}</b></li>`).join('');
-  $('realms').innerHTML=m.realms.map((r,k)=>`<tr><td><span class="flag" style="background:${REALM[k]}">${letter(k)}</span></td><td>${r.lacks.map((x)=>ico(x)+' '+cap(x)).join(', ')}</td><td>${ico(r.twice)} ${cap(r.twice)}</td><td class="n">${r.rivals}</td><td class="n">${r.independents}</td><td class="n">${r.coastal} of 5</td></tr>`).join('');
+  $('facts').innerHTML=[['Richest realm against poorest',`${value(m,'value')}×`],['Farthest way to a rival capital against the shortest',`${value(m,'distance')}×`],['Longest open border against the shortest',`${value(m,'border')}×`],['Most independent provinces in one piece',value(m,'emptyLand')],['Independent provinces only one realm touches',value(m,'gifts')],['Border with rivals against inner borders, worst realm',`${value(m,'pressed')}×`]].map(([a,b])=>`<li>${a}: <b>${b}</b></li>`).join('');
+  $('realms').innerHTML=m.realms.map((r,k)=>`<tr><td><span class="flag" style="background:${REALM[k]}">${letter(k)}</span></td><td>${r.lacks.map((x)=>ico(x)+' '+cap(x)).join(', ')}</td><td>${ico(r.twice)} ${cap(r.twice)}</td><td class="n">${r.rivals}</td><td class="n">${+r.first.toFixed(1)}</td><td class="n">${r.easy}</td><td class="n">${r.joints}</td><td class="n">${r.coastal}</td></tr>`).join('');
   document.querySelectorAll('.card').forEach((c,k)=>c.classList.toggle('on',k===now))}
 function marks(){
   document.querySelectorAll('[data-pick]').forEach((b)=>{const on=picks.includes(+b.dataset.pick);b.setAttribute('aria-pressed',on);b.textContent=on?'I’d play this':'Pick'});
-  const names=D.maps.map((m,k)=>picks.includes(m.number)?k+1:0).filter(Boolean);
+  const names=D.maps.map((m,k)=>picks.includes(m.number)?name(k):0).filter(Boolean);
   $('picks').textContent=names.length?`My picks: ${names.join(', ')}`:'Nothing picked yet';$('copy').hidden=!names.length;return names}
-$('intro').textContent=`Made by the generator from ${D.made} tries, of which ${D.fair} were fair in every measure. Ten realms with five provinces each and 25 independent ones. These are rough sketches: rivers, roads, sea routes and names come later.`;
-$('grid').innerHTML=D.maps.map((m,k)=>`<article class="card"><button type="button" class="show" data-map="${k}" aria-label="Show map ${k+1} large">${draw(m,'realms',false)}</button><div><span><b>Map ${k+1}</b>, ${m.kind}</span><button type="button" data-pick="${m.number}"></button></div></article>`).join('');
+$('intro').textContent=`Made by the generator from ${D.made} tries, of which ${D.fair} were fair in every measure. Ten realms with five provinces each and 25 independent ones. ${D.firstName>1?'New since the first set: no realm has an empty corner to itself, and none is a thin snake. ':''}These are rough sketches: rivers, roads, sea routes and names come later.`;
+$('grid').innerHTML=D.maps.map((m,k)=>`<article class="card"><button type="button" class="show" data-map="${k}" aria-label="Show map ${name(k)} large">${draw(m,'realms',false)}</button><div><span><b>Map ${name(k)}</b>, ${m.kind}</span><button type="button" data-pick="${m.number}"></button></div></article>`).join('');
 document.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.view){view=b.dataset.view;show()}
   if(b.dataset.map){now=+b.dataset.map;show();$('big').scrollIntoView({block:'start'})}

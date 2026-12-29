@@ -1,6 +1,6 @@
 # Random maps: plan for the generator
 
-Plan of 2026-12-29, asked for by the user. **Round 1 is built (D-279), nothing else.** It is step 1 of [COMMUNITY_MAPS_RESEARCH.md](COMMUNITY_MAPS_RESEARCH.md): a tool for us, that ends with three new maps in the game. The "New random map" button for players is step 2 and not part of this plan.
+Plan of 2026-12-29, asked for by the user. **Round 1 is built (D-279, limits made stricter in D-280), nothing else.** It is step 1 of [COMMUNITY_MAPS_RESEARCH.md](COMMUNITY_MAPS_RESEARCH.md): a tool for us, that ends with three new maps in the game. The "New random map" button for players is step 2 and not part of this plan.
 
 ## 1. The goal
 
