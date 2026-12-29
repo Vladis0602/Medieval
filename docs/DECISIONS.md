@@ -2392,7 +2392,8 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 ### D-282: Pictures of the buildings (2026-12-29)
 
 - **Date:** 2026-12-29
-- **Decision:** Every building has a small picture in the style of the troops' portraits (D-248): 15 buildings, border and coastal forts, and the province's fort at each of its four levels. `ui/parts/buildingPictures.js` holds them; what they share with the portraits is in `ui/parts/ink.js`.
+- **Decision:** Every building has a small picture in the style of the troops' portraits (D-248): 15 buildings, border and coastal forts at each of their three levels, and the province's fort at each of its four levels. `ui/parts/buildingPictures.js` holds them; what they share with the portraits is in `ui/parts/ink.js`.
 - **Where:** the tiles and lists of the *Build* tab, the realm's *Build* window and the buildings in a province's overview. The ship tiles of that window show the ships' portraits. Small lists, tooltips and the marks on the map keep the icons, which are easier to tell apart at that size.
 - **Why:** the user asked for them. Our own drawings need no licence and no download, and painted pictures can replace them in one place.
 - A building without a picture shows its icon, so new data needs no drawing. Rules, numbers and bots are unchanged.
+- **Speed (measured):** with 13 pictures in an open *Build* tab at the fastest speed, on a processor slowed down four times, the page ran at 20 frames per second with the pictures shown and with them hidden (medians of 5 runs each, switched within one page). The pictures are drawn once in the page's sprite and never on the map; keep it so.

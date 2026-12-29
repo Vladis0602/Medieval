@@ -1,5 +1,5 @@
 // Pictures of the buildings (D-282), drawn like the portraits of the troops: ink and flat colour. Stand-ins until
-// the painted pictures are made (docs/PICTURES.md). The forts of a province look different at every level.
+// the painted pictures are made (docs/PICTURES.md). Forts look different at every level.
 
 import { c, horse, LAND, LINE, pictureHtml, SEA, symbols, WAVES } from "./ink.js";
 
@@ -69,14 +69,19 @@ const PICTURES = {
   fort_3: LAND + flag(30, 13) + stone(16, 42, 28, 30, 4) + stone(11, 42, 9, 34, 2) + stone(40, 42, 9, 34, 2) + COURSES(22, 18, 17) + slit(15.5, 14) + slit(44.5, 14) + slit(15.5, 27) + slit(44.5, 27) + arch(24, 25, 4, 3) + arch(32, 25, 4, 3) + arch(26, 42, 8, 6),
   fort_4: LAND + flag(30, 13) + stone(22, 32, 16, 20, 3) + stone(10, 34, 40, 15, 8, "white") + stone(9, 34, 9, 22, 2, "white") + stone(42, 34, 9, 22, 2, "white") + slit(13.5, 18) + slit(46.5, 18) + stone(0, 45, 60, 12, 12) + stone(-3, 45, 10, 18, 2) + stone(53, 45, 10, 18, 2)
     + stone(19, 45, 8, 17, 2) + stone(33, 45, 8, 17, 2) + arch(27.500, 45, 5, 6) + slit(23, 33) + slit(37, 33) + thin("M9 39h7M44 40h6"),
-  borderFort: LAND + flag(37, 12) + fill("cloth", "M-1 45c14-2 20-8 24-14h5c-2 7-6 12-12 15z") + fill("wood", "M27 44l3-22h2.500L30 44zM47 44l-3-22h-2.500L44 44z") + line("M29 40l15-15M45 40L31 25") + fill("wood", "M25 24V13h24v11z") + thin("M31 13v11M37 13v11M43 13v11") + fill("bark", "M22 14L37 6l15 8z") + logs(17, 45, 10, 7, 4),
+  border_1: LAND + flag(37, 12) + fill("cloth", "M-1 45c14-2 20-8 24-14h5c-2 7-6 12-12 15z") + fill("wood", "M27 44l3-22h2.500L30 44zM47 44l-3-22h-2.500L44 44z") + line("M29 40l15-15M45 40L31 25") + fill("wood", "M25 24V13h24v11z") + thin("M31 13v11M37 13v11M43 13v11") + fill("bark", "M22 14L37 6l15 8z") + logs(17, 45, 10, 7, 4),
+  border_2: LAND + fill("cloth", "M-1 45c10-1 16-4 19-9h6c-1 5-4 8-8 10z") + flag(33, 12) + stone(20, 41, 26, 15, 1) + COURSES(22, 31, 20) + arch(29, 41, 8, 7) + fill("wood", "M16 27V14h34v13z") + thin("M16 18.500h34M16 23h34") + dark("M21 19h5v2.500h-5zM30.500 19h5v2.500h-5zM40 19h5v2.500h-5z")
+    + fill("bark", "M13 15l7-8h26l7 8z") + logs(-1, 45, 5, 8) + logs(47, 45, 4, 8),
+  border_3: LAND + fill("cloth", "M-1 45c8-1 12-3 14-6h7c-1 4-3 6-6 7z") + flag(36, 12) + stone(26, 42, 20, 30, 3) + slit(36, 18) + slit(31, 26) + slit(41, 26) + thin("M28 23h5M39 33h5M28 35h4") + stone(11, 44, 48, 13, 7) + thin("M14 38h7M22 41h5M46 38h7") + arch(32, 44, 8, 6),
 };
 
 /** Every picture as a symbol, for the page's sprite. */
 export const buildingSymbols = () => symbols(PICTURES);
 
-/** The picture of a building, "" if there is none. A fort shows the level asked for. @param {string} id @param {number} [level] */
+const LEVELS = { fortifications: "fort_", borderFort: "border_" };
+
+/** The picture of a building, "" if there is none. Forts, also on the borders, show the level asked for. @param {string} id @param {number} [level] */
 export function buildingPictureHtml(id, level = 1) {
-  const own = id === "fortifications" ? `fort_${Math.max(1, level)}` : id;
+  const own = Object.hasOwn(LEVELS, id) ? `${LEVELS[id]}${Math.max(1, level)}` : id;
   return pictureHtml(Object.hasOwn(PICTURES, own) ? own : undefined);
 }

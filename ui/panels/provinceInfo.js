@@ -214,7 +214,7 @@ function buildingsSection(p) {
   const tile = (tip, mark, level, name) => `<li class="mini-tile" ${tip}>${mark}<span class="tile-level">${level}</span><span class="sr-only">${esc(name)}</span></li>`;
   const here = (p.buildings ?? []).map((b) => tile(`data-tip="building:${esc(b.id)}:${b.level}"`, buildingPicture(b.id, b.level), b.level, b.name)).join("");
   const free = Array.from({ length: p.freeSlots ?? 0 }, () => `<li class="mini-tile is-free"></li>`).join("");
-  const forts = p.borderForts.map((b) => tile(`data-hint="${esc(`${b.fort}, towards ${b.name}`)}"`, buildingPicture("borderFort"), b.level, `${b.fort}, towards ${b.name}`)).join("");
+  const forts = p.borderForts.map((b) => tile(`data-hint="${esc(`${b.fort}, towards ${b.name}`)}"`, buildingPicture("borderFort", b.level), b.level, `${b.fort}, towards ${b.name}`)).join("");
   return `<section><h3>Buildings${p.freeSlots ? ` <span class="muted">${plural(p.freeSlots, "free slot", "free slots")}</span>` : ""}</h3>${
     p.buildings === null ? `<p class="muted">Unknown</p>` : here || free ? `<ul class="plain mini-tiles">${here}${free}</ul>` : `<p class="muted">None</p>`}${
     forts ? `<ul class="plain mini-tiles" aria-label="Border and coastal forts">${forts}</ul>` : ""}</section>`;
