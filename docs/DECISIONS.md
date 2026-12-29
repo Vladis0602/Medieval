@@ -2501,7 +2501,7 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 ### D-296 · 2026-12-29 · One gesture gives a march, and its way can be read
 
 - **Why:** the user found the Move button and the pathing clunky. Steps 1 and 2 of `docs/MOVEMENT_PROPOSAL.md`; screen only, no rule, bot or balance change.
-- **One click after Move gives the order** on PC. The question stays where the way leads through hostile land, and on touch screens. While the bar waits it is one line, with Quickest, By land and By ship.
+- **One click after Move gives the order** on PC. The question stays on touch screens, and where the way leads through hostile land though neither the army nor its target is in it (D-275); an attack on an enemy province, also a deeper one, goes at once, with its way drawn in red. While the bar waits it is one line, with Quickest, By land and By ship.
 - **Undo** (button or Z, 10 seconds): sends the army or fleet back to what it did before, with ordinary orders. It is not a rewind: an army that has walked for an hour walks back for an hour, and one whose ships are already paid for doesn't get the gold back.
 - **A road is meant only within 5 px of the mouse** (9 before); everywhere else the province.
 - **The way:** solid line with a rim and an arrowhead, gold while planning, the realm's colour with a light rim under way (it was lost on the realm's own land), red through hostile land, dashed at sea. At its end the time of arrival, and a mark for each new day. The boxes with the times lie over the armies. The ways of the other own armies are thin; hostile armies in sight show a short arrow.
