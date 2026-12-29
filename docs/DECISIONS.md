@@ -2388,3 +2388,11 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Alike for all:** forts, treasury, army, buildings, age, martial and traits of the people. Different by culture: names and unique units. Nine cultures have units of their own, so one comes twice. Coats of arms for `random_a` to `random_j` are made up.
 - **No rule, unit, price or bot was changed for it.**
 - **Bot check** (12 Swift matches): no refused orders, 5 of 5 targets. Every realm won at least once, from 2 of 12 (Kestshire, Granheim) to 7 of 12 (Al-Nasifa); fair would be about 3 to 4. No realm was wiped out. Twelve matches are too few to call it fair or unfair.
+
+### D-282: Pictures of the buildings (2026-12-29)
+
+- **Date:** 2026-12-29
+- **Decision:** Every building has a small picture in the style of the troops' portraits (D-248): 15 buildings, border and coastal forts, and the province's fort at each of its four levels. `ui/parts/buildingPictures.js` holds them; what they share with the portraits is in `ui/parts/ink.js`.
+- **Where:** the tiles and lists of the *Build* tab, the realm's *Build* window and the buildings in a province's overview. The ship tiles of that window show the ships' portraits. Small lists, tooltips and the marks on the map keep the icons, which are easier to tell apart at that size.
+- **Why:** the user asked for them. Our own drawings need no licence and no download, and painted pictures can replace them in one place.
+- A building without a picture shows its icon, so new data needs no drawing. Rules, numbers and bots are unchanged.

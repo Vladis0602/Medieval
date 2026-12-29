@@ -3,7 +3,7 @@
 // order would be accepted, and why not, comes from engine.checkOrder, so the menu can never
 // disagree with the engine. PC side panel and mobile bottom sheet share this content.
 
-import { buildingIcon, icon } from "../parts/icons.js";
+import { buildingPicture, icon } from "../parts/icons.js";
 import { seasName } from "../parts/roadNames.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
@@ -127,7 +127,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const active = j.startedAt !== null;
     const span = active ? j.finishAt - j.startedAt : 0;
     return {
-      jobId: j.id, kind: j.kind, building: j.building, toward: j.toward, title, active,
+      jobId: j.id, kind: j.kind, building: j.building, level: j.level, toward: j.toward, title, active,
       progress: active && span > 0 ? Math.min(1, (now - j.startedAt) / span) : 0,
       hoursLeft: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : null,
       refundPct: active ? B.construction.cancelRefund : 1,
@@ -220,7 +220,7 @@ function optionHtml(o, poorHours, stock, { verb = "Build", quiet = false } = {})
   const slow = isPoor(o, poorHours);
   const title = isFort(o.building) ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : o.repair ? `${esc(o.name)} ${o.level}` : esc(o.name);
   return `<li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="building:${esc(o.building)}:${verb === "Upgrade" ? o.level - 1 : 0}">
-${buildingIcon(o.building, { cls: "icon-lg" })}<div class="build-text"><strong>${title}</strong>
+${buildingPicture(o.building, o.level)}<div class="build-text"><strong>${title}</strong>
 <br>${costHtml(o.cost, stock)}
 <br><span class="muted${slow ? " warn" : ""}">${facts}${slow ? " · poor investment" : ""}</span>${o.blocked && !quiet ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
 <button type="button" class="btn" data-build="${esc(o.key)}"${o.blocked ? " disabled" : ""} aria-label="${verb} ${esc(o.name)}${isFort(o.building) ? "" : ` level ${o.level}`}">${verb}</button>
@@ -234,7 +234,7 @@ function queueHtml(b) {
       ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
       : "waiting";
     const refund = q.kind === "demolish" ? "" : ` (${Math.round(q.refundPct * 100)}% back)`;
-    return `<li class="build-option">${buildingIcon(q.building, { cls: "icon-lg" })}<div class="build-text"><strong>${esc(q.title)}</strong><br><span class="muted">${state}</span></div>
+    return `<li class="build-option">${buildingPicture(q.building, q.level)}<div class="build-text"><strong>${esc(q.title)}</strong><br><span class="muted">${state}</span></div>
 <button type="button" class="btn btn-secondary" data-cancel="${esc(q.jobId)}" aria-label="Cancel ${esc(q.title)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;
   }).join("");
   return `<h3>In progress</h3><ul class="plain cards build-list">${items}</ul>`;
@@ -245,14 +245,14 @@ function tileHtml(t, picked) {
   const can = t.next && !t.next.blocked;
   const state = t.work ? (t.level ? "work in progress" : "under construction") : can ? "can be upgraded" : "";
   return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.building)}" data-tip="building:${esc(t.building)}:${t.level}" aria-pressed="${picked === t.building}" aria-label="${esc(t.name)}${t.level ? `, level ${t.level}` : ""}${state ? `, ${state}` : ""}">
-${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${can && t.level ? `<span class="tile-up">${icon("up")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
+${buildingPicture(t.building, t.level || 1)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${can && t.level ? `<span class="tile-up">${icon("up")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
 }
 
 /** One border: the neighbour's name, and the fort's level if there is one. */
 function borderTileHtml(t, picked) {
   const state = t.work ? "work in progress" : t.level ? `${t.fort}, ${t.crew.length ? "manned" : "empty"}` : "no fort";
   return `<button type="button" class="tile${t.level ? "" : " is-new"}" data-slot="${esc(t.key)}" data-tip="building:${esc(t.building)}:${t.level}" aria-pressed="${picked === t.key}" aria-label="${t.sea ? "Coastal fort towards the" : "Border fort towards"} ${esc(t.name)}: ${state}">
-${buildingIcon(t.building)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${t.crew.length ? `<span class="tile-up">${icon("flag")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
+${buildingPicture(t.building, t.level || 1)}<span class="tile-name">${esc(t.name)}</span>${t.level ? `<span class="tile-level">${t.level}</span>` : ""}${t.crew.length ? `<span class="tile-up">${icon("flag")}</span>` : ""}${t.work ? `<span class="meter build"><span style="width:${(t.work.progress * 100).toFixed(1)}%"></span></span>` : ""}</button>`;
 }
 
 function bordersHtml(b, picked, open) {
@@ -295,7 +295,7 @@ function freshHtml(b, picked) {
     const poor = isPoor(o, b.poorInvestmentHours);
     const state = [poor && "poor investment here", !all && o.blocked].filter(Boolean).join(". ");
     return `<button type="button" class="tile${o.blocked ? " is-blocked" : ""}${poor ? " is-new" : ""}" data-slot="${esc(o.building)}" data-tip="building:${esc(o.building)}:0" aria-pressed="${o === open}" aria-label="${esc(o.name)}${state ? `. ${esc(state)}` : ""}">
-${buildingIcon(o.building)}<span class="tile-name">${esc(o.name)}</span></button>`;
+${buildingPicture(o.building, o.level)}<span class="tile-name">${esc(o.name)}</span></button>`;
   };
   return `${heading("best investment first")}${all ? `<p class="blocked">${esc(all)}</p>` : ""}<div class="tiles">${b.fresh.map(tile).join("")}</div>
 <div id="fresh-detail"><ul class="plain cards build-list">${optionHtml(open, b.poorInvestmentHours, b.stock, { quiet: Boolean(all) })}</ul><p class="muted">${esc(open.text)}</p></div>`;

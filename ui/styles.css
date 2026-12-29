@@ -523,9 +523,9 @@ body:not([data-layout="mobile"]) #province-panel { height: min(640px, calc(100% 
 .fact { display: inline-flex; align-items: center; gap: 6px; }
 .fact .meter { flex: none; width: 84px; margin: 0; }
 .facts { display: flex; gap: 6px 20px; min-height: 24px; }
-.mini-tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.mini-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .mini-tiles + .mini-tiles { margin-top: 6px; }
-.mini-tile { position: relative; display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--bronze); border-radius: var(--radius); background: var(--parchment-deep); }
+.mini-tile { position: relative; display: grid; place-items: center; aspect-ratio: 60 / 46; border: 1px solid var(--bronze); border-radius: var(--radius); background: var(--parchment-deep); }
 .mini-tile .icon { width: 22px; height: 22px; }
 .mini-tile .tile-level { top: 0; right: 3px; font-size: var(--size-xs); }
 .mini-tile.is-free { background: none; border: 1px dashed var(--border); }

@@ -3,7 +3,7 @@
 // and recruit.js, so from engine.checkOrder. worksInfo() and worksHtml() are pure.
 
 import { costHtml, upkeepText } from "../parts/cost.js";
-import { buildingIcon, icon } from "../parts/icons.js";
+import { buildingPicture, icon, shipPicture } from "../parts/icons.js";
 import { foldHtml } from "../parts/window.js";
 import { placeName, BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
 import { buildPayload, isBorderFort } from "../parts/borderForts.js";
@@ -35,7 +35,7 @@ function buildTiles(mine, ctx) {
     const inner = new Set(b?.borders.filter((t) => t.inner).map((t) => t.toward));
     return (b?.options ?? []).filter((o) => !inner.has(o.toward)).map((o) => ({ ...o, pid, facing: o.toward ? placeName(ctx.world, o.toward) : "", province: ctx.world.provinces[pid].name, poor: isPoor(o, b.poorInvestmentHours) }));
   });
-  const tile = (id, name, list) => ({ id, name, glyph: id === REPAIR ? icon("build") : buildingIcon(id), tip: id === REPAIR ? "" : `building:${id}:0`, rows: list.sort(byPayback) });
+  const tile = (id, name, list) => ({ id, name, glyph: id === REPAIR ? icon("build") : buildingPicture(id), tip: id === REPAIR ? "" : `building:${id}:0`, rows: list.sort(byPayback) });
   return [
     tile(REPAIR, "Repairs", rows.filter((r) => r.repair)),
     ...Object.entries(buildings).map(([id, def]) => tile(id, def.name, rows.filter((r) => r.building === id && !r.repair))),
@@ -56,7 +56,7 @@ function shipTiles(mine, ctx) {
   const rows = mine.flatMap((pid) => shipOptions(pid, ctx).map((o) => ({ ...o, pid, province: ctx.world.provinces[pid].name, queued: ctx.state.provinces[pid].slipway.length })));
   return [...new Set(rows.map((r) => r.ship))].map((id) => {
     const list = rows.filter((r) => r.ship === id).sort(byTime);
-    return { id, name: list[0].name, glyph: icon("ship"), tip: `ship:${id}`, rows: list };
+    return { id, name: list[0].name, glyph: shipPicture(ctx.engine.rules, id), tip: `ship:${id}`, rows: list };
   });
 }
 const TILES = { build: buildTiles, recruit: unitTiles, ships: shipTiles };

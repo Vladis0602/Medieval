@@ -1,13 +1,6 @@
 // Portraits of the troops and ships (D-248): our own drawings in ink and flat colour, as in the manuscript style.
 // Stand-ins until the painted pictures are made (docs/PICTURES.md). A unique unit wears the portrait of its base unit.
-// The colours are variables (--art-*, ui/manuscript.css), so the page can change them in one place.
-
-const c = (name) => `fill="var(--art-${name})"`;
-const LINE = `fill="none"`;
-
-const LAND = `<path ${c("sky")} stroke="none" d="M0 0h60v46H0z"/><path ${c("hill")} stroke="none" d="M0 39c20-6 40-6 60 0v7H0z"/>`;
-const SEA = `<path ${c("sky")} stroke="none" d="M0 0h60v46H0z"/>`;
-const WAVES = `<path ${c("sea")} d="M-2 37c4-3 7-3 10 0s7 3 10 0 7-3 10 0 7 3 10 0 7-3 10 0 7 3 14 0v12H-2z"/><path ${LINE} d="M6 42c3-2 5-2 8 0M26 42c3-2 5-2 8 0M46 42c3-2 5-2 8 0"/>`;
+import { c, horse, LAND, LINE, pictureHtml, SEA, symbols, WAVES } from "./ink.js";
 
 const body = (colour) => `<path ${c(colour)} d="M12 48c0-11 6-17 17-17s17 6 17 17z"/>`;
 const FACE = `<path ${c("skin")} d="M21 17h16v9c0 5-4 8-8 8s-8-3-8-8z"/>`;
@@ -16,8 +9,6 @@ const EYES = `<path ${LINE} d="M25.500 22.500v1M32.500 22.500v1"/>`;
 const CAP = `<path ${c("steel")} d="M19 19C19 10 23 5 29 5s10 5 10 14z"/>`;
 const SHIELD = `<path ${c("red")} d="M3 32h22v10c0 4-1 7-3 9H6c-2-2-3-5-3-9z"/><path ${c("gold")} stroke="none" d="M12.500 33.200h3V38h8.300v3h-8.300v6h-3v-6H4.200v-3h8.300z"/>`;
 
-/** A horse's neck and head on the right, looking right; its rider stands behind it. */
-const horse = (coat, mane) => `<path ${c(mane)} d="M33 34c1-10 5-17 13-20l1 5-9 18z"/><path ${c(coat)} d="M28 48c3-8 7-10 9-17 2-8 5-13 9-15l1-4 3 4c3 2 5 7 7 11 1 2 0 4-2 4-3 1-4-1-7-2-2 4-2 11-1 19z"/><path ${LINE} d="M49.500 19.500v1M54.500 27.500l.5.500M44 24l8 6M46.500 17l5.500 13"/>`;
 
 /** A lord's cloak and coat, in the colour of his realm (--realm), with the edge of the cloak in fur. */
 const LORD = `<path fill="var(--realm, var(--art-blue))" d="M9 48c0-12 7-17 20-17s20 5 20 17z"/><path ${c("white")} d="M16 33c3 5 8 8 13 8s10-3 13-8l3 3c-3 6-9 9-16 9s-13-3-16-9z"/><path ${LINE} d="M21 39.500l-1 2.500M29 41v3M37 39.500l1 2.500"/><circle cx="29" cy="42.500" r="2" ${c("gold")}/>`;
@@ -40,13 +31,8 @@ const PORTRAITS = {
   cog: `${SEA}<path ${c("wood")} d="M29 2h2.500v28H29z"/><path ${c("red")} d="M31 1l9 2.500L31 6z"/><path ${c("light")} d="M16 8h29c2 5 2 11 0 17H16c2-6 2-12 0-17z"/><path ${LINE} d="M22 8.500c1.500 5 1.500 11 0 16M38.500 8.500c1.500 5 1.500 11 0 16"/><path ${c("bark")} d="M4 24h11v4h31v-3h11c0 7-3 14-8 18H12C7 39 4 32 4 24z"/><path ${LINE} d="M6 31h49M8 35.500h44"/><path ${c("wood")} d="M3 24v-6h3v2.500h2.500V18h3v2.500H14V18h3v6zM46 25v-6h2v2.500H50V19h3v2.500h2.500V19H58v6z"/>${WAVES}`,
 };
 
-const ID = "portrait-";
-
 /** Every portrait as a symbol, for the page's sprite. */
-export const portraitSymbols = () => Object.entries(PORTRAITS).map(([id, drawing]) => `<symbol id="${ID}${id}" viewBox="0 0 60 46" preserveAspectRatio="xMidYMid slice"><g stroke="var(--art-ink)" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round">${drawing}</g></symbol>`).join("");
+export const portraitSymbols = () => symbols(PORTRAITS);
 
 /** The portrait of a unit or ship, or of its base unit; nothing if there is none. @param {string} id @param {string} [base] */
-export function portraitHtml(id, base = "") {
-  const own = [id, base].find((x) => Object.hasOwn(PORTRAITS, x));
-  return own ? `<svg class="portrait" viewBox="0 0 60 46" aria-hidden="true"><use href="#${ID}${own}"/></svg>` : "";
-}
+export const portraitHtml = (id, base = "") => pictureHtml([id, base].find((x) => Object.hasOwn(PORTRAITS, x)));

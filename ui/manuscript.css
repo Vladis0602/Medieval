@@ -51,7 +51,7 @@
 .scene { display: block; width: auto; max-width: 100%; height: 210px; margin: 6px auto 12px; object-fit: contain; border: 1px solid var(--bronze); box-shadow: 0 2px 8px rgb(60 35 10 / 0.35); }
 body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 
-/* Portraits of troops and ships (ui/parts/portraits.js, D-248): ink and flat colour. */
+/* Portraits of troops and ships (D-248) and pictures of buildings (D-282), ui/parts/ink.js: ink and flat colour. */
 :root {
   --art-ink: #2b1d10; --art-sky: #dfe3cc; --art-hill: #a89a58; --art-sea: #6f9aa3; --art-skin: #e8c39a;
   --art-cloth: #c9b074; --art-light: #f3e2b4; --art-wood: #cdb27c; --art-bark: #8a5d37; --art-hide: #a87b4d;
@@ -83,7 +83,12 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .tile > .portrait { border-radius: 5px 5px 0 0; }
 .tile > .portrait ~ .tile-level { top: 0; right: 0; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 0 0 0 4px; }
 .tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0 1px; font-size: 0.66rem; letter-spacing: -0.02em; }
-.tile.is-new > .portrait { opacity: 0.55; }
+.tile:is(.is-new, .is-empty, .is-blocked) > .portrait { opacity: 0.55; }
+.tile > .portrait ~ .tile-up { top: 2px; left: 2px; display: grid; place-items: center; width: 17px; height: 17px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
+.tile > .portrait ~ .tile-up .icon { width: 11px; height: 11px; }
+.mini-tile:has(> .portrait) { overflow: hidden; border-color: var(--art-ink); }
+.mini-tile > .portrait { height: 100%; aspect-ratio: auto; border: 0; }
+.mini-tile > .portrait ~ .tile-level { top: auto; bottom: 0; right: 0; min-width: 13px; padding: 0 3px; line-height: 1.25; text-align: center; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
 .build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
 body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
 body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }

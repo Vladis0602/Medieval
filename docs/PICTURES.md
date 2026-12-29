@@ -34,4 +34,7 @@ large in the frame, simple shapes that read at small size, no text, no border, n
 | Trebuchet | a counterweight trebuchet, tall wooden frame, long throwing arm with a sling, a heavy box as counterweight, nobody near it |
 | Ships | a single-masted wooden ship with a striped square sail on blue waves |
 
+Buildings have our own drawings too (`ui/parts/buildingPictures.js`, D-282): one for each building, one for border and
+coastal forts, and one for each of the four levels of a province's fort. Painted pictures can replace them there.
+
 Before a picture goes in: the tool's own terms must allow commercial use, and tool, plan and date are noted here.
