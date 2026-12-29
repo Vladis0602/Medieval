@@ -5,6 +5,7 @@
 
 import { armsIcon, armsSymbols } from "./arms.js";
 import { buildingPictureHtml, buildingSymbols } from "./buildingPictures.js";
+import { figureSymbols } from "./figures.js";
 import { portraitHtml, portraitSymbols } from "./portraits.js";
 
 const F = `fill="currentColor" stroke="none"`;
@@ -110,7 +111,7 @@ const ID = "icon-";
 /** The sprite with every drawing; put it on the page once, before anything uses icon(). */
 export function iconSprite() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
-    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}${portraitSymbols()}${buildingSymbols()}</defs></svg>`;
+    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}${portraitSymbols()}${buildingSymbols()}${figureSymbols()}</defs></svg>`;
 }
 
 const attr = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

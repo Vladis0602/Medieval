@@ -1,6 +1,6 @@
 # Army figurines on the map: research (2026-12-29)
 
-The user's idea: a figurine in place of the shield, showing the army's main unit or its commander. **Not decided, nothing built.**
+The user's idea: a figurine in place of the shield, showing the army's main unit or its commander. Built as recommended below (D-284).
 
 ## What others do
 - Supremacy 1914's newer map shows a stack as a 3D unit with a number. Players in its [forum](https://forum.supremacy1914.com/forum/index.php?thread/4549-s1914-legacy-removal-feedback-thread/=&pageNo=4) said the large models cover the land and make the map messy, and that it was [unclear whether an army stands in its city](https://www.playsupremacy.com/en/forums/1914/1914-bug-reports/critical-issues-about-the-frontline-map-when-compared-with-legacy-a22ae8b6). Others found it readable.

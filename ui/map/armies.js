@@ -12,6 +12,10 @@ import { legFraction, canonPoint } from "../../engine/roads.js";
 import { pointXY } from "./roads.js";
 import { createWays, marchLine } from "./ways.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
+import { TOWNS_PPU } from "./towns.js";
+
+/** Figurines take the place of the shields from this zoom on (px per map unit). */
+export const FIGURES_PPU = TOWNS_PPU;
 
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
@@ -26,6 +30,17 @@ export const MARKER = {
   hitMouse: 17,
   hitTouch: 22,
 };
+
+/**
+ * How armies are drawn at a zoom (`ppu`: px per map unit): shields from afar, figurines once the towns are drawn
+ * (D-284), which grow a little as the map comes closer. All in px.
+ * @returns {{figures: boolean, scale: number, height: number, spacing: number}}
+ */
+export function armyLook(ppu) {
+  if (ppu < FIGURES_PPU) return { figures: false, scale: 1, height: MARKER.height, spacing: MARKER.spacing };
+  const scale = Math.min(1.15, 0.8 + (ppu - FIGURES_PPU) * 0.15);
+  return { figures: true, scale, height: 46 * scale, spacing: 42 * scale };
+}
 
 /** Seat points of every province, built once per map. */
 export function seatPoints(model) {
@@ -153,10 +168,11 @@ export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return 
  * @param {{armies: Record<string, any>, lastSeen?: Record<string, any>}} view
  * @param {number} time  game ms
  * @param {number} [lift]  px armies in a town stand higher, so that the town under them shows (towns.js)
+ * @param {number} [spacing]  px between armies side by side
  * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
  *   x, y in map units; dx, dy = offset in screen px
  */
-export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 0) {
+export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 0, spacing = MARKER.spacing) {
   const out = [];
   const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital));
   const standing = new Map();
@@ -187,7 +203,7 @@ export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 
     standing.get(key).push(m);
   }
   for (const group of standing.values()) {
-    group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * MARKER.spacing; });
+    group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * spacing; });
   }
   return out;
 }
@@ -231,7 +247,7 @@ export function linePath(points) {
 
 /**
  * The marker under a screen point, or null: the nearest centre within the hit radius.
- * @param {{id: string, x: number, y: number, dx: number, dy?: number}[]} markers
+ * @param {{id: string, x: number, y: number, dx: number, dy?: number, height?: number}[]} markers  height: px, if not a shield's
  * @param {(x: number, y: number) => [number, number]} toScreen  map units → box px
  * @param {number} sx
  * @param {number} sy
@@ -242,16 +258,17 @@ export function markerAt(markers, toScreen, sx, sy, radius) {
   let bestD = radius;
   for (const m of markers) {
     const [x, y] = markerCentre(m, toScreen);
-    const d = Math.hypot(x - sx, y - sy);
+    const taller = Math.max(0, ((m.height ?? 0) - MARKER.height) / 2); // a figurine is caught by its head and feet too
+    const d = Math.hypot(x - sx, Math.max(0, Math.abs(y - sy) - taller));
     if (d <= bestD) { best = m.id; bestD = d; }
   }
   return best;
 }
 
-/** The middle of a marker's shield on screen, in box px. */
+/** The middle of a marker on screen, in box px. */
 export function markerCentre(m, toScreen) {
   const [x, y] = toScreen(m.x, m.y);
-  return /** @type {[number, number]} */ ([x + m.dx, y + (m.dy ?? 0) - MARKER.height / 2]);
+  return /** @type {[number, number]} */ ([x + m.dx, y + (m.dy ?? 0) - (m.height ?? MARKER.height) / 2]);
 }
 
 /** Ink or white text on a realm colour, whichever reads better. */

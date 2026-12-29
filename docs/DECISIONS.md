@@ -2401,3 +2401,11 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 ### D-283: No armies on the map page (2026-12-29)
 
 - **Decision:** `map.html` and its online copy show no armies and no fleets, on the user's request. The page is for checking the land, and the shields covered towns, names and roads. The game itself is unchanged.
+
+### D-284: Armies as figurines when zoomed in (2026-12-29)
+
+- **Decision:** from the zoom where the towns are drawn, an army is a figurine on a base in its realm's colour, with its coat of arms and the number of its companies. Further out it stays a shield, and the one fades into the other. The user's idea; the study is in `docs/ARMY_FIGURINES_RESEARCH.md`.
+- **Which figure:** the commander on horseback; without one, the unit with the most companies (of two with as many, the better trained). An army too far away to make out is a hooded man. Nine figures; a unit finds its own by its tags, so a new unit needs no drawing.
+- **At sea** an army keeps its ship. Selected, fighting, retreating and last-seen armies are marked as before, now on the base.
+- **Where:** `ui/parts/figures.js` (drawings and choice), `armyLook()` in `ui/map/armies.js` (zoom, size, room between armies), `ui/map/unitLayer.js`. Armies side by side stand wider apart, and a click on the head or the feet counts too.
+- **Speed (processor slowed four times, three runs each):** dragging 36-40 frames per second before, 37-38 now; running at the fastest speed 34-36 before, 30-32 now. Switched within one page the difference disappears in the noise. The figures are drawn once in the page's sprite. No unit, price, bot or rule changed.

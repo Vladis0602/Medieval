@@ -74,6 +74,11 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .unit-card.is-commander .unit-count .icon { width: 11px; height: 11px; }
 .unit-card.is-commander:has(.card-cover:hover) { background: var(--parchment-hover); }
 
+/* Armies are shields from afar and figurines near by (D-284); one fades into the other. */
+.as-shield, .as-figure { transition: opacity 180ms ease-out, visibility 180ms; }
+.armies:not(.is-near) .as-figure, .armies.is-near .army:not(.at-sea) > .as-shield { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .as-shield, .as-figure { transition: none; } }
+
 /* Little bridges where roads cross rivers (ui/map/bridges.js, D-262). */
 .bridges .deck { fill: #dcc796; stroke: none; }
 .bridges .joints { fill: none; stroke: #4a3622; stroke-opacity: 0.45; stroke-width: 0.8; }

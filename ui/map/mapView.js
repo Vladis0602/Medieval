@@ -406,7 +406,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   let chosen = new Set();
   /** The selected fleet. @type {string|null} */
   let fleet = null;
-  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, ridersOf: rules ? createRiders({ rules, world, seats, ways: roadWays }) : null, foodMax });
+  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, ridersOf: rules ? createRiders({ rules, world, seats, ways: roadWays }) : null, foodMax, unitTypes: rules?.units });
 
   /** Mark these armies as selected; none with []. @param {string[]} ids */
   function selectArmies(ids) {
