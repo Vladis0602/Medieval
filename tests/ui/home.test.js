@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, days } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { homeHtml, homeInfo, HOME_NAV } from "../../ui/pc/homePanel.js";
+import { homeHtml, homeInfo, HOME_NAV, someNames } from "../../ui/pc/homePanel.js";
 import { minimapInfo, minimapSvg } from "../../ui/pc/minimap.js";
 import { nextSeason } from "../../ui/panels/season.js";
 import { createMapModel, fogMarks, provinceFill } from "../../ui/map/mapSvg.js";
@@ -70,4 +70,10 @@ test("the small map: owners' colours, fog, own armies and only enemies at war", 
   const svg = minimapSvg({ ...info, hostile: ["prov_bohemia"] }, model);
   assert.equal((svg.match(/<use /g) ?? []).length, world.provinceIds.length);
   assert.ok(svg.includes("mini-own") && svg.includes("mini-foe"));
+});
+
+test("names in a warning: the first three and how many more, never one alone (D-293)", () => {
+  assert.equal(someNames(["A", "B", "C", "D"]), "A, B, C, D");
+  assert.equal(someNames(["A", "B", "C", "D", "E"]), "A, B, C and 2 more");
+  assert.equal(someNames([]), "");
 });

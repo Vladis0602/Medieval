@@ -647,7 +647,7 @@ body[data-layout="mobile"] .order-choice.fleet-tasks { grid-template-columns: re
 .group-list li { display: flex; align-items: center; gap: 4px; background: var(--parchment-deep); border: 1px solid var(--border); border-radius: var(--radius); }
 .group-army { flex: 1; min-width: 0; min-height: 44px; padding: 5px 4px 5px 10px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .group-army:hover { background: var(--parchment-hover); }
-.group-army span { display: block; font-size: var(--size-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-army span { display: block; font-size: var(--size-s); overflow-wrap: anywhere; }
 .group-list .btn { background: none; border: 0; }
 .group-together { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 14px; font: inherit; font-size: var(--size-s); color: inherit; text-align: left; background: none; border: 0; border-top: 1px solid var(--border-soft); }
 .group-together:hover { background: var(--parchment-hover); }
@@ -731,8 +731,7 @@ body[data-layout="mobile"] :is(.out-row, .out-head, .fold, .troop-head) { min-he
 .out-row > .realm-shield { flex: none; margin: 0; }
 .out-row > .realm-shield .icon.icon { width: 20px; height: 20px; }
 .out-text { flex: 1; min-width: 0; }
-.out-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.out-text > .muted { white-space: normal; }
+.out-text > * { display: block; white-space: normal; overflow-wrap: anywhere; }
 .out-row.danger .icon, .out-row.danger .muted { color: var(--bad); }
 .out-row .meter { flex: none; width: 36px; margin: 0; height: 5px; }
 .out-empty { margin: 0; padding: 0 12px 10px; }
@@ -1048,7 +1047,6 @@ body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
 .home-body h3 { margin: 0; font-size: var(--size-m); }
 .home-title { padding: 6px 12px 4px; }
 .home-note { margin: 0; padding: 2px 12px 4px; }
-.home-cut { white-space: nowrap !important; }
 .home-body .out-row.danger .icon { color: var(--bad); }
 div.out-row { cursor: default; box-sizing: border-box; }
 div.out-row:hover { background: none; }
@@ -1056,7 +1054,7 @@ div.out-row:hover { background: none; }
 .race li { padding: 2px 0; }
 .race .is-mine .race-who { font-weight: 700; }
 .race-name { display: flex; align-items: center; gap: 6px; }
-.race-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.race-who { flex: 1; min-width: 0; line-height: 1.25; }
 .race .meter { max-width: none; height: 5px; }
 .home-fold { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0; font: 600 var(--size-xs) var(--font-text); color: var(--ink-soft); background: none; border: 0; border-top: 1px solid var(--border); cursor: pointer; }
 .home-fold[aria-expanded="true"] .chev { transform: rotate(-90deg); }

@@ -49,6 +49,10 @@ export function homeInfo(ctx) {
 const navHtml = (due) => `<nav class="home-nav" aria-label="Your realm">${HOME_NAV.map((n) =>
   `<button type="button" data-home="${n.id}" data-hint="${n.name}${n.key ? ` (${n.key})` : ""}">${icon(n.icon)}<span>${n.name}</span>${n.id === "diplomacy" && due ? `<span class="tab-count" aria-label="${due} waiting">${due}</span>` : ""}</button>`).join("")}</nav>`;
 
+/** The first names, and how many more there are: whole words, no dots at the end (the rest is in the tooltip). */
+const NAMES = 3;
+export const someNames = (names) => (names.length <= NAMES + 1 ? names.join(", ") : `${names.slice(0, NAMES).join(", ")} and ${names.length - NAMES} more`);
+
 const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race-name">${realmShield(r.color)}<span class="race-who">${r.place}. ${esc(r.name)}${r.mine ? " (you)" : ""}</span><strong>${r.vp}</strong><span class="muted">of ${r.goal}</span></span>`
   + `<span class="meter build"><span style="width:${Math.min(100, (r.vp / r.goal) * 100).toFixed(0)}%"></span></span></li>`;
 
@@ -57,8 +61,8 @@ const raceRow = (r) => `<li${r.mine ? ` class="is-mine"` : ""}><span class="race
  * @param {{alerts: import("../panels/alerts.js").Alert[], open: boolean, advisor?: boolean, goals?: string}} o  goals: the council's goals, ready made (../panels/goals.js)
  */
 export function homeHtml(h, { alerts, open, advisor = false, goals = "" }) {
-  const names = (a) => a.cases.map((c) => c.name).filter(Boolean).join(", ");
-  const todo = alerts.map((a) => `<li><button type="button" class="out-row${a.urgent ? " danger" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}">${icon(a.glyph)}<span class="out-text"><strong>${esc(a.title)}</strong><span class="muted home-cut">${esc(names(a))}</span></span>${a.cases.length > 1 ? `<span class="out-count">${a.cases.length}</span>` : ""}</button></li>`).join("");
+  const names = (a) => someNames(a.cases.map((c) => c.name).filter(Boolean));
+  const todo = alerts.map((a) => `<li><button type="button" class="out-row${a.urgent ? " danger" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}">${icon(a.glyph)}<span class="out-text"><strong>${esc(a.title)}</strong><span class="muted">${esc(names(a))}</span></span>${a.cases.length > 1 ? `<span class="out-count">${a.cases.length}</span>` : ""}</button></li>`).join("");
   const body = !open ? "" : `<div class="home-body">
 <section><h3><button type="button" class="out-head" data-home="ranking" data-hint="Victory and ranking">${icon("flag")}Day ${h.day} of ${h.days}<span class="out-count">Ranking</span></button></h3>
 <ul class="plain race">${h.race.map(raceRow).join("")}</ul>${h.season ? `<div class="home-season">${seasonHtml(h.seasonNow)}<p class="muted home-note">${esc(h.season)}</p></div>` : ""}</section>

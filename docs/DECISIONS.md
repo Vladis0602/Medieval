@@ -2481,3 +2481,8 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Rule:** when a province changes hands, the landings under way there are timed anew. Still at sea: the whole landing as under the new owner. Already ashore: the rest of the way grows or shrinks in proportion, so the figure doesn't jump (`retimeLandings`).
 - **Not changed:** a landing has a fixed time, however long the road from the port is. In a friendly Port (4 h) that is about 10 km/h on a typical coast road of 42 km, against 4 km/h for infantry. Walking it at the army's own speed would take about 15 h instead: a change of balance, left to the user.
 - **Your realm:** the armies' half has a list "Recruiting" (companies, levies, ships, siege engines), also when it is empty; "In progress" in the provinces' half lists only what is built. The number behind a province counts what is built too. On a phone: the Armies and the Realm tab.
+
+### D-293 · 2026-12-29 · Warnings, names in the ranking and army names are never cut off
+
+- **Why:** the user wants no text that ends in dots (D-290). In the overview at the left, warnings ("Provinces that may revolt: send an ar…") and alliances in the ranking still did.
+- **Now:** they take a second line. A warning names the first three places or armies and how many more there are; its tooltip has all of them. The same for lists of armies. Names in the heads of windows still end in dots if they don't fit.
