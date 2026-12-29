@@ -93,9 +93,13 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .advice-sign .icon.icon.arms { width: 38px; height: 44px; }
 
 /* Armies are shields from afar and figurines near by (D-284); one fades into the other. */
-.as-shield, .as-figure { transition: opacity 180ms ease-out, visibility 180ms; }
-.armies:not(.is-near) .as-figure, .armies.is-near .army:not(.at-sea) > .as-shield { opacity: 0; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .as-shield, .as-figure { transition: none; } }
+.armies:not(.is-near) .as-figure, .armies.is-near .army:not(.at-sea) > .as-shield { display: none; }
+/* Only while they change over (unitLayer.js) are both drawn. */
+.armies.is-changing .army:not(.at-sea) > :is(.as-shield, .as-figure) { display: inline; animation: army-in 180ms ease-out both; }
+.armies.is-changing:not(.is-near) .as-figure, .armies.is-changing.is-near .army:not(.at-sea) > .as-shield { animation-name: army-out; }
+@keyframes army-in { from { opacity: 0; } }
+@keyframes army-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .armies.is-changing .army > :is(.as-shield, .as-figure) { animation-duration: 1ms; } }
 
 /* Little bridges where roads cross rivers (ui/map/bridges.js, D-262). */
 .bridges .deck { fill: #dcc796; stroke: none; }

@@ -2408,7 +2408,7 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Which figure:** the commander on horseback; without one, the unit with the most companies (of two with as many, the better trained). An army too far away to make out is a hooded man. Nine figures; a unit finds its own by its tags, so a new unit needs no drawing.
 - **At sea** an army keeps its ship. Selected, fighting, retreating and last-seen armies are marked as before, now on the base.
 - **Where:** `ui/parts/figures.js` (drawings and choice), `armyLook()` in `ui/map/armies.js` (zoom, size, room between armies), `ui/map/unitLayer.js`. Armies side by side stand wider apart, and a click on the head or the feet counts too.
-- **Speed (processor slowed four times, three runs each):** dragging 36-40 frames per second before, 37-38 now; running at the fastest speed 34-36 before, 30-32 now. Switched within one page the difference disappears in the noise. The figures are drawn once in the page's sprite. No unit, price, bot or rule changed.
+- **Speed (processor slowed four times):** the first version kept both drawings of every army on the page and cost about 15% while a match ran and 25% while zooming. Now the hidden one is taken out (`display: none`) except during the fade. Measured against the version before: running 39.5 frames per second against 41.5 (four runs each), dragging 40 against 40.5 and zooming 18 against 16.5 (two runs each). Keep it so. No unit, price, bot or rule changed.
 
 ### D-285: More pictures and icons in the windows (2026-12-29)
 

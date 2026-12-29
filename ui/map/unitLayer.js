@@ -125,6 +125,8 @@ function lookOfFleet(g, m, selected, layer) {
 /** @param {number} ppu */
 const liftAt = (ppu) => (ppu >= TOWNS_PPU ? TOWN_LIFT : 0);
 const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+/** As long as the fade in ui/manuscript.css, or a little more. */
+const FADE_MS = 220;
 const setTexts = (g, cls, text) => { for (const el of g.getElementsByClassName(cls)) setText(el, text); };
 
 /**
@@ -159,6 +161,10 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
   /** What is drawn, for finding what is under the pointer. */
   let markers = [], ships = [], riders = [];
   let ppu = 0, look = armyLook(0);
+  /** Figurines shown? null before the first drawing. @type {boolean|null} */
+  let near = null;
+  /** @type {ReturnType<typeof setTimeout>|undefined} */
+  let fading;
   /** What is marked as selected: armies, those inside the loop being drawn, or a fleet. */
   const marked = { armies: new Set(), caught: new Set(), fleet: /** @type {string|null} */ (null) };
   const routes = createRouteLayer(overlay.querySelector("g.routes"), { chart, seats, roadWays, playerRealm, crossings, marked });
@@ -175,9 +181,20 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
       if (m && !m.fighting) { [m.x, m.y] = restOfLine(chart.land(w.port, w.zone), w.share)[0]; m.dx = m.dy = 0; }
     }
   }
+  /** Shields become figurines or the other way round: both are on the page only while the one fades into the other. */
+  function changeOver() {
+    if (look.figures === near) return;
+    if (near !== null) {
+      armyLayer.classList.add("is-changing");
+      clearTimeout(fading);
+      fading = setTimeout(() => armyLayer.classList.remove("is-changing"), FADE_MS);
+    }
+    near = look.figures;
+    armyLayer.classList.toggle("is-near", near);
+  }
   function drawArmies() {
     look = armyLook(ppu);
-    armyLayer.classList.toggle("is-near", look.figures);
+    changeOver();
     placeArmies();
     for (const m of markers) {
       const old = armies.peek(m.id);
