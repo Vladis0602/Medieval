@@ -50,7 +50,7 @@ export function outlinerInfo(ctx) {
   });
   const fleets = Object.values(state.fleets ?? {}).filter((f) => f.owner === realmId).map((f) => {
     const s = fleetStatus(f, ctx);
-    return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
+    return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships, f.lost), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const jobs = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
   // What is built belongs to the provinces, who is raised to the armies (D-292).

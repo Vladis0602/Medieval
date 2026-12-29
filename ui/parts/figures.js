@@ -2,7 +2,7 @@
 // the most companies, or a hooded man for an army too far away to make out. Cloth is `currentColor`, the realm's
 // colour. Each stands on (0, 0), in px at size 1. A pale edge keeps one apart from land of its own colour.
 
-import { wholeCompanies } from "../map/armies.js";
+import { headCount } from "../map/armies.js";
 import { c } from "./ink.js";
 
 const CLOTH = `fill="currentColor"`, NONE = `fill="none"`, DARK = `fill="var(--art-ink)"`;
@@ -63,6 +63,6 @@ export function figureKind(units, army) {
   if (army.commanderId) return "commander";
   // As many companies of two units: the one that comes later in the data, the better trained.
   let most = null, n = 0;
-  for (const id of Object.keys(units)) { const have = wholeCompanies(army.units[id] ?? 0); if (have && have >= n) [most, n] = [id, have]; }
+  for (const id of Object.keys(units)) { const have = headCount(army.units[id] ?? 0, army.lost?.[id]); if (have && have >= n) [most, n] = [id, have]; }
   return most ? unitKind({ id: most, ...units[most] }) : "unknown";
 }

@@ -71,6 +71,7 @@ test("hit-testing picks the nearest marker within the radius (shield centre abov
 test("names, counts and readable text colour", () => {
   assert.equal(armyName({ id: "army_12" }), "Army 12");
   assert.equal(companies({ units: { a: 2, b: 3 } }), 5);
+  assert.equal(companies({ units: { a: 1.8, b: 3 }, lost: { a: 2.2 } }), 7, "damaged companies count like whole ones, as in the army's cards");
   assert.equal(textOn("#c9a227"), "#2b2116");
   assert.equal(textOn("#2f4f9e"), "#ffffff");
 });

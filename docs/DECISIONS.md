@@ -2528,3 +2528,7 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Interface:** a switch beside the forced march in the bar of an army and of a group. Other realms can't see it unless they see the army's companies.
 - **Saves:** schema v31, older armies have none.
 
+### D-300 (2026-12-29): An army's number counts its companies, whatever their strength
+- **Decision** (the user: a figurine showed 4 where the army bar showed 6 companies): every count on the screen, on the map, in lists and in the bars, for armies and fleets, is the number of cards (`headCounts` in ui/map/armies.js): what stands plus what it can still win back. The strength is said beside it in %.
+- Another realm's damaged army is still counted by the strength you see: what it can win back isn't known. The rules (battles, supply, upkeep, the limit of 20) are unchanged.
+

@@ -16,7 +16,7 @@ import { revoltRisk } from "../../engine/revolts.js";
 import { guardText, riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName } from "../annals.js";
-import { wholeCompanies } from "../map/armies.js";
+import { headCount } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { endName, seasName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
@@ -265,7 +265,7 @@ function neighboursHtml(p, open) {
 }
 
 /** Whole companies standing in the province. */
-const companiesIn = (p) => p.armies.reduce((sum, a) => sum + a.units.reduce((n, u) => n + wholeCompanies(u.count), 0), 0);
+const companiesIn = (p) => p.armies.reduce((sum, a) => sum + a.units.reduce((n, u) => n + headCount(u.count, u.lost), 0), 0);
 
 /**
  * The tabs of a province's window: Build and Recruit only for the player's own.

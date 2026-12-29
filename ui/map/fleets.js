@@ -3,7 +3,7 @@
 // mapView.js draws them. A fleet at sea lies below the point of its zone, clear of the zone's name;
 // one in a Port just off its shore; one under way moves along the lines on the map (D-220).
 
-import { companies, shieldText, wholeCompanies } from "./armies.js";
+import { companies, headCounts, shieldText } from "./armies.js";
 import { homePortOf, portsOf } from "../../engine/sea.js";
 import { laneBetween, shoreLine, shoreParts } from "./seaLanes.js";
 
@@ -80,7 +80,7 @@ export function restOfLine(line, share) {
 const towards = ([x, y], [tx, ty]) => { const d = Math.hypot(tx - x, ty - y) || 1; return [(tx - x) / d, (ty - y) / d]; };
 const legShare = ({ startedAt, arriveAt }, time) => (time - startedAt) / Math.max(1, arriveAt - startedAt);
 /** Ships in a fleet, damaged ones included. */
-export const shipsIn = (ships) => Object.values(ships ?? {}).reduce((s, n) => s + wholeCompanies(n), 0);
+export const shipsIn = (ships, lost) => headCounts(ships, lost);
 /** "fleet_7" → "Fleet 7". */
 export const fleetName = (id) => { const n = /_(\d+)$/.exec(id)?.[1]; return n ? `Fleet ${n}` : id; };
 
@@ -95,7 +95,7 @@ export function fleetMarkers(chart, view) {
   const out = [];
   const lying = new Map();
   for (const f of Object.values(view.fleets ?? {}).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    const m = { id: f.id, owner: f.owner, x: 0, y: 0, dx: 0, dy: 0, text: String(shipsIn(f.ships)), raiding: f.task === "raid", fighting: fighting.has(f.id) };
+    const m = { id: f.id, owner: f.owner, x: 0, y: 0, dx: 0, dy: 0, text: String(shipsIn(f.ships, f.lost)), raiding: f.task === "raid", fighting: fighting.has(f.id) };
     if (f.move?.leg) {
       const way = chart.sail(f.move.leg.from, f.move.leg.to);
       if (!way.length) continue;

@@ -53,12 +53,17 @@ export function seatPoints(model) {
  */
 export const wholeCompanies = (n) => Math.ceil(n - 1e-6);
 
+/** How many companies or ships of a kind there are, whatever their strength: `lost` is what they can still win back. Everything on screen counts them like this. */
+export const headCount = (n, lost = 0) => Math.max(wholeCompanies(n), wholeCompanies(n + lost));
+/** All of them. @param {Record<string, number>|null|undefined} units @param {Record<string, number>} [lost] */
+export const headCounts = (units, lost = {}) => Object.entries(units ?? {}).reduce((s, [u, n]) => s + (n > 0 ? headCount(n, lost?.[u]) : 0), 0);
+
 /** Companies in an army, damaged ones included; null when it is too far away to count (M9). */
-export const companies = (army) => army.units === null ? null : Object.values(army.units).reduce((s, n) => s + wholeCompanies(n), 0);
+export const companies = (army) => (army.units === null ? null : headCounts(army.units, army.lost));
 
 /** An army's strength as a share of full strength (1 = undamaged), counting all it can win back where that is known (D-179). */
 export function strength(army) {
-  const whole = Object.entries(army.units).reduce((s, [u, n]) => s + Math.max(wholeCompanies(n), wholeCompanies(n + (army.lost?.[u] ?? 0))), 0);
+  const whole = headCounts(army.units, army.lost);
   return whole ? Object.values(army.units).reduce((s, n) => s + n, 0) / whole : 0;
 }
 

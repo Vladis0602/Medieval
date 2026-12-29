@@ -103,12 +103,12 @@ export function fleetInfo(id, target, ctx) {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
     status: `${status.text}${status.etaAt === null ? "" : ` · arrives ${formatGameTime(status.etaAt)}`}`, fighting: status.fighting,
     ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, recovering: own && !f.move && !isZone(world, f.at) && (f.lost[sid] ?? 0) > 0.005 && !state.realms[me].upkeepUnpaid, picture: shipPicture(rules, sid) })),
-    count: shipsIn(f.ships), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
+    count: shipsIn(f.ships, f.lost), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
     speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
     here: atSea && !status.fighting ? meeting(f, f.at, ctx) : null, catches: atSea ? catches(f, f.at, ctx) : 0, closing: atSea ? closing(f, f.at, ctx) : null, holdShips: rules.sea.fleet.holdShips,
-    together: together.map((x) => ({ id: x.id, name: fleetName(x.id), ships: shipsIn(x.ships) })), order,
+    together: together.map((x) => ({ id: x.id, name: fleetName(x.id), ships: shipsIn(x.ships, x.lost) })), order,
     blocked: {
-      split: f.move ? "A fleet can't split while it sails" : shipsIn(f.ships) < 2 ? "A single ship can't be split" : null,
+      split: f.move ? "A fleet can't split while it sails" : shipsIn(f.ships, f.lost) < 2 ? "A single ship can't be split" : null,
       merge: together.length ? null : "No other fleet of yours is here",
       disband: check("DisbandFleet", { fleetId: id }),
     },
@@ -220,7 +220,7 @@ export function seaTipHtml(zone, { world, state, playerId }) {
   const me = state.players[playerId].realmId;
   const kind = z.waters === "open" ? "Open sea: best for Cogs" : "Sheltered sea: best for galleys";
   if (state.seaSeen && !state.seaSeen.includes(zone)) return `<strong>${esc(z.name)}</strong><br><span class="muted">${kind}. You see nothing there: it needs a coast or a fleet of yours or your allies.</span>`;
-  const fleets = fleetsIn(state, zone).map((f) => `<dt>${esc(world.realms[f.owner]?.name ?? f.owner)}${f.owner === me ? "" : atWar(state, me, f.owner) ? " (enemy)" : allied(state, me, f.owner) ? " (ally)" : ""}</dt><dd>${shipsText(shipsIn(f.ships))}, ${{ raid: "raiding", guard: "on guard", blockade: "blockading", escort: "as escort" }[f.task]}</dd>`);
+  const fleets = fleetsIn(state, zone).map((f) => `<dt>${esc(world.realms[f.owner]?.name ?? f.owner)}${f.owner === me ? "" : atWar(state, me, f.owner) ? " (enemy)" : allied(state, me, f.owner) ? " (ally)" : ""}</dt><dd>${shipsText(shipsIn(f.ships, f.lost))}, ${{ raid: "raiding", guard: "on guard", blockade: "blockading", escort: "as escort" }[f.task]}</dd>`);
   const afloat = Object.values(state.voyages ?? {}).filter((v) => voyageZone(world, v, state.time) === zone).map((v) => `<dt>${esc(world.realms[v.owner]?.name ?? v.owner)}${v.owner === me ? "" : atWar(state, me, v.owner) ? " (enemy)" : ""}</dt><dd>an army on ships</dd>`);
   const mine = Object.values(state.shipments ?? {}).filter((s) => cargoZone(s, state.time) === zone).length;
   const foreign = (state.cargoes ?? []).filter((c) => c.zone === zone);

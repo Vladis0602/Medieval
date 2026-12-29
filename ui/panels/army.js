@@ -65,7 +65,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const order = hold && road ? road : straight;
   return {
     id: armyId, name: armyName(a, ctx), honours: own ? honoursText(armyId, ctx) : "", own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
-    companies: companies(a), full: units.reduce((s, u) => s + Math.max(wholeCompanies(u.count), wholeCompanies(u.count + u.lost)), 0), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
+    companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     province: atSea || !world.provinces[a.location] ? null : { id: a.location, name: provName(a.location) },
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : null,
@@ -290,7 +290,7 @@ function honoursText(id, ctx) {
 /** Name, owner, size, and what it is doing. */
 function headHtml(a) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
-  const facts = [a.own ? "" : esc(a.ownerName), a.rough || (a.full > a.companies ? `${a.companies} of ${companyText(a.full)}` : companyText(a.companies)), a.own && a.full >= a.max ? "full" : "", a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
+  const facts = [a.own ? "" : esc(a.ownerName), a.rough || companyText(a.companies), a.own && a.companies >= a.max ? "full" : "", a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>${a.honours ? `<p class="army-honours">${icon("crown")} ${esc(a.honours)}</p>` : ""}</div>

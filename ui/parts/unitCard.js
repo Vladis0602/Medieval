@@ -5,7 +5,7 @@
 // they share it evenly. A green cross in the upper right corner: it is winning strength back (D-265). The upper
 // left corner is kept free for the marks of experience to come.
 
-import { countText, wholeCompanies } from "../map/armies.js";
+import { countText, headCount, wholeCompanies } from "../map/armies.js";
 import { esc } from "../html.js";
 import { fmtSupply } from "../panels/losses.js";
 import { icon } from "./icons.js";
@@ -26,7 +26,7 @@ export function unitCardHtml(u, kind = "unit") {
 }
 
 /** How many cards stand for these: all companies at full size, if known. */
-const fullSize = (u) => Math.max(wholeCompanies(u.count), wholeCompanies(u.count + (u.lost ?? 0)));
+const fullSize = (u) => headCount(u.count, u.lost);
 
 /** One of several equal companies. @param {Parameters<typeof unitCardHtml>[0]} u @param {string} kind */
 function singleCardHtml(u, kind) {

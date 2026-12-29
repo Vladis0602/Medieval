@@ -59,7 +59,7 @@ function ashoreFacts(rules, world, state, me, pid) {
 
 /** Hostile fleets known on the way, what they would do, and who sails along. */
 function dangerOn(zones, start, army, { world, engine, state }) {
-  const escort = fleetsIn(state, start).filter((f) => f.owner === army.owner && f.task === "escort").reduce((s, f) => s + shipsIn(f.ships), 0);
+  const escort = fleetsIn(state, start).filter((f) => f.owner === army.owner && f.task === "escort").reduce((s, f) => s + shipsIn(f.ships, f.lost), 0);
   const foes = [...zones].map((z) => ({ z, fleets: hunters(state, z, army.owner) })).filter((x) => x.fleets.length);
   const worst = foes.sort((x, y) => sunkShare(engine.rules, y.fleets) - sunkShare(engine.rules, x.fleets))[0];
   return {
