@@ -161,7 +161,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   }
 
   /** While an army is dragged, letting go gives the order; after Move a click does (D-228, D-296). */
-  const how = (html) => (map.carrying() ? html.replace("Right-click:", "Let go:") : selection.mode === "move" ? html.replace("Right-click:", "Click:") : html);
+  const how = (html) => (map.carrying() ? html.replace("Right-click:", "Let go:") : selection.mode === "move" ? html.replace("Right-click:", "Click:").replace("Choose with Move (M).", "Choose it in the bar below.") : html);
   /** A proposed march for the map: its way, and what to write at its end. */
   const wishOf = (p, ctx) => ({ path: p.path, point: p.point, line: p.line, back: p.back, name: p.road ? p.fort || "On the road" : p.provinceName, eta: p.eta ?? ctx.state.time + p.hours * MS_PER_HOUR, startAt: p.startAt, times: p.times });
   /** The same for the way the selected army or fleet is on. */

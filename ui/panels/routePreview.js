@@ -18,6 +18,9 @@ import { formatGameTime } from "../format.js";
 import { lossesThere, lossText } from "./losses.js";
 import { lastSeenIn } from "./sight.js";
 
+/** How long it takes and when that is, the same for armies, ships and groups: "15 h · arrives Day 15 · 15:02". */
+export const arrivalText = (hours, eta) => `${roughHours(hours)} · arrives ${formatGameTime(eta)}`;
+
 /**
  * Rough duration for screens that update while the game runs: whole hours under two days, then
  * days and hours. Coarse on purpose, so the text (and the panel's buttons) rarely change.
@@ -155,7 +158,7 @@ export function routeTooltipHtml(r) {
   const verb = r.type === "Redirect" ? "Redirect" : "Move";
   if (r.blocked) return `<div class="route-tip blocked">Can't march to ${esc(r.provinceName)}: ${esc(r.blocked)}</div>`;
   const warn = r.warnings.filter((w) => !r.notes?.includes(w)).map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-  const when = `${roughHours(r.hours)}${r.eta === undefined ? "" : ` · arrives ${formatGameTime(r.eta)}`}`;
+  const when = r.eta === undefined ? roughHours(r.hours) : arrivalText(r.hours, r.eta);
   if (r.road) {
     return `<div class="route-tip"><strong class="route-verb">Right-click: ${r.fort ? "Man" : `${verb} and hold`} ${esc(r.provinceName)}</strong>
 <br>${when}${r.sideName ? `<br>Stops on ${esc(r.sideName)}'s side of the border` : ""}${forced}${warn}${forecastHtml(r.forecast)}</div>`;
@@ -172,5 +175,5 @@ export function routeDetailsHtml(r) {
   if (r.blocked || !r.steps.length) return "";
   const via = r.steps.slice(0, -1).map((s) => `${esc(s.name)} (${roughHours(s.hours)})`).join(" → ");
   const warn = r.warnings.map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("");
-  return `<br><span class="muted">Arrives in ${roughHours(r.hours)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
+  return `<br><span class="muted">${r.eta === undefined ? roughHours(r.hours) : arrivalText(r.hours, r.eta)}${via ? ` · via ${via}` : ""}</span>${warn}${forecastHtml(r.forecast, { full: true })}`;
 }

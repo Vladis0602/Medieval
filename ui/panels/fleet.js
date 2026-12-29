@@ -11,7 +11,7 @@ import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, shipPicture } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
-import { roughHours } from "./routePreview.js";
+import { arrivalText, roughHours } from "./routePreview.js";
 import { rosterHtml } from "../parts/unitCard.js";
 import { plural, percent } from "../format.js";
 
@@ -97,11 +97,11 @@ export function fleetInfo(id, target, ctx) {
   if (own && target) {
     const blocked = check("MoveFleet", { fleetId: id, to: target });
     const way = blocked ? null : fleetRoute(rules, world, state, f, target);
-    order = { to: target, name: placeName(world, target), the: the(world, target), zone: isZone(world, target), blocked, hours: way?.hours ?? 0, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, target) ? meeting(f, target, ctx) : null, catches: isZone(world, target) ? catches(f, target, ctx) : 0, coasts: isZone(world, target) ? coasts(f, target, ctx) : [], armies: isZone(world, target) ? armiesAfloat(f, target, ctx) : 0, closing: isZone(world, target) ? closing(f, target, ctx) : null };
+    order = { to: target, name: placeName(world, target), the: the(world, target), zone: isZone(world, target), blocked, hours: way?.hours ?? 0, eta: state.time + (way?.hours ?? 0) * MS_PER_HOUR, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, target) ? meeting(f, target, ctx) : null, catches: isZone(world, target) ? catches(f, target, ctx) : 0, coasts: isZone(world, target) ? coasts(f, target, ctx) : [], armies: isZone(world, target) ? armiesAfloat(f, target, ctx) : 0, closing: isZone(world, target) ? closing(f, target, ctx) : null };
   }
   return {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
-    status: `${status.text}${status.etaAt === null ? "" : `, there in ${roughHours((status.etaAt - state.time) / MS_PER_HOUR)}`}`, fighting: status.fighting,
+    status: `${status.text}${status.etaAt === null ? "" : ` · arrives ${formatGameTime(status.etaAt)}`}`, fighting: status.fighting,
     ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, recovering: own && !f.move && !isZone(world, f.at) && (f.lost[sid] ?? 0) > 0.005 && !state.realms[me].upkeepUnpaid, picture: shipPicture(rules, sid) })),
     count: shipsIn(f.ships), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
     speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
@@ -139,7 +139,7 @@ function moveCard(a) {
   if (o.blocked) return { body: `<h3>${esc(o.name)}</h3><p class="blocked">${esc(o.blocked)}</p>`, foot: cancelBtn };
   const go = (task, glyph, text, secondary) => `<button type="button" class="btn${secondary ? " btn-secondary" : ""}" data-fleet="go:${task}">${icon(glyph)} ${text}</button>`;
   return {
-    body: `<h3>Sail to ${esc(o.the)}</h3><div class="army-route">Arrives in ${roughHours(o.hours)}${o.path.length > 1 ? ` <span class="muted">· ${o.path.length} stretches</span>` : ""}${o.zone && o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.coasts.length ? `<br>${icon("flame")} Raid: plunders ${esc(list(o.coasts))}` : ""}${o.armies ? `<br>${icon("shield")} ${afloatText(o.armies)}` : ""}${o.closing?.ports.length ? `<br>${icon("anchor")} Blockade: ${closingText(o.closing).replace(/^C/, "c")}` : ""}${meetingHtml(o.meeting, a.task)}</div>`,
+    body: `<h3>Sail to ${esc(o.the)}</h3><div class="army-route">${arrivalText(o.hours, o.eta)}${o.path.length > 1 ? ` <span class="muted">· ${o.path.length} stretches</span>` : ""}${o.zone && o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.coasts.length ? `<br>${icon("flame")} Raid: plunders ${esc(list(o.coasts))}` : ""}${o.armies ? `<br>${icon("shield")} ${afloatText(o.armies)}` : ""}${o.closing?.ports.length ? `<br>${icon("anchor")} Blockade: ${closingText(o.closing).replace(/^C/, "c")}` : ""}${meetingHtml(o.meeting, a.task)}</div>`,
     foot: `${cancelBtn}${o.zone ? `${o.closing.ports.length || a.task === "blockade" ? go("blockade", "anchor", "Blockade", a.task !== "blockade") : ""}${go("raid", "flame", "Raid there", a.task !== "raid")}${go("guard", "shield", "Guard it", a.task !== "guard")}${a.task === "escort" ? go("escort", "flag", "Escort", false) : ""}` : go("", "anchor", "Enter Port", false)}`,
   };
 }
@@ -205,7 +205,7 @@ export function voyageTipHtml(a) {
   const o = a?.order;
   if (!o) return "";
   if (o.blocked) return `<div class="route-tip blocked">Can't sail to ${esc(o.name)}: ${esc(o.blocked)}</div>`;
-  return `<div class="route-tip"><strong class="route-verb">Right-click: ${o.zone ? ({ raid: "raid in", guard: "guard", blockade: "blockade", escort: "escort in" })[a.task] : "sail to"} ${esc(o.the)}</strong><br>Arrives in ${roughHours(o.hours)}${o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.coasts.length && a.task === "raid" ? `<br>Plunders ${esc(list(o.coasts))}` : ""}${o.armies ? `<br>${afloatText(o.armies)}` : ""}${meetingHtml(o.meeting, a.task)}</div>`;
+  return `<div class="route-tip"><strong class="route-verb">Right-click: ${o.zone ? ({ raid: "raid in", guard: "guard", blockade: "blockade", escort: "escort in" })[a.task] : "sail to"} ${esc(o.the)}</strong><br>${arrivalText(o.hours, o.eta)}${o.catches ? `<br>${plural(o.catches, "hostile cargo is", "hostile cargoes are")} there now` : ""}${o.coasts.length && a.task === "raid" ? `<br>Plunders ${esc(list(o.coasts))}` : ""}${o.armies ? `<br>${afloatText(o.armies)}` : ""}${meetingHtml(o.meeting, a.task)}</div>`;
 }
 
 /** A fleet on the map. */

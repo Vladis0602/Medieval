@@ -11,7 +11,7 @@ import { shipsIn } from "../map/fleets.js";
 import { cachedForecast, forecastHtml, forecastInfo } from "./forecast.js";
 import { refusal } from "./refusal.js";
 import { lossesThere } from "./losses.js";
-import { roughHours, routeDetailsHtml, routePreviewInfo, routeTooltipHtml } from "./routePreview.js";
+import { arrivalText, roughHours, routeDetailsHtml, routePreviewInfo, routeTooltipHtml } from "./routePreview.js";
 
 /** With a road there too, ships are proposed only if they take at most this share of its time: they cost gold. */
 const SEA_WORTH = 0.75;
@@ -47,7 +47,7 @@ export function crossingInfo(armyId, provinceId, ctx) {
     path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
     supply: Object.values(lossesThere(a, provinceId, v ? state.time + plan.hours * MS_PER_HOUR : plan.arriveAt, ctx)).filter(Boolean),
     ashore: shore ? ashoreFacts(rules, world, state, me, provinceId) : null,
-    hours: v ? plan.hours : hours(plan.arriveAt), cost: v ? 0 : plan.cost, danger: dangerOn(new Set(zones), v ? v.at : plan.port, a, ctx),
+    hours: v ? plan.hours : hours(plan.arriveAt), eta: v ? state.time + plan.hours * MS_PER_HOUR : plan.arriveAt, cost: v ? 0 : plan.cost, danger: dangerOn(new Set(zones), v ? v.at : plan.port, a, ctx),
   };
 }
 
@@ -108,9 +108,9 @@ function crossingHtml(r, full) {
     `sail ${roughHours(Math.max(0, r.hours - r.march - (r.type === "Embark" ? r.boarding : 0) - r.landing))}`, `land ${roughHours(r.landing)}`].filter(Boolean).join(" → ");
   const price = r.cost ? ` · ${icon("gold")} ${r.cost} for the ships` : "";
   const fights = ["battle", "unknown"].includes(r.forecast?.kind);
-  const shore = r.shore && (full || fights) ? `<br><span class="muted">Open shore, no Port: landing is slow${fights ? ", and your army fights at ${Math.round(r.ashore.damage * 100)}% until it is in order again, ${roughHours(r.ashore.hours)} after it lands" : ""}.</span>` : "";
+  const shore = r.shore && (full || fights) ? `<br><span class="muted">Open shore, no Port: landing is slow${fights ? `, and your army fights at ${Math.round(r.ashore.damage * 100)}% until it is in order again, ${roughHours(r.ashore.hours)} after it lands` : ""}.</span>` : "";
   const met = r.held ? `<br><span class="warn">${icon("warning")} They hold the shore there: the battle is fought before you reach the city</span>` : "";
-  return `Arrives in ${roughHours(r.hours)}${price}<br><span class="muted">${stages}</span>${shore}${met}${dangerHtml(r.danger)}${(r.supply ?? []).map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("")}${forecastHtml(r.forecast, { full })}`;
+  return `${arrivalText(r.hours, r.eta)}${price}<br><span class="muted">${stages}</span>${shore}${met}${dangerHtml(r.danger)}${(r.supply ?? []).map((w) => `<br><span class="warn">${icon("warning")} ${esc(w)}</span>`).join("")}${forecastHtml(r.forecast, { full })}`;
 }
 
 /** Tooltip block over a province with an own army selected (PC). */

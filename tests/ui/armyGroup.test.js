@@ -125,7 +125,7 @@ test("arriving together: the slowest leaves at once, the others get its arrival 
   const target = { province: "prov_ironhold" };
   const m = groupMarch(IDS, target, ctx(s), { together: true });
   assert.ok(m.together && m.last - m.first >= 1);
-  assert.match(groupTooltipHtml(m), /All arrive together in[\s\S]*is the slowest. The others wait/);
+  assert.match(groupTooltipHtml(m), /arrives Day \d+ · \d\d:\d\d, all together[\s\S]*is the slowest. The others wait/);
   const host = hostOf(s);
   const orders = createOrders({ host, playerId: "player_1", selection: createSelection(), onDone() {} });
   await orders.each(groupOrders(m, { provinceId: "prov_ironhold" }, s.time), (k) => `${k} went`, m.together);

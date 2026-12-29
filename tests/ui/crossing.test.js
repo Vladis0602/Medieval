@@ -161,3 +161,14 @@ test("the card of a crossing tells of hunger where it lands, and of a harsher se
   assert.equal(lossesThere(a, IH, winter - days(5), view).soon, "", "too far off");
   assert.equal(lossesThere(a, IH, winter + days(1), view).soon, "", "it is winter already");
 });
+
+test("a landing on an open shore with a battle ahead tells how well the army fights, and when it arrives", () => {
+  const s = game(), id = army(s, "west", WM);
+  army(s, "east", IH, { men_at_arms: 4 });
+  Object.assign(s.provinces[IH], { buildings: {}, fortLevel: 0, garrison: {} });
+  const r = wayInfo(id, { province: IH }, ctx(s), "sea"), text = wayTooltipHtml(r);
+  assert.ok(r.shore, "open shore");
+  assert.ok( ["battle", "unknown"].includes(r.forecast.kind), r.forecast.kind);
+  assert.match(text, /fights at \d+% until it is in order again, \d+ h after it lands/);
+  assert.match(text, /\d+ h · arrives Day \d+ · \d\d:\d\d/);
+});
