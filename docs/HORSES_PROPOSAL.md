@@ -1,6 +1,6 @@
 # Proposal: give horses a purpose
 
-Status: **proposed, nothing built** (2026-12-29). Asked for by the user after playing: horses pile up and hardly anything uses them.
+Status: **step 1 is built (D-298), steps 2 and 3 are proposals** (2026-12-29). Asked for by the user after playing: horses pile up and hardly anything uses them.
 
 ## What is wrong
 

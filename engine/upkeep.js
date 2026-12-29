@@ -9,7 +9,8 @@
 
 import { allArmies } from "./voyages.js";
 import { borderFortUpkeep } from "./borderForts.js";
-import { MS_PER_HOUR } from "./time.js";
+import { packHorsesPerDay } from "./pack.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
 
 /** Add `mult` × every entry of `src` into `into`. */
 function addInto(into, src, mult = 1) {
@@ -47,9 +48,9 @@ export function fortUpkeep(buildingsData, level) {
 
 /**
  * Upkeep per hour of an army: professional companies value × professionalPctOfValuePerHour, split
- * goldShare / grainShare; levy companies levyGrainPerHour each. A fort's free levy garrison costs nothing.
+ * goldShare / grainShare; levy companies levyGrainPerHour each; the pack horses it takes along (D-298). A fort's free levy garrison costs nothing.
  * @param {import("./rules.js").Rules} rules
- * @param {{units: Record<string, number>, role?: string}} army
+ * @param {{units: Record<string, number>, role?: string, pack?: boolean}} army
  * @returns {Record<string, number>}
  */
 export function armyUpkeep(rules, army) {
@@ -67,6 +68,7 @@ export function armyUpkeep(rules, army) {
   if (perHour > 0) out.gold = perHour * up.goldShare;
   const grain = perHour * up.grainShare + levies * up.levyGrainPerHour;
   if (grain > 0) out.grain = grain;
+  if (army.pack) out.horses = packHorsesPerDay(rules, army.units) / (MS_PER_DAY / MS_PER_HOUR);
   return out;
 }
 

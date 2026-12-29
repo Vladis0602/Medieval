@@ -13,6 +13,7 @@ import { isMinor } from "./world.js";
 import { MS_PER_HOUR } from "./time.js";
 import { paceOf } from "./pace.js";
 import { forcedLand, forcedLoss } from "./forced.js";
+import { packSpeed } from "./pack.js";
 import { isSea, roadBetween } from "./coasts.js";
 import { ROAD_EPS, legFraction, pointSide } from "./roads.js";
 
@@ -119,7 +120,7 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
   for (const { cls, speed } of movers(rules.units, army.units)) {
     worst = Math.max(worst, linkHours(rules.terrain, world.provinces[a], world.provinces[b], n.link, n.km, cls, speed, season, ra, rb, winterShare, la, lb));
   }
-  worst /= paceOf(rules, state).marchSpeed;
+  worst /= paceOf(rules, state).marchSpeed * packSpeed(rules, army);
   // Raiders march slower, laden with loot (D-099).
   return army.raiding ? worst / (1 - rules.buildings.raiding.raiderSlowedPct) : worst;
 }

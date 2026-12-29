@@ -64,6 +64,12 @@
   "speed": 1.5,
   "lossPctPerHour": 0.2
  },
+ "packHorses": {
+  "notes": "Pack horses (D-298): an army that takes them along marches at speed x its usual speed and needs supplyShare of its usual supply from the land, for horsesPerCompanyPerDay horses for each company, game day by game day, at sea too.",
+  "speed": 1.15,
+  "supplyShare": 0.75,
+  "horsesPerCompanyPerDay": 1
+ },
  "movement": {
   "notes": "Multiplier on unit speed while inside a province of that terrain. A link is travelled half in each province: time = (km/2)/speedA + (km/2)/speedB. Army speed = slowest unit. enemyLand: multiplier on top in every province of a realm the army's realm is at war with (D-174).",
   "enemyLand": 0.7,

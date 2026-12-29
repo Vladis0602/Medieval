@@ -47,7 +47,7 @@ const MOVE_SCHEMA = {
 const ARMY_SCHEMA = { armyId: { type: "id" } };
 
 /** The order's own field army, or a rejection. */
-function ownArmy(state, ctx, id) {
+export function ownArmy(state, ctx, id) {
   if (Object.hasOwn(state.voyages ?? {}, id)) return { error: reject("AtSea", "This army is at sea") };
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
@@ -307,17 +307,22 @@ function validateStopForced(state, order, ctx) {
   return army.forced ? null : reject("NotForced", `${army.id} is not on a forced march`);
 }
 
+/** An army that is faster or slower from now on: its march under way, or planned for later, is timed anew. */
+export function retimeMarch(draft, ctx, army) {
+  if (army.move) retimeLeg(draft, ctx, army);
+  else if (army.wait) {
+    const { target, arriveAt } = army.wait;
+    if (!waitToArrive(draft, ctx, army, target, arriveAt)) setOut(draft, ctx, army, target);
+  }
+}
+
 /** The army hurries from now on, or stops hurrying: a march under way, or planned for later, is timed anew. */
 function setForced(on) {
   return (draft, order, ctx) => {
     const army = draft.armies[order.payload.armyId];
     army.forced = on;
     ctx.emit("ArmyForcedMarch", { realm: army.owner, armyId: army.id, forced: on, provinceId: army.location });
-    if (army.move) retimeLeg(draft, ctx, army);
-    else if (army.wait) {
-      const { target, arriveAt } = army.wait;
-      if (!waitToArrive(draft, ctx, army, target, arriveAt)) setOut(draft, ctx, army, target);
-    }
+    retimeMarch(draft, ctx, army);
   };
 }
 

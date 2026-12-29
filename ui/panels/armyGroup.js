@@ -3,6 +3,8 @@
 // The engine knows no groups: every army gets an order of its own, and may be refused on its own.
 // To arrive together (D-171) the slowest leaves at once and the others get its arrival in their orders.
 
+import { packHorsesPerDay } from "../../engine/index.js";
+import { packHint } from "./packs.js";
 import { canonPoint, hasRoom, joined, pointSide } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
@@ -62,12 +64,12 @@ export function groupInfo(ids, target, ctx, { together = false } = {}) {
   const { state, world, engine } = ctx;
   const armies = ids.map((id) => state.armies[id]).filter(Boolean).map((a) => {
     const { text, etaAt, fighting } = armyStatus(a, ctx);
-    return { id: a.id, name: armyName(a, ctx), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait || state.embarks?.[a.id]), forced: Boolean(a.forced) };
+    return { id: a.id, name: armyName(a, ctx), companies: companies(a), status: text.replace(/^Marching to /, "To "), etaAt: a.wait ? null : etaAt, fighting, moving: Boolean(a.move || a.wait || state.embarks?.[a.id]), forced: Boolean(a.forced), pack: Boolean(a.pack), horses: packHorsesPerDay(engine.rules, a.units) };
   }).sort((a, b) => b.companies - a.companies);
   const color = world.realms[state.players[ctx.playerId].realmId]?.color;
   const free = armies.filter((a) => !a.fighting);
   return {
-    forced: free.length > 0 && free.every((a) => a.forced), armies, color: hexColor(color, NO_COLOR),
+    forced: free.length > 0 && free.every((a) => a.forced), pack: free.length > 0 && free.every((a) => a.pack), horses: free.reduce((s, a) => s + a.horses, 0), packRules: engine.rules.terrain.packHorses, armies, color: hexColor(color, NO_COLOR),
     companies: armies.reduce((s, a) => s + a.companies, 0), merges: mergePlan(ids, state, engine.rules), aimed: Boolean(target), march: target ? groupMarch(ids, target, ctx, { together }) : null,
   };
 }
@@ -171,7 +173,7 @@ const PROMPT = { pc: "Click a province or a road", touch: "Tap a province or a r
 /** What stops a command for all of them, or "". */
 export function groupBlocked(id, g) {
   if (id === "halt") return g.armies.some((a) => a.moving) ? "" : "None of them is marching";
-  if (id === "force") return g.armies.some((a) => !a.fighting) ? "" : "They are all fighting";
+  if (id === "force" || id === "pack") return g.armies.some((a) => !a.fighting) ? "" : "They are all fighting";
   if (id === "merge") return g.merges.length ? "" : "No two of them stand in the same place and fit into one army";
   return id === "move" ? "" : "Pick one army for this";
 }
@@ -188,7 +190,8 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", undo = fa
 <p class="muted">${input === "pc" ? "Shift + click adds or removes one" : "Every order goes to all of them"}</p></div>
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
   const wait = `<button type="button" class="switch group-together" data-group-together aria-pressed="${together}" data-hint="The faster armies wait where they are and leave later, so that all arrive at once.">Arrive together</button>
-<button type="button" class="switch group-together" data-command="force" aria-pressed="${g.forced}" data-hint="Hurry through your own and your allies' land, until the march ends. It costs strength (Q).">Forced march</button>`;
+<button type="button" class="switch group-together" data-command="force" aria-pressed="${g.forced}" data-hint="Hurry through your own and your allies' land, until the march ends. It costs strength (Q).">Forced march</button>
+<button type="button" class="switch group-together" data-command="pack" aria-pressed="${g.pack}" data-hint="${esc(packHint(g.packRules))}"><span>Pack horses <span class="muted">${Math.ceil(g.horses)} horses a day</span></span></button>`;
   const messages = messagesHtml({ notice, done, undo });
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${wait}${messages}<div class="army-foot">${card.foot}</div>`;
   const rows = g.armies.map((a) => `<li><button type="button" class="group-army" data-pick-army="${esc(a.id)}" data-hint="Select only this army"><strong>${esc(a.name)} · ${a.companies}</strong>

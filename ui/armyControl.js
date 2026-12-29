@@ -121,6 +121,9 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
     else if (id === "force") {
       const on = !g.forced;
       orders.each(g.armies.filter((a) => !a.fighting && a.forced !== on).map((a) => ({ type: on ? "ForceMarch" : "StopForceMarch", payload: { armyId: a.id } })), () => (on ? "They will hurry." : "They go at their usual pace."));
+    } else if (id === "pack") {
+      const on = !g.pack;
+      orders.each(g.armies.filter((a) => !a.fighting && a.pack !== on).map((a) => ({ type: on ? "PackHorses" : "StopPackHorses", payload: { armyId: a.id } })), () => (on ? "Pack horses carry their food now." : "The pack horses have gone home."));
     } else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
     else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
@@ -154,6 +157,7 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
     if (id === "halt") orders.button("Halt", "");
     else if (id === "raid") orders.button(info.raiding ? "StopPillage" : "Pillage", "");
     else if (id === "force") orders.button(info.forced ? "StopForceMarch" : "ForceMarch", "");
+    else if (id === "pack") orders.button(info.pack ? "StopPackHorses" : "PackHorses", "");
     else if (id === "merge" && info.together.length === 1) orders.button("Merge", info.together[0].id);
     else { selection.setMode(selection.mode === id ? null : id); page.windows.refresh(); }
   };

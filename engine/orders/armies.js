@@ -98,7 +98,7 @@ function applySplit(draft, order, ctx) {
   const id = ctx.nextId("army");
   draft.armies[id] = {
     ...newArmy(id, from.owner, from.location, { ...units }),
-    road: from.road ? { ...from.road } : null, siegeOrder: from.siegeOrder, ...(from.ashore && { ashore: { ...from.ashore } }),
+    road: from.road ? { ...from.road } : null, siegeOrder: from.siegeOrder, pack: from.pack, ...(from.ashore && { ashore: { ...from.ashore } }),
   };
   for (const [u, n] of Object.entries(units)) {
     moveHomes(from, draft.armies[id], u, n);

@@ -2519,3 +2519,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Seafarers** (D-203) keep half price, boarding on any coast, the better order after landing and the loot. Their quicker landing is left only where the city lies within about 12 h of the water: nearly nowhere for infantry, sometimes for cavalry.
 - **Boarding stays at 6 h.** An army that meets a held shore (D-222) still needs the whole time before it stands there.
 - **Code:** `landingHours` (engine/voyages.js) takes the army and the sea it comes from; the season counts when the last stretch begins, so nobody jumps on the map when the season turns.
+
+### D-298 (2026-12-29): Pack horses for armies
+- **Decision** (the user: "Yes, build pack horses after tonight's results"): step 1 of docs/HORSES_PROPOSAL.md. A switch on every army: ×1.15 speed, a quarter less supply from the land, for 1 horse per company a day.
+- **Rules:** `army.pack`, orders `PackHorses` and `StopPackHorses` (not in battle or at sea). It lasts until switched off. When a realm can't pay for an hour of all its pack horses, all its armies lose them at once (`PackHorsesSpent`), before the upkeep is paid: no soldier is unpaid because of horses. They count as upkeep, so the top bar and the realm overview show them. An army at sea keeps and pays for them.
+- **Speed and supply** go through `armyLinkHours` and `armySupplyUse`, so marches, landings (D-297), forecasts, the supply map mode and the bots' plans all count them.
+- **Bots** (bots/packs.js): for armies on the march, in others' land or short of food, while the horses in store beyond 60 last four days for all who have some; none at rest at home. The advisor can suggest it.
+- **Interface:** a switch beside the forced march in the bar of an army and of a group. Other realms can't see it unless they see the army's companies.
+- **Saves:** schema v31, older armies have none.
+

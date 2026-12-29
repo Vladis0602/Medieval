@@ -321,6 +321,11 @@
    "grounds": 2,
    "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
   },
+  "packs": {
+   "notes": "Pack horses (bots/packs.js, D-298): for armies on the march, in others' land or short of food, while the horses in store, without the keep kept for cavalry and Stables, last this many days for all who have some.",
+   "keep": 60,
+   "days": 4
+  },
   "outposts": {
    "notes": "Border and coastal forts (bots/outposts.js, D-222): only towards realms at war with us, a new one only while an idle army of minCrew companies or more is at hand for it, one that is manned up to level 1 + castleFocus × levels, one work at a time, keepGold left. Worth = (victory points + landWorth) × capitalWorth in the capital × seaWorth on a coast ÷ the ways that enemy has into our land. Idle armies of minCrew companies up to maxHours away man them, if they can hold up what they see coming (bots/general.js).",
    "levels": 2,

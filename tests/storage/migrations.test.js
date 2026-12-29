@@ -179,7 +179,7 @@ test("v11 → v12: a siege under way has no engines being built and no sally yet
   const v11 = { ...engine.createState(testSetup), schemaVersion: 11, armies: { army_1: { id: "army_1" } }, provinces: { prov_a: { id: "prov_a", occupation: { realm: "east" } }, prov_b: { id: "prov_b", occupation: null } } };
   const s = migrate(v11);
   assert.deepEqual(s.provinces.prov_a.occupation, { realm: "east", works: [], salliedAt: null });
-  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null, forced: false, lost: {} });
+  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null, forced: false, lost: {}, pack: false });
   assert.equal(s.provinces.prov_b.occupation, null);
   assert.ok(!("works" in v11.provinces.prov_a.occupation), "input unchanged");
 });

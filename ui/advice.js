@@ -61,6 +61,7 @@ const ORDERS = {
   CallToArms: { rank: 7, group: "calls", icon: "bell", title: (p, n) => `Call ${n.realm(p.allyId)} to arms against ${n.realm(p.enemyId)}`, go: (p) => ({ kind: "realm", id: p.allyId }) },
   Build: { rank: 8, group: "build", icon: "build", title: (p, n, why) => buildTitle(why, n.place(p.provinceId)), go: tab("build") },
   Recruit: { rank: 8, group: "recruit", icon: "swords", title: (p, n) => `Recruit ${n.units[p.unit].name} in ${n.place(p.provinceId)}`, go: tab("recruit") },
+  PackHorses: { rank: 8, group: "horses", icon: "horses", title: (p, n) => `Give ${n.army(p.armyId)} pack horses`, go: army },
   AcceptTrade: { rank: 9, group: "trade", icon: "scales", title: (p, n) => `Accept the trade with ${n.from(p.proposalId)}`, go: page("trade") },
   ProposeTrade: { rank: 9, group: "trade", icon: "scales", title: (p, n) => `Offer ${n.realm(p.realmId)} a trade`, go: page("trade") },
   CancelTrade: { rank: 9, group: "trade", icon: "scales", title: () => "End a trade", go: page("trade") },

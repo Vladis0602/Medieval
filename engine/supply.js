@@ -19,6 +19,7 @@ import { severity, scaledPenalty } from "./economy.js";
 import { armyEffects } from "./characters.js";
 import { allied } from "./diplomacy.js";
 import { forcedLoss } from "./forced.js";
+import { packSupply } from "./pack.js";
 import { legFraction, pointSide } from "./roads.js";
 import { seasonAt } from "./seasons.js";
 import { MS_PER_DAY } from "./time.js";
@@ -79,6 +80,9 @@ export function supplyUse(rules, units, terrain, season) {
   return sum;
 }
 
+/** Supply slots an army uses: less with pack horses (D-298). */
+export const armySupplyUse = (rules, army, terrain, season) => supplyUse(rules, army.units, terrain, season) * packSupply(rules, army);
+
 /**
  * % HP per game hour a unit class loses to weather outside its own territory (maplib.attrition);
  * 0 at home.
@@ -117,7 +121,7 @@ function usesAt(rules, world, state, pid, season, except = null, among = Object.
   const uses = {};
   for (const a of among) {
     if (a.id === except || a.role !== "field" || !a.units || armyProvince(a, state.time) !== pid) continue;
-    uses[a.owner] = (uses[a.owner] ?? 0) + supplyUse(rules, a.units, world.provinces[pid].terrain, season);
+    uses[a.owner] = (uses[a.owner] ?? 0) + armySupplyUse(rules, a, world.provinces[pid].terrain, season);
   }
   return uses;
 }
@@ -159,7 +163,7 @@ export function armyLosses(rules, world, state, army, pid, season, uses, among) 
   const fx = armyEffects(rules, state, army);
   if (!uses) {
     uses = usesAt(rules, world, state, pid, season, army.id, among);
-    uses[army.owner] = (uses[army.owner] ?? 0) + supplyUse(rules, army.units, geo.terrain, season);
+    uses[army.owner] = (uses[army.owner] ?? 0) + armySupplyUse(rules, army, geo.terrain, season);
   }
   const used = uses[army.owner];
   const share = realmLimit(rules, geo, season, state, pid, army.owner, uses);

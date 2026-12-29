@@ -126,6 +126,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Army speed = slowest unit, per terrain.** The same knights cross the Hungarian plain fast but crawl through Prussian forest and marsh, so route choice depends on what an army is made of. Each link is travelled half in each province.
 - **Slower in enemy land (D-174):** ×0.7 in every province of a realm the army's realm is at war with, on top of terrain, season and roads. Not in independent provinces, nor in land of allies or realms at peace.
 - **Forced march (D-177):** a switch on an army: ×1.5 speed in own and allied land, for 0.2% of its strength an hour on the move (at Classic pace). It ends on arrival, a halt, battle or retreat.
+- **Pack horses (D-298):** a switch on an army: it marches ×1.15 as fast and needs a quarter less supply from the land, for 1 horse per company a day. It works for every army, everywhere and together with a forced march, stays on until switched off, and ends when the realm has no horses left. Unlike unpaid upkeep that has no other consequence. At sea the horses are still paid for.
 
 ### Economy follows the land
 - Every province produces some of everything, scaled by terrain: plains ×1.5 grain, forests ×2 timber, mountains ×2 iron but ×0.3 grain, steppe ×3 horses, and so on.

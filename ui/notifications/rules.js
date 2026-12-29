@@ -292,6 +292,9 @@ const RULES = {
   UpkeepPaid(p, me) {
     return p.realm === me ? news("gold", "Upkeep paid again", "Forts repair and recruiting is open.", { provinceId: null }) : null;
   },
+  PackHorsesSpent(p, me, n) {
+    return p.realm === me ? news("horses", "No horses left", `${plural(p.armies.length, "army sends its", "armies send their")} pack horses home.`, { provinceId: null, armyId: p.armies[0] }) : null;
+  },
   CapitalMoved(p, me, n) {
     const where = n.prov(p.to);
     if (p.realm === me) return urgent("crown", `Capital moved to ${where}`, p.reason === "lost" ? `${n.prov(p.from)} has fallen.` : "Your old capital is yours again.", { provinceId: p.to });

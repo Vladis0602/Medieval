@@ -20,7 +20,7 @@ function fleetOrder(value, fleet, split) {
 }
 
 /** Army orders that take only the army (Halt, the raiding stance, D-099, and the forced march, D-177). */
-const ARMY_ONLY = new Set(["Halt", "Disband", "Assault", "Pillage", "StopPillage", "ForceMarch", "StopForceMarch", "ClearStandingOrder"]);
+const ARMY_ONLY = new Set(["Halt", "Disband", "Assault", "Pillage", "StopPillage", "ForceMarch", "StopForceMarch", "PackHorses", "StopPackHorses", "ClearStandingOrder"]);
 
 /** A Move button's data-target: "road:" + roadKey, or a province id. */
 function buttonTarget(value) {
@@ -75,7 +75,7 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
 }
 
 /** Orders after which their card stays open, for the next one. */
-const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander", "ForceMarch", "StopForceMarch"]);
+const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander", "ForceMarch", "StopForceMarch", "PackHorses", "StopPackHorses"]);
 
 /** How long "Order given" stays in the army bar (real time); longer while a march can be taken back. */
 const DONE_MS = 4000;
@@ -107,6 +107,8 @@ function doneText(type, payload, ctx) {
   if (type === "StopPillage") return "The army has stopped raiding.";
   if (type === "ForceMarch") return "The army will hurry.";
   if (type === "StopForceMarch") return "The army goes at its usual pace.";
+  if (type === "PackHorses") return "Pack horses carry its food now.";
+  if (type === "StopPackHorses") return "The pack horses have gone home.";
   if (type === "SetStandingOrder") return "Standing order set.";
   if (type === "ClearStandingOrder") return "Standing order cancelled.";
   return "";

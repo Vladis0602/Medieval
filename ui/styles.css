@@ -655,6 +655,11 @@ body[data-layout="mobile"] .order-choice.fleet-tasks { grid-template-columns: re
 .group-together:hover { background: var(--parchment-hover); }
 /* A forced march (D-177): what it brings and costs stands under its name. */
 .army-switch { flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 14px; font: inherit; font-size: var(--size-s); color: inherit; text-align: left; background: none; border: 0; border-top: 1px solid var(--border-soft); }
+.army-switches { flex: none; display: flex; }
+.army-switches .army-switch { flex: 1 1 0; width: auto; }
+.army-switches .army-switch + .army-switch { border-left: 1px solid var(--border-soft); }
+body[data-layout="mobile"] .army-switches { display: block; }
+body[data-layout="mobile"] .army-switches .army-switch { width: 100%; }
 .army-switch:hover:not(:disabled) { background: var(--parchment-hover); }
 .army-switch:disabled { cursor: default; }
 .army-switch:disabled::after { visibility: hidden; }

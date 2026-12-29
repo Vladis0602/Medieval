@@ -42,6 +42,7 @@ import { DIPLOMACY_ORDERS, DIPLOMACY_SCHEDULED } from "./diplomacy.js";
 import { REALM_ORDERS, realmOrderTick } from "./realmorders.js";
 import { STEWARD_ORDERS } from "./steward.js";
 import { TAX_ORDERS } from "./taxes.js";
+import { PACK_ORDERS, packTick } from "./packs.js";
 import { FLEET_ORDERS, FLEET_SCHEDULED, fleetTick } from "./fleets.js";
 import { closedLandTick } from "./march.js";
 import { VOYAGE_ORDERS, VOYAGE_SCHEDULED, voyageTick } from "./voyages.js";
@@ -51,7 +52,7 @@ import { blockadeTick } from "../blockades.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS, ...PACK_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
@@ -64,6 +65,7 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M4: production with the morale at the start of the tick, then morale drift, then upkeep, then
  * fort repair (or unpaid decay) and food refill;
  * right after production, raiders at sea get what the coasts they plunder lost (engine/seaRaids.js, D-206);
+ * before the upkeep, realms without horses left send their pack horses away (engine/orders/packs.js, D-298);
  * M5: occupations, blockades and captures (engine/capture.js) before the forts, so a blockaded
  * fort neither repairs nor refills; M7: then standing siege orders (engine/orders/siegeorders.js, D-126); then raids (engine/raids.js, D-099);
  * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114);
@@ -76,4 +78,4 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, upkeepTick, captureTick, unrestTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, packTick, upkeepTick, captureTick, unrestTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];

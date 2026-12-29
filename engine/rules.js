@@ -157,6 +157,7 @@ export function buildRules(data) {
   positive(raw.terrain.movement?.enemyLand, "terrain.movement.enemyLand");
   positive(raw.terrain.forcedMarch?.speed, "terrain.forcedMarch.speed");
   positive(raw.terrain.forcedMarch.lossPctPerHour, "terrain.forcedMarch.lossPctPerHour");
+  for (const k of ["speed", "supplyShare", "horsesPerCompanyPerDay"]) positive(raw.terrain.packHorses?.[k], `terrain.packHorses.${k}`);
   checkRealm(raw.economy);
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);

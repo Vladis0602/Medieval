@@ -13,6 +13,8 @@ import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "
 import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering, hasRoom, maxCompanies } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
+import { packHorsesPerDay } from "../../engine/pack.js";
+import { packHtml } from "./packs.js";
 import { forcedCost, previewMove, standingAt } from "../../engine/movement.js";
 import { formatGameTime, listed, plural } from "../format.js";
 import { esc, label, NO_COLOR, hexColor } from "../html.js";
@@ -69,7 +71,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : null,
     order, here: Boolean(near), holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
-    commandable: own && a.role === "field", raiding: Boolean(a.raiding), forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
+    commandable: own && a.role === "field", raiding: Boolean(a.raiding), pack: Boolean(a.pack), packs: own && a.role === "field" && !fighting && !atSea ? { on: Boolean(a.pack), perDay: packHorsesPerDay(rules, a.units), rules: rules.terrain.packHorses } : null, forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? (atSea ? atSeaCommands(state.voyages[armyId]) : blockedCommands(a, fighting, ctx)) : {},
     together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b, ctx), companies: companies(b), fits: hasRoom(rules, a, b) })) : [],
     max: maxCompanies(rules),
@@ -194,7 +196,7 @@ function armiesTogether(a, state) {
 /** At sea an army can only be sent to another coast. */
 function atSeaCommands(v) {
   const why = "It is at sea";
-  return { ...(v.retreat && { move: "These ships are turning back" }), halt: why, split: why, merge: why, disband: why, raid: why, orders: why, commander: why, force: why };
+  return { ...(v.retreat && { move: "These ships are turning back" }), halt: why, split: why, merge: why, disband: why, raid: why, orders: why, commander: why, force: why, pack: why };
 }
 
 /** For each command that can't be used now, the reason in words. */
@@ -519,9 +521,9 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
                   : mode === "orders" ? ordersCard(a)
                     : mode === "commander" && a.command ? { body: a.blocked.commander ? `<p class="blocked">${esc(a.blocked.commander)}</p>` : commandCardHtml(a.name, a.command), foot: backBtn } : null;
   const messages = messagesHtml({ notice, done, undo });
-  if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? forceHtml(a) : ""}${messages}<div class="army-foot">${card.foot}</div>`;
+  if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
   if (prompt) return `${aimLineHtml({ name: a.name, prompt: prompt[input], ...(mode === "move" && !a.atSea && { by }) })}${messages}`;
   const below = a.commandable ? commandsHtml(a, mode) : "";
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable ? forceHtml(a) : ""}${messages}${below}`;
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
 }

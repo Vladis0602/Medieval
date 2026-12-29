@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 
 /**
  * @typedef {object} Player
@@ -163,5 +163,5 @@ export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.d
  * @param {"field"|"garrison"} [role]
  */
 export function newArmy(id, owner, location, units = {}, role = "field") {
-  return { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
+  return { id, owner, location, units, commanderId: null, role, move: null, wait: null, road: null, raiding: false, forced: false, pack: false, standing: null, siegeOrder: "blockade", homes: {}, lost: {} };
 }
