@@ -8,7 +8,7 @@
 // and for a last blow when the castle is about to fall.
 // Relief is a matter for the field armies (general.js). A behaviour of bots/index.js.
 
-import { atWar } from "../engine/diplomacy.js";
+import { warsOf } from "../engine/diplomacy.js";
 import { battleIn } from "../engine/battles.js";
 import { occupationStatus } from "../engine/capture.js";
 import { forecastAssault, forecastSally } from "../engine/forecast.js";
@@ -145,7 +145,7 @@ function sally(bot, pid) {
 function workshop(bot, mine) {
   const { rules, world, state, realmId } = bot;
   const { workshopFromFort } = rules.data.bots.global.sieges;
-  const war = Object.keys(state.realms).some((r) => !isMinor(r) && atWar(state, realmId, r));
+  const war = warsOf(state, realmId).length > 0;
   if (state.realms[realmId].upkeepUnpaid || !(war || mine.some((s) => s.siege.fortLevel >= workshopFromFort))) return [];
   const list = siteEngines(rules.units, world.realms[realmId].culture);
   if (list.some((u) => !missingKnowHow(rules, state, realmId, u))) return [];

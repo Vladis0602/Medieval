@@ -2,7 +2,7 @@
 // player's alliance, and every realm with its trust, relations, needs and what can be done.
 // diplomacyInfo() and diplomacyHtml() are pure; ui/panels/realmPages.js follows the buttons.
 
-import { affinity, allianceOf, alliesOf, atWar, breaksOath, realmProfile, realmRanking, relationStatus, trustToward } from "../../engine/index.js";
+import { affinity, allianceOf, alliesOf, atWar, breaksOath, realmProfile, realmRanking, relationStatus, trustToward, warsOf } from "../../engine/index.js";
 import { pairKey } from "../../engine/diplomacy.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, hexColor } from "../html.js";
@@ -33,7 +33,7 @@ export function diplomacyInfo(ctx) {
 
   const realm = (r) => {
     const id = r.realmId;
-    const status = relationStatus(state, me, id);
+    const status = r.fallen ? "peace" : relationStatus(state, me, id);
     const relation = state.relations[pairKey(me, id)];
     const theirs = realmProfile(rules, world, state, id);
     const ruler = state.characters[state.realms[id].rulerId];
@@ -43,7 +43,7 @@ export function diplomacyInfo(ctx) {
       trust: state.realms[id].trust, toward: trustToward(rules, world, state, id, me), affinity: affinity(world, me, id),
       ruler: ruler?.name ?? "", capital: state.realms[id].capital,
       allies: alliesOf(state, id).map(party),
-      enemies: world.realmIds.filter((x) => x !== id && !world.realms[x].minor && atWar(state, id, x)).map(party),
+      enemies: r.fallen ? [] : warsOf(state, id).map(party),
       needs: theirs?.deficits ?? [], plenty: theirs?.surpluses ?? [],
       offersUs: (theirs?.surpluses ?? []).filter((x) => mine?.deficits.includes(x)), wantsOurs: (theirs?.deficits ?? []).filter((x) => mine?.surpluses.includes(x)),
       acts: r.fallen ? null : actions(id, status),
@@ -96,7 +96,7 @@ function allianceHtml(d, v) {
   const n = d.numbers;
   const leave = v.confirm === "LeaveAlliance"
     ? confirmHtml(`Leave your alliance? You are out in ${n.notice} hours. Your trade contracts end then, and a truce of ${n.truce} hours follows. New allies are possible ${n.after} hours later.${a.oath ? ` <strong class="bad">An ally was just attacked: leaving now breaks your oath and costs ${Math.abs(n.oath)} trust and morale in all your land.</strong>` : ""}`, "LeaveAlliance", "Leave")
-    : `<div class="acts">${dipButton("ask:LeaveAlliance", "Leave…", { off: Boolean(a.leave) })}</div>${a.leave && a.members.find((m) => m.me).leaves === null ? `<p class="blocked">${esc(a.leave)}</p>` : ""}`;
+    : `<div class="acts">${dipButton("ask:LeaveAlliance", "Leave the alliance", { off: Boolean(a.leave) })}</div>${a.leave && a.members.find((m) => m.me).leaves === null ? `<p class="blocked">${esc(a.leave)}</p>` : ""}`;
   return `<section><h3>Your alliance <span class="muted">${a.members.length} of ${a.limit}</span></h3><ul class="plain parties">${rows}</ul>${leave}</section>`;
 }
 
@@ -111,12 +111,12 @@ function actionsHtml(r, d, v) {
   }
   if (r.status === "alliance") {
     if (v.confirm === `ExpelMember:${r.id}`) return confirmHtml(`Vote to expel ${esc(r.name)}? More than half of all members must vote for it.`, `ExpelMember:${r.id}`, "Vote to expel");
-    return `<div class="acts">${dipButton(`trade:${r.id}`, "Trade", { cls: "" })}${x.expel === null ? "" : dipButton(`ask:ExpelMember:${r.id}`, "Expel…", { off: Boolean(x.expel) })}</div>${reasons(x.expel)}`;
+    return `<div class="acts">${dipButton(`trade:${r.id}`, "Trade", { cls: "" })}${x.expel === null ? "" : dipButton(`ask:ExpelMember:${r.id}`, "Vote to expel", { off: Boolean(x.expel) })}</div>${reasons(x.expel)}`;
   }
   if (v.confirm === `DeclareWar:${r.id}`) {
     return confirmHtml(`Declare war on ${esc(r.name)}? It starts at once.${x.called.length ? ` ${esc(listed(x.called))} will be called to ${x.called.length > 1 ? "their" : "its"} defence.` : ""}${x.former ? ` <strong class="bad">You were allies until lately: this costs ${Math.abs(n.former)} trust.</strong>` : ""}`, `DeclareWar:${r.id}`, "Declare war");
   }
-  return `<div class="acts">${dipButton(`ProposeAlliance:${r.id}`, "Offer alliance", { cls: "", off: Boolean(x.alliance) })}${dipButton(`ask:DeclareWar:${r.id}`, "Declare war…", { off: Boolean(x.war) })}</div>${reasons(x.alliance, x.war)}`;
+  return `<div class="acts">${dipButton(`ProposeAlliance:${r.id}`, "Offer alliance", { cls: "", off: Boolean(x.alliance) })}${dipButton(`ask:DeclareWar:${r.id}`, "Declare war", { off: Boolean(x.war) })}</div>${reasons(x.alliance, x.war)}`;
 }
 
 function detailHtml(r, d, v) {

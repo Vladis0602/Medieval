@@ -4,6 +4,7 @@
 //      we win well enough, the capital and the besieged castles nearest to falling first; if no army
 //      can alone, but several can together, they meet first; if nobody can and the capital is near,
 //      fall back on it. A border or coastal fort is defended in the fort (D-222).
+//      Then guards: land we have just taken by force keeps some companies until it is calm (bots/guards.js, D-289).
 //   3. Forts: those who stand in one stay while it faces an enemy they can hold up. After a fight on a
 //      shore or a road abroad the winner goes on to the city.
 //   4. Leave: an army abroad goes home when the land wastes it, the harvest calls its levies, or
@@ -23,7 +24,7 @@
 import { behind, sideOf } from "./ambition.js";
 import { leaderAgainst } from "./coalition.js";
 import { hasRoom, joined } from "../engine/armySize.js";
-import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
+import { alliesOf, relationStatus, warsOf } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
@@ -40,6 +41,7 @@ import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { reachesFort, readyToLeave, trapOn, turnBack, wayOut } from "./caution.js";
 import { crossTo, hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
 import { emptyPosts, holds, hoursToSite, postOf, unfit } from "./outposts.js";
+import { guards } from "./guards.js";
 import { feeds, quarters } from "./quarters.js";
 import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo } from "./intel.js";
 
@@ -53,8 +55,10 @@ export function general(bot) {
   for (const a of armies) if (a.move || a.wait || state.embarks[a.id]) orders.busy.add(a.id);
   for (const a of armies) if (a.raiding && !a.move && !a.road && state.provinces[a.location].owner === bot.realmId) order(orders, a, "StopPillage", { armyId: a.id }, "Back home: no more raiding");
   orders.out.push(...turnBack(bot, armies));
-  merge(orders, armies);
+  const watch = guards(bot, armies);
+  merge(orders, armies, new Set(watch.map((g) => g.army.id)));
   defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside || battleOf(state, t.id)?.fort)));
+  keepGuard(orders, watch);
   const posted = armies.filter((a) => a.road && !a.move && !stepOff(orders, a, armies));
   for (const a of armies) leave(orders, a);
   const home = armies.filter((a) => !a.move && !a.road && state.provinces[a.location].owner === bot.realmId);
@@ -169,11 +173,11 @@ function holdFort(orders, armies, t) {
 }
 
 /** Armies standing in the same city become one: the strongest keeps its commander. */
-function merge(orders, armies) {
+function merge(orders, armies, onGuard) {
   const { state, realmId } = orders.bot;
   const at = {}; // per city: the armies that stay, each with all that joins it now
   for (const a of armies) {
-    if (a.move || a.road || orders.busy.has(a.id)) continue; // a busy one may be gone: disbanded
+    if (a.move || a.road || orders.busy.has(a.id) || onGuard.has(a.id)) continue; // a busy one may be gone: disbanded
     const hosts = (at[a.location] ??= []);
     const host = hosts.find((h) => hasRoom(orders.bot.rules, h.all, a));
     if (!host) { hosts.push({ into: a, all: a }); continue; } // the first one here, or the others are full (D-269)
@@ -181,6 +185,15 @@ function merge(orders, armies) {
     if (state.provinces[a.location].owner === realmId && !feeds(orders.bot, a, a.location)) continue;
     order(orders, a, "Merge", { armyId: a.id, intoArmyId: host.into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
     host.all = joined(host.all, a);
+  }
+}
+
+/** Those not needed against an enemy in our land watch over people who may revolt (D-289): the rest of a big army goes on. */
+function keepGuard(orders, watch) {
+  const { bot } = orders;
+  for (const { army, pid, units } of watch) {
+    if (units) order(orders, army, "Split", { armyId: army.id, units }, `${sum(units)} companies keep guard in ${nameOf(bot, pid)}: its people would revolt without them`);
+    else orders.busy.add(army.id);
   }
 }
 
@@ -515,7 +528,7 @@ function declare(orders, strength) {
   const W = rules.data.bots.global.war;
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return;
   if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season)) || weights.aggression < W.minAggression) return;
-  if (Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length >= W.maxWars) return;
+  if (warsOf(state, realmId).length >= W.maxWars) return;
   // While one side is winning, the others are not our enemies: coalition.js decides on war with that one.
   if (weights.balanceOfPower >= rules.data.bots.global.balance.holdBackFrom && leaderAgainst(bot)) return;
   // Its allies will be called to its defence: they count too, if not in full.

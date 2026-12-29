@@ -186,9 +186,9 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - **Out of grain:** armies lose morale and then HP.
 - **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h.
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
-- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132). Revolts outside a crisis, below 30%, are not in v1's milestones yet.
-  - **Raised by:** Church, Market, same culture as the owner, garrison present, a Just ruler, low taxes.
-  - **Lowered by:** war, nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map, or above the largest realm's start if that is more, D-242).
+- **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132), and newly conquered land below 25% at any time (D-289, below).
+  - **Raised by:** Church, Market, same culture as the owner, a Just ruler, low taxes, and the owner's army on watch: +1 per company, at most +20, while it stands in the city or in a fort of the province. Garrisons, marching armies and levies raised in that very province don't count (D-289).
+  - **Lowered by:** each war with a realm that still stands (−5 in every province, at most −20, D-289), a recent conquest (below), nearby enemy occupation, a different culture from the owner, distance from the capital, succession crisis, raised levies, high taxes, a realm too large to rule (D-178: −1.5 everywhere for each province above 1.5 fair shares of the map, or above the largest realm's start if that is more, D-242).
 
 ## 7. Buildings ✅
 
@@ -279,6 +279,8 @@ When you capture a province, you choose:
 | **Raze** | 40% | all, and fort −1 | −40 | −50% for 72 h, trust −5 |
 
 Occupying keeps a valuable province intact. Pillaging pays for the war. Razing denies the province to an enemy you expect to retake it. The choice is open for 24 game hours after the capture; Occupy is the default (D-098). Production penalties from the capture, pillage and raze multiply.
+
+**Conquered land is restless (D-289).** Whatever you choose, morale falls to 25% at most, and −30 weighs on its target, fading evenly to nothing over 7 days. Independent provinces mind less: 40%, −15, 4 days. Land that was yours at the start of the match is freed, not conquered: no penalty. While the penalty lasts, once a day a province below 25% morale has a 35% chance to revolt (§11: it becomes independent, with its garrison). Three of your companies in the city rule that out; one or two lower the chance.
 
 **Repairs (D-181):** building levels lost to a pillage or to raiders can be put up again for half the price and half the time, with **Repair** in the Build tab, by whoever owns the province then. What was razed is gone for good and costs the full price. Walls repair themselves for free (2% an hour).
 

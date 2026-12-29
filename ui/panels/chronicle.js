@@ -31,7 +31,7 @@ export function reignShotHtml(shot, { share }) {
   const body = shot === "drawing" ? `<p class="muted">Drawing the picture…</p>`
     : shot === "failed" ? `<p role="alert">The picture couldn't be drawn. Go back and try again.</p>`
       : `<img class="reign-shot" src="${esc(shot.url)}" width="1080" height="1350" alt="${esc(shot.alt)}">
-<div class="btn-row"><a class="btn" href="${esc(shot.url)}" download="${esc(shot.file.name)}">Save the picture</a>${share ? `<button type="button" class="btn btn-secondary" data-share>Send it…</button>` : ""}</div>
+<div class="btn-row"><a class="btn" href="${esc(shot.url)}" download="${esc(shot.file.name)}">Save the picture</a>${share ? `<button type="button" class="btn btn-secondary" data-share>Send the picture</button>` : ""}</div>
 <p class="muted">If nothing is saved, right-click the picture or press and hold it. It stays on your device until you send it.</p>`;
   return `${windowHead({ titleId: "chronicle-title", title: "Your reign as a picture", closeLabel: "Close the chronicle" })}${body}
 <nav class="chronicle-turn" aria-label="Pages of the chronicle"><button type="button" class="btn btn-secondary" data-unkeep>${icon("chevron", { cls: "back" })} Back to the page</button></nav>`;

@@ -4,7 +4,7 @@
 // played out with the real combat code on the kinds of land where it expects to fight (D-153). The buildings it needs come first.
 // A behaviour of bots/index.js.
 
-import { atWar } from "../engine/diplomacy.js";
+import { atWar, warsOf } from "../engine/diplomacy.js";
 import { simulateBattle } from "../engine/combat.js";
 import { provinceSlots, workCost } from "../engine/buildings.js";
 import { usedSlots } from "../engine/orders/construction.js";
@@ -49,7 +49,7 @@ export function barracks(bot) {
 /** The share of its gold income the realm lets its army cost now. */
 function armyBudget({ rules, state, realmId, weights }) {
   const { shareBase, sharePerAggression, shareAtWar, rampDays } = rules.data.bots.global.barracks;
-  const war = Object.keys(state.realms).some((r) => atWar(state, realmId, r));
+  const war = warsOf(state, realmId).length > 0;
   return (shareBase + sharePerAggression * weights.aggression + (war ? shareAtWar : 0)) * Math.min(1, (state.time / MS_PER_DAY + 1) / rampDays);
 }
 

@@ -127,6 +127,7 @@ function addProvinces(state, rules, world) {
       occupation: null,
       penalties: [],
       captureChoice: null,
+      conquest: null,
       raid: null,
       levyPool: 0,
       muster: [],

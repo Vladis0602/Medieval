@@ -105,7 +105,7 @@ test("the crisis: morale heads 15 lower for 3 days, also without the dead king's
 test("revolt risk: low morale, not the capital, nobody guarding, no siege, only in a crisis", () => {
   const s = beheaded({ change: restless });
   s.provinces[W].morale = 5;
-  assert.deepEqual(revoltRisk(rules, s, G), { chance: T.revolt.chancePerDay, nextAt: days(1) });
+  assert.deepEqual(revoltRisk(rules, s, G), { chance: T.revolt.chancePerDay, nextAt: days(1), cause: "crisis" });
   assert.equal(revoltRisk(rules, { ...s, time: days(1) }, G).nextAt, days(2));
   assert.equal(revoltRisk(rules, { ...s, time: days(2.5) }, G).nextAt, days(3));
   assert.equal(revoltRisk(rules, s, W), null, "the capital");

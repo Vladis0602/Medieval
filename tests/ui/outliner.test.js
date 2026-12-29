@@ -103,7 +103,7 @@ test("the switch between armies and provinces: counts, one pressed; the two halv
   const html = switchHtml(o, "provinces");
   assert.match(html, /data-list="armies" aria-pressed="false"[\s\S]*Armies <span class="muted">1</);
   assert.match(html, /data-list="provinces" aria-pressed="true"/);
-  assert.deepEqual([...new Set([...LISTS.armies.sections, ...LISTS.provinces.sections])].sort(), ["armies", "crisis", "fleets", "provinces", "wars", "work"]);
+  assert.deepEqual([...new Set([...LISTS.armies.sections, ...LISTS.provinces.sections])].sort(), ["armies", "crisis", "fleets", "provinces", "unrest", "wars", "work"]);
   const view = outlinerHtml(o, { sections: LISTS.provinces.sections, folds: { provinces: true } });
   assert.match(view, /data-go="province:prov_westmarch"/);
   assert.doesNotMatch(view, /data-go="army:/);

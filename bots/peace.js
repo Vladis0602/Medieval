@@ -7,10 +7,10 @@
 //   nobody makes a separate peace. An offer to us alone while an ally fights on is a matter of honour.
 // A behaviour of bots/index.js.
 
-import { alliesOf, atWar, pairKey, relationStatus } from "../engine/diplomacy.js";
+import { alliesOf, atWar, pairKey, relationStatus, warsOf } from "../engine/diplomacy.js";
 import { MS_PER_DAY } from "../engine/time.js";
 import { leaderAgainst } from "./coalition.js";
-import { isMinor, itsHour, lastRefusal, powerGuess, threatsTo } from "./intel.js";
+import { itsHour, lastRefusal, powerGuess, threatsTo } from "./intel.js";
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
@@ -40,7 +40,7 @@ export function peaceWish(bot, enemy, { alliance = true } = {}) {
   const quiet = (state.time - Math.max(since, taken.at(-1)?.time ?? 0)) / MS_PER_DAY;
   const strength = (side) => powerGuess(bot, side[0]) + P.allyShare * side.slice(1).reduce((s, r) => s + powerGuess(bot, r), 0);
   const [ours, theirs] = [strength(us), strength(them)].map((x) => Math.max(1, x));
-  const others = world.realmIds.filter((r) => !isMinor(r) && !them.includes(r) && atWar(state, realmId, r));
+  const others = warsOf(state, realmId).filter((r) => !them.includes(r));
   const siege = world.provinceIds.find((pid) => state.provinces[pid].occupation?.realm === realmId && them.includes(state.provinces[pid].owner));
   const separate = !alliance && us.length > 1;
   const terms = [
@@ -85,7 +85,7 @@ function propose(bot) {
   const { rules, world, state, realmId, allowed } = bot;
   const P = rules.data.bots.global.peace;
   if (!itsHour(bot)) return [];
-  const [worst] = world.realmIds.filter((r) => !isMinor(r) && atWar(state, realmId, r) && state.time - lastRefusal(bot, "ProposalClosed", r, "peace") >= P.againAfterDays * MS_PER_DAY)
+  const [worst] = warsOf(state, realmId).filter((r) => state.time - lastRefusal(bot, "ProposalClosed", r, "peace") >= P.againAfterDays * MS_PER_DAY)
     .map((r) => ({ r, ...peaceWish(bot, r) })).filter((x) => x.score >= P.propose).sort((a, b) => b.score - a.score || (a.r < b.r ? -1 : 1));
   if (!worst) return [];
   const { us, them } = sidesOf(bot, worst.r);

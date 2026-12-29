@@ -22,11 +22,11 @@
 //   old one, then id), and back when it retakes its scenario capital. A realm with no province
 //   left is eliminated.
 
-import { MS_PER_HOUR } from "./time.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
 import { isMinor } from "./world.js";
 import { againstOwner, battleOf, battleIn } from "./battles.js";
 import { garrisonOf } from "./garrisons.js";
-import { greatCircleKm } from "./morale.js";
+import { conquestOf, greatCircleKm } from "./morale.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
 import { levelCost, noteRuin } from "./buildings.js";
@@ -236,6 +236,7 @@ export function changeHands(draft, ctx, p, to) {
   p.slipway = [];
   p.muster = [];
   p.garrisonDue = null;
+  p.conquest = null;
   p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)
   forgetHome(draft, p.id);
   p.owner = to;
@@ -247,6 +248,12 @@ function capture(draft, ctx, p, occ) {
   const C = ctx.rules.buildings.capture;
   const from = p.owner;
   const lost = changeHands(draft, ctx, p, occ.realm);
+  // Conquered people don't work for their new lord as they did for the old one (D-289).
+  const shock = conquestOf(ctx.rules, ctx.world, p.id, from, occ.realm);
+  if (shock) {
+    p.morale = Math.min(p.morale, shock.startsAt);
+    p.conquest = { moraleAdd: shock.moraleAdd, since: draft.time, until: draft.time + shock.days * MS_PER_DAY };
+  }
   // A cruel conqueror is hated at once (D-130); the morale then heals like any other.
   const mine = occ.armies.map((id) => draft.armies[id]).filter((a) => a.owner === occ.realm);
   const hated = Math.min(0, ...mine.map((a) => armyEffects(ctx.rules, draft, a).occupiedMoraleAdd ?? 0));

@@ -8,7 +8,7 @@ import { icon } from "../parts/icons.js";
 import { armyName } from "../annals.js";
 import { armyStatus } from "./army.js";
 import { realmEconomy } from "./resourceBar.js";
-import { crisisInfo } from "./succession.js";
+import { unrestInfo } from "./succession.js";
 import { captivesInfo, captiveWaits } from "./captives.js";
 import { buildInfo, isPoor } from "./build.js";
 import { isHungry, lossesNow } from "./losses.js";
@@ -50,7 +50,7 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
     { id: "calls", glyph: "bell", urgent: true, title: "Calls to arms: an ally waits for your answer", cases: waiting.calls.filter((c) => c.incoming).map((c) => ({ kind: "diplomacy", id: c.id, name: c.from })) },
     { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: missing.map((r) => ({ kind: "resources", id: r.id, name: label(r.id) })) },
     { id: "choice", glyph: "flag", urgent: true, title: "Captured: occupy, pillage or raze", cases: choice.map(place("overview")) },
-    { id: "revolt", glyph: "warning", urgent: true, title: "Provinces that may revolt in the succession crisis", cases: (crisisInfo(ctx)?.atRisk ?? []).map((r) => place("overview")(r.id)) },
+    { id: "revolt", glyph: "warning", urgent: true, title: "Provinces that may revolt: send an army into the city", cases: unrestInfo(ctx).map((r) => place("overview")(r.id)) },
     { id: "captives", glyph: "crown", urgent: false, title: "Captives: a ransom to pay or a decision to make", cases: captivesInfo(ctx).filter(captiveWaits).map((c) => ({ kind: "captives", id: c.id, name: c.name })) },
     { id: "offers", glyph: "hand", urgent: false, title: "Offers waiting for your answer", cases: waiting.offers.filter((o) => o.incoming).map((o) => ({ kind: "diplomacy", id: o.id, name: o.name })) },
     { id: "cut", glyph: "scales", urgent: false, title: "Trade contracts suspended: no open route", cases: cut.map((t) => ({ kind: "trade", id: t.id, name: world.realms[t.from === realmId ? t.to : t.from]?.name ?? "" })) },

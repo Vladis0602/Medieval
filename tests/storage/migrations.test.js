@@ -156,9 +156,15 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
 
 test("v9 → v10 gives every province foraged: {}", () => {
   const v9 = { ...engine.createState(testSetup), schemaVersion: 9, provinces: { prov_a: { id: "prov_a", morale: 50 } } };
-  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, borderForts: {}, construction: [], slipway: [] });
+  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, borderForts: {}, construction: [], slipway: [], conquest: null });
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
+test("v29 → v30: land taken before is at rest (D-289)", () => {
+  const v29 = { schemaVersion: 29, provinces: { a: { id: "a", morale: 50 } } };
+  assert.deepEqual(MIGRATIONS[29](v29), { schemaVersion: 30, provinces: { a: { id: "a", morale: 50, conquest: null } } });
+  assert.ok(!("conquest" in v29.provinces.a));
+});
+
 test("v10 → v11: sieges go on as blockades, battles are not assaults", () => {
   const occupation = { realm: "east", since: 0, holdSince: null, starving: { units: { levy_spearmen: 3 }, lost: 0.2 } };
   const v10 = { ...engine.createState(testSetup), schemaVersion: 10, provinces: { prov_a: { id: "prov_a", occupation }, prov_b: { id: "prov_b", occupation: null } }, battles: { battle_1: { id: "battle_1" } } };

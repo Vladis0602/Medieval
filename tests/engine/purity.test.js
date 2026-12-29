@@ -53,7 +53,7 @@ test("armies grouped by province give the same answers as all armies of the stat
   const { enemyArmyIn } = await import("../../engine/orders/construction.js");
   const { isLevied, leviedProvinces } = await import("../../engine/raised.js");
   const { readFile } = await import("node:fs/promises");
-  const save = JSON.parse(await readFile(new URL("../fixtures/saves/v29.json", import.meta.url), "utf8"));
+  const save = JSON.parse(await readFile(new URL("../fixtures/saves/v30.json", import.meta.url), "utf8"));
   const s = save.game.state ?? save.game;
   const pids = Object.keys(s.provinces);
   // Strangers everywhere: standing, raiding and with levies from home.

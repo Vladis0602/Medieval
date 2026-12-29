@@ -31,6 +31,7 @@ import { v25ToV26 } from "./v25_to_v26.js";
 import { v26ToV27 } from "./v26_to_v27.js";
 import { v27ToV28 } from "./v27_to_v28.js";
 import { v28ToV29 } from "./v28_to_v29.js";
+import { v29ToV30 } from "./v29_to_v30.js";
 
 /** @type {Record<number, (state: any) => any>} */
 export const MIGRATIONS = {
@@ -62,6 +63,7 @@ export const MIGRATIONS = {
   26: v26ToV27,
   27: v27ToV28,
   28: v28ToV29,
+  29: v29ToV30,
 };
 
 /**

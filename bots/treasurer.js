@@ -4,8 +4,8 @@
 // A behaviour of bots/index.js.
 
 import { crisisOf } from "../engine/deeds.js";
-import { atWar } from "../engine/diplomacy.js";
-import { isMinor, itsHour, tradePerHour } from "./intel.js";
+import { warsOf } from "../engine/diplomacy.js";
+import { itsHour, tradePerHour } from "./intel.js";
 import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
@@ -30,6 +30,6 @@ function wanted(bot) {
   if (poor) return angry ? ["normal", "we are short of gold, but the people would not bear more"] : ["high", "our gold is running out"];
   if (morale < T.lowBelowMorale) return ["low", "the people are close to revolt"];
   if (gold > T.richGold && net > 0) return ["low", "we have gold to spare"];
-  const war = world.realmIds.some((r) => !isMinor(r) && atWar(state, realmId, r));
+  const war = warsOf(state, realmId).length > 0;
   return war && !angry && gold < T.warGold ? ["high", "the war needs gold"] : ["normal", "nothing presses us"];
 }

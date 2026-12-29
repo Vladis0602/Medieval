@@ -3,7 +3,7 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
-import { coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
+import { warsOf, coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { BORDER_FORT_ID } from "../../engine/borderForts.js";
 import { countText } from "../map/armies.js";
@@ -115,6 +115,7 @@ export function moraleTipHtml(pid, { world, engine, state }) {
     [loyal ? "Loyal to this realm" : "Realm", signed(parts.base)], parts.culture && ["Foreign culture", signed(parts.culture)],
     parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.levies && ["Levies raised", signed(parts.levies)], parts.ruler && ["Just ruler", signed(parts.ruler)], ...deedRows(state, p.owner),
     parts.taxes && [`${taxLevel(engine.rules, state, p.owner).name} taxes`, signed(parts.taxes)], parts.size && ["Realm too large to rule", signed(parts.size)],
+    parts.wars && [`At war with ${plural(warsOf(state, p.owner).length, "realm", "realms")}`, signed(parts.wars)], parts.army && ["Army keeps order", signed(parts.army)], parts.conquest && ["Newly conquered", signed(parts.conquest)],
     ["<b>Heading for</b>", `<b>${Math.round(target)}%</b>`],
   ])}${note("Output rises and falls with morale.")}`;
 }

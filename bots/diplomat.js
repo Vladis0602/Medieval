@@ -9,7 +9,7 @@
 // against a side that is winning (coalition.js).
 // A behaviour of bots/index.js.
 
-import { allianceOf, alliesOf, allied, atWar, pairKey, relationStatus } from "../engine/diplomacy.js";
+import { allianceOf, alliesOf, allied, atWar, pairKey, relationStatus, warsOf } from "../engine/diplomacy.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_DAY } from "../engine/time.js";
 import { tradeRoute } from "../engine/trade.js";
@@ -48,7 +48,7 @@ export function allyScore(bot, other) {
   const { rules, world, state, realmId, weights, self } = bot;
   const A = rules.data.bots.global.alliance;
   const theirs = realmProfile(rules, world, state, other);
-  const rivals = (r) => world.realmIds.filter((x) => !isMinor(x) && x !== realmId && x !== other && atWar(state, r, x));
+  const rivals = (r) => world.realmIds.filter((x) => !isMinor(x) && x !== realmId && x !== other && state.realms[x].status === "active" && atWar(state, r, x));
   const common = rivals(realmId).filter((x) => rivals(other).includes(x));
   const near = neighbours(bot);
   const shared = neighbours({ ...bot, realmId: other }).filter((x) => near.includes(x) && x !== other && x !== realmId);
@@ -125,7 +125,7 @@ function answerCalls(bot) {
   return Object.values(state.calls).filter((c) => c.to === realmId).sort((a, b) => b.defensive - a.defensive || (a.id < b.id ? -1 : 1)).flatMap((c) => {
     const { start } = rules.data.diplomacy.trust;
     const trust = (trustToward(rules, world, state, c.from, realmId) - start) / start;
-    const wars = Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length + joined;
+    const wars = warsOf(state, realmId).length + joined;
     const friends = [realmId, c.from].reduce((s, r) => s + powerGuess(bot, r), 0);
     const odds = friends / Math.max(1, powerGuess(bot, c.enemy));
     const stop = leader?.realms.includes(c.enemy) ?? false;
@@ -148,7 +148,7 @@ function callAllies(bot) {
   const { rules, state, realmId, allowed } = bot;
   if (!itsHour(bot)) return [];
   const { againAfterDays } = rules.data.bots.global.calls;
-  return Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r) && !wantsPeace(bot, r)).flatMap((enemy) => alliesOf(state, realmId).filter((ally) => {
+  return warsOf(state, realmId).filter((r) => !wantsPeace(bot, r)).flatMap((enemy) => alliesOf(state, realmId).filter((ally) => {
     if (relationStatus(state, ally, enemy) !== "peace" || !neighbours({ ...bot, realmId: ally }).includes(enemy)) return false;
     return state.time - lastRefusal(bot, "CallToArmsDeclined", ally) >= againAfterDays * MS_PER_DAY && allowed("CallToArms", { allyId: ally, enemyId: enemy });
   }).map((ally) => ({ type: "CallToArms", payload: { allyId: ally, enemyId: enemy }, why: `${nameOf(bot, ally)} borders ${nameOf(bot, enemy)}: together the war is easier` })));

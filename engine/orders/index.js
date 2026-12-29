@@ -14,7 +14,7 @@
 import { victoryTick } from "../victory.js";
 import { seasonTick } from "../seasons.js";
 import { agingTick } from "../succession.js";
-import { REVOLT_SCHEDULED } from "../revolts.js";
+import { REVOLT_SCHEDULED, unrestTick } from "../revolts.js";
 import { productionTick } from "../economy.js";
 import { moraleTick } from "../morale.js";
 import { levyTick } from "../levies.js";
@@ -76,4 +76,4 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, upkeepTick, captureTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, upkeepTick, captureTick, unrestTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];

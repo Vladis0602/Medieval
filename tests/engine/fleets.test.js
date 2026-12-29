@@ -2,7 +2,7 @@
 // sea, raids on trade, repairs and what others see. The world is tests/fixtures/seaWorld.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coastPlunder, provinceProductionNow, realmIncome, PLUNDERED, fleetRoute, fleetSpeed, fleetUpkeep, realmUpkeep, seaForecast, shipCount, shipRoster, sailingTimes, visibleState, buildWorld } from "../../engine/index.js";
+import { coastPlunder, provinceProductionNow, realmIncome, PLUNDERED, fleetRoute, fleetSpeed, fleetUpkeep, realmUpkeep, seaForecast, shipCount, shipRoster, sailingTimes, visibleState, buildWorld, moraleTarget } from "../../engine/index.js";
 import { rules } from "../helpers.js";
 import { WM, GW, FM, IH, HC, W, E, setup, fleet, ok, no, later, of, world, engine, map, scenario } from "../fixtures/seaWorld.js";
 
@@ -325,7 +325,7 @@ test("fleets are deterministic, and catching up in one go gives the same as smal
 
 // ---- Plundering coasts (D-206)
 
-const raidOf = (ships, wars = [["north", "east"]], task = "raid") => { const s = setup({ wars }); return { s, id: fleet(s, "north", E, ships, task) }; };
+const raidOf = (ships, wars = [["north", "east"]], task = "raid") => { const s = setup({ wars }); for (const pid of world.provinceIds) s.provinces[pid].morale = moraleTarget(rules, world, s, pid).target; return { s, id: fleet(s, "north", E, ships, task) }; };
 
 test("raiders take half their share of what a hostile coast produces; the owner loses it, they keep half", () => {
   const { s } = raidOf({ raider: 2 });

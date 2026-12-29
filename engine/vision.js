@@ -150,7 +150,7 @@ function visibleProvince(p, sight, realmId) {
   const base = { ...p, recruitment: null, slipway: null, muster: null, levyPool: null, captureChoice: null, garrisonDue: null, foraged: own === undefined ? {} : { [realmId]: own } };
   if (sight === "full") return base;
   const siege = sight === "rough" && p.occupation ? { realm: p.occupation.realm, since: p.occupation.since } : null;
-  return { ...base, fortHp: null, food: null, buildings: null, ruins: null, construction: null, morale: null, penalties: null, raid: null, occupation: siege };
+  return { ...base, fortHp: null, food: null, buildings: null, ruins: null, construction: null, morale: null, conquest: null, penalties: null, raid: null, occupation: siege };
 }
 
 /** Another realm's lord: who he is, but not where, unless he is seen or one realm holds the other's. */

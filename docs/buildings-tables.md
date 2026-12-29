@@ -146,6 +146,8 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | pillage | 25% | 1 | -20 | −30% for 48 h | 0 |
 | raze | 40% | all | -40 | −50% for 72 h | 1 |
 
+**Conquered land (D-289):** morale falls to 25% at most, and -30 weighs on its target, fading to nothing over 7 days (from independents: 40%, -15, 4 days). Meanwhile, below 25% morale, it revolts with a chance of 35% a day; 3 companies of its owner in the city rule that out, fewer lower the chance. Not in land that was the taker's at the start of the match.
+
 **Raiding (Pillage order):** an army in an enemy province that is not besieging takes 50% of the province's production per hour as loot, cuts its production by 50% (lasting 24 h after the raid), lowers morale by 10 every 12 h (no recovery while the penalty lasts), destroys one economy building level every 12 h, and slows the raiding army by 20%. Raiding is a stance: a raiding army doesn't blockade, and a field army of the owner in the province stops the raid. Not in own or allied provinces.
 
 ## 7. Culture landmarks (v1.5)

@@ -284,7 +284,7 @@ function siegeHtml(a, mode) {
   const lead = s.leader ? `${s.leader} leads this siege` : "";
   const btn = (id, name, glyph, why = lead) => `<button type="button" class="btn btn-secondary" data-siege="${id}" aria-pressed="${s.stance === id}"${why || s.stance === id ? " disabled" : ""}>${icon(glyph)} ${name}</button>`;
   return `<section class="army-siege" aria-label="Siege of ${esc(s.name)}"><p>${icon("castle")} <strong>Siege of ${esc(s.name)}</strong> <span class="muted">${esc(s.fort)}: ${food}, ${walls}</span></p>${s.allies.length ? `<p class="muted">With ${esc(s.allies.join(" and "))}. ${lead ? `${esc(lead)}${infoHtml("The leader picks the stance and gets the province.")}` : `You lead${infoHtml("The leader picks the stance and gets the province.")}`}</p>` : ""}
-<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Storm…</button><button type="button" class="btn btn-secondary" data-command="engines" aria-pressed="${mode === "engines"}">${icon("gear")} Engines…</button></div>${worksLine(s.works)}${
+<div class="siege-stances">${btn("blockade", "Blockade", "hand")}${btn("bombard", "Bombard", "trebuchet", lead || s.noBombard)}<button type="button" class="btn btn-secondary" data-command="assault" aria-pressed="${mode === "assault"}">${icon("swords")} Storm the fort</button><button type="button" class="btn btn-secondary" data-command="engines" aria-pressed="${mode === "engines"}">${icon("gear")} Build engines</button></div>${worksLine(s.works)}${
     s.noBombard && !lead && !s.breached ? `<p class="muted">${esc(s.noBombard)}.</p>` : ""}</section>`;
 }
 
@@ -374,7 +374,7 @@ function ordersCard(a) {
   return {
     body: `<h3>At a fort</h3>${siegeOrderHtml(a)}
 <h3>If a stronger army attacks</h3><p class="muted">${a.standing ? `Retreat to <strong>${esc(a.standing.name)}</strong> without a fight.` : "Stand and fight."}</p>
-<div class="order-retreat"><button type="button" class="btn btn-secondary" data-command="retreat">${icon("retreat")} ${a.standing ? "Another province…" : "Retreat to…"}</button>${
+<div class="order-retreat"><button type="button" class="btn btn-secondary" data-command="retreat">${icon("retreat")} ${a.standing ? "Choose another province" : "Choose where to retreat"}</button>${
   a.standing ? `<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Stand and fight</button>` : ""}</div>`,
     foot: backBtn,
   };

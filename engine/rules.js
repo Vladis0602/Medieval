@@ -129,10 +129,14 @@ function checkBots(b) {
 }
 
 /** Taxes and the size a realm can rule with ease. */
-function checkRealm({ taxes: X, morale: { size: S } }) {
+function checkRealm({ taxes: X, morale: { size: S, war: W, army: A, conquest: C, revolt: R } }) {
   if (!Object.hasOwn(X?.levels ?? {}, X?.default) || !(X.changeHours >= 0)) throw new Error("rules: economy.json taxes is missing or bad");
   for (const [id, l] of Object.entries(X.levels)) if (!l.name || !(l.gold > 0) || !Number.isFinite(l.morale)) throw new Error(`rules: economy.json taxes.${id} is incomplete`);
   if (!(S?.fairShares > 0) || !(S.penaltyPerProvince <= 0) || !(S.maxPenalty <= 0)) throw new Error("rules: economy.json morale.size is missing or bad");
+  if (!(W?.perWar <= 0) || !(W.maxPenalty <= 0)) throw new Error("rules: economy.json morale.war is missing or bad");
+  if (!(A?.perCompany >= 0) || !(A.max >= 0)) throw new Error("rules: economy.json morale.army is missing or bad");
+  for (const k of ["realm", "independent"]) if (!(C?.[k]?.startsAt >= 0) || !(C[k].moraleAdd <= 0) || !(C[k].days > 0)) throw new Error(`rules: economy.json morale.conquest.${k} is missing or bad`);
+  if (!(R?.belowMorale >= 0) || !(R.chancePerDay >= 0 && R.chancePerDay <= 1) || !(R.guardCompanies > 0)) throw new Error("rules: economy.json morale.revolt is missing or bad");
 }
 
 function checkDifficulty(d) {

@@ -180,6 +180,9 @@ test("a victim's allies count when a bot thinks of war", () => {
   const odds = (t) => Number(/about ([\d.]+) times/.exec(t.why)[1]);
   const helped = wars((s) => { s.alliances.alliance_x = { id: "alliance_x", foundedAt: 0, members: Object.fromEntries(["west", "north"].map((r) => [r, { since: 0, leavesAt: null, scheduleId: null, expelVotes: {} }])) }; });
   assert.ok(!helped.length || odds(helped[0]) < odds(alone[0]));
+  // An old war with a realm that has fallen keeps no bot busy, one that goes on does (D-289).
+  const old = (status) => wars((s) => { s.relations[["east", "south"].sort().join("|")] = { status: "war", since: 0, attacker: "south" }; s.realms.south.status = status; for (const p of Object.values(s.provinces)) if (p.owner === "south") p.owner = "east"; });
+  assert.deepEqual([old("eliminated").length, old("active").length], [1, 0]);
 });
 
 test("with 'bots accept every offer' on, that answer is the only one", () => {

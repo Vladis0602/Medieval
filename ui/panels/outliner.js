@@ -3,7 +3,7 @@
 // On a PC it floats at the right of the map, with a switch between armies and provinces (D-288); on a phone the Realm and Armies tabs show its sections.
 
 import { patchHtml } from "../dom/patch.js";
-import { allArmies, atWar, occupationStatus, worksOf } from "../../engine/index.js";
+import { allArmies, warsOf, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { borderFortName } from "../parts/borderForts.js";
@@ -14,17 +14,17 @@ import { companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { fleetStatus, isIdleFleet } from "./fleet.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
-import { crisisInfo, crisisRows } from "./succession.js";
+import { crisisInfo, crisisRows, unrestInfo, unrestRows } from "./succession.js";
 import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
+const SECTIONS = ["crisis", "unrest", "wars", "armies", "fleets", "work", "provinces"];
 /** The two halves of the list on a PC (D-288). A crisis shows in both. */
 export const LISTS = {
-  armies: { name: "Armies", sections: ["crisis", "wars", "armies", "fleets"] },
-  provinces: { name: "Provinces", sections: ["crisis", "work", "provinces"] },
+  armies: { name: "Armies", sections: ["crisis", "unrest", "wars", "armies", "fleets"] },
+  provinces: { name: "Provinces", sections: ["crisis", "unrest", "work", "provinces"] },
 };
 
 /** The switch between them, with how many there are. @param {ReturnType<typeof outlinerInfo>} o @param {string} list */
@@ -39,7 +39,7 @@ export function outlinerInfo(ctx) {
   const realmId = state.players[playerId].realmId;
   const name = (pid) => world.provinces[pid]?.name ?? pid;
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
-  const wars = world.realmIds.filter((r) => r !== realmId && atWar(state, realmId, r) && mine.length)
+  const wars = (mine.length ? warsOf(state, realmId) : [])
     .map((r) => warInfo(r, realmId, mine, ctx));
   const armies = allArmies(state).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
     const s = armyStatus(a, ctx);
@@ -60,7 +60,7 @@ export function outlinerInfo(ctx) {
     const threat = threatTo(pid, realmId, state);
     return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
   }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
-  return { crisis: crisisInfo(ctx), wars, armies, fleets, work, provinces };
+  return { crisis: crisisInfo(ctx), unrest: unrestInfo(ctx).filter((r) => r.cause === "conquest"), wars, armies, fleets, work, provinces };
 }
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
@@ -128,6 +128,7 @@ const BUILDERS = {
     rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", realmShield(w.color), esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
   },
   crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
+  unrest: { title: "Unrest", hideEmpty: true, rows: (o) => unrestRows(o.unrest ?? []) },
   armies: {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
     rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${numbersHtml(v.numbers?.(a.id))}${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
@@ -192,7 +193,7 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
   /** The open half. Its provinces are unfolded: they are what the switch is for. */
   function listsHtml() {
     const o = outlinerInfo(ctx());
-    return `${switchHtml(o, prefs.list)}<div class="out-body">${outlinerHtml(o, { ...view(), sections: LISTS[prefs.list].sections, folds: { ...prefs.folds, provinces: true, armies: true } })}</div>`;
+    return `${switchHtml(o, prefs.list)}<div class="out-body">${outlinerHtml(o, { ...view(), sections: LISTS[prefs.list].sections, folds: { provinces: true, ...prefs.folds } })}</div>`;
   }
   const flip = (list) => { keep({ open: true, list }); const b = el.querySelector(".out-body"); if (b) b.scrollTop = 0; };
   function refresh() {

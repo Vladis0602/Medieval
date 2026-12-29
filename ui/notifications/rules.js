@@ -261,7 +261,7 @@ const RULES = {
   ProvinceCaptured(p, me, n) {
     if (p.from === me) return urgent("flag", `${n.prov(p.provinceId)} lost`, `${n.realm(p.to)} took the province.`, { pause: true });
     if (p.allies?.includes(me)) return news("flag", `${n.prov(p.provinceId)} captured`, `Your ally ${n.realm(p.to)} led the siege and holds it.`);
-    if (p.to === me) return news("flag", `${n.prov(p.provinceId)} captured`, "Choose Occupy, Pillage or Raze in its panel.");
+    if (p.to === me) return news("flag", `${n.prov(p.provinceId)} captured`, "Choose Occupy, Pillage or Raze in its panel. Keep an army there until its people have calmed down.");
     return null;
   },
   RaidStarted(p, me, n) {

@@ -266,7 +266,10 @@ test("morale heads 10 lower while levies are raised and recovers after; every le
   delete low.armies.army_1.units.levy_bowmen;
   const back = ok(low, "Disband", { armyId: "army_1" });
   assert.ok(back.provinces[W].levyPool >= 4, `${back.provinces[W].levyPool}: the lower limit costs nobody`);
-  near(engine.advanceTo(back, back.time + days(2)).provinces[W].morale, rest);
+  const end = engine.advanceTo(back, back.time + days(2));
+  const { target, parts } = moraleTarget(rules, world, end, W);
+  assert.equal(parts.levies, 0);
+  near(end.provinces[W].morale, target);
 });
 
 test("levies without a home cost no production", () => {

@@ -554,9 +554,9 @@ def size_penalty(m, s, owned):
     return max(z["maxPenalty"], over * z["penaltyPerProvince"]) if over > 0 else 0
 
 
-def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="normal", owned=None):
+def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="normal", owned=None, wars=None, companies=None):
     """Morale target of a province (mirrors engine/morale.js moraleTarget): realm base morale +
-    culture + distance from the capital + buildings + raised levies + taxes + size of the realm, within min..max. Returns (target, parts)."""
+    culture + distance from the capital + buildings + raised levies + taxes + size of the realm + its wars + its companies on watch there (wars, companies: as at the start of the match, if not given), within min..max. Returns (target, parts)."""
     cfg = ECON["morale"]
     P = {p["id"]: p for p in m["provinces"]}
     p = P[pid]
@@ -575,6 +575,11 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="no
         base = s["defaults"]["startMorale"]
         culture = next(q["culture"] for q in m["provinces"] if s["provinces"][q["id"]]["owner"] == owner)
         dist = 0.0
+    if wars is None:
+        wars = sum(owner in (w["a"], w["b"]) for w in s.get("startingWars", []))
+    if companies is None:
+        start = realm.get("startArmy", s["defaults"]["startArmy"]) + realm.get("startArmyExtra", []) if realm and s["provinces"][pid].get("capital") and s["provinces"][pid]["owner"] == owner else []
+        companies = sum(u["count"] for u in start)
     parts = {
         "base": base,
         "culture": cfg["cultureMismatch"] if culture and p["culture"] != culture else 0,
@@ -584,6 +589,9 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="no
         "ruler": sum(TRAITS[t]["effects"].get("realmMoraleAdd", 0) for t in realm["ruler"].get("traits", [])) if realm else 0,
         "taxes": ECON["taxes"]["levels"][taxes]["morale"] if realm else 0,
         "size": size_penalty(m, s, owned if owned is not None else sum(st["owner"] == owner for st in s["provinces"].values())) if realm else 0,
+        "wars": max(cfg["war"]["maxPenalty"], wars * cfg["war"]["perWar"]) if realm else 0,
+        "army": min(cfg["army"]["max"], companies * cfg["army"]["perCompany"]) if realm else 0,
+        "conquest": 0,
     }
     return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
 

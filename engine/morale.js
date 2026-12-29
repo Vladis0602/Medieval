@@ -1,5 +1,5 @@
 // Province morale (GDD §6, D-085). The target comes from the realm's base morale, culture, distance
-// from the capital, buildings, raised levies, a just ruler, what became of captives, taxes and the size of the realm (a scenario's moraleOverrides set a lasting base for a province
+// from the capital, buildings, raised levies, a just ruler, what became of captives, taxes, the size of the realm, its wars, its armies on watch and a conquest that still hurts (a scenario's moraleOverrides set a lasting base for a province
 // while that realm owns it, in place of base, culture and distance); each economy tick moves morale toward it. Every number comes from
 // engine/data (economy.json morale, buildings.json moraleAdd / moraleLossSlowerPct). Mirrors
 // tools/maplib.py (morale_target); a test compares the two.
@@ -9,6 +9,10 @@ import { MS_PER_HOUR } from "./time.js";
 import { penaltyActive } from "./economy.js";
 import { RAID_PENALTY } from "./raids.js";
 import { traitEffects } from "./characters.js";
+import { companyPlaces } from "./armySize.js";
+import { fortAt } from "./borderForts.js";
+import { warsOf } from "./diplomacy.js";
+import { isMinor } from "./world.js";
 import { deedEffect } from "./deeds.js";
 import { isLevied, leviedProvinces } from "./raised.js";
 
@@ -47,7 +51,7 @@ function buildingSum(buildingsData, buildings, effect) {
 /**
  * @typedef {object} MoraleTarget
  * @property {number} target  within min..max
- * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number, deeds: number, taxes: number, size: number}} parts  what makes it up (before the clamp)
+ * @property {{base: number, culture: number, distance: number, buildings: number, levies: number, ruler: number, deeds: number, taxes: number, size: number, wars: number, army: number, conquest: number}} parts  what makes it up (before the clamp)
  * @property {boolean} loyal  the scenario sets this province's base for its owner (moraleOverrides):
  *   that value stands in for base, culture and distance
  */
@@ -62,6 +66,43 @@ export function sizePenalty(rules, world, provinces) {
   const { penaltyPerProvince, maxPenalty } = rules.data.economy.morale.size;
   const over = provinces - easyProvinces(rules, world);
   return over > 0 ? Math.max(maxPenalty, over * penaltyPerProvince) : 0;
+}
+
+/** What a realm's wars do to morale in all its land (≤ 0): every war with a realm that still stands (D-289). */
+export function warMorale(rules, state, realmId) {
+  const { perWar, maxPenalty } = rules.data.economy.morale.war;
+  return Math.max(maxPenalty, perWar * warsOf(state, realmId).length) || 0;
+}
+
+/** The province a field army keeps order in: where it stands in the city, or in one of the forts on its roads; else null. */
+function watches(state, a) {
+  if (a.role !== "field" || a.move) return null;
+  return a.road ? fortAt(state, a.road)?.provinceId ?? null : a.location;
+}
+
+/** The companies of an army that keep order in a province: all but the levies raised there, who are its own people. */
+const watchers = (a, pid) => Math.max(0, companyPlaces(a) - companyPlaces({ units: a.homes?.[pid] ?? {} }));
+
+/** Companies of the owner's armies that keep order, by province (D-289). */
+export function companiesOnWatch(state) {
+  const out = {};
+  for (const a of Object.values(state.armies)) {
+    const pid = watches(state, a);
+    if (pid !== null && state.provinces[pid]?.owner === a.owner) out[pid] = (out[pid] ?? 0) + watchers(a, pid);
+  }
+  return out;
+}
+
+/** What is left of the penalty of a conquest (≤ 0): it fades evenly (D-289). */
+export function conquestMorale(p, time) {
+  const c = p.conquest;
+  return c && time < c.until ? (c.moraleAdd * (c.until - time)) / (c.until - c.since) : 0;
+}
+
+/** What the taker of a province finds there: null for land that was its own at the start of the match. */
+export function conquestOf(rules, world, pid, from, to) {
+  if (world.scenario.provinces[pid].owner === to) return null;
+  return rules.data.economy.morale.conquest[isMinor(from) ? "independent" : "realm"];
 }
 
 /** How many provinces each realm owns. */
@@ -79,9 +120,11 @@ function provinceCounts(state) {
  * @param {string} pid
  * @param {Record<string, number>} [counts]  provinces of each realm, if known already
  * @param {boolean} [levied]  has it levies raised, if known already
+ * @param {Record<string, number>} [watch]  companies on watch in each province, if known already
+ * @param {number} [war]  what its owner's wars do, if known already
  * @returns {MoraleTarget}
  */
-export function moraleTarget(rules, world, state, pid, counts = provinceCounts(state), levied = isLevied(state, pid)) {
+export function moraleTarget(rules, world, state, pid, counts = provinceCounts(state), levied = isLevied(state, pid), watch = companiesOnWatch(state), war = warMorale(rules, state, state.provinces[pid].owner)) {
   const cfg = rules.data.economy.morale;
   const p = state.provinces[pid];
   const prov = world.provinces[pid];
@@ -102,7 +145,10 @@ export function moraleTarget(rules, world, state, pid, counts = provinceCounts(s
   parts.deeds = deedEffect(state, p.owner, "moraleAdd");
   parts.taxes = taxMorale(rules, state, p.owner);
   parts.size = realm.minor ? 0 : sizePenalty(rules, world, counts[p.owner]);
-  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds + parts.taxes + parts.size;
+  parts.wars = realm.minor ? 0 : war;
+  parts.army = realm.minor ? 0 : Math.min(cfg.army.max, cfg.army.perCompany * (watch[pid] ?? 0));
+  parts.conquest = conquestMorale(p, state.time);
+  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds + parts.taxes + parts.size + parts.wars + parts.army + parts.conquest;
   return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
 }
 
@@ -139,9 +185,11 @@ export function moraleTick(draft, { rules, world }) {
   const tickHours = rules.time.economyTickMs / MS_PER_HOUR;
   const counts = provinceCounts(draft);
   const levied = leviedProvinces(draft);
+  const watch = companiesOnWatch(draft);
+  const war = {};
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
-    const { target } = moraleTarget(rules, world, draft, pid, counts, levied.has(pid));
+    const { target } = moraleTarget(rules, world, draft, pid, counts, levied.has(pid), watch, (war[p.owner] ??= warMorale(rules, draft, p.owner)));
     // A raided province doesn't recover while the raid penalty lasts (D-099).
     if (target > p.morale && penaltyActive(p, RAID_PENALTY, draft.time)) continue;
     if (p.morale !== target) p.morale = driftMorale(rules, p.morale, target, p.buildings, tickHours);

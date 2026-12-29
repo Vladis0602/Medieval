@@ -56,6 +56,17 @@ export function atWar(state, a, b) {
 }
 
 /**
+ * The realms a realm is at war with that still stand. A fallen realm has no land to fight for: its war is over in
+ * all but name (D-289). `atWar` still holds for the armies it may have left, which can fight on and win land back.
+ * @param {any} state
+ * @param {string} realmId
+ * @returns {string[]}
+ */
+export function warsOf(state, realmId) {
+  return Object.keys(state.realms).filter((r) => r !== realmId && state.realms[r].status === "active" && atWar(state, realmId, r));
+}
+
+/**
  * Are two realms in the same alliance? A realm is not its own ally.
  * @param {import("./state.js").GameState} state
  * @param {string} a

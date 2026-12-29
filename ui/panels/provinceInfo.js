@@ -11,6 +11,7 @@ import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
 import { provinceSupply } from "../../engine/supply.js";
+import { conquestMorale } from "../../engine/morale.js";
 import { revoltRisk } from "../../engine/revolts.js";
 import { riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -19,7 +20,7 @@ import { wholeCompanies } from "../map/armies.js";
 import { battleInfo } from "./battle.js";
 import { endName, seasName } from "../parts/roadNames.js";
 import { borderFortName, crewOf } from "../parts/borderForts.js";
-import { formatGameTime, plural, rounded, townOrNone } from "../format.js";
+import { formatGameTime, plural, rounded, signed, townOrNone } from "../format.js";
 import { esc, label } from "../html.js";
 import { infoHtml } from "../parts/info.js";
 import { characterHtml, characterInfo } from "./characters.js";
@@ -126,6 +127,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     lastSeen: lastSeenIn(id, { world, view }),
     production: known ? provinceProductionNow(rules, world, view, id) : null,
     revolt: dyn && realmId && dyn.owner === realmId ? revoltRisk(rules, view, id) : null,
+    conquest: dyn?.conquest && dyn.owner === realmId && dyn.conquest.until > view.time ? { morale: conquestMorale(dyn, view.time), hours: (dyn.conquest.until - view.time) / MS_PER_HOUR, ...rules.data.economy.morale.revolt } : null,
     time: view?.time ?? 0,
     supply: dyn && realmId ? provinceSupply(rules, world, view, id, realmId) : null,
     fort: level > 0
@@ -181,8 +183,12 @@ function productionSection(p) {
 
 /** How many of the player's companies the land feeds, how many are here, and what the weather does. */
 function revoltSection(p) {
-  if (!p.revolt) return "";
+  const c = p.conquest;
+  if (!p.revolt && !c) return "";
+  const calm = c && `<p>Newly conquered: morale ${signed(c.morale)}, fading over ${roughHours(c.hours)}.${infoHtml(`Below ${c.belowMorale}% morale the province may break away, checked once a day. ${c.guardCompanies} companies in the city rule that out, fewer lower the chance. The garrison doesn't count: it would join the rebels.`)}</p>`;
+  if (!p.revolt) return `<section><h3>Unrest</h3>${calm}</section>`;
   const text = riskText({ chance: p.revolt.chance, hours: (p.revolt.nextAt - p.time) / MS_PER_HOUR });
+  if (p.revolt.cause === "conquest") return `<section><h3>Unrest</h3><p class="blocked">${text}. Keep ${c.guardCompanies} companies in the city.</p>${calm}</section>`;
   return `<section><h3>Unrest</h3><p class="blocked">${text}</p><p class="muted">A field army in the city prevents a revolt.${infoHtml("Morale is low and your realm is in a succession crisis.")}</p></section>`;
 }
 
