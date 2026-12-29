@@ -679,6 +679,7 @@ body[data-layout="mobile"] .siege-stances .btn { flex-direction: column; gap: 2p
 .aim-ways { display: flex; gap: 4px; }
 .aim-ways .btn { padding-inline: 10px; }
 .aim-ways .btn[aria-pressed="true"] { background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--gold); }
+.map-area:is(.aiming, .carrying) ~ .hint { display: none !important; }
 .map-area.carrying ~ .army-bar { opacity: 0.15; pointer-events: none; }
 .army-note.done { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .army-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }

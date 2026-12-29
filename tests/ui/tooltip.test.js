@@ -21,3 +21,11 @@ test("a box too small on one side keeps the tooltip inside it", () => {
   assert.equal(p.y, 26);
   assert.deepEqual(placeTooltip({ x: 5, y: 5 }, { width: 400, height: 50 }, small, 16), { x: 0, y: 21 });
 });
+
+test("keeps off what should stay in sight, if another side is free", () => {
+  const at = { x: 500, y: 300 }, label = { x: 520, y: 320, width: 100, height: 30 };
+  assert.deepEqual(placeTooltip(at, tip, box, 16, [label]), { x: 516, y: 184 }, "above instead of below");
+  assert.deepEqual(placeTooltip(at, tip, box, 16, [label, { ...label, y: 250 }]), { x: 284, y: 316 }, "or on the left");
+  assert.deepEqual(placeTooltip(at, tip, box, 16, [{ x: 0, y: 0, width: 1000, height: 600 }]), { x: 516, y: 316 }, "nowhere free: as usual");
+  assert.deepEqual(placeTooltip(at, tip, box, 16, [{ ...label, x: 800 }]), { x: 516, y: 316 });
+});

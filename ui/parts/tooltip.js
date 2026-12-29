@@ -15,27 +15,35 @@ const PRESS_SLOP_PX = 10;
 
 /**
  * Where to put the tooltip: below-right of the cursor, flipped to the left or above when it would
- * leave the box, and never outside the box. All in px relative to the box.
+ * leave the box, and never outside the box; on another side if it would cover something to keep in sight
+ * and one of the four is free. All in px relative to the box.
  * @param {{x: number, y: number}} cursor
  * @param {{width: number, height: number}} tip
  * @param {{width: number, height: number}} box
  * @param {number} [gap]
+ * @param {{x: number, y: number, width: number, height: number}[]} [keep]  what it should not cover
  * @returns {{x: number, y: number}}
  */
-export function placeTooltip(cursor, tip, box, gap = CURSOR_GAP_PX) {
+export function placeTooltip(cursor, tip, box, gap = CURSOR_GAP_PX, keep = []) {
   const axis = (c, size, room) => {
     if (c + gap + size <= room) return c + gap;
     if (c - gap - size >= 0) return c - gap - size;
     return Math.max(0, Math.min(room - size, c + gap));
   };
-  return { x: axis(cursor.x, tip.width, box.width), y: axis(cursor.y, tip.height, box.height) };
+  const usual = { x: axis(cursor.x, tip.width, box.width), y: axis(cursor.y, tip.height, box.height) };
+  const covers = (p) => keep.some((k) => p.x < k.x + k.width && k.x < p.x + tip.width && p.y < k.y + k.height && k.y < p.y + tip.height);
+  if (!covers(usual)) return usual;
+  const [left, right] = [cursor.x - gap - tip.width, cursor.x + gap], [above, below] = [cursor.y - gap - tip.height, cursor.y + gap];
+  const inside = (p) => p.x >= 0 && p.y >= 0 && p.x + tip.width <= box.width && p.y + tip.height <= box.height;
+  return [{ x: right, y: below }, { x: right, y: above }, { x: left, y: below }, { x: left, y: above }].find((p) => inside(p) && !covers(p)) ?? usual;
 }
 
 /**
  * @param {HTMLElement} container  the map area (position: relative)
+ * @param {() => Element[]} [keepClear]  what it should not cover, if there is another place
  * @returns {{show: (html: string) => void, showAt: (html: string, x: number, y: number) => void, hide: () => void, isShown: () => boolean}}
  */
-export function mountTooltip(container) {
+export function mountTooltip(container, keepClear = () => []) {
   const el = document.createElement("div");
   el.className = "map-tooltip";
   el.setAttribute("role", "tooltip");
@@ -48,7 +56,7 @@ export function mountTooltip(container) {
   function place() {
     if (!cursor) return;
     const r = container.getBoundingClientRect();
-    const p = placeTooltip({ x: cursor.x - r.left, y: cursor.y - r.top }, { width: el.offsetWidth, height: el.offsetHeight }, { width: r.width, height: r.height });
+    const p = placeTooltip({ x: cursor.x - r.left, y: cursor.y - r.top }, { width: el.offsetWidth, height: el.offsetHeight }, { width: r.width, height: r.height }, CURSOR_GAP_PX, keepClear().map((k) => { const b = k.getBoundingClientRect(); return { x: b.left - r.left, y: b.top - r.top, width: b.width, height: b.height }; }));
     el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
   }
   function reveal() {

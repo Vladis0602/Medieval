@@ -473,7 +473,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   }
 
   /** Crosshair while the army bar waits for a target. */
-  const setAiming = (on) => { svg.classList.toggle("aiming", on); };
+  const setAiming = (on) => { for (const el of [svg, container]) el.classList.toggle("aiming", on); };
 
   function mark(el, id) {
     if (id) { el.setAttribute("href", `#shape-${id}`); el.setAttribute("visibility", "visible"); }

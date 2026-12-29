@@ -144,6 +144,10 @@ async function start() {
   const asks = (way) => Boolean(way?.ask);
   /** Send what is selected to a target of the map; with Shift it is one more stop on the way. */
   const command = (aimed, shift = false) => {
+    if (!aimed && !shift && (ownArmy() || selection.group.length) && selection.mode !== "retreat") { // open water, or land outside the map
+      orders.refuse("army", `An army can't stop there. ${isTouch() ? "Tap" : "Click"} a province or, to cross the sea, the coast where it should land.`);
+      return;
+    }
     if (shift && aimed?.province && selection.any() && !selection.fleet) { armies.addStop(aimed.province); return; }
     const target = selection.onRoute(aimed);
     if (selection.fleet) { // it keeps its task there
@@ -184,7 +188,7 @@ async function start() {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
       if ((ownArmy() || selection.group.length) && shift && target?.province) { armies.addStop(target.province); return; }
-      if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target && isTouch()) aim(target); else if (target) command(target); return; }
+      if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target && isTouch()) aim(target); else command(target); return; }
       if (ownFleet() && selection.isAiming()) { if (target?.place && isTouch()) aim(target); else if (target?.place) command(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went

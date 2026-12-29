@@ -49,7 +49,7 @@ const OUTLINER_OPEN_PX = 1200;
 export function mountWindows({ world, engine, host, playerId, realmId, debug, selection, orders, map, mapEl, actions }) {
   const panel = mountProvincePanel(document.getElementById("province-panel"), { debug, ...actions, onView: () => refreshPanel() });
   const bar = mountArmyBar(document.getElementById("army-bar"), actions.bar);
-  const tooltip = mountTooltip(mapEl);
+  const tooltip = mountTooltip(mapEl, () => [...mapEl.querySelectorAll(".way-label")]);
   const resourcesEl = document.getElementById("resources");
   const seasonEl = document.getElementById("clock-season");
   let resourcesHtml = "";
