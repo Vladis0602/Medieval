@@ -135,7 +135,6 @@ ul.neighbors li { display: flex; align-items: baseline; justify-content: space-b
 .meter.morale > span { background: var(--good-bar); }
 .meter.walls > span { background: var(--bronze); }
 .meter.food > span { background: var(--good-bar); }
-.trait { font-weight: 600; }
 .siege-bar { display: flex; align-items: center; gap: 8px; font-size: var(--size-s); }
 .siege-bar > span:first-child { flex: none; width: 60px; }
 .siege-bar .meter { flex: 1; }
@@ -812,7 +811,6 @@ body[data-layout="mobile"] :is(.sheet-body, .notice-list, .tab-body) { flex: 1; 
 .realm-sheet .out-empty { padding: 0 14px 12px; }
 .realm-sheet #out-armies h3 { display: none; }
 .realm-sheet #out-armies .out-empty { padding-top: 12px; }
-body[data-layout="mobile"] .log-note { margin: 0; padding: 0 14px 8px; }
 body[data-layout="mobile"] .notice-list { padding: 0 14px; }
 /* The province sheet keeps its head short: owner and land on one line. */
 body[data-layout="mobile"] .notice-log > .muted:last-child { padding: 0 14px; }
@@ -854,7 +852,6 @@ body[data-layout="mobile"] .realm-window { display: none; }
 .tax-level[aria-pressed="true"] { color: var(--ink); background: var(--parchment-deep); border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 .tax-level .icon { width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; }
 .courtier > .link, .courtier > .blocked { flex: 0 1 auto; max-width: 45%; font-size: var(--size-s); text-align: right; }
-.court .lord-facts { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; font-size: var(--size-s); background: var(--parchment-deep); border: 1px solid var(--border); border-radius: 999px; }
 .chip .icon { width: 14px; height: 14px; }
 .court [data-hint]:is(h3, p) { cursor: help; }
