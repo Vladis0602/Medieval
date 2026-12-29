@@ -934,7 +934,7 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-brand { margin: 0; font-family: var(--font-head); font-size: 2.1rem; line-height: 1.15; }
 .ng-head h1 { margin: 0; font-size: 1.2rem; color: var(--ink-soft); }
 .ng-scenario { margin: 2px 0 0; color: var(--ink-soft); }
-.ng-scenario select { min-height: 44px; margin-left: 6px; padding: 0 34px 0 12px; appearance: none; font: inherit; color: var(--ink); background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 18px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 12px center / 6px 6px no-repeat, var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
+.ng-scenario select, .menu-row select { min-height: 44px; margin-left: 6px; padding: 0 34px 0 12px; appearance: none; font: inherit; color: var(--ink); background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 18px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 12px center / 6px 6px no-repeat, var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .ng-realms { flex: 1; min-height: 0; padding: 0 20px 12px; overflow: auto; overscroll-behavior: contain; }
 .ng-realms h2 { margin: 6px 0; font-size: var(--size-l); }
 .ng-realms ul { margin: 0; padding: 0; list-style: none; }
