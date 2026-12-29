@@ -43,7 +43,7 @@ export function crossingInfo(armyId, provinceId, ctx) {
   const forecast = forecastInfo(cachedForecast(rules, world, state, armyId, { province: provinceId, road: null, landing: shore, sea: [...new Set(zones)].at(-1) }), { world, rules });
   const hours = (t) => (t - state.time) / MS_PER_HOUR;
   return {
-    ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(world, state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, me, provinceId), forecast,
+    ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(world, state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, a, provinceId, zones.at(-1)), forecast,
     path: plan.march?.path ?? [], port: v ? "" : world.provinces[plan.port].name, march: plan.march ? hours(plan.boardAt) : 0, boarding: boardingMs(rules, state) / MS_PER_HOUR,
     supply: Object.values(lossesThere(a, provinceId, v ? state.time + plan.hours * MS_PER_HOUR : plan.arriveAt, ctx)).filter(Boolean),
     ashore: shore ? ashoreFacts(rules, world, state, me, provinceId) : null,
@@ -140,11 +140,11 @@ export function waySwitchHtml(r) {
  */
 export function voyageAhead(a, { world, engine, state }) {
   const { rules } = engine, e = state.embarks?.[a.id];
-  const way = e && canEnter(state, a.owner, e.dest) ? seaWay(rules, world, state, a.owner, e.port, e.dest) : null;
+  const way = e && canEnter(state, a.owner, e.dest) ? seaWay(rules, world, state, a, e.port, e.dest) : null;
   if (!way) return null;
   const inPort = a.move ? planMove(rules, world, state, a, state.time, { province: e.port })?.arriveAt ?? null : state.time;
   const sails = e.boardedAt ?? (inPort === null ? null : inPort + boardingMs(rules, state));
-  return { port: e.port, line: [...way.path, e.dest], etaAt: sails === null ? null : sails + (way.hours + landingHours(rules, world, state, a.owner, e.dest)) * MS_PER_HOUR };
+  return { port: e.port, line: [...way.path, e.dest], etaAt: sails === null ? null : sails + (way.hours + way.land) * MS_PER_HOUR };
 }
 
 /** What an army does that is ordered to cross, or at sea: {text, etaAt}, or null for one on dry land. */

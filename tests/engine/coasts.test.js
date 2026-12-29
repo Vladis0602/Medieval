@@ -128,7 +128,7 @@ test("a manned coastal fort sees the next seas too, and other realms see who hol
   const view = visibleState(rules, world, s, "p_west");
   assert.ok(view.seaSeen.includes(E));
   assert.equal(view.sight[W], undefined);
-  assert.ok(landingHours(rules, world, s, "west", IH) > 0);
+  assert.ok(landingHours(rules, world, s, { owner: "west", units: { men_at_arms: 1 } }, IH, E) > 0);
   assert.doesNotThrow(() => engine.advanceTo(s, s.time + 48 * MS_PER_HOUR));
 });
 

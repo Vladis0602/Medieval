@@ -98,7 +98,7 @@ function armyBoarded(draft, item, ctx) {
   const army = draft.armies[armyId];
   if (!army || army.move || army.road || army.location !== e.port) return;
   const { rules, world } = ctx;
-  const way = canBoard(rules, world, draft, army.owner, e.port, true) && canEnter(draft, army.owner, e.dest) ? seaWay(rules, world, draft, army.owner, e.port, e.dest) : null;
+  const way = canBoard(rules, world, draft, army.owner, e.port, true) && canEnter(draft, army.owner, e.dest) ? seaWay(rules, world, draft, army, e.port, e.dest) : null;
   const cost = passage(rules, world, army);
   const why = battleOf(draft, armyId) ? "battle" : !way ? "closed" : tooPoor(draft, ctx, army) ? "gold" : null;
   if (why) { ctx.emit("ArmyEmbarkFailed", { realm: army.owner, armyId, provinceId: e.port, dest: e.dest, reason: why }); return; }
@@ -109,7 +109,7 @@ function armyBoarded(draft, item, ctx) {
   const v = { id: armyId, owner: army.owner, army, from: e.port, dest: e.dest, at: e.port, path: way.path, leg: null, retreat: false, scheduleId: null };
   draft.voyages[armyId] = v;
   sailOn(draft, ctx, v);
-  ctx.emit("ArmyEmbarked", { realm: v.owner, armyId, provinceId: v.from, dest: v.dest, cost, etaAt: Math.ceil(draft.time + (way.hours + landingHours(rules, world, draft, v.owner, v.dest)) * MS_PER_HOUR) });
+  ctx.emit("ArmyEmbarked", { realm: v.owner, armyId, provinceId: v.from, dest: v.dest, cost, etaAt: Math.ceil(draft.time + (way.hours + way.land) * MS_PER_HOUR) });
 }
 
 /** The next stretch: to the next zone with its escort, or onto the coast. */
@@ -119,7 +119,7 @@ function sailOn(draft, ctx, v) {
   const to = v.path.shift() ?? v.dest;
   const coast = isZone(world, to) ? (isZone(world, v.at) ? null : [to, v.at]) : [v.at, to];
   const sail = coast ? coastHours(rules, world, draft, speed, ...coast) : sailingTimes(rules, world, draft, v.owner, speed, v.at)[to].hours;
-  const hours = sail + (isZone(world, to) ? 0 : landingHours(rules, world, draft, v.owner, to));
+  const hours = sail + (isZone(world, to) ? 0 : landingHours(rules, world, draft, v.army, to, v.at));
   const leg = { from: v.at, to, startedAt: draft.time, arriveAt: Math.ceil(draft.time + hours * MS_PER_HOUR) };
   if (isZone(world, to) && !v.retreat) {
     for (const f of fleetsIn(draft, v.at).filter((x) => x.owner === v.owner && x.task === "escort" && !seaBattleOf(draft, x.id))) {
@@ -143,12 +143,12 @@ function voyageLeg(draft, item, ctx) {
 
 /**
  * A province changes hands while ships are on their last stretch to it: a landing timed for a friendly Port
- * takes as long as one on an open shore now, and the other way round (D-292). What is left of the walk to the
+ * takes at least as long as one on an open shore now, through land that has become hostile, and the other way round (D-292). What is left of the walk to the
  * city grows or shrinks with it, so nobody jumps on the map.
  * @param {() => void} change  gives the province its new owner
  */
 export function retimeLandings(draft, ctx, pid, change) {
-  const msFor = (v) => landingHours(ctx.rules, ctx.world, draft, v.owner, pid) * MS_PER_HOUR;
+  const msFor = (v) => landingHours(ctx.rules, ctx.world, draft, v.army, pid, v.leg.from, v.leg.startedAt) * MS_PER_HOUR;
   const coming = Object.values(draft.voyages).filter((v) => v.leg?.to === pid).map((v) => ({ v, was: msFor(v) }));
   change();
   for (const { v, was } of coming) {
@@ -194,7 +194,7 @@ function attacked(draft, ctx, v, foes) {
 
 /** Sail to the nearest friendly coast; its id, or null if there is none. */
 function turnBack(draft, ctx, v) {
-  const shore = nearestShore(ctx.rules, ctx.world, draft, v.owner, v.at);
+  const shore = nearestShore(ctx.rules, ctx.world, draft, v.army, v.at);
   if (!shore) return null;
   Object.assign(v, { retreat: true, dest: shore.dest, path: shore.path });
   sailOn(draft, ctx, v);
@@ -211,7 +211,7 @@ export function takeOff(draft, ctx, army) {
   if (army.road && !beach) return false;
   let best = null;
   for (const z of beach ? [beach] : ctx.world.seas.ofProvince[pid] ?? []) {
-    const shore = nearestShore(ctx.rules, ctx.world, draft, army.owner, z, pid);
+    const shore = nearestShore(ctx.rules, ctx.world, draft, army, z, pid);
     if (shore && (!best || shore.hours < best.hours)) best = { ...shore, path: [z, ...shore.path] };
   }
   if (!best) return false;

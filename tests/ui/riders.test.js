@@ -40,7 +40,7 @@ test("an army that has landed walks up to the town without its ship", () => {
   const zone = world.seas.ofProvince[IH][0], H = 3_600_000;
   s.provinces[IH].owner = "west";
   const at = (left) => ({ ...s, time: 0, voyages: { v: { id: "v", owner: "west", army: newArmy("v", WM), from: WM, dest: IH, at: zone, path: [], leg: { from: zone, to: IH, startedAt: left * H - 40 * H, arriveAt: left * H }, retreat: false } } });
-  assert.equal(voyageMarkers(chart, at(20), clock)[0].ship, true);
+  assert.equal(voyageMarkers(chart, at(30), clock)[0].ship, true);
   const [m] = voyageMarkers(chart, at(1), clock);
   assert.deepEqual([m.ship, m.dy, m.sea], [false, 0, true], "still no army on land for the loop");
 });

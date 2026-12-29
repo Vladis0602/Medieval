@@ -1,7 +1,7 @@
 // Sea transport and landings (D-198 to D-203).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armyAnywhere, ashorePct, createBattle, createEngine, raidLootFactor, forecastBattle, planCrossing, planMove, realmUpkeep, visibleState, fightRound } from "../../engine/index.js";
+import { armyAnywhere, armyLinkHours, landingHours, ashorePct, createBattle, createEngine, raidLootFactor, forecastBattle, planCrossing, planMove, realmUpkeep, visibleState, fightRound } from "../../engine/index.js";
 import { order, rules } from "../helpers.js";
 import { changeHands } from "../../engine/capture.js";
 import { destroyArmy } from "../../engine/orders/battles.js";
@@ -17,6 +17,8 @@ function army(s, owner, at, units = { men_at_arms: 6 }) {
 }
 const embark = (s, realm, armyId, provinceId) => ok(s, realm, "Embark", { armyId, provinceId });
 const until = (s, done, max = 400) => { for (let i = 0; i < max && !done(s); i++) s = later(s, 1); assert.ok(done(s), "never happened"); return s; };
+/** The same world with every town 5 km from its port: there the landing takes its least time. */
+const nearShore = (w) => ({ ...w, provinces: Object.fromEntries(Object.entries(w.provinces).map(([id, p]) => [id, p.coast ? { ...p, coast: Object.fromEntries(Object.keys(p.coast).map((z) => [z, 5])) } : p])) });
 const landed = (id) => (s) => Boolean(s.armies[id]) && !s.embarks[id];
 
 test("an army boards in a Port, pays when it sails, and lands on a hostile shore", () => {
@@ -198,7 +200,7 @@ test("seafarers pay less, land faster and in better order, board without a Port,
   const norse = createEngine(rules, { world: w });
   let s = setup({ wars: [["west", "north"]] });
   const id = army(s, "west", WM);
-  const [plan, usual] = [w, world].map((x) => planCrossing(rules, x, s, s.armies[id], GW));
+  const [plan, usual] = [w, world].map((x) => planCrossing(rules, nearShore(x), s, s.armies[id], GW));
   assert.equal(plan.cost, usual.cost * S.priceFactor);
   assert.ok(Math.abs((usual.arriveAt - plan.arriveAt) / 3_600_000 - T.shoreHours * (1 - S.shoreFactor)) < 0.01);
   assert.equal(forecastBattle(rules, w, { ...s, armies: { ...s.armies, foe: { ...s.armies[id], id: "foe", owner: "north", location: GW } } }, id, { province: GW, landing: true }).modifiers.find((m) => m.kind === "landing").value, S.ashoreDamage);
@@ -282,13 +284,37 @@ test("a province that falls while its relief is landing is an open shore for it 
     let [s, id] = start();
     s = until(s, legTo(id));
     const end = s.voyages[id].leg.arriveAt;
-    s = engine.advanceTo(s, end - left * hour);
+    s = engine.advanceTo(s, Math.round(end - left * hour));
     const cancelled = [], planned = [];
     changeHands(s, { rules, world, emit() {}, cancel: (x) => cancelled.push(x), schedule: (at) => { planned.push(at); return "again"; } }, s.provinces[GW], "north");
     const v = s.voyages[id];
     assert.deepEqual([cancelled.length, planned, v.scheduleId], [1, [v.leg.arriveAt], "again"]);
     return (v.leg.arriveAt - s.time) / hour;
   };
-  assert.ok(Math.abs(fall(T.portHours + 1) - (T.shoreHours + 1)) < 0.01, "still at sea: the whole landing on an open shore");
-  assert.ok(Math.abs(fall(T.portHours / 2) - T.shoreHours / 2) < 0.01, "half way to the city: half of it is left");
+  const [s, id] = start();
+  const walk = (x) => landingHours(rules, world, x, s.armies[id], GW, W), taken = structuredClone(s);
+  taken.provinces[GW].owner = "north";
+  const own = walk(s), hostile = walk(taken);
+  assert.ok(hostile > own + 1, "slower through land that is hostile now");
+  assert.ok(Math.abs(fall(own + 1) - (hostile + 1)) < 0.01, "still at sea: the whole way through hostile land");
+  assert.ok(Math.abs(fall(own / 2) - hostile / 2) < 0.01, "half way to the city: half of it is left");
+});
+
+test("after landing an army walks up to the city at its own speed, never quicker than a landing takes (D-297)", () => {
+  let s = setup({ wars: [["west", "north"]] });
+  const men = { owner: "west", units: { men_at_arms: 6 } }, riders = { owner: "west", units: { knights: 2 } }, engines = { owner: "west", units: { men_at_arms: 2, trebuchet: 1 } };
+  const land = (a, pid, w = world, state = s) => landingHours(rules, w, state, a, pid, W);
+  assert.ok(Math.abs(land(men, WM) - armyLinkHours(rules, world, s, men, W, WM, "summer") / 2) < 1e-9, "half of a coast road is land");
+  assert.ok(land(riders, WM) < land(men, WM) && land(men, WM) < land(engines, WM));
+  assert.equal(land(men, WM, nearShore(world)), T.portHours);
+  assert.equal(land(men, GW, nearShore(world)), T.shoreHours);
+  const open = structuredClone(s);
+  open.provinces[WM].buildings = {};
+  for (const w of [world, nearShore(world)]) for (const a of [men, riders, engines]) assert.ok(land(a, WM, w, open) >= land(a, WM, w), "an open shore is never quicker");
+  // The match keeps to it: from the last sea to the city.
+  s.provinces[GW].owner = "west";
+  const id = army(s, "west", WM), plan = planCrossing(rules, world, s, s.armies[id], GW);
+  assert.ok(Math.abs((plan.arriveAt - plan.landAt) / 3_600_000 - land(men, GW)) < 0.01);
+  s = until(embark(s, "west", id, GW), landed(id));
+  assert.ok(Math.abs(s.time - plan.arriveAt) <= 3_600_001);
 });

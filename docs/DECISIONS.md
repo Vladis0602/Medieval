@@ -2510,3 +2510,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **While aiming:** a click on open water or land outside the map says that no army can stop there, and where to click; the tooltip moves to another side of the mouse when it would cover the time of arrival; hint boxes are hidden until the order is given.
 - **Arrival is told the same way everywhere:** "15 h · arrives Day 15 · 15:02", for armies, ships, fleets and groups. The tip for a landing on an open shore showed raw code instead of the fighting strength.
 - **Laptop screens** (1200 to 1399 px wide): the army bar lies between the overview and the list of the realm, over neither; the realm's name in the top bar takes two lines and is left out below 1340 px instead of being cut.
+
+### D-297 (2026-12-29): After a landing an army walks up to the city at its own speed
+- **Decision** (the user: "Yes, let armies walk from friendly Ports at normal speed"): landing takes the walk up the coast road at the army's own marching speed, at least 4 h in a friendly Port and 12 h on an open shore. Before, every army was in the city after exactly those hours, however long the road and whatever it carried, which looked like a rush on the map.
+- **How long it is now** on All Europe, Classic pace, half of all landings below the first and nine in ten below the second number: infantry 20 and 50 h in a friendly Port, 29 and 72 h on hostile land; cavalry 12 and 38 h; with a Trebuchet 55 and 172 h. That is what the same road costs an army that marches on it.
+- **An open shore is never quicker** than a friendly Port: its 12 h stay as the least, and hostile land slows the march as everywhere.
+- **Two ports:** an army takes the one that brings it into the city soonest, sailing and walking together.
+- **Seafarers** (D-203) keep half price, boarding on any coast, the better order after landing and the loot. Their quicker landing is left only where the city lies within about 12 h of the water: nearly nowhere for infantry, sometimes for cavalry.
+- **Boarding stays at 6 h.** An army that meets a held shore (D-222) still needs the whole time before it stands there.
+- **Code:** `landingHours` (engine/voyages.js) takes the army and the sea it comes from; the season counts when the last stretch begins, so nobody jumps on the map when the season turns.

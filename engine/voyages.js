@@ -3,7 +3,7 @@
 // Numbers: ships.json `transport`.
 //
 //   An army embarks in an own or allied Port (seafarers: on any coast where they stand), on hired ships paid per company, and lands on any coast
-//   it may enter: quickly in an own or allied Port, slowly on an open shore.
+//   it may enter, and walks up to the city: quickly in an own or allied Port, slowly on an open shore.
 //   At sea it is not in state.armies but in state.voyages, so nothing on land meets it:
 //   {id, owner, army, from, dest, at, path, leg, retreat, scheduleId}. `at` is the Port or zone it is at or
 //   comes from, `leg` the stretch it sails (null: it waits for a battle of its escort to end).
@@ -13,8 +13,9 @@ import { seafarer } from "./ashore.js";
 import { portClosed } from "./blockades.js";
 import { allied, atWar } from "./diplomacy.js";
 import { coastHours, fleetsIn, isZone, portOpen, sailingTimes, seaBattleOf, wayTo } from "./fleets.js";
-import { canEnter, planMove } from "./movement.js";
+import { armyLinkHours, canEnter, planMove } from "./movement.js";
 import { paceOf } from "./pace.js";
+import { seasonAt } from "./seasons.js";
 import { MS_PER_HOUR } from "./time.js";
 import { companiesOf } from "./units.js";
 
@@ -36,40 +37,53 @@ const handling = (rules, state, hours) => hours / paceOf(rules, state).marchSpee
 
 /** Is it an open shore for this realm, without a Port that takes its ships in? */
 export const openShore = (rules, state, realm, pid) => !portOpen(rules, state, realm, pid);
-export const landingHours = (rules, world, state, realm, pid) => handling(rules, state, openShore(rules, state, realm, pid)
-  ? rules.sea.transport.shoreHours * (seafarer(rules, world, realm)?.shoreFactor ?? 1) : rules.sea.transport.portHours);
+
+/**
+ * Hours an army needs from the shore of a sea zone to the city: portHours or shoreHours, or its walk up the
+ * coast road at its own marching speed if that takes longer (D-297).
+ * @param {{owner: string, units: Record<string, number>}} army
+ * @param {number} [time]  when its last stretch began, for one that is on it: the season of that moment counts
+ */
+export function landingHours(rules, world, state, army, pid, zone, time = state.time) {
+  const T = rules.sea.transport;
+  const least = openShore(rules, state, army.owner, pid) ? T.shoreHours * (seafarer(rules, world, army.owner)?.shoreFactor ?? 1) : T.portHours;
+  const road = armyLinkHours(rules, world, state, army, zone, pid, seasonAt(rules.terrain, time, world.scenario.startSeason));
+  return Math.max(handling(rules, state, least), Number.isFinite(road) ? road / 2 : 0); // a coast road counts twice its way over land
+}
 
 /** Can a realm's army board in this province: in an own or allied Port, or, if it stands there, on any coast (seafarers, D-203)? */
 export const canBoard = (rules, world, state, realm, pid, here) => portOpen(rules, state, realm, pid) || Boolean(here && seafarer(rules, world, realm)?.boardOnShore);
 
 /**
- * From a zone to a coast: {path: the zones after it, hours: sailing only}, or null.
+ * From a zone to a coast, by the shore that brings an army into the city soonest: {path: the zones after it,
+ * hours: sailing only, land: landing and walking}, or null.
  * @param {ReturnType<typeof sailingTimes>} [times]  from that zone, if known already
  */
-function wayToCoast(rules, world, state, realm, zone, dest, times = sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, zone)) {
+function wayToCoast(rules, world, state, army, zone, dest, times = sailingTimes(rules, world, state, army.owner, rules.sea.transport.speedKmh, zone)) {
   let best = null;
   for (const z of world.seas.ofProvince[dest] ?? []) {
     if (!times[z]) continue;
     const hours = times[z].hours + coastHours(rules, world, state, rules.sea.transport.speedKmh, z, dest);
-    if (!best || hours < best.hours) best = { path: wayTo(times, z), hours };
+    const land = landingHours(rules, world, state, army, dest, z);
+    if (!best || hours + land < best.hours + best.land) best = { path: wayTo(times, z), hours, land };
   }
   return best;
 }
 
 /**
- * The sea way from a Port to a coast: {path: zones, hours}, or null. A Port closed toward a zone lets nobody out there.
+ * The sea way of an army from a Port to a coast: {path: zones, hours, land} as in wayToCoast, or null. A Port closed toward a zone lets nobody out there.
  * @param {Record<string, ReturnType<typeof sailingTimes>>} [known]  times by zone, for many questions about one state
  */
-export function seaWay(rules, world, state, realm, port, dest, known = {}) {
+export function seaWay(rules, world, state, army, port, dest, known = {}) {
   if (port === dest) return null;
   let best = null;
   for (const z of world.seas.ofProvince[port] ?? []) {
     if (portClosed(state, port, z)) continue;
-    known[z] ??= sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, z);
-    const way = wayToCoast(rules, world, state, realm, z, dest, known[z]);
+    known[z] ??= sailingTimes(rules, world, state, army.owner, rules.sea.transport.speedKmh, z);
+    const way = wayToCoast(rules, world, state, army, z, dest, known[z]);
     if (!way) continue;
     const hours = way.hours + coastHours(rules, world, state, rules.sea.transport.speedKmh, z, port);
-    if (!best || hours < best.hours) best = { path: [z, ...way.path], hours };
+    if (!best || hours + way.land < best.hours + best.land) best = { path: [z, ...way.path], hours, land: way.land };
   }
   return best;
 }
@@ -83,19 +97,18 @@ export function seaWay(rules, world, state, realm, port, dest, known = {}) {
 export function planCrossing(rules, world, state, army, dest, known = {}) {
   if (!world.seas.ofProvince[dest] || !canEnter(state, army.owner, dest)) return null;
   const T = rules.sea.transport;
-  const land = landingHours(rules, world, state, army.owner, dest);
   let best = null;
   for (const port of Object.keys(world.seas.ofProvince)) {
     const here = !army.move && !army.road && army.location === port;
     if (!canBoard(rules, world, state, army.owner, port, here)) continue;
-    const way = seaWay(rules, world, state, army.owner, port, dest, known);
+    const way = seaWay(rules, world, state, army, port, dest, known);
     if (!way) continue;
     const march = here ? null : planMove(rules, world, state, army, state.time, { province: port });
     if (!here && !march) continue;
     const boardAt = here ? state.time : march.arriveAt;
     const sailAt = boardAt + handling(rules, state, T.boardHours) * MS_PER_HOUR;
     const landAt = sailAt + way.hours * MS_PER_HOUR;
-    const arriveAt = landAt + land * MS_PER_HOUR;
+    const arriveAt = landAt + way.land * MS_PER_HOUR;
     const worse = best && (Boolean(march?.hostile) - Boolean(best.march?.hostile) || arriveAt - best.arriveAt) >= 0; // rather a longer march than one through hostile land
     if (!worse) best = { port, dest, march, boardAt, sailAt, landAt, arriveAt, path: way.path, shore: openShore(rules, state, army.owner, dest), cost: passage(rules, world, army) };
   }
@@ -121,22 +134,23 @@ export function voyageZone(world, v, time) {
 export function planVoyage(rules, world, state, v, dest) {
   const toCoast = v.leg && !isZone(world, v.leg.to);
   const zone = !v.leg || toCoast ? v.at : v.leg.to;
-  const way = wayToCoast(rules, world, state, v.owner, zone, dest);
+  const way = wayToCoast(rules, world, state, v.army, zone, dest);
   if (!way) return null;
   const back = toCoast ? state.time - v.leg.startedAt : 0;
   const wait = toCoast ? back : v.leg ? v.leg.arriveAt - state.time : 0;
-  return { path: way.path, back, hours: way.hours + landingHours(rules, world, state, v.owner, dest) + wait / MS_PER_HOUR };
+  return { path: way.path, back, hours: way.hours + way.land + wait / MS_PER_HOUR };
 }
 
-/** The nearest own or allied coast from a zone, for ships that turn back: {dest, path}, or null. */
-export function nearestShore(rules, world, state, realm, zone, except = null) {
+/** The nearest own or allied coast from a zone, for an army whose ships turn back: {dest, path}, or null. */
+export function nearestShore(rules, world, state, army, zone, except = null) {
+  const realm = army.owner;
   const times = sailingTimes(rules, world, state, realm, rules.sea.transport.speedKmh, zone);
   let best = null;
   for (const dest of Object.keys(world.seas.ofProvince).sort()) {
     const { owner } = state.provinces[dest];
     if (dest === except || (owner !== realm && !allied(state, realm, owner))) continue;
-    const way = wayToCoast(rules, world, state, realm, zone, dest, times);
-    const hours = way && way.hours + landingHours(rules, world, state, realm, dest);
+    const way = wayToCoast(rules, world, state, army, zone, dest, times);
+    const hours = way && way.hours + way.land;
     if (way && (!best || hours < best.hours)) best = { dest, path: way.path, hours };
   }
   return best;
