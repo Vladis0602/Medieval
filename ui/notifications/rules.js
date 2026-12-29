@@ -16,6 +16,7 @@ import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../annals.js";
 import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
+import { plural } from "../format.js";
 import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 
 /**
@@ -25,6 +26,8 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @property {"urgent"|"news"|"info"} level
  * @property {boolean} pause     stop the clock when auto-pause is on
  * @property {string} icon
+ * @property {{id: string, color: string}} [realm]  the other realm in it, whose arms are shown
+ * @property {string} [season]  the season that begins
  * @property {string} title
  * @property {string} text
  * @property {string|null} provinceId  where clicking takes you
@@ -80,6 +83,21 @@ const seaSide = (p, me) => ["attacker", "defender"].find((k) => p[k].realms.incl
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
+/**
+ * The realm a notice is about besides the player's own, for its coat of arms (D-285): the enemy, the ally, the realm that
+ * asks. Payloads name realms in many fields, so the first one found counts; none when only the player's is named.
+ * @returns {{id: string, color: string}|null}
+ */
+export function otherRealm(payload, { world, realmId }) {
+  const found = [payload.attacker, payload.defender].flatMap((s) => (s ? [s.realm, ...(s.realms ?? [])] : []));
+  found.push(...Object.values(payload).flat());
+  const id = payload.winners?.includes(realmId) ? null : found.find((x) => typeof x === "string" && x !== realmId && Object.hasOwn(world.realms, x));
+  return id && world.realms[id].color ? { id, color: world.realms[id].color } : null;
+}
+
+/** How long a battle lasted, in words. */
+const roundsText = (p) => { const n = p.rounds?.length ?? p.roundsFought; return n === undefined ? "a few rounds" : plural(n, "round", "rounds"); };
+
 /** Battles that are over: their notice opens the report. */
 const FOUGHT = new Set(["BattleResolved", "SallyFought", "SeaBattleResolved"]);
 
@@ -94,8 +112,9 @@ export function noticeFor(e, ctx) {
   if (!rule) return null;
   const out = rule(e.payload, ctx.realmId, namers(ctx));
   if (!out) return null;
+  const other = otherRealm(e.payload, ctx);
   const report = FOUGHT.has(e.type) && e.payload.start ? { report: e.id } : {};
-  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...out };
+  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...(other ? { realm: other } : {}), ...out };
 }
 
 const urgent = (icon, title, text, extra = {}) => ({ level: "urgent", icon, title, text, ...extra });
@@ -135,7 +154,7 @@ const RULES = {
       const left = p.fort.left ? "It is damaged and one level lower." : "It is destroyed.";
       return mine === "attacker" ? news("crown", "Border fort taken", `The ${fort} is yours to pass. ${left}`) : urgent("tower", "Border fort lost", `${foe} has stormed the ${fort}. ${left}`);
     }
-    if (p.winnerRealm === p[mine].realm) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${p.rounds?.length ?? p.roundsFought ?? "a few"} rounds.`);
+    if (p.winnerRealm === p[mine].realm) return news("crown", `Victory ${placeOf(n, p)}`, `${foe} is beaten after ${roundsText(p)}.`);
     if (p.winnerRealm) return urgent("swords", `Defeat ${placeOf(n, p)}`, `${foe} wins the battle; your troops fall back.`);
     return news("swords", `Battle ${placeOf(n, p)} ends`, "Both sides broke and fell back.");
   },
@@ -265,7 +284,7 @@ const RULES = {
     return null;
   },
   SeasonChanged(p, me, n) {
-    return news("clock", `${label(p.season)} begins`, seasonText(n.rules, p.season));
+    return news("clock", `${label(p.season)} begins`, seasonText(n.rules, p.season), { season: p.season });
   },
   UpkeepUnpaid(p, me) {
     return p.realm === me ? urgent("gold", "Upkeep unpaid", `You are short of ${Object.keys(p.short ?? {}).join(" and ") || "goods"}. Forts decay and no troops can be recruited until it is paid.`, { provinceId: null }) : null;

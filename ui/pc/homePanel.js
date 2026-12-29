@@ -10,6 +10,9 @@ import { patchHtml } from "../dom/patch.js";
 import { formatGameTime, shortRealmName } from "../format.js";
 import { esc } from "../html.js";
 import { icon, realmShield } from "../parts/icons.js";
+import { seasonHtml } from "../parts/seasonPictures.js";
+import { noticeSign } from "../notifications/view.js";
+import { seasonAt } from "../../engine/index.js";
 
 /** Sides shown in the race, the player's always among them. */
 const RACE_ROWS = 4;
@@ -39,7 +42,7 @@ export function homeInfo(ctx) {
   return {
     day: Math.min(v.day, v.days), days: v.days, over: Boolean(v.result),
     race: mine && !first.includes(mine) ? [...first.slice(0, -1), mine] : first,
-    season: nextSeason(engine.rules, world, state),
+    season: nextSeason(engine.rules, world, state), seasonNow: seasonAt(engine.rules.terrain, state.time, world.scenario.startSeason),
     due: answersDue(waitingInfo(ctx)),
   };
 }
@@ -58,13 +61,13 @@ export function homeHtml(h, { alerts, news, open, advisor = false, goals = "" })
   const names = (a) => a.cases.map((c) => c.name).filter(Boolean).join(", ");
   const todo = alerts.map((a) => `<li><button type="button" class="out-row${a.urgent ? " danger" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}">${icon(a.glyph)}<span class="out-text"><strong>${esc(a.title)}</strong><span class="muted home-cut">${esc(names(a))}</span></span>${a.cases.length > 1 ? `<span class="out-count">${a.cases.length}</span>` : ""}</button></li>`).join("");
   const lately = news.map((n) => {
-    const inner = `${icon(n.icon)}<span class="out-text"><strong>${esc(n.title)}</strong><span class="muted home-cut">${esc(formatGameTime(n.time))}${n.text ? ` · ${esc(n.text)}` : ""}</span></span>`;
+    const inner = `${noticeSign(n)}<span class="out-text"><strong>${esc(n.title)}</strong><span class="muted home-cut">${esc(formatGameTime(n.time))}${n.text ? ` · ${esc(n.text)}` : ""}</span></span>`;
     const to = n.report ? `report:${n.report}` : n.go ? `page:${n.go}` : n.provinceId ? `at:${n.provinceId}` : "";
     return `<li data-key="${esc(n.id)}">${to ? `<button type="button" class="out-row${n.level === "urgent" ? " danger" : ""}" data-news="${esc(to)}">${inner}</button>` : `<div class="out-row">${inner}</div>`}</li>`;
   }).join("");
   const body = !open ? "" : `<div class="home-body">
 <section><h3><button type="button" class="out-head" data-home="ranking" data-hint="Victory and ranking">${icon("flag")}Day ${h.day} of ${h.days}<span class="out-count">Ranking</span></button></h3>
-<ul class="plain race">${h.race.map(raceRow).join("")}</ul>${h.season ? `<p class="muted home-note">${esc(h.season)}</p>` : ""}</section>
+<ul class="plain race">${h.race.map(raceRow).join("")}</ul>${h.season ? `<div class="home-season">${seasonHtml(h.seasonNow)}<p class="muted home-note">${esc(h.season)}</p></div>` : ""}</section>
 <section><h3 class="home-title">Needs your attention</h3>${todo ? `<ul class="plain">${todo}</ul>` : `<p class="muted home-note">Nothing right now.</p>`}${advisor ? `<button type="button" class="btn btn-secondary home-ask" data-home="advisor" data-hint="Your council's advice (I)">${icon("advisor")} What should I do now?</button>` : ""}</section>${goals}
 <section><h3><button type="button" class="out-head" data-home="news" data-hint="All news (N)">Latest news<span class="out-count">All</span></button></h3>${lately ? `<ul class="plain">${lately}</ul>` : `<p class="muted home-note">Nothing has happened yet.</p>`}<button type="button" class="out-head" data-home="chronicle" data-hint="The match day by day (K)">${icon("book")}Chronicle<span class="out-count">Read</span></button></section></div>`;
   return `${navHtml(h.due)}${body}<button type="button" class="home-fold" data-fold aria-expanded="${open}">${icon("chevron", { cls: "chev" })}${open ? "Show less" : "Show the overview"}</button>`;

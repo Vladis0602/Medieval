@@ -3,6 +3,7 @@
 
 import { traitEffects } from "../../engine/index.js";
 import { esc, label } from "../html.js";
+import { icon } from "../parts/icons.js";
 
 const pct = (n) => `${n < 0 ? "−" : "+"}${Math.round(Math.abs(n) * 100)}%`;
 const signed = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
@@ -28,6 +29,13 @@ export const EFFECTS = {
   realmMoraleAdd: (v) => `${signed(v)} morale in every province`,
   winsPerMartialPoint: (v) => `+1 martial every ${v} battles won`,
 };
+
+/** The icon of each trait (D-285); a trait without one shows only its name. */
+const TRAIT_ICONS = {
+  brave: "swords", cautious: "shield", cavalry_master: "horses", siege_engineer: "trebuchet", logistician: "sack", inspiring: "flag",
+  cruel: "skull", defender: "castle", winter_campaigner: "snow", reckless: "flame", just: "scales", ambitious: "up",
+};
+export const traitIcon = (id) => icon(TRAIT_ICONS[id] ?? "");
 
 /** What a trait does: "+10% melee damage, +50% risk of being killed or captured". */
 export function traitText(rules, id) {
@@ -55,5 +63,5 @@ export function characterInfo(rules, c) {
 export function characterHtml(c) {
   const facts = [label(c.role), c.age === null ? "" : `${Math.floor(c.age)} years`, `martial ${c.martial}`].filter(Boolean).join(" · ");
   return `<strong>${esc(c.name)}</strong> <span class="muted">${esc(facts)}</span>${
-    c.traits.map((t) => `<br><span class="trait">${esc(t.name)}</span> <span class="muted">${esc(t.text)}</span>`).join("")}`;
+    c.traits.map((t) => `<br><span class="trait">${traitIcon(t.id)}${esc(t.name)}</span> <span class="muted">${esc(t.text)}</span>`).join("")}`;
 }

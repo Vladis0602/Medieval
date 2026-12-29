@@ -9,7 +9,7 @@ import { countText, wholeCompanies } from "../map/armies.js";
 import { esc } from "../html.js";
 import { fmtSupply } from "../panels/losses.js";
 import { icon } from "./icons.js";
-import { portraitHtml } from "./portraits.js";
+import { personHtml } from "./people.js";
 
 /** The green cross. @param {{recovering?: boolean}} u @param {string} kind */
 const crossHtml = (u, kind) => (u.recovering ? `<span class="recovering">${icon("cross")}<span class="sr-only">${kind === "ship" ? "Under repair" : "Recovering"} </span></span>` : "");
@@ -34,9 +34,9 @@ function singleCardHtml(u, kind) {
   return `<li class="unit-card is-single${u.unique ? " is-unique" : ""}" data-tip="${kind}:${esc(u.id)}">${u.picture}${crossHtml(u, kind)}${share < 100 ? `<strong class="unit-count">${share}%</strong>` : ""}<span class="unit-name">${esc(u.name)}</span><span class="meter strength"><span style="width:${share}%"></span></span></li>`;
 }
 
-/** The commander's card: who leads the army, and how well. @param {{name: string, role: string, martial: number}} c @param {{color: string, change: boolean}} o  change: he can be replaced from here */
+/** The commander's card: who leads the army, and how well. @param {{id: string, name: string, role: string, age: number|null, martial: number}} c @param {{color: string, change: boolean}} o  change: he can be replaced from here */
 function commanderCardHtml(c, { color, change }) {
-  return `<li class="unit-card is-single is-commander" style="--realm:${esc(color)}">${portraitHtml(c.role === "ruler" ? "ruler" : "commander")}<strong class="unit-count">${icon("swords")}<span class="sr-only">Martial </span>${c.martial}</strong><span class="unit-name">${esc(c.name)}</span>${
+  return `<li class="unit-card is-single is-commander" style="--realm:${esc(color)}">${personHtml(c)}<strong class="unit-count">${icon("swords")}<span class="sr-only">Martial </span>${c.martial}</strong><span class="unit-name">${esc(c.name)}</span>${
     change ? `<button type="button" class="card-cover" data-command="commander" aria-label="${esc(c.name)} leads this army. Change the commander"></button>` : ""}</li>`;
 }
 

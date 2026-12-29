@@ -37,4 +37,7 @@ large in the frame, simple shapes that read at small size, no text, no border, n
 Buildings have our own drawings too (`ui/parts/buildingPictures.js`, D-282): one for each building, one for each of
 the three levels of a border or coastal fort, and one for each of the four levels of a province's fort. Painted pictures can replace them there.
 
+The armies' figurines on the map (`ui/parts/figures.js`, D-284), the faces of rulers, commanders and captives (`ui/parts/people.js`) and the four seasons
+(`ui/parts/seasonPictures.js`, D-285) are our own drawings as well.
+
 Before a picture goes in: the tool's own terms must allow commercial use, and tool, plan and date are noted here.

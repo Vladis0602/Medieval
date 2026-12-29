@@ -6,8 +6,9 @@ import { commanderSlots, deathChance, heirOf, lordProvince, realmCharacters, rea
 import { esc } from "../html.js";
 import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
+import { personHtml } from "../parts/people.js";
 import { captiveHtml, captivesInfo, paymentHtml } from "./captives.js";
-import { characterInfo } from "./characters.js";
+import { characterInfo, traitIcon } from "./characters.js";
 import { martialText, whereabouts } from "./commander.js";
 import { refusal } from "./refusal.js";
 import { taxesHtml, taxesInfo } from "./taxes.js";
@@ -30,7 +31,7 @@ export function courtInfo(ctx) {
   const ruler = state.characters[realm.rulerId];
   const heir = ruler && heirOf(rules, state, ruler);
   return {
-    taxes: taxesInfo(ctx), special: seafarer(rules, world, realmId)?.text ?? "",
+    color: world.realms[realmId].color, taxes: taxesInfo(ctx), special: seafarer(rules, world, realmId)?.text ?? "",
     provinces: world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).length,
     armies: Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").length,
     vp: realmVp(world, state)[realmId] ?? 0, vpTotal: world.vpTotal,
@@ -45,18 +46,18 @@ export function courtInfo(ctx) {
 
 const HEIR = { child: "a grown child", relative: "a relative" };
 
-function lordHtml(c, glyph) {
+function lordHtml(c) {
   const wins = c.winsToGo ? `. Martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
   const place = c.go ? `<button type="button" class="link" data-go="${esc(c.go)}">${esc(c.where)}</button>` : `<span class="blocked">${esc(c.where)}</span>`;
-  return `<li class="courtier" data-key="${esc(c.id)}">${icon(glyph)}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}
+  return `<li class="courtier" data-key="${esc(c.id)}">${personHtml(c, { captive: Boolean(c.captive) })}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}
 <p class="lord-facts"><span class="chip" data-hint="${esc(`${c.effect} when leading an army${wins}`)}">${icon("swords")}<span class="sr-only">Martial </span>${c.martial}<span class="sr-only">: ${esc(c.effect)} when leading an army${wins}</span></span>${
-  c.traits.map((t) => `<span class="chip" data-hint="${esc(t.text)}">${esc(t.name)}<span class="sr-only">: ${esc(t.text)}</span></span>`).join("")}</p>${c.captive ? paymentHtml(c.captive) : ""}</div>${place}</li>`;
+  c.traits.map((t) => `<span class="chip" data-hint="${esc(t.text)}">${traitIcon(t.id)}${esc(t.name)}<span class="sr-only">: ${esc(t.text)}</span></span>`).join("")}</p>${c.captive ? paymentHtml(c.captive) : ""}</div>${place}</li>`;
 }
 
 function rulerHtml(r) {
   if (!r) return `<p class="muted">Your realm has no ruler.</p>`;
   const share = Math.round(r.dying * 1000) / 10;
-  return `<ul class="plain">${lordHtml(r, "crown")}</ul>
+  return `<ul class="plain">${lordHtml(r)}</ul>
 <p class="muted" data-hint="If your ruler dies, your realm falls into a succession crisis.">Heir: ${HEIR[r.heir] ?? esc(r.heir)}${share ? ` · <span class="warn">${share}% risk of death each season</span>` : ""}</p>`;
 }
 
@@ -68,12 +69,12 @@ function rulerHtml(r) {
 export function courtHtml(c, v = {}) {
   const why = v.courtNotice || c.noAppoint;
   const refused = v.captiveNotice ? `<p class="blocked">${esc(v.captiveNotice)}</p>` : "";
-  return `<div class="court">
+  return `<div class="court" style="--realm:${esc(c.color)}">
 ${taxesHtml(c.taxes, v.taxNotice)}
 ${c.special ? `<section><h3>Your people</h3><p>${icon("ship")} ${esc(c.special)}</p></section>` : ""}
 <section><h3>Ruler</h3>${rulerHtml(c.ruler)}</section>
 <section><h3 data-hint="To give a commander an army, select the army and press Choose.">Commanders <span class="muted">${c.slots.used} of ${c.slots.limit}</span></h3>
-${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x, "helm")).join("")}</ul>` : `<p class="muted">Nobody yet.</p>`}
+${c.commanders.length ? `<ul class="plain">${c.commanders.map((x) => lordHtml(x)).join("")}</ul>` : `<p class="muted">Nobody yet.</p>`}
 <div class="lord-option"><div class="build-text"><strong>New commander</strong> ${costHtml(c.cost, c.stock)}${why ? `<br><span class="blocked">${esc(why)}</span>` : `<br><span class="muted">Random skills</span>`}</div>
 <button type="button" class="btn" data-court-appoint${c.noAppoint ? " disabled" : ""}>Appoint</button></div></section>
 <section id="court-captives"><h3>Captives${c.held.length ? ` <span class="muted">${c.held.length}</span>` : ""}</h3>${refused}

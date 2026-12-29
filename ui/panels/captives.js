@@ -6,6 +6,7 @@ import { captivesFrom, captivesHeldBy, defaultRansom } from "../../engine/index.
 import { esc, label } from "../html.js";
 import { wholeNumber } from "../format.js";
 import { icon } from "../parts/icons.js";
+import { personHtml } from "../parts/people.js";
 
 /** A press on − or + changes the price by this share of the default price. */
 const PRICE_STEP = 0.25;
@@ -21,7 +22,7 @@ export function captivesInfo({ world, engine, state, playerId }) {
   const me = state.players[playerId].realmId;
   const realm = (id) => world.realms[id]?.name ?? id;
   const K = rules.data.traits.captivity;
-  const facts = (c) => ({ id: c.id, name: c.name, role: c.role, martial: c.martial, ransom: c.captivity.ransom, usual: defaultRansom(rules, c) });
+  const facts = (c) => ({ id: c.id, name: c.name, role: c.role, age: c.age, color: world.realms[c.realmId]?.color, martial: c.martial, ransom: c.captivity.ransom, usual: defaultRansom(rules, c) });
   return [
     ...captivesFrom(state, me).map((c) => ({ ...facts(c), held: false, other: realm(c.captivity.realm), short: (state.realms[me].resources.gold ?? 0) < (c.captivity.ransom ?? 0) })),
     ...captivesHeldBy(state, me).map((c) => ({
@@ -69,7 +70,7 @@ export function paymentHtml(c) {
  * @param {{asks?: Record<string, number>, executing?: string|null}} v
  */
 export function captiveHtml(c, v) {
-  return `<li class="captive" data-key="${esc(c.id)}">${icon(c.role === "ruler" ? "crown" : "helm")}<div><strong>${esc(c.name)}</strong> <span class="muted">martial ${c.martial}</span>
+  return `<li class="captive" data-key="${esc(c.id)}">${personHtml(c, { captive: true, color: c.color })}<div><strong>${esc(c.name)}</strong> <span class="muted">martial ${c.martial}</span>
 <p class="muted">${c.held ? `${label(c.role)} of ${esc(c.other)}, your captive` : `Your ${c.role}, held by ${esc(c.other)}`}</p>${c.held ? heldHtml(c, v) : paymentHtml(c)}</div></li>`;
 }
 

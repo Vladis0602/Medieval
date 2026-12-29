@@ -6,6 +6,7 @@ import { affinity, allianceOf, alliesOf, atWar, breaksOath, realmProfile, realmR
 import { pairKey } from "../../engine/diplomacy.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, hexColor } from "../html.js";
+import { goodsHtml } from "../parts/goods.js";
 import { icon, shieldIcon, realmShield } from "../parts/icons.js";
 import { dipButton, waitingHtml, waitingInfo } from "./offers.js";
 import { listed } from "../format.js";
@@ -114,13 +115,12 @@ function actionsHtml(r, d, v) {
 
 function detailHtml(r, d, v) {
   const bond = r.affinity ? ` <span class="muted">(${r.toward} between you two: an old ${r.affinity > 0 ? "friendship" : "grudge"})</span>` : "";
-  const goods = (list) => (list.length ? esc(listed(list)) : "nothing");
-  const match = [r.offersUs.length && `They have plenty of ${listed(r.offersUs)}, which you lack.`, r.wantsOurs.length && `They lack ${listed(r.wantsOurs)}, which you have.`].filter(Boolean).join(" ");
+  const match = [r.offersUs.length && `They can give you ${goodsHtml(r.offersUs)}`, r.wantsOurs.length && `You can give them ${goodsHtml(r.wantsOurs)}`].filter(Boolean).join("<br>");
   const go = r.capital ? ` <button type="button" class="link" data-go="province:${esc(r.capital)}">Show on the map</button>` : "";
   return `<div class="realm-detail"><dl class="facts">${r.ruler ? `<dt>Ruler</dt><dd>${esc(r.ruler)}</dd>` : ""}
 <dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.provinces} provinces, ${r.vp} victory points${go}</dd>
 <dt>Allies</dt><dd>${r.allies.length ? esc(listed(r.allies)) : "none"}</dd><dt>At war with</dt><dd>${r.enemies.length ? esc(listed(r.enemies)) : "nobody"}</dd>
-<dt>Lacks</dt><dd>${goods(r.needs)}</dd><dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${match ? `<p class="good">${esc(match)}</p>` : ""}${v.dipNotice ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${actionsHtml(r, d, v)}</div>`;
+<dt>Lacks</dt><dd>${goodsHtml(r.needs)}</dd><dt>Plenty of</dt><dd>${goodsHtml(r.plenty)}</dd></dl>${match ? `<p class="good">${match}</p>` : ""}${v.dipNotice ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${actionsHtml(r, d, v)}</div>`;
 }
 
 /**
@@ -134,5 +134,5 @@ export function diplomacyHtml(d, v = {}) {
     return `<li data-key="${esc(r.id)}"><button type="button" class="realm-row" data-dip="open:${esc(r.id)}" aria-expanded="${open}">${shield(r.color)}<span class="realm-text"><strong>${esc(r.name)}</strong><span class="muted">Trust ${r.toward}</span></span><span class="${cls}">${text}${r.truceHours ? ` ${roughHours(r.truceHours)}` : ""}</span>${icon("chevron", { cls: "chev" })}</button>${open ? detailHtml(r, d, v) : ""}</li>`;
   }).join("");
   return `<div class="court diplomacy">${v.dipNotice && !v.realm ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${waitingHtml(d.waiting)}${allianceHtml(d, v)}
-<section id="court-realms"><h3>Realms</h3><p class="muted">Others trust you ${d.trust} of 100. You lack ${d.needs.length ? esc(listed(d.needs)) : "nothing"}${d.plenty.length ? ` and have plenty of ${esc(listed(d.plenty))}` : ""}.</p><ul class="plain realm-list">${rows}</ul></section></div>`;
+<section id="court-realms"><h3>Realms</h3><p class="muted">Others trust you ${d.trust} of 100. </p><dl class="facts"><dt>You lack</dt><dd>${goodsHtml(d.needs)}</dd><dt>Plenty of</dt><dd>${goodsHtml(d.plenty)}</dd></dl><ul class="plain realm-list">${rows}</ul></section></div>`;
 }

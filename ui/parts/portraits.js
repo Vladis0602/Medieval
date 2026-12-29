@@ -1,23 +1,13 @@
 // Portraits of the troops and ships (D-248): our own drawings in ink and flat colour, as in the manuscript style.
 // Stand-ins until the painted pictures are made (docs/PICTURES.md). A unique unit wears the portrait of its base unit.
-import { c, horse, LAND, LINE, pictureHtml, SEA, symbols, WAVES } from "./ink.js";
+import { c, COIF, EYES, FACE, horse, LAND, LINE, pictureHtml, SEA, symbols, WAVES } from "./ink.js";
 
 const body = (colour) => `<path ${c(colour)} d="M12 48c0-11 6-17 17-17s17 6 17 17z"/>`;
-const FACE = `<path ${c("skin")} d="M21 17h16v9c0 5-4 8-8 8s-8-3-8-8z"/>`;
-const COIF = `<path ${c("mail")} d="M19 17h20v9c0 6-4 10-10 10s-10-4-10-10z"/><path ${c("skin")} d="M23.500 18h11v7c0 4-2 6-5.500 6s-5.500-2-5.500-6z"/>`;
-const EYES = `<path ${LINE} d="M25.500 22.500v1M32.500 22.500v1"/>`;
 const CAP = `<path ${c("steel")} d="M19 19C19 10 23 5 29 5s10 5 10 14z"/>`;
 const SHIELD = `<path ${c("red")} d="M3 32h22v10c0 4-1 7-3 9H6c-2-2-3-5-3-9z"/><path ${c("gold")} stroke="none" d="M12.500 33.200h3V38h8.300v3h-8.300v6h-3v-6H4.200v-3h8.300z"/>`;
 
 
-/** A lord's cloak and coat, in the colour of his realm (--realm), with the edge of the cloak in fur. */
-const LORD = `<path fill="var(--realm, var(--art-blue))" d="M9 48c0-12 7-17 20-17s20 5 20 17z"/><path ${c("white")} d="M16 33c3 5 8 8 13 8s10-3 13-8l3 3c-3 6-9 9-16 9s-13-3-16-9z"/><path ${LINE} d="M21 39.500l-1 2.500M29 41v3M37 39.500l1 2.500"/><circle cx="29" cy="42.500" r="2" ${c("gold")}/>`;
-const BEARD = `<path ${c("bark")} d="M21 25c0 7 3 11 8 11s8-4 8-11c-2 2-4 2.500-8 2.500s-6-.5-8-2.500z"/><path ${LINE} d="M26.500 30.500h5"/>`;
-const BANNER = `<path ${c("wood")} d="M50 48V3h2.200v45z"/><path fill="var(--realm, var(--art-blue))" d="M50 5H37l3 5-3 5h13z"/>`;
-
 const PORTRAITS = {
-  commander: `${LAND}${BANNER}${LORD}${COIF}${EYES}<path ${c("steel")} d="M19 18C19 9 23 4 29 4s10 5 10 14z"/><path ${c("steel")} d="M27.500 17h3v8.500h-3z"/><path ${c("gold")} d="M18.500 15h21v3.200h-21zM27.700 4h2.600v11h-2.600z"/>`,
-  ruler: `${LAND}${BANNER}${LORD}<path ${c("bark")} d="M18.500 16h21v12c0 3-1 5-3 6h-15c-2-1-3-3-3-6z"/>${FACE}${BEARD}${EYES}<path ${c("gold")} d="M18.500 17V6l5 4.500L29 4l5.500 6.500 5-4.500v11z"/><circle cx="29" cy="13" r="1.500" ${c("red")}/><circle cx="23.500" cy="13.800" r="1" ${c("blue")}/><circle cx="34.500" cy="13.800" r="1" ${c("blue")}/>`,
   levy_spearmen: `${LAND}<path ${c("wood")} d="M48 48V10h2.500v38z"/><path ${c("steel")} d="M49.200 1l4 10h-8z"/>${body("cloth")}<path ${LINE} d="M29 36v10M36 34l2 12"/>${FACE}${EYES}${CAP}${SHIELD}`,
   levy_bowmen: `${LAND}<path ${c("wood")} d="M9 34L6 14l3-1 5 20z"/><path ${c("light")} d="M4 14l1-8 3 3 3-4 1 8z"/>${body("green")}${FACE}${EYES}<path ${c("green")} d="M18 30c-2-14 2-25 12-26 9 1 12 11 10 26l-4 4c2-9 1-17-7-17s-9 8-7 17z"/><path ${LINE} d="M44 1v44"/><path ${LINE} style="stroke:var(--art-ink);stroke-width:4.200" d="M44 1c13 10 13 34 0 44"/><path ${LINE} style="stroke:var(--art-wood);stroke-width:1.800" d="M44 1c13 10 13 34 0 44"/><path ${LINE} d="M43 24h13"/><path ${c("steel")} d="M59 24l-5-2.500v5z"/><path ${c("skin")} d="M50 21.500h4.500v6H50z"/>`,
   men_at_arms: `${LAND}<path ${c("steel")} d="M48 30V7l2-5 2 5v23z"/><path ${c("gold")} d="M44 30h12v3H44zM48.500 33h3v7h-3z"/><path ${c("mail")} d="M44 36h11v6H44z"/>${body("red")}${COIF}${EYES}${CAP}<path ${c("steel")} d="M27.500 17h3v9h-3z"/>${SHIELD}`,

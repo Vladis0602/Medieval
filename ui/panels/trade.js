@@ -5,6 +5,7 @@
 import { alliesOf, dealFairness, fairPrice, fairValues, realmProfile, tradeRoute } from "../../engine/index.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
+import { goodsHtml } from "../parts/goods.js";
 import { icon, resourceIcon, realmShield } from "../parts/icons.js";
 import { dealText, fairnessHtml, goodsText, waitingHtml, waitingInfo } from "./offers.js";
 import { listed, shortRealmName } from "../format.js";
@@ -150,11 +151,10 @@ function outcomeHtml(t) {
 function builderHtml(t, v) {
   const x = t.table;
   const partners = t.allies.length > 1 ? `<div class="acts" role="group" aria-label="Partner">${t.allies.map((a) => press(`to:${a.id}`, `${realmShield(a.color)}${esc(a.short)}`, { on: a.id === x.to })).join("")}</div>` : "";
-  const hints = [t.needs.length && `lacks ${listed(t.needs)}`, t.plenty.length && `has plenty of ${listed(t.plenty)}`].filter(Boolean).join(" and ");
   const days = t.contract ? `<div class="amount">${press("days:-1", icon("minus"), { off: x.days <= 1, name: "One day less" })}<strong>${x.days} ${x.days === 1 ? "day" : "days"}</strong>${press("days:1", icon("plus"), { off: x.days >= t.maxDays, name: "One day more" })}</div>` : "";
   const why = v.tradeNotice || (t.route ? t.blocked : "");
   const have = `you have ${goodsText({ [x.give]: Math.floor(t.stock[x.give] ?? 0) })}`;
-  return `<section><h3>New trade <span class="muted">with ${esc(t.partner)}</span></h3>${partners}${hints ? `<p class="muted">${esc(t.partner)} ${esc(hints)}.</p>` : ""}${routeHtml(t)}
+  return `<section><h3>New trade <span class="muted">with ${esc(t.partner)}</span></h3>${partners}<dl class="facts"><dt>They lack</dt><dd>${goodsHtml(t.needs)}</dd><dt>Plenty of</dt><dd>${goodsHtml(t.plenty)}</dd></dl>${routeHtml(t)}
 <div class="acts" role="group" aria-label="Kind of trade">${press("kind:once", "One delivery", { on: !t.contract })}${press("kind:contract", "Contract", { on: t.contract })}</div>${days}
 ${sideHtml("give", t, "You give", esc(have))}${sideHtml("get", t, "You get", x.get ? `fair: ${esc(goodsText({ [x.get]: x.fair }))}` : "a gift needs no answer")}
 <div class="deal"><p>${fairnessHtml(x.fairness)}</p>${x.get && x.getN !== x.fair ? press("fair", "Fair price") : ""}</div>${outcomeHtml(t)}${why ? `<p class="blocked">${esc(why)}</p>` : ""}

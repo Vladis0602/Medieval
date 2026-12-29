@@ -2,7 +2,8 @@
 // matters, a log behind the bell button with an unread count, and single-player auto-pause.
 // The HTML builders and the store are pure (tested in Node); mountNotifications wires the DOM.
 
-import { icon } from "../parts/icons.js";
+import { icon, realmShield } from "../parts/icons.js";
+import { seasonHtml } from "../parts/seasonPictures.js";
 import { windowHead } from "../parts/window.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
@@ -45,7 +46,10 @@ export function addToLog(store, batch, size = LOG_SIZE) {
 /** Where a notice leads: the report of a battle, a page of the realm, or a province. */
 const leads = (n) => (n.report ? ` data-report="${esc(n.report)}"` : n.go ? ` data-go="${esc(n.go)}"` : n.provinceId ? ` data-province="${esc(n.provinceId)}"` : "");
 
-const body = (n) => `<span class="notice-icon">${icon(n.icon)}</span>`
+/** What a notice shows first: a season, the arms of the other realm with the icon in their corner, or the icon. */
+export const noticeSign = (n) => (n.season ? seasonHtml(n.season) : `<span class="notice-icon${n.realm ? " has-arms" : ""}">${n.realm ? realmShield(n.realm.color) : ""}${icon(n.icon)}</span>`);
+
+const body = (n) => noticeSign(n)
   + `<span class="notice-body"><strong>${esc(n.title)}</strong> <span class="notice-text">${esc(n.text)}</span>${n.report ? ` <span class="notice-more">Battle report</span>` : ""}`
   + `<span class="notice-time muted">${esc(formatGameTime(n.time))}</span></span>`;
 

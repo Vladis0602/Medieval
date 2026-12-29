@@ -11,6 +11,7 @@ import { MIN_ZOOM } from "./map/camera.js";
 import { provinceFill } from "./map/mapSvg.js";
 import { mountMap } from "./map/mapView.js";
 import { knowArms } from "./parts/arms.js";
+import { goodsHtml } from "./parts/goods.js";
 import { icon, shieldIcon } from "./parts/icons.js";
 import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
@@ -58,7 +59,6 @@ const realHours = (rules, world, speed) => Math.round((2 * matchEnd(rules, world
 
 const list = (items) => (items.length ? esc(items.join(", ")) : "—");
 /** Goods, each with its icon. */
-const goods = (ids) => (ids.length ? ids.map((id) => `<span class="ng-good">${icon(id)}${esc(id)}</span>`).join(" ") : "—");
 
 function detailsHtml(r) {
   const s = r.ruler;
@@ -66,8 +66,8 @@ function detailsHtml(r) {
 ${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age} · martial ${s.martial}</dd>` : ""}
 <dt>Provinces</dt><dd>${r.provinces}, with ${r.vp} of ${r.vpTotal} victory points</dd>
 <dt>At war with</dt><dd>${r.enemies.length ? list(r.enemies) : "nobody"}</dd>
-<dt>Lacks</dt><dd>${goods(r.lacks)}</dd>
-<dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
+<dt>Lacks</dt><dd>${goodsHtml(r.lacks, "—")}</dd>
+<dt>Plenty of</dt><dd>${goodsHtml(r.plenty, "—")}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
 }
 
 function realmHtml(r, chosen) {

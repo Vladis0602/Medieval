@@ -8,7 +8,8 @@ import { listed, plural, shortRealmName, withArticle } from "./format.js";
 /** How many pieces of advice at once. */
 export const ADVICE_MAX = 3;
 
-/** @typedef {{id: string, icon: string, title: string, text: string, go: {kind: string, id: string}|null}} Advice */
+/** @typedef {{id: string, icon: string, title: string, text: string, go: {kind: string, id: string}|null, picture?: Picture|null}} Advice */
+/** What a piece of advice shows (D-285). @typedef {{building?: string, level?: number, unit?: string, ship?: string, realm?: string}} Picture */
 /** @typedef {{world: any, engine: any, state: any, playerId: string}} Ctx */
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -78,6 +79,19 @@ function buildTitle(why, place) {
   return level > 1 ? `Improve ${name} in ${place} to level ${level}` : `Build ${name} in ${place}`;
 }
 
+/** The building, troops, ship or realm an order is about, for its picture. @returns {Picture|null} */
+function pictureOf({ type, payload: p }, { state }) {
+  if (type === "Build") {
+    const prov = state.provinces[p.provinceId], now = p.toward ? prov?.borderForts?.[p.toward]?.level : prov?.fortLevel; // only forts look different by level
+    return { building: p.building, level: (now ?? 0) + 1 };
+  }
+  if (type === "BuildShip") return { ship: p.ship };
+  if (type === "Recruit" || type === "BuildEngine") return { unit: p.unit };
+  if (type === "RaiseLevies" || type === "Disband") return { unit: "levy_spearmen" };
+  const realm = p.realmId ?? p.allyId ?? state.proposals?.[p.proposalId]?.from;
+  return realm ? { realm } : null;
+}
+
 /** Hours as a player counts them. */
 const duration = (h) => (h >= 48 ? `${Math.round(h / 24)} days` : plural(h, "hour", "hours"));
 
@@ -120,7 +134,7 @@ export function adviceList(thoughts, alerts, ctx) {
   const n = namer(ctx);
   const all = thoughts.filter((t) => ORDERS[t.type]).map((t, i) => {
     const o = ORDERS[t.type];
-    return { rank: o.rank, group: o.group, id: `${t.type}_${i}`, icon: o.icon, title: o.title(t.payload, n, t.why), text: reasonText(t, ctx), go: o.go(t.payload) };
+    return { rank: o.rank, group: o.group, id: `${t.type}_${i}`, icon: o.icon, title: o.title(t.payload, n, t.why), text: reasonText(t, ctx), go: o.go(t.payload), picture: pictureOf(t, ctx) };
   });
   for (const a of alerts) {
     if (!(a.id in ALERTS)) continue;

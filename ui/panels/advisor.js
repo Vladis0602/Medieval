@@ -3,17 +3,25 @@
 import { adviceList } from "../advice.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
-import { icon } from "../parts/icons.js";
+import { buildingPicture, icon, realmShield, shipPicture, unitPicture } from "../parts/icons.js";
 import { goFrom } from "./outliner.js";
 import { windowHead } from "../parts/window.js";
 
 const KEY = "medieval.advisor";
 
+/** The picture of what a piece of advice is about, or its icon. @param {import("../advice.js").Advice} a @param {{rules: any, world: any}} o */
+function signOf({ picture: p, icon: glyph }, { rules, world }) {
+  if (p?.building) return buildingPicture(p.building, p.level);
+  if (p?.unit) return unitPicture(rules, p.unit);
+  if (p?.ship) return shipPicture(rules, p.ship);
+  return p?.realm && world.realms[p.realm] ? realmShield(world.realms[p.realm].color) : icon(glyph);
+}
+
 /** @param {import("../advice.js").Advice[]|null} list  null: still thinking @param {string} [goals]  the council's goals, ready made */
-export function advisorHtml(list, goals = "") {
+export function advisorHtml(list, goals = "", about = { rules: null, world: null }) {
   const body = !list ? `<p class="muted">Your council is thinking…</p>`
     : !list.length ? `<p>Nothing better to do right now. Let the days pass, and ask again when something has changed.</p>`
-      : `<ol class="plain advice">${list.map((a, i) => `<li data-key="${esc(a.id)}">${icon(a.icon)}<div><strong>${esc(a.title)}</strong><p>${esc(a.text)}</p></div>${a.go ? `<button type="button" class="btn${i ? " btn-secondary" : ""}" data-advice="${i}" aria-label="${esc(`Show me: ${a.title}`)}">Show me</button>` : ""}</li>`).join("")}</ol>`;
+      : `<ol class="plain advice">${list.map((a, i) => `<li data-key="${esc(a.id)}"><span class="advice-sign">${signOf(a, about)}</span><div><strong>${esc(a.title)}</strong><p>${esc(a.text)}</p></div>${a.go ? `<button type="button" class="btn${i ? " btn-secondary" : ""}" data-advice="${i}" aria-label="${esc(`Show me: ${a.title}`)}">Show me</button>` : ""}</li>`).join("")}</ol>`;
   return `${windowHead({ titleId: "advisor-title", title: "What should I do now?", closeLabel: "Close the advice" })}${body}
 <p class="muted advice-note">Your council sees only what you see. It gives no orders: you decide.</p>${goals}`;
 }
@@ -33,7 +41,7 @@ export function mountAdvisor({ el, btn, ctx, ask, alerts, goals = () => "", onGo
   let list = null;
   let back = null; // what had the focus before
   let asked = 0; // only the newest answer counts
-  const draw = () => patchHtml(el, advisorHtml(list, goals()));
+  const draw = () => patchHtml(el, advisorHtml(list, goals(), { rules: ctx().engine.rules, world: ctx().world }));
   const show = () => btn.setAttribute("aria-pressed", String(on));
   const isUsable = () => { const { state, playerId } = ctx(), p = state.players[playerId]; return on && !state.result && !p.steward && state.realms[p.realmId].status === "active"; };
   async function think() {

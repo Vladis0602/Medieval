@@ -953,9 +953,9 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-option { min-width: 0; margin: 0; padding: 0; border: 0; }
 .ng-option legend { padding: 0 0 4px; font-weight: 600; font-size: var(--size-s); }
 .ng-option p { margin: 6px 0 0; min-height: 2.6em; font-size: var(--size-xs); line-height: 1.3; }
-.ng-good { white-space: nowrap; }
-.ng-good + .ng-good { margin-left: 6px; }
-.ng-good .icon { width: 16px; height: 16px; margin-right: 3px; vertical-align: -3px; }
+.good-item { white-space: nowrap; }
+.good-item + .good-item { margin-left: 6px; }
+.good-item .icon { width: 16px; height: 16px; margin-right: 3px; vertical-align: -3px; }
 .ng-segments { display: flex; }
 .ng-segments .btn { flex: 1; padding: 0 6px; border-radius: 0; }
 .ng-segments .btn + .btn { border-left: 0; }

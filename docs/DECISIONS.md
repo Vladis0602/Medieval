@@ -2409,3 +2409,16 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **At sea** an army keeps its ship. Selected, fighting, retreating and last-seen armies are marked as before, now on the base.
 - **Where:** `ui/parts/figures.js` (drawings and choice), `armyLook()` in `ui/map/armies.js` (zoom, size, room between armies), `ui/map/unitLayer.js`. Armies side by side stand wider apart, and a click on the head or the feet counts too.
 - **Speed (processor slowed four times, three runs each):** dragging 36-40 frames per second before, 37-38 now; running at the fastest speed 34-36 before, 30-32 now. Switched within one page the difference disappears in the noise. The figures are drawn once in the page's sprite. No unit, price, bot or rule changed.
+
+### D-285: More pictures and icons in the windows (2026-12-29)
+
+- **Decision:** after a review of all windows, on the user's request:
+  1. **Faces** of rulers, commanders and captives at court, in the choice of a commander and on the commander's card (`ui/parts/people.js`): four beards and four colours of hair, chosen by the lord's id, so he keeps his face; from 52 on the hair is grey. A captive sits behind bars.
+  2. **News** shows the coat of arms of the other realm, with the old icon in its corner (`otherRealm()` in `ui/notifications/rules.js`).
+  3. **The advisor** shows the building, unit, ship or realm he speaks of.
+  4. **Traits** have an icon beside their name.
+  5. **Trade and Diplomacy** list what realms lack and have plenty of as icon and word, as the new-game screen does (`ui/parts/goods.js`).
+  6. **Seasons** have a small picture in the overview and in the news.
+- Words stay beside every picture. Map marks, the top bar, tooltips and short lists keep their icons.
+- All faces are men's, as all rulers and the names of commanders in the data are. If a woman joins them, she needs her own drawing.
+- Each drawing is in the page's sprite once. Rules, numbers and bots are unchanged.
