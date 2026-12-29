@@ -12,6 +12,16 @@
    ]
   },
   {
+   "id": "random_14",
+   "name": "Random map 14 (trial)",
+   "scenarios": [
+    {
+     "id": "equal",
+     "name": "Random map 14 (trial): ten equal realms"
+    }
+   ]
+  },
+  {
    "id": "europe",
    "name": "Europe (Normandy to Constantinople)",
    "scenarios": [

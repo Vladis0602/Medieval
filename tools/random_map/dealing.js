@@ -62,32 +62,35 @@ export function yieldTable(terrain, resources) {
  * @param {import("../../engine/rng.js").Rng} rng
  * @param {any} recipe
  * @param {any} terrain  engine/data/terrain.json
- * @param {{groups: number[][], coastal: boolean[], high: number[], wet: number[], near: {to: number}[][]}} land
+ * @param {{groups: number[][], coastal: boolean[], river?: boolean[], high: number[], wet: number[], near: {to: number}[][]}} land
+ * @param {{provinces: any[], hand: any[]}} [from]  a deal to start from and to change as little as possible (rivers came later)
  */
-export function deal(rng, recipe, terrain, land) {
+export function deal(rng, recipe, terrain, land, from) {
   const { resources, realms, dealing, fair } = recipe;
   const { notes, ...allowed } = terrain.production.allowedMainResource;
   const fits = Object.fromEntries(resources.map((r) => [r, Object.keys(allowed).filter((t) => allowed[t].includes(r))]));
   const misfit = (i, t) => MISFIT[t](land.high[i], land.wet[i]);
   const bestFor = (i, r) => fits[r].reduce((a, b) => (misfit(i, b) < misfit(i, a) ? b : a));
-  const yields = yieldTable(terrain, resources), hand = hands(rng, realms, resources), missing = hand.map((h) => h.missing);
+  const yields = yieldTable(terrain, resources), hand = from ? structuredClone(from.hand) : hands(rng, realms, resources), missing = hand.map((h) => h.missing);
   const sack = Object.entries(dealing.independentWeights).flatMap(([r, n]) => Array(n).fill(r));
-  const provinces = land.coastal.map((c) => ({ terrain: "", resource: "", features: c ? ["coastal"] : [] }));
+  const provinces = land.coastal.map((c, i) => ({ terrain: "", resource: "", features: [...(c ? ["coastal"] : []), ...(land.river?.[i] ? ["river"] : [])] }));
   const owned = new Set(land.groups.flat()), free = provinces.map((_, i) => i).filter((i) => !owned.has(i));
   const gives = []; // what every province yields now
   const give = (i, r, t = bestFor(i, r)) => { provinces[i].resource = r; provinces[i].terrain = t; gives[i] = yields(provinces[i]); };
-  land.groups.forEach((g, k) => shuffled(rng, [...resources.filter((r) => r !== hand[k].missing), hand[k].twice]).forEach((r, j) => give(g[j], r)));
-  for (const i of free) give(i, rng.pick(sack));
+  if (from) from.provinces.forEach((p, i) => give(i, p.resource, p.terrain));
+  else land.groups.forEach((g, k) => shuffled(rng, [...resources.filter((r) => r !== hand[k].missing), hand[k].twice]).forEach((r, j) => give(g[j], r)));
+  if (!from) for (const i of free) give(i, rng.pick(sack));
   // neighbours of very different kinds look odd
   const odd = (i) => land.near[i].reduce((n, x) => n + (provinces[i].terrain === "mountains" && ["marsh", "steppe"].includes(provinces[x.to].terrain) ? 0.4 : 0), 0);
   // the independent land offers every resource, about as often as the recipe says
   const weights = Object.values(dealing.independentWeights).reduce((a, b) => a + b, 0);
   const wanted = resources.map((r) => (dealing.independentWeights[r] / weights) * free.length);
   const lopsided = () => resources.reduce((n, r, k) => n + Math.max(0, Math.abs(free.filter((i) => provinces[i].resource === r).length - wanted[k]) - 1), 0);
+  const changes = () => (from ? provinces.filter((p, i) => p.resource !== from.provinces[i].resource || p.terrain !== from.provinces[i].terrain).length : 0);
   const cost = () => {
     const j = judge(gives, land.groups, missing, resources);
     const looks = provinces.reduce((n, p, i) => n + misfit(i, p.terrain) + odd(i), 0);
-    return { ...j, looks, cost: 12 * j.errors + 4 * (realms - j.exact) + 4 * (realms - j.supplied) + 90 * Math.max(0, j.valueRatio - fair.valueRatio + 0.004) + 0.35 * looks + 1.5 * lopsided() };
+    return { ...j, looks, cost: 12 * j.errors + 4 * (realms - j.exact) + 4 * (realms - j.supplied) + (from ? 300 : 90) * Math.max(0, j.valueRatio - fair.valueRatio + 0.004) + 0.35 * looks + 1.5 * lopsided() + 0.6 * changes() };
   };
   let now = cost(), best = now, kept = structuredClone(provinces);
   let bestHand = structuredClone(hand);
@@ -108,7 +111,7 @@ export function deal(rng, recipe, terrain, land) {
       give(i, r, rng.pick(fits[r]));
     }
     const next = cost();
-    if (next.cost <= now.cost + 1.5 * (1 - k / dealing.steps) ** 3 * rng.next()) {
+    if (next.cost <= now.cost + (from ? 0.2 : 1.5) * (1 - k / dealing.steps) ** 3 * rng.next()) {
       now = next;
       if (now.cost < best.cost) { best = now; kept = structuredClone(provinces); bestHand = structuredClone(hand); }
     } else { swap?.back(); touched.forEach((i, n) => { if (touched.indexOf(i) === n) give(i, was[n].resource, was[n].terrain); }); }

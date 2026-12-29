@@ -4,7 +4,7 @@
 const SMOOTH = 5;
 
 /** Every stretch of border between two cells of different owners, as pairs of corner points. */
-function borderEdges(cells, { columns, rows }) {
+export function borderEdges(cells, { columns, rows }) {
   const at = (x, y) => (x < 0 || y < 0 || x >= columns || y >= rows ? -1 : cells[y * columns + x]), corner = (x, y) => y * (columns + 1) + x, out = [];
   for (let y = 0; y <= rows; y++) for (let x = 0; x <= columns; x++) {
     if (x < columns && at(x, y - 1) !== at(x, y)) out.push({ p: corner(x, y), q: corner(x + 1, y), a: at(x, y), b: at(x, y - 1) });
@@ -13,7 +13,7 @@ function borderEdges(cells, { columns, rows }) {
   return out; // a lies to the right on the way from p to q, b to the left
 }
 
-function smoothed(edges, columns) {
+export function smoothed(edges, columns) {
   const next = new Map();
   for (const { p, q } of edges) { next.set(p, [...(next.get(p) ?? []), q]); next.set(q, [...(next.get(q) ?? []), p]); }
   let pos = new Map([...next.keys()].map((v) => [v, [v % (columns + 1), Math.floor(v / (columns + 1))]]));
@@ -40,7 +40,7 @@ function chains(edges) {
 }
 
 /** Closed rings round one owner, the land always on the same side. */
-function rings(edges) {
+export function rings(edges) {
   const from = new Map();
   for (const [p, q] of edges) from.set(p, [...(from.get(p) ?? []), q]);
   const out = [];

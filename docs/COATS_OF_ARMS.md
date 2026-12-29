@@ -48,3 +48,13 @@ Drawn in `ui/parts/arms.js` (D-246). Heraldry was young in 1200: some realms had
 | Realm | Arms | Why |
 |---|---|---|
 | Lombard League | Two crosses side by side, colours swapped | No arms of its own found. The red cross on white of Milan would look the same as Genoa's |
+| Random map, realm a | Two silver chevrons and a crown on blue | A made-up realm (D-281) |
+| Random map, realm b | Gold castles on black and gold quarters | A made-up realm (D-281) |
+| Random map, realm c | Silver eagle on red over a red heart | A made-up realm (D-281) |
+| Random map, realm d | Silver band and gold lilies on green | A made-up realm (D-281) |
+| Random map, realm e | Silver lion on purple | A made-up realm (D-281) |
+| Random map, realm f | Black keys and stripe on orange | A made-up realm (D-281) |
+| Random map, realm g | Gold castle over silver waves on teal | A made-up realm (D-281) |
+| Random map, realm h | Gold eagle on brown beside a brown lion | A made-up realm (D-281) |
+| Random map, realm i | Gold crowns round a silver cross on rose | A made-up realm (D-281) |
+| Random map, realm j | Silver lion on slate under slate lilies | A made-up realm (D-281) |

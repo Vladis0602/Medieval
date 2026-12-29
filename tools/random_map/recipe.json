@@ -17,6 +17,25 @@
   "evenings": 7, "wobble": 1.6, "borderKm": 40, "straitKm": 50, "detour": 4
  },
  "starts": { "steps": 50000, "daring": 2.5, "tries": 12 },
+ "rivers": {
+  "notes": "Rivers of a finished map. count: how many; cells: shortest one; apart: cells between two mouths; bend: cells from one bend to the next; winding: how much a river goes out of its way. perRealm: river provinces of a realm; feature: cells of river that make a river province; tries: how many sets are compared. lakes: how many, and their half length in cells; clear: cells between a lake and the next town.",
+  "count": 11, "cells": 24, "apart": 18, "perRealm": [1, 2], "feature": 6, "tries": 4000, "bend": 9, "winding": 9, "lakes": 3, "lakeCells": 2.1, "clear": 4
+ },
+ "shapes": {
+  "notes": "How ragged lines are: the share of its length by which the middle of a stretch moves aside; halvings: how often. margin: cells of sea round the land.",
+  "coast": 0.17, "border": 0.1, "river": 0.2, "halvings": 3, "margin": 15
+ },
+ "seas": {
+  "notes": "cellsPerZone: size of a sea; offLand: cells its middle keeps from the land; shoreCells: a province lies on a sea with this many cells of shore; join: two seas have a lane with this many cells of common border.",
+  "cellsPerZone": 2300, "offLand": 7, "shoreCells": 5, "join": 5, "evenings": 6, "waters": "open"
+ },
+ "scenario": {
+  "notes": "The same start for every realm. Forts, treasury and army are those of All Europe; cultures: nine have units of their own, for ten realms, so one comes twice.",
+  "climate": "continental", "fort": { "capital": 3, "realm": 1, "independent": 1 }, "allianceSize": 3,
+  "cultures": ["western", "british", "italian", "iberian", "central", "nordic", "byzantine", "rus", "middle_eastern"],
+  "martial": { "ruler": 6, "commanders": [7, 5] }, "traits": { "ruler": [], "commanders": [["brave"], ["logistician"]] },
+  "colors": ["#2f4f9e", "#c9a227", "#b22a2a", "#3d8b4f", "#6a2c8a", "#d9683a", "#0f8a8a", "#8a5a2b", "#c04a86", "#5f6b78"]
+ },
  "dealing": { "steps": 60000, "maxDeficits": 1, "minSuppliers": 2, "independentWeights": { "gold": 44, "grain": 56, "timber": 45, "iron": 37, "horses": 21 } },
  "fair": {
   "notes": "Ratios compare the highest realm with the lowest. emptyLand: at most this many independent provinces in one piece. gifts: independent provinces in groups that only one realm touches. easy: independent provinces only this realm gets to first; alone: of those, the ones nobody else is one step behind; share: independent provinces split between those who get there first. Against realms like snakes: joints: borders between the five provinces (a chain has 4, a compact realm 6 or 7); heart: own provinces beside the capital; pressed: border with rivals against border inside the realm.",

@@ -2378,3 +2378,13 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **The search** got two more moves (a realm settles elsewhere, a realm takes a province over from its neighbour), more steps and more freedom at the start; with the old one only 1 of 40 maps kept the new limits. Resources are dealt only on maps whose places are fair.
 - **Result:** 29 of 260 maps keep every limit; the page shows twelve of them as maps 13 to 24 (`node tools/random_map/make_paper_maps.js --maps 260 --name 13`), so that they are not mistaken for the first set.
 - **Kept:** independent provinces still lie mostly along the coast. That is fine as long as two realms can reach them; pushing them inland would take the rivals away from each other.
+
+### D-281: The first finished random map: map 14 (2026-12-29)
+- **The user** chose map 14 (seed 81) for round 2 of `docs/RANDOM_MAPS_PLAN.md`: one map to play in the test copy, to judge whether a made-up land looks as good as Europe. It is `map/random_14/`, marked "(trial)", with the scenario `equal`. Rounds 3 and 4 are not decided.
+- **How:** `node tools/random_map/make_map.js --number 81 --id random_14 --name "Random map 14 (trial)"`, about half a minute. New pure modules make rivers and lakes (`rivers.js`), ragged coasts and borders (`shapes.js`), seas and lanes (`seas.js`), names, rulers and the scenario (`finish.js`, `names.json`). Then the Python tools for Europe draw roads, ports, coast roads and the land picture, and the validator checks it by the same rules.
+- **On the equator:** the map's made-up degrees lie round 0, so lengths are true with no change to the game; every province has `climate: continental`, so weather is the same for all.
+- **Rivers change the yields,** so the resources are dealt once more after them, starting from the paper map and changing as little as possible: 7 of 75 provinces differ from the sketch, and all limits still hold.
+- **`madeUp` in map.json:** `build_land.py` makes the heights from the terrain instead of loading real ones. The heights are for looks only.
+- **Alike for all:** forts, treasury, army, buildings, age, martial and traits of the people. Different by culture: names and unique units. Nine cultures have units of their own, so one comes twice. Coats of arms for `random_a` to `random_j` are made up.
+- **No rule, unit, price or bot was changed for it.**
+- **Bot check** (12 Swift matches): no refused orders, 5 of 5 targets. Every realm won at least once, from 2 of 12 (Kestshire, Granheim) to 7 of 12 (Al-Nasifa); fair would be about 3 to 4. No realm was wiped out. Twelve matches are too few to call it fair or unfair.

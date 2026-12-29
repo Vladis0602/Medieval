@@ -7,6 +7,7 @@ import { asMeant, makeLand } from "./land.js";
 import { makeProvinces } from "./provinces.js";
 import { makeStarts, roadDistances } from "./starts.js";
 import { deal } from "./dealing.js";
+import { makeRivers } from "./rivers.js";
 import { dealReport, emptyLand, gifts, placeMeasures, placeReport } from "./fairness.js";
 
 /** 0 for the lowest value of the list, 1 for the highest, evenly in between. */
@@ -27,9 +28,10 @@ function means(field, owner, count) {
  * @param {number} number  the seed: the same number always gives the same map
  * @param {any} recipe  recipe.json
  * @param {any} terrain  engine/data/terrain.json
+ * @param {{rivers?: boolean}} [o]  rivers: with rivers and lakes, and the resources dealt anew for them (round 2)
  * @returns {any}  with `failed` (and why) when no map came out
  */
-export function makePaperMap(number, recipe, terrain) {
+export function makePaperMap(number, recipe, terrain, { rivers: withRivers = false } = {}) {
   const rng = (what) => stream(number, `random_map/${what}`), { size } = recipe;
   const kind = recipe.land.kinds[((number % recipe.land.kinds.length) + recipe.land.kinds.length) % recipe.land.kinds.length];
   const beside = neighboursOf(size), isLand = makeLand(rng("land"), recipe, kind, beside);
@@ -45,8 +47,13 @@ export function makePaperMap(number, recipe, terrain) {
   const places = placeMeasures(land, starts), placed = placeReport(places, emptyLand(land, starts.owner), gifts(land, starts.owner), recipe.fair);
   // unfair places can't be mended by resources: no need to deal them
   if (placed.some((r) => !r.ok)) return { number, kind, fair: false, report: placed };
-  const high = ranks(means(noise(rng("heights"), size, { wave: 70, octaves: 3 }), cells, count)), wet = ranks(means(noise(rng("rain"), size, { wave: 85, octaves: 3 }), cells, count));
-  const dealt = deal(rng("dealing"), recipe, terrain, { ...land, groups: starts.groups, high, wet });
+  const heights = noise(rng("heights"), size, { wave: 70, octaves: 3 }), high = ranks(means(heights, cells, count)), wet = ranks(means(noise(rng("rain"), size, { wave: 85, octaves: 3 }), cells, count));
+  const ground = { ...land, groups: starts.groups, high, wet };
+  let dealt = deal(rng("dealing"), recipe, terrain, ground), rivers = null;
+  if (withRivers) {
+    rivers = makeRivers(rng("rivers"), recipe, { cells, beside, towns, owner: starts.owner, heights });
+    dealt = deal(rng("dealing again"), recipe, terrain, { ...ground, river: rivers.river }, dealt);
+  }
   const report = [...dealReport(dealt, places.length, recipe.fair), ...placed];
-  return { number, kind, size, cells, towns, links, coastal, ...starts, provinces: dealt.provinces, hand: dealt.hand, realms: dealt.realms, places, looks: dealt.looks, report, fair: report.every((r) => r.ok) };
+  return { number, kind, size, rivers, cells, towns, links, coastal, ...starts, provinces: dealt.provinces, hand: dealt.hand, realms: dealt.realms, places, looks: dealt.looks, report, fair: report.every((r) => r.ok) };
 }
