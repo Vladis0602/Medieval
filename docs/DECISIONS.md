@@ -2397,3 +2397,7 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Why:** the user asked for them. Our own drawings need no licence and no download, and painted pictures can replace them in one place.
 - A building without a picture shows its icon, so new data needs no drawing. Rules, numbers and bots are unchanged.
 - **Speed (measured):** with 13 pictures in an open *Build* tab at the fastest speed, on a processor slowed down four times, the page ran at 20 frames per second with the pictures shown and with them hidden (medians of 5 runs each, switched within one page). The pictures are drawn once in the page's sprite and never on the map; keep it so.
+
+### D-283: No armies on the map page (2026-12-29)
+
+- **Decision:** `map.html` and its online copy show no armies and no fleets, on the user's request. The page is for checking the land, and the shields covered towns, names and roads. The game itself is unchanged.

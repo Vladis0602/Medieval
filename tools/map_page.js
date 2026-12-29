@@ -1,5 +1,6 @@
 // map.html (D-221): the maps as a game starts with them, to zoom and look at. The game's own drawing and data, but
 // no clock, no bots and no save: only the state of the first moment, which never changes.
+// Armies and fleets are left out: they only cover the land (the user, D-283).
 // "Edit routes" (D-278) redraws the lines between the places by hand: tools/routes/routeEditor.js.
 
 import { hasPort, placeName, seasonAt } from "../engine/index.js";
@@ -40,9 +41,10 @@ async function open(key) {
     $("card").hidden = !pid || Boolean(shown?.editor?.active());
     if (pid) $("card").innerHTML = cardHtml(pid, { world, state, rules });
   };
+  const land = { ...state, armies: {}, fleets: {} };
   /** Put a map on the page; `data` may have redrawn routes, `camera` keeps the view. */
   const mount = (data, camera = null) => {
-    const map = mountMap($("map"), { mapData: data, world, view: state, buildingOrder: Object.keys(rules.data.buildings.buildings), isPort: (p) => hasPort(rules, p), seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason), onSelect: select, onView: () => shown?.editor?.follow(), onTap: (tap) => (shown?.editor?.active() ? shown.editor.tap(tap) : shown?.map.select(tap.province ?? null)) });
+    const map = mountMap($("map"), { mapData: data, world, view: land, buildingOrder: Object.keys(rules.data.buildings.buildings), isPort: (p) => hasPort(rules, p), seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason), onSelect: select, onView: () => shown?.editor?.follow(), onTap: (tap) => (shown?.editor?.active() ? shown.editor.tap(tap) : shown?.map.select(tap.province ?? null)) });
     if (camera) map.setCamera(camera);
     return map;
   };
