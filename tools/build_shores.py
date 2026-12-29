@@ -21,6 +21,7 @@ import json, math, os, sys
 from itertools import permutations
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_ways import Land, find_way, in_rings, rounded, walk
+from fixed_routes import keys_of, load, part_keys, put_km, put_lanes, shore_entry
 from forks import dist
 from untangle import crossings, cuts, lines_of, untangle
 
@@ -104,8 +105,9 @@ class Ports:
     """Where the ports of each province go: near the town, not far round to the seas they serve, and no two of one
     province within PORTS_KM of each other. One port serves several seas where a second would gain little (D-253)."""
 
-    def __init__(self, m, land):
-        land.corners = land.corners or shore_points(m); self.m, self.land, self.scores, self.wet = m, land, {}, {}
+    def __init__(self, m, land, src=None):
+        self.drawn = (src or {}).get("shores", {})       # fixed by hand (fixed_routes.py)
+        self.fixed = keys_of({"roads": {}, "lanes": {}, **(src or {}), "shores": self.drawn}); land.corners = land.corners or shore_points(m); self.m, self.land, self.scores, self.wet = m, land, {}, {}
         self.by = {p["id"]: p for p in m["provinces"]}; self.sea = {z["id"]: (z["lon"], z["lat"]) for z in m["seas"]["zones"]}
         self.shore, self.border = land.corners
         for pid, p in self.by.items():
@@ -168,7 +170,9 @@ class Ports:
         seas = {}; got = {}
         for z in self.m["seas"]["zones"]:
             for pid in z["coasts"]: seas.setdefault(pid, []).append(z["id"])
-        for pid, zones in seas.items(): got.update(self.entries(pid, zones))
+        for pid, zones in seas.items():
+            mine = {k: shore_entry(s) for k, s in self.drawn.items() if k.split("|")[0] == pid}
+            got.update(mine or self.entries(pid, zones))
         keys = [f"{pid}|{z['id']}" for z in self.m["seas"]["zones"] for pid in z["coasts"]]
         return {k: got[k] for k in keys if k in got}, [k for k in keys if k not in got]
 
@@ -185,12 +189,12 @@ def settle(m, shores, ports, tries=4):
     gone = {}
     for _ in range(tries):
         plain = json.loads(json.dumps(m)); plain["seas"]["shores"] = json.loads(json.dumps(shores))
-        forked, left = untangle(plain, ports.land)
+        forked, left = untangle(plain, ports.land, ports.fixed)
         if not left: break
         moved = False; L = lines_of(plain)
         for pair in left:
             options = []
-            for key in [k for k in pair if k in shores]:
+            for key in [k for k in pair if k in shores and k not in ports.drawn]:
                 group = same_port(shores, key); pid = key.split("|")[0]; now = shores[key]; ban = list(gone.get(key, []))
                 others = {tuple(e["at"]) for k, e in shores.items() if k.split("|")[0] == pid and k not in group}
                 for _ in range(4):
@@ -214,14 +218,15 @@ if __name__ == "__main__":
     from forks import FORK_OK, Net
     from sea_ways import Shore, Water
     mid = sys.argv[1]; refuse_cut(mid); path = f"map/{mid}/map.json"
-    m = json.load(open(path, encoding="utf-8"))
+    m = json.load(open(path, encoding="utf-8")); src = load(mid)
     if "seas" not in m: sys.exit(f"{mid}: no seas")
     land = Land(m); land.water = water = Water(m, land, Shore(m, land)); place = {z["id"]: [z["lon"], z["lat"]] for z in m["seas"]["zones"]}
     for l in m["seas"]["links"]:                 # the lanes between the seas (D-250)
         way = water.way(place[l["a"]], place[l["b"]])
         if way: l["via"] = way[1:-1]
-        else: print(f"{mid}: no way over water from {l['a']} to {l['b']}: a closed strait? Open it with `channels` in shapes_src.json")
-    ports = Ports(m, land); shores, lost = ports.all()
+        elif l["a"] + "|" + l["b"] not in src["lanes"]: print(f"{mid}: no way over water from {l['a']} to {l['b']}: a closed strait? Open it with `channels` in shapes_src.json")
+    put_lanes(m, src)
+    ports = Ports(m, land, src); shores, lost = ports.all()
     town = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}
     off = [(k, round(w)) for k, e in shores.items() if (w := wet_km(land, town, k, e)) > INLET_KM]
     km = sorted(e["km"] for e in shores.values())
@@ -229,7 +234,7 @@ if __name__ == "__main__":
     print(f"{mid}: {len(shores)} routes to {len({(k.split('|')[0], *e['at']) for k, e in shores.items()})} ports; no way over water: {lost or 'none'}")
     if "--write" in sys.argv:
         forked, left = settle(m, shores, ports)
-        net = Net(m, water.shore); before = len(net.pairs()); near = net.gather(); cut = net.weave(); near = net.pairs(); net.store()
+        net = Net(m, water.shore, part_keys(src)); before = len(net.pairs()); near = net.gather(); cut = net.weave(); near = net.pairs(); net.store(); put_km(m, src)
         print(f"{mid}: {len(forked)} routes fork instead of crossing; still crossing: {crossings(m) or 'none'}")
         print(f"{mid}: routes at sea that cut through each other: {cut or 'none'}")
         print(f"{mid}: routes too close to each other: {before} pairs, now {len(near)}: {[(round(c), a[1], b[1]) for c, _, a, b in near if c > FORK_OK] or 'none worth forking'}")

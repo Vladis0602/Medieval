@@ -2355,3 +2355,10 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Decision (the user, 2026-12-29):** Sredets starts with fort level 2 instead of 1. Nothing else changes; the Empire, barely over its limit at Swift, is left alone.
 - **Both maps:** the smaller 1200 map gets it too, because its starting land must agree with All Europe (D-239).
 - **Next:** the full matches on the night of 29 December cover this and the playthrough fixes (D-272 to D-275).
+
+### D-278: Routes can be redrawn by hand (2026-12-29)
+- **Asked by the user:** to redraw roads and sea routes on the map himself. Until now the tools drew every line, and a line changed by hand would have been lost with the next rebuild.
+- **Editor:** "Edit routes" in `map.html`, on All Europe (the smaller map is cut out of it, D-239). Bends are dragged, added and removed, ports move along their shore. Routes that share a stretch move together unless that is switched off. A line that breaks a rule turns red and says why: over water or land, too close to land, cutting through or running beside another route, ports less than 60 km apart. The rules are those of the Python tools; a test compares both.
+- **Nothing is saved on the page for others:** "Copy changes" gives a short text. `tools/apply_routes.py` checks it once more, refuses it if a rule is broken, and draws only these routes anew. Unfinished edits stay in the browser.
+- **Kept for good:** `map/<id>/routes_src.json` holds the lines drawn by hand. `build_ways.py`, `build_shores.py`, `untangle.py` and `forks.py` leave them alone; the validator refuses a map that strays from them. Checked with a full rebuild with a road, a lane and the shores of Flanders fixed: they stayed, and no other route moved.
+- **Balance:** roads count by their distance in the data, and lanes and coast roads keep their length when only bends move. **Only a port that moves** gets a coast road of another length, and with it another marching time to the shore.

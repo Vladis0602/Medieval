@@ -159,6 +159,9 @@ def validate_map(m):
         if set(P) - seen: errors.append(f"map not connected: {sorted(set(P) - seen)}")
     errors += validate_seas(m)
     errors += validate_ways(m)
+    if m.get("id") and "ways" in m:
+        import fixed_routes
+        errors += fixed_routes.problems(m, fixed_routes.load(m["id"]))
     if "ways" in m:
         from untangle import crossings
         errors += [f"routes {a} and {b} cut through each other; run tools/build_shores.py {m['id']} --write (D-237)" for a, b in crossings(m)]

@@ -150,9 +150,9 @@ def quick(f, grid=0.005):
 class Net:
     """The routes of a map as parts from place to place: roads, coast roads (town to port), sea routes (port to sea) and lanes."""
 
-    def __init__(self, m, water=None):
+    def __init__(self, m, water=None, fixed=frozenset()):
         from build_ways import Land
-        self.m = m; self.land = Land(m); self.water = water; self.parts = {}; self.ends = {}; self.known = {}; self.boxes = {}; self.ports = {}
+        self.m = m; self.land = Land(m); self.water = water; self.fixed = fixed; self.parts = {}; self.ends = {}; self.known = {}; self.boxes = {}; self.ports = {}
         P = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}; self.links = {f"{p['id']}|{n['id']}": n for p in m["provinces"] for n in p["neighbors"]}
         for k, w in m.get("ways", {}).items():
             a, b = k.split("|"); self._add(("road", k), a, b, [P[a], *w.get("via", []), P[b]])
@@ -234,6 +234,7 @@ class Net:
         """Let one of two parts follow the other for a while. True if that made things better."""
         best = None
         for x, y in ((a, b), (b, a)):
+            if x in self.fixed: continue            # drawn by hand (fixed_routes.py)
             if x[0] == "road" and self.links[x[1]]["link"] == "strait" and y[0] == "coast": continue
             X, Y = self.out_of(x, place), self.out_of(y, place); lx, ly = km_of(X), km_of(Y); now = self.trouble(x); options = []
             short = min(lx, ly)
@@ -300,6 +301,7 @@ class Net:
         for pair in self.sea_cuts():
             options = []
             for a, b in (pair, pair[::-1]):
+                if a in self.fixed: continue
                 A, B = self.parts[a], self.parts[b]; found = cuts(A, B)
                 if not found: break
                 lb = km_of(B); la = km_of(A); p = found[0][3]; s, t = nearest(p, A)[1], nearest(found[-1][3], B)[1]; e = nearest(found[-1][3], A)[1]
