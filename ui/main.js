@@ -14,6 +14,7 @@ import { chooseGame, goToUrl } from "./chooseGame.js";
 import { coveredBy, sideways, WINDOW_PX, windowRoom } from "./room.js";
 import { mountFriendlyBots, mountFullMap, mountOverview } from "./debugTools.js";
 import { createArmyControl } from "./armyControl.js";
+import { goalPayload } from "./panels/fleet.js";
 import { mountHotkeys } from "./hotkeys.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
@@ -151,7 +152,7 @@ async function start() {
     if ((shift || selection.adding) && (aimed?.province || aimed?.road) && selection.any() && !selection.fleet) { armies.addStop(aimed); return; }
     const target = selection.onRoute(aimed);
     if (selection.fleet) { // it keeps its task there
-      if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
+      if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, ...goalPayload(target) }, section: "army" });
       return;
     }
     if (selection.group.length) { if (target && asks(groupMarch(selection.group, target, ctx(), selection))) aim(aimed); else if (target) marchGroup(target); return; }
@@ -227,7 +228,7 @@ async function start() {
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
         onAction: ({ type, value }) => orders.button(type, value),
-        onFleet: (what) => orders.button("Fleet", what.startsWith("go:") ? `${what}:${selection.target?.place}` : what),
+        onFleet: (what) => orders.button("Fleet", what.startsWith("go:") ? `${what}:${Object.values(goalPayload(selection.target)).join("|")}` : what),
       },
     },
   });

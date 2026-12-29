@@ -13,6 +13,7 @@
 // What moves on it is drawn by unitLayer.js and routeLayer.js, what players build by
 // worksLayer.js; pick.js finds what is under a point, and the keyboard is in keyPan.js.
 
+import { lanePoint } from "../../engine/lanes.js";
 import { FLEET, seaChart } from "./fleets.js";
 import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile } from "./mapSvg.js";
 import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, startCamera, wheelFactor, zoomAt } from "./camera.js";
@@ -375,8 +376,10 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   function aimAt(clientX, clientY, shift = false) {
     if (fleet) {
       const other = armyView.fleets?.[pick.fleet(clientX, clientY)];
-      const at = other && other.id !== fleet && !other.move ? other.at : pick.place(clientX, clientY);
-      return at && { place: at };
+      if (other && other.id !== fleet && !other.move) return { place: other.at, ...(other.spot && { lane: { at: other.at, ...other.spot } }) };
+      const on = pick.onLane(clientX, clientY), lane = on && lanePoint(world, { at: on.a, to: on.b, f: on.f });
+      const at = lane?.at ?? pick.place(clientX, clientY);
+      return at && { place: at, ...(lane && { lane }) };
     }
     if (!chosen.size) return null;
     const fort = shift || armyView.voyages?.[[...chosen][0]] ? null : pick.fort(clientX, clientY);
@@ -406,10 +409,10 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   let aim = null;
   let mouse = null; // the last mouse position over the map, for Shift pressed while it rests
   function setAim(next) {
-    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.province ?? t?.place ?? "");
+    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.lane ? `${t.lane.at}|${t.lane.to}|${t.lane.f}` : t?.province ?? t?.place ?? "");
     if (key(next) === key(aim)) return;
     aim = next;
-    svg.classList.toggle("over-road", Boolean(next?.road));
+    svg.classList.toggle("over-road", Boolean(next?.road ?? next?.lane));
     onAim(next);
   }
   const onShift = (e) => { if (e.key === "Shift" && mouse && !gestures.active()) setAim(aimAt(mouse[0], mouse[1], e.type === "keydown")); };

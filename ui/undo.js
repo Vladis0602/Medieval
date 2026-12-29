@@ -3,7 +3,9 @@
 
 import { standingAt } from "../engine/movement.js";
 import { samePoint } from "../engine/roads.js";
+import { sameSpot } from "../engine/lanes.js";
 import { marchGoal } from "./panels/army.js";
+import { goalOf, goalPayload } from "./panels/fleet.js";
 
 /** Orders that can be taken back. */
 export const MARCHES = new Set(["Move", "Redirect", "Embark", "RedirectVoyage", "MoveFleet"]);
@@ -32,9 +34,9 @@ function backArmy(id, before, now) {
 function backFleet(id, before, now) {
   const was = before.fleets?.[id], is = now.fleets?.[id];
   if (!was || !is) return null;
-  const to = was.move ? was.move.path.at(-1) ?? was.move.leg.to : was.at;
-  if (!is.move && is.at === to) return null;
-  return { type: "MoveFleet", payload: { fleetId: id, to, ...(was.task !== is.task && { task: was.task }) } };
+  const [place, lane] = was.move ? goalOf(was.move) : [was.at, was.spot && { at: was.at, ...was.spot }];
+  if (sameSpot(is, { at: place, spot: lane, move: null })) return null;
+  return { type: "MoveFleet", payload: { fleetId: id, ...goalPayload({ place, lane }), ...(was.task !== is.task && { task: was.task }) } };
 }
 
 /**

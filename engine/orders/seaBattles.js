@@ -1,4 +1,4 @@
-// Battles at sea (stage 2 of the naval layer, D-191): hostile fleets in the same zone fight, round by
+// Battles at sea (stage 2 of the naval layer, D-191): hostile fleets in the same zone, or that meet between two (D-301), fight, round by
 // round with the combat code of the land battles (engine/ships.js seaRules), unless both only
 // raid. Checked when a fleet arrives and every hour, so wars and new tasks count too.
 //
@@ -53,7 +53,7 @@ function slipAway(draft, ctx, zone, fleets, hunters) {
   const ports = fleets.map((f) => nearestPort(rules, world, draft, f));
   if (ports.some((p) => !p)) return false;
   fleets.forEach((f, i) => {
-    setSail(draft, ctx, f, ports[i].path, true);
+    setSail(draft, ctx, f, ports[i].path, { retreat: true });
     ctx.emit("FleetSlippedAway", { realm: f.owner, fleetId: f.id, zoneId: zone, to: ports[i].place, by: hunters[0].owner });
   });
   return true;
@@ -132,7 +132,7 @@ function end(draft, ctx, battle, winner, decided) {
     const sunk = !Object.keys(f.ships).length;
     if (!sunk && (!decided || k === winner)) continue;
     const port = sunk ? null : nearestPort(ctx.rules, ctx.world, draft, f);
-    if (port) setSail(draft, ctx, f, port.path, true);
+    if (port) setSail(draft, ctx, f, port.path, { retreat: true });
     else sink(draft, ctx, f, battle.sides[foe(k)].realm);
   }
 }

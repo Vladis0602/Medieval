@@ -2538,3 +2538,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 ### D-300 (2026-12-29): An army's number counts its companies, whatever their strength
 - **Decision** (the user: a figurine showed 4 where the army bar showed 6 companies): every count on the screen, on the map, in lists and in the bars, for armies and fleets, is the number of cards (`headCounts` in ui/map/armies.js): what stands plus what it can still win back. The strength is said beside it in %.
 - Another realm's damaged army is still counted by the strength you see: what it can win back isn't known. The rules (battles, supply, upkeep, the limit of 20) are unchanged.
+
+### D-301 (2026-12-29): Fleets stop and meet between two seas
+- **Decision** (the user: navies "should be able to move to any point of the sea route"): step 4 of docs/MOVEMENT_PROPOSAL.md. `MoveFleet` takes `toward` and `frac`: a point of the way from the sea `to` to the sea or coast next to it. On the map: click right on a sea route (5 px); elsewhere on water the sea is meant, as before.
+- **A point belongs to the nearer sea** (`fleet.at`), so guarding, raiding, blockades, sight and battles need no rule of their own and have no gap. `fleet.spot` says where on the way it lies. Off a coast it belongs to that sea, also off a foreign one.
+- **Meeting:** hostile fleets side by side on the same way stop and fight there; before, they sailed through each other. The same rules decide as in a sea: two raiders pass, a raider may slip away (then the hunter sails on), one that flees is let go. Others of both sides in that sea join in.
+- **Bots** still sail from sea to sea; they meet and are met like anyone.
+- **Left out:** stops on the way for fleets (as armies have, D-299), and armies on hired ships stopping between two seas.
+- **Saves:** schema v33.
+- **Found on the way:** since `3ed0269` the bar of a fleet under way failed to draw (a missing import). Fixed, with a test.

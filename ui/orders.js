@@ -12,7 +12,8 @@ import { parseRoadKey, targetPayload } from "./map/roads.js";
 /** Orders of the fleet bar (D-193). */
 function fleetOrder(value, fleet, split) {
   const [what, a, b] = value.split(":");
-  if (what === "go") return { type: "MoveFleet", payload: { fleetId: fleet, to: b, ...(a && { task: a }) } };
+  const [to, toward, frac] = (b ?? "").split("|"); // a place, or a point of a way (D-301)
+  if (what === "go") return { type: "MoveFleet", payload: { fleetId: fleet, to, ...(toward && { toward, frac: Number(frac) }), ...(a && { task: a }) } };
   if (what === "task") return { type: "SetFleetTask", payload: { fleetId: fleet, task: a } };
   if (what === "merge") return { type: "MergeFleets", payload: { fleetId: a, intoFleetId: fleet } };
   if (what === "split") return { type: "SplitFleet", payload: { fleetId: fleet, ships: { ...split } } };

@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 32;
+export const SCHEMA_VERSION = 33;
 
 /**
  * @typedef {object} Player

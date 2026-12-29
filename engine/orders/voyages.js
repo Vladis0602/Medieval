@@ -17,12 +17,13 @@ import { heldShore, isSea } from "../coasts.js";
 import { atWar } from "../diplomacy.js";
 import { commanderFate } from "../captives.js";
 import { battleOf } from "../battles.js";
-import { fleetsIn, isZone, sailingTimes, seaBattleOf, coastHours } from "../fleets.js";
+import { fleetRoute, fleetsIn, isZone, sailingTimes, seaBattleOf, coastHours } from "../fleets.js";
 import { scaleHomes } from "../levies.js";
 import { canEnter } from "../movement.js";
 import { MS_PER_HOUR } from "../time.js";
 import { boardingMs, canBoard, escortFights, hunters, landingHours, nearestShore, openShore, passage, planCrossing, planVoyage, seaWay, sunkShare } from "../voyages.js";
 import { checkContact, dropSpentCompanies } from "./battles.js";
+import { setSail, watch } from "./fleets.js";
 import { depart, stopWaiting } from "./march.js";
 import { VIA_FIELD, checkStops } from "./stops.js";
 import { reject } from "./validate.js";
@@ -125,7 +126,13 @@ function sailOn(draft, ctx, v) {
   const leg = { from: v.at, to, startedAt: draft.time, arriveAt: Math.ceil(draft.time + hours * MS_PER_HOUR) };
   if (isZone(world, to) && !v.retreat) {
     for (const f of fleetsIn(draft, v.at).filter((x) => x.owner === v.owner && x.task === "escort" && !seaBattleOf(draft, x.id))) {
-      f.move = { path: [], leg: { ...leg }, retreat: false, escorting: true, scheduleId: ctx.schedule(leg.arriveAt, "FleetArrived", { fleetId: f.id }) }; // it gets there first
+      if (f.spot) { // it lies on a way of this sea, not beside the army: it follows at its own speed
+        const way = fleetRoute(rules, world, draft, f, to);
+        if (way) setSail(draft, ctx, f, way.path, { escorting: true });
+        continue;
+      }
+      f.move = { path: [], leg: { ...leg, stopAt: null }, stop: null, retreat: false, escorting: true, scheduleId: ctx.schedule(leg.arriveAt, "FleetArrived", { fleetId: f.id }) }; // it gets there first
+      watch(draft, ctx, f);
     }
   }
   v.leg = leg;

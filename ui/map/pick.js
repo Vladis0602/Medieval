@@ -70,6 +70,8 @@ export function createPicker({ container, model, chart, links, mapSize, boxSize,
       const [x, y] = toMap(clientX, clientY);
       return offMap(x, y) ? null : chart.nearest(x, y)?.id ?? null;
     },
+    /** The point of a way for ships right under the pointer, on open water (D-301). @returns {{a: string, b: string, f: number}|null} */
+    onLane: (clientX, clientY) => (!chart || province(clientX, clientY) ? null : roadAt(chart.lanes, chart.laneWays, toScreen, ...toBox(clientX, clientY), reach(ROAD_HIT), ROAD_PLAIN)),
     /** The zone whose name is there, or null. */
     zone(clientX, clientY) {
       if (!chart || province(clientX, clientY)) return null;

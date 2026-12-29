@@ -9,6 +9,7 @@ import { greatCircleKm } from "../engine/morale.js";
 import { hulls } from "../engine/blockades.js";
 import { workCost } from "../engine/buildings.js";
 import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, portLain, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
+import { sameSpot } from "../engine/lanes.js";
 import { hasPort, missingForShip, shipCost, shipRoster } from "../engine/ships.js";
 import { fleetUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -153,7 +154,7 @@ function command(bot, mine, targets) {
   const taken = new Set();
   for (const f of mine) {
     if (f.move || joined.has(f.id) || seaBattleOf(state, f.id)) continue;
-    const mate = mine.find((x) => x.id !== f.id && !x.move && x.at === f.at && portLain(world, x) === portLain(world, f) && !joined.has(x.id) && !seaBattleOf(state, x.id));
+    const mate = mine.find((x) => x.id !== f.id && sameSpot(x, f) && portLain(world, x) === portLain(world, f) && !joined.has(x.id) && !seaBattleOf(state, x.id));
     if (mate) {
       joined.add(f.id).add(mate.id);
       give("MergeFleets", { fleetId: mate.id, intoFleetId: f.id }, "One strong fleet is better than two weak ones");

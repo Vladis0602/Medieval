@@ -4,7 +4,7 @@
 // forecast from the real combat code (engine/fleets.js seaForecast).
 
 import { infoHtml } from "../parts/info.js";
-import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, portLain, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
+import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, sameSpot, portLain, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
 import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
@@ -13,16 +13,24 @@ import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { arrivalText, roughHours } from "./routePreview.js";
 import { rosterHtml } from "../parts/unitCard.js";
-import { plural, percent } from "../format.js";
+import { formatGameTime, plural, percent } from "../format.js";
 
 const shipsText = (n) => plural(n, "ship", "ships");
 /** "the North Sea", or "Zara". */
 const the = (world, place) => (isZone(world, place) ? `the ${placeName(world, place)}` : placeName(world, place));
 
+/** Where a fleet goes, by name: a place, or a point of a way (D-301): "North Sea, off Zara". */
+export const goalName = (world, place, lane = null) => `${placeName(world, place)}${!lane ? "" : isZone(world, lane.to) ? `, towards the ${placeName(world, lane.to)}` : `, off ${placeName(world, lane.to)}`}`;
+const theGoal = (world, place, lane = null) => `${isZone(world, place) ? "the " : ""}${goalName(world, place, lane)}`;
+/** Where one under way ends, as goalName() takes it. @returns {[string, any]} */
+export const goalOf = (move) => (move.stop ? [move.stop.at, move.stop] : [move.path.at(-1) ?? move.leg.to, null]);
+/** A target of the map as an order says it. @param {{place: string, lane?: any}} t */
+export const goalPayload = ({ place, lane }) => ({ to: place, ...(lane && { toward: lane.to, frac: lane.f }) });
+
 /** When a fleet with stretches still to come gets there; null for one whose way isn't known. */
 function laterArrival(f, dest, rules, world, state) {
   const { leg } = f.move;
-  const way = leg && fleetRoute(rules, world, state, { ...f, at: leg.to, port: world.provinces[leg.to]?.ports[leg.from] ?? null, move: null }, dest);
+  const way = leg && fleetRoute(rules, world, state, { ...f, at: leg.to, port: world.provinces[leg.to]?.ports[leg.from] ?? null, spot: null, move: null }, dest);
   return way ? leg.arriveAt + way.hours * MS_PER_HOUR : null;
 }
 
@@ -30,8 +38,9 @@ function laterArrival(f, dest, rules, world, state) {
 export function fleetStatus(f, { world, state, engine }) {
   if (seaBattleOf(state, f.id)) return { text: `Fighting in ${the(world, f.at)}`, etaAt: null, fighting: true };
   if (f.move) {
-    const dest = f.move.path.at(-1) ?? f.move.leg.to;
-    return { text: `${f.move.retreat ? "Fleeing" : "Sailing"} to ${the(world, dest)}`, etaAt: f.move.path.length ? laterArrival(f, dest, engine.rules, world, state) : f.move.leg.arriveAt, fighting: false };
+    const { path, stop, leg } = f.move, [dest] = goalOf(f.move);
+    const etaAt = leg.stopAt ?? (path.length || stop ? laterArrival(f, stop ?? dest, engine.rules, world, state) : leg.arriveAt);
+    return { text: `${f.move.retreat ? "Fleeing" : "Sailing"} to ${theGoal(world, ...goalOf(f.move))}`, etaAt, fighting: false };
   }
   if (!isZone(world, f.at)) return { text: `In the Port of ${placeName(world, f.at)}${new Set(Object.values(world.provinces[f.at].ports)).size > 1 ? ` on ${the(world, portLain(world, f))}` : ""}`, etaAt: null, fighting: false };
   return { text: `${{ raid: "Raiding in", guard: "Guarding", blockade: "Blockading", escort: "Escort in" }[f.task]} ${the(world, f.at)}`, etaAt: null, fighting: false };
@@ -77,10 +86,11 @@ function closing(fleet, zone, { world, engine, state }) {
 
 /**
  * @param {string|null} id
- * @param {string|null} target  a zone or a province with a Port
+ * @param {string|{place: string, lane?: any}|null} target  a zone or a province with a Port, or a point of a way
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
  */
 export function fleetInfo(id, target, ctx) {
+  if (typeof target === "string") target = { place: target };
   const { world, engine, state, playerId } = ctx;
   const { rules } = engine;
   const f = state.fleets?.[id];
@@ -92,12 +102,13 @@ export function fleetInfo(id, target, ctx) {
   const status = fleetStatus(f, ctx);
   const whole = shipCount(f.ships) + shipCount(f.lost);
   const atSea = isZone(world, f.at) && !f.move;
-  const together = own ? Object.values(state.fleets).filter((x) => x.id !== id && x.owner === me && x.at === f.at && portLain(world, x) === portLain(world, f) && !x.move && !f.move) : [];
+  const together = own ? Object.values(state.fleets).filter((x) => x.id !== id && x.owner === me && sameSpot(x, f) && portLain(world, x) === portLain(world, f)) : [];
   let order = null;
-  if (own && target) {
-    const blocked = check("MoveFleet", { fleetId: id, to: target });
-    const way = blocked ? null : fleetRoute(rules, world, state, f, target);
-    order = { to: target, name: placeName(world, target), the: the(world, target), zone: isZone(world, target), blocked, hours: way?.hours ?? 0, eta: state.time + (way?.hours ?? 0) * MS_PER_HOUR, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, target) ? meeting(f, target, ctx) : null, catches: isZone(world, target) ? catches(f, target, ctx) : 0, coasts: isZone(world, target) ? coasts(f, target, ctx) : [], armies: isZone(world, target) ? armiesAfloat(f, target, ctx) : 0, closing: isZone(world, target) ? closing(f, target, ctx) : null };
+  if (own && target?.place) {
+    const { place, lane } = target;
+    const blocked = check("MoveFleet", { fleetId: id, ...goalPayload(target) });
+    const way = blocked ? null : fleetRoute(rules, world, state, f, lane ?? place);
+    order = { to: place, name: goalName(world, place, lane), the: theGoal(world, place, lane), stop: way?.stop ?? null, zone: isZone(world, place), blocked, hours: way?.hours ?? 0, eta: state.time + (way?.hours ?? 0) * MS_PER_HOUR, path: way?.path ?? [], back: Boolean(way?.back), meeting: !blocked && isZone(world, place) ? meeting(f, place, ctx) : null, catches: isZone(world, place) ? catches(f, place, ctx) : 0, coasts: isZone(world, place) ? coasts(f, place, ctx) : [], armies: isZone(world, place) ? armiesAfloat(f, place, ctx) : 0, closing: isZone(world, place) ? closing(f, place, ctx) : null };
   }
   return {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
@@ -177,7 +188,7 @@ function commandsHtml(a, mode) {
     const why = a.blocked[id];
     return `<button type="button" class="btn btn-secondary command" data-command="${id}"${why ? ` aria-disabled="true"` : ""} aria-pressed="${mode === id}" data-hint="${esc(why ?? hint + key)}">${icon(glyph)}<span>${name}</span></button>`;
   };
-  return `<div class="army-commands is-fleet" role="group" aria-label="Commands">${cmd("move", "Move", "move", "Pick a sea or a Port. Right-click on the map does the same at once.", " (M)")}${cmd("split", "Split", "split", "Send some ships off as a new fleet.")}${
+  return `<div class="army-commands is-fleet" role="group" aria-label="Commands">${cmd("move", "Move", "move", "Pick a sea, a point of a sea route or a Port. Right-click on the map does the same at once.", " (M)")}${cmd("split", "Split", "split", "Send some ships off as a new fleet.")}${
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
@@ -195,7 +206,7 @@ export function fleetBarHtml(a, { mode = null, split = {}, notice = "", done = "
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const damage = !a.own || !a.damaged ? "" : note(a.inPort ? "muted" : "warn", `Strength ${percent(a.strength)}. ${a.inPort ? `Repairs ${a.repairPct}% a day.` : "Repairs only in your own or an ally's Port."}`);
   const now = `${a.own ? damage : ""}${a.here ? meetingHtml(a.here, a.task) : ""}${a.catches && a.task === "raid" ? note("", `${plural(a.catches, "hostile cargo is", "hostile cargoes are")} passing now.`) : ""}${a.own && a.task === "raid" && a.coasts.length && !a.fighting ? note("", `Plunders the coast of ${esc(list(a.coasts))}.`) : ""}`;
-  if (a.commandable && mode === "move") return `${aimLineHtml({ name: a.name, prompt: input === "pc" ? "Click a sea or a Port" : "Tap a sea or a Port" })}${messages}`;
+  if (a.commandable && mode === "move") return `${aimLineHtml({ name: a.name, prompt: input === "pc" ? "Click a sea, a sea route or a Port" : "Tap a sea, a sea route or a Port" })}${messages}`;
   const below = a.commandable ? commandsHtml(a, mode) : "";
   return `${head}<div class="army-body">${unitsHtml(a)}${now}${a.commandable ? tasksHtml(a) : ""}</div>${messages}${below}`;
 }

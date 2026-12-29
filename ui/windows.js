@@ -2,7 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
-import { armyAnywhere, placeName, taxLevel } from "../engine/index.js";
+import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { seenArmy } from "./map/armies.js";
 import { riderOf } from "./map/riders.js";
@@ -16,7 +16,7 @@ import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
 import { armyBarHtml, armyInfo, groupTold, wayTold } from "./panels/army.js";
 import { groupBarHtml, groupInfo, groupMarch, groupTooltipHtml } from "./panels/armyGroup.js";
 import { battlefieldTipHtml } from "./panels/battleReport.js";
-import { fleetBarHtml, fleetInfo, fleetStatus, fleetTipHtml, seaTipHtml, voyageTipHtml } from "./panels/fleet.js";
+import { fleetBarHtml, fleetInfo, fleetStatus, fleetTipHtml, goalName, goalOf, seaTipHtml, voyageTipHtml } from "./panels/fleet.js";
 import { mountArmyBar } from "./panels/armyBar.js";
 import { captureAlert, captureInfo, captureSectionHtml, captureTooltipHtml } from "./panels/capture.js";
 import { wayInfo, wayTooltipHtml } from "./panels/crossing.js";
@@ -110,7 +110,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** The selected fleet in the bar (D-193). */
   function refreshFleet() {
     const { fleet, target, mode, split } = selection;
-    const info = fleetInfo(fleet, target?.place ?? null, context());
+    const info = fleetInfo(fleet, target, context());
     if (!info) { selection.pickArmy(null); map.selectArmies([]); bar.hide(); return null; } // sunk, or out of sight
     map.setAiming(selection.isAiming() && info.commandable);
     bar.show(fleet, fleetBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
@@ -169,7 +169,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** The same for the way the selected army or fleet is on. */
   function toldOf(ctx) {
     const { army, fleet } = selection, f = ctx.state.fleets?.[fleet];
-    if (f?.owner === realmId && f.move) return { [fleet]: { name: placeName(world, f.move.path.at(-1) ?? f.move.leg.to), eta: fleetStatus(f, ctx).etaAt } };
+    if (f?.owner === realmId && f.move) return { [fleet]: { name: goalName(world, ...goalOf(f.move)), eta: fleetStatus(f, ctx).etaAt } };
     if (selection.group.length) return groupTold(selection.group, ctx);
     const told = army && armyAnywhere(ctx.state, army)?.owner === realmId ? wayTold(army, ctx) : null;
     return told ? { [army]: told } : {};
@@ -188,8 +188,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const { pulled } = selection;
     const aim = pulled ?? selection.onRoute(selection.aim);
     const march = group.length && (aim ?? selection.target) ? groupMarch(group, aim ?? selection.target, ctx, selection) : null;
-    const sailing = selection.fleet && ctx.state.fleets?.[selection.fleet]?.owner === realmId ? fleetInfo(selection.fleet, (aim ?? selection.target)?.place ?? null, ctx) : null;
-    map.setVoyage(sailing?.order && !sailing.order.blocked ? { path: sailing.order.path, back: sailing.order.back, name: sailing.order.name, eta: ctx.state.time + sailing.order.hours * MS_PER_HOUR } : null);
+    const sailing = selection.fleet && ctx.state.fleets?.[selection.fleet]?.owner === realmId ? fleetInfo(selection.fleet, aim ?? selection.target, ctx) : null;
+    map.setVoyage(sailing?.order && !sailing.order.blocked ? { path: sailing.order.path, back: sailing.order.back, stop: sailing.order.stop, name: sailing.order.name, eta: ctx.state.time + sailing.order.hours * MS_PER_HOUR } : null);
     const hoverRoute = army && aim && mode !== "retreat" ? wayInfo(army, aim, ctx, pulled ? pulled.by : selection.by) : null;
     const shown = hoverRoute ?? (mode === "move" ? shownArmy?.order : null);
     if (group.length) map.setRoutePreview((march?.going ?? []).map((a, i, all) => ({ armyId: a.id, ...wishOf(a.preview, ctx), ...(i < all.length - 1 && { name: "" }) })));

@@ -7,7 +7,7 @@ import { newWorks } from "./panels/works.js";
 
 /** @typedef {{a: string, b: string, f: number}} RoadPoint */
 /** @typedef {import("../engine/stops.js").Stop} Stop */
-/** @typedef {{province?: string, road?: RoadPoint, place?: string, via?: Stop[]}} Target  place: a sea zone or a Port, for a fleet; via: the player draws the way himself, with these stops before it (D-275) */
+/** @typedef {{province?: string, road?: RoadPoint, place?: string, lane?: import("../engine/lanes.js").LanePoint, via?: Stop[]}} Target  place: a sea zone or a Port, for a fleet; lane: that point of a way from it; via: the player draws the way himself, with these stops before it (D-275) */
 /** @typedef {"move"|"retreat"|"split"|"merge"|"disband"|"assault"|"engines"|"orders"|"commander"|null} ArmyMode  what the army bar is busy with (D-108) */
 
 export function createSelection() {

@@ -31,7 +31,7 @@ function strength(el, selected) {
  */
 const keyOfTold = (p) => `${p?.name ?? ""}@${Math.round((p?.eta ?? 0) / 60000)}`;
 const keyOfMarch = (p) => `${p.armyId}:${p.path.join()}:${p.back ?? ""}${p.line?.join() ?? ""}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}${JSON.stringify(p.via ?? "")}${keyOfTold(p)}`;
-const keyOfVoyage = (v) => (v ? `${v.back}:${v.path.join()}${keyOfTold(v)}` : "");
+const keyOfVoyage = (v) => (v ? `${v.back}:${v.path.join()}${v.stop ? `${v.stop.at}|${v.stop.to}|${v.stop.f}` : ""}${keyOfTold(v)}` : "");
 /** @param {Told|null|undefined} told */
 const labelOf = (told) => (told?.name && told.eta ? { title: told.name, text: formatGameTime(told.eta) } : null);
 
@@ -66,7 +66,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
   }
   /** @type {any[]} {armyId, path, point} and Told; point: a road target (D-097), line: the seas it crosses */
   let proposed = [];
-  /** @type {({path: string[], back: boolean} & Told)|null} */
+  /** @type {({path: string[], back: boolean, stop?: any} & Told)|null} */
   let voyage = null;
   /** What is known of the selected one's way, by army or fleet. @type {Record<string, Told>} */
   let told = {};
@@ -123,10 +123,10 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
   function drawVoyages() {
     if (!chart) return;
     const mine = (list) => Object.values(list ?? {}).filter((x) => x.owner === playerRealm);
-    for (const [id, sea] of [
-      ...mine(view.fleets).filter((f) => f.move).map((f) => [f.id, fleetLine(chart, f, view.time)]),
+    for (const [id, sea, end = null] of [
+      ...mine(view.fleets).filter((f) => f.move).map((f) => [f.id, fleetLine(chart, f, view.time), f.move.stop && "spot"]),
       ...mine(view.voyages).map((v) => [v.id, voyageLine(chart, v, view.time, null, walk(v))]),
-    ]) drawWay(ways.get(id), { land: [], sea, look: lookOf(id), color: own, label: lookOf(id) === "chosen" ? labelOf(told[id]) : null }, ppu);
+    ]) drawWay(ways.get(id), { land: [], sea, look: lookOf(id), color: own, end, label: lookOf(id) === "chosen" ? labelOf(told[id]) : null }, ppu);
   }
 
   /** The line of ships from a Port through these seas to a coast. */
@@ -152,7 +152,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
       drawWay(plans.get(String(i)), { ...plan, look: "plan", color: PALETTE.select, end: wish.point && pointXY(roadWays, wish.point) ? "spot" : "town", label: labelOf(wish) }, ppu, "plan");
     });
     const ship = view.fleets?.[marked.fleet];
-    if (chart && ship && voyage) drawWay(plans.get("sea"), { land: [], sea: fleetLine(chart, ship, view.time, voyage), look: "plan", color: PALETTE.select, label: labelOf(voyage) }, ppu, "plan");
+    if (chart && ship && voyage) drawWay(plans.get("sea"), { land: [], sea: fleetLine(chart, ship, view.time, voyage), look: "plan", color: PALETTE.select, end: voyage.stop ? "spot" : null, label: labelOf(voyage) }, ppu, "plan");
     plans.sweep();
   }
 

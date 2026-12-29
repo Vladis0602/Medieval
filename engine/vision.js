@@ -253,7 +253,7 @@ export function visibleState(rules, world, state, playerId) {
     const ally = allied(state, me, f.owner);
     const place = fleetPlace(f, state.time);
     if (!ally && !(isZone(world, place) ? seaSeen.has(place) : ["own", "full"].includes(sight[place]))) return null;
-    return { ...f, prizes: null, lost: ally ? f.lost : {}, move: f.move && { path: ally ? f.move.path : [], leg: f.move.leg, retreat: f.move.retreat, scheduleId: null } };
+    return { ...f, prizes: null, lost: ally ? f.lost : {}, move: f.move && { path: ally ? f.move.path : [], leg: { ...f.move.leg, stopAt: ally ? f.move.leg.stopAt : null }, stop: ally ? f.move.stop : null, retreat: f.move.retreat, scheduleId: null } };
   });
   // Armies at sea too: another realm's shows its ships and how big it is, not where it lands.
   const voyages = mapOf(state.voyages, (v) => {

@@ -4,6 +4,7 @@
 //
 //   A fleet is at a place (`at`): a Port's province, or a sea zone. While it sails, `move.leg` says
 //   between which two places, and `at` is where it came from.
+//   It can also lie anywhere on the way between two of them (`spot`, engine/lanes.js, D-301).
 //   A province can have two ports on different seas (D-291): the fleet lies in one of them (`port`), the one it came
 //   in by or, if new, the one nearest to the city, and leaves by the seas of that one.
 //   It sails from zone to zone along the lanes, not along one that leaves the map (those have a
@@ -20,6 +21,7 @@ import { simulateBattle } from "./combat.js";
 import { portSeas } from "./coasts.js";
 import { allied, alliesOf, atWar } from "./diplomacy.js";
 import { greatCircleKm } from "./morale.js";
+import { lanePoint, lyingAt, sailed, shareFrom } from "./lanes.js";
 import { paceOf } from "./pace.js";
 import { seaWeather } from "./sea.js";
 import { seasonAt } from "./seasons.js";
@@ -34,10 +36,12 @@ export const FLEET_TASKS = ["guard", "raid", "blockade", "escort"];
  * @property {string} owner
  * @property {string} at       province id (in its Port) or sea zone id
  * @property {string|null} port     in a province: which of its ports, by the zone that names it; null at sea (or unknown: the home port)
+ * @property {{to: string, f: number}|null} spot  it lies on the way from the sea `at` to its neighbour `to`, this share of the way out; null: at the place itself, or under way
  * @property {Record<string, number>} ships  by type; 0.4 = one at 40% strength
  * @property {Record<string, number>} lost   strength it can win back in a Port
  * @property {"guard"|"raid"|"blockade"|"escort"} task
- * @property {null|{path: string[], leg: {from: string, to: string, startedAt: number, arriveAt: number}, retreat: boolean, scheduleId: string|null}} move  path: places after this leg
+ * @property {null|{path: string[], leg: {from: string, to: string, startedAt: number, arriveAt: number, stopAt: number|null}, stop: import("./lanes.js").LanePoint|null, retreat: boolean, scheduleId: string|null}} move  path: places after this leg;
+ *   stop: the point of a way after them where it ends; leg.stopAt: when it gets there on this leg, whose times are always those of the whole stretch
  * @property {null|{by: Record<string, Record<string, number>>, reportedAt: number|null}} prizes  what it took since the last report, by the realm that lost it
  */
 
@@ -65,6 +69,7 @@ const portTowards = (world, pid, zone) => world.provinces[pid]?.ports[zone] ?? n
 /** Bring a fleet that isn't under way to a place, by the sea it comes from. */
 export function moor(world, fleet, place, from) {
   fleet.at = place;
+  fleet.spot = null;
   fleet.port = isZone(world, place) ? null : portTowards(world, place, from);
 }
 
@@ -121,38 +126,74 @@ export function wayTo(times, dest) {
   return path;
 }
 
+/** Hours between a sea and a place next to it, now. */
+export function laneHours(rules, world, state, speed, a, b) {
+  if (!isZone(world, b)) return coastHours(rules, world, state, speed, a, b);
+  if (!isZone(world, a)) return coastHours(rules, world, state, speed, b, a);
+  const { zones } = world.seas, { km } = zones[a].lanes.find((l) => l.id === b);
+  const season = seasonAt(rules.terrain, state.time, world.scenario.startSeason);
+  const wind = (z) => seaWeather(rules.terrain, zones[z].waters, season).speed;
+  return (km / 2 / wind(a) + km / 2 / wind(b)) / (speed * paceOf(rules, state).marchSpeed);
+}
+
+/** The places from which a fleet can go on: where it lies, or both ends of the way it is on. `first`: it still sails there; `back`: it turns round for it. */
+function startsOf(rules, world, state, fleet, speed) {
+  const open = (place) => isZone(world, place) || portOpen(rules, state, fleet.owner, place);
+  const leg = fleet.move?.leg, spot = lyingAt(fleet);
+  if (leg) {
+    const gone = (state.time - leg.startedAt) / MS_PER_HOUR, left = (leg.arriveAt - state.time) / MS_PER_HOUR;
+    return [{ place: leg.to, from: leg.from, hours: left, first: false, back: false }, ...(open(leg.from) ? [{ place: leg.from, from: leg.to, hours: gone, first: false, back: true }] : [])];
+  }
+  if (!spot) return [{ place: fleet.at, from: null, hours: 0, first: false, back: false }];
+  const h = laneHours(rules, world, state, speed, spot.at, spot.to);
+  return [{ place: spot.at, from: spot.to, hours: spot.f * h, first: true, back: false }, ...(open(spot.to) ? [{ place: spot.to, from: spot.at, hours: (1 - spot.f) * h, first: true, back: false }] : [])];
+}
+
 /**
- * How a fleet gets to a place from where it is now. One under way finishes the stretch it is on or
+ * How a fleet gets to a place, or to a point of a way (D-301), from where it is now. One under way finishes the stretch it is on or
  * turns back, whichever is faster.
  * @param {any} fleet
- * @returns {{path: string[], hours: number, back: boolean}|null}  path: the places after the present stretch (or after turning back)
+ * @param {string|import("./lanes.js").LanePoint} dest
+ * @returns {{path: string[], hours: number, back: boolean, stop: import("./lanes.js").LanePoint|null}|null}  path: the places after the present stretch (or after turning back); for one that lies
+ *   between two places all places it comes to. stop: the point after them where it ends, if it isn't a place
  */
 export function fleetRoute(rules, world, state, fleet, dest) {
   const speed = fleetSpeed(rules, fleet.ships);
-  const from = (start, port) => {
-    const times = sailingTimes(rules, world, state, fleet.owner, speed, start, port);
-    const path = wayTo(times, dest);
-    return path && { path, hours: times[dest].hours };
-  };
-  if (!fleet.move) {
-    const way = from(fleet.at, portLain(world, fleet));
-    return way && { ...way, back: false };
+  const stop = typeof dest === "string" ? null : lanePoint(world, dest);
+  const whole = stop && laneHours(rules, world, state, speed, stop.at, stop.to);
+  const ways = [];
+  // It is on that way already: straight along it.
+  const leg = fleet.move?.leg;
+  const here = !stop ? null : leg ? shareFrom(stop, leg.from, leg.to) : shareFrom(lyingAt(fleet), stop.at, stop.to);
+  if (here !== null && leg) {
+    const go = ((here - sailed(leg, state.time)) * (leg.arriveAt - leg.startedAt)) / MS_PER_HOUR;
+    ways.push({ path: [], hours: Math.abs(go), back: go < 0, stop });
+  } else if (here !== null) ways.push({ path: [], hours: Math.abs(stop.f - here) * whole, back: false, stop });
+  for (const s of startsOf(rules, world, state, fleet, speed)) {
+    const port = s.from ? portTowards(world, s.place, s.from) : portLain(world, fleet);
+    const times = sailingTimes(rules, world, state, fleet.owner, speed, s.place, port);
+    for (const [end, more] of stop ? [[stop.at, stop.f * whole], [stop.to, (1 - stop.f) * whole]] : [[dest, 0]]) {
+      const path = wayTo(times, end);
+      if (!path || (stop && !isZone(world, end) && end !== s.place)) continue; // a town is no way through
+      if (stop && !isZone(world, end) && portTowards(world, end, stop.at) !== port) continue; // from its other port
+      ways.push({ path: s.first ? [s.place, ...path] : path, hours: s.hours + times[end].hours + more, back: s.back, stop });
+    }
   }
-  const { leg } = fleet.move;
-  const on = from(leg.to, portTowards(world, leg.to, leg.from));
-  const back = from(leg.from, portTowards(world, leg.from, leg.to));
-  const onHours = on ? on.hours + (leg.arriveAt - state.time) / MS_PER_HOUR : Infinity;
-  const backHours = back ? back.hours + (state.time - leg.startedAt) / MS_PER_HOUR : Infinity;
-  if (!on && !back) return null;
   // Just left, both ways are the same but for rounding: it sails on.
-  return onHours <= backHours + 0.01 ? { path: on.path, hours: onHours, back: false } : { path: back.path, hours: backHours, back: true };
+  return ways.reduce((best, w) => (!best || w.hours < best.hours - (w.back && !best.back ? 0.01 : 0) ? w : best), null);
 }
 
 /** The nearest Port that takes a fleet in, or null: {place, path, hours}. Only for one that isn't under way. */
 export function nearestPort(rules, world, state, fleet) {
-  const times = sailingTimes(rules, world, state, fleet.owner, fleetSpeed(rules, fleet.ships), fleet.at, portLain(world, fleet));
-  const ports = Object.keys(times).filter((p) => p !== fleet.at && !isZone(world, p)).sort((a, b) => times[a].hours - times[b].hours || (a < b ? -1 : 1));
-  return ports.length ? { place: ports[0], path: wayTo(times, ports[0]), hours: times[ports[0]].hours } : null;
+  const speed = fleetSpeed(rules, fleet.ships);
+  let best = null;
+  for (const s of startsOf(rules, world, state, fleet, speed)) {
+    const times = sailingTimes(rules, world, state, fleet.owner, speed, s.place, s.from ? portTowards(world, s.place, s.from) : portLain(world, fleet));
+    const ports = Object.keys(times).filter((p) => (s.first || p !== fleet.at) && !isZone(world, p)).sort((a, b) => times[a].hours - times[b].hours || (a < b ? -1 : 1));
+    const [place] = ports, hours = ports.length ? s.hours + times[place].hours : Infinity;
+    if (ports.length && (!best || hours < best.hours)) best = { place, path: [...(s.first ? [s.place] : []), ...wayTo(times, place)], hours };
+  }
+  return best;
 }
 
 /** The place a fleet is nearest to now. */

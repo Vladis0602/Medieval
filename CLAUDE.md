@@ -101,7 +101,7 @@ Project context and rules for Claude Code. Read this before every task.
 
 - Ships, their costs, waters and fleet numbers come from `engine/data/ships.json`; sea battle goals from `seaTargets` in `balance_targets.json`. No ship numbers in JS.
 - A battle at sea is `engine/combat.js` with `rules.sea` in place of `rules`. `run_sea` in `tools/combat_sim.py` mirrors it, and the parity test compares both. After a change to a ship run the simulator: all targets must pass.
-- Fleets are not armies: `state.fleets`, their own orders (`engine/orders/fleets.js`), a place (`at`) that is a sea zone or a Port's province.
+- Fleets are not armies: `state.fleets`, their own orders (`engine/orders/fleets.js`), a place (`at`) that is a sea zone or a Port's province. One that lies on the way between two places has `at` = the sea it belongs to and a `spot` (D-301, `engine/lanes.js`).
 - Armies cross on hired ships (D-198): `engine/voyages.js` (pure reads), `engine/orders/voyages.js`. An army at sea is in `state.voyages`, **not** in `state.armies`: code about every army of a realm (upkeep, commanders, levies) uses `allArmies` or `armyAnywhere`.
 - Coming ashore and the seafaring cultures (D-202, D-203): `engine/ashore.js`; which cultures is data (`transport.seafarers`).
 

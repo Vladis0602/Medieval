@@ -40,7 +40,7 @@ Tried in the browser on 2026-12-29 (PC, 1400 × 900) and read from the code.
 - An "Add stop" button does the same as Shift + click.
 - Stops may also be points on a road, and a stop in a Port may continue by ship. The rules accept only towns now.
 
-### Step 4 · Fleets stop anywhere on a sea route (rule change)
+### Step 4 · Fleets stop anywhere on a sea route (rule change) — built, D-301 (without stops on the way for fleets)
 - A fleet can be sent to **any point of a lane between two seas**, or on the way from a sea to a Port, and may turn or go on from there. Same line, stops and gestures as armies.
 - **What it does there:** it belongs to the nearer sea. It guards, raids, sees and fights there as today, so no gap appears in blockades.
 - **Meeting on the way:** hostile fleets that cross on the same lane fight, as armies do on a road. Without this a fleet in the middle of a lane could be sailed through. It means more battles at sea, so it needs a measured comparison.
