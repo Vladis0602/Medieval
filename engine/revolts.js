@@ -39,7 +39,8 @@ function conquestChance(rules, state, pid) {
 
 /**
  * The danger of a revolt in a province now, or null.
- * @returns {{chance: number, nextAt: number, cause: "crisis"|"conquest"}|null}  the chance at the next check, and when that is
+ * @returns {{chance: number, nextAt: number, cause: "crisis"|"conquest", missing: number}|null}  the chance at the next check, when that is,
+ *   and how many more companies in the city would rule it out
  */
 export function revoltRisk(rules, state, pid) {
   const crisis = crisisOf(state, state.provinces[pid].owner);
@@ -47,10 +48,10 @@ export function revoltRisk(rules, state, pid) {
     const chance = conquestChance(rules, state, pid);
     if (!chance) return null;
     const { since } = state.provinces[pid].conquest;
-    return { chance, nextAt: since + (Math.floor((state.time - since) / MS_PER_DAY) + 1) * MS_PER_DAY, cause: "conquest" };
+    return { chance, nextAt: since + (Math.floor((state.time - since) / MS_PER_DAY) + 1) * MS_PER_DAY, cause: "conquest", missing: rules.data.economy.morale.revolt.guardCompanies - guards(state, pid) };
   }
   const left = Math.ceil((crisis.until - state.time) / MS_PER_DAY) - 1; // checks after the next one
-  return { chance: rules.data.traits.succession.revolt.chancePerDay, nextAt: crisis.until - left * MS_PER_DAY, cause: "crisis" };
+  return { chance: rules.data.traits.succession.revolt.chancePerDay, nextAt: crisis.until - left * MS_PER_DAY, cause: "crisis", missing: 1 };
 }
 
 /** Scheduled once per day of a crisis. A newer crisis has its own checks. */

@@ -108,8 +108,9 @@ test("revolt risk in conquered land: low morale, by the companies in the city, o
   const p = s.provinces[HC];
   p.morale = R.belowMorale - 1;
   const risk = (n, change = () => {}) => { const x = structuredClone(s); if (n) x.armies.army_1.units = { men_at_arms: n }; else delete x.armies.army_1; change(x); return revoltRisk(rules, x, HC); };
-  assert.deepEqual(risk(0), { chance: R.chancePerDay, nextAt: p.conquest.since + days(1), cause: "conquest" });
+  assert.deepEqual(risk(0), { chance: R.chancePerDay, nextAt: p.conquest.since + days(1), cause: "conquest", missing: R.guardCompanies });
   assert.ok(Math.abs(risk(1).chance - R.chancePerDay * (1 - 1 / R.guardCompanies)) < 1e-12);
+  assert.equal(risk(1).missing, R.guardCompanies - 1);
   assert.equal(risk(R.guardCompanies), null);
   assert.equal(risk(0, (x) => { x.provinces[HC].morale = R.belowMorale; }), null);
   assert.equal(risk(0, (x) => { x.provinces[HC].conquest = null; }), null);

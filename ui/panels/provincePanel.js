@@ -33,6 +33,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
   let wanted = "overview";
   let picked = null;
   let folds = {};
+  /** The port chosen for new ships in this province, or null. */
+  let port = null;
   let lastBuild = -Infinity;
 
   const toTop = () => { el.scrollTop = 0; const b = el.querySelector(".tab-body"); if (b) b.scrollTop = 0; };
@@ -62,6 +64,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     if (b.hasAttribute("data-close")) onClose();
     else if (b.dataset.tab) openTab(b.dataset.tab);
     else if (b.dataset.slot) pick(b.dataset.slot);
+    else if (b.dataset.port) { port = b.dataset.port; onView(); }
     else if (b.dataset.fold) { folds = { ...folds, [b.dataset.fold]: b.getAttribute("aria-expanded") !== "true" }; onView(); }
     else if (b.dataset.pickArmy) onPickArmy(b.dataset.pickArmy);
     else if (b.dataset.go) goFrom(b, onGo);
@@ -88,7 +91,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     /** The tab to show for this province. */
     tabFor: (own) => (own || wanted === "troops" ? wanted : "overview"),
     /** The picked tile (only in the province it was picked in) and the open folds. */
-    view: (id) => ({ picked: id === shownId ? picked : null, folds: id === shownId ? folds : {} }),
+    view: (id) => ({ picked: id === shownId ? picked : null, folds: id === shownId ? folds : {}, port: id === shownId ? port : null }),
     /**
      * Show a province, or refresh it. A refresh changes only the texts and bars that differ
      * (ui/dom/patch.js), so clicks, focus and scroll survive while the game runs.
@@ -102,7 +105,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
       const next = provincePanelHtml(info, { debug, ...parts });
       if (info.id !== shownId) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
       html = next;
-      if (info.id !== shownId) { shownId = info.id; picked = null; folds = {}; toTop(); }
+      if (info.id !== shownId) { shownId = info.id; picked = null; folds = {}; port = null; toTop(); }
       el.hidden = false;
     },
     hide() {

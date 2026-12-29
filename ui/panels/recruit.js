@@ -164,7 +164,7 @@ function queueHtml(r) {
   const at = (q) => (q.active ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left${bar(q.progress)}`
     : q.held ? `<span class="warn">Waits for your standing order: upkeep would be ${Number.isFinite(q.held.pct) ? `${Math.round(q.held.pct)}%` : "more than all"} of your gold, above ${q.held.maxPct}%</span>` : "waiting");
   const training = r.queue.map((q) => row("", q.icon, q.name, at(q), cancel("recruit", q)));
-  const ships = (r.ships?.queue ?? []).map((q) => row("", icon("ship", { cls: "icon-lg" }), q.name, at(q), cancel("ship", q)));
+  const ships = (r.ships?.queue ?? []).map((q) => row("", icon("ship", { cls: "icon-lg" }), q.name, `${q.port ? `For the Port on the ${esc(q.port)} · ` : ""}${at(q)}`, cancel("ship", q)));
   const all = [...muster, ...training, ...ships];
   return all.length ? `<h3>In progress${r.queue.length ? ` <span class="muted">${r.queue.length} of ${r.max} companies</span>` : ""}</h3><ul class="plain cards build-list">${all.join("")}</ul>` : "";
 }
@@ -178,17 +178,17 @@ function openTile(r, picked) {
 /**
  * The Recruit tab's HTML: every unit as a tile, the picked one with its price below. Buttons carry
  * data-slot (pick a tile), data-recruit, data-cancel-recruit, data-raise (with data-count),
- * data-raise-realm, data-ship, data-cancel-ship or data-fold.
+ * data-raise-realm, data-ship ("raider" or "raider:<port>"), data-port, data-cancel-ship or data-fold.
  * @param {NonNullable<ReturnType<typeof recruitInfo>>} r
  * @param {string} [notice]  the last recruit order's problem, if any
- * @param {{picked?: string|null, folds?: Record<string, boolean>}} [view]
+ * @param {{picked?: string|null, folds?: Record<string, boolean>, port?: string|null}} [view]
  */
-export function recruitSectionHtml(r, notice = "", { picked = null, folds = {} } = {}) {
+export function recruitSectionHtml(r, notice = "", { picked = null, folds = {}, port = null } = {}) {
   const l = r.levies, open = openTile(r, picked);
   const tiles = (list, more = () => ({})) => `<div class="tiles">${list.map((o) => unitTileHtml(o, open?.unit, more(o))).join("")}</div>`;
   const next = l.paused === "enemy" ? "an enemy army is here: no new ones" : l.nextDays === null ? "" : l.paused === "manpower" ? "no manpower for new ones" : `next in ${hoursText(l.nextDays * 24)}`;
   const levies = [`${l.ready} of ${Math.floor(l.limit + 1e-9)} ready`, l.raised >= 0.05 && `${Number(l.raised.toFixed(1))} raised`, next].filter(Boolean).join(" · ");
-  const detail = !open ? "" : l.options.includes(open) ? levyDetailHtml(open, l, folds) : r.options.includes(open) ? optionHtml(open, r.stock) : shipOptionHtml(open, r.ships.stock);
+  const detail = !open ? "" : l.options.includes(open) ? levyDetailHtml(open, l, folds) : r.options.includes(open) ? optionHtml(open, r.stock) : shipOptionHtml(open, r.ships.stock, r.ships.ports, port);
   return `<section class="build" id="recruit-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(r)}
 <h3>Companies</h3>${tiles(r.options)}

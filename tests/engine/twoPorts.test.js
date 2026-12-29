@@ -5,6 +5,7 @@ import { createEngine, days, fleetRoute, hours, isZone, portLain } from "../../e
 import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { fleetMarkers, seaChart } from "../../ui/map/fleets.js";
+import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
 import { order } from "../helpers.js";
 
 const { rules, world } = await loadWorld("europe_full", "1200");
@@ -78,4 +79,34 @@ test("on every map each port reaches all the seas any port reaches", async () =>
     for (const p of Object.values(w.provinces)) for (const z of Object.keys(p.ports)) assert.equal(reach(z).size, reach(p.homePort).size, `${p.id} ${z}`);
     assert.ok(Object.keys(w.seas.zones).every((z) => isZone(w, z)));
   }
+});
+
+test("a new ship lies in the port chosen for it, beside a fleet there; the slipway keeps the choice (D-294)", () => {
+  const far = world.provinces[HC].ports[FAR];
+  let s = build(game());
+  const near = Object.keys(s.fleets)[0];
+  s = send(s, "BuildShip", { provinceId: HC, ship: "raider", port: far });
+  s = send(s, "BuildShip", { provinceId: HC, ship: "raider", port: far });
+  assert.deepEqual(s.provinces[HC].slipway.map((j) => j.port), [far, far]);
+  s = structuredClone(engine.advanceTo(s, s.time + days(4)));
+  assert.equal(s.provinces[HC].slipway.length, 0);
+  const other = Object.values(s.fleets).filter((f) => f.id !== near);
+  assert.deepEqual(other.map((f) => [f.at, f.port, f.ships]), [[HC, far, { raider: 2 }]]);
+  assert.deepEqual(s.fleets[near].ships, { raider: 1 });
+  for (const port of ["sea_north_sea", "nowhere"]) {
+    const r = engine.applyOrder(s, order("p", "BuildShip", { provinceId: HC, ship: "raider", port }, s.time), s.time);
+    assert.equal(r.code, "UnknownPort", port);
+  }
+});
+
+test("the Recruit tab asks for the port only where there are two, the nearest first (D-294)", () => {
+  const s = game();
+  const ctx = { world, engine, state: s, playerId: "p" };
+  const html = (pid, view) => recruitSectionHtml(recruitInfo(pid, ctx), "", { picked: "raider", ...view });
+  const far = world.provinces[HC].ports[FAR], home = world.provinces[HC].homePort;
+  assert.match(html(HC), new RegExp(`data-port="${home}" aria-pressed="true"[\\s\\S]*data-port="${far}" aria-pressed="false"`));
+  assert.match(html(HC), new RegExp(`data-ship="raider:${home}"`));
+  assert.match(html(HC, { port: far }), new RegExp(`data-ship="raider:${far}"`));
+  const one = world.provinceIds.find((id) => s.provinces[id].owner === "england" && new Set(Object.values(world.provinces[id].ports)).size === 1);
+  assert.doesNotMatch(html(one), /data-port=/);
 });

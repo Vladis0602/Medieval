@@ -1,7 +1,8 @@
 // Orders for ships and fleets (stage 2 of the naval layer, D-189, D-190), and the hourly care for them.
 //
-//   BuildShip {provinceId, ship}       in a province with a Port and a Shipyard; paid at once. Each yard
-//     has its own list, `province.slipway`, like recruitment: one ship on it, the next ones wait.
+//   BuildShip {provinceId, ship, port?}  in a province with a Port and a Shipyard; paid at once. Each yard
+//     has its own list, `province.slipway`, like recruitment: one ship on it, the next ones wait. `port`: the port of
+//     the province it will lie in, by the zone that names it; without it the one nearest to the city (D-294).
 //   CancelShip {provinceId, jobId}     refunds as in recruitment.
 //   MoveFleet {fleetId, to, task?}     to a sea zone, or an own or allied Port. Under way it may be sent elsewhere.
 //   SetFleetTask {fleetId, task}       "guard", "raid" or "blockade".
@@ -18,6 +19,7 @@ import { seaContact } from "./seaBattles.js";
 import { ownProvince, reject } from "./validate.js";
 
 const EPS = 1e-9;
+const nameOf = (ctx, pid) => ctx.world.provinces[pid]?.name ?? pid;
 
 // ---- Building ships ----
 
@@ -28,12 +30,13 @@ const PROBLEMS = {
 };
 
 function validateBuild(state, order, ctx) {
-  const { provinceId: pid, ship } = order.payload;
+  const { provinceId: pid, ship, port } = order.payload;
   const { rules, world, player: { realmId } } = ctx;
   const problem = shipProblem(rules, ship, world.realms[realmId]?.culture ?? null);
   if (problem) return reject(PROBLEMS[problem][0], PROBLEMS[problem][1](ship));
   const { prov, error } = ownProvince(state, ctx, pid);
   if (error) return error;
+  if (port !== undefined && !Object.values(world.provinces[pid].ports).includes(port)) return reject("UnknownPort", `${nameOf(ctx, pid)} has no such port`);
   const { name } = rules.sea.units[ship];
   const missing = missingForShip(rules, ship, prov);
   const needs = missing && { name: rules.buildings.buildings[missing.building].name, level: missing.level };
@@ -58,12 +61,12 @@ function startNext(draft, ctx, pid) {
 }
 
 function applyBuild(draft, order, ctx) {
-  const { provinceId: pid, ship } = order.payload;
+  const { provinceId: pid, ship, port } = order.payload;
   const prov = draft.provinces[pid];
   const cost = shipCost(ctx.rules, ship);
   const res = draft.realms[prov.owner].resources;
   for (const [r, v] of Object.entries(cost)) res[r] = (res[r] ?? 0) - v;
-  const job = { id: ctx.nextId("ship"), ship, paid: cost, startedAt: null, finishAt: null, scheduleId: null };
+  const job = { id: ctx.nextId("ship"), ship, paid: cost, startedAt: null, finishAt: null, scheduleId: null, ...(port && { port }) };
   prov.slipway.push(job);
   ctx.emit("ShipQueued", { realm: prov.owner, provinceId: pid, jobId: job.id, ship, cost });
   startNext(draft, ctx, pid);
@@ -97,7 +100,7 @@ function shipDone(draft, item, ctx) {
   const job = prov.slipway[0];
   if (!job || job.id !== jobId) return;
   prov.slipway.shift();
-  const port = ctx.world.provinces[pid].homePort;
+  const port = job.port ?? ctx.world.provinces[pid].homePort;
   let fleet = Object.values(draft.fleets).find((f) => f.owner === prov.owner && f.at === pid && !f.move && portLain(ctx.world, f) === port);
   if (fleet) fleet.ships[job.ship] = (fleet.ships[job.ship] ?? 0) + 1;
   else {
@@ -302,7 +305,7 @@ const ID = { type: "id" };
 const TASK = { type: "enum", values: FLEET_TASKS };
 
 export const FLEET_ORDERS = {
-  BuildShip: { schema: { provinceId: ID, ship: ID }, validate: validateBuild, apply: applyBuild },
+  BuildShip: { schema: { provinceId: ID, ship: ID, port: { ...ID, optional: true } }, validate: validateBuild, apply: applyBuild },
   CancelShip: { schema: { provinceId: ID, jobId: ID }, validate: validateCancel, apply: applyCancel },
   MoveFleet: { schema: { fleetId: ID, to: ID, task: { ...TASK, optional: true } }, validate: validateMove, apply: applyMove },
   SetFleetTask: { schema: { fleetId: ID, task: TASK }, validate: validateTask, apply: applyTask },

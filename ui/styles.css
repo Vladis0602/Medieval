@@ -734,6 +734,8 @@ body[data-layout="mobile"] :is(.out-row, .out-head, .fold, .troop-head) { min-he
 .out-text > * { display: block; white-space: normal; overflow-wrap: anywhere; }
 .out-row.danger .icon, .out-row.danger .muted { color: var(--bad); }
 .out-row .meter { flex: none; width: 36px; margin: 0; height: 5px; }
+.ship-port { margin: 8px 0 0; font-weight: 600; font-size: var(--size-s); }
+.ship-port + .acts { margin-top: 4px; }
 .out-empty { margin: 0; padding: 0 12px 10px; }
 .captive { display: flex; gap: 9px; padding: 8px 12px; font-size: var(--size-s); }
 .captive + .captive { border-top: 1px solid var(--border-soft); }

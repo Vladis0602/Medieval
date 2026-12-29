@@ -36,7 +36,10 @@ function buttonTarget(value) {
 export function orderFor(type, value, { province, army, fleet = null, split = {}, target = null }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Fleet") return { ...fleetOrder(value, fleet, split), section: "army" };
-  if (type === "BuildShip") return order("recruit", { provinceId: province, ship: value });
+  if (type === "BuildShip") { // "raider", or "raider:sea_channel" with the port it will lie in
+    const [ship, port] = value.split(":");
+    return order("recruit", { provinceId: province, ship, ...(port && { port }) });
+  }
   if (type === "CancelShip") return order("recruit", { provinceId: province, jobId: value });
   if (type === "Embark" || type === "RedirectVoyage") return order("army", { armyId: army, provinceId: value });
   if (type === "Move" || type === "Redirect") return order("army", { armyId: army, ...targetPayload({ ...buttonTarget(value), via: target?.via }) });

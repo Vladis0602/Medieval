@@ -1,6 +1,7 @@
 // The succession crisis in the list, the alerts, the province window and the news (M8, D-132).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { guardText } from "../../ui/panels/succession.js";
 import { createEngine, buildWorld, days } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
@@ -37,4 +38,12 @@ test("no crisis, or loyal provinces: no alarm", () => {
   assert.doesNotMatch(panel(state(false)), /Unrest/);
   assert.match(list(state(true, 70)), /No province could revolt now/);
   assert.ok(!alertsInfo(ctx(state(true, 70)), () => false).some((a) => a.id === "revolt"));
+});
+
+test("what is still missing to prevent a revolt (D-294)", () => {
+  const say = (missing, cause = "conquest") => guardText({ missing, cause }, 3);
+  assert.equal(say(3), "3 companies in the city prevent it");
+  assert.equal(say(2), "2 more companies in the city prevent it");
+  assert.equal(say(1), "1 more company in the city prevents it");
+  assert.equal(say(1, "crisis"), "An army in the city prevents it");
 });

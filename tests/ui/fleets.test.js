@@ -83,6 +83,7 @@ test("the buttons make the engine's orders", () => {
   assert.deepEqual(orderFor("Fleet", "split", sel), { type: "SplitFleet", payload: { fleetId: "fleet_1", ships: { cog: 1 } }, section: "army" });
   assert.equal(orderFor("Fleet", "disband", sel).type, "DisbandFleet");
   assert.deepEqual(orderFor("BuildShip", "cog", sel).payload, { provinceId: WM, ship: "cog" });
+  assert.deepEqual(orderFor("BuildShip", `cog:${W}`, sel).payload, { provinceId: WM, ship: "cog", port: W });
   const selection = createSelection();
   selection.pickFleet("fleet_1");
   assert.ok(selection.any() && !selection.armies().length);

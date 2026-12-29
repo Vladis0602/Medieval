@@ -13,7 +13,7 @@ import { garrisonRecovery } from "../../engine/garrisons.js";
 import { provinceSupply } from "../../engine/supply.js";
 import { conquestMorale } from "../../engine/morale.js";
 import { revoltRisk } from "../../engine/revolts.js";
-import { riskText } from "./succession.js";
+import { guardText, riskText } from "./succession.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName } from "../annals.js";
 import { wholeCompanies } from "../map/armies.js";
@@ -188,7 +188,7 @@ function revoltSection(p) {
   const calm = c && `<p>Newly conquered: morale ${signed(c.morale)}, fading over ${roughHours(c.hours)}.${infoHtml(`Below ${c.belowMorale}% morale the province may break away, checked once a day. ${c.guardCompanies} companies in the city rule that out, fewer lower the chance. The garrison doesn't count: it would join the rebels.`)}</p>`;
   if (!p.revolt) return `<section><h3>Unrest</h3>${calm}</section>`;
   const text = riskText({ chance: p.revolt.chance, hours: (p.revolt.nextAt - p.time) / MS_PER_HOUR });
-  if (p.revolt.cause === "conquest") return `<section><h3>Unrest</h3><p class="blocked">${text}. Keep ${c.guardCompanies} companies in the city.</p>${calm}</section>`;
+  if (p.revolt.cause === "conquest") return `<section><h3>Unrest</h3><p class="blocked">${text}. ${guardText(p.revolt, c.guardCompanies)}.</p>${calm}</section>`;
   return `<section><h3>Unrest</h3><p class="blocked">${text}</p><p class="muted">A field army in the city prevents a revolt.${infoHtml("Morale is low and your realm is in a succession crisis.")}</p></section>`;
 }
 
