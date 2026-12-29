@@ -9,7 +9,7 @@ import { esc } from "../html.js";
 
 /** Widths in px: a way being planned, that of the selected army, and those of the others. */
 const LIGHT = "#fff3d6"; // a realm's colour on its own land needs a light rim
-const LOOKS = { plan: { core: 4, head: 1.15, rim: PALETTE.ink }, chosen: { core: 3.6, head: 1, rim: LIGHT }, other: { core: 1.8, head: 0.7, rim: LIGHT } };
+const LOOKS = { plan: { core: 4, head: 1.15, rim: PALETTE.ink }, chosen: { core: 3.6, head: 1, rim: LIGHT }, other: { core: 1.8, head: 0.7, rim: LIGHT }, foe: { core: 3, head: 0.95, rim: LIGHT } };
 const RIM = 3; // px the rim adds to the line
 const ENEMY = "#c4261a";
 /** Px the line stops short of the town it leads to, so that the ring stays open; of any other end. */

@@ -166,7 +166,7 @@ function moveCard(g) {
   };
 }
 
-const PROMPT = { pc: "Click where to march", touch: "Tap where to march" };
+const PROMPT = { pc: "Click a province or a road", touch: "Tap a province or a road" };
 
 /** What stops a command for all of them, or "". */
 export function groupBlocked(id, g) {

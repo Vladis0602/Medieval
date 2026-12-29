@@ -13,7 +13,7 @@ import { provinceInfo, provinceLineHtml, provinceTooltipHtml } from "./panels/pr
 import { mountProvincePanel } from "./panels/provincePanel.js";
 import { buildInfo, buildSectionHtml } from "./panels/build.js";
 import { recruitInfo, recruitSectionHtml } from "./panels/recruit.js";
-import { armyBarHtml, armyInfo, wayTold } from "./panels/army.js";
+import { armyBarHtml, armyInfo, groupTold, wayTold } from "./panels/army.js";
 import { groupBarHtml, groupInfo, groupMarch, groupTooltipHtml } from "./panels/armyGroup.js";
 import { battlefieldTipHtml } from "./panels/battleReport.js";
 import { fleetBarHtml, fleetInfo, fleetStatus, fleetTipHtml, seaTipHtml, voyageTipHtml } from "./panels/fleet.js";
@@ -168,6 +168,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   function toldOf(ctx) {
     const { army, fleet } = selection, f = ctx.state.fleets?.[fleet];
     if (f?.owner === realmId && f.move) return { [fleet]: { name: placeName(world, f.move.path.at(-1) ?? f.move.leg.to), eta: fleetStatus(f, ctx).etaAt } };
+    if (selection.group.length) return groupTold(selection.group, ctx);
     const told = army && armyAnywhere(ctx.state, army)?.owner === realmId ? wayTold(army, ctx) : null;
     return told ? { [army]: told } : {};
   }

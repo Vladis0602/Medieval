@@ -90,7 +90,7 @@ test("the bar: every army, and commands that say why not", () => {
   assert.match(html, /data-command="halt" aria-disabled="true"/);
   const aimed = groupInfo(IDS, { province: GW }, ctx(three()));
   assert.match(groupBarHtml(aimed, { mode: "move" }), /data-group-move>[\s\S]*Move 2 armies/);
-  assert.match(groupBarHtml(g, { mode: "move" }), /Click where to march/);
+  assert.match(groupBarHtml(g, { mode: "move" }), /Click a province or a road/);
 });
 
 test("orders to several armies go one by one; a refusal is named and the rest goes on", async () => {

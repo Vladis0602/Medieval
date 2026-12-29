@@ -16,7 +16,7 @@ import { NO_COLOR, hexColor } from "../html.js";
 
 const ON_SCREEN = { "vector-effect": "non-scaling-stroke" }; // the width is in px at every zoom
 /** Px of the arrow before a hostile army. */
-const FOE_ARROW = 34;
+const FOE_ARROW = 64;
 
 /** The selected one's line is stronger. */
 function strength(el, selected) {
@@ -26,7 +26,7 @@ function strength(el, selected) {
 
 /**
  * What a way tells at its end, and when it comes to each city.
- * @typedef {{name?: string, eta?: number|null, startAt?: number|null, times?: number[]}} Told
+ * @typedef {{name?: string, eta?: number|null, startAt?: number|null, times?: number[], voyage?: {port: string, line: string[]}|null}} Told
  */
 const keyOfTold = (p) => `${p?.name ?? ""}@${Math.round((p?.eta ?? 0) / 60000)}`;
 const keyOfMarch = (p) => `${p.armyId}:${p.path.join()}:${p.back ?? ""}${p.line?.join() ?? ""}:${p.point ? `${p.point.a}|${p.point.b}|${p.point.f}` : ""}${keyOfTold(p)}`;
@@ -77,8 +77,11 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
 
   function drawMarches() {
     for (const a of Object.values(view.armies ?? {})) {
-      if ((!a.move?.leg && !a.wait) || a.owner !== playerRealm) continue;
-      const look = lookOf(a.id), g = ways.get(a.id), t = look === "chosen" ? told[a.id] : null;
+      if (a.owner !== playerRealm) continue;
+      const look = lookOf(a.id), t = look === "chosen" ? told[a.id] : null, sea = chart && t?.voyage ? seaLine(t.voyage.port, t.voyage.line) : [];
+      if (!a.move?.leg && !a.wait && !sea.length) continue;
+      const g = ways.get(a.id);
+      if (!a.move?.leg && !a.wait) { drawWay(g, { land: [], sea, look, color: own, end: "town", label: labelOf(t) }, ppu); continue; } // it boards
       if (a.wait) { // dotted: it leaves later
         const m = markers.find((x) => x.id === a.id);
         drawWay(g, { land: waitingLine(seats, a, m ? [m.x, m.y] : seats[a.location], roadWays), look, color: own, dash: "2 8", end: t ? (a.wait.target.toward === undefined ? "town" : "spot") : null, label: labelOf(t) }, ppu);
@@ -87,7 +90,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
       const { leg, path, point } = a.move;
       const city = leg.toFrac === 1 ? leg.b : leg.toFrac === 0 ? leg.a : null;
       const way = overLand(a, onLeg(leg), city ? [city, ...path] : [], city ? point : { a: leg.a, b: leg.b, f: leg.toFrac }, clockOf(t, city ? path.length + (point ? 1 : 0) : 1));
-      drawWay(g, { ...way, look, color: own, end: t ? (city && !point ? "town" : "spot") : null, label: labelOf(t) }, ppu);
+      drawWay(g, { ...way, sea, look, color: own, end: t ? (city && !point ? "town" : "spot") : null, label: labelOf(t) }, ppu);
     }
   }
 
@@ -98,7 +101,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
       const { leg } = a.move;
       const ahead = roadWays.part(leg.a, leg.b, legFraction(leg, view.time), leg.toFrac);
       const kept = trimEnd([...ahead].reverse(), Math.max(0, lengthOf(ahead) - FOE_ARROW / ppu))?.points.reverse();
-      if (kept?.length > 1) drawWay(foes.get(a.id), { land: kept, look: "other", color: colorOf(a.owner) }, ppu);
+      if (kept?.length > 1) drawWay(foes.get(a.id), { land: kept, look: "foe", color: colorOf(a.owner) }, ppu);
     }
     foes.sweep();
   }
@@ -113,6 +116,9 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
     ]) drawWay(ways.get(id), { land: [], sea, look: lookOf(id), color: own, label: lookOf(id) === "chosen" ? labelOf(told[id]) : null }, ppu);
   }
 
+  /** The line of ships from a Port through these seas to a coast. */
+  const seaLine = (port, line) => line.flatMap((p, i) => { const s = chart.way(i ? line[i - 1] : port, p); return i ? s.slice(1) : s; });
+
   /** The line of a proposed march: from the army's marker through every province, and by ship on through the seas. */
   function marchPlan(wish, m) {
     const v = view.voyages?.[wish.armyId];
@@ -120,9 +126,7 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
     const army = view.armies?.[wish.armyId];
     const leg = army?.move?.leg;
     const way = overLand(army, leg ? onLeg(leg) : { seat: army?.location, road: army?.road ?? null }, wish.path, wish.point, wish.line ? null : wish);
-    let last = wish.path.at(-1) ?? army.location;
-    const sea = (wish.line ?? []).flatMap((p, i) => { const s = chart.way(last, p); last = p; return i ? s.slice(1) : s; });
-    return { ...way, sea };
+    return { ...way, sea: seaLine(wish.path.at(-1) ?? army.location, wish.line ?? []) };
   }
 
   function drawProposals() {

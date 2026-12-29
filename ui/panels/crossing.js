@@ -2,8 +2,9 @@
 // land (routePreview.js), and what an army does that boards or sails. crossingInfo() and wayInfo() gather
 // the facts from the engine, the *Html functions word them; all pure. Shared by both layouts.
 
-import { armyAnywhere, atWar, comeAshore, boardingMs, fleetsIn, heldShore, hunters, landingHours, openShore, planCrossing, planVoyage, shipCount, sunkShare, voyageZone } from "../../engine/index.js";
+import { armyAnywhere, planMove, canEnter, atWar, comeAshore, boardingMs, fleetsIn, heldShore, hunters, landingHours, openShore, planCrossing, planVoyage, shipCount, sunkShare, voyageZone } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
+import { seaWay } from "../../engine/voyages.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
 import { shipsIn } from "../map/fleets.js";
@@ -77,6 +78,8 @@ export function wayInfo(armyId, target, ctx, by = null) {
   if (ctx.state.voyages?.[armyId]) return target?.province ? crossingInfo(armyId, target.province, ctx) : null;
   const land = routePreviewInfo(armyId, target, ctx);
   const sea = target?.province && !target.via ? crossingInfo(armyId, target.province, ctx) : null;
+  // Who chose the ship is never sent by land instead: he is told why not (D-296).
+  if (by === "sea" && land && (!sea || sea.hours === null)) return sea ? { ...sea, provinceName: land.provinceName } : { ...land, blocked: target?.via ? "The stops you set lead over land" : "Ships can only land on a coast" };
   if (!sea) return land;
   // A Port that is missing is worth telling only where no road leads either; land at peace stays closed by sea too.
   if (sea.hours === null) return land && (!land.blocked || sea.code !== "NoPort") ? land : land ? { ...sea, provinceName: land.provinceName } : null;
@@ -130,6 +133,20 @@ export function waySwitchHtml(r) {
   return `<div class="army-choice" role="group" aria-label="By land or by sea">${btn("land", "road", "By land")}${btn("sea", "ship", "By ship")}</div>`;
 }
 
+/**
+ * The voyage before an army of the player's that marches to its ships or boards them: the Port, the seas and the
+ * coast it lands on, and when it arrives. Null for one without such an order, or when the way is closed now.
+ * @returns {{port: string, line: string[], etaAt: number|null}|null}
+ */
+export function voyageAhead(a, { world, engine, state }) {
+  const { rules } = engine, e = state.embarks?.[a.id];
+  const way = e && canEnter(state, a.owner, e.dest) ? seaWay(rules, world, state, a.owner, e.port, e.dest) : null;
+  if (!way) return null;
+  const inPort = a.move ? planMove(rules, world, state, a, state.time, { province: e.port })?.arriveAt ?? null : state.time;
+  const sails = e.boardedAt ?? (inPort === null ? null : inPort + boardingMs(rules, state));
+  return { port: e.port, line: [...way.path, e.dest], etaAt: sails === null ? null : sails + (way.hours + landingHours(rules, world, state, a.owner, e.dest)) * MS_PER_HOUR };
+}
+
 /** What an army does that is ordered to cross, or at sea: {text, etaAt}, or null for one on dry land. */
 export function crossingStatus(a, { world, engine, state, playerId }) {
   const { rules } = engine;
@@ -144,8 +161,9 @@ export function crossingStatus(a, { world, engine, state, playerId }) {
   }
   const e = state.embarks?.[a.id];
   if (!e || a.owner !== state.players?.[playerId]?.realmId) return null;
-  return a.move ? { text: `Marching to the Port of ${name(e.port)}, then by ship to ${name(e.dest)}`, etaAt: null }
-    : { text: `Boarding in ${name(e.port)} for ${name(e.dest)}${e.boardedAt ? `, sails in ${roughHours((e.boardedAt - state.time) / MS_PER_HOUR)}` : ""}`, etaAt: null };
+  const etaAt = voyageAhead(a, { world, engine, state })?.etaAt ?? null;
+  return a.move ? { text: `Marching to the Port of ${name(e.port)}, then by ship to ${name(e.dest)}`, etaAt }
+    : { text: `Boarding in ${name(e.port)} for ${name(e.dest)}${e.boardedAt ? `, sails in ${roughHours((e.boardedAt - state.time) / MS_PER_HOUR)}` : ""}`, etaAt };
 }
 
 /** Hostile armies seen at sea off the realm's coasts: [{id, zone, name}]. */

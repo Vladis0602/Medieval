@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { undoOrders } from "../../ui/undo.js";
-import { armyBarHtml, armyInfo, wayTold } from "../../ui/panels/army.js";
+import { armyBarHtml, armyInfo, groupTold, wayTold } from "../../ui/panels/army.js";
+import { wayInfo } from "../../ui/panels/crossing.js";
+import { createSelection } from "../../ui/selection.js";
 import { engine, world, setup, later, ok, WM, GW, IH, HC } from "../fixtures/seaWorld.js";
 
 function game() {
@@ -59,4 +61,34 @@ test("the bar: one line while it waits for a click, Undo after an order; the map
   assert.equal(told.name, world.provinces[IH].name);
   assert.equal(told.times.at(-1), told.eta);
   assert.ok(Math.abs(told.eta - on.events.findLast((e) => e.type === "ArmyMoveOrdered").payload.etaAt) < 2);
+});
+
+test("an army that boards tells its voyage and when it lands; a group the arrival of its last army", () => {
+  const ctx = (x) => ({ world, engine, state: engine.visibleState(x, "p_west"), playerId: "p_west" });
+  const s = go(game(), "Embark", { provinceId: IH }), told = wayTold("army_a", ctx(s));
+  assert.equal(told.voyage.port, WM);
+  assert.equal(told.voyage.line.at(-1), IH);
+  const sailed = later(s, 12), landing = sailed.events.find((e) => e.type === "ArmyEmbarked").payload.etaAt;
+  assert.ok(Math.abs(told.eta - landing) < 5, "the same time as once it sails");
+  const inland = game();
+  inland.armies.army_a.location = GW;
+  const far = wayTold("army_a", ctx(go(inland, "Embark", { provinceId: IH })));
+  if (far.voyage.port !== GW) assert.ok(far.eta > told.eta, "the march to the Port counts");
+  const two = game();
+  two.armies.army_b = { ...two.armies.army_a, id: "army_b", location: GW };
+  const both = ok(go(two, "Move", { provinceId: IH }), "west", "Move", { armyId: "army_b", provinceId: IH });
+  assert.deepEqual(Object.keys(groupTold(["army_a", "army_b"], ctx(both))).length, 1);
+  assert.deepEqual(groupTold(["army_a"], ctx(game())), {});
+});
+
+test("who chose the ship is not sent by land: a road means its province, and a refusal tells why", () => {
+  const pick = createSelection(), s = game(), ctx = { world, engine, state: engine.visibleState(s, "p_west"), playerId: "p_west" };
+  pick.setMode("move");
+  const road = { a: GW, b: WM, f: 0.1 };
+  assert.deepEqual(pick.onRoute({ road }), { road });
+  pick.by = "sea";
+  assert.deepEqual(pick.onRoute({ road }), { province: GW });
+  assert.equal(wayInfo("army_a", { province: IH }, ctx, "sea").sea, true);
+  const inland = world.provinceIds.find((p) => !world.seas.ofProvince[p] && p !== WM && wayInfo("army_a", { province: p }, ctx));
+  if (inland) { assert.match(wayInfo("army_a", { province: inland }, ctx, "sea").blocked, /coast/); assert.doesNotMatch(wayInfo("army_a", { province: inland }, ctx).blocked ?? "", /coast/); }
 });

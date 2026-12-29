@@ -31,7 +31,7 @@ import { fortText } from "../parts/borderForts.js";
 import { refusal } from "./refusal.js";
 import { roughArmy } from "./sight.js";
 import { roughHours, routePreviewInfo, strengthPct, routeStopsHtml } from "./routePreview.js";
-import { crossingStatus, wayDetailsHtml, wayInfo, waySwitchHtml } from "./crossing.js";
+import { crossingStatus, voyageAhead, wayDetailsHtml, wayInfo, waySwitchHtml } from "./crossing.js";
 
 /** "Hold the road" stops this far along the last road: just short of the border. */
 const HOLD_SHARE = 0.45;
@@ -248,8 +248,8 @@ export function marchGoal(a) {
 
 /**
  * What the map writes at the end of the way of an army of the player's: the place, when it arrives, and when it comes
- * to each city before (D-296). Null for one that goes nowhere.
- * @returns {{name: string, eta: number, startAt?: number, times?: number[]}|null}
+ * to each city before (D-296); with ships ordered also the voyage before it. Null for one that goes nowhere.
+ * @returns {{name: string, eta: number, startAt?: number, times?: number[], voyage?: ReturnType<typeof voyageAhead>}|null}
  */
 export function wayTold(armyId, ctx) {
   const { world, engine, state } = ctx;
@@ -260,9 +260,17 @@ export function wayTold(armyId, ctx) {
   const goal = a.move ? marchGoal(a) : a.wait?.target;
   if (etaAt === null || (!dest && !goal)) return null;
   const name = world.provinces[dest ?? goal.province]?.name ?? "";
+  if (state.embarks?.[armyId]) return { name, eta: etaAt, voyage: voyageAhead(a, ctx) };
   if (dest || a.wait || a.move.retreat) return { name, eta: etaAt };
   const p = previewMove(engine.rules, world, state, a, state.time, goal);
   return p ? { name: goal.toward === undefined ? name : "On the road", eta: p.arriveAt, startAt: p.startAt, times: [...p.steps.map((s) => s.arriveAt), ...(goal.toward === undefined ? [] : [p.arriveAt])] } : { name, eta: etaAt };
+}
+
+/** The same for several armies: at the end of the way of the last to arrive, if all go to the same place. */
+export function groupTold(ids, ctx) {
+  const told = ids.map((id) => /** @type {const} */ ([id, wayTold(id, ctx)])).filter(([, t]) => t);
+  if (!told.length || new Set(told.map(([, t]) => t.name)).size > 1) return {};
+  return Object.fromEntries([told.reduce((a, b) => (b[1].eta > a[1].eta ? b : a))]);
 }
 
 /** @typedef {NonNullable<ReturnType<typeof armyInfo>>} ArmyInfo */

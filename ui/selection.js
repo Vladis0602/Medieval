@@ -1,6 +1,7 @@
 // What the player has selected and points at (split from main.js, M5.5). Interface state only: it
 // never goes into the game state.
 
+import { pointSide } from "../engine/index.js";
 import { newDraft } from "./panels/trade.js";
 import { newWorks } from "./panels/works.js";
 
@@ -80,8 +81,9 @@ export function createSelection() {
     },
     /** Is the player setting the stops of a march (Shift + click, D-275)? */
     isRouting() { return Boolean(this.target?.via); },
-    /** A target at the end of the way drawn so far; by itself if there is none. @param {Target|null} target @returns {Target|null} */
+    /** A target at the end of the way drawn so far; by itself if there is none. By ship the province is meant, not a road in it. @param {Target|null} target @returns {Target|null} */
     onRoute(target) {
+      if (this.by === "sea" && target?.road) return { province: pointSide(target.road) };
       const { via, province } = this.target ?? {};
       if (!via || !target || !(target.province || target.road)) return target;
       const { near, ...end } = target;
