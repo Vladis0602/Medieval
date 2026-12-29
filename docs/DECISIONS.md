@@ -2337,3 +2337,15 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - **Screen:** a hostile way gives way to a ship; without one, a right-click opens the card instead of marching at once.
 - **Own way:** `Move` and `Redirect` take `via`, up to 20 cities in order, each checked like a target. Shift + click sets them. Shift no longer picks roads: since D-249 a plain click does that. Ways by land only; PC only (D-266).
 - **Saves:** `via` is an optional part of a waiting army's target; older saves simply have none, so no new schema version.
+
+
+### D-276 · 🟡 · Full bot matches of 2026-12-29 on All Europe
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe and 12 Swift on the smaller map, with the version of commit 4d16872: goods and prices (D-252), the new ports, borders and the army limit, but **before** the playthrough fixes (D-272 to D-275). The report is `docs/maps/europe_full/1200-bots.md` (Classic).
+- **Targets:** no refused orders. Classic meets all 5. Swift meets 4: the Empire wins 27 of 100, 2.1 times its fair share (limit 2). Every realm wins sometimes at both paces.
+- **Against D-251:** England 30 → 19 of 100 at Swift; the Welfs 32 → 19 at Classic. France has 23 (Swift) and 26 (Classic, 1.93 times): high, but within the limit. The 3.3 times of an earlier check came from only 12 matches.
+- **Weakest:** at Swift, Bulgaria is wiped out in 21 of 100 (11 in D-251), the Welfs in 12, Portugal in 9 (8). Bulgaria's land goes mostly to Byzantium, the Welfs' to France and the Empire, Portugal's to León and the Almohads. Nobody is wiped out at Classic.
+- **The ending:** every match runs to day 28. The side that leads on day 21 wins 86 (Swift, 96 in D-251) and 93 (Classic, 94) of 100.
+- **Goods:** share of its income a realm spends, 2 Swift matches: gold 109%, grain 62%, timber 54%, iron 34%, horses 4%.
+- **Smaller map:** 4 of 5. Bulgaria won none of 12, the Welfs were wiped out in 8. Left alone (D-238).
+- **The playthrough fixes** (12 Swift matches, commit 43c623c, against the same 12 seeds before): no refused orders, battles 102 → 66 (median), conquests between realms 18 → 13, wars 14 → 15. 3 of 5 targets, as usual with 12 matches: too few to judge who wins. The full runs above do not cover these fixes, so they are due again before the merge.
+- **Not changed:** the balance. The user decides.
