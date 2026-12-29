@@ -32,6 +32,11 @@ test("commands that can't be used stay pressable and say why", () => {
   assert.doesNotMatch(html, / disabled/);
 });
 
+test("from the army to the province it is in (D-288)", () => {
+  const a = armyInfo("army_1", null, ctx(fresh()));
+  assert.match(armyBarHtml(a), new RegExp(`data-province="${a.province.id}" aria-label="Open `));
+});
+
 test("a marching army must halt before it splits or merges", () => {
   const s = engine.applyOrder(pair(), order("player_1", "Move", { armyId: "army_1", provinceId: GW }), 0).state;
   const a = armyInfo("army_1", null, ctx(s));

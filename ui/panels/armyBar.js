@@ -12,6 +12,7 @@ import { patchHtml } from "../dom/patch.js";
  * @param {(hold: boolean) => void} on.onHold   hold the road instead of going to the province
  * @param {(unit: string, by: number, max: number) => void} on.onSplit   one company more or fewer
  * @param {(id: string) => void} on.onPick      select only this army of a group (D-170)
+ * @param {(id: string) => void} [on.onProvince]  the window of the province the army is in (D-288)
  * @param {(id: string) => void} on.onDrop      take it out of the group
  * @param {() => void} on.onGroupMove           march the group to the target picked
  * @param {(what: string) => void} [on.onFleet]  a button of the fleet bar: "task:raid", "go:guard" (D-193)
@@ -20,7 +21,7 @@ import { patchHtml } from "../dom/patch.js";
  * @param {() => void} on.onTogether            switch "Arrive together" (D-171)
  * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
  */
-export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onFleet = () => {}, onWay = () => {}, onDropStop = () => {} }) {
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onProvince = () => {}, onFleet = () => {}, onWay = () => {}, onDropStop = () => {} }) {
   let html = "";
   let shown = "";
   el.addEventListener("click", (e) => {
@@ -30,6 +31,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     if (d.command) onCommand(d.command);
     else if (d.fleet) onFleet(d.fleet);
     else if (d.pickArmy) onPick(d.pickArmy);
+    else if (d.province) onProvince(d.province);
     else if (d.dropArmy) onDrop(d.dropArmy);
     else if (b.hasAttribute("data-group-move")) onGroupMove();
     else if (b.hasAttribute("data-group-together")) onTogether();

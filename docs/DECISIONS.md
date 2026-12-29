@@ -2439,3 +2439,12 @@ From the playthrough: Home Counties to Normandy led through enemy Artois.
 - Traits and martial skill are chips with their effect as tooltip; goods are icons in Trade and Diplomacy; realms take one line; the News are grouped by day; the ranking of single realms and the list of keys are folded.
 - **Reason:** the same rules were printed every time a window opened, and some facts stood there twice.
 - Interface only: rules, numbers and bots are unchanged.
+
+### D-288 — Tighter panels, a switch between armies and provinces, no paintings in the province window (2026-12-29)
+
+The user's requests after the text review (D-287). Interface only, no rules or numbers.
+
+- **Overview at the left:** keeps the pages of the realm, the ranking, the season, what needs attention, the advisor's button and the council's goals. "Latest news" and the chronicle's line are gone: the news have their own window (N), and the chronicle opens from there, from the menu or with K.
+- **Armies and provinces:** "Your realm" at the right has a switch between two halves, also on the key **E**. Armies: wars, armies, fleets. Provinces: work in progress, provinces. A succession crisis shows in both. The choice is remembered. Besides, a flag in the province window selects the player's army standing there, and a castle in the army bar opens the province the army is in, on phones too.
+- **Province window:** the painting of the land is gone (D-247 for this window only); the land icons stay. Paintings remain in the chronicle, the battle reports and the victory screen.
+- **Tighter:** five tiles in a row in Recruit, Build and the realm's Build page, smaller margins, rows and headings. Build and Recruit are a little higher than the other two tabs. In Recruit the picked unit with its price and button stays at the bottom while the tiles scroll. On phones everything to tap keeps at least 44 px.

@@ -108,14 +108,14 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .tile:has(> .portrait) { justify-content: flex-start; padding: 0 0 5px; overflow: hidden; }
 .tile > .portrait { border-radius: 5px 5px 0 0; }
 .tile > .portrait ~ .tile-level { top: 0; right: 0; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 0 0 0 4px; }
-.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0 1px; font-size: 0.66rem; letter-spacing: -0.02em; }
+.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0 1px; font-size: 0.61rem; letter-spacing: -0.045em; }
 .tile:is(.is-new, .is-empty, .is-blocked) > .portrait { opacity: 0.55; }
 .tile > .portrait ~ .tile-up { top: 2px; left: 2px; display: grid; place-items: center; width: 17px; height: 17px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
 .tile > .portrait ~ .tile-up .icon { width: 11px; height: 11px; }
 .mini-tile:has(> .portrait) { overflow: hidden; border-color: var(--art-ink); }
 .mini-tile > .portrait { height: 100%; aspect-ratio: auto; border: 0; }
 .mini-tile > .portrait ~ .tile-level { top: auto; bottom: 0; right: 0; min-width: 13px; padding: 0 3px; line-height: 1.25; text-align: center; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
-.build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
+.build-option > .portrait { width: 54px; border: 1px solid var(--art-ink); border-radius: 4px; }
 body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
 body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }
 

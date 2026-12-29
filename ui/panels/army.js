@@ -64,6 +64,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     id: armyId, name: armyName(a, ctx), honours: own ? honoursText(armyId, ctx) : "", own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
     companies: companies(a), full: units.reduce((s, u) => s + Math.max(wholeCompanies(u.count), wholeCompanies(u.count + u.lost)), 0), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
+    province: atSea || !world.provinces[a.location] ? null : { id: a.location, name: provName(a.location) },
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : null,
     order, here: Boolean(near), holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
@@ -263,7 +264,7 @@ function headHtml(a) {
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>${a.honours ? `<p class="army-honours">${icon("crown")} ${esc(a.honours)}</p>` : ""}</div>
-<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
+${a.province ? `<button type="button" class="btn btn-secondary btn-icon" data-province="${esc(a.province.id)}" aria-label="Open ${esc(a.province.name)}" data-hint="Open ${esc(a.province.name)}">${icon("castle")}</button>` : ""}<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */

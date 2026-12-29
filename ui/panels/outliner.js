@@ -1,6 +1,6 @@
 // The outliner (M5.5, U6, D-109): the player's wars, armies, work in progress and provinces in one
 // list, each a click away. outlinerInfo() gathers the facts, outlinerHtml() words them, both pure.
-// On a PC it floats at the right of the map; on a phone the Realm and Armies tabs show its sections.
+// On a PC it floats at the right of the map, with a switch between armies and provinces (D-288); on a phone the Realm and Armies tabs show its sections.
 
 import { patchHtml } from "../dom/patch.js";
 import { allArmies, atWar, occupationStatus, worksOf } from "../../engine/index.js";
@@ -21,6 +21,15 @@ import { roughHours } from "./routePreview.js";
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
 const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
+/** The two halves of the list on a PC (D-288). A crisis shows in both. */
+export const LISTS = {
+  armies: { name: "Armies", sections: ["crisis", "wars", "armies", "fleets"] },
+  provinces: { name: "Provinces", sections: ["crisis", "work", "provinces"] },
+};
+
+/** The switch between them, with how many there are. @param {ReturnType<typeof outlinerInfo>} o @param {string} list */
+export const switchHtml = (o, list) => `<div class="out-switch" role="group" aria-label="What to list">${Object.entries(LISTS).map(([id, l]) =>
+  `<button type="button" data-list="${id}" aria-pressed="${id === list}" data-hint="Switch between armies and provinces (E)">${icon(id === "armies" ? "flag" : "castle")}${l.name} <span class="muted">${o[id].length}</span></button>`).join("")}</div>`;
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -175,14 +184,21 @@ const KEY = "medieval.outliner";
  * @param {{ctx: () => any, view: () => {army: string|null, province: string|null}, onGo: (kind: string, id: string) => void, startOpen: boolean, storage?: Storage|null}} o
  */
 export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeStorage() }) {
-  let prefs = { open: startOpen, folds: {} };
+  let prefs = { open: startOpen, folds: {}, list: "armies" };
   try { prefs = { ...prefs, ...JSON.parse(storage?.getItem(KEY) ?? "{}") }; } catch { /* unreadable: start afresh */ }
+  if (!Object.hasOwn(LISTS, prefs.list)) prefs.list = "armies";
   let html = "";
   const keep = (next) => { prefs = { ...prefs, ...next }; storage?.setItem(KEY, JSON.stringify(prefs)); refresh(); };
+  /** The open half. Its provinces are unfolded: they are what the switch is for. */
+  function listsHtml() {
+    const o = outlinerInfo(ctx());
+    return `${switchHtml(o, prefs.list)}<div class="out-body">${outlinerHtml(o, { ...view(), sections: LISTS[prefs.list].sections, folds: { ...prefs.folds, provinces: true, armies: true } })}</div>`;
+  }
+  const flip = (list) => { keep({ open: true, list }); const b = el.querySelector(".out-body"); if (b) b.scrollTop = 0; };
   function refresh() {
     if (document.body.dataset.layout === "mobile") return; // its lists are in the tabs (ui/mobile/tabBar.js)
     const next = `<h2 class="out-title"><button type="button" class="out-head" data-outliner aria-expanded="${prefs.open}" data-hint="Show or hide the list (G)">${icon("crown")}Your realm${icon("chevron", { cls: "chev" })}</button></h2>${
-      prefs.open ? `<div class="out-body">${outlinerHtml(outlinerInfo(ctx()), { ...view(), folds: prefs.folds })}</div>` : ""}`;
+      prefs.open ? listsHtml() : ""}`;
     if (next === html) return;
     html = next;
     patchHtml(el, next);
@@ -191,11 +207,14 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
     if (b.hasAttribute("data-outliner")) keep({ open: !prefs.open });
+    else if (b.dataset.list) flip(b.dataset.list);
     else if (b.dataset.section) keep({ folds: { ...prefs.folds, [b.dataset.section]: b.getAttribute("aria-expanded") !== "true" } });
     else goFrom(b, onGo);
   });
   return {
     refresh, toggle: () => keep({ open: !prefs.open }),
+    /** The other half: armies or provinces. */
+    flip: () => flip(prefs.list === "armies" ? "provinces" : "armies"),
   };
 }
 

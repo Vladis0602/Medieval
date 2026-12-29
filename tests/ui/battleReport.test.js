@@ -6,7 +6,6 @@ import { loadMapFiles } from "../../host/loadGame.js";
 import { battleReport, battleReportHtml } from "../../ui/panels/battleReport.js";
 import { collectNotices } from "../../ui/notifications/rules.js";
 import { logHtml } from "../../ui/notifications/view.js";
-import { homeHtml } from "../../ui/pc/homePanel.js";
 import { noNewGarrisons as rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -55,12 +54,11 @@ test("the cards hold what the event says: what came, and what was left", () => {
   assert.match(html, /role="img" aria-label="Strength after \d+ rounds: /);
 });
 
-test("the news and the overview open it; a battle of others, or no battle, has none", () => {
+test("the news open it; a battle of others, or no battle, has none", () => {
   const { notices } = collectNotices(view(done).state, 0, view(done));
   const n = notices.find((x) => x.id === event.id);
   assert.equal(n.report, event.id);
   assert.match(logHtml({ items: [n], unread: 0 }, { autoPause: true }), new RegExp(`data-report="${event.id}"[\\s\\S]*Battle report`));
-  assert.match(homeHtml({ day: 1, days: 28, race: [] }, { alerts: [], news: [n], open: true }), new RegExp(`data-news="report:${event.id}"`));
   assert.equal(notices.filter((x) => x.report).length, 1, "only battles");
   assert.equal(battleReport(event.id, { ...view(done), realmId: "nobody" }), null);
   assert.equal(battleReport("evt_none", view(done)), null);

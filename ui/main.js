@@ -70,9 +70,6 @@ function mountRealmButton(realm, onPress) {
   btn.addEventListener("click", onPress);
 }
 
-/** News entries in the overview. */
-const HOME_NEWS = 4;
-
 /** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
   const debug = params.get("debug") === "1";
@@ -215,7 +212,7 @@ async function start() {
       onLists: () => page.tabBar.refresh(), onAsk: () => page.advisor.toggle(true), canAsk: () => page.advisor?.isUsable() ?? false, numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
-        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether,
+        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
         onDropStop: armies.dropStop,
         onWay: (by) => { selection.by = by === "sea" ? "sea" : "land"; windows.refresh(); },
@@ -298,8 +295,8 @@ async function start() {
   const goals = mountGoals({ btn: document.getElementById("btn-goals"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onMet: (title) => notices.say(`Council goal met: ${title}`, "star") });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {
-    ctx, alerts: windows.alerts, goals: () => goals.html({ title: "home-title" }), news: () => notices.latest(HOME_NEWS),
-    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true), onChronicle: () => chronicle.toggle(true), onAsk: () => advisor.toggle(true), canAsk: advisor.isUsable, onReport: report.open,
+    ctx, alerts: windows.alerts, goals: () => goals.html({ title: "home-title" }),
+    onAlert: windows.nextAlert, onGo: follow, onPage: openPage, onRanking: () => victory.toggle(true), onAsk: () => advisor.toggle(true), canAsk: advisor.isUsable,
     onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },
   });
   if (debug) mountFriendlyBots(host);

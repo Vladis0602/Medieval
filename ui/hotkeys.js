@@ -72,6 +72,7 @@ export function mountHotkeys({ host, selection, armies, groups, map, windows, mo
     else if (key === "k") chronicle.toggle();
     else if (key === "i") advisor.toggle();
     else if (key === "g") windows.toggleOutliner();
+    else if (key === "e") windows.flipOutliner();
     else if (key === "v") modes.next();
     else if (key === "x") modes.flipExtras();
   });

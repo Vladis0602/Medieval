@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
+import { LISTS, outlinerHtml, outlinerInfo, switchHtml } from "../../ui/panels/outliner.js";
 import { alertsHtml, alertsInfo, alertTipHtml } from "../../ui/panels/alerts.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
@@ -96,4 +96,15 @@ test("alerts: 'could build' needs an empty queue and something affordable that p
   assert.ok(!alert(s, "build")?.cases.some((c) => c.id === WM));
   s.realms.west.resources = { gold: 0, grain: 0, timber: 0, iron: 0, horses: 0, manpower: 0 };
   assert.equal(alert(s, "build"), undefined);
+});
+
+test("the switch between armies and provinces: counts, one pressed; the two halves miss nothing (D-288)", () => {
+  const o = outlinerInfo(ctx(fresh()));
+  const html = switchHtml(o, "provinces");
+  assert.match(html, /data-list="armies" aria-pressed="false"[\s\S]*Armies <span class="muted">1</);
+  assert.match(html, /data-list="provinces" aria-pressed="true"/);
+  assert.deepEqual([...new Set([...LISTS.armies.sections, ...LISTS.provinces.sections])].sort(), ["armies", "crisis", "fleets", "provinces", "wars", "work"]);
+  const view = outlinerHtml(o, { sections: LISTS.provinces.sections, folds: { provinces: true } });
+  assert.match(view, /data-go="province:prov_westmarch"/);
+  assert.doesNotMatch(view, /data-go="army:/);
 });

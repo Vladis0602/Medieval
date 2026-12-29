@@ -15,7 +15,7 @@ const engine = createEngine(rules, { world });
 const fresh = () => structuredClone(engine.createGame({ gameSeed: 1, players: [{ id: "player_1", realmId: "poland" }] }));
 const ctx = (state) => ({ world, engine, state, playerId: "player_1" });
 const model = createMapModel(files.map, world);
-const none = { alerts: [], news: [], open: true };
+const none = { alerts: [], open: true };
 
 test("the race: the leaders, and the player's side always among them, own realm first", () => {
   const s = fresh();
@@ -30,16 +30,16 @@ test("the race: the leaders, and the player's side always among them, own realm 
   assert.equal(mine.goal, 96, "an alliance needs more than a realm alone");
 });
 
-test("the overview: every page, what needs the player and the news, all escaped; folded, only the pages", () => {
+test("the overview: every page, the season and what needs the player, all escaped, no news (D-288); folded, only the pages", () => {
   const alerts = [{ id: "idle", title: "Idle armies", glyph: "idle", cases: [{ name: "Army <1>" }, { name: "Army 2" }] }];
-  const news = [{ id: "n1", title: "Raided", text: "a & b", time: days(2), icon: "news", level: "urgent", provinceId: "prov_silesia" }];
-  const html = homeHtml(homeInfo(ctx(fresh())), { alerts, news, open: true });
+  const html = homeHtml(homeInfo(ctx(fresh())), { alerts, open: true, goals: "<p>Goals here</p>" });
   for (const n of HOME_NAV) assert.ok(html.includes(`data-home="${n.id}"`), n.id);
   assert.match(html, /data-alert="idle"[\s\S]*Army &lt;1&gt;, Army 2[\s\S]*<span class="out-count">2</);
-  assert.match(html, /data-news="at:prov_silesia"[\s\S]*a &amp; b/);
-  const folded = homeHtml(homeInfo(ctx(fresh())), { alerts, news, open: false });
+  assert.match(html, /Spring now\.[\s\S]*Goals here/);
+  assert.doesNotMatch(html, /Latest news|data-news/);
+  const folded = homeHtml(homeInfo(ctx(fresh())), { alerts, open: false });
   assert.ok(folded.includes('data-home="court"') && !folded.includes("data-alert"));
-  assert.match(homeHtml(homeInfo(ctx(fresh())), none), /Nothing right now[\s\S]*Nothing has happened yet/);
+  assert.match(homeHtml(homeInfo(ctx(fresh())), none), /Nothing right now/);
 });
 
 test("when the next season begins", () => {

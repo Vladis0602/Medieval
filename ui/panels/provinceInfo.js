@@ -24,7 +24,6 @@ import { esc, label } from "../html.js";
 import { infoHtml } from "../parts/info.js";
 import { characterHtml, characterInfo } from "./characters.js";
 import { buildingIcon, buildingPicture, icon, realmShield, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
-import { landPictureHtml } from "../parts/pictures.js";
 import { roughHours } from "./routePreview.js";
 import { lastSeenIn, roughArmy, sightHtml, sightInfo } from "./sight.js";
 import { dayPct, fedText, fmtSupply } from "./losses.js";
@@ -76,7 +75,7 @@ function armiesIn(id, { rules, view, world, realmId }) {
   return Object.values(view.armies ?? {})
     .filter((a) => a.location === id)
     .map((a) => ({
-      id: a.id,
+      id: a.id, mine: a.owner === realmId && a.role === "field",
       name: armyName(a, { world, state: view }),
       owner: a.owner,
       ownerName: world.realms[a.owner]?.name ?? a.owner,
@@ -290,13 +289,15 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const owner = p.owner ? `${realmShield(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
   const seat = p.seat && p.seat !== p.name ? ` · ${esc(p.seat)}` : "";
   const talk = p.owner && !own && !p.owner.minor ? `<button type="button" class="btn btn-secondary btn-icon" data-go="realm:${esc(p.owner.id)}" aria-label="Diplomacy with ${esc(p.owner.name)}" data-hint="Diplomacy with ${esc(p.owner.name)}">${icon("talk")}</button>` : "";
+  const army = p.armies.find((a) => a.mine);
+  const toArmy = army ? `<button type="button" class="btn btn-secondary btn-icon" data-pick-army="${esc(army.id)}" aria-label="Select ${esc(army.name)}" data-hint="Select ${esc(army.name)}">${icon("flag")}</button>` : "";
   const below = `<p class="sub"${p.owner ? ` data-hint="${esc([p.owner.name, p.seat].filter(Boolean).join(" · "))}"` : ""}>${owner}${seat}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
     ? `${battleSection(p)}${revoltSection(p)}${blockadeSection(p)}${capture}${sightHtml(p.sight)}${productionSection(p)}${supplySection(p)}${fortSection(p)}${buildingsSection(p)}${neighboursHtml(p, Boolean(folds.neighbours))}`
     : tab === "troops" ? troopsSection(p) : content;
-  return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, tools: talk, closeLabel: "Close the province window" })}
-${landPictureHtml(p)}${landIconsHtml(p)}${keyNumbersHtml(p)}</div>
+  return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, tools: talk + toArmy, closeLabel: "Close the province window" })}
+${landIconsHtml(p)}${keyNumbersHtml(p)}</div>
 ${tabsHtml(provinceTabs(p, own), tab, "Province")}
 <div class="tab-body" id="tab-body" role="tabpanel" aria-labelledby="tab-${esc(tab)}">
 ${urgent && tab !== "overview" ? `<button type="button" class="alert-strip" data-tab="overview">${icon("warning")} ${esc(urgent)}</button>` : ""}

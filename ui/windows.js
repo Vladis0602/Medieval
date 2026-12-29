@@ -222,6 +222,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     nextAlert(id) { alerts.refresh(); return alerts.next(id); },
     alerts: () => alerts.list(),
     toggleOutliner: () => outliner.toggle(),
+    /** Between the armies and the provinces of the list (E). */
+    flipOutliner: () => outliner.flip(),
     courtView,
     /** The window of the realm (PC). */
     court,
