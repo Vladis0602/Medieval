@@ -160,8 +160,8 @@ test("v9 → v10 gives every province foraged: {}", () => {
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
 test("v29 → v30: land taken before is at rest (D-289)", () => {
-  const v29 = { schemaVersion: 29, provinces: { a: { id: "a", morale: 50 } } };
-  assert.deepEqual(MIGRATIONS[29](v29), { schemaVersion: 30, provinces: { a: { id: "a", morale: 50, conquest: null } } });
+  const v29 = { schemaVersion: 29, provinces: { a: { id: "a", morale: 50 } }, fleets: { f: { id: "f", at: "a" } } };
+  assert.deepEqual(MIGRATIONS[29](v29), { schemaVersion: 30, provinces: { a: { id: "a", morale: 50, conquest: null } }, fleets: { f: { id: "f", at: "a", port: null } } });
   assert.ok(!("conquest" in v29.provinces.a));
 });
 

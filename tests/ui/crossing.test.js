@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { seaChart, voyageLine, voyageMarkers } from "../../ui/map/fleets.js";
+import { armyShown } from "../../ui/map/armies.js";
+import { figureKind } from "../../ui/parts/figures.js";
 import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { landingThreats, wayInfo, wayTooltipHtml } from "../../ui/panels/crossing.js";
 import { fleetBarHtml, fleetInfo, seaTipHtml } from "../../ui/panels/fleet.js";
@@ -100,6 +102,8 @@ test("boarding and at sea: status, commands, marker, line, list and another land
   assert.ok(outlinerInfo(ctx(s)).armies.some((x) => x.id === id && x.moving));
   const [m] = voyageMarkers(chart, view);
   assert.equal(m.text, "6");
+  assert.equal(armyShown(view, m.id), view.voyages[id].army, "walking up from the shore it still has its own figure (D-291)");
+  assert.notEqual(figureKind(engine.rules.units, armyShown(view, m.id)), "unknown");
   const line = voyageLine(chart, view.voyages[id], s.time);
   assert.deepEqual(line.at(-1), chart.at(IH));
   const back = armyInfo(id, { province: WM }, ctx(s));

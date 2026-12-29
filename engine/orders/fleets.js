@@ -11,7 +11,7 @@
 // Finished ships join a fleet that lies in the Port, or form one. Every hour: fleets whose Port is no
 // longer theirs put to sea, those in Port repair, those of fallen realms are gone, enemies meet.
 
-import { FLEET_TASKS, fleetRoute, isZone, portOpen, seaBattleOf, shipCount } from "../fleets.js";
+import { FLEET_TASKS, fleetRoute, isZone, moor, portLain, portOpen, seaBattleOf, shipCount } from "../fleets.js";
 import { missingForShip, shipCost, shipHours, shipProblem } from "../ships.js";
 import { MS_PER_HOUR } from "../time.js";
 import { seaContact } from "./seaBattles.js";
@@ -89,7 +89,7 @@ function applyCancel(draft, order, ctx) {
   startNext(draft, ctx, pid);
 }
 
-const newFleet = (ctx, owner, at, ships, task = "guard") => ({ id: ctx.nextId("fleet"), owner, at, ships, lost: {}, task, move: null, prizes: null });
+const newFleet = (ctx, owner, at, port, ships, task = "guard") => ({ id: ctx.nextId("fleet"), owner, at, port, ships, lost: {}, task, move: null, prizes: null });
 
 function shipDone(draft, item, ctx) {
   const { provinceId: pid, jobId } = item.payload;
@@ -97,10 +97,11 @@ function shipDone(draft, item, ctx) {
   const job = prov.slipway[0];
   if (!job || job.id !== jobId) return;
   prov.slipway.shift();
-  let fleet = Object.values(draft.fleets).find((f) => f.owner === prov.owner && f.at === pid && !f.move);
+  const port = ctx.world.provinces[pid].homePort;
+  let fleet = Object.values(draft.fleets).find((f) => f.owner === prov.owner && f.at === pid && !f.move && portLain(ctx.world, f) === port);
   if (fleet) fleet.ships[job.ship] = (fleet.ships[job.ship] ?? 0) + 1;
   else {
-    fleet = newFleet(ctx, prov.owner, pid, { [job.ship]: 1 });
+    fleet = newFleet(ctx, prov.owner, pid, port, { [job.ship]: 1 });
     draft.fleets[fleet.id] = fleet;
   }
   ctx.emit("ShipBuilt", { realm: prov.owner, provinceId: pid, jobId, ship: job.ship, fleetId: fleet.id });
@@ -174,7 +175,7 @@ function fleetArrived(draft, item, ctx) {
   if (!fleet?.move || fleet.move.scheduleId !== item.id) return;
   const { leg, path, retreat } = fleet.move;
   // A Port that closed on the way in: the fleet stays at sea.
-  if (isZone(ctx.world, leg.to) || portOpen(ctx.rules, draft, fleet.owner, leg.to)) fleet.at = leg.to;
+  if (isZone(ctx.world, leg.to) || portOpen(ctx.rules, draft, fleet.owner, leg.to)) moor(ctx.world, fleet, leg.to, leg.from);
   const { move } = fleet;
   fleet.move = null;
   if (isZone(ctx.world, fleet.at) && !retreat) {
@@ -205,7 +206,8 @@ function validateMerge(state, order, ctx) {
   const a = ownFleet(state, ctx, fleetId);
   const b = ownFleet(state, ctx, intoFleetId);
   if (a.error || b.error) return a.error ?? b.error;
-  return a.fleet.move || b.fleet.move || a.fleet.at !== b.fleet.at ? reject("NotTogether", "The fleets must lie at the same place") : null;
+  return a.fleet.move || b.fleet.move || a.fleet.at !== b.fleet.at ? reject("NotTogether", "The fleets must lie at the same place")
+    : portLain(ctx.world, a.fleet) !== portLain(ctx.world, b.fleet) ? reject("NotTogether", "The fleets lie in different Ports of the province") : null;
 }
 
 function applyMerge(draft, order, ctx) {
@@ -235,7 +237,7 @@ function validateSplit(state, order, ctx) {
 function applySplit(draft, order, ctx) {
   const { fleetId, ships } = order.payload;
   const fleet = draft.fleets[fleetId];
-  const out = newFleet(ctx, fleet.owner, fleet.at, {}, fleet.task);
+  const out = newFleet(ctx, fleet.owner, fleet.at, fleet.port, {}, fleet.task);
   for (const [id, n] of Object.entries(ships)) {
     const part = n / fleet.ships[id];
     out.ships[id] = n;
@@ -276,7 +278,8 @@ export function fleetTick(draft, ctx) {
     } else if (!f.move && !isZone(world, f.at)) {
       if (!portOpen(rules, draft, f.owner, f.at)) {
         const from = f.at;
-        [f.at] = world.seas.ofProvince[f.at];
+        const port = portLain(world, f), seas = world.seas.ofProvince[from];
+        moor(world, f, seas.find((z) => port !== null && world.provinces[from].ports[z] === port) ?? seas[0], from);
         ctx.emit("FleetLeftPort", { realm: f.owner, fleetId: f.id, provinceId: from, zoneId: f.at });
       } else if (!draft.realms[f.owner].upkeepUnpaid) repair(rules, f, hours);
     }

@@ -154,6 +154,8 @@ export function crackPath() {
 
 /** Marker ids of armies out of sight start with this. */
 const SEEN = "seen:";
+/** The army behind a marker: on land, just landed (still a voyage, D-291) or last seen. */
+export const armyShown = (view, id) => view.armies?.[id] ?? view.voyages?.[id]?.army ?? view.lastSeen?.[seenArmy(id)];
 /** The army a marker of that kind stands for, or null for an army in sight. */
 export const seenArmy = (id) => (id?.startsWith(SEEN) ? id.slice(SEEN.length) : null);
 

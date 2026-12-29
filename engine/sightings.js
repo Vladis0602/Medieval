@@ -2,6 +2,7 @@
 // memory (engine/vision.js), so whoever hands out views (the host, later the server) keeps the last
 // one and this plain JSON memory. Pure. Numbers: terrain.json `vision.lastSeenDays`.
 
+import { allied } from "./diplomacy.js";
 import { armyProvince } from "./supply.js";
 import { MS_PER_DAY } from "./time.js";
 import { armiesHidden } from "./vision.js";
@@ -27,7 +28,8 @@ export function updateLastSeen(rules, world, lastSeen, before, view) {
   const keep = rules.terrain.vision.lastSeenDays * MS_PER_DAY;
   const out = {};
   const add = (s) => {
-    if (view.armies[s.id] || view.time - s.at >= keep || !armiesHidden(rules, world, view, s.province)) return;
+    // Allies' armies are always in sight: one that is gone is at sea, disbanded or beaten (D-291).
+    if (view.armies[s.id] || view.voyages?.[s.id] || allied(view, view.viewer, s.owner) || view.time - s.at >= keep || !armiesHidden(rules, world, view, s.province)) return;
     if (view.realms[s.owner]?.status !== "eliminated") out[s.id] = s;
   };
   for (const s of Object.values(lastSeen)) add(s);

@@ -4,7 +4,7 @@
 // one in a Port just off its shore; one under way moves along the lines on the map (D-220).
 
 import { companies, shieldText, wholeCompanies } from "./armies.js";
-import { portsOf } from "../../engine/sea.js";
+import { homePortOf, portsOf } from "../../engine/sea.js";
 import { laneBetween, shoreLine, shoreParts } from "./seaLanes.js";
 
 /** Sizes in screen px. */
@@ -22,6 +22,7 @@ export function seaChart(model) {
   const lanes = new Map(), ports = {};
   /** Between a town and a sea next to it, by the shore. */
   const shoreWay = (a, b) => (zones[b] && zoneOf[a]?.includes(b) ? shoreLine(model.mapData, a, b).map(xy) : zones[a] && zoneOf[b]?.includes(a) ? shoreWay(b, a).reverse() : null);
+  const homes = {};
   const shores = Object.fromEntries(Object.entries(seas.shores ?? {}).map(([key, s]) => [key, xy(s.at)]));
   return {
     zones, zoneOf,
@@ -29,6 +30,8 @@ export function seaChart(model) {
     shore: (pid, zone) => shores[`${pid}|${zone}`] ?? null,
     /** The zone that names the port of a province towards this one (D-253). */
     port: (pid, zone) => (ports[pid] ??= portsOf(seas, pid))[zone] ?? zone,
+    /** The port nearest to the city, where new ships lie (D-291). */
+    home: (pid) => (homes[pid] ??= homePortOf(seas, pid) ?? zoneOf[pid]?.[0]),
     /** @param {string} id  a zone or a province */
     at: (id) => zones[id] ?? seats[id] ?? null,
     /** The way between two neighbouring places. @returns {[number, number][]} */
@@ -103,7 +106,7 @@ export function fleetMarkers(chart, view) {
     const at = chart.at(f.at);
     if (!at) continue;
     [m.x, m.y] = at;
-    const zone = chart.zoneOf[f.at]?.[0];
+    const zone = f.port ?? chart.home(f.at);
     const sea = chart.zones[zone];
     const shore = chart.shore(f.at, zone);
     if (shore) [m.x, m.y] = shore;
@@ -115,7 +118,8 @@ export function fleetMarkers(chart, view) {
       m.dy = dy * off;
     }
     out.push(m);
-    lying.set(f.at, [...(lying.get(f.at) ?? []), m]);
+    const spot = `${f.at}|${zone}`;
+    lying.set(spot, [...(lying.get(spot) ?? []), m]);
   }
   for (const group of lying.values()) group.forEach((m, i) => { m.dx += (i - (group.length - 1) / 2) * FLEET.spacing; });
   return out;

@@ -4,7 +4,7 @@
 
 import { figureKind, figureSvg } from "../parts/figures.js";
 import { TOWN_LIFT, TOWNS_PPU } from "./towns.js";
-import { armyLook, armyMarkers, battleMarkers, BATTLE_MARK_Y, crackPath, flamePath, MARKER, raidMarkers, seenArmy, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
+import { armyLook, armyMarkers, battleMarkers, BATTLE_MARK_Y, crackPath, flamePath, MARKER, raidMarkers, armyShown, shieldPath, siegeMarkers, swordsPath, textOn, towerPath } from "./armies.js";
 import { pileUp } from "./piles.js";
 import { onTheirWay } from "./crossings.js";
 import { blockadeMarkers, fleetMarkers, HULL, PENNANT, restOfLine, SAIL, seaBattleMarkers, voyageMarkers } from "./fleets.js";
@@ -185,7 +185,7 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
   function placeArmies() {
     markers = [...armyMarkers(seats, view, view.time, roadWays, liftAt(ppu), look.spacing), ...voyageMarkers(chart, view, crossings)];
     for (const m of markers) {
-      m.kind = m.ship ? "ship" : figureKind(unitTypes, view.armies?.[m.id] ?? view.lastSeen?.[seenArmy(m.id)]);
+      m.kind = m.ship ? "ship" : figureKind(unitTypes, armyShown(view, m.id));
       if (!m.ship) m.height = look.height;
     }
     // Those who board walk down to their ships.

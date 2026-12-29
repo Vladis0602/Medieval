@@ -8,7 +8,7 @@
 // this file checks what the engine relies on to run safely.
 
 import { pairKey } from "./diplomacy.js";
-import { buildSeas, coastOf, checkSeas, portsOf } from "./sea.js";
+import { buildSeas, coastOf, checkSeas, homePortOf, portsOf } from "./sea.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -41,6 +41,7 @@ export const isMinor = (ownerId) => ownerId.startsWith(MINOR_PREFIX);
  * @property {Neighbor[]} neighbors
  * @property {Record<string, number>} coast  sea zone → km of its coast road (engine/coasts.js); empty inland and on maps without shores
  * @property {Record<string, string>} ports  sea zone → the zone its port is named by: one port can serve several seas (D-253)
+ * @property {string|null} homePort  the port nearest to the city, by the zone that names it; null without one (D-291)
  * @property {boolean} capital     a realm's capital in the scenario (VP stay with the province)
  * @property {boolean} stronghold  listed as a stronghold in the scenario
  * @property {number} vp           victory points for holding it (fixed by the scenario)
@@ -401,6 +402,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
       coast: coastOf(mapData.seas, p.id),
       ports: portsOf(mapData.seas, p.id),
+      homePort: homePortOf(mapData.seas, p.id),
       capital: s.provinces[p.id].capital === true,
       stronghold: s.provinces[p.id].stronghold === true,
       vp: provinceVp(s, p.id),

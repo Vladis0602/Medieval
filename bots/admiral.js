@@ -8,7 +8,7 @@ import { allied, alliesOf, atWar } from "../engine/diplomacy.js";
 import { greatCircleKm } from "../engine/morale.js";
 import { hulls } from "../engine/blockades.js";
 import { workCost } from "../engine/buildings.js";
-import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
+import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, portLain, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
 import { hasPort, missingForShip, shipCost, shipRoster } from "../engine/ships.js";
 import { fleetUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -153,7 +153,7 @@ function command(bot, mine, targets) {
   const taken = new Set();
   for (const f of mine) {
     if (f.move || joined.has(f.id) || seaBattleOf(state, f.id)) continue;
-    const mate = mine.find((x) => x.id !== f.id && !x.move && x.at === f.at && !joined.has(x.id) && !seaBattleOf(state, x.id));
+    const mate = mine.find((x) => x.id !== f.id && !x.move && x.at === f.at && portLain(world, x) === portLain(world, f) && !joined.has(x.id) && !seaBattleOf(state, x.id));
     if (mate) {
       joined.add(f.id).add(mate.id);
       give("MergeFleets", { fleetId: mate.id, intoFleetId: f.id }, "One strong fleet is better than two weak ones");
@@ -186,7 +186,7 @@ function command(bot, mine, targets) {
 /** An own army that boards, marches to its Port or is at sea near enough to go with: {id, place}, or null. */
 function escortFor({ rules, world, state, realmId }, f, taken) {
   const { escortHours } = rules.data.bots.global.admiral;
-  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at);
+  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at, f.move ? null : portLain(world, f));
   const trips = [...Object.entries(state.embarks).map(([id, e]) => ({ id, place: e.port })),
     ...Object.values(state.voyages).filter((v) => v.owner === realmId && !v.retreat).map((v) => ({ id: v.id, place: voyageZone(world, v, state.time) }))];
   return trips.filter((t) => !taken.has(t.id) && times[t.place]?.hours <= escortHours).sort((a, b) => times[a.place].hours - times[b.place].hours || (a.id < b.id ? -1 : 1))[0] ?? null;
@@ -196,7 +196,7 @@ function escortFor({ rules, world, state, realmId }, f, taken) {
 function bestPlan(bot, f, { coasts, lanes }, taken) {
   const { rules, world, state, realmId, weights } = bot;
   const A = rules.data.bots.global.admiral;
-  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at);
+  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at, f.move ? null : portLain(world, f));
   const trade = tradeIn(bot);
   const cargo = {};
   for (const c of state.cargoes) if (atWar(state, realmId, c.from) || atWar(state, realmId, c.to)) cargo[c.zone] = (cargo[c.zone] ?? 0) + 1;

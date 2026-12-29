@@ -118,3 +118,15 @@ test("on screen: a marker with its age that doesn't move, and the province says 
   assert.equal(lastSeenInfo("army_nobody", ctx), null);
   assert.deepEqual([ageText(1), ageText(hours(14)), ageText(hours(50))], ["<1 h", "14 h", "2 d"]);
 });
+
+test("an ally's army that goes to sea or is disbanded leaves no memory: allies are always in sight (D-291)", () => {
+  const { s, id } = start();
+  const before = see(s);
+  const gone = structuredClone(s);
+  delete gone.armies[id];
+  const after = see(gone);
+  const hidden = { ...after, sight: { ...after.sight, [I]: "none" } }; // the city it stood in is out of sight now
+  assert.ok(next({}, before, hidden)[id], "an enemy's is remembered");
+  assert.deepEqual(next({}, before, { ...hidden, alliances: { a: { id: "a", members: { west: {}, east: {} } } } }), {});
+  assert.deepEqual(next({}, before, { ...hidden, voyages: { [id]: { id } } }), {}, "one seen at sea neither");
+});

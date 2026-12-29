@@ -35,7 +35,7 @@ export { occupierOf, occupationStatus, captureLoot, captureOutcome } from "./cap
 export { raidLootFactor, raidStatus, recentlyRaided } from "./raids.js";
 export { createBattle, fightRound, battleSummary, battleResolvedPayload, simulateBattle } from "./combat.js";
 export { realmRoster, rosterProblem, unitRequirement, missingBuilding, recruitHours, recruitCost } from "./recruitment.js";
-export { isZone, shipCount, placeName, fleetSpeed, seaBattleOf, sailingTimes, fleetRoute, nearestPort, fleetsIn, willFight, onSide, shipsOf, seaForecast, seaSight } from "./fleets.js";
+export { isZone, portLain, shipCount, placeName, fleetSpeed, seaBattleOf, sailingTimes, fleetRoute, nearestPort, fleetsIn, willFight, onSide, shipsOf, seaForecast, seaSight } from "./fleets.js";
 export { ashorePct, comeAshore, isAshore, seafarer } from "./ashore.js";
 export { allArmies, armyAnywhere, boardingMs, hunters, landingHours, openShore, passage, planCrossing, planVoyage, sunkShare, voyageZone } from "./voyages.js";
 export { shipRoster, shipCost, shipHours, hasPort, missingForShip } from "./ships.js";

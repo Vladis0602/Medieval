@@ -4,7 +4,7 @@
 // forecast from the real combat code (engine/fleets.js seaForecast).
 
 import { infoHtml } from "../parts/info.js";
-import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
+import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, portLain, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
 import { icon, shipPicture } from "../parts/icons.js";
@@ -21,7 +21,7 @@ const the = (world, place) => (isZone(world, place) ? `the ${placeName(world, pl
 /** When a fleet with stretches still to come gets there; null for one whose way isn't known. */
 function laterArrival(f, dest, rules, world, state) {
   const { leg } = f.move;
-  const way = leg && fleetRoute(rules, world, state, { ...f, at: leg.to, move: null }, dest);
+  const way = leg && fleetRoute(rules, world, state, { ...f, at: leg.to, port: world.provinces[leg.to]?.ports[leg.from] ?? null, move: null }, dest);
   return way ? leg.arriveAt + way.hours * MS_PER_HOUR : null;
 }
 
@@ -32,7 +32,7 @@ export function fleetStatus(f, { world, state, engine }) {
     const dest = f.move.path.at(-1) ?? f.move.leg.to;
     return { text: `${f.move.retreat ? "Fleeing" : "Sailing"} to ${the(world, dest)}`, etaAt: f.move.path.length ? laterArrival(f, dest, engine.rules, world, state) : f.move.leg.arriveAt, fighting: false };
   }
-  if (!isZone(world, f.at)) return { text: `In the Port of ${placeName(world, f.at)}`, etaAt: null, fighting: false };
+  if (!isZone(world, f.at)) return { text: `In the Port of ${placeName(world, f.at)}${new Set(Object.values(world.provinces[f.at].ports)).size > 1 ? ` on ${the(world, portLain(world, f))}` : ""}`, etaAt: null, fighting: false };
   return { text: `${{ raid: "Raiding in", guard: "Guarding", blockade: "Blockading", escort: "Escort in" }[f.task]} ${the(world, f.at)}`, etaAt: null, fighting: false };
 }
 
@@ -91,7 +91,7 @@ export function fleetInfo(id, target, ctx) {
   const status = fleetStatus(f, ctx);
   const whole = shipCount(f.ships) + shipCount(f.lost);
   const atSea = isZone(world, f.at) && !f.move;
-  const together = own ? Object.values(state.fleets).filter((x) => x.id !== id && x.owner === me && x.at === f.at && !x.move && !f.move) : [];
+  const together = own ? Object.values(state.fleets).filter((x) => x.id !== id && x.owner === me && x.at === f.at && portLain(world, x) === portLain(world, f) && !x.move && !f.move) : [];
   let order = null;
   if (own && target) {
     const blocked = check("MoveFleet", { fleetId: id, to: target });

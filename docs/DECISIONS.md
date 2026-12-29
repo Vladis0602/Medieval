@@ -2467,3 +2467,10 @@ Asked for by the user after taking Scotland too quickly as England. Numbers in `
 - No button ends in "…" any more: Leave the alliance, Vote to expel, Declare war, Storm the fort, Build engines, Choose where to retreat, Execute, Send the picture. Those that need a second step still ask first. "Loading…" and the like stay: they say that something is going on.
 - The sections Armies and Provinces in "Your realm" fold again; since D-288 they were held open although their arrow said otherwise.
 - `docs/HORSES_PROPOSAL.md`: why horses pile up, and three steps against it. Nothing of it is built.
+
+### D-291 · 🟡 · A fleet lies in one of a province's ports
+Reported by the user: a Raider built in the Home Counties jumped from the port on the Narrow Seas to the one on the Channel when it got its orders.
+- **Cause:** a fleet only knew its province. 15 provinces of All Europe have two ports; the picture showed the first, and the ship left from whichever the next sea needed.
+- **Rule:** a new ship always lies in the port nearest to the city (by the coast road). A fleet that comes in lies in the port it came by, and leaves by the seas of that port: from the Home Counties' eastern port to the Channel it sails through the Narrow Seas. Fleets in different ports of a province can't merge. `fleet.port` (schema 30, with D-289); a fleet of an older save counts as lying in the port nearest to the city.
+- **Later, perhaps:** a choice of port when building a ship (the user's idea).
+- **The hooded figure** (an army too far away to make out) stood for one's own army while it walked from the shore to the city: it still counted as being at sea. It has its own figure now. An ally's army that boards no longer leaves such a figure behind either.

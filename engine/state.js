@@ -59,7 +59,7 @@ export const SCHEMA_VERSION = 30;
  * @property {Record<string, object>} calls       calls to arms waiting for an answer (v15): {id, from, to, enemy, defensive, at, until, scheduleId}
  * @property {Record<string, object>} trades      trade contracts (v15, engine/orders/trade.js, D-142): {id, from, to, give, get (per game hour), days, startedAt, left (shipments to go), route (engine/trade.js, null while suspended), suspended (null or since when), missed {realm: shipments}, short, earnsTrust, scheduleId}
  * @property {Record<string, object>} shipments   goods on their way (v15): {id, tradeId (null: a single deal), from, to, goods (what will arrive), sentAt, arriveAt, scheduleId; since v24: sail [{zone, from, to}], when it is in which sea zone, and raided, the zones where raiders took from it, engine/seaRaids.js, D-192}
- * @property {Record<string, import("./fleets.js").Fleet>} fleets  (v24, engine/fleets.js, D-190)
+ * @property {Record<string, import("./fleets.js").Fleet>} fleets  (v24, engine/fleets.js, D-190; since v30 with `port`, D-291)
  * @property {Record<string, object>} seaBattles  battles at sea (v24): {id, zoneId, startedAt, sides: {a, b: {realm, realms, fleets}}, combat, scheduleId} (engine/orders/seaBattles.js, D-191)
  * @property {Record<string, object>} voyages  armies at sea, not in `armies` (v26): {id, owner, army, from, dest, at, path, leg, retreat, scheduleId} (engine/voyages.js, D-198)
  * @property {Record<string, {port: string, dest: string, boardedAt: number|null, scheduleId: string|null}>} embarks  armies on their way to ships, or boarding (v26, D-198)

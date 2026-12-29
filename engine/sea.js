@@ -71,6 +71,13 @@ export function portsOf(seas, pid) {
   return out;
 }
 
+/** The port of a province nearest to its city by the coast road (D-291): new ships lie there. Null without shores. */
+export function homePortOf(seas, pid) {
+  const coast = coastOf(seas, pid), ports = portsOf(seas, pid);
+  const best = Object.keys(ports).sort((a, b) => (coast[a] ?? Infinity) - (coast[b] ?? Infinity) || (a < b ? -1 : 1))[0];
+  return best ? ports[best] : null;
+}
+
 /** A lane's length: along its via points, unless it says how much it counts. */
 function laneKm(link, zones) {
   if (link.km !== undefined) return link.km;
