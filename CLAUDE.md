@@ -94,6 +94,7 @@ Project context and rules for Claude Code. Read this before every task.
 - The JS combat code must reproduce `tools/combat_sim.py` exactly (GDD §10): stat scale ×10, minimum hit 10, charge negation, screening, continuous strength, fort walls, retreat. A parity test compares both on every target.
 - **Never change a unit stat, price or combat constant without running the simulator.** All targets must pass; change balance-critical stats (`docs/units-tables.md` §8) in steps of 3% or less; changing a target needs a DECISIONS entry.
 - After changing `units.json`, `balance_targets.json` or `combat_sim.py`, run `python3 tools/build_docs.py`: it regenerates `tests/fixtures/combat_reference.json`, which the JS parity test compares against (D-067).
+- Single companies and ships (D-302): `engine/veterans.js`. `units`, `ships` and `lost` stay the truth; `men` only spreads them and holds the experience. Code that joins or splits forces calls `joinMen`/`leaveMen`.
 - Unique units are `delta`/`set` changes from their base unit; never give them absolute copies of base stats.
 - The **battle forecast** calls the real combat code with randomness off. Never write a separate estimate formula. The forecast only uses what the player can see (`visibleState`).
 

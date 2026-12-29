@@ -14,6 +14,7 @@
 // longer theirs put to sea, those in Port repair, those of fallen realms are gone, enemies meet.
 
 import { FLEET_TASKS, fleetRoute, fleetSpeed, isZone, laneHours, moor, portLain, portOpen, seaBattleOf, shipCount, willFight } from "../fleets.js";
+import { joinMen, leaveMen, settle } from "../veterans.js";
 import { lanePoint, lyingAt, meetingAt, nextTo, sameSpot, shareFrom, sideBySide } from "../lanes.js";
 import { missingForShip, shipCost, shipHours, shipProblem } from "../ships.js";
 import { MS_PER_HOUR } from "../time.js";
@@ -281,6 +282,7 @@ function applyMerge(draft, order, ctx) {
   const { fleetId, intoFleetId } = order.payload;
   const from = draft.fleets[fleetId];
   const into = draft.fleets[intoFleetId];
+  joinMen(into, from);
   for (const k of ["ships", "lost"]) for (const [id, n] of Object.entries(from[k])) into[k][id] = (into[k][id] ?? 0) + n;
   for (const [victim, goods] of Object.entries(from.prizes?.by ?? {})) {
     into.prizes ??= { by: {}, reportedAt: from.prizes.reportedAt };
@@ -305,16 +307,20 @@ function applySplit(draft, order, ctx) {
   const { fleetId, ships } = order.payload;
   const fleet = draft.fleets[fleetId];
   const out = newFleet(ctx, fleet.owner, fleet.at, fleet.port, {}, fleet.task);
+  settle(fleet);
   for (const [id, n] of Object.entries(ships)) {
     const part = n / fleet.ships[id];
+    const lost = part > 1 - EPS ? fleet.lost[id] ?? 0 : leaveMen(fleet, id, n, out) ?? (fleet.lost[id] ?? 0) * part;
+    if (part > 1 - EPS && fleet.men?.[id]) (out.men ??= {})[id] = fleet.men[id];
     out.ships[id] = n;
-    if (fleet.lost[id]) out.lost[id] = fleet.lost[id] * part;
+    if (lost) out.lost[id] = lost;
     if (part > 1 - EPS) { delete fleet.ships[id]; delete fleet.lost[id]; }
     else {
       fleet.ships[id] -= n;
-      if (fleet.lost[id]) fleet.lost[id] *= 1 - part;
+      if (fleet.lost[id]) fleet.lost[id] -= lost;
     }
   }
+  settle(fleet);
   out.spot = fleet.spot && { ...fleet.spot };
   draft.fleets[out.id] = out;
   if (out.spot) watch(draft, ctx, out);
@@ -341,6 +347,7 @@ export function fleetTick(draft, ctx) {
   if (!world) return;
   const hours = rules.time.economyTickMs / MS_PER_HOUR;
   for (const f of Object.values(draft.fleets)) {
+    settle(f);
     if (draft.realms[f.owner].status !== "active") {
       if (f.move) ctx.cancel(f.move.scheduleId);
       delete draft.fleets[f.id];

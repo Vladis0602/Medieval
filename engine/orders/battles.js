@@ -36,6 +36,7 @@ import { createAssault, assaultRound, siegeStatus, createSally, besiegersBroke }
 import { depart, sendHome } from "./march.js";
 import { callOff, takeOff } from "./voyages.js";
 import { withdrawBeforeBattle } from "./standing.js";
+import { learn } from "../veterans.js";
 
 const SIDES = ["a", "b"];
 
@@ -127,6 +128,7 @@ export function fightSally(draft, ctx, pid) {
   const sides = { a: { realm: p.owner, armies: [siege.garrison] }, b: { realm: siege.realm, armies: siege.armies } };
   for (const k of SIDES) shareLosses(draft, sides[k].armies, before.sides[k].units, combat.sides[k].units);
   const broke = besiegersBroke(combat);
+  learn(ctx.rules, combat, "b", broke ? "a" : null, veteransOf(draft, siege.armies), ctx.rules.combat.experience.sally);
   p.occupation.salliedAt = draft.time;
   ctx.emit("SallyFought", {
     ...battleResolvedPayload(ctx.rules, combat, { battleId: id, provinceId: pid, attacker: sideInfo(draft, sides.a), defender: { realm: siege.realm, armies: [...siege.armies], realms: siege.realms } }),
@@ -259,6 +261,7 @@ function endBattle(draft, ctx, battle) {
   // An assault is reported with the fort it was made on, even if its walls no longer counted.
   ctx.emit("BattleResolved", battle.assault ? { ...payload, assault: true, fortLevel: battle.assault.fortLevel } : { ...payload, ...(fort && { fort }) });
   delete draft.battles[battle.id];
+  for (const k of SIDES) learn(ctx.rules, c, k, winner, veteransOf(draft, battle.sides[k].armies));
   if (winner) learnFromVictory(draft, ctx, battle.sides[winner].armies);
   for (const k of SIDES) {
     for (const id of battle.sides[k].armies) {
@@ -283,6 +286,9 @@ function loseFortLevel(draft, { provinceId, to }) {
   delete forts[to];
   return 0;
 }
+
+/** Who learns from a battle: field armies. Garrisons are raised anew for each place. */
+const veteransOf = (draft, ids) => ids.map((id) => draft.armies[id]).filter((a) => a?.role === "field");
 
 /** Every commander on the winning side has won a battle; enough of them make him better (GDD §11). */
 function learnFromVictory(draft, ctx, armyIds) {

@@ -12,6 +12,7 @@ const PHASES = ["ranged", "melee", "siege"];
  * @property {number|null} [martial]  commander's martial; null or missing = no commander
  * @property {number} [morale]        0–1 damage multiplier (default 1)
  * @property {Record<string, number>} [effects]  what the commander's traits do in battle (engine/characters.js battleEffects)
+ * @property {Record<string, number>} [veterans]  average rank of the companies of a kind, 0 to 3 (engine/veterans.js)
  * @property {number} [retreatAt]     HP share below which this side retreats (default from data); units that
  *   hold out longer lower it (retreatShare)
  */
@@ -61,6 +62,7 @@ function commandOf(rules, setup) {
     morale: setup.morale ?? 1,
     effects: { ...setup.effects },
     retreatAt: setup.retreatAt ?? rules.combat.retreatAtHpShare,
+    ...(Object.keys(setup.veterans ?? {}).length && { veterans: { ...setup.veterans } }),
   };
 }
 
@@ -135,8 +137,10 @@ function attackFor(u, phase, round, chargeOk, terrain, rules) {
  * Damage dealt by one side to each unit type of the other in one phase (before the defender divisor).
  * Damage is split by count; screening lowers the weight of ranged units and engines in melee.
  * inBorderFort: the side that is hit holds one (some units are better armoured there, D-232).
+ * ranks, theirs: the experience of both sides, if any (D-302).
  */
-function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx, inBorderFort = false) {
+function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx, inBorderFort = false, ranks = {}, theirs = {}) {
+  const X = rules.combat.experience;
   const out = {};
   let totDef = 0;
   for (const n of Object.values(def)) totDef += n;
@@ -154,7 +158,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx
     const a = attackFor(u, phase, round, chargeOk, terrain, rules);
     if (!a) continue;
     const tmult = terrainMultiplier(rules, aid, terrain);
-    const boost = 1 + traitDamage(u, phase, fx);
+    const boost = (1 + traitDamage(u, phase, fx)) * (1 + X.damagePctPerRank * (ranks[aid] ?? 0));
     for (const [did, dn] of Object.entries(def)) {
       if (dn <= 0) continue;
       const t = getUnit(rules, did);
@@ -162,7 +166,7 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx
       let bonus = 0;
       for (const [tag, v] of Object.entries(u.bonus)) if (t.tags.includes(tag)) bonus += v;
       const hit = Math.max(rules.combat.minHit, a.atk - armor) + bonus;
-      out[did] += n * hit * (weight(did) / totW) * tmult * mult * boost;
+      out[did] += (n * hit * (weight(did) / totW) * tmult * mult * boost) / (1 + X.defencePctPerRank * (theirs[did] ?? 0));
     }
   }
   return out;
@@ -286,8 +290,8 @@ export function fightRound(rules, battle, random) {
     const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (A.effects.ashorePct ?? 0)) * (1 + (B.effects.damageTakenPct ?? 0)) * (1 / (1 + (B.effects.borderFortBonus ?? 0)));
     const mB = c.combatScale * cmB * r() * B.morale * (1 + (B.effects.ashorePct ?? 0)) * (1 + (A.effects.damageTakenPct ?? 0));
     // While the walls stand, the attacker's engines hit them (engine/siege.js), not the garrison (GDD §10).
-    const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects, Boolean(B.effects.borderFortBonus));
-    const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0, B.effects);
+    const dA = phase === "siege" && b.fortLevel && !b.breached ? {} : phaseHits(rules, A.units, B.units, phase, round, b.terrain, mA, fortArmor, A.effects, Boolean(B.effects.borderFortBonus), A.veterans, B.veterans);
+    const dB = phaseHits(rules, B.units, A.units, phase, round, b.terrain, mB, 0, B.effects, false, B.veterans, A.veterans);
     dealt.a += applyDamage(rules, B.units, dA, defDiv);
     dealt.b += applyDamage(rules, A.units, dB, 1.0);
   }
@@ -438,5 +442,6 @@ export function reinforceSide(rules, battle, key, units) {
  * @param {SideSetup} setup  its units don't count
  */
 export function setCommand(rules, battle, key, setup) {
-  return { ...battle, sides: { ...battle.sides, [key]: { ...battle.sides[key], ...commandOf(rules, setup) } } };
+  const { veterans: _, ...side } = battle.sides[key]; // counted anew: none, if all of them are gone
+  return { ...battle, sides: { ...battle.sides, [key]: { ...side, ...commandOf(rules, setup) } } };
 }

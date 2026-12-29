@@ -10,6 +10,7 @@ import { hulls } from "../engine/blockades.js";
 import { workCost } from "../engine/buildings.js";
 import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, portLain, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
 import { sameSpot } from "../engine/lanes.js";
+import { veterans } from "../engine/veterans.js";
 import { hasPort, missingForShip, shipCost, shipRoster } from "../engine/ships.js";
 import { fleetUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
@@ -217,8 +218,8 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
   const plans = [];
   for (const zone of Object.keys(world.seas.zones)) {
     if (!times[zone]) continue;
-    const foes = shipsOf(fleetsIn(state, zone).filter((x) => atWar(state, realmId, x.owner)));
-    if (shipCount(foes) && seaForecast(rules, world, state, zone, f.ships, foes).winner !== "a") continue;
+    const there = fleetsIn(state, zone).filter((x) => atWar(state, realmId, x.owner)), foes = shipsOf(there);
+    if (shipCount(foes) && seaForecast(rules, world, state, zone, f.ships, foes, { own: veterans(rules.sea, [f]), enemy: veterans(rules.sea, there) }).winner !== "a") continue;
     const far = times[zone].hours / A.hoursPerPoint;
     const { name } = world.seas.zones[zone];
     const guard = (trade[zone] ?? 0) * A.guardTrade + (raided.has(zone) || (shipCount(foes) && trade[zone]) ? A.guardRaided : 0) + (shipCount(foes) ? A.hunt + closed(zone) * A.relief : 0) + (prey[zone] ?? 0) * A.intercept;

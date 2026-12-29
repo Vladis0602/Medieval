@@ -68,6 +68,22 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .unit-card.is-single .unit-name { font-size: 0.62rem; line-height: 1.15; letter-spacing: -0.035em; height: 2.5em; padding: 0; overflow: hidden; }
 .unit-card .recovering { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 16px; height: 16px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
 .unit-card .recovering .icon { width: 10px; height: 10px; stroke-width: 0; }
+/* Experience (D-302): a chevron for each rank. */
+.chevrons { position: absolute; top: 2px; left: 2px; width: 16px; line-height: 0; }
+.chevrons path { fill: none; stroke: var(--rank); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.chevrons svg { width: 16px; overflow: visible; filter: drop-shadow(0 0 1px #2b1d0e) drop-shadow(0 0 1px #2b1d0e); }
+.rank-1 { --rank: #d08a4e; }
+.rank-2 { --rank: #dfe3e8; }
+.rank-3 { --rank: #f3c63f; }
+/* Passing strength on. */
+.unit-cards.roster { user-select: none; }
+.unit-card[data-company] { cursor: grab; }
+body:has(> .card-ghost) .map-tooltip { visibility: hidden; }
+.unit-card.is-giving { outline: 2px solid var(--gold); outline-offset: -1px; }
+.unit-card.can-take { box-shadow: 0 0 0 2px var(--good); }
+.unit-card.is-over { background: var(--parchment-hover); box-shadow: 0 0 0 4px var(--good); }
+.card-ghost { position: fixed; left: 0; top: 0; z-index: 999; list-style: none; pointer-events: none; opacity: 0.85; }
+.pass-note { margin: 4px 0 0; font-size: 0.8rem; }
 .unit-card.is-commander { border: 2px solid var(--gold); background: var(--parchment-light); }
 .unit-card.is-commander .unit-name { font-weight: 600; }
 .unit-card.is-commander .unit-count { display: flex; align-items: center; gap: 2px; }

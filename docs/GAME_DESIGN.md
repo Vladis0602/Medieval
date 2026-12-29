@@ -419,6 +419,14 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
 - **Determinism:** each battle's randomness comes from `seed(gameSeed, battleId)`, so results are reproducible.
 - **Output:** every battle writes a `BattleResolved` event to the event log (§19) with per-round data. This powers notifications now and battle reports in v1.5.
 
+### Experience of companies and ships ✅ (D-302)
+
+- Every company and ship learns from battle: **2 points if its side wins, 1 if it doesn't**, in the open, in a storm and at sea. A sally counts half. Against an enemy worth less than half of its own side it learns less. Garrisons don't learn.
+- **Ranks:** bronze from 2 points, silver from 5, gold from 9. Each rank gives +5% damage and about 3% less damage taken. Numbers: `combat.experience` in `units.json`.
+- Every card in the roster shows its own strength and one to three **chevrons**. Recovery doesn't water experience down; new companies start green.
+- **Passing strength on:** drag a card onto a damaged one of its kind (or click one, then the other). The giver gives until the other is at full strength: 75% and 75% become 100% and 50%. One that gives everything is gone and frees its place. The men who change over bring their experience: the taker's becomes the average. Not in battle or at sea on hired ships.
+- Losses hit all companies of a kind alike; what is won back goes to the damaged ones.
+
 ## 10a. War at sea ✅ *(stages 2 to 4 of the naval layer, D-189 to D-201)*
 Single source of truth: `engine/data/ships.json`; the generated table is in `docs/units-tables.md` §10.
 - **Ships** are built in a province with a **Port** and a **Shipyard**, one at a time. Three types that beat each other: the **Raider** (fast, cheap, takes most from trade) beats the **Cog**, the Cog (tall, tough, slow) beats the **War Galley**, the galley beats the Raider. Galleys are strong on sheltered seas and weak on open ones and in winter, Cogs the other way round. Specialities: Norse **Longship**, Italian **Venetian Galley**, Byzantine **Dromon**.

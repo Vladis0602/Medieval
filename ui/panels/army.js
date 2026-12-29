@@ -21,7 +21,7 @@ import { esc, label, NO_COLOR, hexColor } from "../html.js";
 import { armyName, honoursOf } from "../annals.js";
 import { companies, strength, wholeCompanies } from "../map/armies.js";
 import { battleOf, sideOf } from "../../engine/battles.js";
-import { rosterHtml } from "../parts/unitCard.js";
+import { passNoteHtml, rosterCards, rosterHtml } from "../parts/unitCard.js";
 import { infoHtml } from "../parts/info.js";
 import { fedText, lossesNow, lossText, recoveryText } from "./losses.js";
 import { daysText } from "./capture.js";
@@ -55,7 +55,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const owner = world.realms[a.owner];
   const provName = (pid) => world.provinces[pid]?.name ?? pid;
   const units = Object.entries(a.units ?? {}).filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id), picture: unitPicture(rules, id), unique: Boolean(rules.units[id]?.culture) }));
+    .map(([id, n]) => ({ id, name: rules.units[id]?.name ?? label(id), count: n, lost: a.lost?.[id] ?? 0, icon: unitIcon(rules, id), picture: unitPicture(rules, id), cards: rosterCards(rules, a, id), unique: Boolean(rules.units[id]?.culture) }));
   if (own && !atSea) for (const id of unitsRecovering(rules, world, state, a)) { const u = units.find((x) => x.id === id); if (u) u.recovering = true; }
   const { text: status, etaAt, fighting } = armyStatus(a, ctx);
   const goal = typeof target === "string" ? { province: target } : target;
@@ -71,7 +71,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : null,
     order, here: Boolean(near), holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
-    commandable: own && a.role === "field", raiding: Boolean(a.raiding), pack: Boolean(a.pack), packs: own && a.role === "field" && !fighting && !atSea ? { on: Boolean(a.pack), perDay: packHorsesPerDay(rules, a.units), rules: rules.terrain.packHorses } : null, forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
+    commandable: own && a.role === "field", pass: own && a.role === "field" && !atSea && !fighting, raiding: Boolean(a.raiding), pack: Boolean(a.pack), packs: own && a.role === "field" && !fighting && !atSea ? { on: Boolean(a.pack), perDay: packHorsesPerDay(rules, a.units), rules: rules.terrain.packHorses } : null, forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
     blocked: own && a.role === "field" ? (atSea ? atSeaCommands(state.voyages[armyId]) : blockedCommands(a, fighting, ctx)) : {},
     together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b, ctx), companies: companies(b), fits: hasRoom(rules, a, b) })) : [],
     max: maxCompanies(rules),
@@ -302,7 +302,7 @@ const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning
 
 function unitsHtml(a) {
   if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count${infoHtml("Only an army there, or light cavalry next to it, sees its companies.")}</p>`;
-  return `${losingHtml(a)}${rosterHtml(a.units, { leader: a.leader, color: a.color, change: a.commandable && !a.blocked.commander })}`;
+  return `${losingHtml(a)}${rosterHtml(a.units, { leader: a.leader, color: a.color, change: a.commandable && !a.blocked.commander, pass: a.pass })}${passNoteHtml(a.units, a.pass)}`;
 }
 
 /** The siege: food and walls, and what the besiegers do (D-121). */

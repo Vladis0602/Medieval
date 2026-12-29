@@ -38,6 +38,10 @@ function buttonTarget(value) {
 export function orderFor(type, value, { province, army, fleet = null, split = {}, target = null }) {
   const order = (section, payload) => ({ type, payload, section });
   if (type === "Fleet") return { ...fleetOrder(value, fleet, split), section: "army" };
+  if (type === "PassStrength") { // "levy_spearmen:c1:c2": from, to
+    const [unit, from, to] = value.split(":");
+    return order("army", { ...(fleet ? { fleetId: fleet } : { armyId: army }), unit, from, to });
+  }
   if (type === "BuildShip") { // "raider", or "raider:sea_channel" with the port it will lie in
     const [ship, port] = value.split(":");
     return order("recruit", { provinceId: province, ship, ...(port && { port }) });
@@ -76,7 +80,7 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
 }
 
 /** Orders after which their card stays open, for the next one. */
-const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander", "ForceMarch", "StopForceMarch", "PackHorses", "StopPackHorses"]);
+const KEEPS_CARD = new Set(["BuildEngine", "CancelEngine", "SetSiegeOrder", "AppointCommander", "ForceMarch", "StopForceMarch", "PackHorses", "StopPackHorses", "PassStrength"]);
 
 /** How long "Order given" stays in the army bar (real time); longer while a march can be taken back. */
 const DONE_MS = 4000;
@@ -96,6 +100,7 @@ function doneText(type, payload, ctx) {
   if (type === "SetFleetTask") return payload.task === "escort" ? "The fleet sails along with your armies." : payload.task === "raid" ? "The fleet hunts hostile goods and plunders enemy coasts." : payload.task === "blockade" ? "The fleet closes the enemy Ports here." : "The fleet stands guard.";
   if (type === "MergeFleets") return "The fleets have joined.";
   if (type === "SplitFleet") return "A new fleet lies beside this one.";
+  if (type === "PassStrength") return "Strength passed on.";
   if (type === "Halt") return "The army has halted.";
   if (type === "Merge") return `${armyName({ id: payload.armyId }, ctx)} has joined.`;
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId }, ctx)}.`;

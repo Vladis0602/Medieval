@@ -15,6 +15,7 @@ import { battleOf } from "../battles.js";
 import { followMerge } from "./commanders.js";
 import { mergeHomes, moveHomes } from "../levies.js";
 import { mergeLost, shareLost } from "../recovery.js";
+import { joinMen, leaveMen, settle } from "../veterans.js";
 import { newArmy } from "../state.js";
 import { companiesOf } from "../units.js";
 import { callOff } from "./voyages.js";
@@ -55,6 +56,7 @@ function applyMerge(draft, order, ctx) {
   const { armyId, intoArmyId } = order.payload;
   const from = draft.armies[armyId];
   const into = draft.armies[intoArmyId];
+  joinMen(into, from);
   for (const [u, n] of Object.entries(from.units)) into.units[u] = (into.units[u] ?? 0) + n;
   mergeHomes(into, from);
   mergeLost(into, from);
@@ -91,6 +93,9 @@ function validateSplit(state, order, ctx) {
 function applySplit(draft, order, ctx) {
   const { armyId, units } = order.payload;
   const from = draft.armies[armyId];
+  settle(from);
+  const men = {}, lost = {};
+  for (const [u, n] of Object.entries(units)) lost[u] = leaveMen(from, u, n, men);
   for (const [u, n] of Object.entries(units)) {
     from.units[u] -= n;
     if (from.units[u] === 0) delete from.units[u];
@@ -98,11 +103,11 @@ function applySplit(draft, order, ctx) {
   const id = ctx.nextId("army");
   draft.armies[id] = {
     ...newArmy(id, from.owner, from.location, { ...units }),
-    road: from.road ? { ...from.road } : null, siegeOrder: from.siegeOrder, pack: from.pack, ...(from.ashore && { ashore: { ...from.ashore } }),
+    road: from.road ? { ...from.road } : null, siegeOrder: from.siegeOrder, pack: from.pack, ...(from.ashore && { ashore: { ...from.ashore } }), ...men,
   };
   for (const [u, n] of Object.entries(units)) {
     moveHomes(from, draft.armies[id], u, n);
-    shareLost(from, u, n, (from.units[u] ?? 0) + n, draft.armies[id]);
+    shareLost(from, u, n, (from.units[u] ?? 0) + n, draft.armies[id], lost[u]);
   }
   ctx.emit("ArmySplit", { realm: from.owner, provinceId: from.location, armyId, newArmyId: id, units: { ...units } });
 }

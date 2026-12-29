@@ -219,11 +219,11 @@ export function shipsOf(fleets) {
   return out;
 }
 
-/** What a battle at sea between these ships would come to, without luck: the real combat code (never an estimate). */
-export function seaForecast(rules, world, state, zone, own, enemy) {
+/** What a battle at sea between these ships would come to, without luck: the real combat code (never an estimate). skill: engine/veterans.js of both. */
+export function seaForecast(rules, world, state, zone, own, enemy, skill = {}) {
   const terrain = watersAt(world.seas.zones[zone], seasonAt(rules.terrain, state.time, world.scenario.startSeason));
-  const side = (units) => ({ units, martial: null });
-  const b = simulateBattle(rules.sea, { attacker: side(own), defender: side(enemy), terrain }, { maxRounds: rules.sea.combat.maxRounds });
+  const side = (units, veterans) => ({ units, martial: null, veterans });
+  const b = simulateBattle(rules.sea, { attacker: side(own, skill.own), defender: side(enemy, skill.enemy), terrain }, { maxRounds: rules.sea.combat.maxRounds });
   const left = (s) => shipCount(s.units) / Math.max(1e-9, shipCount(s.start));
   return { winner: b.winner, rounds: b.round, left: { own: left(b.sides.a), enemy: left(b.sides.b) } };
 }

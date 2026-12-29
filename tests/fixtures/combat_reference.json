@@ -738,6 +738,78 @@
    "rounds": 6,
    "lostA": 8402.28737485247,
    "lostB": 13682.796049736198
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "ranks": [
+    {
+     "knights": 2.5
+    },
+    {
+     "men_at_arms": 3,
+     "levy_spearmen": 0.75
+    }
+   ],
+   "seed": null,
+   "eff": 0.7529023537074132,
+   "rounds": 4,
+   "lostA": 14916.0386173887,
+   "lostB": 11230.320583022622
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "ranks": [
+    {
+     "knights": 2.5
+    },
+    {
+     "men_at_arms": 3,
+     "levy_spearmen": 0.75
+    }
+   ],
+   "seed": 3,
+   "eff": 0.7423626236897092,
+   "rounds": 4,
+   "lostA": 14736.915564982164,
+   "lostB": 10940.135303913872
+  },
+  {
+   "a": {
+    "knights": 0.5,
+    "levy_bowmen": 0.5
+   },
+   "b": {
+    "men_at_arms": 0.5,
+    "levy_spearmen": 0.5
+   },
+   "ranks": [
+    {
+     "knights": 2.5
+    },
+    {
+     "men_at_arms": 3,
+     "levy_spearmen": 0.75
+    }
+   ],
+   "seed": 42,
+   "eff": 0.8288573115678405,
+   "rounds": 4,
+   "lostA": 14166.332244461826,
+   "lostB": 11741.86805892144
   }
  ],
  "targetsUnseeded": [
@@ -990,6 +1062,17 @@
     "cavalry_master": 1.1343509557353468,
     "inspiring": 1.303808575926343,
     "defender": 1.3131809437458934
+   },
+   "matrix": null
+  },
+  {
+   "id": "V1",
+   "value": 1.2488181663341034,
+   "ok": true,
+   "detail": {
+    "bronze": 1.1392704207182351,
+    "silver": 1.2488181663341034,
+    "gold": 1.3886799236132454
    },
    "matrix": null
   },
@@ -1343,6 +1426,17 @@
     "cavalry_master": 1.1455451940431065,
     "inspiring": 1.3206588483223545,
     "defender": 1.2998611713428132
+   },
+   "matrix": null
+  },
+  {
+   "id": "V1",
+   "value": 1.2664829417320742,
+   "ok": true,
+   "detail": {
+    "bronze": 1.1362208383472279,
+    "silver": 1.2664829417320742,
+    "gold": 1.4082768169453805
    },
    "matrix": null
   },

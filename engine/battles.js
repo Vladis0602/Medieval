@@ -9,6 +9,7 @@ import { samePoint } from "./roads.js";
 import { borderFortDef } from "./borderForts.js";
 import { battleEffects, bestEffect } from "./characters.js";
 import { deedEffect } from "./deeds.js";
+import { veterans } from "./veterans.js";
 
 
 /**
@@ -148,6 +149,8 @@ export function sideOf(rules, state, armyIds, pid, held = null) {
     if (c && (!lead || c.martial > lead.martial)) lead = c;
   }
   const side = { units, martial: lead?.martial ?? null, ...battleEffects(rules, lead?.traits ?? [], state.provinces[pid]?.owner === lead?.realmId) };
+  const skill = veterans(rules, armies);
+  if (Object.keys(skill).length) side.veterans = skill;
   const fort = bestEffect(rules, state, armies, "fortDamagePct");
   if (fort) side.effects.fortDamagePct = fort;
   const anger = armies.length ? deedEffect(state, armies[0].owner, "damagePct") : 0;

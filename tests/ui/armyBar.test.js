@@ -111,7 +111,7 @@ test("the roster: a card for every company, the commander first (D-262)", () => 
   a.lost = { levy_spearmen: 0.6 };
   const lord = Object.values(s.characters).find((c) => c.id === a.commanderId) ?? Object.values(s.characters)[0];
   a.commanderId = lord.id;
-  const cards = (html) => [...html.matchAll(/<li class="(unit-card[^"]*)"[^>]*?(?:data-tip="([^"]*)")?>/g)].map((m) => m[2] ?? m[1]);
+  const cards = (html) => [...html.matchAll(/<li class="(unit-card[^"]*)"[^>]*?(?:data-tip="([^"]*)"[^>]*)?>/g)].map((m) => m[2] ?? m[1]);
   const info = armyInfo("army_1", null, ctx(s)), html = armyBarHtml(info);
   assert.deepEqual(cards(html), ["unit-card is-single is-commander", ...Array(3).fill("unit:levy_spearmen"), ...Array(2).fill("unit:knights")]);
   assert.equal(html.match(/unit-count">80%/g).length, 3, "companies of a kind share their losses");

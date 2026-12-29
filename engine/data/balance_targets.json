@@ -374,6 +374,15 @@
    "why": "A battle trait is felt but doesn't decide: equal armies, both commanders martial 5, one with the trait, on troops it suits (D-130)"
   },
   {
+   "id": "V1",
+   "type": "veteran",
+   "units": { "men_at_arms": 0.5, "levy_spearmen": 0.5 },
+   "ranks": { "bronze": 1, "silver": 2, "gold": 3 },
+   "min": 1.05,
+   "max": 1.5,
+   "why": "Experience is felt but doesn't decide: equal armies, the attacker's companies all of this rank (D-302)"
+  },
+  {
    "id": "S1",
    "type": "siege_time",
    "fortLevel": 3,

@@ -15,6 +15,7 @@ import { enemyArmyIn } from "./orders/construction.js";
 import { seasonAt } from "./seasons.js";
 import { armiesByProvince, armyLosses, armyProvince } from "./supply.js";
 import { MS_PER_DAY } from "./time.js";
+import { settle } from "./veterans.js";
 
 const EPS = 1e-9;
 
@@ -23,11 +24,11 @@ export function noteLost(army, unit, n) {
   if (army.role === "field" && n > 0) (army.lost ??= {})[unit] = (army.lost[unit] ?? 0) + n;
 }
 
-/** `n` of the `had` companies of a unit leave an army: their share of what is lost goes with them, to `into` if given. */
-export function shareLost(from, unit, n, had, into = null) {
+/** `n` of the `had` companies of a unit leave an army: their share of what is lost goes with them, to `into` if given; known: how much that is, if it isn't an equal share (engine/veterans.js). */
+export function shareLost(from, unit, n, had, into = null, known = null) {
   const lost = from.lost?.[unit] ?? 0;
   if (!(lost > 0)) return;
-  const part = n >= had - 1e-6 ? lost : (lost * n) / had;
+  const part = known ?? (n >= had - 1e-6 ? lost : (lost * n) / had);
   if (into) noteLost(into, unit, part);
   if (lost - part > EPS) from.lost[unit] = lost - part;
   else delete from.lost[unit];
@@ -109,6 +110,7 @@ export function recoveryTick(draft, { rules, world }) {
   const part = rules.time.economyTickMs / MS_PER_DAY;
   const at = armiesByProvince(draft); // nobody moves here
   for (const army of Object.values(draft.armies)) {
+    settle(army);
     const r = armyRecovery(rules, world, draft, army, at);
     if (!r || r.blocked) continue;
     const pid = armyProvince(army, draft.time);

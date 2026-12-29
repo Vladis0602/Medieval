@@ -99,12 +99,13 @@ Defined as **changes from their base unit**, so they follow any rebalancing. Pro
 | ✅ | F2 | 11.87 | 2.0– | The same against an unbreached Stone Keep: the attacker's efficiency is 0.5 or less |  |
 | ✅ | C1 | 1.26 | 1.15–1.3 | Commanders matter but don't dominate |  |
 | ✅ | C2 | 1.23 | 1.05–1.35 | A battle trait is felt but doesn't decide: equal armies, both commanders martial 5, one with the trait, on troops it suits (D-130) |  |
+| ✅ | V1 | 1.27 | 1.05–1.5 | Experience is felt but doesn't decide: equal armies, the attacker's companies all of this rank (D-302) |  |
 | ✅ | S1 | 8.82 h | 8–12 h |  |  |
 | ✅ | S2 | 7.79 h | 6–10 h |  |  |
 | ✅ | S3 | 44.53 h | 24– h | Non-siege army vs Stone Keep is impractical |  |
 | ✅ | U1 | see §4 / §6 | – | Unique units within ±20% cost efficiency of the core unit they replace (median over the core matchups); better at their specialty, not overall |  |
 
-**31/31 targets met.** Efficiency = enemy value destroyed ÷ own value lost, equal-cost armies, A attacks B.
+**32/32 targets met.** Efficiency = enemy value destroyed ÷ own value lost, equal-cost armies, A attacks B.
 
 ## 6. Cost-efficiency matrix (plains, row attacks column)
 

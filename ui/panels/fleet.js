@@ -4,7 +4,7 @@
 // forecast from the real combat code (engine/fleets.js seaForecast).
 
 import { infoHtml } from "../parts/info.js";
-import { coastsToPlunder, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, sameSpot, portLain, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
+import { coastsToPlunder, veterans, atWar, allied, voyageZone, cargoZone, hulls, portsToClose, fleetRoute, fleetSpeed, fleetsIn, isZone, sameSpot, portLain, onSide, placeName, raidShare, raidVictim, seaBattleOf, seaForecast, shipCount, shipsOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, NO_COLOR, hexColor } from "../html.js";
 import { aimLineHtml, messagesHtml } from "../parts/aimBar.js";
@@ -12,7 +12,7 @@ import { icon, shipPicture } from "../parts/icons.js";
 import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { arrivalText, roughHours } from "./routePreview.js";
-import { rosterHtml } from "../parts/unitCard.js";
+import { passNoteHtml, rosterCards, rosterHtml } from "../parts/unitCard.js";
 import { formatGameTime, plural, percent } from "../format.js";
 
 const shipsText = (n) => plural(n, "ship", "ships");
@@ -56,7 +56,7 @@ function meeting(fleet, zone, { world, engine, state }) {
   if (!foes.length) return null;
   const enemies = onSide(state, there, foes[0].owner, fleet.owner);
   const friends = onSide(state, there, fleet.owner, foes[0].owner);
-  const f = seaForecast(engine.rules, world, state, zone, shipsOf([fleet, ...friends]), shipsOf(enemies));
+  const f = seaForecast(engine.rules, world, state, zone, shipsOf([fleet, ...friends]), shipsOf(enemies), { own: veterans(engine.rules.sea, [fleet, ...friends]), enemy: veterans(engine.rules.sea, enemies) });
   const n = shipsIn(shipsOf(enemies));
   return {
     who: [...new Set(enemies.map((x) => world.realms[x.owner]?.name ?? x.owner))].join(" and "), ships: n, guards: enemies.some((x) => x.task !== "raid"),
@@ -113,7 +113,7 @@ export function fleetInfo(id, target, ctx) {
   return {
     id, own, name: fleetName(id), owner: f.owner, ownerName: world.realms[f.owner]?.name ?? f.owner, color: hexColor(color, NO_COLOR),
     status: `${status.text}${status.etaAt === null ? "" : ` · arrives ${formatGameTime(status.etaAt)}`}`, fighting: status.fighting,
-    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, recovering: own && !f.move && !isZone(world, f.at) && (f.lost[sid] ?? 0) > 0.005 && !state.realms[me].upkeepUnpaid, picture: shipPicture(rules, sid) })),
+    ships: Object.entries(f.ships).map(([sid, n]) => ({ id: sid, name: rules.sea.units[sid].name, count: n, lost: f.lost[sid] ?? 0, recovering: own && !f.move && !isZone(world, f.at) && (f.lost[sid] ?? 0) > 0.005 && !state.realms[me].upkeepUnpaid, picture: shipPicture(rules, sid), cards: rosterCards(rules.sea, f, sid) })), pass: own && !status.fighting,
     count: shipsIn(f.ships, f.lost), strength: whole ? shipCount(f.ships) / whole : 1, damaged: shipCount(f.lost) > 0.05, inPort: !f.move && !isZone(world, f.at), repairPct: rules.sea.fleet.repairPctPerDay,
     speed: fleetSpeed(rules, f.ships), task: f.task, share: raidShare(rules, f), coastShare: rules.sea.fleet.coastShare, coasts: atSea ? coasts(f, f.at, ctx) : [], kept: rules.sea.fleet.raidKept, commandable: own && !status.fighting && !f.move?.retreat,
     here: atSea && !status.fighting ? meeting(f, f.at, ctx) : null, catches: atSea ? catches(f, f.at, ctx) : 0, closing: atSea ? closing(f, f.at, ctx) : null, holdShips: rules.sea.fleet.holdShips,
@@ -192,7 +192,7 @@ function commandsHtml(a, mode) {
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
-const unitsHtml = (a) => rosterHtml(a.ships, { kind: "ship", name: "Ships" });
+const unitsHtml = (a) => `${rosterHtml(a.ships, { kind: "ship", name: "Ships", pass: a.pass })}${passNoteHtml(a.ships, a.pass)}`;
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a

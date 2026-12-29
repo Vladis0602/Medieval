@@ -2,6 +2,7 @@
 // screen on a phone (styles.css). The content comes from army.js; what was pressed goes to main.js.
 
 import { patchHtml } from "../dom/patch.js";
+import { mountCardDrag } from "../parts/cardDrag.js";
 
 /**
  * @param {HTMLElement} el  hidden while no army is selected
@@ -26,6 +27,7 @@ import { patchHtml } from "../dom/patch.js";
 export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onUndo = () => {}, onProvince = () => {}, onFleet = () => {}, onWay = () => {}, onDropStop = () => {}, onAddStop = () => {} }) {
   let html = "";
   let shown = "";
+  const cards = mountCardDrag(el, (value) => onAction({ type: "PassStrength", value }));
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !el.contains(b)) return;
@@ -62,15 +64,18 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
   return {
     /** Show an army, or refresh it in place (ui/dom/patch.js). */
     show(armyId, next) {
+      if (armyId !== shown) cards.clear();
       if (armyId !== shown) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
       html = next;
       shown = armyId;
+      cards.mark();
       el.hidden = false;
     },
     hide() {
       if (el.hidden) return;
       el.hidden = true;
       el.innerHTML = "";
+      cards.clear();
       html = shown = "";
     },
     isOpen: () => !el.hidden,

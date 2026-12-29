@@ -24,6 +24,12 @@
   "spearChargeNegationShare": 0.25,
   "noCommanderPenalty": 0.1,
   "martialPctPerPointFromFive": 0.052,
+  "experience": {
+    "notes": "D-302. A battle gives every company still there `won` or `fought` points, less if the enemy was worth under fullAtEnemyShare of its own side; a sally `sally` of that. ranks: from so many points. Per rank it deals damagePctPerRank more and takes 1/(1 + defencePctPerRank) of the damage. Fleets the same.",
+    "won": 2, "fought": 1, "sally": 0.5, "fullAtEnemyShare": 0.5,
+    "ranks": [{ "name": "Bronze", "xp": 2 }, { "name": "Silver", "xp": 5 }, { "name": "Gold", "xp": 9 }],
+    "damagePctPerRank": 0.05, "defencePctPerRank": 0.03
+  },
   "randomRange": [
    0.9,
    1.1

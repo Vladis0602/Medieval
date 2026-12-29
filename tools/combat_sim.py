@@ -91,9 +91,11 @@ def _trait_damage(u, phase, fx, own_land):
             + (fx.get("cavalryDamagePct", 0) if "Cav" in u["tags"] else 0) + (fx.get("levyDamagePct", 0) if "Levy" in u["tags"] else 0))
 
 
-def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=False, in_border_fort=False):
+def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=False, in_border_fort=False, ranks={}, theirs={}):
     """Damage from side att to each unit type of side deff in one phase. Returns {uid: damage}.
-    in_border_fort: side deff holds one (some units are better armoured there, D-232)."""
+    in_border_fort: side deff holds one (some units are better armoured there, D-232).
+    ranks, theirs: {uid: average rank} of both sides, from experience (D-302)."""
+    X = C["experience"]
     tot_def = sum(x["count"] for x in deff.values())
     if tot_def <= 0: return {}
     # Screening: in melee, ranged units and engines stand behind a melee line and are hit less often.
@@ -126,13 +128,13 @@ def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=F
             armor_key = "pierceArmor" if "Ranged" in u["tags"] else "meleeArmor"
             if atk <= 0: continue
         tmult = T["combat"][cls][terrain] * u.get("terrainDamage", {}).get(terrain, 1.0)
-        boost = 1 + _trait_damage(u, phase, fx, own_land)
+        boost = (1 + _trait_damage(u, phase, fx, own_land)) * (1 + X["damagePctPerRank"] * ranks.get(u["id"], 0))
         for k, d in deff.items():
             if d["count"] <= 0: continue
             t = d["u"]
             armor = t[armor_key] + def_armor_add + (t.get("borderFortArmorBonus", 0) if in_border_fort else 0)
             hit = max(U["combat"]["minHit"], atk - armor) + sum(v for tag, v in u["bonus"].items() if tag in t["tags"])
-            out[k] += n * hit * (weight(d) / tot_w) * tmult * mult * boost
+            out[k] += (n * hit * (weight(d) / tot_w) * tmult * mult * boost) / (1 + X["defencePctPerRank"] * theirs.get(k, 0))
     return out
 
 
@@ -158,8 +160,8 @@ def _lost_value(side): return sum((x["start"] - x["count"]) * x["u"]["value"] fo
 SCREEN = [U["combat"].get("screen", {"weight": 1.0, "minMeleeShare": 1.1})]
 
 
-def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60, traits=((), ()), border_fort=0):
-    """A attacks, B defends on its own land; traits: each commander's; border_fort: level of the one B holds. Returns dict(eff, rounds, lostA, lostB)."""
+def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=None, budget=None, units=None, max_rounds=60, traits=((), ()), border_fort=0, ranks=({}, {})):
+    """A attacks, B defends on its own land; traits: each commander's; border_fort: level of the one B holds; ranks: {uid: rank} of both. Returns dict(eff, rounds, lostA, lostB)."""
     units = units or U
     cs = units["combat"]
     SCREEN[0] = cs.get("screen", {"weight": 1.0, "minMeleeShare": 1.1})
@@ -186,8 +188,8 @@ def battle(a_shares, b_shares, terrain="plains", fort=0, martial=(5, 5), seed=No
             mA = cs["combatScale"] * cm(martial[0]) * r() * wall * morale(fxA) * (1 + fxB.get("damageTakenPct", 0)) * (1 / (1 + border))
             mB = cs["combatScale"] * cm(martial[1]) * r() * morale(fxB) * (1 + fxA.get("damageTakenPct", 0))
             # Engines hit the walls, not the garrison behind them (GDD §10).
-            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor, fxA, in_border_fort=bool(border))
-            dB = _hits(B, A, phase, rnd, terrain, mB, 0, fxB, True)
+            dA = {} if phase == "siege" and fort else _hits(A, B, phase, rnd, terrain, mA, fort_armor, fxA, in_border_fort=bool(border), ranks=ranks[0], theirs=ranks[1])
+            dB = _hits(B, A, phase, rnd, terrain, mB, 0, fxB, True, ranks=ranks[1], theirs=ranks[0])
             _apply(B, dA, def_div); _apply(A, dB, 1.0)
         if _hp(A) < _retreat_share(A, hpA0, fxA.get("retreatAtHpShare", cs["retreatAtHpShare"])) * hpA0 or _hp(B) < _retreat_share(B, hpB0, fxB.get("retreatAtHpShare", cs["retreatAtHpShare"])) * hpB0:
             break
@@ -261,6 +263,9 @@ def run_all(units=None, seeds=None, skip=()):
                 on_a = spec["side"] == "a"
                 e = median_battle(spec["units"], spec["units"], traits=((t,), ()) if on_a else ((), (t,)), seeds=seeds, units=units)["eff"]
                 det[t] = e if on_a else 1 / e
+            res.append({**o, "value": statistics.median(det.values()), "detail": det, "ok": all(o["min"] <= v <= o["max"] for v in det.values())})
+        elif o["type"] == "veteran":
+            det = {k: median_battle(o["units"], o["units"], ranks=({u: r for u in o["units"]}, {}), seeds=seeds, units=units)["eff"] for k, r in o["ranks"].items()}
             res.append({**o, "value": statistics.median(det.values()), "detail": det, "ok": all(o["min"] <= v <= o["max"] for v in det.values())})
         elif o["type"] == "siege_time":
             h = siege_hours(o["engine"], o["count"], o["fortLevel"], units=units)

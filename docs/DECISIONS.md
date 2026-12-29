@@ -2547,3 +2547,11 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Left out:** stops on the way for fleets (as armies have, D-299), and armies on hired ships stopping between two seas.
 - **Saves:** schema v33.
 - **Found on the way:** since `3ed0269` the bar of a fleet under way failed to draw (a missing import). Fixed, with a test.
+
+### D-302 (2026-12-29): Companies have their own strength and experience
+- **Decision** (the user: experience with bronze, silver and gold chevrons for land and naval units, and passing strength on by dragging one card onto another, both like Total War): `engine/veterans.js`.
+- **State:** the rules go on counting a kind of company together (`units`, `lost`). `army.men` / `fleet.men` = `{unit: [{id, hp, xp}]}` only says how that strength is spread, and exists once there was a battle or strength was passed on. `cardsOf` fits it to the numbers whenever they changed elsewhere, so it never adds or takes strength. Schema v34.
+- **Experience:** 2 points for a battle won, 1 for one that isn't, × min(1, enemy's worth ÷ half of the own side's), so that hunting tiny armies teaches little; a sally counts half. Bronze 2, silver 5, gold 9. Per rank +5% damage and damage taken ÷ 1.03.
+- **In combat** a side's `veterans` is the average rank of each kind of company, mirrored in `combat_sim.py`, with a veteran battle in the parity fixture and a new target V1 (equal armies, one all bronze, silver or gold: 1.05 to 1.5). Without veterans every battle is as before. Forecasts, on land and at sea, count experience.
+- **`PassStrength {armyId or fleetId, unit, from, to}`:** fills the taker; experience is averaged by the men who change over.
+- **Bots** gain experience and use it in their forecasts, but don't pass strength on.

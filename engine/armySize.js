@@ -5,6 +5,7 @@
 
 import { battleOf } from "./battles.js";
 import { newArmy } from "./state.js";
+import { settle } from "./veterans.js";
 
 const EPS = 1e-6;
 const whole = (n) => Math.ceil(n - EPS);
@@ -41,6 +42,7 @@ export function takeIn(draft, ctx, owner, pid, units) {
     const id = ctx.nextId("army");
     army = draft.armies[id] = newArmy(id, owner, pid);
   }
+  settle(army);
   for (const [u, n] of Object.entries(units)) army.units[u] = (army.units[u] ?? 0) + n;
   return army;
 }

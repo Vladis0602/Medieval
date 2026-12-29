@@ -8,6 +8,7 @@ export { revoltRisk } from "./revolts.js";
 export { rollCharacter, traitEffects, battleEffects } from "./characters.js";
 export { commanderSlots, lordProvince, realmCharacters, rideTo } from "./commanders.js";
 export { lanePoint, lyingAt, sameSpot, sailed } from "./lanes.js";
+export { cards, rankOf, veterans } from "./veterans.js";
 export { stopProvinces } from "./stops.js";
 export { packHorsesPerDay } from "./pack.js";
 export { SCHEMA_VERSION, isId } from "./state.js";
