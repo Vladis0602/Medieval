@@ -2555,3 +2555,14 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **In combat** a side's `veterans` is the average rank of each kind of company, mirrored in `combat_sim.py`, with a veteran battle in the parity fixture and a new target V1 (equal armies, one all bronze, silver or gold: 1.05 to 1.5). Without veterans every battle is as before. Forecasts, on land and at sea, count experience.
 - **`PassStrength {armyId or fleetId, unit, from, to}`:** fills the taker; experience is averaged by the men who change over.
 - **Bots** gain experience and use it in their forecasts, but don't pass strength on.
+
+### D-303 · 🟡 · Full bot matches of 2026-12-30 on All Europe
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe and 12 Swift on the smaller map, with commit 3ed0269: everything since D-276 (the playthrough fixes, Sredets' fort, the war and morale rules of D-289), but **before** the walk from the Port (D-297), pack horses (D-298), fleets on the way (D-301) and experience (D-302). The report is `docs/maps/europe_full/1200-bots.md` (Classic).
+- **Targets:** no refused orders. Classic meets all 5 (France highest, 26 of 100, 1.88 times its fair share). Swift meets 4: the Empire wins 29 of 100, 2.21 times (limit 2; 27 in D-276). Every realm wins sometimes at both paces.
+- **Weak realms:** at Swift, Bulgaria is wiped out in 0 of 100 (21 in D-276), the Welfs in 3 (14 with the same script), Portugal in 1 (10). Nobody at Classic.
+- **Calmer:** Swift, median per match: battles 103 → 60, conquests between realms 22 → 12, wars 14 → 14, revolts 0 → 2. Classic: battles 36 → 29, conquests between realms 5 → 4. Most of it was already there in the 12 matches after the playthrough fixes (102 → 66 and 18 → 13, D-276), so the bots' caution (D-272) is the likelier main cause, more than the morale rules. Not proven: the two were never measured apart in 100 matches.
+- **The ending:** every match runs to day 28. The side that leads on day 7, 14 and 21 wins 62, 76 and 89 of 100 at Swift (55, 67, 86 in D-276), 76, 85 and 89 at Classic (75, 83, 93).
+- **Smaller map:** 5 of 5 in 12 matches; the Welfs were wiped out in 6. Left alone (D-238).
+- **Not changed:** the balance. The user decides.
+- **Check of the night's changes** (12 Swift matches with commit 8e917b7: D-297 to D-302, same seeds, against this night's version): no refused orders, battles 60 → 57 and conquests between realms 10 → 14 (medians), wars 13 → 15, revolts 3 → 2, horses left at the end 916 → 731 per realm. 3 of 5 targets, as usual with 12 matches. Aragon and Portugal were wiped out once each. The full runs do not cover these changes; they are due again before the merge.
+- **Experience in 3 of those matches (D-302), at the end:** of 938 to 990 companies 45 to 57 were bronze, 0 to 12 silver, none gold. Few, because bots fight about 60 battles a match and don't pass strength on.
