@@ -24,6 +24,6 @@ export const upkeepOf = ({ rules, world, state, realmId }) => once(state, `upkee
 
 /** The grain harvest per hour some hours from now, on today's land (never after the match's end). */
 export const harvestIn = ({ rules, world, state, realmId }, hours) => once(state, `harvest/${realmId}/${hours}`, () => {
-  const time = Math.min(state.time + hours * MS_PER_HOUR, matchEnd(rules, world) - 1);
+  const time = Math.min(state.time + hours * MS_PER_HOUR, matchEnd(rules, state) - 1);
   return realmIncome(rules, world, { ...state, time })[realmId]?.grain ?? 0;
 });

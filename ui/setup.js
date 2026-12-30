@@ -1,13 +1,13 @@
-// What a new game starts from (M12, D-163): scenario, realm, difficulty and speed. They come from
+// What a new game starts from (M12, D-163): scenario, realm, difficulty, length and speed. They come from
 // the new-game screen, or from the address: with ?realm=<id> the game starts at once. The last
 // choice is remembered in the browser (a convenience, not game state).
 
-/** @typedef {{mapId: string, scenarioId: string, realmId: string, difficulty: string, pace: string, speed: string}} Setup  speed: a name in time.json gameSpeeds */
+/** @typedef {{mapId: string, scenarioId: string, realmId: string, difficulty: string, pace: string, length: string|null, speed: string}} Setup  length: one of time.json lengths, null for the scenario's own; speed: a name in time.json gameSpeeds */
 
 /** The speeds a new game can start at (X3, the Evening format). */
 export const START_SPEEDS = Object.freeze([{ id: "singleplayerDefault", name: "Normal" }, { id: "singleplayerFast", name: "Fast" }, { id: "singleplayerFastest", name: "Fastest" }]);
 
-const KEYS = { mapId: "map", scenarioId: "scenario", realmId: "realm", difficulty: "difficulty", pace: "pace", speed: "speed" };
+const KEYS = { mapId: "map", scenarioId: "scenario", realmId: "realm", difficulty: "difficulty", pace: "pace", length: "length", speed: "speed" };
 const STORE = "medieval.newGame";
 
 /** Everything the address says about the game, whether it makes sense or not. @param {URLSearchParams} params */
@@ -44,12 +44,13 @@ export const playableRealms = (world) => world.realmIds.filter((id) => world.rea
 export function completeSetup(rules, world, wishes) {
   const { levels, default: usual } = rules.data.difficulty;
   const first = (key, ok, fallback) => wishes.map((w) => w?.[key]).find((v) => typeof v === "string" && ok(v)) ?? fallback;
-  const realms = playableRealms(world);
+  const realms = playableRealms(world), { lengths } = rules.data.time;
   return {
     mapId: world.mapId, scenarioId: world.scenarioId,
     realmId: first("realmId", (v) => realms.includes(v), realms[0]),
     difficulty: first("difficulty", (v) => Object.hasOwn(levels, v), usual),
     pace: first("pace", (v) => Object.hasOwn(rules.data.time.paces, v), rules.data.time.newGamePace),
+    length: first("length", (v) => Object.hasOwn(lengths, v), Object.keys(lengths).find((id) => lengths[id].years === world.scenario.victory.matchYears) ?? null),
     speed: first("speed", (v) => START_SPEEDS.some((s) => s.id === v), START_SPEEDS[0].id),
   };
 }
@@ -57,7 +58,7 @@ export function completeSetup(rules, world, wishes) {
 /** The address of the page that starts this game at once; everything else in it stays. */
 export function gameUrl(params, setup) {
   const next = new URLSearchParams(params);
-  for (const [k, name] of Object.entries(KEYS)) next.set(name, setup[k]);
+  for (const [k, name] of Object.entries(KEYS)) if (setup[k]) next.set(name, setup[k]);
   return next;
 }
 

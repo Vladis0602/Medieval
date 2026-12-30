@@ -24,7 +24,7 @@ const sideRealms = (s) => s.realms ?? [s.realm];
 /** The day an event belongs to, from 1: what ends the match belongs to its last day. */
 const dayOf = (time, days) => Math.min(days, Math.floor(time / MS_PER_DAY) + 1);
 /** How many days the match has, or had when somebody won early. */
-const matchDays = ({ rules, world, state }) => Math.max(1, Math.ceil(Math.min(matchEnd(rules, world), state.result?.at ?? Infinity) / MS_PER_DAY));
+const matchDays = ({ rules, world, state }) => Math.max(1, Math.ceil(Math.min(matchEnd(rules, state), state.result?.at ?? Infinity) / MS_PER_DAY));
 
 function tellers(ctx) {
   const { world, realmId } = ctx;

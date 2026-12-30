@@ -188,7 +188,7 @@ test("everything a player knows of a stranger out of sight is on these lists", (
   if (lord) assert.deepEqual(known(lord).filter((k) => ["location", "armyId", "travel", "captivity", "wins"].includes(k)), []);
   assert.deepEqual(Object.keys(v).sort(), [
     // seen by everyone
-    "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt",
+    "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt", "years",
     // filtered, one by one
     "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "espionage", "events", "fleets", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
     // emptied

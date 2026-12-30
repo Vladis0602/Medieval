@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "notes": "Clock constants (GDD §4). All durations are game time. The engine stores time as integer game milliseconds since the match start; see engine/time.js. paces: chosen for a whole game (D-173); defaultPace is what the engine and old saves use, newGamePace is what the new-game screen starts on, the same for every realm; marchSpeed multiplies the speed of every army and rider, buildTime the hours of buildings and forts. Season length lives in terrain.json (seasons.lengthDays).",
+ "notes": "Clock constants (GDD §4). All durations are game time. The engine stores time as integer game milliseconds since the match start; see engine/time.js. paces: chosen for a whole game (D-173); defaultPace is what the engine and old saves use, newGamePace is what the new-game screen starts on, the same for every realm; marchSpeed multiplies the speed of every army and rider, buildTime the hours of buildings and forts. lengths: how many years a match lasts, chosen on the new-game screen (D-308), which starts on the one the scenario has as matchYears. Season length lives in terrain.json (seasons.lengthDays).",
  "economyTickMinutes": 10,
  "combatRoundMinutes": 60,
  "defaultPace": "classic",
@@ -9,6 +9,11 @@
   "classic": { "name": "Classic", "text": "Marches at a historical pace: a campaign takes weeks.", "marchSpeed": 1, "buildTime": 1 },
   "swift": { "name": "Swift", "text": "Marches 5 times as fast, building twice as long.", "marchSpeed": 5, "buildTime": 2 },
   "blitz": { "name": "Blitz", "text": "Marches 10 times as fast, building 3 times as long.", "marchSpeed": 10, "buildTime": 3 }
+ },
+ "lengths": {
+  "short": { "name": "Short", "years": 1, "text": "One year: four seasons, 28 days." },
+  "standard": { "name": "Standard", "years": 2, "text": "Two years, 56 days: wars between realms decide it." },
+  "long": { "name": "Long", "years": 3, "text": "Three years, 84 days: room for great realms to rise and fall." }
  },
  "gameSpeeds": {
   "notes": "GAME_SPEED = game time per real time. Single-player presets (X3 Evening format) and the debug maximum; multiplayer always runs at x1 (Classic) or its format speed. Only /host reads these.",

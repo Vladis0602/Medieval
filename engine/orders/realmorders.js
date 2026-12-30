@@ -58,7 +58,7 @@ function validateSet(state, order, ctx) {
     return others.some((o) => o.kind === p.kind) ? reject("OneLimit", "You have a limit on upkeep already: change that one") : null;
   }
   if (!rules.terrain.seasons.order.includes(p.season)) return reject("UnknownSeason", `Unknown season "${p.season}"`);
-  if (nextStartOf(rules, world, state.time, p.season) === null) return reject("SeasonPast", "That season doesn't begin again in this match");
+  if (nextStartOf(rules, world, state, p.season) === null) return reject("SeasonPast", "That season doesn't begin again in this match");
   if (others.some((o) => o.season === p.season && o.kind !== p.kind)) return reject("Contradiction", "You can't raise levies and send them home in the same season");
   if (p.kind !== "RaiseLevies") return null;
   const problem = rosterProblem(rules.units, p.unit, world.realms[player.realmId]?.culture ?? null, "levy");

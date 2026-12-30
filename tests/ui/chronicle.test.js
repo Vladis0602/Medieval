@@ -11,7 +11,7 @@ import { rules } from "../helpers.js";
 
 const files = await loadMapFiles("europe_full", "1200");
 const world = buildWorld(rules, files.map, files.scenario);
-const start = createEngine(rules, { world }).createGame({ gameSeed: 1, players: [{ id: "player_1", realmId: "france" }] });
+const start = createEngine(rules, { world }).createGame({ gameSeed: 1, years: 1, players: [{ id: "player_1", realmId: "france" }] });
 /** France's view: events as [day, type, payload], in order. */
 const ctx = (day, events, more = {}) => ({
   world, rules, realmId: "france",

@@ -12,7 +12,7 @@ import { rules, ally } from "../helpers.js";
 const files = await loadMapFiles("europe", "1200");
 const world = buildWorld(rules, files.map, files.scenario);
 const engine = createEngine(rules, { world });
-const fresh = () => structuredClone(engine.createGame({ gameSeed: 1, players: [{ id: "player_1", realmId: "poland" }] }));
+const fresh = () => structuredClone(engine.createGame({ gameSeed: 1, years: 1, players: [{ id: "player_1", realmId: "poland" }] }));
 const ctx = (state) => ({ world, engine, state, playerId: "player_1" });
 const model = createMapModel(files.map, world);
 const none = { alerts: [], open: true };

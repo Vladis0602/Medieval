@@ -87,7 +87,7 @@ function cancel({ rules, world, state, realmId, allowed }, mine, stock) {
 function tooFar({ rules, world, state, realmId }, ally) {
   const route = tradeRoute(rules, world, state, realmId, ally);
   const ms = (route?.hours ?? 0) * MS_PER_HOUR;
-  return ms > rules.data.bots.global.trade.maxRouteDays * MS_PER_DAY || state.time + ms > matchEnd(rules, world);
+  return ms > rules.data.bots.global.trade.maxRouteDays * MS_PER_DAY || state.time + ms > matchEnd(rules, state);
 }
 
 // ---- Offers to us

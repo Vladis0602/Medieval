@@ -31,13 +31,13 @@ export function victoryInfo({ world, rules, state, realmId }, { at = null, table
     armies: Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").length,
     record: realmRecord(state, realmId),
     chart: {
-      history: vpHistory(world, state), days: matchEnd(rules, world) / MS_PER_DAY, now: state.result?.at ?? state.time, over: Boolean(state.result), at, table,
+      history: vpHistory(world, state), days: matchEnd(rules, state) / MS_PER_DAY, now: state.result?.at ?? state.time, over: Boolean(state.result), at, table,
       realms: realms.map((r) => ({ id: r.realmId, name: world.realms[r.realmId].name, role: r.realmId === realmId ? "me" : best.includes(r.realmId) ? "first" : "other" })),
     },
     result: state.result, won: Boolean(state.result?.winners.includes(realmId)),
     winners: (state.result?.winners ?? []).map(named),
     winnerShare: (state.result?.winners ?? []).reduce((n, id) => n + realmVp(world, state)[id], 0) / world.vpTotal,
-    day: Math.floor(state.time / MS_PER_DAY) + 1, days: matchEnd(rules, world) / MS_PER_DAY,
+    day: Math.floor(state.time / MS_PER_DAY) + 1, days: matchEnd(rules, state) / MS_PER_DAY,
     solo: pair(V.earlyWinShare), alliance: pair(V.alliance.earlyWinShare), member: pair(V.alliance.memberMinShare), minAgeDays: V.alliance.minAgeDays,
     vpTotal: world.vpTotal, realmsOpen,
     /** Alliances that count, and the realms outside them; the same as the realms while there are none. */
@@ -67,7 +67,7 @@ const victorsHtml = (v) => `<ul class="plain victors">${v.winners.map((w) => `<l
 function reasonText(v) {
   const who = listed(v.winners.map((w) => w.short));
   const many = v.winners.length > 1;
-  if (v.result.reason === "yearEnd") return `The year is over. ${who} ${many ? "hold" : "holds"} the most victory points: ${percent(v.winnerShare)} of the map.`;
+  if (v.result.reason === "yearEnd") return `The time is up. ${who} ${many ? "hold" : "holds"} the most victory points: ${percent(v.winnerShare)} of the map.`;
   return `${who} ${many ? "together hold" : "holds"} ${percent(v.winnerShare)} of all victory points.`;
 }
 

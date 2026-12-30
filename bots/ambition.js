@@ -30,7 +30,7 @@ export function behind(world, state, realmId) {
 export function driveToWin(bot) {
   const { rules, world, state, realmId } = bot;
   const A = rules.data.bots.global.ambition;
-  const gone = state.time / matchEnd(rules, world);
+  const gone = state.time / matchEnd(rules, state);
   const late = Math.min(1, Math.max(0, (gone - A.from) / (A.full - A.from)));
   if (!late) return 0;
   const landLeft = borderOf(bot).some((pid) => isMinor(state.provinces[pid].owner));

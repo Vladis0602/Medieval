@@ -92,7 +92,7 @@ const HINTS = [
     id: "start", title: "Your first realm", when: () => true, done: () => false,
     text(f, _, touch) {
       const v = f.world.scenario.victory;
-      return `You win with ${vpNeeded(f.world, v.earlyWinShare)} of the ${f.world.vpTotal} victory points, or with the most on day ${matchEnd(f.rules, f.world) / MS_PER_DAY}. Provinces give the points. The clock is running: pause whenever you want to think${touch ? "" : " (Space)"}. You can give orders while it stands still.`;
+      return `You win with ${vpNeeded(f.world, v.earlyWinShare)} of the ${f.world.vpTotal} victory points, or with the most on day ${matchEnd(f.rules, f.state) / MS_PER_DAY}. Provinces give the points. The clock is running: pause whenever you want to think${touch ? "" : " (Space)"}. You can give orders while it stands still.`;
     },
   },
   {

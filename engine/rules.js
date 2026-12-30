@@ -59,6 +59,7 @@ function deepFreeze(obj) {
 function buildTime(t) {
   const speeds = t.gameSpeeds ?? {};
   for (const k of ["defaultPace", "newGamePace"]) if (!Object.hasOwn(t.paces ?? {}, t[k])) throw new Error(`rules: time.json ${k} is not one of its paces`);
+  for (const [id, l] of Object.entries(t.lengths ?? {})) if (!l.name || !l.text || !(Number.isInteger(l.years) && l.years >= 1)) throw new Error(`rules: time.json length ${id} is incomplete`);
   for (const [id, p] of Object.entries(t.paces)) {
     if (!p.name || !p.text) throw new Error(`rules: time.json pace ${id} is incomplete`);
     positive(p.marchSpeed, `time.paces.${id}.marchSpeed`);

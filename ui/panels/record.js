@@ -1,4 +1,4 @@
-// The match in numbers (M12, D-165): the victory points of every realm over the year, and what the
+// The match in numbers (M12, D-165): the victory points of every realm over the match, and what the
 // player's realm did. Part of the victory window. Colours: the player and whoever is ahead stand
 // out, the rest stay grey, so nobody has to tell nine colours apart; the numbers of all are in the
 // readout under the pointer and in the table.
@@ -81,15 +81,15 @@ export function chartHtml(info) {
   const grid = [];
   for (let v = 0; v <= s.max; v += s.step) grid.push(`<line x1="${PAD.left}" x2="${W - PAD.right}" y1="${r1(s.y(v))}" y2="${r1(s.y(v))}"/><text x="${PAD.left - 6}" y="${r1(s.y(v)) + 4}" text-anchor="end">${v}</text>`);
   const weeks = [];
-  for (let d = 0; d <= days; d += 7) weeks.push(`<text x="${r1(s.x(d * MS_PER_DAY))}" y="${H - 6}" text-anchor="${d ? (d === days ? "end" : "middle") : "start"}">${d ? `Day ${d}` : "Start"}</text>`);
+  for (let d = 0; d <= days; d += days > 28 ? 14 : 7) weeks.push(`<text x="${r1(s.x(d * MS_PER_DAY))}" y="${H - 6}" text-anchor="${d ? (d === days ? "end" : "middle") : "start"}">${d ? `Day ${d}` : "Start"}</text>`);
   const drawn = ["other", "first", "me"].flatMap((role) => realms.filter((r) => r.role === role));
   const end = history.at(-1);
   const dots = drawn.filter((r) => r.role !== "other").map((r) => `<circle class="is-${r.role}" cx="${r1(s.x(end.time))}" cy="${r1(s.y(end.vp[r.id]))}" r="4"/>`).join("");
   const first = realms.filter((r) => r.role === "first").map((r) => r.name).join(", ");
   const at = info.at === null ? "" : `<line class="chart-at" x1="${r1(s.x(Math.min(info.at, info.now)))}" x2="${r1(s.x(Math.min(info.at, info.now)))}" y1="${PAD.top}" y2="${H - PAD.bottom}"/>`;
-  return `<section class="chart"><h3>Victory points over the year</h3>
+  return `<section class="chart"><h3>Victory points over the match</h3>
 <div class="chart-keys">${realms.some((r) => r.role === "me") ? key("me", "You") : ""}${first ? key("first", `${info.over ? "Won" : "Ahead"}: ${first}`) : ""}${key("other", "Other realms")}</div>
-<svg viewBox="0 0 ${W} ${H}" data-chart role="img" aria-label="Victory points of every realm over the year; the numbers are in the table below"><g class="chart-grid">${grid.join("")}${weeks.join("")}</g><g class="chart-lines">${drawn.map((r) => `<path class="is-${r.role}" d="${linePath(history, r.id, s)}"/>`).join("")}${dots}</g>${at}</svg>
+<svg viewBox="0 0 ${W} ${H}" data-chart role="img" aria-label="Victory points of every realm over the match; the numbers are in the table below"><g class="chart-grid">${grid.join("")}${weeks.join("")}</g><g class="chart-lines">${drawn.map((r) => `<path class="is-${r.role}" d="${linePath(history, r.id, s)}"/>`).join("")}${dots}</g>${at}</svg>
 ${readoutHtml(info)}
 <button type="button" class="btn btn-secondary" data-chart-table aria-expanded="${info.table}">${info.table ? "Hide the table" : "Show as a table"}</button>${info.table ? `<div class="chart-scroll">${tableHtml(info)}</div>` : ""}</section>`;
 }
@@ -104,5 +104,5 @@ export function recordHtml(r) {
     ["Lords captured", r.lordsCaptured], ["Lords lost", r.lordsLost],
     ["Building levels finished", r.built], ["Companies recruited", r.trained], ["Levy companies raised", r.levies],
   ];
-  return `<section><h3>Your realm's year</h3><dl class="record">${rows.map(([name, n]) => `<div><dt>${name}</dt><dd>${n}</dd></div>`).join("")}</dl></section>`;
+  return `<section><h3>Your realm in numbers</h3><dl class="record">${rows.map(([name, n]) => `<div><dt>${name}</dt><dd>${n}</dd></div>`).join("")}</dl></section>`;
 }

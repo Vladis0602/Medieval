@@ -693,7 +693,7 @@
  },
  "victory": {
   "type": "victory_points",
-  "matchYears": 1,
+  "matchYears": 2,
   "earlyWinShare": 0.5,
   "alliance": {
    "earlyWinShare": 0.6,

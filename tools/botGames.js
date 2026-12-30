@@ -11,7 +11,7 @@ const SPEED = 5000;
 /** How often the state is looked at (game days). */
 const LOOK = 1;
 /** The days whose standings are kept. */
-const STANDINGS = [7, 14, 21];
+const STANDINGS = [7, 14, 21, 28, 35, 42, 49];
 
 const round = (n, d = 1) => Number(n.toFixed(d));
 
@@ -40,20 +40,21 @@ function countEvents(events, realmIds) {
  * @param {import("../engine/world.js").World} world
  * @param {number} gameSeed
  * @param {string} [pace]  a pace of time.json (D-173)
+ * @param {number} [years]  length; default: the scenario's
  * @returns {any}  plain data, one entry of the report; `state` is the final state
  */
-export function playBotGame(rules, world, gameSeed, pace) {
+export function playBotGame(rules, world, gameSeed, pace, years) {
   const engine = createEngine(rules, { world });
   let real = 0;
-  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, pace, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, pace, years, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
   const realmIds = Object.keys(host.getState().realms).filter((r) => !isMinor(r));
   const startVp = vpShares(world, host.getState());
-  const last = matchEnd(rules, world) / MS_PER_DAY;
+  const last = matchEnd(rules, host.getState()) / MS_PER_DAY;
   const leaders = {};
   for (let d = LOOK; d <= last && !host.getState().result; d += LOOK) {
     real = days(d) / SPEED;
     const s = host.update();
-    if (STANDINGS.includes(d)) leaders[d] = leadingSide(world, s, realmIds);
+    if (STANDINGS.includes(d) && d < last) leaders[d] = leadingSide(world, s, realmIds);
   }
   const state = host.getState();
   if (!state.result) throw new Error(`seed ${gameSeed}: no winner after ${last} days`);
@@ -121,7 +122,7 @@ export function botGamesReport(games, targets, world) {
     "## The course of a game", "", table(["", "Median (range)"], [
       ["Ends by", tally(games.map((g) => g.reason)).map(([k, n]) => `${k}: ${n}`).join(", ")],
       ["Last day", range((g) => g.day, 1)], ["Winner's share of all VP", range((g) => 100 * g.final.share, 1)],
-      ...STANDINGS.map((d) => [`Leader on day ${d} wins the game`, pct(games.filter((g) => g.leaders[d]?.realms.join() === g.winners.join()).length)]),
+      ...STANDINGS.filter((d) => games.some((g) => g.leaders[d])).map((d) => [`Leader on day ${d} wins the game`, pct(games.filter((g) => g.leaders[d]?.realms.join() === g.winners.join()).length)]),
       ["Provinces changing hands", range((g) => g.captures)], ["Of those, between realms", range((g) => g.betweenRealms)],
       ["Wars declared, calls to arms included", range((g) => g.wars)], ["Pairs making peace", range((g) => g.peace)], ["Battles", range((g) => g.battles)],
       ["Trades agreed", range((g) => g.trades)], ["Provinces revolting", range((g) => g.revolts)], ["Realms eliminated", range((g) => g.eliminated.length)],

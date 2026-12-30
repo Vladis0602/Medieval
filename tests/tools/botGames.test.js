@@ -9,7 +9,7 @@ const { rules, world } = await loadWorld("europe", "1200");
 const targets = await readJson(new URL("../../engine/data/balance_targets.json", import.meta.url));
 
 test("Europe 1200: nine bots play a whole year without a refused order, and somebody wins", () => {
-  const g = playBotGame(rules, world, 1);
+  const g = playBotGame(rules, world, 1, undefined, 1);
   assert.ok(g.winners.length >= 1 && g.winners.every((r) => Object.hasOwn(g.realms, r)));
   assert.equal(Object.keys(g.realms).length, 9);
   assert.deepEqual(g.refused, {});

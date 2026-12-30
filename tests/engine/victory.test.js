@@ -138,8 +138,8 @@ test("a newcomer neither helps nor wins until he has been a member for 4 days", 
 });
 
 test("at the year's end the side with the most VP wins; equal sides win together", () => {
-  const last = (s) => engine4.advanceTo(s, matchEnd(rules, world4)).result;
-  assert.equal(matchEnd(rules, world4), days(28));
+  const last = (s) => engine4.advanceTo(s, matchEnd(rules, s)).result;
+  assert.equal(matchEnd(rules, { years: 1 }), days(28));
   assert.equal(engine4.advanceTo(game(), days(28) - 1).result, null);
   assert.deepEqual(last(game()).winners, ["east", "west"], "8 VP and one province each");
   assert.deepEqual(last(game({ fenmoor: "east" })), { reason: "yearEnd", allianceId: null, winners: ["east"], at: days(28) });
@@ -175,4 +175,15 @@ test("scenario checks: thresholds are shares, the match lasts whole years", () =
     bad.victory[k] = v;
     assert.throws(() => buildWorld(rules, files.map, bad), new RegExp(`victory\\.${k}`));
   }
+});
+
+test("the length of a match is chosen at its start and kept in it (D-308)", () => {
+  const engine = createEngine(rules, { world: world4 }), start = (years) => engine.createGame({ gameSeed: 1, years, players: [] });
+  assert.equal(start().years, world4.scenario.victory.matchYears, "the scenario's own");
+  const long = start(3);
+  assert.equal(matchEnd(rules, long), days(84));
+  assert.equal(engine.visibleState(long, Object.keys(long.players)[0]).years, 3);
+  for (const bad of [0, 1.5, "2"]) assert.throws(() => start(bad), /can't last/);
+  const at = (s, day) => engine.advanceTo({ ...s, time: days(day) - 1000, nextTickAt: days(day) }, days(day)).result?.reason ?? null;
+  assert.deepEqual([at(start(1), 28), at(start(2), 28), at(start(2), 56)], ["yearEnd", null, "yearEnd"]);
 });

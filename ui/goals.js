@@ -115,7 +115,7 @@ function judge(g, { state }, from, to) {
 }
 
 function work(ctx) {
-  const { world, rules, state, realmId: me } = ctx, S = rules.terrain.seasons, length = S.lengthDays * MS_PER_DAY, end = matchEnd(rules, world);
+  const { world, rules, state, realmId: me } = ctx, S = rules.terrain.seasons, length = S.lengthDays * MS_PER_DAY, end = matchEnd(rules, state);
   /** @type {Goal[]} */
   const out = [];
   const used = new Set(), before = { tried: new Set(), land: "" };

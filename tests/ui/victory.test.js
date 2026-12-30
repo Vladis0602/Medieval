@@ -11,7 +11,7 @@ import { rules, ally } from "../helpers.js";
 const files = await loadMapFiles("europe", "1200");
 const world = buildWorld(rules, files.map, files.scenario);
 const engine = createEngine(rules, { world });
-const fresh = () => structuredClone(engine.createGame({ gameSeed: 1, players: [{ id: "player_1", realmId: "france" }] }));
+const fresh = () => structuredClone(engine.createGame({ gameSeed: 1, years: 1, players: [{ id: "player_1", realmId: "france" }] }));
 const html = (state, realmId = "france") => victoryHtml(victoryInfo({ world, rules, state, realmId }));
 
 test("during the match: the ways to win with the scenario's numbers, and every realm ranked", () => {
@@ -31,7 +31,7 @@ test("the end: who won and why, for the winner and the others, sides and realms 
   s.result = { reason: "yearEnd", allianceId: "alliance_test", winners: ["france", "venice"], at: s.time };
   const h = html(s);
   assert.match(h, /<h2 id="victory-title">Victory<\/h2>/);
-  assert.match(h, /The year is over\. [^<]* and [^<]* hold the most victory points/);
+  assert.match(h, /The time is up\. [^<]* and [^<]* hold the most victory points/);
   assert.match(h, /Alliances and lone realms/);
   assert.match(h, /data-key="(france\+venice|venice\+france)" class="is-mine is-winner"/);
   assert.match(h, /New game/);

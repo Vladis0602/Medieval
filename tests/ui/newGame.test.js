@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadMapList, loadWorld } from "../../host/loadGame.js";
-import { difficultyText, newGameHtml, realmChoices, startView } from "../../ui/newGame.js";
+import { difficultyText, newGameHtml, realmChoices, startView, yearsOf } from "../../ui/newGame.js";
 import { askedFor, completeSetup, gameUrl, lastSetup, newGameUrl, pickScenario, rememberSetup } from "../../ui/setup.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
@@ -19,10 +19,10 @@ test("the first wish that exists wins; without one it is the first scenario", ()
 });
 
 test("a setup is always playable, whatever the address or the browser's memory says", () => {
-  assert.deepEqual(usual, { mapId: "tiny", scenarioId: "duel", realmId: "west", difficulty: "normal", pace: "swift", speed: "singleplayerDefault" });
-  const bad = { realmId: "minor_fenmoor", difficulty: "toString", pace: "constructor", speed: "debugMax" };
+  assert.deepEqual(usual, { mapId: "tiny", scenarioId: "duel", realmId: "west", difficulty: "normal", pace: "swift", length: null, speed: "singleplayerDefault" });
+  const bad = { realmId: "minor_fenmoor", difficulty: "toString", pace: "constructor", length: "toString", speed: "debugMax" };
   assert.deepEqual(completeSetup(rules, world, [bad, null, { realmId: 7 }]), usual);
-  const ok = { realmId: "east", difficulty: "hard", pace: "blitz", speed: "singleplayerFastest" };
+  const ok = { realmId: "east", difficulty: "hard", pace: "blitz", length: "long", speed: "singleplayerFastest" };
   const playable = world.realms.east.playable;
   assert.deepEqual(completeSetup(rules, world, [bad, ok]), { ...usual, ...ok, realmId: playable ? "east" : "west" });
 });
@@ -32,7 +32,9 @@ test("a game's address leads back into the same game, the new-game address to th
   const setup = { ...usual, difficulty: "easy", pace: "blitz", speed: "singleplayerFast" };
   const url = gameUrl(params, setup);
   assert.deepEqual(askedFor(url), setup);
+  assert.equal(gameUrl(params, { ...setup, length: "long" }).get("length"), "long");
   assert.deepEqual([url.get("debug"), url.get("seed")], ["1", "5"]);
+  assert.equal(newGameUrl(new URLSearchParams("length=long")).has("length"), false);
   assert.equal(newGameUrl(url).toString(), "debug=1");
 });
 
@@ -65,6 +67,19 @@ test("the screen: the chosen realm is unfolded, options are pressed, names are e
   assert.match(html, /<option value="tiny\/duel" selected>/);
   assert.match(html, /Big &lt;map&gt;/);
   assert.doesNotMatch(newGameHtml({ rules, world, maps: MAPS.slice(0, 1), setup: usual, realms }), /<select/); // nothing to choose
+});
+
+test("the length of the match: the scenario's own unless you choose another (D-308)", () => {
+  assert.equal(yearsOf(rules, world, usual), world.scenario.victory.matchYears, "no named length: the scenario's");
+  assert.equal(yearsOf(rules, world, { length: "short" }), 1);
+  const two = { ...world, scenario: { ...world.scenario, victory: { ...world.scenario.victory, matchYears: 2 } } };
+  const setup = completeSetup(rules, two, []);
+  assert.equal(setup.length, "standard");
+  assert.equal(completeSetup(rules, two, [{ length: "long" }]).length, "long");
+  const say = (length) => newGameHtml({ rules, world: two, maps: MAPS, setup: { ...setup, length }, realms: realmChoices(rules, two) });
+  assert.match(say("standard"), /data-length="standard" aria-pressed="true"/);
+  assert.match(say("standard"), /About 8 hours a game/);
+  assert.match(say("short"), /About 4 hours a game/);
 });
 
 test("difficulty is told in plain words, from the data", () => {

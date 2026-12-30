@@ -38,7 +38,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | Item | v1 | v1.5 | Later |
 |---|---|---|---|
 | Mode | Single-player: one realm for the player, bots for all others (29 on All Europe), and independent provinces | + stances, Ages, events | Multiplayer, bots fill empty seats |
-| Match length (real time) | 1, 2 or 4 h without pauses, by speed | same | ~4 weeks at multiplayer speed |
+| Match length (real time) | Two years: 2, 4 or 8 h without pauses, by speed; one year half of that, three years 3, 6 or 12 h | same | ~4 weeks at multiplayer speed |
 | Platform | **PC browser first**, mobile browser kept working (D-266) | same | Optional app wrappers |
 | Map | **All Europe, 1200** (main map, D-238): 203 provinces, 30 realms. **Europe, 1200**: 88 provinces, 9 realms, cut out of it (D-239). **Random map 14** (trial, D-281): 75 provinces, ten equal realms | + more scenarios | + Near East |
 | Playable realms | every realm of a map (30, 9 and 10) | same | same |
@@ -74,7 +74,7 @@ A slow-paced, real-time grand strategy game set in medieval Europe and the Near 
 | **Swift** (chosen at the start for new games) | ×5 | ×2 |
 | Blitz | ×10 | ×3 |
 
-- **Calendar:** a match covers **one compressed year** of 4 seasons × 7 game days (§13).
+- **Calendar:** a year has 4 seasons × 7 game days (§13). A match lasts **two years**, 56 days; the new-game screen also offers a short one of one year and a long one of three (D-308). The length is kept in the match; a scenario file has its own standard (`matchYears`).
 - **Movement:** continuous timestamps (departure and arrival times).
 - **Economy tick:** every 10 game minutes.
 - **Combat round:** every 1 game hour while hostile armies share a province.
@@ -776,12 +776,12 @@ The single-player game is built as a client that happens to run the server engin
 
 - **Victory Points** ✅ (D-008, D-036): capital +5, **stronghold** +2 (a fixed list in the scenario of castles that start at level 3+: 33 on All Europe, 13 on the smaller map), every province +1. That is 419 VP on All Europe and 159 on the smaller map, and the total never changes. Building new forts adds no VP.
 - **Solo early win:** one realm holds **50%** of all VP.
-- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers). A member counts, here and at the year's end, after 4 days in the alliance; until then he competes alone (D-144).
-- **Year end:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms. Ties go to the side with more provinces. **In practice every match is decided here:** with 30 realms the winners hold about a seventh of all VP, so the early wins above never come into play on All Europe (D-303).
+- **Alliance early win:** an alliance holds **60%** combined. The alliance must be at least **4 game days** old, and every member must hold at least **10%** (no passengers). A member counts, here and at the end of the match, after 4 days in the alliance; until then he competes alone (D-144).
+- **When the years are over:** the alliance (if at least 4 days old) or solo realm with the most VP wins. All members of a winning alliance win. The end screen also ranks individual realms. Ties go to the side with more provinces. **In practice every match is decided here:** with 30 realms the winners hold about a seventh of all VP after one year and 12 to 20% after two or three, so the early wins above never come into play on All Europe (D-303).
 - When somebody has won, the match stands still. The ranking and the ways to win can be seen at any time from the menu.
 - The higher alliance threshold and the 4-day rule stop last-minute "everyone joins the leader" wins. The size limit keeps several power blocs possible on every map.
 - **Lose:** a realm falls with its last province (D-165). If its capital falls while it holds others, one of them becomes the capital. With an army still in the field it can take a province and rise again. The match goes on without it.
-- **Afterwards:** the end screen shows the victory points of every realm over the year and what the player's own realm did.
+- **Afterwards:** the end screen shows the victory points of every realm over the match and what the player's own realm did.
 
 ## 21. UI / UX — PC first, mobile kept working (D-266)
 
@@ -864,7 +864,7 @@ The combat, terrain, fort, commander, siege and unique-unit targets live in **`e
 - Any army attacking a defended **mountain** province without siege or numbers loses (efficiency ≤ 0.7).
 - A knight army crossing an Alpine pass in **winter** takes ≥ 2× as long as in summer (the current data gives about 4×).
 - A plains grain province produces ≥ 3× the grain of a mountain province; a mountain iron province ≥ 3× the iron of a plains province. The validator and generated docs check this.
-- A match ends around the end of the year (~4 game weeks).
+- A match ends when its years are over (two: 56 days). In trials the second year has more battles than the first, and the leader after the first year won 2 of 6 matches (D-308).
 
 ### Asymmetry & diplomacy targets
 - Every scenario passes the asymmetry rules above (`validate_map.py`).
@@ -902,7 +902,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 | Snowballing leader | Asymmetric realms, small alliances, bots that form coalitions above 30% VP, morale by distance, culture and the size of the realm (D-178) | §6, §18, §18a |
 | Shallow choices | Terrain × season × unit class, building slots and placement, levies vs harvest, sieges as a process | §5a, §7, §12–14 |
 | Weak or cheating AI | Bots use the same orders and fog as players, with personalities and an explainable thought log | §18 |
-| Long waits | Single-player compresses a year into an evening; the multiplayer formats below | 23.3 |
+| Long waits | Single-player compresses two years into an evening or two, one year into a single one; the multiplayer formats below | 23.3 |
 
 ### 23.3 Experience features (cheap because of our architecture)
 | # | Feature | What it is | Why it's cheap for us | When |
@@ -975,3 +975,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-30 | v1.4 Whole document checked against the game (D-304). Corrected: fort prices, gold of rivers, coasts and rich cities, slots, payback, victory points, alliance sizes. Brought up to date: main map, realms and cultures, random maps, screens, story pages, roadmap. Between v1.3 and v1.4 each change was added to its section when it was built (D-253 to D-302) |
 | 2026-12-30 | v1.5 Espionage, the part that informs (§12a, D-306) |
 | 2026-12-30 | v1.5 Sabotage: unrest, arson, spoiled stores (§12a, D-307) |
+| 2026-12-30 | A match lasts two years; one or three can be chosen (D-308) |

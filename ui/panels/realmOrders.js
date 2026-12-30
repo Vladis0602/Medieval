@@ -23,7 +23,7 @@ const pctText = (pct) => (Number.isFinite(pct) ? `${Math.round(pct)}%` : "more t
 function seasonsAhead({ world, engine, state }) {
   const { rules } = engine;
   const { whileRaised } = rules.data.economy.levies;
-  return rules.terrain.seasons.order.map((id) => ({ id, name: label(id), at: nextStartOf(rules, world, state.time, id), harvest: (whileRaised.seasonMultiplier[id] ?? 1) > 1 }))
+  return rules.terrain.seasons.order.map((id) => ({ id, name: label(id), at: nextStartOf(rules, world, state, id), harvest: (whileRaised.seasonMultiplier[id] ?? 1) > 1 }))
     .filter((s) => s.at !== null).sort((a, b) => a.at - b.at);
 }
 
@@ -68,13 +68,13 @@ export function realmOrdersInfo(ctx, draft = null) {
   const now = seasonInfo(rules.terrain, state.time, world.scenario.startSeason).season;
   const pct = upkeepPct(rules, world, state, realmId);
   const when = (o) => {
-    const at = nextStartOf(rules, world, state.time, o.season);
+    const at = nextStartOf(rules, world, state, o.season);
     if (o.waiting?.length) return `${o.waiting.length} ${o.waiting.length === 1 ? "army still has" : "armies still have"} levies to send home`;
     return at !== null ? `In ${roughHours((at - state.time) / MS_PER_HOUR)}, on ${formatGameTime(at).split(" · ")[0].toLowerCase()}` : o.season === now ? "Done when the season began" : "Done: the season is over";
   };
   const held = Object.values(state.provinces).filter((p) => p.owner === realmId && p.recruitment.length && p.recruitment[0].startedAt === null).length;
   const orders = realmOrders.map((o) => ({
-    id: o.id, glyph: KINDS[o.kind].glyph, order: o, past: o.kind !== "LimitRecruiting" && nextStartOf(rules, world, state.time, o.season) === null,
+    id: o.id, glyph: KINDS[o.kind].glyph, order: o, past: o.kind !== "LimitRecruiting" && nextStartOf(rules, world, state, o.season) === null,
     title: o.kind === "LimitRecruiting" ? `Recruit nobody above ${o.maxPct}% upkeep` : `${label(o.season)}: ${o.kind === "RaiseLevies" ? "raise" : "send"} levies${o.kind === "RaiseLevies" ? "" : " home"}`,
     note: o.kind === "LimitRecruiting" ? `Upkeep takes ${pctText(pct)} of your provinces' gold now.${held ? ` Recruiting waits in ${held} ${held === 1 ? "province" : "provinces"}.` : ""}`
       : `${o.kind === "RaiseLevies" ? `${unitName(o.unit)} from ${place(o.provinceId)}. ` : ""}${when(o)}.`,

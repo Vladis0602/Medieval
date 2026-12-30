@@ -21,6 +21,7 @@ export const AUTOSAVES_KEPT = 5;
  * @property {string} color
  * @property {string} difficulty
  * @property {string} [pace]     since v20
+ * @property {number} [years]    since v36
  * @property {number} time        game time
  * @property {boolean} over       the match has ended
  */

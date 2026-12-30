@@ -52,7 +52,7 @@ test("v2 → v3 gives every province an empty construction list and food stock, 
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const world = buildWorld(rules, files.map, files.scenario);
   const eng = createEngine(rules, { world });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v2 = structuredClone(fresh);
   v2.schemaVersion = 2;
   for (const p of Object.values(v2.provinces)) { delete p.construction; delete p.food; delete p.recruitment; }
@@ -70,7 +70,7 @@ test("v3 → v4 gives every province an empty recruitment list and every army mo
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v3 = structuredClone(fresh);
   v3.schemaVersion = 3;
   for (const p of Object.values(v3.provinces)) delete p.recruitment;
@@ -85,7 +85,7 @@ test("v4 → v5 adds an empty battle list and road: null on every army", async (
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v4 = structuredClone(fresh);
   v4.schemaVersion = 4;
   delete v4.battles;
@@ -100,7 +100,7 @@ test("v5 → v6 gives every province occupation: null, no penalties and no captu
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v5 = structuredClone(fresh);
   v5.schemaVersion = 5;
   for (const p of Object.values(v5.provinces)) { delete p.occupation; delete p.penalties; delete p.captureChoice; }
@@ -114,7 +114,7 @@ test("v6 → v7 gives every army raiding: false and every province raid: null", 
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v6 = structuredClone(fresh);
   v6.schemaVersion = 6;
   for (const p of Object.values(v6.provinces)) delete p.raid;
@@ -129,7 +129,7 @@ test("v7 → v8 gives every army standing: null (no standing order)", async () =
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v7 = structuredClone(fresh);
   v7.schemaVersion = 7;
   for (const a of Object.values(v7.armies)) delete a.standing;
@@ -143,7 +143,7 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v8 = structuredClone(fresh);
   v8.schemaVersion = 8;
   for (const p of Object.values(v8.provinces)) { delete p.levyPool; delete p.muster; delete p.foraged; }
@@ -329,4 +329,8 @@ test("v28 → v29: Croatia's shore on the 1200 map lies on the Lower Adriatic (D
   assert.deepEqual(Object.keys(s.blockades), ["prov_zara"]);
   assert.deepEqual(v28, kept, "the old state is untouched");
   assert.deepEqual(MIGRATIONS[28]({ schemaVersion: 28, mapId: "tiny" }), { schemaVersion: 29, mapId: "tiny" }, "other maps only change their number");
+});
+
+test("v35 → v36: older matches had one year (D-308)", () => {
+  assert.deepEqual(MIGRATIONS[35]({ schemaVersion: 35, pace: "swift" }), { schemaVersion: 36, pace: "swift", years: 1 });
 });

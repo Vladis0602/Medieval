@@ -1,5 +1,5 @@
 // The new-game screen (M12, D-163): pick the scenario, a realm on the map or in the list, the
-// difficulty and the speed. It covers the page until Start is pressed; the game doesn't exist yet.
+// difficulty, the length and the speed. It covers the page until Start is pressed; the game doesn't exist yet.
 
 import { hasPort, seafarer } from "../engine/index.js";
 import { matchEnd } from "../engine/victory.js";
@@ -54,8 +54,11 @@ export function difficultyText({ startResourcesPct: pct, startMoraleAdd: morale 
   return parts.length ? `You start with ${parts.join(" and ")}; the others start as usual.` : "You start as the scenario sets it.";
 }
 
+/** The years a game set up like this lasts. */
+export const yearsOf = (rules, world, { length }) => rules.data.time.lengths[length]?.years ?? world.scenario.victory.matchYears;
+
 /** Real hours a whole game takes at a speed, to the nearest half. */
-const realHours = (rules, world, speed) => Math.round((2 * matchEnd(rules, world)) / MS_PER_HOUR / rules.time.gameSpeeds[speed]) / 2;
+const realHours = (rules, years, speed) => Math.round((2 * matchEnd(rules, { years })) / MS_PER_HOUR / rules.time.gameSpeeds[speed]) / 2;
 
 const list = (items) => (items.length ? esc(items.join(", ")) : "—");
 /** Goods, each with its icon. */
@@ -93,12 +96,13 @@ const scenariosHtml = (maps, setup) => {
  */
 export function newGameHtml({ rules, world, maps, setup, realms, note = "", saves = "" }) {
   const { levels } = rules.data.difficulty;
-  const { paces } = rules.data.time;
-  const hours = realHours(rules, world, setup.speed);
+  const { paces, lengths } = rules.data.time;
+  const hours = realHours(rules, yearsOf(rules, world, setup), setup.speed);
   return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div>${scenariosHtml(maps, setup)}</header>
 <div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
+${segments("length", "Length", Object.entries(lengths).map(([id, l]) => ({ id, name: l.name })), setup.length, lengths[setup.length]?.text ?? `${yearsOf(rules, world, setup)} years, as the scenario has it.`)}
 ${segments("speed", "Speed", START_SPEEDS, setup.speed, `About ${hours === 1 ? "an hour" : `${hours} hours`} a game. You can change it later.`)}
 <div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
 }
@@ -190,6 +194,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
       if (b.dataset.realm) { choose({ realmId: b.dataset.realm }); preview.find(b.dataset.realm); }
       else if (b.dataset.difficulty) choose({ difficulty: b.dataset.difficulty });
       else if (b.dataset.pace) choose({ pace: b.dataset.pace });
+      else if (b.dataset.length) choose({ length: b.dataset.length });
       else if (b.dataset.speed) choose({ speed: b.dataset.speed });
       else if (b.hasAttribute("data-start")) {
         if (list.busy) return;

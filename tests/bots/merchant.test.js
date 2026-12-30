@@ -146,5 +146,5 @@ test("a bot doesn't trade with an ally whose goods would come too late", () => {
   const [lack] = sold;
   const s = game({ [lack]: 0 });
   assert.equal(inADay(s, "ProposeTrade").length, 1);
-  assert.deepEqual(inADay({ ...s, time: matchEnd(rules, engine.world) - hours(1) }, "ProposeTrade"), [], "they would arrive after the match");
+  assert.deepEqual(inADay({ ...s, time: matchEnd(rules, s) - hours(1) }, "ProposeTrade"), [], "they would arrive after the match");
 });

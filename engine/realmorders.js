@@ -7,6 +7,7 @@ import { MS_PER_DAY } from "./time.js";
 import { provinceProductionNow } from "./economy.js";
 import { realmUpkeep, armyUpkeep } from "./upkeep.js";
 import { seasonInfo } from "./seasons.js";
+import { matchEnd } from "./victory.js";
 
 /** The kinds, and the fields each one takes. */
 export const REALM_ORDER_FIELDS = Object.freeze({
@@ -25,13 +26,13 @@ export function realmOrdersOf(state, realmId) {
  * When a season begins next, or null if the match is over by then.
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
- * @param {number} time  game ms
+ * @param {{time: number, years: number}} state
  * @param {string} season
  */
-export function nextStartOf(rules, world, time, season) {
-  const { order, lengthDays } = rules.terrain.seasons;
-  const end = world.scenario.victory.matchYears * order.length * lengthDays * MS_PER_DAY;
-  let at = seasonInfo(rules.terrain, time, world.scenario.startSeason).endsAt;
+export function nextStartOf(rules, world, state, season) {
+  const { lengthDays } = rules.terrain.seasons;
+  const end = matchEnd(rules, state);
+  let at = seasonInfo(rules.terrain, state.time, world.scenario.startSeason).endsAt;
   for (; at < end; at += lengthDays * MS_PER_DAY) if (seasonInfo(rules.terrain, at, world.scenario.startSeason).season === season) return at;
   return null;
 }

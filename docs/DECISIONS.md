@@ -2602,3 +2602,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Unrest** is kept among the province's `penalties` (source `unrest`, no cut in output), so saves needed no new version. It ends when the province changes hands.
 - **Being on guard:** the penalty for a second mission within 72 h counts sabotage apart from scouting, or the scout that arson needs would spoil it. An agent who was seen puts them on guard against both.
 - **Bots** sabotage only in war, after everything a scout or shadow could do, with their own limits (`spymaster.sabotage`).
+
+### D-308 (2026-12-30): A match lasts two years, and you choose the length
+- **Decision** (the user: "I was thinking that a 28-day match is too quick", "The story ends too early", "Yes, build the match length choice with 2 years as standard"): *Short* one year, *Standard* two, *Long* three, on the new-game screen (`lengths` in `time.json`). The clock stays as it is, so a match takes twice as long in real time.
+- **Measured before:** four matches of two years and two of three. Battles 63 in the first year, 95 in the second, 94 in the third; the side ahead after year 1 won 2 of 6, while the leader on day 21 won 89 of 100 one-year matches.
+- **How:** `state.years` (schema v36), set at the start; `matchEnd(rules, state)` is the only place that turns it into time. Older saves keep their one year. A scenario's `matchYears` is its standard and is now 2 in all three; the screen starts on the length with those years.
+- **Known, not solved:** Winter is quiet (2 to 6 battles in a year's last week), so every match ends on a quiet week; hardly anything is built after year 1 (slots used 66%, then 68% and 71%). A stronger finish and something new for the second year are the next questions.
+- **Bot matches** follow the scenario's two years (`--years` for others). A full run takes about twice as long.

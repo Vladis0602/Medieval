@@ -193,15 +193,17 @@ function addAlliances(state, world) {
  * @param {object} opts
  * @param {number|string} opts.gameSeed
  * @param {string} [opts.pace]  a pace of time.json for the whole match; default: its defaultPace
+ * @param {number} [opts.years]  how many years it lasts at most; default: the scenario's matchYears
  * @param {PlayerSetup[]} [opts.players]  major realms with no player listed get a bot ("bot_<realmId>")
  * @returns {import("./state.js").GameState}
  */
-export function createGame(rules, world, { gameSeed, pace, players = [] }) {
+export function createGame(rules, world, { gameSeed, pace, years = world.scenario.victory.matchYears, players = [] }) {
   const state = createState(rules, {
     gameSeed,
     mapId: world.mapId,
     scenarioId: world.scenarioId,
     ...(pace && { pace }),
+    years,
     realms: realmStates(rules, world),
     players: setupPlayers(rules, world, players),
   });

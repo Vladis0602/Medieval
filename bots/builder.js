@@ -22,7 +22,7 @@ export function builder(bot) {
   const worth = resourceWorth(bot);
   const spend = spendable(bot);
   const seasons = seasonsAhead(bot);
-  const hoursLeft = (matchEnd(rules, world) - state.time) / MS_PER_HOUR;
+  const hoursLeft = (matchEnd(rules, state) - state.time) / MS_PER_HOUR;
   const limit = Math.min(rules.data.bots.global.builder.maxPaybackHours, hoursLeft);
   const plans = [];
   for (const pid of world.provinceIds) {

@@ -30,7 +30,7 @@ const no = (state, payload, code) => { const r = give(state, "SetRealmOrder", pa
 const done = (s) => s.events.filter((e) => e.type === "RealmOrderCarriedOut").map((e) => e.payload);
 const HOME = { kind: "SendLeviesHome", season: "summer" };
 const RAISE = { kind: "RaiseLevies", season: "summer", unit: "levy_spearmen" };
-const SUMMER = nextStartOf(rules, world, 0, "summer");
+const SUMMER = nextStartOf(rules, world, { time: 0, years: 1 }, "summer");
 
 test("orders are checked: fields, seasons, contradictions, number, province", () => {
   const s = setup();
@@ -52,9 +52,7 @@ test("orders are checked: fields, seasons, contradictions, number, province", ()
 });
 
 test("in a one-year match the first season doesn't come again", () => {
-  const scenario = { ...files.scenario, victory: { ...files.scenario.victory, matchYears: 1 } };
-  const year = createEngine(rules, { world: buildWorld(rules, files.map, scenario) });
-  const r = (season) => year.applyOrder(setup(), order("player_1", "SetRealmOrder", { ...HOME, season }), 0);
+  const r = (season) => engine.applyOrder({ ...setup(), years: 1 }, order("player_1", "SetRealmOrder", { ...HOME, season }), 0);
   assert.equal(r("spring").code, "SeasonPast");
   assert.ok(r("winter").ok);
 });
@@ -124,7 +122,7 @@ test("limit on upkeep: a company waits, and is trained once the limit is lifted"
 test("one jump gives the same as many small steps", () => {
   let s = ok(ok(setup(), "SetRealmOrder", RAISE), "SetRealmOrder", { ...HOME, season: "autumn" });
   s = ok(s, "SetRealmOrder", { kind: "LimitRecruiting", maxPct: 60 });
-  const end = nextStartOf(rules, world, 0, "autumn") + hours(6);
+  const end = nextStartOf(rules, world, { time: 0, years: 1 }, "autumn") + hours(6);
   let steps = s;
   for (let t = 0; t < end; t += hours(5) + 777) steps = engine.advanceTo(steps, t);
   assert.deepEqual(engine.advanceTo(steps, end), engine.advanceTo(s, end));
