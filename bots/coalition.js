@@ -10,7 +10,7 @@ import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { vpShares } from "../engine/victory.js";
 import { seasonThen } from "./campaign.js";
-import { isMinor, neighbours, powerGuess, threatsTo } from "./intel.js";
+import { isMinor, neighbours, powerGuess, threatsTo, warOdds } from "./intel.js";
 
 /**
  * The side that is winning, unless it is the bot's own: its realms and its share of all VP.
@@ -49,6 +49,6 @@ export function coalition(bot) {
   const strength = powerGuess(bot, realmId) + W.allyShare * beside.reduce((s, r) => s + powerGuess(bot, r), 0);
   const [target] = neighbours(bot).filter((r) => leader.realms.includes(r) && relationStatus(state, realmId, r) === "peace")
     .map((r) => ({ r, power: powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0) })).sort((a, b) => a.power - b.power || (a.r < b.r ? -1 : 1));
-  if (!target || strength < (W.odds - W.oddsPerAggression * drive) * target.power || !allowed("DeclareWar", { realmId: target.r })) return [];
+  if (!target || strength < warOdds(W, drive) * target.power || !allowed("DeclareWar", { realmId: target.r })) return [];
   return [{ type: "DeclareWar", payload: { realmId: target.r }, why: `War on ${world.realms[target.r].name} before it is too late: we must stop ${leaderText(world, leader)}` }];
 }

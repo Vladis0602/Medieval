@@ -100,9 +100,9 @@ test("an army abroad goes home before Winter catches it, unless the castle falls
 });
 
 test("an army its city can't feed spreads out over our land, without marching to and fro", () => {
-  // The cities of the little map lie far apart.
+  // The cities of the little map lie far apart. No war of its own choice: this is about hunger at home.
   const { bots } = rules.data;
-  const far = { ...rules, data: { ...rules.data, bots: { ...bots, global: { ...bots.global, general: { ...bots.global.general, maxQuartersHours: 240 } } } } };
+  const far = { ...rules, data: { ...rules.data, bots: { ...bots, global: { ...bots.global, general: { ...bots.global.general, maxQuartersHours: 240 }, war: { ...bots.global.war, maxWars: 0 } } } } };
   const on = make(undefined, far);
   let s = game({ on, time: days(14), change: (x, east) => {
     x.relations = {};

@@ -43,7 +43,7 @@ import { crossTo, hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } fr
 import { emptyPosts, holds, hoursToSite, postOf, unfit } from "./outposts.js";
 import { guards } from "./guards.js";
 import { feeds, quarters } from "./quarters.js";
-import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo } from "./intel.js";
+import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo, warOdds } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function general(bot) {
@@ -533,7 +533,7 @@ function declare(orders, strength) {
   if (weights.balanceOfPower >= rules.data.bots.global.balance.holdBackFrom && leaderAgainst(bot)) return;
   // Its allies will be called to its defence: they count too, if not in full.
   const guess = (r) => powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0);
-  const odds = W.odds - W.oddsPerAggression * weights.aggression;
+  const odds = warOdds(W, weights.aggression);
   const { share: ours } = sideOf(world, state, realmId);
   const prize = (r) => { const { share } = sideOf(world, state, r); return share > ours ? 1 + W.rival : 1; };
   const [best] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, times: attackPower(bot, strength, r) / Math.max(1, guess(r)) }))

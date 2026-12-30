@@ -48,6 +48,9 @@ export function hungry(bot, more = 0) {
   return state.realms[realmId].resources.grain < -net * grainHours;
 }
 
+/** How many times stronger than the enemy a bot must be to declare war: the bolder, the less, but never the weaker side (D-305). */
+export const warOdds = (W, aggression) => Math.max(W.minOdds, W.odds - W.oddsPerAggression * aggression);
+
 /** Provinces next to one, and itself. */
 export const around = (world, pid) => [pid, ...world.provinces[pid].neighbors.map((n) => n.id)];
 

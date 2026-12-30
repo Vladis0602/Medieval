@@ -2584,11 +2584,13 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 | Wars | 15 | **25** | 15 | 30 |
 | Realms wiped out, in 12 matches | 2 | **2** | 3 | 3 |
 
+- **Lower limit added after the trials:** with 1.7 the boldest bots would have attacked a side just as strong as they are (a test found it). `war.minOdds` 1.1: never without a lead of a tenth, however bold.
 - **Why A:** B changes little and C adds wars without adding conquests. No refused orders in any. 12 matches are too few to judge who wins: the full runs of the night do.
 
 ### D-306 (2026-12-30): Espionage, first the part that only informs
 - **Decision** (the user: "I'd like to start working on Espionage game mechanic"): scout, shadow, survey and counter-spies as designed in the SWOT analysis (GDD §12a). No mission does damage yet. Schema v35: `state.espionage`, only the own entry is in a player's view.
-- **Taken as proposed, for the user to change:** two agents for every realm; no sabotage against realms at peace, and the victim always learns of damage (both for the second part).
+- **Two agents for every realm,** large or small: confirmed by the user (2026-12-30).
+- **Taken as proposed, for the user to change:** no sabotage against realms at peace, and the victim always learns of damage (both for the second part).
 - **Secrecy:** an event names every realm that gets it, so the victim's event is separate and comes only when the agent was seen. A refused shadow order reads the same whether the army is hidden or doesn't exist, and a failed one doesn't say where it is.
 - **Bots** scout enemy border provinces, follow armies they can't count and guard their capital, only in war. They don't use surveys: they would make nothing of them yet.
 - **Counter-spies are upkeep** (`agents` in `realmUpkeep`), so unpaid upkeep stops them like everything else.

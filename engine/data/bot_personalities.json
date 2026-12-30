@@ -293,7 +293,7 @@
    "noLand": 0.4
   },
   "war": {
-   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. Its allies count for allyShare of their strength. A neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger, our own allies who border it counting for helpShare. Of several the best is the one with the highest odds, more than enoughOdds counting no further, × (1 + rival) if its side has more VP than ours (D-235).",
+   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. Its allies count for allyShare of their strength. A neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger, but at least minOdds, however bold (D-305), our own allies who border it counting for helpShare. Of several the best is the one with the highest odds, more than enoughOdds counting no further, × (1 + rival) if its side has more VP than ours (D-235).",
    "fromDay": 2,
    "everyHours": 6,
    "notIn": ["winter"],
@@ -303,6 +303,7 @@
    "allyShare": 0.6,
    "odds": 1.7,
    "oddsPerAggression": 0.9,
+   "minOdds": 1.1,
    "helpShare": 0.5,
    "enoughOdds": 2,
    "rival": 0.5
