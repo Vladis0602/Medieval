@@ -50,6 +50,7 @@ Each step is finished, tested and tried by you before the next one starts. One f
 - **Done when:** the targets in that proposal are met.
 
 ### Step 2. A finish worth playing for (M, balance)
+*A newer proposal, made for two-year matches, is in `YEAR_TWO_PROPOSAL.md`; it advises against the countdown (2026-12-30).*
 1. **Crowning countdown (S).** From day 14 a side far enough ahead of the next starts a public countdown of 3 days. The others can break it by closing the gap. First record the gap between the first two sides on every day of the bot matches, then choose the lead; I expect about 10%, not 25%.
 2. **Early-win rule per scenario (S).** Shares that fit 30 realms, set in the scenario file.
 3. **Revolts (S).** Any province below 30% morale may rise. The code exists for succession crises. It brakes whoever conquers too fast.

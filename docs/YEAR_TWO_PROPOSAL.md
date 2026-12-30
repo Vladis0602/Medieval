@@ -1,0 +1,91 @@
+# Proposal: a second year worth playing
+
+Status: **proposal, nothing is built** (2026-12-30). Asked for by the user after the two-year match became the standard (D-308).
+
+## 1. What the matches show
+
+Four new two-year matches on All Europe (Swift, every realm a bot, seeds 21 to 24), recorded day by day, and the six longer matches of D-308.
+
+| | Year one | Year two |
+|---|---|---|
+| Buildings finished per match | about 960 | about 290 |
+| Battles in the last week | 1 to 9 | 2 to 7 |
+| Battles in a week from Spring to Autumn | 15 to 38 | 14 to 53 |
+
+**What the typical realm has in store**
+
+| | Gold | Grain | Timber | Iron | Horses |
+|---|---|---|---|---|---|
+| End of year one | 510–580 | 5,000–8,700 | 2,500–3,400 | 2,800–3,200 | 650–770 |
+| End of year two | 540–850 | 1,800–12,600 | 6,400–9,400 | 5,700–7,300 | 1,200–1,600 |
+
+1. **The match ends in its quietest week.** Bots keep their armies at home in Winter, for good reasons, and both years end with it.
+2. **The race itself is open.** Whoever led after year one won only 4 of 10 matches. In the four new matches the final lead was 1 to 13 points, of 419 on the map. Nothing needs to shake up the ranking; the last days only need something to fight for.
+3. **There is nothing new to build.** Year two only adds higher levels of the same buildings, while timber and iron pile up.
+4. **Winning early is impossible.** It takes 50% of all points alone or 60% together. The strongest side in ten matches had 20%.
+
+Four to ten matches show the direction, not exact numbers.
+
+## 2. What I recommend
+
+### Step 1. End with the harvest, not in the snow (small)
+- The match ends on the **last day of the last Autumn**: day 49 instead of 56, about 7 hours at normal speed instead of 8.
+- The bots' drive to win grows towards the end. Today it peaks in Winter, when they stay at home; then it would peak in the campaign season.
+- Short and Long lose their last Winter too (21 and 77 days). Matches already saved keep their end.
+- *Instead, if you don't want to lose an hour:* go on to the end of the next Spring (day 63).
+
+### Step 2. Three Crown Cities in year two (medium)
+- On the first day of year two the game names **three cities**, far apart from each other. Each is worth **5 extra points** to whoever holds it at the end, as much as a capital.
+- They are drawn from the map's strongholds by the seed of the match, so nobody can plan for them in year one and every map can use them.
+- The map marks them with a crown; the news, the chronicle, the advisor and the council's goals name them.
+- **Why it fits:** 15 points against a final lead of 1 to 13. The last weeks get three places everyone looks at, without taking anything from the leader.
+- **Bots** count the 5 points when they choose what to attack and what to guard.
+
+### Step 3. One Great Work for every realm (medium to large)
+- From year two each realm can build **one** Great Work in its capital. Nine are already drafted in the game's data, one for each culture: Gothic Cathedral, Miners' Guild Hall, Leidang Harbour, Theodosian Walls, Arsenal, Commandery of the Order, Royal Exchequer, Kremlin, Caravanserai Network.
+- **New prices.** The drafts cost 600 to 1,200 gold, which the typical realm doesn't have. Instead it is built in **three stages**, together about 300 gold, 3,000 grain, 2,000 timber and 1,500 iron. That uses what lies in store.
+- **Each stage takes about 3 days** and shows on the map. A siege stops the work.
+- **The effect** comes with the last stage, such as +10 morale in every province for the Cathedral. No victory points: today the total on a map is fixed, and I'd keep that.
+- **Whoever takes the capital** can keep a finished work only if his realm has none; otherwise it stands without effect.
+- **The effects are drafts.** Some, such as +10% gold, are much stronger than others and need tuning in matches.
+
+### Step 4. A victory by conquest you can reach (small)
+- A side with **30%** of all points for 3 days in a row wins at once. The strongest bot side in ten matches had 20%, so this is for a player who is clearly winning and doesn't want to wait.
+- Everyone sees it coming: the news announces the first day.
+
+## 3. What I no longer recommend
+
+**The crowning countdown** of the competitiveness plan: a side that is far enough ahead for 3 days wins. I replayed that rule on the four matches (15% ahead, from day 35):
+
+- All four would have ended between day 38 and day 46.
+- In two of the four the crown would have gone to a side that later lost.
+
+It would cut off exactly the part you wanted more of. Step 4 keeps its good side.
+
+**Also left out:** Ages (they lock away units that are hardly used now), event cards (a large package of their own), more ordinary buildings (more of the same).
+
+**Feasts** (grain and horses for morale) still make sense, but they aren't tied to year two. They fit after step 3, when we see how much grain is left.
+
+## 4. Order and checks
+
+| | Size | Changes balance | New save version |
+|---|---|---|---|
+| 1. End with the harvest | S | yes | yes |
+| 2. Crown Cities | M | yes | yes |
+| 3. Great Works | M–L | yes | yes |
+| 4. Victory by conquest | S | hardly | yes |
+
+- **Steps 1 and 2 first, together,** with one overnight run. Then you play one match.
+- **Step 4** can go with them or later. **Step 3** gets its own run, because nine effects need tuning.
+
+**How we know it worked** (100 bot matches)
+- The last week has at least as many battles as the average week of year two.
+- A Crown City changes hands in at least half of the matches after it was named.
+- The leader after year one wins at most 60%.
+- With step 3: at least two thirds of the realms finish their Great Work, and the timber and iron left at the end fall by a third or more.
+- The five balance targets still hold.
+
+## 5. Risks
+- **The leader is punished twice** if a Crown City lies in his land and everyone attacks it. The three cities must lie in different regions, and none may be a capital.
+- **Too much at once.** Step 2 adds one idea, step 3 another. That is why they come one after the other.
+- **A Crown City inside a strong realm** may never be contested. If the matches show this, only strongholds near a border are drawn.
