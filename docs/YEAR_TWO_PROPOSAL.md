@@ -30,7 +30,8 @@ Four to ten matches show the direction, not exact numbers.
 
 ### Step 1. End with the harvest, not in the snow (small)
 - The match ends on the **last day of the last Autumn**: day 49 instead of 56, about 7 hours at normal speed instead of 8.
-- The bots' drive to win grows towards the end. Today it peaks in Winter, when they stay at home; then it would peak in the campaign season.
+- The last week then falls in the campaign season, when bots do fight.
+- The bots' drive to win is at full strength from 40% of the match (day 22 of 56), so it doesn't rise any more at the end. I'd let it grow until the last week; the matches must show that this doesn't make them reckless.
 - Short and Long lose their last Winter too (21 and 77 days). Matches already saved keep their end.
 - *Instead, if you don't want to lose an hour:* go on to the end of the next Spring (day 63).
 
