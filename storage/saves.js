@@ -2,6 +2,7 @@
 // by hand as the player likes. A save holds the real state, so only the game's side of the line
 // (host/session.js) reads or writes a game; the screen lists and deletes them by their heads.
 
+import { REBELS } from "../engine/index.js";
 import { migrate } from "./migrations/index.js";
 import { openStore } from "./store.js";
 
@@ -58,9 +59,10 @@ export function createSaves({ store = openStore, now = () => Date.now() } = {}) 
   };
 }
 
-/** A save can only go on where the map still has the same provinces and realms. Throws if not. */
+/** A save can only go on where the map still has the same provinces and realms; the rebels join a match with its first revolt. Throws if not. */
 export function checkFits(state, world) {
   const same = (have, ids) => Object.keys(have).length === ids.length && ids.every((id) => Object.hasOwn(have, id));
   if (state.mapId !== world.mapId || state.scenarioId !== world.scenarioId) throw new Error("this save belongs to another map");
-  if (!same(state.provinces, world.provinceIds) || !same(state.realms, world.realmIds)) throw new Error("the map has changed since this game was saved");
+  const { [REBELS]: _rebels, ...realms } = state.realms;
+  if (!same(state.provinces, world.provinceIds) || !same(realms, world.realmIds)) throw new Error("the map has changed since this game was saved");
 }

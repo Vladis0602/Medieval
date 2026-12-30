@@ -2609,3 +2609,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **How:** `state.years` (schema v36), set at the start; `matchEnd(rules, state)` is the only place that turns it into time. Older saves keep their one year. A scenario's `matchYears` is its standard and is now 2 in all three; the screen starts on the length with those years.
 - **Known, not solved:** Winter is quiet (2 to 6 battles in a year's last week), so every match ends on a quiet week; hardly anything is built after year 1 (slots used 66%, then 68% and 71%). A stronger finish and something new for the second year are the next questions.
 - **Bot matches** follow the scenario's two years (`--years` for others). A full run takes about twice as long.
+- **Found while checking:** a save made after the first revolt of a match was refused ("the map has changed"), because the save check didn't know the rebels, who join a match only then. Fixed in `checkFits`; such saves load again.

@@ -116,6 +116,8 @@ test("a save from another map, a changed map or a newer game is refused, with th
   const { game } = await saves.read((await host.save("auto")).id);
   const s = game.state;
   assert.doesNotThrow(() => checkFits(s, world));
+  assert.doesNotThrow(() => checkFits({ ...s, realms: { ...s.realms, minor_rebels: {} } }, world), "a revolt changes no map");
+  assert.throws(() => checkFits({ ...s, realms: { ...s.realms, atlantis: {} } }, world), /map has changed/);
   assert.throws(() => checkFits({ ...s, mapId: "moon" }, world), /another map/);
   const { prov_greenwood: _gone, ...fewer } = s.provinces;
   assert.throws(() => checkFits({ ...s, provinces: fewer }, world), /map has changed/);
