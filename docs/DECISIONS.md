@@ -2573,6 +2573,19 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Test:** `tests/tools/gameDesign.test.js` compares the prices, map sizes, morale and experience numbers in the document with the data.
 - **Daily:** a scheduled task compares the day's commits and decisions with the document in the evening, before the bot matches of the night, and changes only the document.
 
+### D-305 (2026-12-30): Bots declare war more readily
+- **Decision** (the user: "make the bots bolder"): matches had become calm since the bots avoid lost battles (D-272, D-303). `war.odds` 2.0 → 1.7 and `war.maxWars` 1 → 2: a bot starts a war with a smaller lead in strength, and may start a second one. How it fights stays: no worse battle than before is accepted.
+- **Tried,** 12 Swift matches each on the same seeds, means per match:
+
+| | Before | **A: readier for war** | B: accepts worse battles | C: both |
+|---|---|---|---|---|
+| Provinces taken from other realms | 14 | **24** | 15 | 23 |
+| Battles | 59 | **79** | 65 | 79 |
+| Wars | 15 | **25** | 15 | 30 |
+| Realms wiped out, in 12 matches | 2 | **2** | 3 | 3 |
+
+- **Why A:** B changes little and C adds wars without adding conquests. No refused orders in any. 12 matches are too few to judge who wins: the full runs of the night do.
+
 ### D-306 (2026-12-30): Espionage, first the part that only informs
 - **Decision** (the user: "I'd like to start working on Espionage game mechanic"): scout, shadow, survey and counter-spies as designed in the SWOT analysis (GDD §12a). No mission does damage yet. Schema v35: `state.espionage`, only the own entry is in a player's view.
 - **Taken as proposed, for the user to change:** two agents for every realm; no sabotage against realms at peace, and the victim always learns of damage (both for the second part).
