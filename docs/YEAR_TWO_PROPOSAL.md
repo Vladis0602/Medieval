@@ -1,6 +1,6 @@
 # Proposal: a second year worth playing
 
-Status: **proposal, nothing is built** (2026-12-30). Asked for by the user after the two-year match became the standard (D-308).
+Status: **only step 3, the Great Works, goes on; steps 1, 2 and 4 are parked** (the user, 2026-12-30: they complicate the rules and fit a scenario better than the big map, whose existing game comes first). Nothing is built. Asked for by the user after the two-year match became the standard (D-308).
 
 ## 1. What the matches show
 
@@ -43,12 +43,27 @@ Four to ten matches show the direction, not exact numbers.
 - **Bots** count the 5 points when they choose what to attack and what to guard.
 
 ### Step 3. One Great Work for every realm (medium to large)
-- From year two each realm can build **one** Great Work in its capital. Nine are already drafted in the game's data, one for each culture: Gothic Cathedral, Miners' Guild Hall, Leidang Harbour, Theodosian Walls, Arsenal, Commandery of the Order, Royal Exchequer, Kremlin, Caravanserai Network.
-- **New prices.** The drafts cost 600 to 1,200 gold, which the typical realm doesn't have. Instead it is built in **three stages**, together about 300 gold, 3,000 grain, 2,000 timber and 1,500 iron. That uses what lies in store.
-- **Each stage takes about 3 days** and shows on the map. A siege stops the work.
-- **The effect** comes with the last stage, such as +10 morale in every province for the Cathedral. No victory points: today the total on a map is fixed, and I'd keep that.
-- **Whoever takes the capital** can keep a finished work only if his realm has none; otherwise it stands without effect.
-- **The effects are drafts.** Some, such as +10% gold, are much stronger than others and need tuning in matches.
+**All thirty with pictures, prices and history:** `docs/wireframes/great-works/index.html` (made by `build.mjs`, drawings in `works.mjs`). It replaces the nine drafts by culture in `buildings.json`.
+
+- **One building per realm, once, in its capital.** Eight kinds of benefit, none for horses, iron, timber or grain, which most realms have too much of, and no victory points.
+- **Price:** three stages, each 15 gold and 200 goods per province (at least four). The goods are any mix of grain, timber and iron, taken from what the realm has most of.
+- **Why a mix:** every realm lacks one good. With fixed amounts (3,000 grain, 2,000 timber, 1,500 iron) only 29% of the realms could pay the whole price on day 28, and seven kept failing for want of timber or grain.
+- **Can they pay?** From what lay in store in four matches (seeds 21 to 24, days 10 to 28), 103 of 120 realms could pay all three stages in year one, 87 of them by day 21. An estimate: it takes the stages out of the stores, but doesn't replay what the realm would then not have bought.
+- **Worth, for a typical realm** (six provinces, 522 gold a day on day 21): 18 to 37 gold a day, so the gold is back in 7 to 15 days.
+
+| Kind | Benefit | Gold a day |
+|---|---|---|
+| Royal Palace | +7% gold | 37 |
+| Great Cathedral | +4 morale everywhere | 29 |
+| Great Bridge or Canal | +5% gold, +1 supply, 10% faster marches at home | 26 |
+| Great Walls | castles cost half their upkeep, 15% stronger | 23 |
+| Arsenal | companies, engines and ships 20% less gold, 25% sooner | 23 |
+| High Court | +3 morale everywhere, conquered land calms twice as fast | 22 |
+| Great Hospital | recovery 50% faster, armies 10% less gold | 21 |
+| Masters' Lodge | buildings, forts and roads 30% cheaper and sooner | 18 |
+
+- **Weakest:** the Masters' Lodge, because most building is done before it stands. Watch it in the matches.
+- **Capital:** a siege stops the work; while the capital is lost, the benefit is too.
 
 ### Step 4. A victory by conquest you can reach (small)
 - A side with **30%** of all points for 3 days in a row wins at once. The strongest bot side in ten matches had 20%, so this is for a player who is clearly winning and doesn't want to wait.
