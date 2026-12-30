@@ -2626,3 +2626,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Bots** (`bots/greatWork.js`): from day 5, when gold for their soldiers and grain for upkeep stay behind, and only if the work is finished well before the end.
 - **Comparing the kinds:** `npm run botgames -- --deal-works` deals the kinds anew among the realms in every match, with a dummy that gives nothing and realms that build none, and holds each realm against its own average (`tools/greatWorksCheck.js`). Balancing waits for its results.
 - The drafts of culture landmarks in `buildings.json` are gone; this replaces them.
+- **Short check** (12 Swift matches of two years): no refused order; 342 of 360 works finished, half of them by day 11, the earliest day possible for bots; every realm finished in at least 9 of 12. So the price keeps nobody out, but it is also no choice: whether it is too low is a question for the results of the full matches.
