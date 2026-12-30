@@ -11,6 +11,7 @@ import { infoHtml } from "../parts/info.js";
 import { icon, shieldIcon, realmShield } from "../parts/icons.js";
 import { dipButton, waitingHtml, waitingInfo } from "./offers.js";
 import { listed, shortRealmName } from "../format.js";
+import { missionHtml, missionOffer } from "./agents.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
 
@@ -46,7 +47,7 @@ export function diplomacyInfo(ctx) {
       enemies: r.fallen ? [] : warsOf(state, id).map(party),
       needs: theirs?.deficits ?? [], plenty: theirs?.surpluses ?? [],
       offersUs: (theirs?.surpluses ?? []).filter((x) => mine?.deficits.includes(x)), wantsOurs: (theirs?.deficits ?? []).filter((x) => mine?.surpluses.includes(x)),
-      acts: r.fallen ? null : actions(id, status),
+      acts: r.fallen ? null : actions(id, status), survey: r.fallen ? null : missionOffer("survey", id, ctx),
     };
   };
   const actions = (id, status) => {
@@ -126,7 +127,7 @@ function detailHtml(r, d, v) {
   return `<div class="realm-detail"><dl class="facts">${r.ruler ? `<dt>Ruler</dt><dd>${esc(r.ruler)}</dd>` : ""}
 <dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.capital ? `<button type="button" class="link" data-go="province:${esc(r.capital)}" data-hint="Show it on the map">${land}</button>` : land}</dd>
 <dt>Allies</dt><dd>${partiesHtml(r.allies, "none")}</dd><dt>At war with</dt><dd>${partiesHtml(r.enemies, "nobody")}</dd>
-<dt>Lacks</dt><dd>${goodIconsHtml(r.needs)} <span class="plenty"><span class="muted">Plenty of</span> ${goodIconsHtml(r.plenty)}</span></dd></dl>${match ? `<p class="good">${match}</p>` : ""}${v.dipNotice ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${actionsHtml(r, d, v)}</div>`;
+<dt>Lacks</dt><dd>${goodIconsHtml(r.needs)} <span class="plenty"><span class="muted">Plenty of</span> ${goodIconsHtml(r.plenty)}</span></dd></dl>${match ? `<p class="good">${match}</p>` : ""}${v.dipNotice ? `<p class="blocked">${esc(v.dipNotice)}</p>` : ""}${actionsHtml(r, d, v)}${missionHtml(r.survey, v.agentsNotice)}</div>`;
 }
 
 /**

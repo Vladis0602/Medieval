@@ -8,6 +8,7 @@
 // repairing (engine/forts.js), and its military buildings stop recruiting (Recruit, M5).
 
 import { allArmies } from "./voyages.js";
+import { guardUpkeep } from "./espionage.js";
 import { borderFortUpkeep } from "./borderForts.js";
 import { packHorsesPerDay } from "./pack.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
@@ -85,13 +86,13 @@ export function fleetUpkeep(rules, fleet) {
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {import("./state.js").GameState} state
- * @returns {Record<string, {buildings: Record<string, number>, forts: Record<string, number>, armies: Record<string, number>, fleets: Record<string, number>, total: Record<string, number>}>}
+ * @returns {Record<string, {buildings: Record<string, number>, forts: Record<string, number>, armies: Record<string, number>, fleets: Record<string, number>, agents: Record<string, number>, total: Record<string, number>}>}
  */
 export function realmUpkeep(rules, world, state) {
   /** @type {ReturnType<typeof realmUpkeep>} */
   const out = {};
   for (const realmId of world.realmIds) {
-    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, fleets: {}, total: {} };
+    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, fleets: {}, agents: {}, total: {} };
   }
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
@@ -105,7 +106,11 @@ export function realmUpkeep(rules, world, state) {
     if (out[army.owner]) addInto(out[army.owner].armies, armyUpkeep(rules, army));
   }
   for (const f of Object.values(state.fleets ?? {})) if (out[f.owner]) addInto(out[f.owner].fleets, fleetUpkeep(rules, f));
-  for (const r of Object.values(out)) for (const part of [r.buildings, r.forts, r.armies, r.fleets]) addInto(r.total, part);
+  for (const [id, r] of Object.entries(out)) {
+    const guards = guardUpkeep(rules, state, id); // counter-spies (D-306)
+    if (guards) r.agents.gold = guards;
+  }
+  for (const r of Object.values(out)) for (const part of [r.buildings, r.forts, r.armies, r.fleets, r.agents]) addInto(r.total, part);
   return out;
 }
 

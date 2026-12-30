@@ -1,7 +1,8 @@
-// The pages about the realm (M10, D-145): Court, Diplomacy, Trade, Orders (D-167) and Build (D-183). On a PC they are the tabs of
+// The pages about the realm (M10, D-145): Court, Diplomacy, Trade, Agents (D-306), Orders (D-167) and Build (D-183). On a PC they are the tabs of
 // the realm window (ui/pc/realmWindow.js), on a phone pages of the Realm tab (ui/mobile/tabBar.js).
 // Here is what each one shows, and what its buttons do.
 
+import { agentOrder, agentsHtml, agentsInfo } from "./agents.js";
 import { pressCourt } from "./captives.js";
 import { courtHtml, courtInfo } from "./court.js";
 import { diplomacyHtml, diplomacyInfo } from "./diplomacy.js";
@@ -10,12 +11,13 @@ import { pressRealmOrder, realmOrdersHtml, realmOrdersInfo } from "./realmOrders
 import { changeDraft, newDraft, offerOnTable, tradeHtml, tradeInfo } from "./trade.js";
 import { pressWorks, worksHtml, worksInfo } from "./works.js";
 
-export const REALM_PAGES = [{ id: "court", name: "Court" }, { id: "diplomacy", name: "Diplomacy" }, { id: "trade", name: "Trade" }, { id: "orders", name: "Orders" }, { id: "works", name: "Build" }];
+export const REALM_PAGES = [{ id: "court", name: "Court" }, { id: "diplomacy", name: "Diplomacy" }, { id: "trade", name: "Trade" }, { id: "agents", name: "Agents" }, { id: "orders", name: "Orders" }, { id: "works", name: "Build" }];
 
 /** The content of a page. @param {any} ctx @param {any} view  the selection and the notices (ui/windows.js courtView) */
 export function realmPageHtml(page, ctx, view) {
   if (page === "diplomacy") return diplomacyHtml(diplomacyInfo(ctx), view);
   if (page === "trade") return tradeHtml(tradeInfo(ctx, view.trade), view);
+  if (page === "agents") return agentsHtml(agentsInfo(ctx), view);
   if (page === "orders") return realmOrdersHtml(realmOrdersInfo(ctx, view.rule), view);
   if (page === "works") return worksHtml(worksInfo(ctx, view.works), view);
   return courtHtml(courtInfo(ctx), view);
@@ -71,6 +73,7 @@ export function pressRealm(button, o) {
     refresh();
     return true;
   }
+  if (button.dataset.spy) { orders.give(agentOrder(button.dataset.spy)); return true; }
   if (button.dataset.tax) { orders.give({ type: "SetTaxes", payload: { level: button.dataset.tax }, section: "taxes" }); return true; }
   if (button.dataset.rule) { pressRealmOrder(button.dataset.rule, o); return true; }
   if (pressWorks(button, { selection, orders, refresh })) return true;

@@ -51,3 +51,12 @@ test("morale, armies and experience", () => {
   says(`below ${revolt.belowMorale}% morale has a ${revolt.chancePerDay * 100}% chance to revolt`);
   says(`bronze from ${combat.experience.ranks[0].xp} points, silver from ${combat.experience.ranks[1].xp}, gold from ${combat.experience.ranks[2].xp}`);
 });
+
+test("agents: prices, times and chances", () => {
+  const { missions: M, odds, agents, replaceHours, guards } = json("engine/data/espionage.json");
+  says(`every realm has ${agents}, whatever`);
+  says(`a new one is ready after ${replaceHours} h`);
+  for (const m of Object.values(M)) says(`| ${m.gold} g | ${m.hours} h | ${m.works}% | ${m.seen}% |`);
+  says(`counter-spies −${-odds.guards.works} / +${odds.guards.seen}, a capital −${-odds.capital.works} / +${odds.capital.seen}, each fort level −${-odds.fortLevel.works}`);
+  says(`up to ${guards.max} own provinces, ${guards.goldPerHour} gold/h each`);
+});

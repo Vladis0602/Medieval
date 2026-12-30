@@ -30,6 +30,7 @@ import { fortLevelDef } from "../../engine/forts.js";
 import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
 import { holdingText, roadName } from "../parts/roadNames.js";
 import { fortText } from "../parts/borderForts.js";
+import { missionHtml, missionOffer } from "./agents.js";
 import { refusal } from "./refusal.js";
 import { roughArmy } from "./sight.js";
 import { roughHours, routePreviewInfo, strengthPct, routeStopsHtml } from "./routePreview.js";
@@ -69,6 +70,7 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     hoursLeft: etaAt === null ? null : (etaAt - now) / MS_PER_HOUR,
     province: atSea || !world.provinces[a.location] ? null : { id: a.location, name: provName(a.location) },
     atSea, ashore: isAshore(state, a) ? { damage: a.ashore.damage, hours: (a.ashore.until - now) / MS_PER_HOUR } : null, recovery: own && !atSea ? recoveryText(a, ctx) : null,
+    spy: own || atSea || a.role !== "field" ? null : missionOffer("shadow", armyId, ctx),
     order, here: Boolean(near), holdRoad: road, hold: Boolean(hold && road), aimedAt: goal ? { ...goal, name: pid ? provName(pid) : "that road" } : null,
     ...leaderInfo(a, ctx), command: commander && own && a.role === "field" ? commandInfo(a, ctx, refusal) : null,
     commandable: own && a.role === "field", pass: own && a.role === "field" && !atSea && !fighting, raiding: Boolean(a.raiding), pack: Boolean(a.pack), packs: own && a.role === "field" && !fighting && !atSea ? { on: Boolean(a.pack), perDay: packHorsesPerDay(rules, a.units), rules: rules.terrain.packHorses } : null, forced: Boolean(a.forced), force: own && a.role === "field" && !fighting && !atSea && !order?.sea ? forceInfo(a, order, ctx) : null, slowedPct: rules.buildings.raiding.raiderSlowedPct,
@@ -526,5 +528,5 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
   const prompt = a.commandable && PROMPTS[mode];
   if (prompt) return `${aimLineHtml({ name: a.name, prompt: adding ? ADD_PROMPT[input] : prompt[input], ...(mode === "move" && !a.atSea && { by, adding }) })}${messages}`;
   const below = a.commandable ? commandsHtml(a, mode) : "";
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
+  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}${missionHtml(a.spy)}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
 }

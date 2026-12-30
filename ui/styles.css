@@ -1039,7 +1039,8 @@ body[data-sheets="side"] .hint { left: calc(var(--side, 0px) + 8px); width: min(
 .rule-draft p { margin: 6px 0; }
 .waiting > .btn { flex: none; align-self: center; }
 /* Six pages side by side on a phone. */
-body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 1 auto; min-width: 0; padding-inline: 4px; }
+body[data-layout="mobile"] .realm-sheet .tabs { overflow-x: auto; }
+body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 0 auto; padding-inline: 4px; }
 
 /* ---- M12.5 the Build page (D-183) and number groups (D-184) ---- */
 /* The picked unit and its button stay in view while the tiles scroll (D-288). */
@@ -1136,3 +1137,12 @@ body[data-layout="mobile"] .log-top { padding: 0 14px; }
 .menu-controls summary { min-height: 44px; display: flex; align-items: center; font: 600 1.05rem var(--font-head); cursor: pointer; }
 .menu-controls summary::after { content: "+"; margin-left: auto; font: 600 1.2rem var(--font-text); }
 .menu-controls[open] summary::after { content: "−"; }
+
+/* Agents (D-306) */
+.spy-offer { margin: 8px 0; }
+.spy-offer p { margin: 4px 0 0; }
+.spy-odds { font-size: var(--size-s); }
+.spy-watch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.spy-goods { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0; }
+.spy-reports > li { padding: 8px 0; }
+.spy-reports > li + li { border-top: 1px solid var(--border-soft); }

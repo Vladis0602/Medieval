@@ -10,7 +10,7 @@ import { pointXY } from "./roads.js";
 import { gripAt, stopXY, wayPieces } from "./bends.js";
 import { drawLabel, drawWay as drawLine, flagHtml, newWay } from "./wayDrawing.js";
 import { dayMarks, routeStretches, trimEnd, wayParts } from "./wayMarks.js";
-import { atWar, enemyLand } from "../../engine/index.js";
+import { atWar, enemyLand, revealed } from "../../engine/index.js";
 import { legFraction } from "../../engine/roads.js";
 import { formatGameTime } from "../format.js";
 import { NO_COLOR, hexColor } from "../html.js";
@@ -107,11 +107,16 @@ export function createRouteLayer(layer, labelLayer, { chart, seats, roadWays, wo
     }
   }
 
-  /** Where hostile armies in sight are walking: only along the road they are on, more is not known. */
+  /** Where hostile armies in sight are walking: only along the road they are on, more is not known unless an agent follows them (D-306). */
   function drawFoes() {
+    const shadowed = revealed(view, playerRealm, "shadow");
     for (const a of Object.values(view.armies ?? {})) {
-      if (!a.move?.leg || a.owner === playerRealm || !atWar(view, playerRealm, a.owner)) continue;
+      if (!a.move?.leg || a.owner === playerRealm || (!atWar(view, playerRealm, a.owner) && !shadowed.has(a.id))) continue;
       const { leg } = a.move;
+      if (shadowed.has(a.id) && a.move.path.length) {
+        const city = leg.toFrac === 1 ? leg.b : leg.toFrac === 0 ? leg.a : null;
+        if (city) { drawWay(foes.get(a.id), { ...overLand(a, onLeg(leg), [city, ...a.move.path], a.move.point ?? null, null), look: "foe", color: colorOf(a.owner), end: "town" }, ppu); continue; }
+      }
       const ahead = roadWays.part(leg.a, leg.b, legFraction(leg, view.time), leg.toFrac);
       const kept = trimEnd([...ahead].reverse(), Math.max(0, lengthOf(ahead) - FOE_ARROW / ppu))?.points.reverse();
       if (kept?.length > 1) drawWay(foes.get(a.id), { land: kept, look: "foe", color: colorOf(a.owner) }, ppu);

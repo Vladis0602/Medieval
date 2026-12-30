@@ -2572,3 +2572,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Corrected numbers:** fort prices, the gold of rivers, coasts and rich cities, building slots, payback times, castles and victory points of both maps, alliance sizes. Rus realms do have a unique unit (a scenario note said they don't).
 - **Test:** `tests/tools/gameDesign.test.js` compares the prices, map sizes, morale and experience numbers in the document with the data.
 - **Daily:** a scheduled task compares the day's commits and decisions with the document in the evening, before the bot matches of the night, and changes only the document.
+
+### D-306 (2026-12-30): Espionage, first the part that only informs
+- **Decision** (the user: "I'd like to start working on Espionage game mechanic"): scout, shadow, survey and counter-spies as designed in the SWOT analysis (GDD §12a). No mission does damage yet. Schema v35: `state.espionage`, only the own entry is in a player's view.
+- **Taken as proposed, for the user to change:** two agents for every realm; no sabotage against realms at peace, and the victim always learns of damage (both for the second part).
+- **Secrecy:** an event names every realm that gets it, so the victim's event is separate and comes only when the agent was seen. A refused shadow order reads the same whether the army is hidden or doesn't exist, and a failed one doesn't say where it is.
+- **Bots** scout enemy border provinces, follow armies they can't count and guard their capital, only in war. They don't use surveys: they would make nothing of them yet.
+- **Counter-spies are upkeep** (`agents` in `realmUpkeep`), so unpaid upkeep stops them like everything else.

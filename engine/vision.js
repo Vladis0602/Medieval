@@ -4,14 +4,16 @@
 // Each province is seen on one of these levels:
 //   "own"   the realm's own land
 //   "full"  one of its armies is there, or one that scouts (units.json `vision`) is that near
-//           or one of its armies mans a border fort that faces it (D-208)
+//           or one of its armies mans a border fort that faces it (D-208), or an agent scouted it (D-306)
 //   "rough" near its own land: only that armies are there, and how big
 //   "none"  out of sight
 // Allies see what each of them sees, their own land as "full" (D-141).
+// An army shadowed by an agent is known exactly, wherever it is, and where it is going (D-306).
 // Forest and marsh hide armies from a rough look. Known everywhere: owner, fort level, who is at
 // war with whom, and who rules and serves the realms. Numbers: terrain.json `vision`.
 
 import { allied, alliesOf } from "./diplomacy.js";
+import { revealed } from "./espionage.js";
 import { fleetPlace, isZone, seaSight } from "./fleets.js";
 import { canMan, fortAt } from "./borderForts.js";
 import { cargoZone } from "./seaRaids.js";
@@ -113,6 +115,7 @@ function realmSight(rules, world, state, realmId) {
     const fort = a.role === "field" && !a.move ? fortAt(state, a.road) : null;
     if (fort && world.provinces[fort.to] && canMan(state, realmId, fort.provinceId)) sight[fort.to] = "full"; // one on the coast: seaSight
   }
+  for (const pid of revealed(state, realmId, "scout")) sight[pid] = "full";
   for (const pid of own) sight[pid] = "own";
   return sight;
 }
@@ -236,11 +239,13 @@ export function visibleState(rules, world, state, playerId) {
   const mine = (b) => Object.values(b.sides).some((s) => s.armies.some((id) => state.armies[id]?.owner === me));
   const met = new Set(Object.values(state.battles).filter(mine).flatMap((b) => Object.values(b.sides).flatMap((s) => s.armies)));
 
+  const shadowed = revealed(state, me, "shadow");
   const armies = mapOf(state.armies, (a) => {
     if (a.owner === me) return a;
     // An ally's armies hide only their standing orders, what they wait for and where their levies come from.
     if (allied(state, me, a.owner)) return { ...a, move: a.move && { ...a.move, scheduleId: null }, wait: null, standing: null, siegeOrder: null, homes: {}, lost: {} };
     const pid = armyProvince(a, state.time);
+    if (shadowed.has(a.id)) return { ...visibleArmy(rules, a, true), move: a.move && { ...a.move, scheduleId: null } };
     const level = met.has(a.id) ? "full" : sight[pid];
     if (level === "own" || level === "full") return visibleArmy(rules, a, true);
     // A castle's garrison is not seen from outside: its fort level is known anyway.
@@ -259,6 +264,7 @@ export function visibleState(rules, world, state, playerId) {
   const voyages = mapOf(state.voyages, (v) => {
     if (v.owner === me) return v;
     const ally = allied(state, me, v.owner);
+    if (!ally && shadowed.has(v.id)) return { ...v, scheduleId: null, army: visibleArmy(rules, v.army, true) };
     if (!ally && !seaSeen.has(voyageZone(world, v, state.time))) return null;
     return { ...v, from: ally ? v.from : null, dest: ally ? v.dest : null, path: ally ? v.path : [], scheduleId: null, army: visibleArmy(rules, v.army, ally) };
   });
@@ -276,6 +282,7 @@ export function visibleState(rules, world, state, playerId) {
     embarks: Object.fromEntries(Object.entries(state.embarks).filter(([id]) => state.armies[id]?.owner === me)),
     seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || seaSeen.has(b.zoneId) ? b : null)),
     sight,
+    espionage: state.espionage[me] ? { [me]: state.espionage[me] } : {}, // agents are their realm's secret
     gameSeed: null,
     // Whether another player is away is his secret.
     players: mapOf(state.players, (p) => (p.id === playerId ? p : { ...p, steward: null, realmOrders: [] })),

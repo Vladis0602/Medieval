@@ -22,6 +22,7 @@ import { outposts } from "./outposts.js";
 import { general } from "./general.js";
 import { levies } from "./levies.js";
 import { spoils } from "./spoils.js";
+import { spymaster } from "./spymaster.js";
 import { works } from "./works.js";
 import { sieges } from "./sieges.js";
 import { lords } from "./lords.js";
@@ -75,7 +76,7 @@ function yardSite(rules, world, view, realmId) {
 }
 
 /** @type {((bot: Bot) => Thought[])[]} */
-const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, packs, barracks, admiral, outposts, castles, works, builder];
+const BEHAVIOURS = [spoils, peace, diplomat, coalition, merchant, treasurer, lords, levies, sieges, general, packs, barracks, admiral, spymaster, outposts, castles, works, builder];
 
 /**
  * @param {ReturnType<typeof import("../engine/engine.js").createEngine>} engine  with a world

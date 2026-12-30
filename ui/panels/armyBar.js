@@ -49,6 +49,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     else if (d.splitUnit) onSplit(d.splitUnit, Number(d.by), Number(d.max));
     else if (b.hasAttribute("data-split-go")) onAction({ type: "Split", value: "" });
     else if (b.hasAttribute("data-disband-go")) onAction({ type: "Disband", value: "" });
+    else if (d.spy) onAction({ type: "Agent", value: d.spy });
     else if (d.lead) onAction({ type: "AssignCommander", value: d.lead });
     else if (d.relieve) onAction({ type: "AssignCommander", value: `${d.relieve}:off` });
     else if (b.hasAttribute("data-appoint")) onAction({ type: "AppointCommander", value: "" });

@@ -44,6 +44,7 @@ import { STEWARD_ORDERS } from "./steward.js";
 import { TAX_ORDERS } from "./taxes.js";
 import { PACK_ORDERS, packTick } from "./packs.js";
 import { VETERAN_ORDERS } from "./veterans.js";
+import { ESPIONAGE_ORDERS, ESPIONAGE_SCHEDULED } from "./espionage.js";
 import { FLEET_ORDERS, FLEET_SCHEDULED, fleetTick } from "./fleets.js";
 import { closedLandTick } from "./march.js";
 import { VOYAGE_ORDERS, VOYAGE_SCHEDULED, voyageTick } from "./voyages.js";
@@ -53,13 +54,13 @@ import { blockadeTick } from "../blockades.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS, ...PACK_ORDERS, ...VETERAN_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS, ...PACK_ORDERS, ...VETERAN_ORDERS, ...ESPIONAGE_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
  * @type {Record<string, Function>}
  */
-export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED, ...SIEGEWORK_SCHEDULED, ...COMMANDER_SCHEDULED, ...REVOLT_SCHEDULED, ...DIPLOMACY_SCHEDULED, ...TRADE_SCHEDULED, ...FLEET_SCHEDULED, ...SEA_BATTLE_SCHEDULED, ...VOYAGE_SCHEDULED };
+export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED, ...SIEGEWORK_SCHEDULED, ...COMMANDER_SCHEDULED, ...REVOLT_SCHEDULED, ...DIPLOMACY_SCHEDULED, ...TRADE_SCHEDULED, ...FLEET_SCHEDULED, ...SEA_BATTLE_SCHEDULED, ...VOYAGE_SCHEDULED, ...ESPIONAGE_SCHEDULED };
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.

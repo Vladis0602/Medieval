@@ -123,6 +123,7 @@ async function start() {
     }
     if (kind === "court") { openPage("court"); return; }
     if (kind === "captives") { openPage("court", "captives"); return; }
+    if (kind === "agents") { openPage("agents"); return; }
     if (kind === "trade") { openPage("trade"); return; }
     if (kind === "diplomacy") { openPage("diplomacy"); return; }
     if (kind === "realm") { // one realm, unfolded

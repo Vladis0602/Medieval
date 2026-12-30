@@ -58,6 +58,7 @@ export { vpHistory, realmRecord } from "./record.js";
 export { tradeRoute, fairValues, fairPrice, dealFairness, harbourDues, lanesAt } from "./trade.js";
 export { trustToward, affinity } from "./trust.js";
 export { landProfile, realmProfile } from "./profile.js";
+export { agentsOf, espionageOf, guardPosts, missionOdds, revealed } from "./espionage.js";
 export { breaksOath } from "./orders/diplomacy.js";
 export { visibleState, provinceSight, armySize, armiesHidden } from "./vision.js";
 export { pairKey, relationStatus, atWar, warsOf, allied, allianceOf, alliesOf } from "./diplomacy.js";

@@ -6,6 +6,7 @@
 import { MARCHES, undoOrders } from "./undo.js";
 import { readyLevies } from "../engine/index.js";
 import { armyName } from "./annals.js";
+import { agentOrder } from "./panels/agents.js";
 import { buildPayload } from "./parts/borderForts.js";
 import { parseRoadKey, targetPayload } from "./map/roads.js";
 
@@ -60,6 +61,7 @@ export function orderFor(type, value, { province, army, fleet = null, split = {}
     return order("captives", { characterId, gold: Number(gold) });
   }
   if (type === "Release" || type === "Execute") return order("captives", { characterId: value });
+  if (type === "Agent") return agentOrder(value);
   if (type === "SiegeStance") return order("army", { armyId: army, stance: value });
   if (type === "SetSiegeOrder") return order("army", { armyId: army, siegeOrder: value });
   if (type === "BuildEngine") return order("army", { armyId: army, unit: value });
@@ -101,6 +103,7 @@ function doneText(type, payload, ctx) {
   if (type === "MergeFleets") return "The fleets have joined.";
   if (type === "SplitFleet") return "A new fleet lies beside this one.";
   if (type === "PassStrength") return "Strength passed on.";
+  if (type === "SendAgent") return "The agent has set out.";
   if (type === "Halt") return "The army has halted.";
   if (type === "Merge") return `${armyName({ id: payload.armyId }, ctx)} has joined.`;
   if (type === "Split") return `Split off from ${armyName({ id: payload.armyId }, ctx)}.`;

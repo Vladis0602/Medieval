@@ -2,6 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
+import { missionHtml, missionOffer, watchHtml, watchInfo } from "./panels/agents.js";
 import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { seenArmy } from "./map/armies.js";
@@ -56,7 +57,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   let economy = realmEconomy(world, engine.rules, host.getState(), realmId);
   const tips = mountElementTips(document.body, (key) => tipFor(key));
   const context = () => ({ world, engine, state: host.getState(), playerId });
-  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade"), ruleNotice: orders.notice("rules"), taxNotice: orders.notice("taxes"), worksNotice: orders.notice("works") });
+  const courtView = () => ({ ...selection, captiveNotice: orders.notice("captives"), courtNotice: orders.notice("court"), dipNotice: orders.notice("diplomacy"), tradeNotice: orders.notice("trade"), agentsNotice: orders.notice("agents"), ruleNotice: orders.notice("rules"), taxNotice: orders.notice("taxes"), worksNotice: orders.notice("works") });
   const outliner = mountOutliner(document.getElementById("outliner"), {
     ctx: context, view: () => ({ ...selection, numbers: actions.numbersOf }), onGo: actions.onGo, startOpen: window.innerWidth >= OUTLINER_OPEN_PX,
   });
@@ -90,6 +91,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     panel.show(info, {
       own, tab, content, folds: view.folds,
       capture: captureSectionHtml(capture, orders.notice("capture")),
+      agents: tab !== "overview" ? "" : own ? watchHtml(watchInfo(id, ctx), orders.notice("agents")) : missionHtml(missionOffer("scout", id, ctx), orders.notice("agents")),
       alert: captureAlert(capture),
     });
   }

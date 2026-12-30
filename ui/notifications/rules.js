@@ -292,6 +292,23 @@ const RULES = {
   UpkeepPaid(p, me) {
     return p.realm === me ? news("gold", "Upkeep paid again", "Forts repair and recruiting is open.", { provinceId: null }) : null;
   },
+  MissionEnded(p, me, n) {
+    if (p.realm !== me) return null;
+    const lost = p.seen ? " Your agent was seen and is lost; they know who sent him." : "";
+    const [who, where] = p.mission === "survey" ? [n.realm(p.target), { go: "agents", provinceId: null }] : p.mission === "scout" ? [n.prov(p.target), { provinceId: p.target }] : [p.worked ? n.army(p.target) : "an army", { provinceId: p.provinceId }];
+    const { name, sightHours } = n.rules.data.espionage.missions[p.mission];
+    if (!p.worked) return news("eye", `${name} failed: ${who}`, `Your agent learned nothing.${lost}`, where);
+    const what = p.mission === "survey" ? "Their stores and trade are on the Agents page." : p.mission === "scout" ? `You see everything there for ${sightHours} hours.` : `You know its companies and where it goes for ${sightHours} hours.`;
+    return news("eye", `${name}: ${who}`, `${what}${lost}`, where);
+  },
+  AgentReturned(p, me) {
+    return p.realm === me ? info("eye", "An agent came home", "What he was sent after is gone, or no longer worth a spy.", { provinceId: null, go: "agents" }) : null;
+  },
+  AgentCaught(p, me, n) {
+    if (p.owner !== me) return null;
+    const what = { scout: "He was scouting the province.", shadow: "He was following an army.", survey: "He was counting your stores." }[p.mission];
+    return news("eye", `A spy of ${n.realm(p.sender)} caught in ${n.prov(p.provinceId)}`, what, { provinceId: p.provinceId });
+  },
   PackHorsesSpent(p, me, n) {
     return p.realm === me ? news("horses", "No horses left", `${plural(p.armies.length, "army sends its", "armies send their")} pack horses home.`, { provinceId: null, armyId: p.armies[0] }) : null;
   },

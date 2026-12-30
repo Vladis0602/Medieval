@@ -38,6 +38,7 @@ export const RULE_FILES = Object.freeze({
   names: "names.json",
   diplomacy: "diplomacy.json",
   difficulty: "difficulty.json",
+  espionage: "espionage.json",
 });
 
 function positive(value, what) {
@@ -139,6 +140,16 @@ function checkRealm({ taxes: X, morale: { size: S, war: W, army: A, conquest: C,
   if (!(R?.belowMorale >= 0) || !(R.chancePerDay >= 0 && R.chancePerDay <= 1) || !(R.guardCompanies > 0)) throw new Error("rules: economy.json morale.revolt is missing or bad");
 }
 
+function checkEspionage(e) {
+  for (const k of ["agents", "replaceHours", "againHours"]) positive(e[k], `espionage.${k}`);
+  if (!(e.minPct >= 0 && e.minPct < e.maxPct && e.maxPct <= 100)) throw new Error("rules: espionage.json minPct and maxPct are bad");
+  for (const [id, m] of Object.entries(e.missions)) {
+    if (!m.name || !m.text || !["province", "army", "realm"].includes(m.target) || !(m.gold > 0) || !(m.hours > 0) || !Number.isFinite(m.works) || !Number.isFinite(m.seen) || !(m.sightHours >= 0)) throw new Error(`rules: espionage.json mission ${id} is incomplete`);
+  }
+  for (const id of ["guards", "capital", "fortLevel", "army", "unrest", "culture", "again"]) if (!Number.isFinite(e.odds?.[id]?.works) || !Number.isFinite(e.odds[id].seen) || !e.odds[id].text) throw new Error(`rules: espionage.json odds.${id} is missing or bad`);
+  if (!(e.guards?.goldPerHour >= 0) || !(e.guards.max >= 0)) throw new Error("rules: espionage.json guards is missing or bad");
+}
+
 function checkDifficulty(d) {
   if (!Object.hasOwn(d.levels ?? {}, d.default)) throw new Error("rules: difficulty.json default is not one of its levels");
   for (const [id, l] of Object.entries(d.levels)) {
@@ -163,6 +174,7 @@ export function buildRules(data) {
   checkDiplomacy(raw.diplomacy);
   checkBots(raw.bots);
   checkDifficulty(raw.difficulty);
+  checkEspionage(raw.espionage);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
