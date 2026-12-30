@@ -2,7 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
-import { missionHtml, missionOffer, watchHtml, watchInfo } from "./panels/agents.js";
+import { harmHtml, harmOffer, missionHtml, missionOffer, watchHtml, watchInfo } from "./panels/agents.js";
 import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { seenArmy } from "./map/armies.js";
@@ -91,7 +91,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     panel.show(info, {
       own, tab, content, folds: view.folds,
       capture: captureSectionHtml(capture, orders.notice("capture")),
-      agents: tab !== "overview" ? "" : own ? watchHtml(watchInfo(id, ctx), orders.notice("agents")) : missionHtml(missionOffer("scout", id, ctx), orders.notice("agents")),
+      agents: tab !== "overview" ? "" : own ? watchHtml(watchInfo(id, ctx), orders.notice("agents")) : missionHtml(missionOffer("scout", id, ctx), orders.notice("agents")) + harmHtml(harmOffer(id, ctx), Boolean(view.folds.sabotage)),
       alert: captureAlert(capture),
     });
   }

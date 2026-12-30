@@ -1,5 +1,5 @@
 {
-  "notes": "Espionage (D-306, GDD §12a). A realm has `agents` agents, sent from its court; nothing walks on the map. A mission costs `gold`, takes `hours`, works and is seen by two rolls of their own (percent). What it reveals lasts `sightHours`. odds: percent points added to both chances; each ends between minPct and maxPct. A seen agent is lost and replaced after replaceHours. againHours: how long a target stays alert after our last mission against it. guards: counter-spies on watch in own provinces.",
+  "notes": "Espionage (D-306, GDD §12a). A realm has `agents` agents, sent from its court; nothing walks on the map. A mission costs `gold`, takes `hours`, works and is seen by two rolls of their own (percent). What it reveals lasts `sightHours`. odds: percent points added to both chances; each ends between minPct and maxPct. A seen agent is lost and replaced after replaceHours. againHours: how long a target stays alert after our last mission against it. guards: counter-spies on watch in own provinces. Missions with `against` do harm (D-307): only against these (enemy: a realm at war with us; independent), and the victim always learns of the damage. unrest: morale falls by moraleAdd and doesn't rise for holdHours; arson: one building we can see there loses a level, to be repaired at half price; spoil: foodPct of a fort's stores are gone.",
   "agents": 2,
   "replaceHours": 48,
   "againHours": 72,
@@ -8,7 +8,10 @@
   "missions": {
     "scout": { "name": "Scout", "target": "province", "gold": 40, "hours": 6, "works": 90, "seen": 15, "sightHours": 48, "text": "Shows a province in full: its armies, walls, food and buildings." },
     "shadow": { "name": "Shadow", "target": "army", "gold": 60, "hours": 6, "works": 80, "seen": 20, "sightHours": 48, "text": "Follows an army: its exact companies and where it is going." },
-    "survey": { "name": "Survey", "target": "realm", "gold": 90, "hours": 12, "works": 70, "seen": 25, "sightHours": 0, "text": "A report on a realm: its stocks, income, upkeep and trade." }
+    "survey": { "name": "Survey", "target": "realm", "gold": 90, "hours": 12, "works": 70, "seen": 25, "sightHours": 0, "text": "A report on a realm: its stocks, income, upkeep and trade." },
+    "unrest": { "name": "Unrest", "target": "province", "against": ["enemy"], "gold": 60, "hours": 12, "works": 60, "seen": 35, "sightHours": 0, "moraleAdd": -15, "holdHours": 48, "text": "Stirs up the people: 15 morale less, and no recovery for two days. Conquered land may break away." },
+    "arson": { "name": "Arson", "target": "province", "against": ["enemy"], "gold": 100, "hours": 18, "works": 50, "seen": 45, "sightHours": 0, "levels": 1, "text": "Burns a level of a building. Repairs cost them half." },
+    "spoil": { "name": "Spoiled stores", "target": "province", "against": ["enemy", "independent"], "gold": 120, "hours": 18, "works": 50, "seen": 45, "sightHours": 0, "foodPct": 0.5, "text": "Half the food in the castle is gone: a siege ends sooner." }
   },
   "odds": {
     "guards": { "works": -25, "seen": 25, "text": "counter-spies on watch" },

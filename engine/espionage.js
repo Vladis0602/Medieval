@@ -7,12 +7,13 @@
 //   away     [game ms when a lost agent is replaced]
 //   reveals  [{mission, target, until}]    provinces and armies seen through an agent
 //   reports  {realmId: report}             the last survey of each realm
-//   tried    {target: game ms of our last mission against it}
+//   tried    {target: game ms of our last mission against it}   "harm/<target>": of our last sabotage there
 //   guards   [province ids]                counter-spies on watch
 
-import { allied } from "./diplomacy.js";
+import { allied, atWar } from "./diplomacy.js";
 import { armyProvince } from "./supply.js";
 import { MS_PER_HOUR } from "./time.js";
+import { isMinor } from "./world.js";
 
 /** A realm without agents abroad. */
 export const newEspionage = () => ({ missions: {}, away: [], reveals: [], reports: {}, tried: {}, guards: [] });
@@ -57,6 +58,22 @@ export function missionVictim(rules, state, mission, target) {
   return kind === "province" ? state.provinces[target]?.owner ?? null : kind === "realm" ? target : state.armies[target]?.owner ?? null;
 }
 
+/** May this mission be sent against that owner? Harm is done only to enemies and, for some, independents (D-307). */
+export function mayTarget(rules, state, realmId, mission, victim) {
+  const { against } = rules.data.espionage.missions[mission];
+  return !against || against.includes(isMinor(victim) ? "independent" : atWar(state, realmId, victim) ? "enemy" : "");
+}
+
+/** Buildings of a province an agent can set on fire: none that is being worked on, nor one that another there still needs. */
+export function burnable(rules, p) {
+  const defs = rules.buildings.buildings;
+  return Object.keys(p.buildings ?? {}).filter((b) => p.buildings[b] > 0 && defs[b] && !(p.construction ?? []).some((j) => j.building === b)
+    && !(p.buildings[b] === 1 && Object.keys(p.buildings).some((x) => p.buildings[x] > 0 && defs[x]?.placement?.requiresBuilding === b))).sort();
+}
+
+/** Under what name a mission is remembered: a scout nobody saw puts nobody on guard against sabotage. */
+export const alertKey = (rules, mission, target) => (rules.data.espionage.missions[mission].against ? `harm/${target}` : target);
+
 /**
  * The chances of a mission, in percent, and what makes them up. From a player's view it counts only what he
  * can see: `unknown` names what may still change them. The engine rolls with the real state.
@@ -82,7 +99,7 @@ export function missionOdds(rules, world, state, realmId, mission, target) {
   if (Object.values(state.armies).some((a) => a.id !== target && a.owner === p.owner && a.role === "field" && !a.move && a.location === pid)) add("army");
   if (p.morale !== null && p.morale < E.odds.unrest.belowMorale) add("unrest");
   if (world.provinces[pid].culture === world.realms[realmId].culture) add("culture");
-  const last = espionageOf(state, realmId).tried[target];
+  const last = espionageOf(state, realmId).tried[alertKey(rules, mission, target)];
   if (last !== undefined && state.time - last < E.againHours * MS_PER_HOUR) add("again");
   const chance = (k) => Math.min(E.maxPct, Math.max(E.minPct, M[k] + parts.reduce((s, x) => s + x[k], 0)));
   const unknown = view ? [E.odds.guards.text, ...(p.morale === null ? [E.odds.unrest.text] : []), ...(["own", "full"].includes(state.sight?.[pid]) ? [] : [E.odds.army.text])] : [];

@@ -323,12 +323,13 @@
    "expected": { "levy_spearmen": 3, "levy_bowmen": 1, "men_at_arms": 2 }
   },
   "spymaster": {
-   "notes": "Agents (bots/spymaster.js, D-306), thought over once a day, only in a war with a major realm and with keepGold left. A scout goes to an enemy province next to ours that we don't see in full, the weakest fort first; else an agent follows the strongest enemy army seen only roughly, within shadowRings provinces of our land, if both chances are good enough: works at least minWorks percent, seen at most maxSeen. Counter-spies watch the capital while such a war lasts and the realm earns at least guardIncome gold an hour after upkeep.",
+   "notes": "Agents (bots/spymaster.js, D-306), thought over once a day, only in a war with a major realm and with keepGold left. A scout goes to an enemy province next to ours that we don't see in full, the weakest fort first; else an agent follows the strongest enemy army seen only roughly, within shadowRings provinces of our land, if both chances are good enough: works at least minWorks percent, seen at most maxSeen. Counter-spies watch the capital while such a war lasts and the realm earns at least guardIncome gold an hour after upkeep. sabotage (D-307), with its own limits: the stores of a castle it besieges with minFoodDays of food or more, unrest in land just conquered that would fall below the revolt line, and when nothing else is to do a fire in the dearest building it sees next to its land.",
    "keepGold": 400,
    "minWorks": 55,
    "maxSeen": 35,
    "shadowRings": 2,
-   "guardIncome": 8
+   "guardIncome": 8,
+   "sabotage": { "keepGold": 700, "minWorks": 35, "maxSeen": 70, "minFoodDays": 1 }
   },
   "packs": {
    "notes": "Pack horses (bots/packs.js, D-298): for armies on the march, in others' land or short of food, while the horses in store, without the keep kept for cavalry and Stables, last this many days for all who have some.",

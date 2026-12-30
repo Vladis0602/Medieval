@@ -145,6 +145,7 @@ function checkEspionage(e) {
   if (!(e.minPct >= 0 && e.minPct < e.maxPct && e.maxPct <= 100)) throw new Error("rules: espionage.json minPct and maxPct are bad");
   for (const [id, m] of Object.entries(e.missions)) {
     if (!m.name || !m.text || !["province", "army", "realm"].includes(m.target) || !(m.gold > 0) || !(m.hours > 0) || !Number.isFinite(m.works) || !Number.isFinite(m.seen) || !(m.sightHours >= 0)) throw new Error(`rules: espionage.json mission ${id} is incomplete`);
+    if (m.against && (m.target !== "province" || !m.against.length || m.against.some((x) => !["enemy", "independent"].includes(x)) || !(m.moraleAdd < 0 && m.holdHours >= 0) && !(m.levels > 0) && !(m.foodPct > 0 && m.foodPct <= 1))) throw new Error(`rules: espionage.json mission ${id} does no harm, or to nobody`);
   }
   for (const id of ["guards", "capital", "fortLevel", "army", "unrest", "culture", "again"]) if (!Number.isFinite(e.odds?.[id]?.works) || !Number.isFinite(e.odds[id].seen) || !e.odds[id].text) throw new Error(`rules: espionage.json odds.${id} is missing or bad`);
   if (!(e.guards?.goldPerHour >= 0) || !(e.guards.max >= 0)) throw new Error("rules: espionage.json guards is missing or bad");

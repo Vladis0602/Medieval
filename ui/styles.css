@@ -1141,6 +1141,8 @@ body[data-layout="mobile"] .log-top { padding: 0 14px; }
 /* Agents (D-306) */
 .spy-offer { margin: 8px 0; }
 .spy-offer p { margin: 4px 0 0; }
+.spy-offer h4 .icon { margin-right: 4px; }
+.spy-burns { display: flex; flex-wrap: wrap; gap: 6px; }
 .spy-odds { font-size: var(--size-s); }
 .spy-watch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 .spy-goods { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0; }

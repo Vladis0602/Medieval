@@ -5,6 +5,7 @@
 // Pure functions of the visible state; the outcome numbers come from the engine (captureOutcome),
 // never from a separate estimate.
 
+import { UNREST } from "../../engine/morale.js";
 import { infoHtml } from "../parts/info.js";
 import { icon, realmShield } from "../parts/icons.js";
 import { coastPlunder, occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
@@ -127,7 +128,7 @@ function plunderHtml(p) {
 
 function penaltiesHtml(list) {
   if (!list.length) return "";
-  return `<p class="muted">${list.map((p) => `${esc(SOURCE[p.source] ?? label(p.source))}: output −${rounded(p.pct * 100)}% until ${esc(formatGameTime(p.until))}`).join("<br>")}</p>`;
+  return `<p class="muted">${list.map((p) => (p.source === UNREST ? `Stirred up by an agent: morale doesn't recover until ${esc(formatGameTime(p.until))}` : `${esc(SOURCE[p.source] ?? label(p.source))}: output −${rounded(p.pct * 100)}% until ${esc(formatGameTime(p.until))}`)).join("<br>")}</p>`;
 }
 
 function optionHtml(o) {
@@ -154,7 +155,8 @@ export function captureSectionHtml(c, notice = "") {
   if (!c) return "";
   const head = c.occupation ? (c.occupation.phase === "holding" ? ["flag", "Occupied"] : ["castle", "Siege"])
     : c.raid ? ["flame", "Raid"] : c.choice ? ["flag", "Captured"] : c.plunder ? ["ship", "Raiders at sea"]
-      : c.penalties.every((p) => p.source === "raid") ? ["flame", "After the raid"] : ["flag", "After the capture"];
+      : c.penalties.length && c.penalties.every((p) => p.source === UNREST) ? ["heart", "Stirred up"]
+        : c.penalties.every((p) => p.source === "raid") ? ["flame", "After the raid"] : ["flag", "After the capture"];
   const choice = c.choice
     ? `<h4>Choose before ${esc(formatGameTime(c.choice.until))} <span class="muted">(Occupy if you don't)</span></h4>
 ${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}

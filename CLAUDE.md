@@ -98,10 +98,11 @@ Project context and rules for Claude Code. Read this before every task.
 - Unique units are `delta`/`set` changes from their base unit; never give them absolute copies of base stats.
 - The **battle forecast** calls the real combat code with randomness off. Never write a separate estimate formula. The forecast only uses what the player can see (`visibleState`).
 
-## Espionage rules (D-306)
+## Espionage rules (D-306, D-307)
 
 - `engine/espionage.js` (pure reads), `engine/orders/espionage.js`, numbers in `engine/data/espionage.json`. What an agent reveals enters `visibleState` in `engine/vision.js`; nothing else shows it.
-- **An event goes whole to every realm it names** (`visibleEvents`). The victim gets its own event (`AgentCaught`), and only if the agent was seen. A mission that does damage needs a separate event for the victim without the sender. Test it.
+- **An event goes whole to every realm it names** (`visibleEvents`). The victim gets its own event (`AgentCaught`), and only if the agent was seen. A mission that does damage (`against` in the data, D-307) has a separate event for the victim without the sender (`Sabotaged`). Test it.
+- A refusal must not tell more than the player's view does: arson checks its building against `visibleState`.
 
 ## Ship rules (D-189 to D-203)
 

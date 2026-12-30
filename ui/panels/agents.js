@@ -1,14 +1,16 @@
 // The court's agents (D-306): the Agents page of the realm, and the buttons that send one: a scout in the window of
-// a foreign province, a shadow in the bar of a foreign army, a survey beside a realm at Diplomacy. The chances come
+// a foreign province, a shadow in the bar of a foreign army, a survey beside a realm at Diplomacy, and sabotage
+// against an enemy's province (D-307), folded below its scout. The chances come
 // from the engine (missionOdds), worked out from what the player can see. Pure: no DOM.
 
-import { agentsOf, allied, espionageOf, guardPosts, missionOdds } from "../../engine/index.js";
+import { agentsOf, allied, burnable, espionageOf, guardPosts, mayTarget, missionOdds } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { armyName } from "../annals.js";
 import { listed, plural, rounded, shortRealmName, signed } from "../format.js";
 import { esc } from "../html.js";
 import { icon, realmShield } from "../parts/icons.js";
 import { infoHtml } from "../parts/info.js";
+import { foldHtml } from "../parts/window.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
 
@@ -17,6 +19,9 @@ const WORDS = {
   scout: { act: "Send a scout", sees: "Your scout sees everything here", busy: "A scout is on his way" },
   shadow: { act: "Shadow this army", sees: "Your agent follows it: you know its companies and where it goes", busy: "An agent is trying to join it" },
   survey: { act: "Survey the realm", sees: "", busy: "An agent is counting their stores" },
+  unrest: { act: "Stir up unrest", busy: "An agent is stirring up the people" },
+  spoil: { act: "Spoil the stores", busy: "An agent is after the castle's stores" },
+  arson: { act: "Burn a building", busy: "An agent is about to set a fire" },
 };
 const RESOURCES = ["gold", "grain", "timber", "iron", "horses"];
 const mine = ({ state, playerId }) => state.players[playerId].realmId;
@@ -24,15 +29,16 @@ const hoursTo = (state, at) => Math.max(0, at - state.time) / MS_PER_HOUR;
 
 /**
  * Sending an agent somewhere: what it costs, its chances, and whether one is there already.
- * @param {"scout"|"shadow"|"survey"} mission
+ * @param {string} mission  of espionage.json
  * @param {string} target
  * @param {any} ctx
+ * @param {string} [building]  what arson is aimed at
  * @returns {any|null}  null where no agent is of use: in own land and with allies
  */
-export function missionOffer(mission, target, ctx) {
+export function missionOffer(mission, target, ctx, building) {
   const { world, engine: { rules }, state } = ctx, me = mine(ctx);
   const M = rules.data.espionage.missions[mission];
-  const victim = mission === "scout" ? state.provinces[target]?.owner : mission === "shadow" ? state.armies[target]?.owner : target;
+  const victim = M.target === "province" ? state.provinces[target]?.owner : M.target === "army" ? state.armies[target]?.owner : target;
   if (!victim || victim === me || allied(state, me, victim) || state.realms[me].status !== "active") return null;
   const court = espionageOf(state, me);
   const running = Object.values(court.missions).find((m) => m.mission === mission && m.target === target);
@@ -43,7 +49,7 @@ export function missionOffer(mission, target, ctx) {
   return {
     mission, target, gold: M.gold, hours: M.hours, sightHours: M.sightHours, text: M.text, odds, seen,
     running: running ? { id: running.id, hours: hoursTo(state, running.doneAt) } : null, sight: sight ? hoursTo(state, sight.until) : null,
-    blocked: running ? "" : refusal("SendAgent", { mission, target }, ctx)?.reason ?? "",
+    blocked: running ? "" : refusal("SendAgent", { mission, target, ...(building ? { building } : {}) }, ctx)?.reason ?? "",
   };
 }
 
@@ -66,6 +72,40 @@ export function missionHtml(o, notice = "") {
   return `<div class="spy-offer">${know}<button type="button" class="btn btn-secondary" data-spy="SendAgent:${o.mission}:${esc(o.target)}"${o.blocked ? " disabled" : ""}>${w.act} · ${icon("gold")}<span class="sr-only">gold </span>${o.gold}</button><p>${oddsHtml(o)}</p>${why ? `<p class="${notice ? "blocked" : "muted"}">${esc(why)}</p>` : ""}</div>`;
 }
 
+/**
+ * Sabotage in a foreign province (D-307): what may be sent there at all, or null against realms at peace.
+ * @returns {{unrest: any, spoil: any, arson: any, burns: {id: string, name: string, level: number}[]|null, minor: boolean}|null}  burns null: nobody knows what stands there
+ */
+export function harmOffer(pid, ctx) {
+  const { engine: { rules }, state } = ctx, me = mine(ctx), p = state.provinces[pid];
+  if (!p || p.owner === me) return null;
+  const may = (m) => mayTarget(rules, state, me, m, p.owner);
+  if (!["unrest", "spoil", "arson"].some(may)) return null;
+  const burns = p.buildings && may("arson") ? burnable(rules, p).map((id) => ({ id, name: rules.data.buildings.buildings[id].name, level: p.buildings[id] })) : null;
+  return {
+    unrest: may("unrest") ? missionOffer("unrest", pid, ctx) : null, spoil: may("spoil") && p.fortLevel > 0 ? missionOffer("spoil", pid, ctx) : null,
+    arson: may("arson") ? missionOffer("arson", pid, ctx, burns?.[0]?.id) : null, burns,
+  };
+}
+
+const sendButton = (o, words, extra = "") => `<button type="button" class="btn btn-secondary" data-spy="SendAgent:${o.mission}:${esc(o.target)}${extra ? `:${esc(extra)}` : ""}"${o.blocked ? " disabled" : ""}>${words}</button>`;
+const price = (o) => `${icon("gold")}<span class="sr-only">gold </span>${o.gold}`;
+
+/** One kind of sabotage: its button or buttons, its chances, and why it can't be sent. */
+function harmRow(o, burns) {
+  if (!o) return "";
+  const w = WORDS[o.mission];
+  if (o.running) return `<div class="spy-offer"><p>${icon("eye")} ${w.busy}: <strong>${roughHours(o.running.hours)}</strong></p></div>`;
+  const buttons = o.mission !== "arson" ? sendButton(o, `${w.act} · ${price(o)}`)
+    : `<h4>${w.act} · ${price(o)}</h4>${burns?.length ? `<div class="spy-burns">${burns.map((b) => sendButton(o, `${esc(b.name)} ${b.level}`, b.id)).join("")}</div>` : ""}`;
+  return `<div class="spy-offer">${buttons}<p>${oddsHtml(o)}</p>${o.blocked ? `<p class="muted">${esc(o.blocked)}</p>` : ""}</div>`;
+}
+
+/** The folded part of a foreign province's window that does harm. @param {ReturnType<typeof harmOffer>} h */
+export function harmHtml(h, open) {
+  return h ? foldHtml("sabotage", "Sabotage", open, `${harmRow(h.unrest)}${harmRow(h.spoil)}${harmRow(h.arson, h.burns)}<p class="muted">They always learn of the damage, but of you only if your agent is seen.</p>`) : "";
+}
+
 /** Counter-spies in an own province. @returns {{pid: string, on: boolean, gold: number, posts: number, max: number, blocked: string}} */
 export function watchInfo(pid, ctx) {
   const { engine: { rules }, state } = ctx, posts = guardPosts(state, mine(ctx)), { goldPerHour, max } = rules.data.espionage.guards;
@@ -78,10 +118,10 @@ const WATCH_TEXT = "Counter-spies make every agent sent here more likely to fail
 export const watchHtml = (w, notice = "") => `<section><p class="spy-watch"><span>${icon("eye")} Counter-spies: ${w.on ? "<strong>on watch</strong>" : "none"}${infoHtml(`${WATCH_TEXT} ${w.posts} of ${w.max} provinces watched.`)}</span><button type="button" class="btn btn-secondary" data-spy="SetCounterSpies:${esc(w.pid)}:${w.on ? "off" : "on"}"${w.blocked ? ` disabled data-hint="${esc(w.blocked)}"` : ""}>${w.on ? "Send them away" : `Post them · ${w.gold} gold/h`}</button></p>${notice || (w.blocked && !w.on) ? `<p class="${notice ? "blocked" : "muted"}">${esc(notice || w.blocked)}</p>` : ""}</section>`;
 
 /** What a mission is aimed at, in words, and where its row leads. */
-function targetOf({ mission, target }, ctx) {
-  const { world, state } = ctx;
-  if (mission === "scout") return { name: world.provinces[target].name, go: `province:${target}` };
-  if (mission === "survey") return { name: shortRealmName(world.realms[target].name), go: `realm:${target}` };
+function targetOf({ mission, target, building }, ctx) {
+  const { world, state, engine: { rules } } = ctx, kind = rules.data.espionage.missions[mission].target;
+  if (kind === "province") return { name: `${building ? `${rules.data.buildings.buildings[building].name} in ` : ""}${world.provinces[target].name}`, go: `province:${target}` };
+  if (kind === "realm") return { name: shortRealmName(world.realms[target].name), go: `realm:${target}` };
   const a = state.armies[target];
   return a ? { name: `${armyName(a, ctx)} (${shortRealmName(world.realms[a.owner].name)})`, go: `army:${target}` } : { name: "an army out of sight", go: "" };
 }
@@ -119,15 +159,15 @@ export function agentsHtml(a, { agentsNotice = "" } = {}) {
   const posts = a.posts.map((p) => row("shield", toHtml({ name: p.name, go: `province:${p.pid}` }), `<button type="button" class="btn btn-secondary" data-spy="SetCounterSpies:${esc(p.pid)}:off">Send them away</button>`)).join("");
   const c = a.capital, offer = c && !c.on ? `<p><button type="button" class="btn btn-secondary" data-spy="SetCounterSpies:${esc(c.pid)}:on"${c.blocked ? " disabled" : ""}>Guard your capital, ${esc(c.name)} · ${c.gold} gold/h</button></p>${c.blocked ? `<p class="muted">${esc(c.blocked)}</p>` : ""}` : "";
   return `<div class="court agents">${agentsNotice ? `<p class="blocked" role="alert">${esc(agentsNotice)}</p>` : ""}
-<section><h3>Agents <span class="muted">${state}</span>${infoHtml("Scout: the window of a foreign province. Shadow: the bar of a foreign army you see. Survey: a realm on the Diplomacy page. Nobody learns of an agent who isn't seen.")}</h3>
+<section><h3>Agents <span class="muted">${state}</span>${infoHtml("Scout: the window of a foreign province. Shadow: the bar of a foreign army you see. Survey: a realm on the Diplomacy page. Sabotage: the window of an enemy's province. Nobody learns of an agent who isn't seen.")}</h3>
 ${missions || sights ? `<ul class="plain">${missions}${sights}</ul>` : `<p class="muted">None abroad. Send a scout from the window of a foreign province, shadow a foreign army from its bar, or survey a realm at Diplomacy.</p>`}</section>
 <section><h3>Counter-spies <span class="muted">${a.posts.length} of ${a.max} provinces · ${a.posts.length * a.gold} gold/h</span>${infoHtml(WATCH_TEXT)}</h3>${a.unpaid && a.posts.length ? `<p class="warn">${icon("warning")} Your upkeep is unpaid: they don't watch.</p>` : ""}${posts ? `<ul class="plain">${posts}</ul>` : ""}${offer}</section>
 <section><h3>What you know of other realms</h3>${a.reports.length ? `<ul class="plain spy-reports">${a.reports.map(reportHtml).join("")}</ul>` : `<p class="muted">No survey yet.</p>`}</section></div>`;
 }
 
-/** A data-spy button's order: "SendAgent:scout:prov_x", "RecallAgent:spy_1", "SetCounterSpies:prov_x:on". */
+/** A data-spy button's order: "SendAgent:scout:prov_x", "SendAgent:arson:prov_x:farmland", "RecallAgent:spy_1", "SetCounterSpies:prov_x:on". */
 export function agentOrder(value) {
-  const [type, a, b] = value.split(":");
-  const payload = type === "SendAgent" ? { mission: a, target: b } : type === "RecallAgent" ? { missionId: a } : { provinceId: a, on: b === "on" };
+  const [type, a, b, c] = value.split(":");
+  const payload = type === "SendAgent" ? { mission: a, target: b, ...(c ? { building: c } : {}) } : type === "RecallAgent" ? { missionId: a } : { provinceId: a, on: b === "on" };
   return { type, payload, section: a === "shadow" ? "army" : "agents" }; // the bar of the army says why not
 }

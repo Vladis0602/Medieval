@@ -16,6 +16,9 @@ import { isMinor } from "./world.js";
 import { deedEffect } from "./deeds.js";
 import { isLevied, leviedProvinces } from "./raised.js";
 
+/** Stirred up by an agent (D-307): among the penalties of a province, without a cut in production. */
+export const UNREST = "unrest";
+
 const EARTH_RADIUS_KM = 6371;
 
 /**
@@ -190,8 +193,8 @@ export function moraleTick(draft, { rules, world }) {
   for (const pid of world.provinceIds) {
     const p = draft.provinces[pid];
     const { target } = moraleTarget(rules, world, draft, pid, counts, levied.has(pid), watch, (war[p.owner] ??= warMorale(rules, draft, p.owner)));
-    // A raided province doesn't recover while the raid penalty lasts (D-099).
-    if (target > p.morale && penaltyActive(p, RAID_PENALTY, draft.time)) continue;
+    // A raided province doesn't recover while the raid penalty lasts (D-099), nor one that was stirred up (D-307).
+    if (target > p.morale && (penaltyActive(p, RAID_PENALTY, draft.time) || penaltyActive(p, UNREST, draft.time))) continue;
     if (p.morale !== target) p.morale = driftMorale(rules, p.morale, target, p.buildings, tickHours);
   }
 }

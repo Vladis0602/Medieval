@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildWorld, createEngine, hours } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { agentOrder, agentsHtml, agentsInfo, missionHtml, missionOffer, watchHtml, watchInfo } from "../../ui/panels/agents.js";
+import { agentOrder, agentsHtml, agentsInfo, harmHtml, harmOffer, missionHtml, missionOffer, watchHtml, watchInfo } from "../../ui/panels/agents.js";
+import { noticeFor } from "../../ui/notifications/rules.js";
 import { ally, FIXTURE_MAPS, order, rules } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -47,4 +48,38 @@ test("counter-spies are posted and sent away with one button", () => {
   const on = engine.applyOrder(s, order("p1", "SetCounterSpies", { provinceId: pid, on: true }), s.time).state;
   assert.match(watchHtml(watchInfo(pid, ctx(on))), /on watch/);
   assert.match(agentsHtml(agentsInfo(ctx(on))), /1 of 3 provinces/);
+});
+
+test("sabotage is offered against an enemy's province only, folded, and arson names the buildings we know of", () => {
+  const s = start(), pid = s.realms.east.capital;
+  s.relations = {};
+  assert.equal(harmOffer(pid, ctx(s)), null);
+  assert.equal(harmHtml(null, true), "");
+  s.relations = { "east|west": { status: "war", since: 0, attacker: "west" } };
+  Object.assign(s.provinces[pid], { buildings: { farmland: 2 }, construction: [] });
+  assert.doesNotMatch(harmHtml(harmOffer(pid, ctx(s)), false), /data-spy/);
+  const blind = harmHtml(harmOffer(pid, ctx(s)), true);
+  assert.match(blind, /SendAgent:unrest:/);
+  assert.match(blind, /send a scout first/);
+  assert.doesNotMatch(blind, /Farmland/, "it doesn't tell what stands there");
+  s.espionage.west = { missions: {}, away: [], reveals: [{ mission: "scout", target: pid, until: hours(48) }], reports: {}, tried: {}, guards: [] };
+  const button = /data-spy="(SendAgent:arson:[^"]+)"/.exec(harmHtml(harmOffer(pid, ctx(s)), true))[1];
+  const { type, payload } = agentOrder(button);
+  assert.deepEqual(payload, { mission: "arson", target: pid, building: "farmland" });
+  const r = engine.applyOrder(s, order("p1", type, payload), s.time);
+  assert.ok(r.ok, r.reason);
+  assert.match(harmHtml(harmOffer(pid, ctx(r.state)), true), /about to set a fire/);
+  assert.match(agentsHtml(agentsInfo(ctx(r.state))), /Farmland in /);
+});
+
+test("the news of sabotage: the victim reads what is lost, and not who did it", () => {
+  const s = start(), pid = s.realms.east.capital;
+  const say = (type, payload, realmId) => noticeFor({ id: "e", at: 0, type, payload }, { world, rules, state: s, realmId });
+  for (const [mission, facts, words] of [["unrest", { morale: 41 }, /41%/], ["arson", { building: "farmland", level: 1 }, /Farmland/], ["spoil", { food: 1.5 }, /1\.5 days/]]) {
+    const theirs = say("Sabotaged", { owner: "east", mission, provinceId: pid, ...facts }, "east");
+    assert.match(`${theirs.title} ${theirs.text}`, words);
+    const mine = say("MissionEnded", { realm: "west", mission, target: pid, provinceId: pid, worked: true, seen: false, ...facts }, "west");
+    assert.match(mine.text, words);
+    assert.match(say("MissionEnded", { realm: "west", mission, target: pid, provinceId: pid, worked: false, seen: true }, "west").text, /did no damage.*seen/);
+  }
 });

@@ -1,7 +1,7 @@
-// Espionage, the part that only informs (D-306): missions, their odds, what the view shows, who learns what, and counter-spies.
+// Espionage (D-306, D-307): missions, their odds, what the view shows, who learns what, counter-spies and sabotage.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentsOf, buildWorld, createEngine, espionageOf, hours, missionOdds, realmUpkeep } from "../../engine/index.js";
+import { agentsOf, buildWorld, createEngine, espionageOf, hours, missionOdds, provinceProductionNow, realmUpkeep } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { ally, FIXTURE_MAPS, order, rules } from "../helpers.js";
 
@@ -161,6 +161,94 @@ test("odds: a target tried lately is on alert, and both chances keep their limit
   const again = missionOdds(rules, world, { ...s, espionage: { west: { missions: {}, away: [], reveals: [], reports: {}, tried: { [pid]: s.time }, guards: [] } } }, "west", "scout", pid);
   assert.equal(again.seen, first.seen + E.odds.again.seen);
   for (const o of [first, again]) assert.ok(o.works >= E.minPct && o.works <= E.maxPct && o.seen >= E.minPct && o.seen <= E.maxPct);
+});
+
+const war = (s) => { s.relations = { "east|west": { status: "war", since: 0, attacker: "west" } }; return s; };
+const harm = (e, s, mission, target, building) => e.advanceTo(ok(give(e, s, "p1", "SendAgent", { mission, target, ...(building ? { building } : {}) })), s.time + hours(E.missions[mission].hours));
+/** East's capital, scouted by west, with something to burn. */
+const scouted = (buildings) => {
+  const s = war(start()), pid = capital(s, "east");
+  Object.assign(s.provinces[pid], { buildings, construction: [] });
+  return { pid, s: sure.advanceTo(ok(give(sure, s, "p1", "SendAgent", { mission: "scout", target: pid })), hours(6)) };
+};
+
+test("unrest: morale falls and doesn't rise for two days", () => {
+  const s = war(start()), pid = capital(s, "east"), M = E.missions.unrest;
+  const without = sure.advanceTo(s, hours(M.hours)).provinces[pid].morale;
+  const done = harm(sure, s, "unrest", pid);
+  assert.ok(Math.abs(done.provinces[pid].morale - (without + M.moraleAdd)) < 1e-9);
+  assert.deepEqual(provinceProductionNow(rules, world, { ...done, provinces: { ...done.provinces, [pid]: { ...done.provinces[pid], penalties: [] } } }, pid), provinceProductionNow(rules, world, done, pid), "output only suffers through morale");
+  const later = (h) => sure.advanceTo(done, done.time + hours(h)).provinces[pid].morale;
+  assert.ok(later(M.holdHours - 1) <= done.provinces[pid].morale);
+  assert.ok(later(M.holdHours + 6) > later(M.holdHours - 1));
+});
+
+test("arson burns a level of a building we can see; it can be repaired", () => {
+  const { s, pid } = scouted({ farmland: 2 });
+  const once = harm(sure, s, "arson", pid, "farmland");
+  assert.equal(once.provinces[pid].buildings.farmland, 1);
+  assert.equal(once.provinces[pid].ruins.farmland, 2);
+  const twice = harm(sure, once, "arson", pid, "farmland");
+  assert.ok(!("farmland" in twice.provinces[pid].buildings), "gone, not level 0");
+  assert.equal(twice.provinces[pid].ruins.farmland, 2);
+});
+
+test("arson needs to know the place, and refuses without telling what stands there", () => {
+  const s = war(start()), pid = capital(s, "east");
+  s.provinces[pid].buildings = { farmland: 1 };
+  assert.notEqual(sure.visibleState(s, "p1").sight[pid], "full");
+  const say = (building) => { const r = give(sure, s, "p1", "SendAgent", { mission: "arson", target: pid, building }); return [r.code, r.reason]; };
+  assert.equal(say("farmland")[0], "UnknownBuilding");
+  assert.deepEqual(say("farmland"), say("church"));
+  const view = scouted({ port: 1, shipyard: 1, farmland: 1 });
+  view.s.provinces[view.pid].construction = [{ building: "farmland" }];
+  const code = (building) => give(sure, view.s, "p1", "SendAgent", { mission: "arson", target: view.pid, building }).code;
+  assert.equal(code("farmland"), "UnknownBuilding", "being worked on");
+  assert.equal(code("port"), "UnknownBuilding", "the Shipyard needs it");
+  assert.equal(code("constructor"), "UnknownBuilding");
+  assert.ok(give(sure, view.s, "p1", "SendAgent", { mission: "arson", target: view.pid, building: "shipyard" }).ok);
+});
+
+test("spoiled stores: half the food of a castle, also of an independent one", () => {
+  const s = war(start()), pid = capital(s, "east");
+  const left = sure.advanceTo(s, hours(E.missions.spoil.hours)).provinces[pid].food;
+  assert.ok(Math.abs(harm(sure, s, "spoil", pid).provinces[pid].food - left * E.missions.spoil.foodPct) < 0.05, "but for what the last tick brought");
+  const free = Object.values(s.provinces).find((p) => p.owner.startsWith("minor")).id;
+  s.provinces[free].fortLevel = 1;
+  assert.ok(give(sure, s, "p1", "SendAgent", { mission: "spoil", target: free }).ok);
+  assert.equal(give(sure, s, "p1", "SendAgent", { mission: "unrest", target: free }).code, "NotAnEnemy");
+  s.provinces[pid].fortLevel = 0;
+  assert.equal(give(sure, s, "p1", "SendAgent", { mission: "spoil", target: pid }).code, "NoFort");
+});
+
+test("no sabotage in peace, and an agent whose war ends comes home", () => {
+  const s = start(), pid = capital(s, "east");
+  s.relations = {};
+  for (const mission of ["unrest", "spoil", "arson"]) assert.equal(give(sure, s, "p1", "SendAgent", { mission, target: pid }).code, "NotAnEnemy");
+  const sent = structuredClone(ok(give(sure, war(s), "p1", "SendAgent", { mission: "spoil", target: pid })));
+  sent.relations = {};
+  const back = sure.advanceTo(sent, hours(E.missions.spoil.hours));
+  assert.ok(back.events.some((e) => e.type === "AgentReturned") && !back.events.some((e) => e.type === "Sabotaged"));
+});
+
+test("the victim always learns of the damage, but of the culprit only if the agent was seen", () => {
+  const s = war(start()), pid = capital(s, "east");
+  for (const [e, seen] of [[sure, false], [engineWith(1000, 1000), true]]) {
+    const done = harm(e, s, "unrest", pid);
+    const news = e.visibleState(done, "p2").events.filter((x) => /Sabotaged|Agent|Mission/.test(x.type));
+    assert.deepEqual(news.map((x) => x.type), seen ? ["Sabotaged", "AgentCaught"] : ["Sabotaged"]);
+    assert.equal(JSON.stringify(news[0]).includes("west"), false, "no name in it");
+    assert.equal(JSON.stringify(news).includes("west"), seen);
+    assert.ok(!e.visibleState(done, "p1").events.some((x) => x.type === "Sabotaged"));
+  }
+});
+
+test("a scout nobody saw warns nobody of sabotage; one who was seen does", () => {
+  const { s, pid } = scouted({ farmland: 1 });
+  const again = (x) => missionOdds(rules, world, x, "west", "arson", pid).parts.some((p) => p.id === "again");
+  assert.equal(again(s), false);
+  assert.equal(again(harm(sure, s, "unrest", pid)), true);
+  assert.equal(again(caught.advanceTo(ok(give(caught, war(start()), "p1", "SendAgent", { mission: "scout", target: pid })), hours(6))), true);
 });
 
 test("the same seed gives the same result, in one step or many", () => {

@@ -2594,3 +2594,11 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Secrecy:** an event names every realm that gets it, so the victim's event is separate and comes only when the agent was seen. A refused shadow order reads the same whether the army is hidden or doesn't exist, and a failed one doesn't say where it is.
 - **Bots** scout enemy border provinces, follow armies they can't count and guard their capital, only in war. They don't use surveys: they would make nothing of them yet.
 - **Counter-spies are upkeep** (`agents` in `realmUpkeep`), so unpaid upkeep stops them like everything else.
+
+### D-307 (2026-12-30): Sabotage, the second part of espionage
+- **Decision** (the user: "start the second part of espionage meanwhile"): unrest, arson and spoiled stores, with the prices and chances of the SWOT analysis (GDD §12a). Missions with `against` in `espionage.json` do harm; they go only against enemies, spoiled stores also against independents. Unrest and arson leave independents out: they earn nothing with either and would only be gold wasted.
+- **The victim** gets `Sabotaged` without the sender's name; `AgentCaught` names him, only if the agent was seen.
+- **Arson** needs to see the building, and a refusal reads the same whether it doesn't stand there or isn't known. Not one that is being worked on, nor one another building there needs, so nothing is left standing that couldn't be built.
+- **Unrest** is kept among the province's `penalties` (source `unrest`, no cut in output), so saves needed no new version. It ends when the province changes hands.
+- **Being on guard:** the penalty for a second mission within 72 h counts sabotage apart from scouting, or the scout that arson needs would spoil it. An agent who was seen puts them on guard against both.
+- **Bots** sabotage only in war, after everything a scout or shadow could do, with their own limits (`spymaster.sabotage`).

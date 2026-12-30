@@ -76,6 +76,13 @@ export function seasonText(rules, season) {
     (regenSeason[season] ?? 1) > 1 && "Levy pools refill faster.",
   ].filter(Boolean).join(" ");
 }
+const harmIcon = (p) => ({ unrest: "heart", arson: "flame", spoil: "grain" })[p.mission];
+/** What an agent did to a province (D-307), for the one who sent him and the one who suffers it. */
+const harmText = (p, n) => ({
+  unrest: () => `Morale fell to ${Math.round(p.morale)}% and won't recover for ${n.rules.data.espionage.missions.unrest.holdHours} hours.`,
+  arson: () => `The ${n.building(p.building)} ${p.level ? `is down to level ${p.level}` : "is gone"}. Repairs cost less than building anew.`,
+  spoil: () => `Half the food is gone: the castle's stores last ${fmtDays(p.food)} days now.`,
+})[p.mission]();
 /** The side a realm fights on, leading it or beside an ally (D-141), or undefined. */
 const sideOfRealm = (p, me) => ["attacker", "defender"].find((k) => p[k].realm === me || p[k].allies?.includes(me));
 /** The side of a sea battle a realm is on, or undefined. */
@@ -295,18 +302,23 @@ const RULES = {
   MissionEnded(p, me, n) {
     if (p.realm !== me) return null;
     const lost = p.seen ? " Your agent was seen and is lost; they know who sent him." : "";
-    const [who, where] = p.mission === "survey" ? [n.realm(p.target), { go: "agents", provinceId: null }] : p.mission === "scout" ? [n.prov(p.target), { provinceId: p.target }] : [p.worked ? n.army(p.target) : "an army", { provinceId: p.provinceId }];
-    const { name, sightHours } = n.rules.data.espionage.missions[p.mission];
-    if (!p.worked) return news("eye", `${name} failed: ${who}`, `Your agent learned nothing.${lost}`, where);
+    const [who, where] = p.mission === "survey" ? [n.realm(p.target), { go: "agents", provinceId: null }] : p.mission !== "shadow" ? [n.prov(p.target), { provinceId: p.target }] : [p.worked ? n.army(p.target) : "an army", { provinceId: p.provinceId }];
+    const { name, sightHours, against: harms } = n.rules.data.espionage.missions[p.mission];
+    if (!p.worked) return news("eye", `${name} failed: ${who}`, `${harms ? "Your agent did no damage" : "Your agent learned nothing"}.${lost}`, where);
+    if (harms) return news(harmIcon(p), `${name}: ${who}`, `${harmText(p, n)}${lost || " Nobody knows it was you."}`, where);
     const what = p.mission === "survey" ? "Their stores and trade are on the Agents page." : p.mission === "scout" ? `You see everything there for ${sightHours} hours.` : `You know its companies and where it goes for ${sightHours} hours.`;
     return news("eye", `${name}: ${who}`, `${what}${lost}`, where);
   },
   AgentReturned(p, me) {
     return p.realm === me ? info("eye", "An agent came home", "What he was sent after is gone, or no longer worth a spy.", { provinceId: null, go: "agents" }) : null;
   },
+  Sabotaged(p, me, n) {
+    const title = { unrest: "the people are stirred up", arson: `${n.building(p.building)} burned`, spoil: "the stores are spoiled" }[p.mission];
+    return p.owner === me ? urgent(harmIcon(p), `${n.prov(p.provinceId)}: ${title}`, `An agent did this. ${harmText(p, n)} Counter-spies would make the next one harder.`, { provinceId: p.provinceId }) : null;
+  },
   AgentCaught(p, me, n) {
     if (p.owner !== me) return null;
-    const what = { scout: "He was scouting the province.", shadow: "He was following an army.", survey: "He was counting your stores." }[p.mission];
+    const what = { scout: "He was scouting the province.", shadow: "He was following an army.", survey: "He was counting your stores.", unrest: "He was stirring up the people.", arson: "He was setting fires.", spoil: "He was after the stores of the castle." }[p.mission];
     return news("eye", `A spy of ${n.realm(p.sender)} caught in ${n.prov(p.provinceId)}`, what, { provinceId: p.provinceId });
   },
   PackHorsesSpent(p, me, n) {

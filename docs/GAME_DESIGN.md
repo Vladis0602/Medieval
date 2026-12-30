@@ -512,9 +512,9 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 - **Not** on the march, in battle, beside an enemy army, over the supply limit or while upkeep is unpaid.
 - Only damaged companies refill: a kind of company that was wiped out has to be recruited again. Numbers in `economy.json` (`recovery`).
 
-## 12a. Espionage ✅ first part *(D-306; the damaging part is not built)*
+## 12a. Espionage ✅ *(D-306, sabotage D-307)*
 
-Agents learn what the fog of war hides. They do no damage. Every number is in `engine/data/espionage.json`.
+Agents learn what the fog of war hides, and in a war they do damage. Every number is in `engine/data/espionage.json`.
 
 - **Agents:** every realm has 2, whatever its size. An agent at work is busy; one who is seen is lost, and a new one is ready after 48 h. An agent can be called back at any time; the gold is gone.
 - **Missions**, against anyone but allies:
@@ -525,12 +525,22 @@ Agents learn what the fog of war hides. They do no damage. Every number is in `e
 | Shadow | the bar of a foreign army in sight | 60 g | 6 h | 80% | 20% | its companies and where it goes for 48 h, wherever it is |
 | Survey | a realm at Diplomacy (no independents) | 90 g | 12 h | 70% | 25% | one report: goods in store, gain an hour, trade contracts |
 
-- **What changes the chances** (to succeed / to be seen): counter-spies −25 / +25, a capital −10 / +10, each fort level −3, a standing field army of the owner −10, morale below 50 +10, people of the sender's culture +10 / −10, the same target within 72 h −20 / +20. Both stay between 10% and 90%. The window shows both chances and what makes them up, and names what the player can't know.
+- **Sabotage** *(D-307)*, folded in the window of the province under "Sabotage":
+
+| Mission | Against | Cost | Takes | Works | Is seen | What it does |
+|---|---|---|---|---|---|---|
+| Unrest | enemies (a war is on) | 60 g | 12 h | 60% | 35% | −15 morale, and morale doesn't rise for 48 h. Land just conquered may break away (§7) |
+| Arson | enemies | 100 g | 18 h | 50% | 45% | one building of the sender's choice loses a level; repairs at half price, as after a raid. He must see what stands there (a scout), nobody may be working on it, and no other building there may need it (a Port under a Shipyard). Not castles or border forts |
+| Spoiled stores | enemies and independents | 120 g | 18 h | 50% | 45% | half the food in a castle is gone, so a siege ends sooner |
+
+- **Never in peace:** no sabotage against realms at peace or in a truce. If the war ends first, or the target is gone, the agent comes home.
+- **The victim always learns of the damage,** but of the sender only if the agent was seen.
+- **What changes the chances** (to succeed / to be seen): counter-spies −25 / +25, a capital −10 / +10, each fort level −3, a standing field army of the owner −10, morale below 50 +10, people of the sender's culture +10 / −10, the same target within 72 h −20 / +20 (sabotage counts apart: a scout nobody saw warns nobody). Both stay between 10% and 90%. The window shows both chances and what makes them up, and names what the player can't know.
 - **Counter-spies:** in up to 3 own provinces, 1 gold/h each. Only their realm knows where they are. While upkeep is unpaid they don't watch.
 - **Secrecy:** nobody learns of an agent who wasn't seen. If he was, the realm he was sent against learns what he did and who sent him; outside a war that costs the sender 3 trust. A failed shadow doesn't tell where the army is.
 - **Allies** see what a scout sees, as with every sight. An army's shadow and the reports stay with the realm that paid.
-- **Bots** use it only in a war with a realm, one agent a day at most and with 400 gold left: they scout enemy border provinces they can't see into, else follow a strong army they can't count. They guard their capital while the war lasts. They don't use surveys.
-- **Not built:** missions that do damage (unrest, arson, spoiled stores), planned only against enemies and independents, with the victim always told of the damage; then robbing the tax chest, false letters, an opened gate, freeing captives.
+- **Bots** use it only in a war with a realm, one agent a day at most and with 400 gold left: they scout enemy border provinces they can't see into, else follow a strong army they can't count. They guard their capital while the war lasts. They don't use surveys. Sabotage, with 700 gold left: the stores of a castle they besiege, unrest in land the enemy has just conquered if it could revolt, else a fire in the dearest building they see next to their land.
+- **Not built:** robbing the tax chest, false letters, an opened gate, freeing captives.
 
 ## 13. Seasons & supply ✅ (v1)
 
@@ -934,7 +944,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 ### 23.7 Priorities
 The order of work since 2026-12-28 is in `docs/COMPETITIVENESS_PLAN.md`:
 1. **Done:** goods that matter (D-252), revolts in conquered land (D-289), council goals, advisor and chronicle.
-2. **Now:** espionage. The part that only informs is built (§12a, D-306); the damaging part comes next.
+2. **Done:** espionage, both parts (§12a, D-306, D-307).
 3. **Open:** a finish worth playing for (countdown, feasts), peace with terms, mercenaries, places worth a war, ambushes, rivalries.
 4. **Later:** stances, Ages and event cards (M13 to M15), multiplayer (M16), more scenarios and maps.
 
@@ -964,3 +974,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-25 | v1.2 Everything since then is in `docs/DECISIONS.md` (D-069 to D-209): the finished single-player game, the naval layer, border forts, and where version 1 ends |
 | 2026-12-30 | v1.4 Whole document checked against the game (D-304). Corrected: fort prices, gold of rivers, coasts and rich cities, slots, payback, victory points, alliance sizes. Brought up to date: main map, realms and cultures, random maps, screens, story pages, roadmap. Between v1.3 and v1.4 each change was added to its section when it was built (D-253 to D-302) |
 | 2026-12-30 | v1.5 Espionage, the part that informs (§12a, D-306) |
+| 2026-12-30 | v1.5 Sabotage: unrest, arson, spoiled stores (§12a, D-307) |
