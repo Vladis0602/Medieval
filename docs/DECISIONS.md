@@ -2610,3 +2610,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Known, not solved:** Winter is quiet (2 to 6 battles in a year's last week), so every match ends on a quiet week; hardly anything is built after year 1 (slots used 66%, then 68% and 71%). A stronger finish and something new for the second year are the next questions.
 - **Bot matches** follow the scenario's two years (`--years` for others). A full run takes about twice as long.
 - **Found while checking:** a save made after the first revolt of a match was refused ("the map has changed"), because the save check didn't know the rebels, who join a match only then. Fixed in `checkFits`; such saves load again.
+
+### D-309 (2026-12-30): Rivers cross roads squarely
+- **Problem** (the user): bridges looked as if they lay along their river. Counted on All Europe: 119 of 334 bridges met it at less than 45 degrees over the length of a bridge, 23 at less than 20.
+- **Decision:** moving the bridge along the road doesn't help where road and river run side by side for a long way, so the **river** gives way: near such a crossing it is drawn with a small bend straight over the road. Where it wove over one road again and again, only the crossing it needs stays. Not the road: roads are shared at forks, armies walk on them, and their course is checked map data.
+- **How:** `ui/map/crossRivers.js`, worked out from the map when it is opened, so it follows redrawn routes and works for every map. A bend keeps 5 map units from towns, on land and out of lakes; side rivers follow the river they flow into. A bridge needs at least 40 degrees now (about 17 before).
+- **Result:** under 40 degrees only crossings hidden beneath a town are left, and at most 2% elsewhere (tested on all three maps). About 295 bridges instead of 334, because needless crossings went. Opening the map takes about 0.3 s longer on the development machine.
+- Only drawing: rules, distances and bots don't know the rivers' courses.

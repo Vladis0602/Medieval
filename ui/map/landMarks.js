@@ -2,6 +2,7 @@
 // worked out once per map, always the same, clear of the towns and names. They are fixed to the land;
 // inView.js puts them on the map, one group per province. Pure: no DOM.
 
+import { drawnRivers } from "./crossRivers.js";
 import { insideTest, labelPoint } from "./geometry.js";
 
 /** Drawings by terrain, around (0, 0) in map units: what is filled light, green or dark, and the ink lines.
@@ -81,7 +82,7 @@ const moved = (d, x, y) => d.replace(/([MCHVL])([^A-Za-z]*)/g, (_, c, nums) => {
 export function landMarks(model) {
   const provinces = new Map(model.provinces.map((p) => [p.id, p])), known = new Map();
   const lakes = (model.mapData.waters?.lakes ?? []).map((l) => l.ring.map(([lon, lat]) => model.proj.toXY(lon, lat)));
-  const banks = (model.mapData.waters?.rivers ?? []).flatMap((r) => r.lines.flatMap((line) => line.map(([lon, lat]) => model.proj.toXY(lon, lat))));
+  const banks = drawnRivers(model).flatMap((r) => r.lines.flat());
   const inLake = insideTest(lakes);
   /** On or at the edge of a lake, or by a river (D-254). */
   const wet = (x, y) => [[0, 0], [-5, 0], [5, 0], [0, -4], [0, 3]].some(([dx, dy]) => inLake(x + dx, y + dy)) || banks.some(([u, v]) => Math.abs(u - x) < 4 && Math.abs(v - y) < 4);
