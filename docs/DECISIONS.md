@@ -2461,7 +2461,7 @@ Asked for by the user after taking Scotland too quickly as England. Numbers in `
 - **Bots** leave the three cheapest companies in restless land and go on with the rest; a small army waits (`bots/guards.js`).
 - **On screen:** a section *Unrest* in "Your realm" and in the province window with the chance and the time, a warning at the top, and lines for wars, army and conquest in the morale tooltip.
 - **Saves:** schema 30, `conquest` on every province; land taken before is at rest.
-- **Measured** (12 Swift matches, the same seeds before and after): no refused orders, 2.3 revolts a match, 12 instead of 20 provinces taken from other realms, 62 instead of 100 battles, 0.1 instead of 0.3 realms wiped out. France still wins most often (4 of 12). Twelve matches are too few to judge the balance.
+- **Measured** (12 Swift matches, the same seeds before and after): no refused orders, 2.3 revolts a match, 12 instead of 20 provinces taken from other realms, 62 instead of 100 battles (compared with matches from before the playthrough fixes; against the version just before it, 12 instead of 15 and 62 instead of 67: most of the change came from the bots' caution, D-272), 0.1 instead of 0.3 realms wiped out. France still wins most often (4 of 12). Twelve matches are too few to judge the balance.
 
 ### D-290 · 🟡 · Buttons say everything they do
 - No button ends in "…" any more: Leave the alliance, Vote to expel, Declare war, Storm the fort, Build engines, Choose where to retreat, Execute, Send the picture. Those that need a second step still ask first. "Loading…" and the like stay: they say that something is going on.
@@ -2566,3 +2566,9 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Not changed:** the balance. The user decides.
 - **Check of the night's changes** (12 Swift matches with commit 8e917b7: D-297 to D-302, same seeds, against this night's version): no refused orders, battles 60 → 57 and conquests between realms 10 → 14 (medians), wars 13 → 15, revolts 3 → 2, horses left at the end 916 → 731 per realm. 3 of 5 targets, as usual with 12 matches. Aragon and Portugal were wiped out once each. The full runs do not cover these changes; they are due again before the merge.
 - **Experience in 3 of those matches (D-302), at the end:** of 938 to 990 companies 45 to 57 were bronze, 0 to 12 silver, none gold. Few, because bots fight about 60 battles a match and don't pass strength on.
+
+### D-304 (2026-12-30): The design document is checked against the game, once a day
+- **Decision** (the user: "review Game Design document and update if necessary… once a day automatically"): the whole document was compared with the data and the code. Its rules were mostly right; the opening, map, realms, screens and roadmap still described the small first map.
+- **Corrected numbers:** fort prices, the gold of rivers, coasts and rich cities, building slots, payback times, castles and victory points of both maps, alliance sizes. Rus realms do have a unique unit (a scenario note said they don't).
+- **Test:** `tests/tools/gameDesign.test.js` compares the prices, map sizes, morale and experience numbers in the document with the data.
+- **Daily:** a scheduled task compares the day's commits and decisions with the document in the evening, before the bot matches of the night, and changes only the document.
