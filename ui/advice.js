@@ -21,7 +21,7 @@ function namer(ctx) {
   const place = (id) => world.provinces[id]?.name ?? (world.seas.zones[id] ? `the ${world.seas.zones[id].name}` : "your siege");
   const person = (id) => state.characters[id]?.name ?? "your lord";
   return {
-    realm, place, person, state, units: engine.rules.units, ships: engine.rules.sea.units,
+    realm, place, person, state, work: world.realms[state.players?.[ctx.playerId]?.realmId]?.greatWork, units: engine.rules.units, ships: engine.rules.sea.units,
     army: (id) => (state.armies[id] ? `the ${armyName(state.armies[id], ctx)}` : "your army"),
     at: (id) => place(state.armies[id]?.location),
     from: (id) => realm(state.proposals[id]?.from),
@@ -37,7 +37,7 @@ const OPTIONS = { occupy: "Occupy", pillage: "Pillage", raze: "Raze" };
 /**
  * How each order of a bot reads as advice. rank: the lower, the more it presses; group: only one of a group is
  * shown while there is something else to say. Orders that aren't here are small steps no advisor speaks of.
- * @type {Record<string, {rank: number, group: string, icon: string, title: (p: any, n: ReturnType<typeof namer>, why: string) => string, go: (p: any) => {kind: string, id: string}}>}
+ * @type {Record<string, {rank: number, group: string, icon: string, title: (p: any, n: ReturnType<typeof namer>, why: string) => string, go: (p: any, n: ReturnType<typeof namer>) => {kind: string, id: string}}>}
  */
 const ORDERS = {
   Sally: { rank: 0, group: "siege", icon: "swords", title: (p, n) => `Sally out of ${n.place(p.provinceId)}`, go: tab("overview") },
@@ -60,6 +60,7 @@ const ORDERS = {
   ProposeAlliance: { rank: 7, group: "ally", icon: "hand", title: (p, n) => `Offer ${n.realm(p.realmId)} an alliance`, go: (p) => ({ kind: "realm", id: p.realmId }) },
   CallToArms: { rank: 7, group: "calls", icon: "bell", title: (p, n) => `Call ${n.realm(p.allyId)} to arms against ${n.realm(p.enemyId)}`, go: (p) => ({ kind: "realm", id: p.allyId }) },
   Build: { rank: 8, group: "build", icon: "build", title: (p, n, why) => buildTitle(why, n.place(p.provinceId)), go: tab("build") },
+  BuildGreatWork: { rank: 8, group: "work", icon: "crown", title: (p, n) => `Build your Great Work, ${n.work.name}`, go: (p, n) => ({ kind: "build", id: n.work.provinceId }) },
   Recruit: { rank: 8, group: "recruit", icon: "swords", title: (p, n) => `Recruit ${n.units[p.unit].name} in ${n.place(p.provinceId)}`, go: tab("recruit") },
   PackHorses: { rank: 8, group: "horses", icon: "horses", title: (p, n) => `Give ${n.army(p.armyId)} pack horses`, go: army },
   SendAgent: { rank: 7, group: "agents", icon: "eye", title: (p, n) => ({ scout: `Send a scout to ${n.place(p.target)}`, unrest: `Stir up ${n.place(p.target)}`, arson: `Set a fire in ${n.place(p.target)}`, spoil: `Spoil the stores of ${n.place(p.target)}` }[p.mission] ?? `Shadow ${n.army(p.target)}`), go: (p) => ({ kind: p.mission === "shadow" ? "army" : "province", id: p.target }) },
@@ -137,7 +138,7 @@ export function adviceList(thoughts, alerts, ctx) {
   const n = namer(ctx);
   const all = thoughts.filter((t) => ORDERS[t.type]).map((t, i) => {
     const o = ORDERS[t.type];
-    return { rank: o.rank, group: o.group, id: `${t.type}_${i}`, icon: o.icon, title: o.title(t.payload, n, t.why), text: reasonText(t, ctx), go: o.go(t.payload), picture: pictureOf(t, ctx) };
+    return { rank: o.rank, group: o.group, id: `${t.type}_${i}`, icon: o.icon, title: o.title(t.payload, n, t.why), text: reasonText(t, ctx), go: o.go(t.payload, n), picture: pictureOf(t, ctx) };
   });
   for (const a of alerts) {
     if (!(a.id in ALERTS)) continue;

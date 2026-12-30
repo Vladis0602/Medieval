@@ -8,6 +8,7 @@
 // (realmProfile).
 // A behaviour of bots/index.js.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { alliesOf } from "../engine/diplomacy.js";
 import { placementOk, workCost } from "../engine/buildings.js";
 import { realmProfile } from "../engine/profile.js";
@@ -200,7 +201,7 @@ function harbour(bot) {
     const [best] = mine.map((pid) => ({ pid, route: way(ally, [...ready, pid]) })).filter((x) => x.route && (!now || x.route.harbours.length < now.harbours.length) && allowed("Build", { provinceId: x.pid, building: port }))
       .sort((a, b) => a.route.harbours.length - b.route.harbours.length || a.route.hours - b.route.hours || (a.pid < b.pid ? -1 : 1));
     if (!best) continue;
-    const cost = workCost(rules, world.provinces[best.pid], state.provinces[best.pid], port, 1);
+    const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[best.pid], state.provinces[best.pid], port, 1));
     if (!purse.covers(cost)) continue;
     purse.pay(cost);
     return [{ type: "Build", payload: { provinceId: best.pid, building: port }, why: `${B.buildings[port].name} in ${world.provinces[best.pid].name}: ${now ? `it saves the toll on goods for ${world.realms[ally].name}` : `our goods reach ${world.realms[ally].name} only by sea`}` }];

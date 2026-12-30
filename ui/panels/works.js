@@ -2,6 +2,7 @@
 // where it can be ordered, and order it there. What is possible, and why not, comes from build.js
 // and recruit.js, so from engine.checkOrder. worksInfo() and worksHtml() are pure.
 
+import { greatWorkHtml, greatWorkInfo } from "./greatWork.js";
 import { costHtml, upkeepText } from "../parts/cost.js";
 import { buildingPicture, icon, shipPicture } from "../parts/icons.js";
 import { infoHtml } from "../parts/info.js";
@@ -73,7 +74,7 @@ export function worksInfo(ctx, works) {
   const { realmId } = state.players[playerId];
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const tiles = TILES[works.kind](mine, ctx, works.ports).map((t) => ({ ...t, ready: t.rows.filter((r) => !r.blocked).length }));
-  return { kind: works.kind, coast: mine.some((pid) => world.seas?.ofProvince[pid]), tiles, picked: tiles.find((t) => t.id === works.pick) ?? null, stock: state.realms[realmId].resources };
+  return { work: works.kind === "build" ? greatWorkInfo(ctx) : null, kind: works.kind, coast: mine.some((pid) => world.seas?.ofProvince[pid]), tiles, picked: tiles.find((t) => t.id === works.pick) ?? null, stock: state.realms[realmId].resources };
 }
 
 function tileHtml(t, picked) {
@@ -116,7 +117,7 @@ function listHtml(w, t, open) {
 export function worksHtml(w, { works, worksNotice = "" }) {
   const kind = (id, name) => `<button type="button" class="btn btn-secondary" data-works="kind:${id}" aria-pressed="${w.kind === id}">${name}</button>`;
   return `<section class="court works"><div class="acts" role="group" aria-label="What to order">${kind("build", "Buildings")}${kind("recruit", "Companies")}${w.coast ? kind("ships", "Ships") : ""}</div>
-${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}
+${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}${w.work ? greatWorkHtml(w.work, { away: true }) : ""}
 <p class="muted">${w.kind === "build" ? "Pick a building" : w.kind === "ships" ? "Pick a ship" : "Pick a company"}${infoHtml("The number says in how many of your provinces you can order it now.")}</p>
 <div class="tiles">${w.tiles.map((t) => tileHtml(t, w.picked)).join("")}</div>
 <div id="works-list">${w.picked ? listHtml(w, w.picked, works.blocked) : ""}</div></section>`;
@@ -131,6 +132,7 @@ ${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}
 export function pressWorks(button, { selection, orders, refresh, now = () => performance.now() }) {
   const { works } = selection;
   if (button.dataset.fold === "works") { selection.works = { ...works, blocked: button.getAttribute("aria-expanded") !== "true" }; refresh(); return true; }
+  if (button.dataset.great) { orders.give({ type: button.dataset.great, payload: {}, section: "works" }); return true; }
   if (!button.dataset.works) return false;
   const [what, a, ...rest] = button.dataset.works.split(":");
   const b = rest.join(":");

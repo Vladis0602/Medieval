@@ -8,6 +8,7 @@
 // and for a last blow when the castle is about to fall.
 // Relief is a matter for the field armies (general.js). A behaviour of bots/index.js.
 
+import { realmCost, realmHours } from "../engine/greatWorks.js";
 import { warsOf } from "../engine/diplomacy.js";
 import { battleIn } from "../engine/battles.js";
 import { occupationStatus } from "../engine/capture.js";
@@ -86,17 +87,18 @@ function engines(bot, pid, siege, armies, wait) {
   const breached = { ...state, provinces: { ...state.provinces, [pid]: { ...p, fortHp: 0 } } };
   if (!verdict(bot, forecastAssault(rules, world, breached, armies[0].id), wait.hours, wait.loss).good) return [];
   const rate = (unit) => engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain);
+  const hoursFor = (unit) => realmHours(rules, world, state, realmId, "force", siteHours(rules, unit, terrain, engineer));
   const jobs = worksOf(p, realmId);
   let ready = 0;
   const coming = jobs.map((j) => {
-    ready = (j.finishAt === null ? ready + siteHours(rules, j.unit, terrain, engineer) : Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR));
+    ready = (j.finishAt === null ? ready + hoursFor(j.unit) : Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR));
     return { at: ready, rate: rate(j.unit) };
   });
   const before = Math.min(wait.hours, breachHours(siege.hp, siege.perHour, coming));
   const options = siteEngines(rules.units, world.realms[realmId].culture).filter((u) => !missingKnowHow(rules, state, realmId, u)).map((unit) => {
-    const at = ready + siteHours(rules, unit, terrain, engineer);
+    const at = ready + hoursFor(unit);
     const saved = before - breachHours(siege.hp, siege.perHour, [...coming, { at, rate: rate(unit) }]);
-    return { unit, saved, cost: siteCost(rules, unit, terrain) };
+    return { unit, saved, cost: realmCost(rules, world, state, realmId, "force", siteCost(rules, unit, terrain)) };
   }).filter((x) => x.saved >= minSavedHours).sort((a, b) => b.saved / b.cost.gold - a.saved / a.cost.gold);
   for (const { unit, saved, cost } of options) {
     const payload = { armyId: armies[0].id, unit };

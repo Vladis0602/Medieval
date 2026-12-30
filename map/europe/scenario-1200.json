@@ -44,6 +44,7 @@
    "culture": "western",
    "color": "#2f4f9e",
    "playable": true,
+   "greatWork": {"kind": "cathedral", "name": "Notre-Dame", "text": "Building began in 1163 and was well under way in 1200."},
    "difficulty": "medium",
    "ruler": {
     "name": "Philip II Augustus",
@@ -92,6 +93,7 @@
    "culture": "central",
    "color": "#c9a227",
    "playable": true,
+   "greatWork": {"kind": "court", "name": "Imperial Castle", "text": "The Hohenstaufen built it up as a place for their courts and diets."},
    "difficulty": "medium",
    "ruler": {
     "name": "Philip of Swabia",
@@ -135,6 +137,7 @@
    "culture": "central",
    "color": "#8a5a2b",
    "playable": true,
+   "greatWork": {"kind": "court", "name": "Dankwarderode and the Lion", "text": "Henry the Lion's castle. The bronze lion before it stood for his right to judge."},
    "difficulty": "hard",
    "ruler": {
     "name": "Otto IV of Brunswick",
@@ -176,6 +179,7 @@
    "culture": "nordic",
    "color": "#b22a2a",
    "playable": true,
+   "greatWork": {"kind": "lodge", "name": "Roskilde Cathedral", "text": "One of the first great brick churches of the north, begun in the 1170s."},
    "difficulty": "easy",
    "ruler": {
     "name": "Canute VI",
@@ -215,6 +219,7 @@
    "culture": "central",
    "color": "#d6556b",
    "playable": true,
+   "greatWork": {"kind": "lodge", "name": "Wawel Cathedral", "text": "The second cathedral on the castle hill, from the 12th century."},
    "difficulty": "medium",
    "ruler": {
     "name": "Leszek the White",
@@ -251,6 +256,7 @@
    "culture": "central",
    "color": "#3d8b4f",
    "playable": true,
+   "greatWork": {"kind": "palace", "name": "Royal Palace", "text": "Rebuilt by Béla III, the king's father, in the late 12th century."},
    "difficulty": "medium",
    "ruler": {
     "name": "Emeric",
@@ -285,6 +291,7 @@
    "culture": "italian",
    "color": "#0f8a8a",
    "playable": true,
+   "greatWork": {"kind": "arsenal", "name": "Arsenal", "text": "The state shipyard, by tradition founded in 1104."},
    "difficulty": "hard",
    "ruler": {
     "name": "Enrico Dandolo",
@@ -330,6 +337,7 @@
    "culture": "balkan",
    "color": "#6b8e23",
    "playable": true,
+   "greatWork": {"kind": "walls", "name": "Tsarevets", "text": "The fortress of the tsars on its hill above the river."},
    "difficulty": "hard",
    "ruler": {
     "name": "Kaloyan",
@@ -371,6 +379,7 @@
    "culture": "byzantine",
    "color": "#6a2c8a",
    "playable": true,
+   "greatWork": {"kind": "walls", "name": "Theodosian Walls", "text": "Eight hundred years old in 1200. The work is their full repair."},
    "difficulty": "easy",
    "ruler": {
     "name": "Alexios III Angelos",

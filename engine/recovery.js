@@ -8,6 +8,7 @@
 //   stand, or from the capital's while they are abroad.
 // A kind of company of which nothing is left doesn't come back. Garrisons recover by engine/garrisons.js.
 
+import { greatWorkEffect } from "./greatWorks.js";
 import { allied } from "./diplomacy.js";
 import { battleOf } from "./battles.js";
 import { addHome } from "./levies.js";
@@ -79,10 +80,11 @@ export function armyRecovery(rules, world, state, army, at) {
   const R = rules.data.economy.recovery;
   const pid = armyProvince(army, state.time);
   const share = state.provinces[pid].owner === army.owner ? 1 : R.alliedMultiplier;
+  const faster = 1 + greatWorkEffect(rules, world, state, army.owner, "recoveryPct"); // a Great Hospital (D-310)
   const perDay = {};
   let days = 0;
   for (const [u, n] of lost) {
-    perDay[u] = (army.units[u] + n) * (R.pctPerDay[rules.units[u].kind] / 100) * share;
+    perDay[u] = (army.units[u] + n) * (R.pctPerDay[rules.units[u].kind] / 100) * share * faster;
     days = Math.max(days, n / perDay[u]);
   }
   const sum = (o) => Object.values(o).reduce((s, n) => s + n, 0);

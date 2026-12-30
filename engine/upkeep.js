@@ -7,6 +7,7 @@
 // unpaid, its forts lose fortifications.unpaidDecayPctPerHour of their full HP per hour instead of
 // repairing (engine/forts.js), and its military buildings stop recruiting (Recruit, M5).
 
+import { greatWorkEffect } from "./greatWorks.js";
 import { allArmies } from "./voyages.js";
 import { guardUpkeep } from "./espionage.js";
 import { borderFortUpkeep } from "./borderForts.js";
@@ -94,17 +95,21 @@ export function realmUpkeep(rules, world, state) {
   for (const realmId of world.realmIds) {
     if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, fleets: {}, agents: {}, total: {} };
   }
+  /** What a realm's Great Work leaves of an upkeep (D-310). */
+  const share = (realmId, effect) => 1 + greatWorkEffect(rules, world, state, realmId, effect);
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
     const r = out[p.owner];
     if (!r) continue; // minors
     for (const [bid, lvl] of Object.entries(p.buildings)) addInto(r.buildings, buildingUpkeep(rules.buildings, bid, lvl));
-    addInto(r.forts, fortUpkeep(rules.buildings, p.fortLevel));
-    addInto(r.forts, borderFortUpkeep(rules.buildings, p));
+    const forts = share(p.owner, "fortUpkeepPct");
+    addInto(r.forts, fortUpkeep(rules.buildings, p.fortLevel), forts);
+    addInto(r.forts, borderFortUpkeep(rules.buildings, p), forts);
   }
   for (const army of allArmies(state)) {
     if (out[army.owner]) addInto(out[army.owner].armies, armyUpkeep(rules, army));
   }
+  for (const [id, r] of Object.entries(out)) if (r.armies.gold) r.armies.gold *= share(id, "armyGoldPct");
   for (const f of Object.values(state.fleets ?? {})) if (out[f.owner]) addInto(out[f.owner].fleets, fleetUpkeep(rules, f));
   for (const [id, r] of Object.entries(out)) {
     const guards = guardUpkeep(rules, state, id); // counter-spies (D-306)

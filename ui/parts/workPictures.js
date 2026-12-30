@@ -1,5 +1,7 @@
-// Pictures for the proposed Great Works (docs/YEAR_TWO_PROPOSAL.md): 60 x 46, like ui/parts/buildingPictures.js.
-import { c, LAND, LINE, SEA, WAVES } from "../../../ui/parts/ink.js";
+// Pictures of the Great Works (D-310), drawn like those of the buildings: 60 x 46, ink and flat colour.
+// A realm without its own (a random map's) shows the one of its kind.
+
+import { c, LAND, LINE, pictureHtml, SEA, symbols, WAVES } from "./ink.js";
 const fill=(k,d)=>`<path ${c(k)} d="${d}"/>`,flat=(k,d)=>`<path ${c(k)} stroke="none" d="${d}"/>`,line=d=>`<path ${LINE} d="${d}"/>`,thin=d=>`<path ${LINE} style="stroke-width:.8" d="${d}"/>`,dark=d=>`<path fill="var(--art-ink)" stroke="none" d="${d}"/>`,disc=(k,x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" ${c(k)}/>`;
 const goldline=(d,w=1.6)=>`<path ${LINE} style="stroke:var(--art-gold);stroke-width:${w}" d="${d}"/>`;
 const cross=(x,y,h=6)=>goldline(`M${x} ${y}v${-h}M${x-2} ${y-h+2}h4`);
@@ -55,3 +57,15 @@ bohemia:SEA+river+stone(2,30,9,24,2,"cloth")+arch(4,30,5,6)+spire("red",2,6,9,5)
 const small=(k,s)=>{const bg=WORKS[k].startsWith(LAND)?LAND:SEA;WORKS[k]=bg+`<g transform="translate(30 46) scale(${s}) translate(-30 -46)">${WORKS[k].slice(bg.length)}</g>`};
 for(const[k,s]of[["kiev",.9],["sweden",.88],["vladimir",.9],["galicia_volhynia",.9],["croatia",.9],["almohads",.9],["poland",.95],["bulgaria",.96]])small(k,s);
 WORKS.novgorod=WORKS.novgorod.replace(dome(46,11,8,"gold",3),dome(46,12,6.5,"gold",3)).replace(dome(39,12,5,"steel",3),dome(39,13,4.5,"steel",2.5)).replace(dome(53,12,5,"steel",3),dome(53,13,4.5,"steel",2.5));
+
+/** The picture a kind of work is shown with where a realm has none of its own. */
+const OF_KIND = { cathedral: "france", palace: "hungary", bridge: "england", walls: "byzantium", arsenal: "venice", lodge: "denmark", hospital: "castile", court: "hre" };
+
+/** Every picture as a symbol, for the page's sprite. */
+export const workSymbols = () => symbols(Object.fromEntries(Object.entries(WORKS).map(([id, drawing]) => [`work_${id}`, drawing])));
+
+/** The picture of a realm's Great Work. @param {string} realmId @param {string} kind */
+export function workPicture(realmId, kind) {
+  const id = Object.hasOwn(WORKS, realmId) ? realmId : OF_KIND[kind];
+  return pictureHtml(id && `work_${id}`);
+}

@@ -37,6 +37,7 @@ function tellers(ctx) {
       const { a, b, caller } = e.payload, fought = wars.slice(0, wars.indexOf(e)).flatMap(({ payload: w }) => (w.a === caller ? [w.b] : w.b === caller ? [w.a] : []));
       return fought.includes(a) ? { who: b, foe: a } : { who: a, foe: b };
     },
+    work: (id) => world.realms[id].greatWork.name,
     place: (id) => placeName(world, id), mine: (id) => id === realmId,
     /** Everyone on the other side of a fight. */
     foes: (p) => listed(sideRealms(sideRealms(p.attacker).includes(realmId) ? p.defender : p.attacker).map(realm)),
@@ -116,6 +117,7 @@ const COURTS = {
   AllianceLeft: (p, t) => (p.cause === "eliminated" ? null : t.mine(p.realm) ? { us: true, text: "We left our alliance." }
     : { us: p.members.some(t.mine), text: `${t.realm(p.realm)} left ${p.members.some(t.mine) ? "our alliance" : `the alliance of ${listed(p.members.filter((id) => id !== p.realm).map(t.realm))}`}.` }),
   RulerDied: (p, t) => ({ us: t.mine(p.realm), text: `${p.name}, ${t.mine(p.realm) ? "our ruler" : `ruler of ${t.realm(p.realm)}`}, died ${(DEATHS[p.cause] ?? (() => "suddenly"))(p.age)}.${p.heir ? ` ${p.heir.name} followed.` : ""}` }),
+  GreatWorkCompleted: (p, t) => ({ us: t.mine(p.realm), text: `${t.mine(p.realm) ? "We" : t.realm(p.realm)} finished ${t.work(p.realm)} in ${t.place(p.provinceId)}.` }),
   RealmEliminated: (p, t) => ({ us: t.mine(p.realm), text: t.mine(p.realm) ? "Our realm is no more." : `${t.realm(p.realm)} is no more.` }),
   CapitalMoved: (p, t) => (t.mine(p.realm) ? { us: true, text: `Our court moved to ${t.place(p.to)}.` } : null),
   CommanderCaptured: (p, t) => ({ us: true, text: t.mine(p.realm) ? `${p.name} was taken prisoner${p.by ? ` by ${t.realm(p.by)}` : ""}.` : `We took ${p.name} of ${t.realm(p.realm)} prisoner.` }),

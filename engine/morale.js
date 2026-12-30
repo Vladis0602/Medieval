@@ -5,6 +5,7 @@
 // tools/maplib.py (morale_target); a test compares the two.
 
 import { taxMorale } from "./taxes.js";
+import { greatWorkEffect } from "./greatWorks.js";
 import { MS_PER_HOUR } from "./time.js";
 import { penaltyActive } from "./economy.js";
 import { RAID_PENALTY } from "./raids.js";
@@ -151,7 +152,8 @@ export function moraleTarget(rules, world, state, pid, counts = provinceCounts(s
   parts.wars = realm.minor ? 0 : war;
   parts.army = realm.minor ? 0 : Math.min(cfg.army.max, cfg.army.perCompany * (watch[pid] ?? 0));
   parts.conquest = conquestMorale(p, state.time);
-  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds + parts.taxes + parts.size + parts.wars + parts.army + parts.conquest;
+  parts.works = greatWorkEffect(rules, world, state, p.owner, "moraleAdd");
+  const raw = parts.base + parts.culture + parts.distance + parts.buildings + parts.levies + parts.ruler + parts.deeds + parts.taxes + parts.size + parts.wars + parts.army + parts.conquest + parts.works;
   return { target: Math.min(cfg.max, Math.max(cfg.min, raw)), parts, loyal };
 }
 

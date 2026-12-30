@@ -17,7 +17,7 @@ const DOUBLE_CLICK_MS = 300;
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
- * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"RaiseLevies"|"BuildShip"|"CancelShip"|"RaiseRealm"|"CaptureChoice", value: string}) => void} [opts.onAction]
+ * @param {(action: {type: "Build"|"BuildGreatWork"|"CancelGreatWork"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"RaiseLevies"|"BuildShip"|"CancelShip"|"RaiseRealm"|"CaptureChoice", value: string}) => void} [opts.onAction]
  *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
  * @param {(kind: string, id: string) => void} [opts.onGo]  the owner's Diplomacy button
  * @param {(id: string) => void} [opts.onPickArmy]  Select on an army in the Troops tab
@@ -77,6 +77,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
       lastBuild = e.timeStamp;
       if (!again) onAction({ type: "Build", value: b.dataset.build });
     }
+    else if (b.dataset.great) onAction({ type: b.dataset.great, value: "" });
     else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
     else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
     else if (b.dataset.recruit) onAction({ type: "Recruit", value: b.dataset.recruit });

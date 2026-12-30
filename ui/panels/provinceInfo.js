@@ -5,8 +5,9 @@
 //
 // Only what the engine already knows is shown: the window never estimates anything itself.
 
+import { workAt, workLineHtml } from "./greatWork.js";
 import { fortHp } from "../../engine/combat.js";
-import { portShut, provinceSlots, unitsRecovering, usedSlots } from "../../engine/index.js";
+import { portShut, provinceSlots, unitsRecovering, usedSlots, wallHp } from "../../engine/index.js";
 import { foodMaxDays } from "../../engine/forts.js";
 import { provinceProductionNow, RESOURCES } from "../../engine/economy.js";
 import { garrisonRecovery } from "../../engine/garrisons.js";
@@ -123,6 +124,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     features: geo.features,
     culture: geo.culture,
     morale: dyn?.morale ?? null,
+    work: dyn ? workAt(id, { world, rules, state: view }) : null,
     sight: sightInfo(id, { world, rules, view }),
     lastSeen: lastSeenIn(id, { world, view }),
     production: known ? provinceProductionNow(rules, world, view, id) : null,
@@ -132,7 +134,7 @@ export function provinceInfo(id, { world, rules, view, realmId = null }) {
     supply: dyn && realmId ? provinceSupply(rules, world, view, id, realmId) : null,
     fort: level > 0
       ? {
-        level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: known ? dyn.fortHp ?? 0 : null, maxHp: fortHp(rules, level, geo.terrain),
+        level, name: rules.fortLevels[level - 1]?.name ?? `Level ${level}`, hp: known ? dyn.fortHp ?? 0 : null, maxHp: dyn ? wallHp(rules, world, view, id) : fortHp(rules, level, geo.terrain),
         food: known ? dyn.food ?? 0 : null, foodMax: foodMaxDays(rules.buildings, level, dyn.buildings ?? {}),
       }
       : null,
@@ -301,7 +303,7 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const below = `<p class="sub"${p.owner ? ` data-hint="${esc([p.owner.name, p.seat].filter(Boolean).join(" · "))}"` : ""}>${owner}${seat}</p>${debug ? `<p class="muted debug-id">${esc(p.id)}</p>` : ""}`;
   const urgent = p.battle ? "Battle here" : alert;
   const body = tab === "overview"
-    ? `${battleSection(p)}${revoltSection(p)}${blockadeSection(p)}${capture}${sightHtml(p.sight)}${own ? "" : agents}${productionSection(p)}${supplySection(p)}${fortSection(p)}${buildingsSection(p)}${own ? agents : ""}${neighboursHtml(p, Boolean(folds.neighbours))}`
+    ? `${battleSection(p)}${revoltSection(p)}${blockadeSection(p)}${capture}${sightHtml(p.sight)}${own ? "" : agents}${productionSection(p)}${supplySection(p)}${fortSection(p)}${buildingsSection(p)}${workLineHtml(p.work)}${own ? agents : ""}${neighboursHtml(p, Boolean(folds.neighbours))}`
     : tab === "troops" ? troopsSection(p) : content;
   return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, tools: talk + toArmy, closeLabel: "Close the province window" })}
 ${landIconsHtml(p)}${keyNumbersHtml(p)}</div>

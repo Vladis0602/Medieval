@@ -4,6 +4,7 @@
 // goods pass, hunts hostile fleets it can beat, blockades hostile Ports, or raids hostile coasts and where hostile goods pass or probably do, whichever is worth more; it goes home to repair, and
 // when there is peace. A behaviour of bots/index.js.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { allied, alliesOf, atWar } from "../engine/diplomacy.js";
 import { greatCircleKm } from "../engine/morale.js";
 import { hulls } from "../engine/blockades.js";
@@ -109,12 +110,12 @@ function shipwrights(bot, mine, ports, reach, share, plunder) {
   const lacks = missingForShip(rules, ship, p);
   if (lacks) {
     const payload = { provinceId: site, building: lacks.building };
-    const cost = workCost(rules, world.provinces[site], p, lacks.building, (p.buildings[lacks.building] ?? 0) + 1);
+    const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[site], p, lacks.building, (p.buildings[lacks.building] ?? 0) + 1));
     if (p.construction.length || !purse.covers(cost, A.keepGold) || !allowed("Build", payload)) return [];
     purse.pay(cost);
     return [{ type: "Build", payload, why: `${rules.buildings.buildings[lacks.building].name} in ${world.provinces[site].name}: we want a ${rules.sea.units[ship].name}, ${why}` }];
   }
-  const cost = shipCost(rules, ship);
+  const cost = realmCost(rules, world, state, realmId, "force", shipCost(rules, ship));
   const payload = { provinceId: site, ship };
   if (!purse.covers(cost, A.keepGold) || !allowed("BuildShip", payload)) return [];
   purse.pay(cost);

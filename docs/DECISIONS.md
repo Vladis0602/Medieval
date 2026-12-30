@@ -2617,3 +2617,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **How:** `ui/map/crossRivers.js`, worked out from the map when it is opened, so it follows redrawn routes and works for every map. A bend keeps 5 map units from towns, on land and out of lakes; side rivers follow the river they flow into. A bridge needs at least 40 degrees now (about 17 before).
 - **Result:** under 40 degrees only crossings hidden beneath a town are left, and at most 2% elsewhere (tested on all three maps). About 295 bridges instead of 334, because needless crossings went. Opening the map takes about 0.3 s longer on the development machine.
 - Only drawing: rules, distances and bots don't know the rivers' courses.
+### D-310 (2026-12-30): A Great Work for every realm
+- **Decision** (the user, from `docs/YEAR_TWO_PROPOSAL.md` step 3 and the list in `docs/wireframes/great-works/`): each realm can build one Great Work, in three stages, in its home city. Eight kinds of benefit, spread over thirty realms of All Europe and the nine of the smaller map. The rules are in GDD §7, the numbers in `engine/data/great_works.json`, which work is whose in the scenarios (`realms[].greatWork`).
+- **Price per province, goods in any mix:** a fixed amount of timber or iron shut out many realms in the matches measured. With 15 gold and 200 goods per province, 103 of 120 realms could have paid for all three stages within the first year.
+- **No bonus to a good** (most realms have more than they use) and no victory points (the total on the map stays the same).
+- **Same for all on random maps:** a realm without its own in the scenario builds the usual kind.
+- **State:** `greatWorks[realm] = {stage, job}`, schema v37. Pure reads in `engine/greatWorks.js`; costs and times of a realm go through `realmCost` and `realmHours`, in the engine, the bots and the windows alike.
+- **Bots** (`bots/greatWork.js`): from day 5, when gold for their soldiers and grain for upkeep stay behind, and only if the work is finished well before the end.
+- **Comparing the kinds:** `npm run botgames -- --deal-works` deals the kinds anew among the realms in every match, with a dummy that gives nothing and realms that build none, and holds each realm against its own average (`tools/greatWorksCheck.js`). Balancing waits for its results.
+- The drafts of culture landmarks in `buildings.json` are gone; this replaces them.

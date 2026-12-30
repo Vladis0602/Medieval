@@ -39,6 +39,7 @@ export const RULE_FILES = Object.freeze({
   diplomacy: "diplomacy.json",
   difficulty: "difficulty.json",
   espionage: "espionage.json",
+  greatWorks: "great_works.json",
 });
 
 function positive(value, what) {
@@ -152,6 +153,18 @@ function checkEspionage(e) {
   if (!(e.guards?.goldPerHour >= 0) || !(e.guards.max >= 0)) throw new Error("rules: espionage.json guards is missing or bad");
 }
 
+const WORK_EFFECTS = ["moraleAdd", "goldPct", "supplyAdd", "marchHomePct", "fortUpkeepPct", "fortStrengthPct", "forceGoldPct", "forceTimePct", "buildCostPct", "buildTimePct", "recoveryPct", "armyGoldPct", "conquestDaysPct"];
+
+function checkGreatWorks(g, resources) {
+  for (const k of ["stages", "goldPerProvince", "goodsPerProvince", "minProvinces", "stageHours"]) positive(g[k], `great_works.${k}`);
+  if (!g.goods?.length || g.goods.some((r) => r === "gold" || !Object.hasOwn(resources, r))) throw new Error("rules: great_works.json goods is missing or bad");
+  if (!Object.hasOwn(g.kinds ?? {}, g.defaultKind)) throw new Error("rules: great_works.json defaultKind is not one of its kinds");
+  for (const [id, k] of Object.entries(g.kinds)) {
+    if (!k.name || !k.benefit || Object.entries(k.effects ?? {}).length === 0) throw new Error(`rules: great_works.json ${id} is incomplete`);
+    for (const [e, v] of Object.entries(k.effects)) if (!WORK_EFFECTS.includes(e) || !Number.isFinite(v) || v <= -1) throw new Error(`rules: great_works.json ${id}.${e} is unknown or bad`);
+  }
+}
+
 function checkDifficulty(d) {
   if (!Object.hasOwn(d.levels ?? {}, d.default)) throw new Error("rules: difficulty.json default is not one of its levels");
   for (const [id, l] of Object.entries(d.levels)) {
@@ -177,6 +190,7 @@ export function buildRules(data) {
   checkBots(raw.bots);
   checkDifficulty(raw.difficulty);
   checkEspionage(raw.espionage);
+  checkGreatWorks(raw.greatWorks, raw.economy.resourceValue);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);

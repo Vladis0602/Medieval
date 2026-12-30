@@ -50,7 +50,8 @@ function namers({ world, rules, state }) {
   const road = (r) => roadName(world, r);
   /** What a fort faces. */
   const facing = (id, pid) => endName(world, id, pid);
-  return { road, facing, prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
+  const work = (id) => world.realms[id].greatWork;
+  return { work, road, facing, prov, realm, building, unit, army, rules, sea, isSea, ship, fleet: fleetName };
 }
 
 const lootText = (loot) => {
@@ -374,6 +375,14 @@ const RULES = {
     if (p.realm !== me) return null;
     if (p.toward) return info("tower", `${n.prov(p.provinceId)}: ${borderFortName(n.rules, p.level)} finished`, `It faces ${n.facing(p.toward, p.provinceId)}. It works only while an army stands in it.`);
     return info("build", `${n.prov(p.provinceId)}: ${n.building(p.building)} ${p.level}`, "Construction finished.");
+  },
+  GreatWorkStageDone(p, me, n) {
+    return p.realm === me ? news("build", `${n.work(p.realm).name}: stage ${p.stage} finished`, `${n.rules.data.greatWorks.stages - p.stage} more to go.`, { provinceId: p.provinceId }) : null;
+  },
+  GreatWorkCompleted(p, me, n) {
+    const { name } = n.work(p.realm);
+    return p.realm === me ? urgent("crown", `${name} is finished`, `${n.rules.data.greatWorks.kinds[p.kind].benefit}.`, { provinceId: p.provinceId })
+      : news("crown", `${n.realm(p.realm)} finishes its Great Work`, `${name} in ${n.prov(p.provinceId)}.`, { provinceId: p.provinceId });
   },
   UnitRecruited(p, me, n) {
     if (p.realm !== me) return null;

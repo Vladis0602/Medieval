@@ -1,7 +1,7 @@
 // Building ships (stage 2 of the naval layer, D-189): the ship part of the Recruit tab and of the
 // Build page. Whether an order would be accepted, and why not, comes from engine.checkOrder.
 
-import { portSeas, shipCost, shipHours, shipRoster, unitRequirement } from "../../engine/index.js";
+import { portSeas, realmCost, realmHours, shipCost, shipHours, shipRoster, unitRequirement } from "../../engine/index.js";
 import { fleetUpkeep } from "../../engine/upkeep.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -30,9 +30,9 @@ export function shipOptions(pid, { world, engine, state, playerId }) {
   if (!world.seas?.ofProvince[pid]) return [];
   return shipRoster(rules, world.realms[realmId].culture).map((ship) => {
     const u = rules.sea.units[ship];
-    const cost = shipCost(rules, ship);
+    const cost = realmCost(rules, world, state, realmId, "force", shipCost(rules, ship));
     const rej = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "BuildShip", payload: { provinceId: pid, ship } });
-    return { ship, unit: ship, name: u.name, icon: shipPicture(rules, ship), text: u.text, cost, hours: shipHours(rules, ship, prov.buildings), upkeep: fleetUpkeep(rules, { ships: { [ship]: 1 } }), unique: Boolean(u.culture),
+    return { ship, unit: ship, name: u.name, icon: shipPicture(rules, ship), text: u.text, cost, hours: realmHours(rules, world, state, realmId, "force", shipHours(rules, ship, prov.buildings)), upkeep: fleetUpkeep(rules, { ships: { [ship]: 1 } }), unique: Boolean(u.culture),
       code: rej?.code ?? null, blocked: rej ? blockedText(rej, cost, state.realms[realmId].resources, yardOf(rules, ship)) : null, locked: rej?.code === "BuildingRequired" };
   });
 }

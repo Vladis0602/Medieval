@@ -41,6 +41,7 @@ const PUBLIC_EVENTS = {
   AllianceJoined: ["allianceId", "realm", "members"],
   AllianceLeft: ["allianceId", "realm", "members", "cause"],
   AllianceEnded: ["allianceId", "members"],
+  GreatWorkCompleted: ["realm", "provinceId", "kind"],
   GameEnded: ["reason", "allianceId", "winners"],
 };
 
@@ -283,6 +284,7 @@ export function visibleState(rules, world, state, playerId) {
     seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || seaSeen.has(b.zoneId) ? b : null)),
     sight,
     espionage: state.espionage[me] ? { [me]: state.espionage[me] } : {}, // agents are their realm's secret
+    greatWorks: Object.fromEntries(Object.entries(state.greatWorks).map(([id, w]) => [id, id === me ? w : { stage: w.stage, job: null }])), // everyone sees what stands
     gameSeed: null,
     // Whether another player is away is his secret.
     players: mapOf(state.players, (p) => (p.id === playerId ? p : { ...p, steward: null, realmOrders: [] })),

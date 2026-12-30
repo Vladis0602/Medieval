@@ -334,3 +334,7 @@ test("v28 → v29: Croatia's shore on the 1200 map lies on the Lower Adriatic (D
 test("v35 → v36: older matches had one year (D-308)", () => {
   assert.deepEqual(MIGRATIONS[35]({ schemaVersion: 35, pace: "swift" }), { schemaVersion: 36, pace: "swift", years: 1 });
 });
+
+test("v36 → v37: nobody had begun a Great Work (D-310)", () => {
+  assert.deepEqual(MIGRATIONS[36]({ schemaVersion: 36, years: 2 }), { schemaVersion: 37, years: 2, greatWorks: {} });
+});

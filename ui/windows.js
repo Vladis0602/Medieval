@@ -2,6 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
+import { greatWorkHtml, greatWorkInfo } from "./panels/greatWork.js";
 import { harmHtml, harmOffer, missionHtml, missionOffer, watchHtml, watchInfo } from "./panels/agents.js";
 import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { MS_PER_HOUR } from "../engine/time.js";
@@ -76,6 +77,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     return tipHtml(key, context());
   }
 
+  /** The card of our Great Work, in the city where it stands. */
+  const workCard = (id, ctx) => (world.realms[realmId].greatWork?.provinceId === id ? greatWorkHtml(greatWorkInfo(ctx), { notice: orders.notice("great") }) : "");
+
   /** Show the selected province in the panel, or close it. */
   function refreshPanel() {
     const ctx = context();
@@ -85,7 +89,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const own = info.owner?.id === realmId;
     const tab = panel.tabFor(own);
     const view = panel.view(id);
-    const content = tab === "build" ? buildSectionHtml(buildInfo(id, ctx), orders.notice("build"), view)
+    const content = tab === "build" ? buildSectionHtml(buildInfo(id, ctx), orders.notice("build"), { ...view, work: workCard(id, ctx) })
       : tab === "recruit" ? recruitSectionHtml(recruitInfo(id, ctx), orders.notice("recruit"), view) : "";
     const capture = captureInfo(id, ctx);
     panel.show(info, {

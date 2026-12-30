@@ -10,7 +10,7 @@ import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
-  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt,
+  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt, realmCost, realmHours,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -90,8 +90,8 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   const consider = (bid, name, maxLevel, costOf, hoursOf, upkeepOf, paybackOf, toward = null) => {
     const level = nextLevel(prov, bid, toward);
     if (level > maxLevel) return;
-    const cost = costOf(level);
-    const work = hoursOf(level) * paceOf(rules, state).buildTime;
+    const cost = realmCost(rules, world, state, player.realmId, "build", costOf(level));
+    const work = realmHours(rules, world, state, player.realmId, "build", hoursOf(level)) * paceOf(rules, state).buildTime;
     const winterMult = winterTimeMultiplier(B, T, geo.climate);
     const end = finishTime(T, now, work, winterMult, startSeason);
     const hours = (end - now) / MS_PER_HOUR;
@@ -308,15 +308,15 @@ ${buildingPicture(o.building, o.level)}<span class="tile-name">${esc(o.name)}</s
  * (pick a tile, "new" for an empty slot) or data-fold.
  * @param {NonNullable<ReturnType<typeof buildInfo>>} b
  * @param {string} [notice]  the last order's problem, if any
- * @param {{picked?: string|null, folds?: Record<string, boolean>}} [view]  the picked tile and open folds
+ * @param {{picked?: string|null, folds?: Record<string, boolean>, work?: string}} [view]  the picked tile and open folds; work: the card of the Great Work, ready made
  */
-export function buildSectionHtml(b, notice = "", { picked = null, folds = {} } = {}) {
+export function buildSectionHtml(b, notice = "", { picked = null, folds = {}, work = "" } = {}) {
   const detail = [...b.tiles, ...b.extras, ...b.borders].find((t) => (t.key ?? t.building) === picked);
   const free = Math.max(0, b.slots.total - b.slots.used);
   const empty = free ? `<button type="button" class="tile is-empty" data-slot="new" aria-pressed="${!detail}" aria-label="${plural(free, "free slot", "free slots")}: choose a building">${icon("plus")}<span class="tile-name">Free</span><span class="tile-level">${free}</span></button>` : "";
   const borders = bordersHtml(b, detail?.key, Boolean(folds.borders));
   return `<section class="build" id="build-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
-${queueHtml(b)}${damagedHtml(b)}
+${queueHtml(b)}${damagedHtml(b)}${work}
 <h3 data-hint="The fort and the road need no slot.">Buildings <span class="muted">${b.slots.used} of ${b.slots.total} slots</span></h3>
 <div class="tiles">${[...b.extras, ...b.tiles].map((t) => tileHtml(t, detail?.building)).join("")}${empty}</div>
 ${borders.outer}

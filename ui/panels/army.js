@@ -9,7 +9,7 @@
 import { ADD_PROMPT, aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
-import { siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
+import { realmCost, realmHours, siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering, hasRoom, maxCompanies } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -171,7 +171,7 @@ function worksInfo(a, siege, { world, engine, state, playerId }) {
     options: siteEngines(rules.units, world.realms[a.owner]?.culture ?? null).map((unit) => {
       const perHour = engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain, fx);
       return {
-        unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), cost: siteCost(rules, unit, terrain), hours: siteHours(rules, unit, terrain, engineer),
+        unit, name: rules.units[unit].name, icon: unitIcon(rules, unit, { cls: "icon-lg" }), cost: realmCost(rules, world, state, a.owner, "force", siteCost(rules, unit, terrain)), hours: realmHours(rules, world, state, a.owner, "force", siteHours(rules, unit, terrain, engineer)),
         breachHours: siege.breached || !(perHour > 0) ? null : siege.hp / perHour,
         blocked: refusal("BuildEngine", { armyId: a.id, unit }, { engine, state, playerId })?.reason ?? "",
       };

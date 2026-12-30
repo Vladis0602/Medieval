@@ -2,6 +2,7 @@
 // list, each a click away. outlinerInfo() gathers the facts, outlinerHtml() words them, both pure.
 // On a PC it floats at the right of the map, with a switch between armies and provinces (D-288); on a phone the Realm and Armies tabs show its sections.
 
+import { greatWorkState } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
 import { allArmies, warsOf, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -52,7 +53,7 @@ export function outlinerInfo(ctx) {
     const s = fleetStatus(f, ctx);
     return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships, f.lost), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
-  const jobs = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
+  const jobs = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state), ...greatWorkJob(realmId, ctx)].sort((a, b) => a.hours - b.hours);
   // What is built belongs to the provinces, who is raised to the armies (D-292).
   const work = jobs.filter((j) => j.kind === "build"), recruits = jobs.filter((j) => j.kind !== "build");
   const capital = state.realms[realmId].capital;
@@ -96,6 +97,14 @@ function worksOfRealm(realmId, name, rules, state) {
     const army = state.armies[j.armyId]?.owner === realmId ? j.armyId : Object.values(state.armies).find((a) => a.owner === realmId && a.location === p.id)?.id;
     return { ...progressOf(j, state.time), id: j.id, kind: "army", go: army ? `army:${army}` : `province:${p.id}`, name: rules.units[j.unit].name, glyph: unitIcon(rules, j.unit), province: p.id, provinceName: `Siege of ${name(p.id)}` };
   }));
+}
+
+/** The stage of the Great Work under way, if any (D-310). */
+function greatWorkJob(realmId, { world, state }) {
+  const { job } = greatWorkState(state, realmId);
+  if (!job) return [];
+  const { provinceId, name } = world.realms[realmId].greatWork;
+  return [{ ...progressOf(job, state.time), id: job.id, kind: "build", go: `build:${provinceId}`, name: `${name}, stage ${job.stage}`, glyph: icon("build"), province: provinceId, provinceName: world.provinces[provinceId].name }];
 }
 
 /** How far a job is: waiting ones have no end yet. */

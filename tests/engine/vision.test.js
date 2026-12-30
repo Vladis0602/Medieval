@@ -190,7 +190,7 @@ test("everything a player knows of a stranger out of sight is on these lists", (
     // seen by everyone
     "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt", "years",
     // filtered, one by one
-    "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "espionage", "events", "fleets", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
+    "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "espionage", "events", "fleets", "greatWorks", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
     // emptied
     "gameSeed", "nextIds", "scheduled",
     // added

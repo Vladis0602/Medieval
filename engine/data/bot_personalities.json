@@ -198,6 +198,12 @@
    "denied": 0.5,
    "trustPoint": 40
   },
+  "greatWork": {
+   "notes": "The realm's Great Work (bots/greatWork.js, D-310): the next stage from fromDay on, if keepGold is left after it and as much grain as the realm lacks in barracks.grainHours. None is begun when the match would end within minDaysAfter days of the last stage.",
+   "fromDay": 5,
+   "keepGold": 150,
+   "minDaysAfter": 5
+  },
   "works": {
    "notes": "Works that hold the land (bots/works.js, D-151): from fromDay on, every everyHours at most one, keepGold left. Granaries in castles of granaryFromFort or more facing a realm at war with us. Roads where they save at least minRoadHours on the marches of a roadUnit from the capital to all border provinces together.",
    "fromDay": 5,

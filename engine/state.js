@@ -5,7 +5,7 @@
 import { isGameTime } from "./time.js";
 
 /** Bump on any change to the state shape, together with a migration in /storage/migrations. */
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 37;
 
 /**
  * @typedef {object} Player
@@ -68,6 +68,7 @@ export const SCHEMA_VERSION = 36;
  * @property {Record<string, object>} battles     battles under way (v5): {id, provinceId, startedAt, sides: {a, b: {realm, armies}}, combat, scheduleId, fort (since v27: null, or the border fort its defenders hold: {provinceId, to, level, stormAt})} (engine/orders/battles.js)
  * @property {{reason: "alliance"|"solo"|"yearEnd", allianceId: string|null, winners: string[], at: number}|null} result  (v15) null until somebody has won (engine/victory.js, D-144)
  * @property {Record<string, object>} espionage  (v35) each realm's agents, what they revealed and its counter-spies; no entry until it needs one (engine/espionage.js, D-306)
+ * @property {Record<string, {stage: number, job: any}>} greatWorks  (v37) each realm's Great Work: the stages finished and the one under way; no entry until it begins (engine/greatWorks.js, D-310)
  * @property {ScheduledEvent[]} scheduled   sorted by (at, seq)
  * @property {Record<string, true>} appliedOrders  "<playerId>/<orderId>" of every accepted order
  * @property {GameEvent[]} events           append-only log
@@ -152,6 +153,7 @@ export function createState(rules, { gameSeed, mapId, scenarioId, pace = rules.d
     shipments: {},
     battles: {},
     espionage: {},
+    greatWorks: {},
     result: null,
     scheduled: [],
     appliedOrders: {},

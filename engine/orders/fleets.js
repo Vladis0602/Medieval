@@ -13,6 +13,7 @@
 // Finished ships join a fleet that lies in the Port, or form one. Every hour: fleets whose Port is no
 // longer theirs put to sea, those in Port repair, those of fallen realms are gone, enemies meet.
 
+import { realmCost, realmHours } from "../greatWorks.js";
 import { FLEET_TASKS, fleetRoute, fleetSpeed, isZone, laneHours, moor, portLain, portOpen, seaBattleOf, shipCount, willFight } from "../fleets.js";
 import { joinMen, leaveMen, settle } from "../veterans.js";
 import { lanePoint, lyingAt, meetingAt, nextTo, sameSpot, shareFrom, sideBySide } from "../lanes.js";
@@ -48,7 +49,7 @@ function validateBuild(state, order, ctx) {
   if (state.realms[realmId].upkeepUnpaid) return reject("RecruitingStopped", "The shipyards have stopped: your realm can't pay its upkeep");
   const R = rules.buildings.recruitment;
   if (prov.slipway.length >= R.activePerProvince + R.queuePerProvince) return reject("QueueFull", `The Shipyard of ${pid} already has ${prov.slipway.length} ships to build`);
-  const cost = shipCost(rules, ship);
+  const cost = realmCost(rules, world, state, realmId, "force", shipCost(rules, ship));
   const res = state.realms[realmId].resources;
   const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
   return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${name}`) : null;
@@ -59,14 +60,14 @@ function startNext(draft, ctx, pid) {
   const job = prov.slipway[0];
   if (!job || job.startedAt !== null) return;
   job.startedAt = draft.time;
-  job.finishAt = draft.time + shipHours(ctx.rules, job.ship, prov.buildings) * MS_PER_HOUR;
+  job.finishAt = draft.time + Math.round(realmHours(ctx.rules, ctx.world, draft, prov.owner, "force", shipHours(ctx.rules, job.ship, prov.buildings)) * MS_PER_HOUR);
   job.scheduleId = ctx.schedule(job.finishAt, "ShipDone", { provinceId: pid, jobId: job.id });
 }
 
 function applyBuild(draft, order, ctx) {
   const { provinceId: pid, ship, port } = order.payload;
   const prov = draft.provinces[pid];
-  const cost = shipCost(ctx.rules, ship);
+  const cost = realmCost(ctx.rules, ctx.world, draft, prov.owner, "force", shipCost(ctx.rules, ship));
   const res = draft.realms[prov.owner].resources;
   for (const [r, v] of Object.entries(cost)) res[r] = (res[r] ?? 0) - v;
   const job = { id: ctx.nextId("ship"), ship, paid: cost, startedAt: null, finishAt: null, scheduleId: null, ...(port && { port }) };

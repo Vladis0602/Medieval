@@ -30,6 +30,9 @@ import { UNREST, conquestOf, greatCircleKm } from "./morale.js";
 import { retimeLandings } from "./orders/voyages.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
+import { wallHp } from "./forts.js";
+import { greatWorkEffect } from "./greatWorks.js";
+import { dropGreatWork } from "./orders/greatWorks.js";
 import { levelCost, noteRuin } from "./buildings.js";
 import { closeYards } from "./siegeworks.js";
 import { allied, leaveAlliance } from "./diplomacy.js";
@@ -232,6 +235,7 @@ function alliesIn(draft, occ) {
 export function changeHands(draft, ctx, p, to) {
   for (const j of [...p.construction, ...p.recruitment, ...p.slipway, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
   const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length + p.slipway.length };
+  dropGreatWork(draft, ctx, p.owner, p.id);
   p.construction = [];
   p.recruitment = [];
   p.slipway = [];
@@ -254,14 +258,14 @@ function capture(draft, ctx, p, occ) {
   const shock = conquestOf(ctx.rules, ctx.world, p.id, from, occ.realm);
   if (shock) {
     p.morale = Math.min(p.morale, shock.startsAt);
-    p.conquest = { moraleAdd: shock.moraleAdd, since: draft.time, until: draft.time + shock.days * MS_PER_DAY };
+    p.conquest = { moraleAdd: shock.moraleAdd, since: draft.time, until: draft.time + Math.round(shock.days * (1 + greatWorkEffect(ctx.rules, ctx.world, draft, occ.realm, "conquestDaysPct")) * MS_PER_DAY) };
   }
   // A cruel conqueror is hated at once (D-130); the morale then heals like any other.
   const mine = occ.armies.map((id) => draft.armies[id]).filter((a) => a.owner === occ.realm);
   const hated = Math.min(0, ...mine.map((a) => armyEffects(ctx.rules, draft, a).occupiedMoraleAdd ?? 0));
   p.morale = Math.max(Math.min(p.morale, ctx.rules.data.economy.morale.min), p.morale + hated);
   if (p.fortLevel > 0) { // broken walls are patched up at once to a quarter of their strength (GDD §7)
-    const full = fortHp(ctx.rules, p.fortLevel, ctx.world.provinces[p.id].terrain);
+    const full = wallHp(ctx.rules, ctx.world, draft, p.id);
     p.fortHp = Math.max(p.fortHp, full * (ctx.rules.buildings.fortifications.afterCaptureByBreachHpPct / 100));
   }
   p.occupation = null;

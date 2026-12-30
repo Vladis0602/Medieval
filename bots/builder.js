@@ -4,6 +4,7 @@
 // slots left in a province, only what earns most there once fully grown gets one (D-151). Military buildings are the barracks' (barracks.js), forts castles.js.
 // A behaviour of bots/index.js.
 
+import { greatWorkEffect, realmCost, realmHours } from "../engine/greatWorks.js";
 import { provinceProduction } from "../engine/economy.js";
 import { paceOf } from "../engine/pace.js";
 import { placementOk, provinceSlots, slotExempt, winterTimeMultiplier, workCost, workHours } from "../engine/buildings.js";
@@ -53,7 +54,7 @@ function options({ rules, world, state }, pid) {
     return categories.includes(def.category) && !slotExempt(B, id) && level < def.maxLevel && (level > 0 || free > 0) && placementOk(B, rules.terrain, id, geo);
   }).map((id) => {
     const level = (p.buildings[id] ?? 0) + 1;
-    return { pid, id, level, free, cost: workCost(rules, geo, p, id, level) };
+    return { pid, id, level, free, cost: realmCost(rules, world, state, p.owner, "build", workCost(rules, geo, p, id, level)) };
   });
 }
 
@@ -73,16 +74,17 @@ function appraise({ rules, world, state, realmId }, pid, list, worth, seasons) {
   const p = state.provinces[pid];
   const geo = world.provinces[pid];
   const value = (goods) => Object.entries(goods).reduce((s, [r, v]) => s + v * (worth[r] ?? 0), 0);
+  const gold = (taxLevel(rules, state, realmId)?.gold ?? 1) * (1 + greatWorkEffect(rules, world, state, realmId, "goldPct"));
   const perHour = (buildings) => {
     const { target } = moraleTarget(rules, world, { ...state, provinces: { ...state.provinces, [pid]: { ...p, buildings } } }, pid);
     const upkeep = Object.entries(buildings).reduce((s, [b, n]) => s + value(buildingUpkeep(rules.buildings, b, n)), 0);
-    return seasons.reduce((s, [season, share]) => s + share * value(provinceProduction(rules, geo, { season, buildings, morale: target, taxes: taxLevel(rules, state, realmId)?.gold })), 0) - upkeep;
+    return seasons.reduce((s, [season, share]) => s + share * value(provinceProduction(rules, geo, { season, buildings, morale: target, taxes: gold })), 0) - upkeep;
   };
   const now = perHour(p.buildings);
   const winter = seasons[0][0] === "winter" ? winterTimeMultiplier(rules.buildings, rules.terrain, geo.climate) : 1;
   return list.map((o) => {
     const gain = perHour({ ...p.buildings, [o.id]: o.level }) - now;
-    const work = workHours(rules, geo, p, o.id, o.level) * winter * paceOf(rules, state).buildTime;
+    const work = realmHours(rules, world, state, realmId, "build", workHours(rules, geo, p, o.id, o.level)) * winter * paceOf(rules, state).buildTime;
     return { ...o, gain, hours: gain > 0 ? value(o.cost) / gain + work : Infinity };
   });
 }

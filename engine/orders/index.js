@@ -44,6 +44,7 @@ import { STEWARD_ORDERS } from "./steward.js";
 import { TAX_ORDERS } from "./taxes.js";
 import { PACK_ORDERS, packTick } from "./packs.js";
 import { VETERAN_ORDERS } from "./veterans.js";
+import { GREAT_WORK_ORDERS, GREAT_WORK_SCHEDULED, greatWorkTick } from "./greatWorks.js";
 import { ESPIONAGE_ORDERS, ESPIONAGE_SCHEDULED } from "./espionage.js";
 import { FLEET_ORDERS, FLEET_SCHEDULED, fleetTick } from "./fleets.js";
 import { closedLandTick } from "./march.js";
@@ -54,13 +55,13 @@ import { blockadeTick } from "../blockades.js";
 import { TRADE_ORDERS, TRADE_SCHEDULED, tradeTick } from "./trade.js";
 
 /** @type {Record<string, {schema: object, validate?: Function, apply: Function}>} */
-export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS, ...PACK_ORDERS, ...VETERAN_ORDERS, ...ESPIONAGE_ORDERS };
+export const CORE_ORDERS = { ...CONSTRUCTION_ORDERS, ...RECRUITMENT_ORDERS, ...ARMY_ORDERS, ...MOVEMENT_ORDERS, ...CAPTURE_ORDERS, ...RAID_ORDERS, ...STANDING_ORDERS, ...LEVY_ORDERS, ...SIEGE_ORDERS, ...SIEGEWORK_ORDERS, ...SIEGE_ORDER_ORDERS, ...COMMANDER_ORDERS, ...CAPTIVE_ORDERS, ...DIPLOMACY_ORDERS, ...TRADE_ORDERS, ...GREAT_WORK_ORDERS, ...FLEET_ORDERS, ...VOYAGE_ORDERS, ...STEWARD_ORDERS, ...REALM_ORDERS, ...TAX_ORDERS, ...PACK_ORDERS, ...VETERAN_ORDERS, ...ESPIONAGE_ORDERS };
 
 /**
  * Handlers for scheduled events, keyed by scheduled type: (draft, item, ctx) => void.
  * @type {Record<string, Function>}
  */
-export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED, ...SIEGEWORK_SCHEDULED, ...COMMANDER_SCHEDULED, ...REVOLT_SCHEDULED, ...DIPLOMACY_SCHEDULED, ...TRADE_SCHEDULED, ...FLEET_SCHEDULED, ...SEA_BATTLE_SCHEDULED, ...VOYAGE_SCHEDULED, ...ESPIONAGE_SCHEDULED };
+export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDULED, ...MOVEMENT_SCHEDULED, ...BATTLE_SCHEDULED, ...LEVY_SCHEDULED, ...SIEGEWORK_SCHEDULED, ...COMMANDER_SCHEDULED, ...REVOLT_SCHEDULED, ...DIPLOMACY_SCHEDULED, ...TRADE_SCHEDULED, ...GREAT_WORK_SCHEDULED, ...FLEET_SCHEDULED, ...SEA_BATTLE_SCHEDULED, ...VOYAGE_SCHEDULED, ...ESPIONAGE_SCHEDULED };
 
 /**
  * Systems run on every economy tick, in this order: (draft, ctx) => void.
@@ -70,6 +71,7 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * before the upkeep, realms without horses left send their pack horses away (engine/orders/packs.js, D-298);
  * M5: occupations, blockades and captures (engine/capture.js) before the forts, so a blockaded
  * fort neither repairs nor refills; M7: then standing siege orders (engine/orders/siegeorders.js, D-126); then raids (engine/raids.js, D-099);
+ * D-310: a Great Work in an occupied city rests, once the occupations are settled (engine/orders/greatWorks.js);
  * M6: levy pools regrow after morale, which sets their limit (engine/levies.js, D-114);
  * M8: birthdays and rulers who die of age come right after the season (engine/succession.js, D-132);
  * M12: then the realms' standing orders, for the levies of the new season (engine/orders/realmorders.js, D-167);
@@ -80,4 +82,4 @@ export const CORE_SCHEDULED = { ...CONSTRUCTION_SCHEDULED, ...RECRUITMENT_SCHEDU
  * M10: trade contracts last, once it is known which provinces are besieged or lost (engine/orders/trade.js, D-142); then whether somebody has won (engine/victory.js, D-144).
  * @type {Function[]}
  */
-export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, packTick, upkeepTick, captureTick, unrestTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];
+export const CORE_TICK_SYSTEMS = [seasonTick, agingTick, realmOrderTick, productionTick, coastRaidTick, moraleTick, levyTick, packTick, upkeepTick, captureTick, greatWorkTick, unrestTick, closedLandTick, siegeOrderTick, raidTick, fortTick, supplyTick, recoveryTick, fleetTick, voyageTick, blockadeTick, seaRaidTick, tradeTick, victoryTick];

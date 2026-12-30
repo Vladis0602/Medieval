@@ -4,6 +4,7 @@
 //     where a fort closes most: few other ways lead from that enemy into our land, and much lies behind.
 //   - general.js mans them, with what this file tells it: which forts face whom, and which army is fit for one.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { atWar } from "../engine/diplomacy.js";
 import { battleOf } from "../engine/battles.js";
 import { BORDER_FORT_ID, borderFortCost, borderFortDef, fortPoint, fortSites } from "../engine/borderForts.js";
@@ -110,11 +111,11 @@ export function outposts(bot) {
   // A new fort needs a crew at hand; one that stands is made stronger while somebody is in it.
   const best = sites.find((s) => {
     if (s.level >= top || state.provinces[s.pid].construction.length || (s.level ? empty.some((x) => x.pid === s.pid && x.to === s.to) : !crewFor(s))) return false;
-    const cost = borderFortCost(rules.buildings, rules.terrain, s.level + 1, world.provinces[s.pid]);
+    const cost = realmCost(rules, world, state, realmId, "build", borderFortCost(rules.buildings, rules.terrain, s.level + 1, world.provinces[s.pid]));
     return purse.covers(cost, keepGold) && allowed("Build", { provinceId: s.pid, building: BORDER_FORT_ID, toward: s.to });
   });
   if (!best) return [];
-  purse.pay(borderFortCost(rules.buildings, rules.terrain, best.level + 1, world.provinces[best.pid]));
+  purse.pay(realmCost(rules, world, state, realmId, "build", borderFortCost(rules.buildings, rules.terrain, best.level + 1, world.provinces[best.pid])));
   const facing = best.sea ? `the ${portSeas(world.provinces[best.pid], best.to).map((z) => world.seas.zones[z].name).join(" and ")}` : world.provinces[best.to].name;
   return [{ type: "Build", payload: { provinceId: best.pid, building: BORDER_FORT_ID, toward: best.to }, why: `${borderFortDef(rules.buildings, best.level + 1).name} in ${world.provinces[best.pid].name} towards ${facing}: ${world.realms[best.enemy].name} ${best.near > 0 ? "is coming" : "could come"} this way` }];
 }

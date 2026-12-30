@@ -3,6 +3,7 @@
 // or a strait leads into another realm (D-151). A province next to an enemy comes first, then the capital, then what is worth most.
 // A behaviour of bots/index.js.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { atWar, allied } from "../engine/diplomacy.js";
 import { FORT_ID, fortLevelCost, fortLevelDef, maxFortLevel } from "../engine/forts.js";
 import { fortUpkeep } from "../engine/upkeep.js";
@@ -26,7 +27,7 @@ export function castles(bot) {
     const enemy = rivals.find((o) => atWar(state, realmId, o));
     const rank = enemy ? 3 : pid === capital ? 2 : rivals.length ? 1 : 0;
     const level = state.provinces[pid].fortLevel + 1;
-    return { pid, rank, choke: choke(pid), level, against: enemy ?? rivals[0], cost: fortLevelCost(rules.buildings, rules.terrain, level, world.provinces[pid]) };
+    return { pid, rank, choke: choke(pid), level, against: enemy ?? rivals[0], cost: realmCost(rules, world, state, realmId, "build", fortLevelCost(rules.buildings, rules.terrain, level, world.provinces[pid])) };
   }).filter((x) => x.rank > 0).sort((a, b) => b.rank - a.rank || b.choke - a.choke || a.level - b.level || world.provinces[b.pid].vp - world.provinces[a.pid].vp);
   const best = plans.find((x) => purse.covers(x.cost, keepGold) && allowed("Build", { provinceId: x.pid, building: FORT_ID }));
   if (!best) return [];

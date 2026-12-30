@@ -1,6 +1,6 @@
 # Proposal: a second year worth playing
 
-Status: **only step 3, the Great Works, goes on; steps 1, 2 and 4 are parked** (the user, 2026-12-30: they complicate the rules and fit a scenario better than the big map, whose existing game comes first). Nothing is built. Asked for by the user after the two-year match became the standard (D-308).
+Status: **only step 3, the Great Works, goes on; steps 1, 2 and 4 are parked** (the user, 2026-12-30: they complicate the rules and fit a scenario better than the big map, whose existing game comes first). Step 3 is built (D-310). Asked for by the user after the two-year match became the standard (D-308).
 
 ## 1. What the matches show
 

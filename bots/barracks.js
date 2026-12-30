@@ -4,6 +4,7 @@
 // played out with the real combat code on the kinds of land where it expects to fight (D-153). The buildings it needs come first.
 // A behaviour of bots/index.js.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { atWar, warsOf } from "../engine/diplomacy.js";
 import { simulateBattle } from "../engine/combat.js";
 import { provinceSlots, workCost } from "../engine/buildings.js";
@@ -33,7 +34,7 @@ export function barracks(bot) {
   if (!pick) return [];
   const { unit, why } = pick;
   const name = rules.units[unit].name;
-  const cost = recruitCost(rules.units, unit);
+  const cost = realmCost(rules, world, state, realmId, "force", recruitCost(rules.units, unit));
   const site = sites(bot).find((pid) => !missingBuilding(rules.buildings, unit, state.provinces[pid].buildings));
   if (!site) return outfit(bot, unit, name);
   if (state.provinces[site].recruitment.length >= B.queue) return [];
@@ -153,7 +154,7 @@ export function outfit({ rules, world, state, realmId, allowed, purse }, unit, n
     if (!roomFor(pid, need.building)) continue;
     if (state.provinces[pid].construction.some((j) => j.building === need.building)) return [];
     const level = (state.provinces[pid].buildings[need.building] ?? 0) + 1;
-    const cost = workCost(rules, world.provinces[pid], state.provinces[pid], need.building, level);
+    const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[pid], state.provinces[pid], need.building, level));
     if (!purse.covers(cost)) { purse.saveFor(cost); return []; }
     if (!allowed("Build", { provinceId: pid, building: need.building })) continue;
     purse.pay(cost);

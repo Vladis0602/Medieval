@@ -172,3 +172,12 @@ body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
 .realm-sheet .goals h3 { margin: 0; padding: 12px 14px 4px; font-size: var(--size-l); }
 .advisor .goals { margin-top: 14px; }
 .advisor .goal .out-row { min-height: 48px; }
+
+/* Great Works (D-310) */
+.great-work .portrait, .great-line .portrait { width: 84px; align-self: flex-start; }
+.works .great-work { margin: 12px 0; }
+.great-work .good { color: var(--good); }
+.work-stages { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+.work-stages i { width: 9px; height: 9px; border: 1px solid var(--art-ink); border-radius: 50%; }
+.work-stages i.is-done { background: var(--art-gold); }
+.work-stages i.is-now { background: linear-gradient(90deg, var(--art-gold) 50%, transparent 50%); }

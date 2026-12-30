@@ -100,6 +100,7 @@ function vocabulary(rules) {
     links: new Set(keysOf(t.seasons.linkMovement)),
     climates: new Set(t.climate.zones.map((z) => z.id)),
     buildings: rules.data.buildings.buildings,
+    workKinds: rules.data.greatWorks.kinds,
     units: rules.units,
     traits: rules.data.traits.traits,
     maxTraits: rules.data.traits.maxPerCharacter,
@@ -226,6 +227,8 @@ function checkRealms(s, voc, err) {
     checkUnits(r.startArmy ?? [], voc, `${tag} startArmy`, err); // in place of the scenario's default
     checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);
     checkStartBuildings(r.startBuildings?.capital, voc, `${tag} startBuildings`, err);
+    const g = r.greatWork;
+    if (g !== undefined && (!Object.hasOwn(voc.workKinds, g?.kind) || typeof g.name !== "string" || !g.name || !["string", "undefined"].includes(typeof g.text))) err(`${tag}: greatWork needs a known kind and a name`);
   }
   return realms;
 }
@@ -339,13 +342,21 @@ function provinceVp(s, pid) {
   return pts.province + (st.capital ? pts.capital : 0) + (st.stronghold ? pts.stronghold : 0);
 }
 
-function realmInfo(s, byId) {
+/** What a realm can build as its Great Work, and where (D-310): its own from the scenario, else the default kind. */
+function greatWorkOf({ kinds, defaultKind }, s, r) {
+  const provinceId = Object.keys(s.provinces).find((pid) => s.provinces[pid].owner === r.id && s.provinces[pid].capital);
+  const kind = r.greatWork?.kind ?? defaultKind;
+  return { provinceId, kind, name: r.greatWork?.name ?? kinds[kind].name, text: r.greatWork?.text ?? "" };
+}
+
+function realmInfo(rules, s, byId) {
   const realms = {};
   for (const r of s.realms) {
     realms[r.id] = {
       id: r.id, name: r.name, minor: false, culture: r.culture ?? null, color: r.color ?? null,
       playable: r.playable === true, botPersonality: r.botPersonality ?? null, difficulty: r.difficulty ?? null,
       baseMorale: r.startMorale ?? s.defaults.startMorale,
+      greatWork: greatWorkOf(rules.data.greatWorks, s, r),
       moraleOverrides: { ...r.moraleOverrides },
     };
   }
@@ -408,7 +419,7 @@ export function buildWorld(rules, mapData, scenarioData) {
       vp: provinceVp(s, p.id),
     };
   }
-  const realms = realmInfo(s, provinces);
+  const realms = realmInfo(rules, s, provinces);
   return deepFreeze({
     mapId: mapData.id,
     scenarioId: s.id,

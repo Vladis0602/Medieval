@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import { armsSymbols, armsIcon, knowArms } from "../../../ui/parts/arms.js";
 import { LAND } from "../../../ui/parts/ink.js";
-import { WORKS } from "./works.mjs";
+import { WORKS } from "../../../ui/parts/workPictures.js";
 
 const root = new URL("../../../", import.meta.url).pathname, read = (f) => fs.readFileSync(root + f);
 const scenario = JSON.parse(read("map/europe_full/scenario-1200.json"));

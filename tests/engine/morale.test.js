@@ -38,6 +38,7 @@ test("target: realm base + culture + distance + buildings, within min..max", () 
   assert.deepEqual(t(capital).parts, {
     base: tiny.realms.west.baseMorale, culture: 0, distance: 0,
     buildings: Object.entries(s.provinces[capital].buildings).reduce((sum, [id, l]) => sum + (B[id].effects.moraleAdd ?? 0) * l, 0),
+    works: 0,
     levies: 0,
     ruler: 5, // Aldric the Fair is Just
     deeds: 0,
@@ -126,7 +127,7 @@ test("scenario loyalty lasts: an override is the province's base for that realm,
   const market = B.market_town.effects.moraleAdd;
   const con = t(euStart, "prov_constantinople");
   assert.equal(con.loyal, true);
-  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market, levies: 0, ruler: 0, deeds: 0, taxes: 0, size: 0, wars: warsOf(euStart, "byzantium").length * cfg.war.perWar, army: con.parts.army, conquest: 0 });
+  assert.deepEqual(con.parts, { base: europe.realms.byzantium.moraleOverrides.prov_constantinople, culture: 0, distance: 0, buildings: market, works: 0, levies: 0, ruler: 0, deeds: 0, taxes: 0, size: 0, wars: warsOf(euStart, "byzantium").length * cfg.war.perWar, army: con.parts.army, conquest: 0 });
   const slavonia = t(euStart, "prov_slavonia");
   assert.ok(con.parts.army > 0, "its army stands there");
   assert.equal(slavonia.target - slavonia.parts.ruler, europe.realms.hungary.moraleOverrides.prov_slavonia, "culture and distance are part of the override");

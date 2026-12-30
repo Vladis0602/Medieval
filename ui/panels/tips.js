@@ -3,6 +3,7 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
+import { greatWorkEffect } from "../../engine/index.js";
 import { warsOf, coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { BORDER_FORT_ID } from "../../engine/borderForts.js";
@@ -113,7 +114,7 @@ export function moraleTipHtml(pid, { world, engine, state }) {
   const way = Math.abs(target - p.morale) < 0.5 ? "steady" : `${signed(perHour, 1)}/h`;
   return `<strong>Morale ${Math.round(p.morale)}%</strong> <span class="muted">${way}</span>${rows([
     [loyal ? "Loyal to this realm" : "Realm", signed(parts.base)], parts.culture && ["Foreign culture", signed(parts.culture)],
-    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.levies && ["Levies raised", signed(parts.levies)], parts.ruler && ["Just ruler", signed(parts.ruler)], ...deedRows(state, p.owner),
+    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.works && [esc(world.realms[p.owner].greatWork.name), signed(parts.works)], parts.levies && ["Levies raised", signed(parts.levies)], parts.ruler && ["Just ruler", signed(parts.ruler)], ...deedRows(state, p.owner),
     parts.taxes && [`${taxLevel(engine.rules, state, p.owner).name} taxes`, signed(parts.taxes)], parts.size && ["Realm too large to rule", signed(parts.size)],
     parts.wars && [`At war with ${plural(warsOf(state, p.owner).length, "realm", "realms")}`, signed(parts.wars)], parts.army && ["Army keeps order", signed(parts.army)], parts.conquest && ["Newly conquered", signed(parts.conquest)],
     ["<b>Heading for</b>", `<b>${Math.round(target)}%</b>`],
@@ -135,10 +136,12 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
   const plunder = PLUNDERED.includes(resource) ? coastPlunder(engine.rules, world, state, pid).share : 0;
   const taxes = resource === "gold" ? taxLevel(engine.rules, state, p.owner) : null;
   const dues = resource === "gold" ? harbourDues(engine.rules, world, state, pid) : 0;
+  const work = resource === "gold" ? greatWorkEffect(engine.rules, world, state, p.owner, "goldPct") : 0;
   const levies = isLevied(state, pid) ? levyPenalty(engine.rules, season)[resource] ?? 0 : 0;
   return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
     ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
     [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], taxes && taxes.gold !== 1 && [`${taxes.name} taxes`, percent(taxes.gold - 1)], damage < 1 && ["Raided or pillaged", percent(damage - 1)], plunder > 0 && ["Plundered from the sea", `−${Math.round(plunder * 1000) / 10}%`],
+    work && [esc(world.realms[p.owner].greatWork.name), percent(work)],
     dues && [`Harbour dues, ${lanesAt(engine.rules, world, state, pid).length} trade ${lanesAt(engine.rules, world, state, pid).length === 1 ? "lane" : "lanes"}`, signed(dues, 1)],
   ])}${note("Before upkeep.")}`;
 }

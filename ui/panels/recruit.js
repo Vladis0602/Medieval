@@ -7,7 +7,7 @@ import { infoHtml } from "../parts/info.js";
 import { icon, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
-import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
+import { realmCost, realmHours, realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
@@ -41,11 +41,11 @@ export function recruitOptions(id, { world, engine, state, playerId }) {
   const check = (payload) => engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "Recruit", payload });
   return realmRoster(rules.units, world.realms[realmId].culture).map((unit) => {
     const u = rules.units[unit];
-    const cost = recruitCost(rules.units, unit);
+    const cost = realmCost(rules, world, state, realmId, "force", recruitCost(rules.units, unit));
     const rej = check({ provinceId: id, unit });
     return {
       unit, name: u.name, cost, icon: unitPicture(rules, unit),
-      hours: recruitHours(rules.units, rules.buildings, unit, prov.buildings),
+      hours: realmHours(rules, world, state, realmId, "force", recruitHours(rules.units, rules.buildings, unit, prov.buildings)),
       upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
       unique: Boolean(u.culture),
       code: rej?.code ?? null,

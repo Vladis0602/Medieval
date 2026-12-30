@@ -223,7 +223,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | Naval (D-189) | **Shipyard** (coast only, beside a Port, 2 levels) | Builds warships (§10a) |
 | Military | Training Grounds, Archery Range, Stables, Siege Workshop | Required to recruit professional units in that province (see `buildings-tables.md` §4); Training Grounds 3 adds a commander slot; Siege Workshop level = realm know-how for building siege engines on site |
 | Fortifications | Palisade → Motte-and-Bailey → Stone Keep → Concentric Castle (no slot) | Defense, free garrison, food stock; HP scaled by terrain |
-| Landmarks (v1.5) | One per culture group, capital only | Strong flavour effects, e.g. Theodosian Walls, Gothic Cathedral, Arsenal |
+| Great Works ✅ (D-310) | One per realm, in the city it starts with; no slot | See below |
 
 ### Costs, time and upkeep
 - Level n costs **level-1 cost × 1.6^(n−1)** and takes **build time × 1.4^(n−1)**.
@@ -291,6 +291,27 @@ Occupying keeps a valuable province intact. Pillaging pays for the war. Razing d
 **Conquered land is restless (D-289).** Whatever you choose, morale falls to 25% at most, and −30 weighs on its target, fading evenly to nothing over 7 days. Independent provinces mind less: 40%, −15, 4 days. Land that was yours at the start of the match is freed, not conquered: no penalty. While the penalty lasts, once a day a province below 25% morale has a 35% chance to revolt (§11: it becomes independent, with its garrison). Three of your companies in the city rule that out; one or two lower the chance.
 
 **Repairs (D-181):** building levels lost to a pillage or to raiders can be put up again for half the price and half the time, with **Repair** in the Build tab, by whoever owns the province then. What was razed is gone for good and costs the full price. Walls repair themselves for free (2% an hour).
+
+### Great Works ✅ (D-310)
+- Every realm may build **one Great Work** in a match, in the city it starts with as its capital: Notre-Dame, London Bridge, the Theodosian Walls. Which one stands in the scenario; a realm without one there (random maps) builds a Great Cathedral.
+- It is built in **3 stages** of 24 h at Classic pace, twice that at Swift, slower in Winter like any building. It uses no slot and holds up nothing else.
+- **Price of a stage:** 15 gold and 200 goods for every province the realm owns when the stage begins, for at least 4 provinces. The goods are grain, timber and iron in any mix, taken from what there is most of, so stores that lie idle have a use. No horses.
+- **The benefit** begins with the last stage, and lasts while the realm holds the city. It returns if the city is won back; the taker of the city gets nothing.
+- While an enemy army holds the city the work rests. If the city is lost, the stage under way is lost with it, and finished stages stay. A stage can be given up for the share a building gives back.
+- Everyone knows how many stages stand; that one is under way is known only at home. A finished work is news everywhere. It gives no victory points.
+
+| Kind | Benefit |
+|---|---|
+| Great Cathedral | +4 morale in every province |
+| Royal Palace | +7% gold from every province |
+| Great Bridge | +5% gold and +1 supply in every province, armies march 10% faster in own land |
+| Great Walls | Castles and border forts cost half their upkeep, castle walls 15% stronger |
+| Arsenal | Companies, siege engines and ships cost 20% less gold and are ready 25% sooner |
+| Masters' Lodge | Buildings, forts and roads cost 30% less and are ready 30% sooner |
+| Great Hospital | Damaged companies recover 50% faster, armies cost 10% less gold |
+| High Court | +3 morale in every province, conquered land calms in half the time |
+
+Numbers in `great_works.json`; the realms' works in `docs/buildings-tables.md` §7.
 
 ### Raiding
 - An army in an enemy province that it is **not besieging** can **Pillage the countryside**:
@@ -976,3 +997,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-30 | v1.5 Espionage, the part that informs (§12a, D-306) |
 | 2026-12-30 | v1.5 Sabotage: unrest, arson, spoiled stores (§12a, D-307) |
 | 2026-12-30 | A match lasts two years; one or three can be chosen (D-308) |
+| 2026-12-30 | v1.5 Great Works, one for every realm (§7, D-310) |

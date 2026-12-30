@@ -262,8 +262,13 @@ mo = ECON["morale"]; cq = mo["conquest"]; rv = mo["revolt"]
 G += ["", f"**Conquered land (D-289):** morale falls to {cq['realm']['startsAt']}% at most, and {cq['realm']['moraleAdd']} weighs on its target, fading to nothing over {cq['realm']['days']} days (from independents: {cq['independent']['startsAt']}%, {cq['independent']['moraleAdd']}, {cq['independent']['days']} days). Meanwhile, below {rv['belowMorale']}% morale, it revolts with a chance of {int(rv['chancePerDay']*100)}% a day; {rv['guardCompanies']} companies of its owner in the city rule that out, fewer lower the chance. Not in land that was the taker's at the start of the match."]
 rd = B["raiding"]
 G += ["", f"**Raiding (Pillage order):** an army in an enemy province that is not besieging takes {int(rd['lootPctOfProductionPerHour']*100)}% of the province's production per hour as loot, cuts its production by {int(rd['provinceProductionPenaltyPct']*100)}% (lasting {rd['penaltyLastsHoursAfter']} h after the raid), lowers morale by {-rd['moraleChangePerStep']} every {rd['moraleStepHours']} h (no recovery while the penalty lasts), destroys one {'/'.join(rd['buildingCategories'])} building level every {rd['buildingLevelLostEveryHours']} h, and slows the raiding army by {int(rd['raiderSlowedPct']*100)}%. Raiding is a stance: a raiding army doesn't blockade, and a field army of the owner in the province stops the raid. Not in own or allied provinces.\n",
-      "## 7. Culture landmarks (v1.5)\n", "| Culture | Landmark | Cost | Time | Effect |", "|---|---|---|---|---|"]
-G += [f"| {c} | {l['name']} | {_c(l['cost'])} | {l['buildHours']} h | {l['effects']} |" for c, l in B["landmarks"].items() if c != "notes"]
+      "## 7. Great Works (D-310)\n"]
+GW = load_json("engine/data/great_works.json")
+G += [f"One per realm, in the city it starts with, in {GW['stages']} stages of {GW['stageHours']} h (Classic). A stage costs {GW['goldPerProvince']} gold and {GW['goodsPerProvince']} goods ({', '.join(GW['goods'])}, whatever there is most of) for every province of the realm, at least {GW['minProvinces']}. The benefit counts once all are finished and while the realm holds the city.\n",
+      "| Kind | Benefit | Realms (All Europe) |", "|---|---|---|"]
+_gs = json.load(open("map/europe_full/scenario-1200.json", encoding="utf-8"))
+for k, w in GW["kinds"].items():
+    G.append(f"| {w['name']} | {w['benefit']} | {'; '.join(r['name'] + ': ' + r['greatWork']['name'] for r in _gs['realms'] if r.get('greatWork', {}).get('kind') == k)} |")
 with open("docs/buildings-tables.md", "w", encoding="utf-8") as f: f.write("\n".join(G) + "\n")
 print("wrote docs/buildings-tables.md")
 

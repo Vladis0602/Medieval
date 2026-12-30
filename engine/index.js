@@ -25,11 +25,12 @@ export { RESOURCES, PLUNDERED, baseProduction, seasonFactors, buildingBonus, pro
 export { moraleTarget, driftMorale, distancePenalty, greatCircleKm, easyProvinces, sizePenalty } from "./morale.js";
 export { slotExempt, provinceSlots, placementOk, levelCost, levelHours, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours } from "./buildings.js";
 export { usedSlots, enemyArmyIn, nextLevel } from "./orders/construction.js";
-export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays } from "./forts.js";
+export { FORT_ID, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, foodMaxDays, wallHp } from "./forts.js";
 export { heldShore, isSea, portName, portSeas, roadBetween } from "./coasts.js";
 export { BORDER_FORT_ID, borderFortDef, borderFortCost, borderFortHours, borderFortUpkeep, fortBorders, fortCoasts, fortSites, fortPoint, fortAt, canMan, mannedBy, heldAtFort, stormHours, fortsOnWay } from "./borderForts.js";
 export { buildingUpkeep, fortUpkeep, armyUpkeep, fleetUpkeep, realmUpkeep } from "./upkeep.js";
 export { realmVp, vpShares, realmRanking, sideRanking, vpNeeded, matchEnd } from "./victory.js";
+export { greatWorkActive, greatWorkCost, greatWorkEffect, greatWorkState, realmCost, realmHours } from "./greatWorks.js";
 export { paceOf } from "./pace.js";
 export { taxLevel } from "./taxes.js";
 export { enemyLand, speedIn, linkHours, armyLinkHours, canEnter, findRoute, armyStarts, planMove, planDeparture, previewMove, forcedCost } from "./movement.js";

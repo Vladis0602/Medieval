@@ -150,16 +150,17 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 **Raiding (Pillage order):** an army in an enemy province that is not besieging takes 50% of the province's production per hour as loot, cuts its production by 50% (lasting 24 h after the raid), lowers morale by 10 every 12 h (no recovery while the penalty lasts), destroys one economy building level every 12 h, and slows the raiding army by 20%. Raiding is a stance: a raiding army doesn't blockade, and a field army of the owner in the province stops the raid. Not in own or allied provinces.
 
-## 7. Culture landmarks (v1.5)
+## 7. Great Works (D-310)
 
-| Culture | Landmark | Cost | Time | Effect |
-|---|---|---|---|---|
-| western | Gothic Cathedral | 900 gold, 300 timber | 72 h | +10 morale in all provinces; Church effects ×1.5 |
-| central | Miners' Guild Hall | 750 gold, 225 timber, 75 iron | 60 h | +25% iron and gold in all hills/mountain provinces |
-| nordic | Leidang Harbour | 600 gold, 375 timber | 48 h | Levies muster in half the time; raiding loot +50% |
-| byzantine | Theodosian Walls | 1200 gold, 150 timber, 180 iron | 96 h | Capital fort HP ×1.5; garrison +4 levies |
-| italian | Arsenal | 900 gold, 450 timber | 72 h | Siege engines −30% cost; all trade routes −25% carriage loss |
-| iberian | Commandery of the Order | 750 gold, 120 iron | 60 h | Knights and Jinetes −20% cost; +10% damage when defending own territory |
-| british | Royal Exchequer | 900 gold, 150 timber | 60 h | +10% gold realm-wide; upkeep −20% |
-| rus | Kremlin | 600 gold, 600 timber | 60 h | Forts in forest provinces +25% HP; winter attrition in own land 0 |
-| middle_eastern | Caravanserai Network | 900 gold, 225 timber | 72 h | Trade routes travel 50% faster; +1 supply in all owned provinces |
+One per realm, in the city it starts with, in 3 stages of 24 h (Classic). A stage costs 15 gold and 200 goods (grain, timber, iron, whatever there is most of) for every province of the realm, at least 4. The benefit counts once all are finished and while the realm holds the city.
+
+| Kind | Benefit | Realms (All Europe) |
+|---|---|---|
+| Great Cathedral | +4 morale in every province | Kingdom of France: Notre-Dame; Almohad Caliphate: Great Mosque and Giralda; Grand Principality of Vladimir: Dormition Cathedral; Galicia–Volhynia: Dormition Cathedral |
+| Royal Palace | +7% gold from every province | Kingdom of Hungary: Royal Palace; Crown of Aragon: Aljafería; Kingdom of Sicily: Royal Palace and silk workshop |
+| Great Bridge | +5% gold and +1 supply in every province, armies march 10% faster in your own land | Kingdom of England: London Bridge; Novgorod Republic: Great Bridge; Lombard League: Naviglio Grande; Kingdom of Bohemia: Judith Bridge |
+| Great Walls | Castles and border forts cost half their upkeep, and castle walls are 15% stronger | Tsardom of Bulgaria: Tsarevets; Byzantine Empire: Theodosian Walls; Principality of Kiev: Golden Gate; Duchy of Croatia and Dalmatia: Knin Fortress |
+| Arsenal | Companies, siege engines and ships cost 20% less gold and are ready 25% sooner | Republic of Venice: Arsenal; Kingdom of Norway: King's Boathouses; Republic of Genoa: Lanterna |
+| Masters' Lodge | Buildings, forts and roads cost 30% less and are ready 30% sooner | Kingdom of Denmark: Roskilde Cathedral; Duchy of Poland: Wawel Cathedral; Kingdom of Portugal: Lisbon Cathedral; Kingdom of Sweden: Uppsala Cathedral |
+| Great Hospital | Damaged companies recover 50% faster, and armies cost 10% less gold | Kingdom of Castile: Hospital del Rey; Kingdom of Scotland: Holyrood Abbey; Papal States: Hospital of the Holy Spirit; Principality of Chernigov: Yeletskyi Monastery; Grand Principality of Serbia: Studenica Monastery |
+| High Court | +3 morale in every province, and conquered land calms down in half the time | Holy Roman Empire (Hohenstaufen): Imperial Castle; Welf Germany (Otto IV): Dankwarderode and the Lion; Kingdom of León: Hall of the Cortes |

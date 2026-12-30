@@ -4,6 +4,7 @@
 //   CancelEngine {armyId, jobId}  drop one of the realm's own jobs, with a refund
 // A finished engine joins the army that ordered it, or another of its realm's in the siege.
 
+import { realmCost, realmHours } from "../greatWorks.js";
 import { reject } from "./validate.js";
 import { siegeOf } from "./siege.js";
 import { hasRoom } from "../armySize.js";
@@ -31,7 +32,7 @@ function validateBuild(state, order, ctx) {
   if (worksOf(state.provinces[pid], realm).length >= S.activePerSiege + S.queuePerSiege) {
     return reject("QueueFull", `Already ${S.activePerSiege + S.queuePerSiege} engines ordered here`);
   }
-  const cost = siteCost(rules, unit, world.provinces[pid].terrain);
+  const cost = realmCost(rules, world, state, realm, "force", siteCost(rules, unit, world.provinces[pid].terrain));
   const res = state.realms[realm].resources;
   const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
   return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${name}`) : null;
@@ -45,7 +46,7 @@ function startNext(draft, ctx, pid, realm) {
     if (job.startedAt !== null) continue;
     const { engineer } = siteCrew(ctx.rules, draft, ownArmies(draft, siege, realm));
     job.startedAt = draft.time;
-    job.finishAt = draft.time + siteMs(ctx.rules, job.unit, ctx.world.provinces[pid].terrain, engineer);
+    job.finishAt = draft.time + Math.round(realmHours(ctx.rules, ctx.world, draft, realm, "force", siteMs(ctx.rules, job.unit, ctx.world.provinces[pid].terrain, engineer)));
     job.scheduleId = ctx.schedule(job.finishAt, "EngineDone", { provinceId: pid, jobId: job.id });
     ctx.emit("EngineStarted", { realm, provinceId: pid, jobId: job.id, unit: job.unit, finishAt: job.finishAt });
   }
@@ -54,7 +55,7 @@ function startNext(draft, ctx, pid, realm) {
 function applyBuild(draft, order, ctx) {
   const { armyId, unit } = order.payload;
   const { location: pid, owner: realm } = draft.armies[armyId];
-  const cost = siteCost(ctx.rules, unit, ctx.world.provinces[pid].terrain);
+  const cost = realmCost(ctx.rules, ctx.world, draft, realm, "force", siteCost(ctx.rules, unit, ctx.world.provinces[pid].terrain));
   const res = draft.realms[realm].resources;
   for (const [r, v] of Object.entries(cost)) res[r] = (res[r] ?? 0) - v;
   const job = { id: ctx.nextId("eng"), realm, armyId, unit, paid: cost, startedAt: null, finishAt: null, scheduleId: null };

@@ -2,6 +2,7 @@
 // local host's clock, and what matters for the balance is written down. tools/bot_games.js plays
 // many and writes the report; the tests play one. Dev tooling, not game code.
 
+import { greatWorkActive } from "../engine/index.js";
 import { allianceOf, createEngine, days, matchEnd, isMinor, MS_PER_DAY, provinceSlots, usedSlots, vpShares } from "../engine/index.js";
 import { createBots } from "../bots/index.js";
 import { createLocalHost } from "../host/localHost.js";
@@ -32,6 +33,13 @@ function countEvents(events, realmIds) {
     wars: of("WarDeclared").filter((p) => p.cause !== "scenario").length, peace: of("PeaceMade").length, battles: of("BattleResolved").length,
     trades: of("TradeAgreed").length, revolts: of("ProvinceRevolted").length, eliminated: of("RealmEliminated").map((p) => p.realm),
   };
+}
+
+/** Every realm's Great Work (D-310): its kind, the day each stage was finished, and whether it counts at the end. */
+function greatWorksOf(rules, world, state, realmIds) {
+  const days = Object.fromEntries(realmIds.map((r) => [r, []]));
+  for (const e of state.events) if (e.type === "GreatWorkStageDone" || e.type === "GreatWorkCompleted") days[e.payload.realm].push(round(e.time / MS_PER_DAY, 1));
+  return Object.fromEntries(realmIds.map((r) => [r, { kind: world.realms[r].greatWork?.kind ?? "none", days: days[r], active: greatWorkActive(rules, world, state, r) }]));
 }
 
 /**
@@ -66,10 +74,15 @@ export function playBotGame(rules, world, gameSeed, pace, years) {
     alliances: Object.values(state.alliances).map((a) => Object.keys(a.members).sort()).sort((a, b) => (a.join() < b.join() ? -1 : 1)),
     leaders, final: leadingSide(world, state, realmIds), refused: Object.fromEntries(tally(host.refused.map((r) => `${r.type}: ${r.reason}`))), ...countEvents(state.events, realmIds),
     realms: Object.fromEntries(realmIds.map((r) => { const [used, all] = slots(r); return [r, { vpStart: round(startVp[r] * world.vpTotal, 0), vp: round(shares[r] * world.vpTotal, 0), provinces: owned(r).length, slotsUsed: all ? round(used / all, 2) : null, stocks: Object.fromEntries(Object.entries(state.realms[r].resources).map(([k, v]) => [k, Math.round(v)])) }]; })),
+    greatWorks: greatWorksOf(rules, world, state, realmIds),
     owners: world.provinceIds.map((pid) => state.provinces[pid].owner).join(),
     state,
   };
 }
+
+const finishedWorks = (g) => Object.values(g.greatWorks).filter((w) => w.days.length === 3);
+/** The median day the last stage was finished. */
+const worksDay = (games) => { const ends = games.flatMap(finishedWorks).map((w) => w.days[2]); return ends.length ? round(median(ends), 0) : "–"; };
 
 /** How often each value occurs, the most frequent first: [value, times][]. */
 function tally(values) {
@@ -126,6 +139,7 @@ export function botGamesReport(games, targets, world) {
       ["Provinces changing hands", range((g) => g.captures)], ["Of those, between realms", range((g) => g.betweenRealms)],
       ["Wars declared, calls to arms included", range((g) => g.wars)], ["Pairs making peace", range((g) => g.peace)], ["Battles", range((g) => g.battles)],
       ["Trades agreed", range((g) => g.trades)], ["Provinces revolting", range((g) => g.revolts)], ["Realms eliminated", range((g) => g.eliminated.length)],
+      ...(games[0].greatWorks ? [["Great Works finished", range((g) => finishedWorks(g).length)], ["Day a Great Work is finished", worksDay(games)]] : []),
     ]), "",
     "## How different the games are", "",
     `- Different sets of alliances at the end: ${tally(games.map((g) => JSON.stringify(g.alliances))).length} in ${games.length} games. The most frequent:`,

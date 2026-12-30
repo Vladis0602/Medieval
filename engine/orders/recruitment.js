@@ -10,6 +10,7 @@
 // A finished company joins one of its realm's field armies standing in the province (the first
 // by creation), or forms a new army there.
 
+import { realmCost, realmHours } from "../greatWorks.js";
 import { allArmies } from "../voyages.js";
 import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
@@ -53,7 +54,7 @@ function validateRecruit(state, order, ctx) {
   if (prov.recruitment.length >= R.activePerProvince + R.queuePerProvince) {
     return reject("QueueFull", `${pid} already has ${prov.recruitment.length} companies queued (1 in training + ${R.queuePerProvince} waiting)`);
   }
-  const cost = recruitCost(units, unit);
+  const cost = realmCost(ctx.rules, ctx.world, state, realmId, "force", recruitCost(units, unit));
   const res = state.realms[realmId].resources;
   const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
   return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${name}`) : null;
@@ -73,7 +74,7 @@ function startNext(draft, ctx, pid) {
   const job = prov.recruitment[0];
   if (!job || job.startedAt !== null || trainingHeld(ctx.rules, ctx.world, draft, prov.owner, job.unit)) return;
   job.startedAt = draft.time;
-  job.finishAt = draft.time + recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings) * MS_PER_HOUR;
+  job.finishAt = draft.time + Math.round(realmHours(ctx.rules, ctx.world, draft, prov.owner, "force", recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings)) * MS_PER_HOUR);
   job.scheduleId = ctx.schedule(job.finishAt, "RecruitDone", { provinceId: pid, jobId: job.id });
   ctx.emit("RecruitmentStarted", { realm: prov.owner, provinceId: pid, jobId: job.id, unit: job.unit, finishAt: job.finishAt });
 }
@@ -86,7 +87,7 @@ export function resumeTraining(draft, ctx, realmId) {
 function applyRecruit(draft, order, ctx) {
   const { provinceId: pid, unit } = order.payload;
   const prov = draft.provinces[pid];
-  const cost = recruitCost(ctx.rules.units, unit);
+  const cost = realmCost(ctx.rules, ctx.world, draft, prov.owner, "force", recruitCost(ctx.rules.units, unit));
   const res = draft.realms[prov.owner].resources;
   for (const [r, v] of Object.entries(cost)) res[r] = (res[r] ?? 0) - v;
   const job = { id: ctx.nextId("rec"), unit, paid: cost, startedAt: null, finishAt: null, scheduleId: null };

@@ -3,6 +3,7 @@
 // Every number comes from terrain.json (movement, seasons, climate, road) and units.json (speed).
 // Mirrors tools/maplib.py speed_in and link_hours.
 
+import { greatWorkEffect } from "./greatWorks.js";
 import { severity, scaledPenalty } from "./economy.js";
 import { seasonAt } from "./seasons.js";
 import { armyEffects } from "./characters.js";
@@ -91,10 +92,11 @@ export function enemyLand(state, realmId, pid) {
   return Boolean(owner) && owner !== realmId && atWar(state, realmId, owner);
 }
 
-/** Multiplier on an army's speed in a province: slower in an enemy's, faster on a forced march at home. */
-function landSpeed(rules, state, army, pid) {
+/** Multiplier on an army's speed in a province: slower in an enemy's, faster at home on a forced march or with a Great Bridge (D-310). */
+function landSpeed(rules, world, state, army, pid) {
   if (enemyLand(state, army.owner, pid)) return rules.terrain.movement.enemyLand;
-  return forcedLand(state, army, pid) ? rules.terrain.forcedMarch.speed : 1;
+  const home = state.provinces[pid]?.owner === army.owner ? 1 + greatWorkEffect(rules, world, state, army.owner, "marchHomePct") : 1;
+  return forcedLand(state, army, pid) ? rules.terrain.forcedMarch.speed * home : home;
 }
 
 /**
@@ -114,7 +116,7 @@ export function armyLinkHours(rules, world, state, army, a, b, season) {
   if (n.coast) [a, b] = isSea(world, a) ? [b, b] : [a, a]; // all its land is the town's
   const ra = roadFor(state, a, army.owner);
   const rb = roadFor(state, b, army.owner);
-  const [la, lb] = [landSpeed(rules, state, army, a), landSpeed(rules, state, army, b)];
+  const [la, lb] = [landSpeed(rules, world, state, army, a), landSpeed(rules, world, state, army, b)];
   const winterShare = 1 + (armyEffects(rules, state, army).winterPenaltyPct ?? 0);
   let worst = 0;
   for (const { cls, speed } of movers(rules.units, army.units)) {
