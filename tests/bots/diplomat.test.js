@@ -164,7 +164,9 @@ test("allies who border the enemy are called into a war, and asked again only da
 });
 
 test("a victim's allies count when a bot thinks of war", () => {
-  const engine = make([], { east: "aggressive_infantry" });
+  // One war at a time, to see which ones count.
+  const one = { ...evenRules, data: { ...evenRules.data, bots: { ...evenRules.data.bots, global: { ...evenRules.data.bots.global, war: { ...evenRules.data.bots.global.war, maxWars: 1 } } } } };
+  const engine = make([], { east: "aggressive_infantry" }, one);
   const wars = (change) => {
     const s = structuredClone(engine.advanceTo(start(engine), days(3)));
     // East holds Fenmoor and south's land is its ally's: only west and north are left to attack.
