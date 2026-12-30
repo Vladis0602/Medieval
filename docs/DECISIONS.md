@@ -2633,3 +2633,9 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Decision:** a stage takes the place of the active construction in its city. It begins only when nothing is being built there (`BuildersBusy`), and what is ordered meanwhile waits, up to 3 as always, and starts when the stage ends or is given up. Three stages are 72 h at Classic, as long as four to six first levels of other buildings.
 - **No fixed day to aim at:** it depends on a realm's wars and stores. The price stays until the full matches and the comparison of the kinds are in.
 - Engine: `greatWorkUnderWay` and `buildersBusy` in `engine/greatWorks.js`; bots don't start buildings in that city either. No change to the state; in a save with both under way, both are finished.
+
+### D-312 (2026-12-30): Arrows between provinces and between armies
+- **Decision** (the user): two arrows in the head of the province window and of the army bar go to the one before and after; the fleet bar has them too. They go round the player's own, in the order of the list at the right, and the map follows. The open tab stays, so Build or Recruit can be gone through province by province.
+- **Keys:** comma and full stop for armies and fleets, with Shift for provinces (by the key's place on the keyboard).
+- No arrows on what isn't the player's, on a group of armies, or with only one of a kind. Below the province's name, realm and city now have the whole width, so nothing of them is cut off.
+- `ui/parts/stepper.js`.

@@ -5,6 +5,7 @@
 
 import { goFrom } from "./outliner.js";
 import { patchHtml } from "../dom/patch.js";
+import { keepStep } from "../parts/stepper.js";
 import { nextTab } from "../parts/window.js";
 import { provincePanelHtml, provinceTabs } from "./provinceInfo.js";
 
@@ -62,6 +63,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !el.contains(b)) return;
     if (b.hasAttribute("data-close")) onClose();
+    else if (b.dataset.step) onGo(...b.dataset.step.split(":"));
     else if (b.dataset.tab) openTab(b.dataset.tab);
     else if (b.dataset.slot) pick(b.dataset.slot);
     else if (b.dataset.port) { port = b.dataset.port; onView(); }
@@ -105,7 +107,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
       tabs = provinceTabs(info, parts.own);
       shownTab = parts.tab;
       const next = provincePanelHtml(info, { debug, ...parts });
-      if (info.id !== shownId) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
+      if (info.id !== shownId) keepStep(el, () => { el.innerHTML = next; }); else if (next !== html) patchHtml(el, next);
       html = next;
       if (info.id !== shownId) { shownId = info.id; picked = null; folds = {}; port = null; toTop(); }
       el.hidden = false;

@@ -222,7 +222,7 @@ async function start() {
       onLists: () => page.tabBar.refresh(), onAsk: () => page.advisor.toggle(true), canAsk: () => page.advisor?.isUsable() ?? false, numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
-        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether, onUndo: orders.undo,
+        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onStep: follow, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether, onUndo: orders.undo,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
         onDropStop: armies.dropStop, onAddStop: armies.switchAdding,
         onWay: (by) => { selection.by = by || null; windows.refresh(); },
@@ -321,7 +321,7 @@ async function start() {
   mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
   mountSheet(sheetEl, { canDrag, onClose: () => page.tabBar.close() });
   mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
-  mountHotkeys({ host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage });
+  mountHotkeys({ ctx, follow, host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({

@@ -1,5 +1,6 @@
 // The switch of the pack horses (D-298), in the bar of an army and of a group.
 
+import { plural } from "../format.js";
 import { esc } from "../html.js";
 
 const pct = (x) => `${Math.round(Math.abs(1 - x) * 100)}%`;
@@ -10,5 +11,5 @@ export const packHint = (p) => `Horses carry the food and tents: the army marche
 /** @param {{on: boolean, perDay: number, rules: any}|null} p */
 export function packHtml(p) {
   if (!p) return "";
-  return `<button type="button" class="switch army-switch" data-command="pack" aria-pressed="${p.on}" data-hint="${esc(packHint(p.rules))}"><span>Pack horses <span class="muted">${pct(p.rules.speed)} faster, eats ${pct(p.rules.supplyShare)} less; ${Math.ceil(p.perDay)} horses a day</span></span></button>`;
+  return `<button type="button" class="switch army-switch" data-command="pack" aria-pressed="${p.on}" data-hint="${esc(packHint(p.rules))}"><span>Pack horses <span class="muted">${pct(p.rules.speed)} faster, eats ${pct(p.rules.supplyShare)} less; ${plural(Math.ceil(p.perDay), "horse", "horses")} a day</span></span></button>`;
 }

@@ -512,10 +512,10 @@ body[data-layout="mobile"] .map-controls { bottom: calc(var(--covered, 0px) + 12
 
 /* ---- M5.5 province window (D-107): head, key numbers, tabs, building tiles ---- */
 .province-head { flex: none; }
-.province-head .window-head { padding: 8px 10px 4px 14px; }
+.province-head .window-head { padding: 8px 10px 0 14px; }
 .province-head .window-title { min-width: 0; }
-.province-head :is(h2, .sub) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.province-head .window-title .sub { margin-top: 2px; }
+/* Under the buttons, over the whole width: nothing of it is cut. */
+.province-head > :is(.sub, .debug-id) { margin: 2px 14px 4px; }
 /* The same size for every province and tab on a PC: what is longer scrolls (D-227). */
 body:not([data-layout="mobile"]) #province-panel { height: min(640px, calc(100% - 24px)); }
 /* The two tabs with most to choose from. */
@@ -605,6 +605,13 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
 .side-panel:not([hidden]) ~ .army-bar { left: 396px; }
 .army-bar p, .army-bar h2, .army-bar h3 { margin: 0; }
 .army-bar h3 { font-size: 1.15rem; }
+/* The arrows to the one before and after (ui/parts/stepper.js). */
+.stepper-pair { display: inline-flex; flex: none; }
+.stepper-pair .btn { width: calc(var(--tap) * 0.8); }
+.stepper-pair .btn + .btn { margin-left: -1px; }
+.step-prev { border-radius: var(--radius) 0 0 var(--radius); }
+.step-next { border-radius: 0 var(--radius) var(--radius) 0; }
+.step-prev .icon { transform: scaleX(-1); }
 .army-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 10px 6px 12px; }
 .army-shield .icon { display: block; width: 34px; height: 34px; fill: var(--realm); stroke: var(--ink); }
 .army-title { flex: 1; min-width: 0; }

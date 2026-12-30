@@ -830,7 +830,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Border forts on the map** (D-265): a drawing for each level, on the land of the province that built it.
 - **Whole provinces** (D-264): no part of a province lies inside or between others, even where history had such exclaves.
 - **Council goals** (D-260): two aims for every season, one about land and one at home, without a reward and without any effect on the rules. In the overview (PC), the Realm tab (phone) and the advisor's window; the menu switches them off.
-- Hotkeys: Space = pause (single-player), F1, F2 and F3 = speed (F4 = x5000 with `?debug=1`); Ctrl + 1–9 keeps the selected armies as a number group, the number selects them, pressed again it shows them (D-184), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), C = the realm's court, F = diplomacy, T = trade, K = chronicle, I = advisor, Z = undo the last march, E = armies or provinces in the list at the right, V = next map mode, X = buildings and old battlefields on or off (D-274); B = build, R = recruit (without a province window: the Build page of the realm, D-183); M = move, H = halt, P = raid; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172). L = levies (Recruit tab, D-114).
+- Hotkeys: Space = pause (single-player), F1, F2 and F3 = speed (F4 = x5000 with `?debug=1`); Ctrl + 1–9 keeps the selected armies as a number group, the number selects them, pressed again it shows them (D-184), Esc = close; WASD / arrows = pan, + / − = zoom, Home = whole map (D-071), C = the realm's court, F = diplomacy, T = trade, K = chronicle, I = advisor, Z = undo the last march, E = armies or provinces in the list at the right, V = next map mode, X = buildings and old battlefields on or off (D-274); B = build, R = recruit (without a province window: the Build page of the realm, D-183); M = move, H = halt, P = raid; N = news, G = outliner; Tab = next idle army, Shift + Tab = next province to build in (D-172); comma and full stop = the army or fleet before and after, with Shift the province (D-312). L = levies (Recruit tab, D-114).
 
 **Mobile (supported):**
 - **Bottom tabs:** Map, Realm, Armies, News, Menu. Windows are **bottom sheets** with three heights, dragged by their head; held sideways they open at the left instead (D-112). One sheet at a time.
@@ -844,7 +844,7 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Advisor** (I, D-258): names up to three useful things to do, with the reason. It shows what a bot would do in the player's place and gives no orders.
 - **Annals** (D-256): armies carry names and honours; the player's battles are named.
 
-**Screens, all built:** map with map modes, province (Overview, Build, Recruit, Troops), realm (court, captives, agents, build and orders pages), army and fleet bars with a card for every company, siege, capture choice, diplomacy, trade, news, battle reports, ranking and victory, chronicle, advisor, new game with zoomable map, saves, menu. **Not built:** battle replay (M13), Ages, event cards.
+**Screens, all built:** map with map modes, province (Overview, Build, Recruit, Troops), arrows in its head and in the army and fleet bars to the one before and after (D-312), realm (court, captives, agents, build and orders pages), army and fleet bars with a card for every company, siege, capture choice, diplomacy, trade, news, battle reports, ranking and victory, chronicle, advisor, new game with zoomable map, saves, menu. **Not built:** battle replay (M13), Ages, event cards.
 
 ## 22. Balance targets
 
@@ -999,5 +999,6 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-30 | v1.5 Sabotage: unrest, arson, spoiled stores (§12a, D-307) |
 | 2026-12-30 | A match lasts two years; one or three can be chosen (D-308) |
 | 2026-12-30 | v1.5 Great Works, one for every realm (§7, D-310) |
+| 2026-12-30 | Arrows between provinces, armies and fleets (§21, D-312) |
 | 2026-12-30 | A Great Work keeps the builders of its city busy (§7, D-311) |
 | 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions brought up to date |

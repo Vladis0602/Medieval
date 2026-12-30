@@ -2,6 +2,7 @@
 // screen on a phone (styles.css). The content comes from army.js; what was pressed goes to main.js.
 
 import { patchHtml } from "../dom/patch.js";
+import { keepStep } from "../parts/stepper.js";
 import { mountCardDrag } from "../parts/cardDrag.js";
 
 /**
@@ -20,11 +21,12 @@ import { mountCardDrag } from "../parts/cardDrag.js";
  * @param {(by: string) => void} [on.onWay]  "land" or "sea" (D-198)
  * @param {() => void} [on.onDropStop]           take back the last stop of a way (D-275)
  * @param {() => void} [on.onAddStop]            every click sets a stop, or no longer (D-299)
+ * @param {(kind: string, id: string) => void} [on.onStep]  the arrows: to the next army or fleet (D-312)
  * @param {() => void} [on.onUndo]               take the last march back (D-296)
  * @param {() => void} on.onTogether            switch "Arrive together" (D-171)
  * @param {(o: {type: string, value: string}) => void} on.onAction  an order: Move, Redirect, Merge, Split, standing orders
  */
-export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onDrop, onGroupMove, onTogether, onUndo = () => {}, onProvince = () => {}, onFleet = () => {}, onWay = () => {}, onDropStop = () => {}, onAddStop = () => {} }) {
+export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSplit, onAction, onPick, onStep = () => {}, onDrop, onGroupMove, onTogether, onUndo = () => {}, onProvince = () => {}, onFleet = () => {}, onWay = () => {}, onDropStop = () => {}, onAddStop = () => {} }) {
   let html = "";
   let shown = "";
   const cards = mountCardDrag(el, (value) => onAction({ type: "PassStrength", value }));
@@ -32,7 +34,8 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !el.contains(b)) return;
     const d = b.dataset;
-    if (d.command) onCommand(d.command);
+    if (d.step) onStep(...d.step.split(":"));
+    else if (d.command) onCommand(d.command);
     else if (d.fleet) onFleet(d.fleet);
     else if (d.pickArmy) onPick(d.pickArmy);
     else if (d.province) onProvince(d.province);
@@ -66,7 +69,7 @@ export function mountArmyBar(el, { onDeselect, onCommand, onCancel, onHold, onSp
     /** Show an army, or refresh it in place (ui/dom/patch.js). */
     show(armyId, next) {
       if (armyId !== shown) cards.clear();
-      if (armyId !== shown) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
+      if (armyId !== shown) keepStep(el, () => { el.innerHTML = next; }); else if (next !== html) patchHtml(el, next);
       html = next;
       shown = armyId;
       cards.mark();

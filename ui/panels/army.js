@@ -290,13 +290,13 @@ function honoursText(id, ctx) {
 }
 
 /** Name, owner, size, and what it is doing. */
-function headHtml(a) {
+function headHtml(a, stepper) {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
   const facts = [a.own ? "" : esc(a.ownerName), a.rough || companyText(a.companies), a.own && a.companies >= a.max ? "full" : "", a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
 <p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>${a.honours ? `<p class="army-honours">${icon("crown")} ${esc(a.honours)}</p>` : ""}</div>
-${a.province ? `<button type="button" class="btn btn-secondary btn-icon" data-province="${esc(a.province.id)}" aria-label="Open ${esc(a.province.name)}" data-hint="Open ${esc(a.province.name)}">${icon("castle")}</button>` : ""}<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
+${a.province ? `<button type="button" class="btn btn-secondary btn-icon" data-province="${esc(a.province.id)}" aria-label="Open ${esc(a.province.name)}" data-hint="Open ${esc(a.province.name)}">${icon("castle")}</button>` : ""}${stepper}<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
 /** What wears the army down (D-117), above the companies so that a small phone shows it too. */
@@ -511,8 +511,9 @@ const PROMPTS = {
  * @param {"land"|"sea"|null} [view.by]          how to get there, if the player chose
  * @param {boolean} [view.adding]               every click sets a stop
  * @param {"pc"|"touch"} [view.input]
+ * @param {string} [view.stepper]                the arrows to the next army (ui/parts/stepper.js)
  */
-export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, by = null, adding = false, input = "pc" } = {}) {
+export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, by = null, adding = false, input = "pc", stepper = "" } = {}) {
   const card = !a.commandable ? null
     : mode === "move" && a.aimedAt ? moveCard(a, adding)
       : mode === "retreat" && a.aimedAt ? retreatCard(a)
@@ -524,9 +525,9 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
                   : mode === "orders" ? ordersCard(a)
                     : mode === "commander" && a.command ? { body: a.blocked.commander ? `<p class="blocked">${esc(a.blocked.commander)}</p>` : commandCardHtml(a.name, a.command), foot: backBtn } : null;
   const messages = messagesHtml({ notice, done, undo });
-  if (card) return `${headHtml(a)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}<div class="army-foot">${card.foot}</div>`;
+  if (card) return `${headHtml(a, stepper)}<div class="army-body army-card">${card.body}</div>${mode === "move" ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}<div class="army-foot">${card.foot}</div>`;
   const prompt = a.commandable && PROMPTS[mode];
   if (prompt) return `${aimLineHtml({ name: a.name, prompt: adding ? ADD_PROMPT[input] : prompt[input], ...(mode === "move" && !a.atSea && { by, adding }) })}${messages}`;
   const below = a.commandable ? commandsHtml(a, mode) : "";
-  return `${headHtml(a)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}${missionHtml(a.spy)}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
+  return `${headHtml(a, stepper)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}${missionHtml(a.spy)}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
 }

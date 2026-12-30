@@ -2,12 +2,13 @@
 
 import { isTyping, onHotkey } from "./keys.js";
 import { groupKey } from "./armyGroups.js";
+import { stepsOf } from "./parts/stepper.js";
 import { newWorks } from "./panels/works.js";
 
 /**
  * @param {{host: any, selection: any, orders: any, armies: ReturnType<typeof import("./armyControl.js").createArmyControl>, groups: any, map: any, windows: any, modes: any, notices: any, chronicle: any, advisor: any, isMobile: () => boolean, openPage: (page: string, section?: string) => void}} o
  */
-export function mountHotkeys({ host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage }) {
+export function mountHotkeys({ ctx, follow, host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage }) {
   // Esc cancels what the army bar is busy with, then closes the bar, then the window. M moves, H
   // halts, P raids, Q hurries; B opens the window's Build tab, R Recruit and L its levies (GDD §21).
   // Backspace takes back the last stop of a way (D-275).
@@ -65,6 +66,15 @@ export function mountHotkeys({ host, selection, orders, armies, groups, map, win
     const found = windows.nextAlert(e.shiftKey ? "build" : "idle");
     /** @type {HTMLElement} */ (document.activeElement).blur(); // the window took the focus: the next Tab goes on to the next one (B focuses it)
     if (!found) notices.say(e.shiftKey ? "Nothing to build now in your provinces" : "No idle armies");
+  });
+  // , and . : the army or fleet before and after the selected one; with Shift, or with none selected, the province (D-312).
+  // By the key's place, not its sign: with Shift it writes something else on every keyboard.
+  onHotkey((key, e) => {
+    const way = { Comma: "prev", Period: "next" }[e.code];
+    if (!way) return;
+    const [kind, id] = !e.shiftKey && selection.fleet ? ["fleet", selection.fleet] : !e.shiftKey && selection.army ? ["army", selection.army] : ["province", selection.province];
+    const to = id && stepsOf(kind, id, ctx());
+    if (to) follow(kind, to[way]);
   });
   onHotkey((key) => {
     if (key === "c") document.getElementById("btn-realm").click();

@@ -30,6 +30,7 @@ import { mountRealmWindow } from "./pc/realmWindow.js";
 import { realmEconomy, resourceBarHtml, resourceTipHtml } from "./panels/resourceBar.js";
 import { seasonLine } from "./panels/topBar.js";
 import { armyTipHtml, tipHtml } from "./panels/tips.js";
+import { stepperHtml, stepsOf } from "./parts/stepper.js";
 import { mountElementTips, mountTooltip } from "./parts/tooltip.js";
 
 /** Narrower than this, the list of the realm starts folded. */
@@ -80,6 +81,9 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   /** The card of our Great Work, in the city where it stands. */
   const workCard = (id, ctx) => (world.realms[realmId].greatWork?.provinceId === id ? greatWorkHtml(greatWorkInfo(ctx), { notice: orders.notice("great") }) : "");
 
+  /** The arrows to the one before and after in a window's head (D-312). */
+  const arrows = (kind, id) => { const ctx = context(); return stepperHtml(stepsOf(kind, id, ctx), ctx); };
+
   /** Show the selected province in the panel, or close it. */
   function refreshPanel() {
     const ctx = context();
@@ -93,7 +97,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
       : tab === "recruit" ? recruitSectionHtml(recruitInfo(id, ctx), orders.notice("recruit"), view) : "";
     const capture = captureInfo(id, ctx);
     panel.show(info, {
-      own, tab, content, folds: view.folds,
+      own, tab, content, folds: view.folds, stepper: arrows("province", id),
       capture: captureSectionHtml(capture, orders.notice("capture")),
       agents: tab !== "overview" ? "" : own ? watchHtml(watchInfo(id, ctx), orders.notice("agents")) : missionHtml(missionOffer("scout", id, ctx), orders.notice("agents")) + harmHtml(harmOffer(id, ctx), Boolean(view.folds.sabotage)),
       alert: captureAlert(capture),
@@ -109,7 +113,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     if (army && !info) { selection.pickArmy(null); map.selectArmies([]); } // destroyed
     map.setAiming(Boolean(info) && selection.isAiming());
     if (!info) { bar.hide(); return null; }
-    bar.show(army, armyBarHtml(info, { mode, split, by: selection.by, adding: selection.adding, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    bar.show(army, armyBarHtml(info, { stepper: arrows("army", army), mode, split, by: selection.by, adding: selection.adding, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return info;
   }
 
@@ -119,7 +123,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const info = fleetInfo(fleet, target, context());
     if (!info) { selection.pickArmy(null); map.selectArmies([]); bar.hide(); return null; } // sunk, or out of sight
     map.setAiming(selection.isAiming() && info.commandable);
-    bar.show(fleet, fleetBarHtml(info, { mode, split, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
+    bar.show(fleet, fleetBarHtml(info, { stepper: arrows("fleet", fleet), mode, split, notice: orders.notice("army"), done: orders.done(), undo: orders.canUndo(), input: document.body.dataset.input === "touch" ? "touch" : "pc" }));
     return null;
   }
 

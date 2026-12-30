@@ -191,7 +191,7 @@ export function groupBarHtml(g, { mode = null, notice = "", done = "", undo = fa
 <button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect all" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
   const wait = `<button type="button" class="switch group-together" data-group-together aria-pressed="${together}" data-hint="The faster armies wait where they are and leave later, so that all arrive at once.">Arrive together</button>
 <button type="button" class="switch group-together" data-command="force" aria-pressed="${g.forced}" data-hint="Hurry through your own and your allies' land, until the march ends. It costs strength (Q).">Forced march</button>
-<button type="button" class="switch group-together" data-command="pack" aria-pressed="${g.pack}" data-hint="${esc(packHint(g.packRules))}"><span>Pack horses <span class="muted">${Math.ceil(g.horses)} horses a day</span></span></button>`;
+<button type="button" class="switch group-together" data-command="pack" aria-pressed="${g.pack}" data-hint="${esc(packHint(g.packRules))}"><span>Pack horses <span class="muted">${plural(Math.ceil(g.horses), "horse", "horses")} a day</span></span></button>`;
   const messages = messagesHtml({ notice, done, undo });
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${wait}${messages}<div class="army-foot">${card.foot}</div>`;
   const rows = g.armies.map((a) => `<li><button type="button" class="group-army" data-pick-army="${esc(a.id)}" data-hint="Select only this army"><strong>${esc(a.name)} · ${a.companies}</strong>

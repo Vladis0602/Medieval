@@ -291,10 +291,11 @@ export function provinceTabs(p, own) {
  * @param {Record<string, boolean>} [opts.folds]  what is unfolded
  * @param {string} [opts.capture]  the occupation and capture section (ui/panels/capture.js, D-098), in the Overview
  * @param {string} [opts.agents]   a scout to send, or counter-spies in an own province (ui/panels/agents.js, D-306), in the Overview
+ * @param {string} [opts.stepper]  the arrows to the next own province (ui/parts/stepper.js)
  * @param {string} [opts.alert]    what the capture section is about, plain text, for the other tabs
  * @returns {string}
  */
-export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", capture = "", agents = "", alert = "", folds = {} } = {}) {
+export function provincePanelHtml(p, { debug = false, own = false, tab = "overview", content = "", capture = "", agents = "", alert = "", folds = {}, stepper = "" } = {}) {
   const owner = p.owner ? `${realmShield(p.owner.color)}${esc(p.owner.name)}${p.owner.minor ? " <span class=\"muted\">(independent)</span>" : ""}` : "Unclaimed";
   const seat = p.seat && p.seat !== p.name ? ` · ${esc(p.seat)}` : "";
   const talk = p.owner && !own && !p.owner.minor ? `<button type="button" class="btn btn-secondary btn-icon" data-go="realm:${esc(p.owner.id)}" aria-label="Diplomacy with ${esc(p.owner.name)}" data-hint="Diplomacy with ${esc(p.owner.name)}">${icon("talk")}</button>` : "";
@@ -305,7 +306,8 @@ export function provincePanelHtml(p, { debug = false, own = false, tab = "overvi
   const body = tab === "overview"
     ? `${battleSection(p)}${revoltSection(p)}${blockadeSection(p)}${capture}${sightHtml(p.sight)}${own ? "" : agents}${productionSection(p)}${supplySection(p)}${fortSection(p)}${buildingsSection(p)}${workLineHtml(p.work)}${own ? agents : ""}${neighboursHtml(p, Boolean(folds.neighbours))}`
     : tab === "troops" ? troopsSection(p) : content;
-  return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, below, tools: talk + toArmy, closeLabel: "Close the province window" })}
+  return `<div class="province-head">${windowHead({ titleId: "panel-title", title: p.name, tools: talk + toArmy + stepper, closeLabel: "Close the province window" })}
+${below}
 ${landIconsHtml(p)}${keyNumbersHtml(p)}</div>
 ${tabsHtml(provinceTabs(p, own), tab, "Province")}
 <div class="tab-body" id="tab-body" role="tabpanel" aria-labelledby="tab-${esc(tab)}">

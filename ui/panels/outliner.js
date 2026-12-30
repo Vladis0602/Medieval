@@ -4,10 +4,11 @@
 
 import { greatWorkState } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
-import { allArmies, warsOf, occupationStatus, worksOf } from "../../engine/index.js";
+import { warsOf, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { borderFortName } from "../parts/borderForts.js";
+import { ownArmies, ownProvinces } from "../parts/stepper.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, realmShield, unitIcon } from "../parts/icons.js";
 import { armyName } from "../annals.js";
@@ -42,7 +43,7 @@ export function outlinerInfo(ctx) {
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const wars = (mine.length ? warsOf(state, realmId) : [])
     .map((r) => warInfo(r, realmId, mine, ctx));
-  const armies = allArmies(state).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
+  const armies = ownArmies(state, realmId).map((a) => {
     const s = armyStatus(a, ctx);
     const atSea = Boolean(state.voyages?.[a.id]);
     const loss = atSea ? null : lossesNow(a, ctx);
@@ -57,12 +58,12 @@ export function outlinerInfo(ctx) {
   // What is built belongs to the provinces, who is raised to the armies (D-292).
   const work = jobs.filter((j) => j.kind === "build"), recruits = jobs.filter((j) => j.kind !== "build");
   const capital = state.realms[realmId].capital;
-  const provinces = mine.map((pid) => {
+  const provinces = ownProvinces(ctx, realmId).map((pid) => {
     const p = state.provinces[pid];
     const works = work.filter((w) => w.province === pid).length;
     const threat = threatTo(pid, realmId, state);
     return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs: works, threat };
-  }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
+  });
   return { crisis: crisisInfo(ctx), unrest: unrestInfo(ctx).filter((r) => r.cause === "conquest"), wars, armies, fleets, recruits, work, provinces };
 }
 
