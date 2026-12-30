@@ -12,6 +12,15 @@ const NONE = Object.freeze({ stage: 0, job: null });
 /** How far a realm's Great Work is. For reading only. @returns {{stage: number, job: any}} */
 export const greatWorkState = (state, realmId) => state.greatWorks?.[realmId] ?? NONE;
 
+/** Is a stage of its owner's Great Work under way in this province? It keeps the builders there: nothing else is built until it ends. */
+export function greatWorkUnderWay(world, state, pid) {
+  const { owner } = state.provinces[pid];
+  return world.realms[owner]?.greatWork?.provinceId === pid && Boolean(greatWorkState(state, owner).job);
+}
+
+/** Is anything being built in this province, or waiting to be? */
+export const buildersBusy = (world, state, pid) => state.provinces[pid].construction.length > 0 || greatWorkUnderWay(world, state, pid);
+
 /** Is a realm's Great Work finished, and the city in its hands? */
 export function greatWorkActive(rules, world, state, realmId) {
   const work = world.realms[realmId]?.greatWork;

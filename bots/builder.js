@@ -4,7 +4,7 @@
 // slots left in a province, only what earns most there once fully grown gets one (D-151). Military buildings are the barracks' (barracks.js), forts castles.js.
 // A behaviour of bots/index.js.
 
-import { greatWorkEffect, realmCost, realmHours } from "../engine/greatWorks.js";
+import { buildersBusy, greatWorkEffect, realmCost, realmHours } from "../engine/greatWorks.js";
 import { provinceProduction } from "../engine/economy.js";
 import { paceOf } from "../engine/pace.js";
 import { placementOk, provinceSlots, slotExempt, winterTimeMultiplier, workCost, workHours } from "../engine/buildings.js";
@@ -28,7 +28,7 @@ export function builder(bot) {
   const plans = [];
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
-    if (p.owner !== realmId || p.construction.length) continue;
+    if (p.owner !== realmId || buildersBusy(world, state, pid)) continue;
     const payable = worthASlot(bot, pid, options(bot, pid), worth, seasons).filter((o) => Object.entries(o.cost).every(([r, v]) => v <= spend[r]));
     if (payable.length) plans.push(...appraise(bot, pid, payable, worth, seasons).filter((x) => x.hours <= limit));
   }

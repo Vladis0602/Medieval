@@ -45,7 +45,7 @@ export function greatWorkInfo({ world, engine, state, playerId }) {
   };
 }
 
-const RULES = "Built once in a match, in three stages. It needs no building slot. The price of a stage goes by how many provinces you hold when it begins, and the goods come from what you have most of: grain, timber or iron. The benefit starts when the last stage is finished. If you lose the city, the benefit and a stage under way are lost; finished stages stay, and the benefit returns with the city.";
+const RULES = "Built once in a match, in three stages. It needs no building slot, but it keeps the city's builders busy: other buildings there wait until the stage is finished. The price of a stage goes by how many provinces you hold when it begins, and the goods come from what you have most of: grain, timber or iron. The benefit starts when the last stage is finished. If you lose the city, the benefit and a stage under way are lost; finished stages stay, and the benefit returns with the city.";
 
 /** @param {NonNullable<ReturnType<typeof greatWorkInfo>>} w @param {{notice?: string, away?: boolean}} [o]  away: shown outside its city, so it says where it stands */
 export function greatWorkHtml(w, { notice = "", away = false } = {}) {

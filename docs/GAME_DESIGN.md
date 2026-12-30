@@ -1,6 +1,6 @@
 # Game Design Document — Restless Crowns
 
-Version: 1.4 · Last updated: 2026-12-30 (checked against the game up to D-310; looked through once a day, see D-304)
+Version: 1.4 · Last updated: 2026-12-30 (checked against the game up to D-311; looked through once a day, see D-304)
 Status legend: ✅ decided · 🟡 draft · ❓ open question
 
 **The numbers live in `engine/data`.** This document repeats some of them to explain the rules; `tests/tools/gameDesign.test.js` compares the most important ones. If the two disagree, stop and ask (CLAUDE.md).
@@ -238,7 +238,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
   - **Unpaid upkeep:** forts decay 1% HP per hour and military buildings stop recruiting.
 
 ### Construction rules
-- One active construction per province, up to 3 queued. Construction runs in parallel with recruitment.
+- One active construction per province, up to 3 queued; a stage of a Great Work counts as the active one. Construction runs in parallel with recruitment.
 - Cancel = 75% refund.
 - **No construction** while the province is besieged, has an enemy army in it, or was pillaged in the last 24 h.
 - Recruitment happens **in the province that has the required building**, one recruitment queue per province. Each level above the requirement cuts build time by 10%.
@@ -295,7 +295,7 @@ Occupying keeps a valuable province intact. Pillaging pays for the war. Razing d
 
 ### Great Works ✅ (D-310)
 - Every realm may build **one Great Work** in a match, in the city it starts with as its capital: Notre-Dame, London Bridge, the Theodosian Walls. Which one stands in the scenario; a realm without one there (random maps) builds a Great Cathedral.
-- It is built in **3 stages** of 24 h at Classic pace, twice that at Swift, slower in Winter like any building. It uses no slot and holds up nothing else.
+- It is built in **3 stages** of 24 h at Classic pace, twice that at Swift, slower in Winter like any building. It uses no slot, but it keeps the builders of the city busy (D-311): a stage can only begin when nothing is under construction there, and buildings ordered meanwhile (up to 3) wait until it is finished. So a realm pays with goods, and with days in which its best city doesn't grow.
 - **Price of a stage:** 15 gold and 200 goods for every province the realm owns when the stage begins, for at least 4 provinces. The goods are grain, timber and iron in any mix, taken from what there is most of, so stores that lie idle have a use. No horses.
 - **The benefit** begins with the last stage, and lasts while the realm holds the city. It returns if the city is won back; the taker of the city gets nothing.
 - While an enemy army holds the city the work rests. If the city is lost, the stage under way is lost with it, and finished stages stay. A stage can be given up for the share a building gives back.
@@ -999,4 +999,5 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-30 | v1.5 Sabotage: unrest, arson, spoiled stores (§12a, D-307) |
 | 2026-12-30 | A match lasts two years; one or three can be chosen (D-308) |
 | 2026-12-30 | v1.5 Great Works, one for every realm (§7, D-310) |
+| 2026-12-30 | A Great Work keeps the builders of its city busy (§7, D-311) |
 | 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions brought up to date |

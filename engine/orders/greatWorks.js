@@ -1,6 +1,7 @@
 // Orders for a realm's Great Work (D-310, engine/greatWorks.js):
-//   BuildGreatWork   {}  begin the next stage, paid in full at once. It needs no building slot and
-//                        doesn't hold up the province's other work.
+//   BuildGreatWork   {}  begin the next stage, paid in full at once. It needs no building slot,
+//                        but the city's builders: it can't begin while they are at something
+//                        else, and buildings ordered meanwhile wait until the stage ends (D-311).
 //   CancelGreatWork  {}  give up the stage under way; as much comes back as for a building.
 // While a hostile army holds the city the work rests: greatWorkTick puts its end off. A city lost
 // takes the stage under way with it (dropGreatWork); the finished ones stay.
@@ -8,6 +9,7 @@
 import { finishTime, winterTimeMultiplier } from "../buildings.js";
 import { greatWorkCost, greatWorkState } from "../greatWorks.js";
 import { paceOf } from "../pace.js";
+import { startNext } from "./construction.js";
 import { reject } from "./validate.js";
 
 const realmOf = (state, order) => state.players[order.playerId].realmId;
@@ -21,6 +23,7 @@ function validateBuild(state, order, { rules, world }) {
   const city = state.provinces[work.provinceId];
   if (city.owner !== realmId) return reject("NotOwner", `${work.name} stands in ${world.provinces[work.provinceId].name}, which you don't hold`);
   if (city.occupation) return reject("ConstructionBlocked", "An enemy army holds the city");
+  if (city.construction.length) return reject("BuildersBusy", `The builders of ${world.provinces[work.provinceId].name} are busy: wait for them, or cancel what they are building`);
   const { short, goods } = greatWorkCost(rules, world, state, realmId);
   if (short.length) return reject("NotEnoughResources", `Not enough ${short.map((s) => (s === "goods" ? `goods (${goods} of ${rules.data.greatWorks.goods.join(", ")} together)` : s)).join(" or ")} for ${work.name}`);
   return null;
@@ -52,6 +55,7 @@ function applyCancel(draft, order, ctx) {
   ctx.cancel(job.scheduleId);
   work.job = null;
   ctx.emit("GreatWorkCancelled", { realm: realmId, provinceId: ctx.world.realms[realmId].greatWork.provinceId, stage: job.stage, refund });
+  startNext(draft, ctx, ctx.world.realms[realmId].greatWork.provinceId);
 }
 
 function stageDone(draft, item, ctx) {
@@ -63,6 +67,7 @@ function stageDone(draft, item, ctx) {
   work.job = null;
   const done = work.stage >= ctx.rules.data.greatWorks.stages;
   ctx.emit(done ? "GreatWorkCompleted" : "GreatWorkStageDone", { realm, provinceId, kind, stage: work.stage });
+  startNext(draft, ctx, provinceId);
 }
 
 /** The realm loses the city: the stage under way is lost. @returns {boolean} there was one */

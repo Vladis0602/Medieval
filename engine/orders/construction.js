@@ -8,6 +8,7 @@
 //            everything; cancelling the active one refunds construction.cancelRefund (75%).
 //   Demolish: takes construction.demolishHours, no refund; the building and its slot are freed
 //            when it finishes.
+// A stage of the realm's Great Work takes the place of the active job: all wait until it ends (D-311).
 // A slot is reserved as soon as a new building type is queued. Winter slows work exactly across
 // season changes (engine/buildings.js finishTime). New jobs are refused while an enemy army is in
 // the province; the siege and pillage blocks, and pausing work already under way, come with
@@ -15,7 +16,7 @@
 // no slot, no placement rule, and they can't be demolished (engine/forts.js, D-089). Border forts
 // (building BORDER_FORT_ID, with the neighbour they face in `toward`) go the same way (engine/borderForts.js, D-208).
 
-import { realmCost, realmHours } from "../greatWorks.js";
+import { greatWorkUnderWay, realmCost, realmHours } from "../greatWorks.js";
 import { armyProvince } from "../supply.js";
 import { ownProvince, reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
@@ -41,8 +42,9 @@ export function enemyArmyIn(state, pid, owner, among = Object.values(state.armie
 /** Checks shared by every new job: queue space and no enemy army. */
 function newJobAllowed(state, ctx, prov) {
   const c = ctx.rules.buildings.construction;
-  if (prov.construction.length >= c.activePerProvince + c.queuePerProvince) {
-    return reject("QueueFull", `${prov.id} already has ${prov.construction.length} constructions (1 active + ${c.queuePerProvince} waiting)`);
+  const active = greatWorkUnderWay(ctx.world, state, prov.id) ? 0 : c.activePerProvince;
+  if (prov.construction.length >= active + c.queuePerProvince) {
+    return reject("QueueFull", `${prov.id} already has ${prov.construction.length} constructions (${active} active + ${c.queuePerProvince} waiting)`);
   }
   if (enemyArmyIn(state, prov.id, prov.owner)) return reject("ConstructionBlocked", `An enemy army is in ${prov.id}`);
   if (recentlyRaided(prov, ctx.time)) return reject("ConstructionBlocked", `${prov.id} was raided in the last ${ctx.rules.buildings.raiding.penaltyLastsHoursAfter} h`);
@@ -123,11 +125,11 @@ function validateBuild(state, order, ctx) {
   return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, jobCost(ctx, state, bid, level, prov), `${def.name} ${level}`);
 }
 
-/** Start the first job of the province's list (if any): set its times and schedule its end. */
-function startNext(draft, ctx, pid) {
+/** Start the first job of the province's list (if any, and if no Great Work keeps the builders): set its times and schedule its end. */
+export function startNext(draft, ctx, pid) {
   const prov = draft.provinces[pid];
   const job = prov.construction[0];
-  if (!job || job.startedAt !== null) return;
+  if (!job || job.startedAt !== null || greatWorkUnderWay(ctx.world, draft, pid)) return;
   const B = ctx.rules.buildings;
   const T = ctx.rules.terrain;
   const geo = ctx.world.provinces[pid];

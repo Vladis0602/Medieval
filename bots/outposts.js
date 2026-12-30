@@ -4,7 +4,7 @@
 //     where a fort closes most: few other ways lead from that enemy into our land, and much lies behind.
 //   - general.js mans them, with what this file tells it: which forts face whom, and which army is fit for one.
 
-import { realmCost } from "../engine/greatWorks.js";
+import { buildersBusy, realmCost } from "../engine/greatWorks.js";
 import { atWar } from "../engine/diplomacy.js";
 import { battleOf } from "../engine/battles.js";
 import { BORDER_FORT_ID, borderFortCost, borderFortDef, fortPoint, fortSites } from "../engine/borderForts.js";
@@ -110,7 +110,7 @@ export function outposts(bot) {
   const top = Math.min(rules.buildings.borderForts.levels.length, 1 + Math.floor(weights.castleFocus * levels));
   // A new fort needs a crew at hand; one that stands is made stronger while somebody is in it.
   const best = sites.find((s) => {
-    if (s.level >= top || state.provinces[s.pid].construction.length || (s.level ? empty.some((x) => x.pid === s.pid && x.to === s.to) : !crewFor(s))) return false;
+    if (s.level >= top || buildersBusy(world, state, s.pid) || (s.level ? empty.some((x) => x.pid === s.pid && x.to === s.to) : !crewFor(s))) return false;
     const cost = realmCost(rules, world, state, realmId, "build", borderFortCost(rules.buildings, rules.terrain, s.level + 1, world.provinces[s.pid]));
     return purse.covers(cost, keepGold) && allowed("Build", { provinceId: s.pid, building: BORDER_FORT_ID, toward: s.to });
   });

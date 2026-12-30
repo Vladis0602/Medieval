@@ -3,7 +3,7 @@
 // or a strait leads into another realm (D-151). A province next to an enemy comes first, then the capital, then what is worth most.
 // A behaviour of bots/index.js.
 
-import { realmCost } from "../engine/greatWorks.js";
+import { buildersBusy, realmCost } from "../engine/greatWorks.js";
 import { atWar, allied } from "../engine/diplomacy.js";
 import { FORT_ID, fortLevelCost, fortLevelDef, maxFortLevel } from "../engine/forts.js";
 import { fortUpkeep } from "../engine/upkeep.js";
@@ -22,7 +22,7 @@ export function castles(bot) {
   const narrow = new Set((self?.chokepoints ?? []).filter((c) => !isMinor(c.owner) && !allied(state, realmId, c.owner)).map((c) => c.pid));
   const choke = (pid) => narrow.has(pid);
   const top = (pid) => Math.min(maxFortLevel(rules.buildings), wanted + (choke(pid) ? 1 : 0));
-  const plans = own.filter((pid) => state.provinces[pid].fortLevel < top(pid) && !state.provinces[pid].construction.length).map((pid) => {
+  const plans = own.filter((pid) => state.provinces[pid].fortLevel < top(pid) && !buildersBusy(world, state, pid)).map((pid) => {
     const rivals = facing(pid);
     const enemy = rivals.find((o) => atWar(state, realmId, o));
     const rank = enemy ? 3 : pid === capital ? 2 : rivals.length ? 1 : 0;

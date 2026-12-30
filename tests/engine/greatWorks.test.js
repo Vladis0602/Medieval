@@ -86,11 +86,28 @@ test("three stages, one at a time, paid as they begin; the benefit comes with th
   assert.ok(last(now, "GreatWorkCompleted"));
 });
 
-test("it needs no slot and doesn't hold up the city's buildings", () => {
+test("it needs no slot, but the city's builders: what is ordered meanwhile waits for the stage to end", () => {
   const { engine, s, home } = setup();
   rich(s);
-  const built = ok(give(engine, ok(give(engine, s, "p1", "BuildGreatWork")), "p1", "Build", { provinceId: home, building: "fortifications" }));
-  assert.notEqual(built.provinces[home].construction[0].startedAt, null);
+  const fort = { provinceId: home, building: "fortifications" };
+  const waiting = ok(give(engine, ok(give(engine, s, "p1", "BuildGreatWork")), "p1", "Build", fort));
+  assert.equal(waiting.provinces[home].construction[0].startedAt, null);
+  const { finishAt } = waiting.greatWorks.west.job;
+  const after = engine.advanceTo(waiting, finishAt);
+  assert.equal(after.provinces[home].construction[0].startedAt, finishAt);
+  assert.equal(give(engine, after, "p1", "BuildGreatWork").code, "BuildersBusy", "the next stage waits for the fort");
+  assert.deepEqual([3, 9, 20, finishAt / hours(1)].reduce((x, h) => engine.advanceTo(x, hours(h)), waiting).provinces, after.provinces);
+  const given = ok(give(engine, waiting, "p1", "CancelGreatWork"));
+  assert.equal(given.provinces[home].construction[0].startedAt, given.time, "given up: the fort begins at once");
+  // Three may wait behind the stage, as behind any other work.
+  let s4 = structuredClone(waiting);
+  const max = rules.buildings.construction.queuePerProvince;
+  for (const building of ["road", "training_grounds", "granary", "stables"]) {
+    const r = give(engine, s4, "p1", "Build", { provinceId: home, building });
+    if (s4.provinces[home].construction.length === max) assert.equal(r.code, "QueueFull");
+    else if (r.ok) s4 = r.state;
+  }
+  assert.equal(s4.provinces[home].construction.length, max);
 });
 
 test("it can be given up for the share a building gives back", () => {

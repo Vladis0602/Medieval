@@ -3,7 +3,7 @@
 // armies to the border soonest. Now and then, one work at a time. Forts are in castles.js.
 // A behaviour of bots/index.js.
 
-import { realmCost } from "../engine/greatWorks.js";
+import { buildersBusy, realmCost } from "../engine/greatWorks.js";
 import { atWar, allied } from "../engine/diplomacy.js";
 import { provinceSlots, workCost } from "../engine/buildings.js";
 import { armyLinkHours, findRoute } from "../engine/movement.js";
@@ -25,7 +25,7 @@ export function works(bot) {
     const p = state.provinces[w.pid];
     const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[w.pid], p, w.building, (p.buildings[w.building] ?? 0) + 1));
     const payload = { provinceId: w.pid, building: w.building };
-    if (p.construction.length || !purse.covers(cost, W.keepGold) || !allowed("Build", payload)) continue;
+    if (buildersBusy(world, state, w.pid) || !purse.covers(cost, W.keepGold) || !allowed("Build", payload)) continue;
     purse.pay(cost);
     return [{ type: "Build", payload, why: w.why }];
   }

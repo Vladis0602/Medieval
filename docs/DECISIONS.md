@@ -2627,3 +2627,9 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Comparing the kinds:** `npm run botgames -- --deal-works` deals the kinds anew among the realms in every match, with a dummy that gives nothing and realms that build none, and holds each realm against its own average (`tools/greatWorksCheck.js`). Balancing waits for its results.
 - The drafts of culture landmarks in `buildings.json` are gone; this replaces them.
 - **Short check** (12 Swift matches of two years): no refused order; 342 of 360 works finished, half of them by day 11, the earliest day possible for bots; every realm finished in at least 9 of 12. So the price keeps nobody out, but it is also no choice: whether it is too low is a question for the results of the full matches.
+
+### D-311 (2026-12-30): A Great Work keeps the builders of its city busy
+- **Why:** the user described the price of a Great Work as goods missing for armies and a city whose building queue stands still. Until now a stage went up beside everything else. When a typical realm should finish was left to me.
+- **Decision:** a stage takes the place of the active construction in its city. It begins only when nothing is being built there (`BuildersBusy`), and what is ordered meanwhile waits, up to 3 as always, and starts when the stage ends or is given up. Three stages are 72 h at Classic, as long as four to six first levels of other buildings.
+- **No fixed day to aim at:** it depends on a realm's wars and stores. The price stays until the full matches and the comparison of the kinds are in.
+- Engine: `greatWorkUnderWay` and `buildersBusy` in `engine/greatWorks.js`; bots don't start buildings in that city either. No change to the state; in a save with both under way, both are finished.

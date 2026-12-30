@@ -10,7 +10,7 @@ import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
-  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt, realmCost, realmHours,
+  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt, greatWorkUnderWay, realmCost, realmHours,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -131,6 +131,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
       jobId: j.id, kind: j.kind, building: j.building, level: j.level, toward: j.toward, title, active,
       progress: active && span > 0 ? Math.min(1, (now - j.startedAt) / span) : 0,
       hoursLeft: active ? Math.max(0, (j.finishAt - now) / MS_PER_HOUR) : null,
+      behindWork: greatWorkUnderWay(world, state, id),
       refundPct: active ? B.construction.cancelRefund : 1,
     };
   });
@@ -233,7 +234,7 @@ function queueHtml(b) {
   const items = b.queue.map((q) => {
     const state = q.active
       ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left<span class="meter build"><span style="width:${(q.progress * 100).toFixed(1)}%"></span></span>`
-      : "waiting";
+      : q.behindWork ? "waits for the Great Work" : "waiting";
     const refund = q.kind === "demolish" ? "" : ` (${Math.round(q.refundPct * 100)}% back)`;
     return `<li class="build-option">${buildingPicture(q.building, q.level)}<div class="build-text"><strong>${esc(q.title)}</strong><br><span class="muted">${state}</span></div>
 <button type="button" class="btn btn-secondary" data-cancel="${esc(q.jobId)}" aria-label="Cancel ${esc(q.title)}${refund}" data-hint="Cancel${refund}">Cancel</button></li>`;

@@ -6,6 +6,7 @@ import { loadWorld } from "../../host/loadGame.js";
 import { adviceList } from "../../ui/advice.js";
 import { dayPage } from "../../ui/chronicle.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
+import { buildInfo } from "../../ui/panels/build.js";
 import { orderFor } from "../../ui/orders.js";
 import { greatWorkHtml, greatWorkInfo, workAt, workLineHtml } from "../../ui/panels/greatWork.js";
 import { outlinerInfo } from "../../ui/panels/outliner.js";
@@ -80,4 +81,14 @@ test("news, chronicle, tooltip and advice name it", () => {
   assert.match(tipHtml("morale:prov_paris", ctxOf(s)), /Notre-Dame/);
   const [advice] = adviceList([{ type: "BuildGreatWork", payload: {}, why: "Stage 1 of Notre-Dame: +4 morale in every province" }], [], ctxOf(s));
   assert.deepEqual([advice.title, advice.text, advice.go], ["Build your Great Work, Notre-Dame", "+4 morale in every province.", { kind: "build", id: "prov_paris" }]);
+});
+
+test("what is ordered in the city meanwhile waits for the Great Work, and says so", () => {
+  const begun = engine.applyOrder(fresh(), order("p", "BuildGreatWork"), 0).state;
+  Object.assign(begun.realms.france.resources, { gold: 5000, grain: 5000, timber: 5000, iron: 5000 });
+  const s = engine.applyOrder(begun, order("p", "Build", { provinceId: "prov_paris", building: "road" }), 0).state;
+  assert.equal(buildInfo("prov_paris", ctxOf(s)).queue[0].behindWork, true);
+  const busy = engine.applyOrder(fresh(), order("p", "Build", { provinceId: "prov_paris", building: "road" }), 0).state;
+  Object.assign(busy.realms.france.resources, { gold: 5000, grain: 5000 });
+  assert.match(greatWorkInfo(ctxOf(busy)).blocked, /^The builders of .+ are busy/);
 });
