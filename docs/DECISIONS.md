@@ -2659,3 +2659,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Westphalia starts with fort level 2** instead of 1, on both maps (D-239): the Welfs were wiped out in 25 of 100 Swift matches, their land mostly going to France and the Empire. Bulgaria is left as it is.
 - Running matches: the new numbers count at once for works already built; forts stay as they are.
 - **Next:** the comparison of the kinds again in the night of 31 December, 60 Swift matches.
+- **Short check** (12 Swift matches, against the same seeds in D-313): no refused order; 328 of 360 works finished (346), median day 13.8 (12.7), 53% of these by day 14 (69%). The Welfs were wiped out in 3 of 12 (2), Bulgaria in 5 (3): too few matches to tell whether Westphalia's fort helps. 3 of 5 targets, as usual with 12 matches.
