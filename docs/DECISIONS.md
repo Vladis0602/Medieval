@@ -2666,3 +2666,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Decision:** when an alliance is joined or founded, every open alliance offer between two realms who are allies now is dropped without an event, as peace offers already were after a peace.
 - **With it:** a save by hand no longer counts as an autosave, so what loads the autosave doesn't go back in time; the advisor and the hint don't tell an army to move on that marches already or starves out a fort.
 - The other findings wait for the user's choice.
+- **Short check** (12 Swift matches, against the same seeds in D-314): all 12 played out exactly as before, no refused order. Among bots such an offer changes nothing.
