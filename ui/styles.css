@@ -1056,6 +1056,7 @@ body[data-layout="mobile"] .realm-sheet .tabs .tab { flex: 1 0 auto; padding-inl
 /* The picked unit and its button stay in view while the tiles scroll (D-288). */
 body:not([data-layout="mobile"]) #recruit-detail { position: sticky; bottom: -12px; margin: 8px -8px -12px; padding: 4px 8px 8px; background: var(--parchment-light); border-top: 1px solid var(--border); }
 .works .tiles { margin-top: 7px; }
+.great-done { margin: 12px 0 0; padding-top: 8px; font-size: var(--size-s); border-top: 1px solid var(--border-soft); }
 #works-list { padding-top: 14px; }
 .works .build-text .link { min-height: 0; }
 .works :is(.tiles, p) + h3 { margin-top: 12px; }

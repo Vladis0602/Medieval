@@ -3,11 +3,13 @@
    don't write new colours in styles.css. The map's own colours are in ui/map/mapSvg.js. */
 
 /* Headings: Almendra, by Ana Sanfelippo (SIL Open Font License, ui/assets/fonts/almendra-OFL.txt).
-   Only the regular weight is shipped: the bold file has no č or š. The browser makes it bold. */
+   Only the regular weight is shipped: the bold file has no č or š. The browser makes it bold.
+   Its digits are left out: its 1 looks like an I. They come from the text font (D-320). */
 @font-face {
   font-family: "Almendra";
   src: url("assets/fonts/almendra-latin-400-normal.woff2") format("woff2");
   font-display: swap;
+  unicode-range: U+0000-002F, U+003A-00FF, U+0131, U+0152-0153, U+2000-206F, U+2122, U+2212;
 }
 @font-face {
   font-family: "Almendra";
@@ -48,7 +50,7 @@
   --bad-on-bar: #f0a08a;
   --progress: #2f4f7e;
   /* Type */
-  --font-head: "Almendra", Georgia, serif;
+  --font-head: "Almendra", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-text: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --size-xs: 0.78rem;
   --size-s: 0.86rem;

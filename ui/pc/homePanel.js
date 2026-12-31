@@ -26,7 +26,7 @@ export const HOME_NAV = [
   { id: "diplomacy", name: "Diplomacy", icon: "hand", key: "F" },
   { id: "trade", name: "Trade", icon: "scales", key: "T" },
   { id: "build", name: "Build", icon: "build", key: "B" },
-  { id: "recruit", name: "Recruit", icon: "swords", key: "R" },
+  { id: "recruit", name: "Recruit", icon: "spear", key: "R" },
   { id: "orders", name: "Orders", icon: "book", key: "" },
 ];
 

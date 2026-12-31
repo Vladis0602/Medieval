@@ -2,7 +2,7 @@
 // main.js, M5.5). Everything is read from the state and the rules; refreshing is cheap when nothing
 // changed.
 
-import { greatWorkHtml, greatWorkInfo } from "./panels/greatWork.js";
+import { finishedLineHtml, greatWorkHtml, greatWorkInfo, isFinished } from "./panels/greatWork.js";
 import { harmHtml, harmOffer, missionHtml, missionOffer, watchHtml, watchInfo } from "./panels/agents.js";
 import { armyAnywhere, taxLevel } from "../engine/index.js";
 import { MS_PER_HOUR } from "../engine/time.js";
@@ -79,7 +79,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
   }
 
   /** The card of our Great Work, in the city where it stands. */
-  const workCard = (id, ctx) => (world.realms[realmId].greatWork?.provinceId === id ? greatWorkHtml(greatWorkInfo(ctx), { notice: orders.notice("great") }) : "");
+  const workCard = (id, ctx) => (world.realms[realmId].greatWork?.provinceId === id ? cardOf(greatWorkInfo(ctx)) : {});
+  const cardOf = (w) => (isFinished(w) ? { end: finishedLineHtml(w) } : { top: greatWorkHtml(w, { notice: orders.notice("great") }) });
 
   /** The arrows to the one before and after in a window's head (D-312). */
   const arrows = (kind, id) => { const ctx = context(); return stepperHtml(stepsOf(kind, id, ctx), ctx); };

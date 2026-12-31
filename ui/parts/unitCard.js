@@ -44,7 +44,7 @@ function singleCardHtml(u, kind, c, pass) {
 
 /** The commander's card: who leads the army, and how well. @param {{id: string, name: string, role: string, age: number|null, martial: number}} c @param {{color: string, change: boolean}} o  change: he can be replaced from here */
 function commanderCardHtml(c, { color, change }) {
-  return `<li class="unit-card is-single is-commander" style="--realm:${esc(color)}">${personHtml(c)}<strong class="unit-count">${icon("swords")}<span class="sr-only">Martial </span>${c.martial}</strong><span class="unit-name">${esc(c.name)}</span>${
+  return `<li class="unit-card is-single is-commander" style="--realm:${esc(color)}">${personHtml(c)}<strong class="unit-count">${icon("helm")}<span class="sr-only">Martial </span>${c.martial}</strong><span class="unit-name">${esc(c.name)}</span>${
     change ? `<button type="button" class="card-cover" data-command="commander" aria-label="${esc(c.name)} leads this army. Change the commander"></button>` : ""}</li>`;
 }
 

@@ -111,7 +111,7 @@ test("a call to arms: what each answer means, and joining", () => {
   p.press({ dip: html.match(/data-dip="(AnswerCallToArms:[^"]+:yes)"/)[1] });
   assert.deepEqual(p.sent[0].payload.accept, true);
   assert.equal(waitingInfo(ctx(p.state)).calls.length, 0);
-  assert.match(dip(p.state, { realm: "east" }), /Offer peace, only you[\s\S]*Offer peace for all allies[\s\S]*costs 10 trust/);
+  assert.match(dip(p.state, { realm: "east" }), /class="btn "[^>]*>Offer peace for all allies[\s\S]*class="btn btn-secondary"[^>]*>Offer peace, only you[\s\S]*costs 10 trust/);
 });
 
 test("calling an ally into a war of one's own", () => {

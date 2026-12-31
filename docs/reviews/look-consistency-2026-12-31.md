@@ -13,6 +13,8 @@ Does the game look and read as if it were made in one piece? I loaded a match pl
 
 ## Findings, most important first
 
+**Findings 1 to 7 were built the same day (D-320); 8 waits for the second code review.**
+
 | | What I found | What I'd do | Size |
 |---|---|---|---|
 | **1** | **"Companies" means two things.** The army bar counts every company, however damaged. The battle report and the forecast add up their strength: "6 of 6.3 companies left" beside six cards, or "0 of 1.4" beside four. (Finding 9 of the new-player review.) | Count companies everywhere, and give the strength beside it in percent, as in the army bar | Medium |

@@ -40,7 +40,7 @@ export function crossingInfo(armyId, provinceId, ctx, via = undefined) {
   const shore = openShore(rules, state, me, provinceId);
   // The zones it still comes to; for one at sea also the one it is in.
   const zones = v ? [v.leg && !world.seas.zones[v.leg.to] ? v.at : v.leg?.to ?? v.at, ...plan.path] : plan.path;
-  const forecast = forecastInfo(cachedForecast(rules, world, state, armyId, { province: provinceId, road: null, landing: shore, sea: [...new Set(zones)].at(-1) }), { world, rules });
+  const forecast = forecastInfo(cachedForecast(rules, world, state, armyId, { province: provinceId, road: null, landing: shore, sea: [...new Set(zones)].at(-1) }), { world, state, rules });
   const hours = (t) => (t - state.time) / MS_PER_HOUR;
   return {
     ...base, zones: [...new Set(zones)], back: v ? plan.back > 0 : false, line: [...plan.path, provinceId], shore, held: heldShore(world, state, me, provinceId, zones.at(-1)) !== null, landing: landingHours(rules, world, state, a, provinceId, zones.at(-1)), forecast,

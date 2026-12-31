@@ -10,7 +10,7 @@ import { goodIconsHtml } from "../parts/goods.js";
 import { infoHtml } from "../parts/info.js";
 import { icon, shieldIcon, realmShield } from "../parts/icons.js";
 import { dipButton, waitingHtml, waitingInfo } from "./offers.js";
-import { listed, shortRealmName } from "../format.js";
+import { listed, plural, shortRealmName } from "../format.js";
 import { missionHtml, missionOffer } from "./agents.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
@@ -107,7 +107,7 @@ function actionsHtml(r, d, v) {
   if (!x) return `<p class="muted">This realm has fallen.</p>`;
   const reasons = (...list) => [...new Set(list.filter(Boolean))].map((t) => `<p class="blocked">${esc(t)}</p>`).join("");
   if (r.status === "war") {
-    return `<div class="acts">${dipButton(`ProposePeace:${r.id}`, x.wide ? "Offer peace, only you" : "Offer peace", { cls: "", off: Boolean(x.peace), hint: `Peace brings a truce of ${n.truce} hours, and armies in each other's land go home.` })}${x.wide ? dipButton(`ProposePeace:${r.id}:all`, "Offer peace for all allies", { off: Boolean(x.peace) }) : ""}${
+    return `<div class="acts">${x.wide ? dipButton(`ProposePeace:${r.id}:all`, "Offer peace for all allies", { cls: "", off: Boolean(x.peace) }) : ""}${dipButton(`ProposePeace:${r.id}`, x.wide ? "Offer peace, only you" : "Offer peace", { cls: x.wide ? "btn-secondary" : "", off: Boolean(x.peace), hint: `Peace brings a truce of ${n.truce} hours, and armies in each other's land go home.` })}${
       x.calls.map((c) => dipButton(`CallToArms:${c.id}:${r.id}`, `Call ${c.name} to arms`, { off: Boolean(c.blocked) })).join("")}</div>${reasons(x.peace, ...x.calls.map((c) => c.blocked))}${x.separate ? `<p class="warn">An ally fights them too: a peace only for you costs ${Math.abs(n.separate)} trust.</p>` : ""}`;
   }
   if (r.status === "alliance") {
@@ -123,7 +123,7 @@ function actionsHtml(r, d, v) {
 function detailHtml(r, d, v) {
   const bond = r.affinity ? ` <span class="muted">(${r.toward} with you: an old ${r.affinity > 0 ? "friendship" : "grudge"})</span>` : "";
   const match = [r.offersUs.length && `They have what you lack: ${goodIconsHtml(r.offersUs)}`, r.wantsOurs.length && `They lack what you have: ${goodIconsHtml(r.wantsOurs)}`].filter(Boolean).join("<br>");
-  const land = `${r.provinces} provinces, ${r.vp} VP`;
+  const land = `${plural(r.provinces, "province", "provinces")}, ${r.vp} VP`;
   return `<div class="realm-detail"><dl class="facts">${r.ruler ? `<dt>Ruler</dt><dd>${esc(r.ruler)}</dd>` : ""}
 <dt>Trust</dt><dd>${r.trust} of 100${bond}</dd><dt>Land</dt><dd>${r.capital ? `<button type="button" class="link" data-go="province:${esc(r.capital)}" data-hint="Show it on the map">${land}</button>` : land}</dd>
 <dt>Allies</dt><dd>${partiesHtml(r.allies, "none")}</dd><dt>At war with</dt><dd>${partiesHtml(r.enemies, "nobody")}</dd>

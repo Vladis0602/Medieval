@@ -16,7 +16,7 @@ import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../annals.js";
 import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
-import { plural, shortRealmName, withArticle } from "../format.js";
+import { percent, plural, shortRealmName, withArticle } from "../format.js";
 import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 
 /**
@@ -184,7 +184,7 @@ const RULES = {
   },
   SallyFought(p, me, n) {
     const where = n.prov(p.provinceId);
-    const lost = (k) => { const x = Object.entries(p.start[k]).reduce((s, [u, c]) => s + c - (p.end[k][u] ?? 0), 0); return `${x.toFixed(1)} companies`; };
+    const lost = (k) => { const all = (units) => Object.values(units).reduce((s, c) => s + c, 0); return `${percent(1 - all(p.end[k]) / (all(p.start[k]) || 1))} of ${k === "a" ? "its" : "their"} strength`; };
     if (p.attacker.realm === me) {
       return news("swords", p.besiegersBroke ? `Sally breaks the siege of ${where}` : `Sally from ${where}`, `Your garrison lost ${lost("a")}, the besiegers ${lost("b")}.`);
     }

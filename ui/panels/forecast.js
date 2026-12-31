@@ -9,8 +9,9 @@ import { EFFECTS } from "./characters.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
-import { forecastBattle, battlesIn, companiesOf } from "../../engine/index.js";
-import { percent } from "../format.js";
+import { armyAnywhere, forecastBattle, battlesIn, companiesOf } from "../../engine/index.js";
+import { percent, plural } from "../format.js";
+import { companies, headCounts, wholeCompanies } from "../map/armies.js";
 
 /**
  * forecastBattle, remembered while nothing it reads has changed: the panel and the tooltip are
@@ -45,9 +46,9 @@ const times = (x) => `×${x.toFixed(2)}`;
 /**
  * The words of a forecast, or null when there is none.
  * @param {import("../../engine/forecast.js").Forecast|null} f
- * @param {{world: any, rules: any, raiding?: boolean}} ctx
+ * @param {{world: any, rules: any, state?: any, raiding?: boolean}} ctx  state: to count the companies as the army bar does, damaged ones included
  */
-export function forecastInfo(f, { world, rules, raiding = false }) {
+export function forecastInfo(f, { world, rules, state = null, raiding = false }) {
   if (!f) return null;
   const realm = (id) => world.realms[id]?.name ?? id;
   const unit = (id) => rules.units[id]?.name ?? label(id);
@@ -71,7 +72,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     return {
       kind: "walls", outcome: "none", warnings,
       headline: "No battle: the garrison stays behind its walls",
-      lines: [f.walls.companies === null ? `${realm(f.walls.realm)}: ${fort}, garrison unknown until you scout it.` : `${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
+      lines: [f.walls.companies === null ? `${realm(f.walls.realm)}: ${fort}, garrison unknown until you scout it.` : `${realm(f.walls.realm)}: ${plural(wholeCompanies(f.walls.companies), "company", "companies")} in the ${fort}.`,
         raiding ? "Your army is raiding: it won't blockade." : "Your army will besiege it: starve it out, bombard it or storm it."],
     };
   }
@@ -91,9 +92,9 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
       : won ? `You win in about ${time}` : `You lose in about ${time}`;
   const sideLine = (key, who) => {
     const s = f[key];
-    const start = companiesOf(s.start);
-    const lost = start - companiesOf(s.end);
-    return `${who} ${s.realms.map(realm).join(" and ")}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${percent(s.strengthEnd)} strength left`;
+    const armies = s.armies.map((id) => state && armyAnywhere(state, id)), known = armies.every((a) => a?.units);
+    const count = Math.max(headCounts(s.start), known ? armies.reduce((n, a) => n + companies(a), 0) : 0);
+    return `${who} ${s.realms.map(realm).join(" and ")}: ${plural(count, "company", "companies")}, ${percent(s.strengthEnd)} strength left`;
   };
   const losses = (key) => Object.entries(f[key].start)
     .map(([id, n]) => ({ id, lost: n - (f[key].end[id] ?? 0) }))

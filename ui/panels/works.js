@@ -2,7 +2,7 @@
 // where it can be ordered, and order it there. What is possible, and why not, comes from build.js
 // and recruit.js, so from engine.checkOrder. worksInfo() and worksHtml() are pure.
 
-import { greatWorkHtml, greatWorkInfo } from "./greatWork.js";
+import { finishedLineHtml, greatWorkHtml, greatWorkInfo, isFinished } from "./greatWork.js";
 import { costHtml, upkeepText } from "../parts/cost.js";
 import { buildingPicture, icon, resourceIcon, shipPicture } from "../parts/icons.js";
 import { infoHtml } from "../parts/info.js";
@@ -160,11 +160,11 @@ function listHtml(w, t, open) {
 export function worksHtml(w, { works, worksNotice = "" }) {
   const kind = (id, name) => `<button type="button" class="btn btn-secondary" data-works="kind:${id}" aria-pressed="${w.kind === id}">${name}</button>`;
   const tiles = (list) => `<div class="tiles">${list.map((t) => tileHtml(t, w.picked)).join("")}</div>`;
-  return `<section class="court works"><div class="acts" role="group" aria-label="What to order">${kind("build", "Buildings")}${kind("recruit", "Companies")}${w.coast ? kind("ships", "Ships") : ""}</div>
-${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}${w.work ? greatWorkHtml(w.work, { away: true }) : ""}
+  return `<section class="court works"><div class="acts" role="group" aria-label="What to order">${kind("build", "Buildings")}${kind("recruit", "Recruit")}${w.coast ? kind("ships", "Ships") : ""}</div>
+${worksNotice ? `<p class="blocked" role="alert">${esc(worksNotice)}</p>` : ""}${w.work && !isFinished(w.work) ? greatWorkHtml(w.work, { away: true }) : ""}
 <p class="muted">${w.kind === "build" ? "Pick a building" : w.kind === "ships" ? "Pick a ship" : "Pick a company"}${infoHtml("The number says in how many of your provinces you can order it now.")}</p>
 ${w.kind === "recruit" ? `<h3>Levies</h3>${tiles(w.tiles.filter((t) => t.levy))}<h3>Companies</h3>${tiles(w.tiles.filter((t) => !t.levy))}` : tiles(w.tiles)}
-<div id="works-list">${w.picked ? listHtml(w, w.picked, works.blocked) : needsHtml(nextSteps(w.needs), w.stock)}</div></section>`;
+<div id="works-list">${w.picked ? listHtml(w, w.picked, works.blocked) : needsHtml(nextSteps(w.needs), w.stock)}</div>${w.work && isFinished(w.work) ? finishedLineHtml(w.work) : ""}</section>`;
 }
 
 /**

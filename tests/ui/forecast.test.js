@@ -30,7 +30,7 @@ test("a battle forecast in words: result, both sides, losses and the effects tha
   assert.equal(info.kind, "battle");
   assert.equal(info.outcome, f.winner === "attacker" ? "win" : f.winner === "defender" ? "loss" : "draw");
   assert.match(info.headline, /^You (win|lose) in about \d+ h$/);
-  assert.match(info.lines[0], /^You, Kingdom of the West: 5 companies, lose [\d.]+, \d+% strength left$/);
+  assert.match(info.lines[0], /^You, Kingdom of the West: 5 companies, \d+% strength left$/);
   assert.match(info.lines[1], /^Them, Duchy of the East: 4 companies/);
   assert.ok(info.modifiers.some((m) => /Your Knights fight at ×0\.\d\d in forest/.test(m)), info.modifiers.join(" | "));
   assert.ok(info.modifiers.some((m) => /They defend in forest: \d+% less damage taken/.test(m)));
@@ -98,4 +98,11 @@ test("the remembered forecast is reused until the troops there change", async ()
   const b = cachedForecast(rules, world, t, "army_1", { province: GW });
   assert.notEqual(b, a);
   assert.deepEqual(b, forecastBattle(rules, world, t, "army_1", { province: GW }));
+});
+
+test("damaged companies count as companies, as in the army bar (D-320)", () => {
+  const s = setup(), units = s.armies.army_1.units, id = Object.keys(units)[0], n = units[id];
+  s.armies.army_1.lost = { [id]: n / 2 };
+  units[id] = n / 2;
+  assert.match(forecastInfo(forecastBattle(rules, world, s, "army_1", { province: GW }), { world, rules, state: s }).lines[0], /: 5 companies, /);
 });

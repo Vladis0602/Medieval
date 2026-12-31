@@ -80,7 +80,7 @@ const LAND = [
 const HOME = [
   ["troops", (f) => {
     const need = amount(AMOUNTS.troops, f.mine.length);
-    return { icon: "swords", title: `Recruit ${plural(need, "company", "companies")}`, need, go: { kind: "recruit", id: f.best(f.mine, (id) => Number(f.world.scenario.provinces[id].capital === true)) }, met: (e) => e.type === "UnitRecruited" && e.payload.realm === f.me };
+    return { icon: "spear", title: `Recruit ${plural(need, "company", "companies")}`, need, go: { kind: "recruit", id: f.best(f.mine, (id) => Number(f.world.scenario.provinces[id].capital === true)) }, met: (e) => e.type === "UnitRecruited" && e.payload.realm === f.me };
   }],
   ["port", (f) => {
     const id = f.coast.some((c) => f.p.built[c]?.port) ? null : f.best(f.coast, (c) => f.world.provinces[c].vp);

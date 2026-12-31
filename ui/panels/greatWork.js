@@ -63,5 +63,11 @@ export function greatWorkHtml(w, { notice = "", away = false } = {}) {
 <br><span class="${w.active ? "good" : ""}">${esc(w.benefit)}</span>${now ? `<br>${now}` : ""}</div>${button}</div></div>`;
 }
 
+/** @param {{stage: number, stages: number}} w */
+export const isFinished = (w) => w.stage >= w.stages;
+
+/** A finished work needs no more orders: one line at the end of the page (D-320). @param {NonNullable<ReturnType<typeof greatWorkInfo>>} w */
+export const finishedLineHtml = (w) => `<p class="great-done"><strong${w.history ? ` data-hint="${esc(w.history)}"` : ""}>${esc(w.name)}</strong> in ${esc(w.city)}: <span class="${w.active ? "good" : "muted"}">${esc(w.benefit)}</span></p>`;
+
 /** The line in a city's Overview: a work begun, or finished. @param {ReturnType<typeof workAt>} w */
 export const workLineHtml = (w) => (!w?.stage ? "" : `<section><h3>Great Work</h3><div class="build-option great-line">${workPicture(w.realmId, w.kind)}<div class="build-text"><strong${w.history ? ` data-hint="${esc(w.history)}"` : ""}>${esc(w.name)}</strong> <span class="muted">${esc(stageText(w))}</span><br><span class="muted">${esc(w.benefit)}, for ${esc(w.realm)}</span></div></div></section>`);

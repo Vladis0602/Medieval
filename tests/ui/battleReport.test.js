@@ -73,7 +73,7 @@ const withEvents = (...events) => ({ ...view(done), state: { ...view(done).state
 test("commanders: only what was told right after this battle", () => {
   const fate = (type, name, time = event.time) => ({ id: `evt_${name}`, type, time, payload: { realm: "east", characterId: "c", name, role: "commander", provinceId: GW, by: "west" } });
   const r = battleReport(event.id, withEvents(event, fate("CommanderCaptured", "Sir <Odo>"), fate("CommanderKilled", "Later", event.time + 1)));
-  assert.deepEqual(r.fates, [`Sir <Odo> of ${world.realms.east.name}: captured`]);
+  assert.deepEqual(r.fates, ["Sir <Odo> of East: captured"]);
   assert.match(battleReportHtml(r), /Sir &lt;Odo&gt;/);
 });
 
@@ -92,5 +92,5 @@ test("a storm, a sally, a draw and a battle at sea", () => {
   const r = battleReport(sea.id, withEvents(sea));
   assert.deepEqual(r.sides.map((s) => s.outcome), ["won", "destroyed"]);
   assert.match(battleReportHtml(r, true), new RegExp(`is-gone" data-tip="ship:${ship}"`));
-  assert.match(battleReportHtml(r, true), /2.5 of 3 ships left/);
+  assert.match(battleReportHtml(r, true), /83% strength left/);
 });

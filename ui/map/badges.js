@@ -10,7 +10,7 @@ import { FORT_ID } from "../../engine/forts.js";
 import { mixColor, PALETTE } from "./mapSvg.js";
 
 /** Colour of each resource, for its coin and the Resources map mode. */
-export const RESOURCE_COLORS = Object.freeze({ gold: "#e0b83c", grain: "#d9cf93", timber: "#7f9f6b", iron: "#8b97a6", horses: "#b98a5e", manpower: "#c78f8f" });
+export const RESOURCE_COLORS = Object.freeze({ gold: "#d8a01c", grain: "#ded8a8", timber: "#7f9f6b", iron: "#8b97a6", horses: "#9f6b45", manpower: "#c78f8f" });
 /** A resource or terrain without its own colour. */
 export const UNKNOWN_COLOR = mixColor(PALETTE.neutral, PALETTE.parchment, 0.5);
 

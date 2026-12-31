@@ -8,7 +8,7 @@ import { dayPage } from "../../ui/chronicle.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { buildInfo } from "../../ui/panels/build.js";
 import { orderFor } from "../../ui/orders.js";
-import { greatWorkHtml, greatWorkInfo, workAt, workLineHtml } from "../../ui/panels/greatWork.js";
+import { finishedLineHtml, greatWorkHtml, greatWorkInfo, isFinished, workAt, workLineHtml } from "../../ui/panels/greatWork.js";
 import { outlinerInfo } from "../../ui/panels/outliner.js";
 import { tipHtml } from "../../ui/panels/tips.js";
 import { iconSprite } from "../../ui/parts/icons.js";
@@ -96,4 +96,11 @@ test("what is ordered in the city meanwhile waits for the Great Work, and says s
   const busy = engine.applyOrder(fresh(), order("p", "Build", { provinceId: "prov_paris", building: "road" }), 0).state;
   Object.assign(busy.realms.france.resources, { gold: 5000, grain: 5000 });
   assert.match(greatWorkInfo(ctxOf(busy)).blocked, /^The builders of .+ are busy/);
+});
+
+test("a finished work is one line at the end of the page (D-320)", () => {
+  const w = greatWorkInfo(ctxOf(withWork(3)));
+  assert.equal(isFinished(w), true);
+  assert.match(finishedLineHtml(w), /Notre-Dame<\/strong> in [^:]+: <span class="good">\+6 morale/);
+  assert.equal(isFinished(greatWorkInfo(ctxOf(withWork(2)))), false);
 });

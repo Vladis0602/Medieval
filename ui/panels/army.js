@@ -149,7 +149,7 @@ function siegeInfo(a, ctx, assault) {
     food: state.provinces[a.location].food / s.speed, engines: s.perHour > 0,
     noBombard: s.stance === "bombard" ? "" : refusal("SiegeStance", { armyId: a.id, stance: "bombard" }, ctx)?.reason ?? "",
     works: worksInfo(a, s, ctx),
-    forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, rules: engine.rules }) : null,
+    forecast: assault ? forecastInfo(forecastAssault(engine.rules, world, state, a.id), { world, state, rules: engine.rules }) : null,
   };
 }
 

@@ -69,7 +69,7 @@ const chipHtml = (glyph, words, hint) => `<span class="chip" tabindex="0" data-h
 export function skillsHtml(c, effect = "") {
   const wins = c.winsToGo ? `Martial ${c.martial + 1} after ${c.winsToGo} more ${c.winsToGo === 1 ? "victory" : "victories"}` : "";
   const hint = [`Martial skill${effect ? `: ${effect} when leading an army` : ""}`, wins].filter(Boolean).join(". ");
-  return `<span class="chips">${chipHtml(icon("swords"), `<span class="sr-only">Martial </span>${c.martial}`, hint)}${c.traits.map((t) => chipHtml(traitIcon(t.id), esc(t.name), t.text)).join("")}</span>`;
+  return `<span class="chips">${chipHtml(icon("helm"), `<span class="sr-only">Martial </span>${c.martial}`, hint)}${c.traits.map((t) => chipHtml(traitIcon(t.id), esc(t.name), t.text)).join("")}</span>`;
 }
 
 /** @param {ReturnType<typeof characterInfo>} c @param {string} [effect]  what the martial skill does */

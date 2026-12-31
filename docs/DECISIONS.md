@@ -2701,3 +2701,13 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **A game that doesn't answer** for 30 seconds (a worker that died without a word) is told on the screen, and the message goes when it answers again. Sleep doesn't count (`wakefulClock`).
 - **A page that can't start** says to check the connection and reload.
 - **No rule, bot or balance change**, so no bot matches.
+
+### D-320 (2026-12-31): Findings 1 to 7 of the look and consistency review built
+- **Companies are counted, strength is a percentage.** The forecast counts companies like the army bar (`companies`, damaged ones included, if the player can see them). The battle report no longer adds up strength as "6 of 6.3 companies": a finished battle records only the strength of each kind, so it shows the cards and the strength left. A sally tells the losses in percent too.
+- **Peace in a war shared with allies:** the main button is the offer for all allies; the one that costs trust comes second and plain.
+- **Recruit** is the name of the button on the realm's Build page (was Companies), as in the overview.
+- **Digits in headings** come from the text font: Almendra's 1 looks like an I (`unicode-range` in `theme.css`).
+- **A finished Great Work** is one line at the end of the Build pages (`finishedLineHtml`).
+- **Icons:** the martial skill is a helmet, Recruit a spear and shield; crossed swords are left for war, battles and the trait Brave. The advisor uses the icons of the orders it names.
+- **Map colours** of terrain and resources moved apart, checked for red- and green-blind players too: forest and hills, and timber and horses, had been almost the same to red-blind ones (difference 4, now 12 and 15).
+- **No rule, bot or balance change**, so no bot matches.

@@ -104,7 +104,7 @@ function forecastTogether(going, target, { world, engine, state }) {
   const bar = going.find((a) => a.preview.barred)?.preview.barred.point;
   const place = bar ? { province: pointSide(bar), road: bar } : target.road ? { province: pointSide(target.road), road: target.road } : { province: target.province, road: null };
   const ids = going.map((a) => a.id).sort();
-  return forecastInfo(cachedForecast(engine.rules, world, state, ids[0], place, ids), { world, rules: engine.rules, raiding: ids.every((id) => state.armies[id].raiding) });
+  return forecastInfo(cachedForecast(engine.rules, world, state, ids[0], place, ids), { world, state, rules: engine.rules, raiding: ids.every((id) => state.armies[id].raiding) });
 }
 
 /**

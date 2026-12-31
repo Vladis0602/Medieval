@@ -108,7 +108,7 @@ export function routePreviewInfo(armyId, target, { world, engine, state, playerI
   // A manned border fort on the way is fought for first.
   const [bar] = fortsOnWay(state, a, p.path, road, (x, y) => hostile(state, x, y));
   const barred = bar ? { point: bar.point, name: `${borderFortName(engine.rules, bar.level)} on the road from ${name(bar.provinceId)} to ${endName(world, bar.to)}`, hours: stormHours(engine.rules, state, bar.level) } : null;
-  const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, bar ? { province: pointSide(bar.point), road: bar.point } : { province: provinceId, road }), { world, rules: engine.rules, raiding: Boolean(a.raiding) });
+  const forecast = forecastInfo(cachedForecast(engine.rules, world, state, armyId, bar ? { province: pointSide(bar.point), road: bar.point } : { province: provinceId, road }), { world, state, rules: engine.rules, raiding: Boolean(a.raiding) });
   const lost = lastSeenIn(provinceId, { world, view: state }).filter((s) => hostile(state, realmId, s.owner))
     .map((s) => `Last seen there ${s.ago}: ${s.size} of ${s.ownerName}`);
   const forcedPct = forcedCost(engine.rules, world, state, a, now, p);

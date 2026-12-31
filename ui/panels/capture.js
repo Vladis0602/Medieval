@@ -79,7 +79,7 @@ function sallyInfo(pid, { world, engine, state, playerId }) {
   const f = forecastSally(engine.rules, world, state, pid);
   if (!f) return null;
   const no = engine.checkOrder(state, { orderId: "preview", playerId, issuedAt: state.time, type: "Sally", payload: { provinceId: pid } }, state.time);
-  return { forecast: forecastInfo(f, { world, rules: engine.rules }), blocked: no?.reason ?? "" };
+  return { forecast: forecastInfo(f, { world, state, rules: engine.rules }), blocked: no?.reason ?? "" };
 }
 
 /** "1 day", "2.5 days". */

@@ -20,7 +20,7 @@ export const MODES = [
 ];
 
 const RELATION_COLORS = { own: "#4f74b0", war: "#b8402f", neutral: "#d9b765", peace: "#e4dcc6" };
-const TERRAIN_COLORS = { plains: "#d9cf93", forest: "#7f9f6b", hills: "#c2a274", mountains: "#9b948c", marsh: "#86aeb0", steppe: "#ddb978" };
+const TERRAIN_COLORS = { plains: "#e2dcae", forest: "#7f9f6b", hills: "#a5774b", mountains: "#9b948c", marsh: "#86aeb0", steppe: "#dfae4f" }; // kept apart for colour-blind players too (D-320)
 /** Light to dark, for less to more. */
 const SCALE = ["#efe6cf", "#d6dcb4", "#a9c295", "#74a077", "#47795a"];
 /** Steps of the supply scale (companies fed), the same all year so that the seasons show. */

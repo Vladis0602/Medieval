@@ -140,7 +140,7 @@ test("the besieged owner sees the sally with its forecast; the besieger doesn't;
   assert.match(west(r.state), /recovering from its last sally: ready in 12 h/);
   assert.match(west(r.state), /data-sally disabled/);
   const e = r.state.events.find((x) => x.type === "SallyFought");
-  assert.match(noticeFor(e, { world, rules, realmId: "west" }).text, /Your garrison lost \d\.\d companies, the besiegers/);
+  assert.match(noticeFor(e, { world, rules, realmId: "west" }).text, /Your garrison lost \d+% of its strength, the besiegers/);
   assert.equal(noticeFor(e, { world, rules, realmId: "east" }).pause, true);
 });
 
