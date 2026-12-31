@@ -26,13 +26,13 @@ const SCALE = ["#efe6cf", "#d6dcb4", "#a9c295", "#74a077", "#47795a"];
 /** Steps of the supply scale (companies fed), the same all year so that the seasons show. */
 const SUPPLY_STEPS = [2, 4, 6, 9];
 
-/** Green to red, and where the colours change: strength an army would lose a day (%). */
-const LOSS_SCALE = ["#5f9169", "#ead9a0", "#d58a55", "#b04a35"];
+/** Blue to red, not green to red, for colour-blind players (D-323), and where the colours change: strength an army would lose a day (%). */
+const LOSS_SCALE = ["#4a7fb0", "#f0e2b0", "#de9a5c", "#a23c2a"];
 const LOSS_STEPS = [0.5, 5, 15];
 const LOSS_TEXTS = ["Feeds it: no losses", "Under 5% a day", "5 to 15% a day", "Starves: over 15% a day"];
 
-/** Red to green, for unrest to loyalty, and where the colours change (morale in %). */
-const MORALE_SCALE = ["#b04a35", "#d58a55", "#ead9a0", "#a9c295", "#5f9169"];
+/** Red to blue, for unrest to loyalty, and where the colours change (morale in %). */
+const MORALE_SCALE = ["#a23c2a", "#de9a5c", "#f0e2b0", "#9fc0d4", "#4a7fb0"];
 const MORALE_STEPS = [25, 40, 55, 70];
 
 /** What another owner is to the player: own, war, neutral (an independent land) or peace. */

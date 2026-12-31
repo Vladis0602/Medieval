@@ -1,5 +1,7 @@
 // How much of the map the windows cover, and how far it may be pulled past its edge because of them (D-106).
 
+import { remPx } from "./textSize.js";
+
 /** A phone held sideways: windows open at the side (ui/layout.js). */
 export const sideways = () => document.body.dataset.sheets === "side";
 
@@ -21,15 +23,15 @@ export function coveredBy(panelEl, courtEl, barEl, listEl, sheetEl, mapEl) {
   return { ...(p && { left: p.right - m.left }), ...(b && { bottom: m.bottom - b.top }), ...(open && { right: m.right - list.left }) };
 }
 
-/** Width of the province window with its margin on a PC (styles.css .side-panel). */
-export const WINDOW_PX = 384;
+/** Width of the province window with its margin on a PC (theme.css --window-w): it grows with the text (D-323). */
+export const windowPx = () => remPx(24.5) + 12;
 /** Up to this height the list of the realm is only its folded title. */
 const LIST_FOLDED_PX = 60;
-/** Width of that list with its margin on a PC. */
-const LIST_PX = 264;
+/** Width of that list with its margin on a PC (theme.css --list-w). */
+const listPx = () => remPx(15.25) + 20;
 /** Height of the army bar with its margin on a PC. */
 const BAR_PX = 210;
 /** Width of a phone's window when it is held sideways. */
 const SIDE_PX = 340;
 /** Where windows open: the map can be pulled that far past its edge (D-106). */
-export const windowRoom = (mapHeight) => (document.body.dataset.layout === "mobile" ? (sideways() ? { left: SIDE_PX } : { bottom: mapHeight / 2 }) : { left: WINDOW_PX, bottom: BAR_PX, right: LIST_PX });
+export const windowRoom = (mapHeight) => (document.body.dataset.layout === "mobile" ? (sideways() ? { left: SIDE_PX } : { bottom: mapHeight / 2 }) : { left: windowPx(), bottom: BAR_PX, right: listPx() });

@@ -254,7 +254,7 @@
    "id": "hungary",
    "name": "Kingdom of Hungary",
    "culture": "central",
-   "color": "#3d8b4f",
+   "color": "#1f5c35",
    "playable": true,
    "greatWork": {"kind": "palace", "name": "Royal Palace", "text": "Rebuilt by Béla III, the king's father, in the late 12th century."},
    "difficulty": "medium",

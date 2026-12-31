@@ -2723,3 +2723,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - `docs/reviews/accessibility-2026-12-31.md` measures text, contrast, colours and keyboard against WCAG 2.2 AA.
 - **Fixed at once:** the frame of the focused button is `--ink` instead of `--gold` (13.5:1 instead of 2.1:1 on parchment), and message cards don't slide in when the system asks for less motion.
 - The other findings wait for the user's choice.
+
+### D-323 (2026-12-31): Findings 1 to 7 of the accessibility review built
+- **Keyboard:** with the window of the realm or of a province open, Tab goes into it and through its buttons (`hotkeys.js`). With none open it still goes to the next idle army. Shift + Tab outside a window still goes from province to province where one can build.
+- **Large text:** a switch in the menu (`ui/textSize.js`, kept in the browser) sets the root font to 118%. The windows, the list of the realm, the army bar and the unit cards are measured in rem now (`--window-w`, `--list-w` in `theme.css`), so they grow with it, and with a larger font set in the browser. `room.js` works out the same widths for the map.
+- **Windows at the left are 392 px wide instead of 372,** so that the names under the pictures fit at 11 px (they were 9.8).
+- **Map modes:** Supply with an army and Morale run from red to blue, not to green.
+- **Realm colours:** Hungary and the Almohads darker, Portugal and Serbia lighter, the Lombard League bluer. Neighbors that differed by 2 to 10 for red- or green-blind players now differ by at least 13. The coat of arms belongs to the colour in the scenario, so a save listed on the start screen from before shows a plain shield for these realms.
+- **Tax levels** that can't be chosen yet keep dark numbers in a dashed frame. **The hint card** gets narrower beside the list of the realm.
+- **No rule, bot or balance change**, so no bot matches.

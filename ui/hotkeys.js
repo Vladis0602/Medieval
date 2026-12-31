@@ -5,6 +5,9 @@ import { groupKey } from "./armyGroups.js";
 import { stepsOf } from "./parts/stepper.js";
 import { newWorks } from "./panels/works.js";
 
+/** What Tab stops at first in a window: a button that can be pressed. */
+const FOCUSABLE = "button:not([disabled]), [tabindex='0']";
+
 /**
  * @param {{host: any, selection: any, orders: any, armies: ReturnType<typeof import("./armyControl.js").createArmyControl>, groups: any, map: any, windows: any, modes: any, notices: any, chronicle: any, advisor: any, isMobile: () => boolean, openPage: (page: string, section?: string) => void}} o
  */
@@ -59,9 +62,17 @@ export function mountHotkeys({ ctx, follow, host, selection, orders, armies, gro
   });
   // Tab: the next idle army; Shift + Tab: the next province where something could be built (D-172).
   // Whoever moves through the buttons with the keyboard, or has a window over the map open, keeps the browser's Tab.
+  // With the window of the realm or of a province open, Tab goes into it (D-323); from there on the browser moves.
   onHotkey((key, e) => {
     if (key !== "tab" || ["menu", "victory-window", "battle-report", "chronicle", "advisor", "notice-log"].some((id) => !document.getElementById(id).hidden)) return;
     if (document.activeElement !== document.body && document.activeElement?.matches(":focus-visible")) return;
+    const open = !e.shiftKey && ["realm-window", "province-panel"].map((id) => document.getElementById(id)).find((el) => !el.hidden && el.checkVisibility());
+    if (open) {
+      if (open.contains(document.activeElement)) return; // on from the button that was clicked
+      e.preventDefault();
+      /** @type {HTMLElement|null} */ (open.querySelector(FOCUSABLE))?.focus({ focusVisible: true });
+      return;
+    }
     e.preventDefault();
     const found = windows.nextAlert(e.shiftKey ? "build" : "idle");
     /** @type {HTMLElement} */ (document.activeElement).blur(); // the window took the focus: the next Tab goes on to the next one (B focuses it)

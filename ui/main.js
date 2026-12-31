@@ -11,7 +11,7 @@ import { mountMap } from "./map/mapView.js";
 import { crossingClock } from "./map/crossings.js";
 import { seenArmy } from "./map/armies.js";
 import { chooseGame, goToUrl } from "./chooseGame.js";
-import { coveredBy, sideways, WINDOW_PX, windowRoom } from "./room.js";
+import { coveredBy, sideways, windowPx, windowRoom } from "./room.js";
 import { mountFriendlyBots, mountFullMap, mountOverview } from "./debugTools.js";
 import { createArmyControl } from "./armyControl.js";
 import { goalPayload } from "./panels/fleet.js";
@@ -21,6 +21,7 @@ import { createOrders } from "./orders.js";
 import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
+import { applyTextSize, mountTextSize } from "./textSize.js";
 import { gameUrl, newGameUrl, savedGameUrl } from "./setup.js";
 import { createSaver } from "./saves.js";
 import { createArmyGroups } from "./armyGroups.js";
@@ -42,6 +43,7 @@ import { mountMinimap } from "./pc/minimap.js";
 import { mountNotifications } from "./notifications/view.js";
 import { hexColor } from "./html.js";
 
+applyTextSize();
 const params = new URLSearchParams(location.search);
 
 const PLAYER_ID = "player_1";
@@ -174,7 +176,7 @@ async function start() {
     rules,
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
-    openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
+    openingPad: document.body.dataset.layout === "mobile" ? {} : { left: windowPx() },
     onHover: (id, army, sea, battle) => { selection.hoveredBattle = battle; selection.hoveredSea = sea; selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
     onHold: (at) => windows.explain(at),
     onSelect: (id) => {
@@ -303,6 +305,7 @@ async function start() {
     ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
     onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open, onChronicle: () => chronicle.toggle(true),
   });
+  mountTextSize(document.getElementById("btn-text"));
   const goals = mountGoals({ btn: document.getElementById("btn-goals"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onMet: (title) => notices.say(`Council goal met: ${title}`, "star") });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {

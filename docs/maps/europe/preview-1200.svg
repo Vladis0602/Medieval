@@ -270,23 +270,23 @@
 <text x="619" y="260" text-anchor="start" font-size="13" fill="#2b2116">Masovia ▪</text>
 <circle cx="567" cy="246" r="8" fill="#d6556b" stroke="#2b2116" stroke-width="1"/>
 <text x="555" y="250" text-anchor="end" font-size="13" fill="#2b2116">Kuyavia ▪</text>
-<circle cx="580" cy="447" r="11" fill="#3d8b4f" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="580" cy="447" r="11" fill="#1f5c35" stroke="#2b2116" stroke-width="2.5"/>
 <text x="594" y="455" text-anchor="start" font-size="13" fill="#2b2116">Esztergom ▪▪▪</text>
-<circle cx="571" cy="471" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="571" cy="471" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="583" y="475" text-anchor="start" font-size="13" fill="#2b2116">Transdanubia ▪▪</text>
-<circle cx="535" cy="432" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="535" cy="432" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="535" y="454" text-anchor="middle" font-size="13" fill="#2b2116">Pozsony ▪▪</text>
-<circle cx="562" cy="426" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="562" cy="426" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="562" y="414" text-anchor="middle" font-size="13" fill="#2b2116">Nyitra ▪</text>
-<circle cx="652" cy="418" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="652" cy="418" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="664" y="422" text-anchor="start" font-size="13" fill="#2b2116">Upper Hungary ▪</text>
-<circle cx="626" cy="495" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="626" cy="495" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="638" y="499" text-anchor="start" font-size="13" fill="#2b2116">Great Plain ▪</text>
-<circle cx="715" cy="516" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="715" cy="516" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="727" y="520" text-anchor="start" font-size="13" fill="#2b2116">Transylvania ▪▪</text>
-<circle cx="594" cy="543" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="594" cy="543" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="606" y="547" text-anchor="start" font-size="13" fill="#2b2116">Bács-Syrmia ▪</text>
-<circle cx="503" cy="526" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="503" cy="526" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="515" y="530" text-anchor="start" font-size="13" fill="#2b2116">Slavonia ▪</text>
 <circle cx="509" cy="597" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="509" y="621" text-anchor="middle" font-size="13" fill="#2b2116">Croatia ▪▪▪</text>
@@ -388,7 +388,7 @@
 <circle cx="38" cy="862" r="7" fill="#8a5a2b"/><text x="52" y="866" font-size="14">Welf Germany (Otto IV)</text>
 <circle cx="38" cy="884" r="7" fill="#b22a2a"/><text x="52" y="888" font-size="14">Kingdom of Denmark</text>
 <circle cx="38" cy="906" r="7" fill="#d6556b"/><text x="52" y="910" font-size="14">Duchy of Poland</text>
-<circle cx="38" cy="928" r="7" fill="#3d8b4f"/><text x="52" y="932" font-size="14">Kingdom of Hungary</text>
+<circle cx="38" cy="928" r="7" fill="#1f5c35"/><text x="52" y="932" font-size="14">Kingdom of Hungary</text>
 <circle cx="38" cy="950" r="7" fill="#0f8a8a"/><text x="52" y="954" font-size="14">Republic of Venice</text>
 <circle cx="38" cy="972" r="7" fill="#6b8e23"/><text x="52" y="976" font-size="14">Tsardom of Bulgaria</text>
 <circle cx="38" cy="994" r="7" fill="#6a2c8a"/><text x="52" y="998" font-size="14">Byzantine Empire</text>

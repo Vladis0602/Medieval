@@ -86,7 +86,7 @@ body {
   top: 12px;
   left: 12px;
   z-index: 4;
-  width: 372px;
+  width: var(--window-w);
   max-height: calc(100% - 24px);
   display: flex; /* head, numbers and tabs stay; the open tab scrolls */
   flex-direction: column;
@@ -233,7 +233,7 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
 .report-side p { margin: 2px 0 8px; }
 .report-side .unit-cards { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
 .report-side .unit-card { padding-inline: 2px; }
-.report-side .unit-name { font-size: 0.64rem; letter-spacing: -0.01em; }
+.report-side .unit-name { font-size: 0.7rem; letter-spacing: -0.01em; }
 .report-side .meter { background: var(--bad-bar); }
 .unit-card.is-gone { opacity: 0.6; filter: grayscale(1); }
 .chart-key.is-me i { height: 4px; }
@@ -569,7 +569,7 @@ body:not([data-layout="mobile"]) #province-panel:has(#recruit-section, #build-se
 .tile:hover { background: var(--parchment-hover); }
 .tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold); }
 .tile .icon { width: 24px; height: 24px; }
-.tile-name { max-width: 100%; font-size: 0.7rem; }
+.tile-name { max-width: 100%; font-size: 0.72rem; }
 .tile.is-blocked { color: var(--ink-muted); }
 .tile .icon-lg { width: 24px; height: 24px; }
 #recruit-detail { margin-top: 14px; }
@@ -590,7 +590,7 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
   left: 68px;
   right: 68px; /* clear of the zoom buttons */
   z-index: 4;
-  max-width: 660px;
+  max-width: 41.25rem;
   max-height: min(60%, 440px);
   margin: 0 auto;
   display: flex; /* head, messages and buttons stay; the middle scrolls */
@@ -603,7 +603,7 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
   line-height: 1.4;
 }
 .army-bar[hidden] { display: none; }
-.side-panel:not([hidden]) ~ .army-bar { left: 396px; }
+.side-panel:not([hidden]) ~ .army-bar { left: calc(var(--window-w) + 24px); }
 .army-bar p, .army-bar h2, .army-bar h3 { margin: 0; }
 .army-bar h3 { font-size: 1.15rem; }
 /* The arrows to the one before and after (ui/parts/stepper.js). */
@@ -621,7 +621,7 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
 .army-title h2 .muted { font: var(--size-s) var(--font-text); }
 .army-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 10px; }
 /* A company or a ship as a card (ui/parts/unitCard.js, D-227): always the same size. */
-.unit-cards { display: grid; grid-template-columns: repeat(auto-fill, 84px); gap: 6px; }
+.unit-cards { display: grid; grid-template-columns: repeat(auto-fill, 5.25rem); gap: 6px; }
 .unit-card { position: relative; display: flex; flex-direction: column; align-items: center; height: 92px; padding: 4px 4px 0; overflow: hidden; background: linear-gradient(var(--parchment-hover), var(--parchment-deep)); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .unit-card > .icon { flex: none; width: 30px; height: 30px; }
 .unit-card.is-unique, .tile.is-unique { border: 2px solid var(--gold); }
@@ -630,7 +630,7 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
 .unit-card .meter { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; height: 5px; margin: 0; border-radius: 0; }
 .unit-card .meter.strength > span { background: var(--good-bar); }
 /* The roster of an army or fleet: a card for every company, the commander first (D-262). */
-.roster { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px; }
+.roster { grid-template-columns: repeat(auto-fill, minmax(4.125rem, 1fr)); gap: 4px; }
 .card-cover { position: absolute; inset: 0; padding: 0; background: none; border: 0; cursor: pointer; }
 .army-bar .army-note { flex: none; margin: 8px 0 0; font-size: var(--size-s); }
 .army-bar > .army-note { margin: 0; padding: 2px 14px 8px; }
@@ -723,7 +723,7 @@ body[data-layout="mobile"] .command span { white-space: normal; line-height: 1.1
   top: 12px;
   right: 12px;
   z-index: 3;
-  width: 244px;
+  width: var(--list-w);
   max-height: calc(100% - 332px); /* clear of the map buttons */
   display: flex;
   flex-direction: column;
@@ -771,7 +771,7 @@ body[data-layout="mobile"] :is(.out-row, .out-head, .fold, .troop-head) { min-he
 .captive > div { flex: 1; min-width: 0; }
 .captive p { margin: 2px 0 6px; }
 .captive-price, .captive-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
-.alerts { position: absolute; top: 12px; left: 396px; z-index: 3; display: flex; gap: 8px; pointer-events: none; }
+.alerts { position: absolute; top: 12px; left: calc(var(--window-w) + 24px); z-index: 3; display: flex; gap: 8px; pointer-events: none; }
 .alert { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--parchment-light); border: 2px solid var(--bronze); border-radius: 50%; box-shadow: var(--shadow); cursor: pointer; pointer-events: auto; }
 .alert:hover { background: var(--parchment-hover); }
 .alert.urgent { color: #fff; background: var(--bad); border-color: var(--gold); }
@@ -886,6 +886,8 @@ body[data-layout="mobile"] .realm-window { display: none; }
 .court section:first-child { margin-top: 0; border-top: 0; }
 .tax-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tax-level.tax-level { flex-direction: column; gap: 1px; min-width: 0; min-height: 64px; padding: 6px 4px; font-size: var(--size-s); font-variant-numeric: tabular-nums; }
+/* Not to be chosen now, but still to be compared (D-323). */
+.tax-level.tax-level:disabled:not([aria-pressed="true"]) { opacity: 1; color: var(--ink-muted); background: none; border-style: dashed; }
 .tax-level strong { font-size: var(--size-m); }
 .tax-level[aria-pressed="true"] { color: var(--ink); background: var(--parchment-deep); border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 .tax-level .icon { width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; }
@@ -1017,7 +1019,7 @@ body[data-sheets="side"] .ng-foot { position: sticky; bottom: 0; }
 body[data-sheets="side"] .ng-option p { display: none; }
 
 /* ---- M12 hints for the first game (D-166): under the alerts, below every window ---- */
-.hint { position: absolute; top: 68px; left: 396px; z-index: 2; width: min(330px, calc(100% - 16px)); padding: 10px 14px 8px; background: var(--parchment-light); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); line-height: 1.45; }
+.hint { position: absolute; top: 68px; left: calc(var(--window-w) + 24px); z-index: 2; width: min(20.6rem, calc(100% - var(--window-w) - var(--list-w) - 48px)); padding: 10px 14px 8px; background: var(--parchment-light); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); line-height: 1.45; }
 .hint[hidden] { display: none; }
 .hint h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.1rem; }
 .hint h2 .icon { width: 20px; height: 20px; color: var(--bronze); }
@@ -1071,7 +1073,7 @@ body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
 #trouble .btn + .btn { margin-left: 8px; }
 
 /* ---- The overview and the small map on a PC (D-212) ---- */
-.home-panel { position: absolute; top: 12px; left: 12px; z-index: 3; width: 320px; max-height: calc(100% - 24px); display: flex; flex-direction: column; overflow: hidden; background: var(--parchment-light); border: 1px solid var(--bronze); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); line-height: 1.3; }
+.home-panel { position: absolute; top: 12px; left: 12px; z-index: 3; width: 20rem; max-height: calc(100% - 24px); display: flex; flex-direction: column; overflow: hidden; background: var(--parchment-light); border: 1px solid var(--bronze); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--size-s); line-height: 1.3; }
 .side-panel:not([hidden]) ~ .home-panel, body[data-layout="mobile"] .home-panel { display: none; }
 .home-nav { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); }
 .home-nav button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 46px; padding: 4px; font: 600 var(--size-xs) var(--font-text); color: var(--ink); background: none; border: 0; cursor: pointer; }
@@ -1102,15 +1104,15 @@ div.out-row:hover { background: none; }
 .mini-view { position: absolute; box-sizing: border-box; border: 2px solid var(--parchment-light); outline: 1px solid var(--ink); pointer-events: none; }
 .mini-own { fill: #fff; stroke: #17110a; stroke-width: 9; }
 .mini-foe { fill: #c8281e; stroke: #17110a; stroke-width: 6; }
-body:not([data-layout="mobile"]) .army-bar { left: 396px; }
-@media (min-width: 1400px) and (min-height: 640px) { body:not([data-layout="mobile"]) .army-bar { right: 300px; max-width: 810px; } } /* a full army in two rows (D-269) */
+body:not([data-layout="mobile"]) .army-bar { left: calc(var(--window-w) + 24px); }
+@media (min-width: 1400px) and (min-height: 640px) { body:not([data-layout="mobile"]) .army-bar { right: calc(var(--list-w) + 56px); max-width: 50.6rem; } } /* a full army in two rows (D-269) */
 /* A laptop: between the overview and the list of the realm, over neither (D-296). */
 @media (min-width: 1200px) and (max-width: 1399px), (min-width: 1200px) and (max-height: 639px) {
-  body:not([data-layout="mobile"]) .army-bar { right: 268px; }
-  body:not([data-layout="mobile"]) .side-panel[hidden] ~ .side-panel[hidden] ~ .army-bar { left: 344px; }
+  body:not([data-layout="mobile"]) .army-bar { right: calc(var(--list-w) + 24px); }
+  body:not([data-layout="mobile"]) .side-panel[hidden] ~ .side-panel[hidden] ~ .army-bar { left: calc(20rem + 24px); }
 }
 @media (max-width: 1399px), (max-height: 639px) { .minimap { display: none; } }
-@media (max-width: 1199px) { body:not([data-layout="mobile"]) .side-panel[hidden] ~ .side-panel[hidden] ~ .army-bar { left: 344px; } }
+@media (max-width: 1199px) { body:not([data-layout="mobile"]) .side-panel[hidden] ~ .side-panel[hidden] ~ .army-bar { left: calc(20rem + 24px); } }
 
 /* Drawn towns take the place of the dots (D-256); the trees follow the season. */
 svg.map.has-towns .seat { display: none; }

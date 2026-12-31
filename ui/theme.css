@@ -61,9 +61,12 @@
   --gap-m: 12px;
   --radius: 6px;
   --shadow: 0 4px 16px rgba(40, 28, 12, 0.3);
+  --window-w: 24.5rem; /* the windows at the left, and the list at the right: they grow with the text (D-323) */
+  --list-w: 15.25rem;
   --tap: 36px; /* control height; 44 px on the mobile layout */
 }
 body[data-layout="mobile"] { --tap: 44px; }
+html[data-text="large"] { font-size: 118%; }
 
 h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15; }
 .muted { color: var(--ink-muted); }

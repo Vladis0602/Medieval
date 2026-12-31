@@ -14,6 +14,8 @@ Can people play this who see less well, see colours differently, or don't use a 
 
 ## Findings, most important first
 
+**Findings 1 to 7 were built the same day (D-323); 8 stays as it is.**
+
 | # | What happens | Proposal | Size |
 |---|---|---|---|
 | 1 | **The keyboard doesn't get into the windows.** C opens the court, but Tab jumps to the next idle army and never reaches a button in the window. The same goes for the buttons over the map. | With a window open, Tab goes through its buttons. It jumps to idle armies only when no window is open. | Medium |
