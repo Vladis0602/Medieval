@@ -175,7 +175,7 @@
     "gold": 2400
    },
    "botPersonality": "aggressive_infantry",
-   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown, and so do the Hohenstaufens, your much larger neighbour. You start at peace, but don't expect it to last.",
+   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown, and so do the Hohenstaufens, your much larger neighbor. You start at peace, but don't expect it to last.",
    "designNotes": "Rich Rhineland trade, few provinces. Historical rival claimant to the imperial crown; starts at peace, with a deep grudge."
   },
   {
@@ -287,7 +287,7 @@
     "prov_slavonia": 60
    },
    "botPersonality": "horse_archer_raider",
-   "intro": "Large and wealthy, with the best land for horses, but little iron. Your brother Andrew holds Croatia and Dalmatia against you, and Galicia–Volhynia blocks the way east.",
+   "intro": "Large and wealthy, with the best land for horses, but little iron. Your brother Andrew rules Croatia as if he were king himself, and Galicia–Volhynia blocks the way east. Bosnia and Cumania are free to take.",
    "designNotes": "Large and wealthy, with the best horse land. King Emeric lost Croatia and Dalmatia to his brother Andrew in 1197."
   },
   {
@@ -721,7 +721,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "The old center of Rus. Galicia–Volhynia in the west and Chernigov in the north both want your throne. Only Pereyaslavl and the steppe are free to take.",
+   "intro": "The old center of Rus. Galicia–Volhynia in the west and Chernigov in the north both want your throne. Pereyaslavl, Minsk and the steppe are free to take.",
    "designNotes": "The old centre of Rus. Rich, central, and surrounded by rivals and the steppe."
   },
   {

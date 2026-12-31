@@ -2711,3 +2711,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Icons:** the martial skill is a helmet, Recruit a spear and shield; crossed swords are left for war, battles and the trait Brave. The advisor uses the icons of the orders it names.
 - **Map colours** of terrain and resources moved apart, checked for red- and green-blind players too: forest and hills, and timber and horses, had been almost the same to red-blind ones (difference 4, now 12 and 15).
 - **No rule, bot or balance change**, so no bot matches.
+
+### D-321 (2026-12-31): The last four findings of the new-player review built
+- **One voice (5):** the hint card is hidden while the advisor is open, and the hint of the moment leads the advisor's list. What a bot would say on the same subject is left out, so the two can't disagree; only where the hint is general ("Build something") and the advisor names a building and a place, his words lead. An attack or unpaid upkeep still comes first. "Needs your attention" and the council goals stay as they are: they are lists, not advice.
+- **Hints step back (6):** one that isn't followed for a day of the game makes room for the next and comes again after three days (`SHOWN_DAYS`, `REST_DAYS` in `hints.js`). It is remembered for the visit only. Calling up levies is explained only in a war.
+- **Faster speeds (8):** a hint names them once, when an army marches and something is being built; it is learned by using one.
+- **Intros (10):** Hungary's no longer has the king's brother holding land "against you", because All Europe starts in peace. Kiev's says that Minsk is free to take as well. The smaller map keeps its text: it starts with wars.
+- **Texts and hints only:** no rule, bot or balance change, so no bot matches.

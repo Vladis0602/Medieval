@@ -113,3 +113,14 @@ test("gold nobody uses: the advisor says so and what it buys (D-316)", () => {
   assert.match(gold(s).text, /build .+ \d first\.$/);
   assert.match(gold(s).go.id, /^recruit:/);
 });
+
+test("the hint of the moment leads, and the advisor doesn't say the same otherwise (D-321)", () => {
+  const ctx = ctxOf(newGame()), march = { id: "march", title: "Take new land", text: "Cumania is independent.", go: { kind: "army", id: "army_1" } };
+  const thoughts = [{ type: "Move", payload: { armyId: "army_1", provinceId: "prov_bosnia" }, why: "x: y" }, { type: "SetTaxes", payload: { level: "high" }, why: "High taxes: the war needs gold" }];
+  const attacked = { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: [{ kind: "overview", id: "prov_nyitra", name: "Nyitra" }] };
+  assert.deepEqual(adviceList(thoughts, [attacked], ctx, march).map((a) => a.title), ["Your land is under attack", "Take new land", "Set taxes to high"]);
+  const build = { type: "Build", payload: { provinceId: "prov_nyitra", building: "church" }, why: "Church 1 in Nyitra: good" }, general = { id: "build", title: "Build something", text: "Open the Build tab.", go: { kind: "build", id: "prov_esztergom" } };
+  assert.equal(adviceList([...thoughts, build], [], ctx, general)[0].title, "Build Church in Nyitra", "a general hint gives way to one that names the place");
+  assert.equal(adviceList(thoughts, [], ctx, general)[0].title, "Build something");
+  assert.equal(adviceList(thoughts, [], ctx, { id: "start", title: "Your first realm", text: "", go: null }).length, 2, "a hint that asks for nothing stays on its card");
+});

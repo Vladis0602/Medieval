@@ -267,7 +267,7 @@ async function start() {
     onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); }, onReport: report.open,
   });
   const advisor = mountAdvisor({
-    el: document.getElementById("advisor"), btn: document.getElementById("btn-advisor"), ctx, ask: host.advise, alerts: windows.alerts, goals: () => goals.html(), onGo: follow,
+    el: document.getElementById("advisor"), btn: document.getElementById("btn-advisor"), ctx, ask: host.advise, alerts: windows.alerts, hint: windows.hint, goals: () => goals.html(), onGo: follow,
     onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); },
   });
   page.advisor = advisor;

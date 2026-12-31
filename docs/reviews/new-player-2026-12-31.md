@@ -13,7 +13,7 @@ The game carries a beginner well once a goal is clear: the march preview, the si
 
 ## Findings, most important first
 
-Findings 1, 2, 3, 4 and 7 are built (D-316).
+Findings 1, 2, 3, 4 and 7 are built (D-316), 9 and 11 too (D-320), and 5, 6, 8 and 10 (D-321). Nothing of the list is open.
 
 | # | What happens | Proposal | Size |
 |---|---|---|---|

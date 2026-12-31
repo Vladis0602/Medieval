@@ -67,7 +67,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     name: world.realms[realmId].name, ctx: context, view: courtView, onGo: actions.onGo, onPress: actions.onPress, onToggle: actions.onCourt,
   });
   const alerts = mountAlerts(document.getElementById("alerts"), { ctx: context, onGo: actions.onGo, onAsk: actions.onAsk, canAsk: actions.canAsk });
-  const hints = mountHints({ el: document.getElementById("hint"), btn: document.getElementById("btn-hints"), ctx: context, onGo: actions.onGo });
+  const hints = mountHints({ el: document.getElementById("hint"), btn: document.getElementById("btn-hints"), ctx: () => ({ ...context(), fast: host.getSpeed() > engine.rules.time.gameSpeeds.singleplayerDefault }), onGo: actions.onGo });
   window.addEventListener("pointerdown", () => { if (held) { held = null; tooltip.hide(); } }, { capture: true });
 
   /** The content of an element's tooltip, by its data-tip ("resource:gold"). */
@@ -248,6 +248,8 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     /** Go to the next case of an alert (Tab). @param {string} id */
     nextAlert(id) { alerts.refresh(); return alerts.next(id); },
     alerts: () => alerts.list(),
+    /** The hint of the moment, or null. */
+    hint: () => hints.current(),
     toggleOutliner: () => outliner.toggle(),
     /** Between the armies and the provinces of the list (E). */
     flipOutliner: () => outliner.flip(),

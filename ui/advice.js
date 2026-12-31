@@ -153,14 +153,26 @@ const REMEDIES = {
 };
 
 /**
+ * What the hint of the moment is about, in groups of advice: the hint says it, so the advisor doesn't say it again,
+ * perhaps differently (D-321). Hints that aren't here ask for nothing.
+ * @type {Record<string, string[]>}
+ */
+const HINTED = { choice: ["choice"], siege: ["siege"], hungry: ["hungry"], taxes: ["taxes"], disband: ["levies"], build: ["build"], march: ["march"], levies: ["levies"], fort: ["build"] };
+/** Hints that name no place: where the advisor knows one, his own words lead instead. */
+const GENERAL = new Set(["build", "levies"]);
+/** Only an attack, an unpaid army and the like come before it. */
+const HINT_RANK = 1.5;
+
+/**
  * @param {{type: string, payload: any, why: string}[]} thoughts  what a bot would order in the player's place, its most important first
  * @param {import("./panels/alerts.js").Alert[]} alerts
  * @param {Ctx} ctx
+ * @param {ReturnType<typeof import("./panels/hints.js").nextHint>} [hint]  the hint for beginners of the moment
  * @returns {Advice[]}  most pressing first, ADVICE_MAX at most
  */
-export function adviceList(thoughts, alerts, ctx) {
+export function adviceList(thoughts, alerts, ctx, hint = null) {
   const n = namer(ctx);
-  const all = thoughts.filter((t) => ORDERS[t.type]).map((t, i) => {
+  let all = thoughts.filter((t) => ORDERS[t.type]).map((t, i) => {
     const o = ORDERS[t.type];
     return { rank: o.rank, group: o.group, id: `${t.type}_${i}`, icon: o.icon, title: o.title(t.payload, n, t.why), text: reasonText(t, ctx), go: o.go(t.payload, n), picture: pictureOf(t, ctx) };
   });
@@ -173,6 +185,13 @@ export function adviceList(thoughts, alerts, ctx) {
   }
   const gold = idleGold(ctx);
   if (gold) all.push(gold);
+  const same = hint && HINTED[hint.id];
+  const known = same && GENERAL.has(hint.id) ? all.find((a) => same.includes(a.group)) : null;
+  if (known) known.rank = HINT_RANK;
+  else if (same) {
+    all = all.filter((a) => !same.includes(a.group) || a.rank === 0); // under attack comes first all the same
+    all.push({ rank: HINT_RANK, group: `hint_${hint.id}`, id: `hint_${hint.id}`, icon: "book", title: hint.title, text: hint.text, go: hint.go, picture: null });
+  }
   all.sort((a, b) => a.rank - b.rank);
   const told = new Set(), first = [], more = [];
   for (const a of all) if (told.has(a.group)) more.push(a); else { told.add(a.group); first.push(a); }

@@ -31,10 +31,10 @@ function safeStorage() {
 }
 
 /**
- * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => import("../advice.js").Ctx, ask: () => Promise<any[]>, alerts: () => any[], goals?: () => string, onGo: (kind: string, id: string) => void, onOpen: () => void, storage?: Pick<Storage, "getItem"|"setItem">|null}} o
- *   btn: its switch in the menu; ask: what a bot would order; onOpen: close whatever it would cover
+ * @param {{el: HTMLElement, btn: HTMLElement, ctx: () => import("../advice.js").Ctx, ask: () => Promise<any[]>, alerts: () => any[], hint?: () => any, goals?: () => string, onGo: (kind: string, id: string) => void, onOpen: () => void, storage?: Pick<Storage, "getItem"|"setItem">|null}} o
+ *   btn: its switch in the menu; ask: what a bot would order; hint: the hint for beginners of the moment; onOpen: close whatever it would cover
  */
-export function mountAdvisor({ el, btn, ctx, ask, alerts, goals = () => "", onGo, onOpen, storage = safeStorage() }) {
+export function mountAdvisor({ el, btn, ctx, ask, alerts, hint = () => null, goals = () => "", onGo, onOpen, storage = safeStorage() }) {
   let on = true;
   try { on = storage?.getItem(KEY) !== "off"; } catch { /* unreadable: on */ }
   /** @type {import("../advice.js").Advice[]|null} */
@@ -50,7 +50,7 @@ export function mountAdvisor({ el, btn, ctx, ask, alerts, goals = () => "", onGo
     draw();
     const thoughts = await ask().catch(() => []); // if the game itself broke, trouble.js tells
     if (mine !== asked) return;
-    list = adviceList(thoughts, alerts(), ctx());
+    list = adviceList(thoughts, alerts(), ctx(), hint());
     draw();
   }
   function toggle(open = el.hidden) {

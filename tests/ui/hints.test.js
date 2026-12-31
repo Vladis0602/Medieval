@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { isHungry, lossesNow } from "../../ui/panels/losses.js";
 import { createEngine, buildWorld, days } from "../../engine/index.js";
 import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
-import { HINT_IDS, hintHtml, learned, nextHint } from "../../ui/panels/hints.js";
+import { HINT_IDS, hintHtml, learned, nextHint, restAfter } from "../../ui/panels/hints.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 import * as sea from "../fixtures/seaWorld.js";
 
@@ -126,4 +126,28 @@ test("on a phone a hint is one line until it is tapped (D-226)", () => {
   assert.match(folded, /data-hint-more/);
   assert.ok(folded.includes(h.title) && !folded.includes("data-hint-ok"), "the title, and nothing that dismisses it unread");
   assert.equal(hintHtml(h, { fold: true, open: true }), hintHtml(h), "opened it is the whole card");
+});
+
+test("a hint nobody follows steps back after a day and leaves room for the next (D-321)", () => {
+  const s = fresh();
+  assert.equal(restAfter({ id: "build", since: days(2) }, days(2.9)), null);
+  assert.deepEqual(restAfter({ id: "build", since: days(2) }, days(3)), { until: days(6), once: false });
+  assert.equal(restAfter({ id: "speed", since: 0 }, days(1)).once, true, "said once");
+  assert.equal(nextHint(ctx(s), { seen: ["start"], resting: ["build"] }).id, "march");
+});
+
+test("orders given and all under way: the faster speeds, once (D-321)", () => {
+  let s = run(fresh(), "Move", { armyId: "army_1", provinceId: FM });
+  assert.equal(hint(s, only("speed")), null, "nothing is being built yet");
+  s.events.push({ id: "e", time: s.time, type: "ConstructionStarted", payload: { realm: "west", provinceId: WM, building: "farmland" } });
+  assert.match(hint(s, only("speed")).text, /2 or 4 times as fast[^.]*F2 and F3/);
+  assert.doesNotMatch(hint(s, only("speed"), true).text, /F\d/);
+  assert.ok(learned({ ...ctx(s), fast: true }, []).includes("speed"));
+});
+
+test("levies are spoken of in war only (D-321)", () => {
+  const s = fresh();
+  assert.equal(hint(s, only("levies")).id, "levies");
+  s.relations = {};
+  assert.equal(hint(s, only("levies")), null);
 });

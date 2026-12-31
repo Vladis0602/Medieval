@@ -1,9 +1,10 @@
 // Hints for the first game (M12, D-166): one small card at a time, when its subject comes up. A hint
-// goes for good when the player has done what it teaches, or pressed "Got it". What was learned is
-// kept in the browser, not in the game. nextHint, learned and hintHtml are pure.
+// goes for good when the player has done what it teaches, or pressed "Got it". One that isn't followed for a
+// day steps back and comes again later (D-321). What was learned is kept in the browser, not in the game.
+// nextHint, learned, restAfter and hintHtml are pure.
 
 import { MS_PER_DAY } from "../../engine/time.js";
-import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, planCrossing, vpNeeded } from "../../engine/index.js";
+import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, planCrossing, vpNeeded, warsOf } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -14,6 +15,8 @@ import { realmEconomy } from "./resourceBar.js";
 const KEY = "medieval.hints";
 /** Gold for less than this many hours is running out. */
 const BROKE_HOURS = 48;
+/** A hint nobody follows is shown for so many days of the game, then rests for so many. */
+const SHOWN_DAYS = 1, REST_DAYS = 3;
 
 const pctOf = (x) => Math.round(x * 100);
 
@@ -25,7 +28,7 @@ function facts(ctx) {
   const own = (type) => state.events.some((e) => e.type === type && e.payload.realm === realmId);
   const mine = () => world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   return {
-    world, rules: engine.rules, state, realmId, field, own, mine,
+    world, rules: engine.rules, state, realmId, field, own, mine, fast: Boolean(ctx.fast),
     name: (pid) => world.provinces[pid].name,
     capital: state.realms[realmId].capital,
     siege: () => world.provinceIds.find((pid) => state.provinces[pid].owner !== realmId && ["blockade", "starving"].includes(occupationStatus(engine.rules, world, state, pid)?.phase ?? "") && occupationStatus(engine.rules, world, state, pid).realms.includes(realmId)),
@@ -146,13 +149,22 @@ const HINTS = [
     go: (f, { pid }) => (pid ? { kind: "army", id: f.field[0].id } : { kind: "diplomacy", id: "" }),
   },
   {
-    id: "levies", title: "Calling up levies", when: (f) => f.capital, done: (f) => f.own("LeviesRaised") || f.mine().some((pid) => isLevied(f.state, pid)),
+    id: "levies", title: "Calling up levies", when: (f) => warsOf(f.state, f.realmId).length > 0 && f.capital, done: (f) => f.own("LeviesRaised") || f.mine().some((pid) => isLevied(f.state, pid)),
     text(f) {
       const L = f.rules.data.economy.levies.whileRaised;
       const [harvest, times] = Object.entries(L.seasonMultiplier)[0];
       return `Your provinces hold levies ready: farmers who come within hours and cost no gold to raise. But they eat your grain, and while any are away their province makes ${pctOf(L.productionPct.gold)}% less gold and grain${times === 2 ? `, twice that in ${harvest[0].toUpperCase()}${harvest.slice(1)}` : ""}. Call them for a war, not for good.`;
     },
     go: (f, pid) => ({ kind: "recruit", id: pid }),
+  },
+  {
+    // Orders are given and it all takes time (D-321). Said once.
+    id: "speed", title: "Nothing to do but wait?", once: true, done: (f) => f.fast,
+    when: (f) => f.field.some((a) => a.move) && f.own("ConstructionStarted"),
+    text(f, _, touch) {
+      const { singleplayerDefault: normal, singleplayerFast: fast, singleplayerFastest: fastest } = f.rules.time.gameSpeeds;
+      return `Your army is marching and your builders are at work. Let time run ${fast / normal} or ${fastest / normal} times as fast with the arrows beside the clock${touch ? "" : " (F2 and F3)"}. ${touch ? "The single arrow" : "F1"} brings back the normal speed.`;
+    },
   },
   {
     id: "fort", title: "Guard the border", when: openBorder,
@@ -172,21 +184,32 @@ export const HINT_IDS = HINTS.map((h) => h.id);
 
 /**
  * The hint to show now, or null.
- * @param {{world: any, engine: any, state: any, playerId: string}} ctx
- * @param {{seen: string[], touch?: boolean}} o
+ * @param {{world: any, engine: any, state: any, playerId: string, fast?: boolean}} ctx  fast: time runs faster than normal
+ * @param {{seen: string[], touch?: boolean, resting?: string[]}} o  resting: hints that have stepped back for now
  * @returns {null|{id: string, title: string, text: string, go: null|{kind: string, id: string}}}
  */
-export function nextHint(ctx, { seen, touch = false }) {
+export function nextHint(ctx, { seen, touch = false, resting = [] }) {
   const { state, playerId } = ctx;
   const player = state.players[playerId];
   if (state.result || player.steward || state.realms[player.realmId].status !== "active") return null;
   const f = facts(ctx);
   for (const h of HINTS) {
-    if (seen.includes(h.id)) continue;
+    if (seen.includes(h.id) || resting.includes(h.id)) continue;
     const about = h.when(f);
     if (about) return { id: h.id, title: h.title, text: h.text(f, about, touch), go: h.go?.(f, about) ?? null };
   }
   return null;
+}
+
+/**
+ * Has the hint on the card been there long enough? Then it steps back (D-321).
+ * @param {{id: string, since: number}} shown  when it came up
+ * @param {number} time
+ * @returns {null|{until: number, once: boolean}}  until when it rests; once: it doesn't come again
+ */
+export function restAfter({ id, since }, time) {
+  if (time - since < SHOWN_DAYS * MS_PER_DAY) return null;
+  return { until: time + REST_DAYS * MS_PER_DAY, once: Boolean(HINTS.find((h) => h.id === id)?.once) };
 }
 
 /** Hints the player no longer needs, because he has done what they teach. */
@@ -222,6 +245,9 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
   /** @type {ReturnType<typeof nextHint>} */
   let now = null;
   let html = "";
+  /** Since when the hint on the card is there, and until when others rest: game time, for this visit only. @type {{id: string, since: number}|null} */
+  let shown = null;
+  const rests = /** @type {Map<string, number>} */ (new Map());
   /** The hint the player has opened on a phone. */
   let opened = "";
   const keep = (next) => {
@@ -235,7 +261,14 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
       const c = ctx();
       const done = learned(c, prefs.seen);
       if (done.length) keep({ seen: [...prefs.seen, ...done] });
-      now = nextHint(c, { seen: prefs.seen, touch: document.body.dataset.input === "touch" });
+      const time = c.state.time, rest = shown && restAfter(shown, time);
+      if (rest) {
+        if (rest.once) keep({ seen: [...prefs.seen, shown.id] }); else rests.set(shown.id, rest.until);
+        shown = null;
+      }
+      const resting = [...rests.keys()].filter((id) => rests.get(id) > time);
+      now = nextHint(c, { seen: prefs.seen, touch: document.body.dataset.input === "touch", resting });
+      if (now?.id !== shown?.id) shown = now && { id: now.id, since: time };
     }
     const next = now ? hintHtml(now, { fold: document.body.dataset.layout === "mobile", open: opened === now.id }) : "";
     if (next !== html) { patchHtml(el, next); html = next; }
@@ -251,6 +284,6 @@ export function mountHints({ el, btn, ctx, onGo, storage = safeStorage() }) {
     refresh();
   });
   // Switched on again, they start from the first one.
-  btn.addEventListener("click", () => { keep(prefs.on ? { on: false } : { on: true, seen: [] }); refresh(); });
-  return { refresh };
+  btn.addEventListener("click", () => { keep(prefs.on ? { on: false } : { on: true, seen: [] }); shown = null; rests.clear(); refresh(); });
+  return { refresh, /** The hint on the card now, for the advisor. */ current: () => now };
 }
