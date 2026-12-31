@@ -125,6 +125,7 @@ async function start() {
     if (kind === "captives") { openPage("court", "captives"); return; }
     if (kind === "agents") { openPage("agents"); return; }
     if (kind === "trade") { openPage("trade"); return; }
+    if (kind === "works") { const [what, pick] = id.split(":"); selection.works = { ...newWorks(), kind: what, pick: pick ?? null }; openPage("works"); return; }
     if (kind === "diplomacy") { openPage("diplomacy"); return; }
     if (kind === "realm") { // one realm, unfolded
       Object.assign(selection, { realm: id, confirm: null });

@@ -69,6 +69,17 @@ test("the screen: the chosen realm is unfolded, options are pressed, names are e
   assert.doesNotMatch(newGameHtml({ rules, world, maps: MAPS.slice(0, 1), setup: usual, realms }), /<select/); // nothing to choose
 });
 
+test("a newcomer reads what the game is and finds realms for a first game, one of them chosen (D-316)", () => {
+  const plain = newGameHtml({ rules, world, maps: MAPS, setup: usual, realms: realmChoices(rules, world) });
+  assert.match(plain, /Rule a realm of the Middle Ages for .*most victory points wins\./);
+  assert.doesNotMatch(plain, /first game/, "a scenario that names none has one plain list");
+  const w = { ...world, scenario: { ...world.scenario, firstGame: ["nobody", "west"] } };
+  assert.equal(completeSetup(rules, w, []).realmId, "west");
+  const html = newGameHtml({ rules, world: w, maps: MAPS, setup: usual, realms: realmChoices(rules, w) });
+  assert.ok(html.indexOf("Good for a first game") < html.indexOf('data-realm="west"') && html.indexOf('data-realm="west"') < html.indexOf("All other realms"));
+  assert.equal(html.match(/data-realm="west"/g).length, 1);
+});
+
 test("the length of the match: the scenario's own unless you choose another (D-308)", () => {
   assert.equal(yearsOf(rules, world, usual), world.scenario.victory.matchYears, "no named length: the scenario's");
   assert.equal(yearsOf(rules, world, { length: "short" }), 1);

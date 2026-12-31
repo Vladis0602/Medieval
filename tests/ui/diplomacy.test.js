@@ -10,6 +10,7 @@ import { answersDue, dealHtml, fairnessHtml, waitingInfo } from "../../ui/panels
 import { pageTabsHtml, pressRealm, REALM_PAGES } from "../../ui/panels/realmPages.js";
 import { newDraft, offerOnTable, tradeHtml, tradeInfo } from "../../ui/panels/trade.js";
 import { noticeFor, NOTICE_TYPES } from "../../ui/notifications/rules.js";
+import { pickToasts } from "../../ui/notifications/view.js";
 import { createSelection } from "../../ui/selection.js";
 import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
 
@@ -79,6 +80,26 @@ test("an offer waits with both; accepting it makes the alliance", () => {
   q.press({ dip: dip(p.state, {}, "north").match(/data-dip="(AcceptAlliance:[^"]+)"/)[1] });
   assert.match(dip(q.state), /Your alliance <span class="muted">2 of 3/);
   assert.equal(waitingInfo(ctx(q.state)).offers.length, 0);
+});
+
+test("an offer of alliance says who else is in it and whom they fight (D-316)", () => {
+  const s = send(send(game("north", "south"), "east", "DeclareWar", { realmId: "south" }), "north", "ProposeAlliance", { realmId: "west" });
+  assert.match(dip(s), /You would be allied with Southern Realm too\. They fight [^.]+/);
+  const [o] = waitingInfo(ctx(s)).offers;
+  assert.equal(o.ties.foes.length, 1);
+  assert.match(dip(send(game(), "north", "ProposeAlliance", { realmId: "west" })), /At war with nobody\./);
+  assert.equal(waitingInfo(ctx(s, "north")).offers[0].ties, null, "the one who offers knows");
+});
+
+test("alliances of faraway realms get no card, only a line in the news (D-316)", () => {
+  const w = structuredClone(world);
+  const formed = (members, s = game(), type = "AllianceFormed", extra = {}) => noticeFor({ id: "e", type, time: 0, payload: { members, ...extra } }, { world: w, rules, realmId: "west", state: s });
+  for (const p of Object.values(w.provinces)) p.neighbors = [];
+  assert.equal(formed(["east", "south"]).quiet, true);
+  assert.equal(formed(["west", "south"]).quiet, undefined, "one's own");
+  assert.equal(formed(["north", "south"], game("west", "north"), "AllianceJoined", { realm: "south" }).quiet, undefined, "one's ally's");
+  assert.deepEqual(pickToasts([formed(["east", "south"])]), []);
+  assert.equal(noticeFor({ id: "e", type: "AllianceFormed", time: 0, payload: { members: ["north", "south"] } }, { world, rules, realmId: "west", state: game() }).quiet, undefined, "a neighbour");
 });
 
 test("a call to arms: what each answer means, and joining", () => {

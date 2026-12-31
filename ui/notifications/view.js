@@ -22,12 +22,12 @@ const RANK = { urgent: 0, news: 1, info: 2 };
 
 /**
  * Which new notices get a card: at most `max`, urgent before news before routine, newest first
- * within a level (at x5000 many arrive in one frame; the log still keeps all of them).
+ * within a level, quiet ones never (at x5000 many arrive in one frame; the log still keeps all of them).
  * @param {import("./rules.js").Notice[]} batch
  * @param {number} [max]
  */
 export function pickToasts(batch, max = MAX_TOASTS) {
-  return batch.map((n, i) => ({ n, i }))
+  return batch.filter((n) => !n.quiet).map((n, i) => ({ n, i }))
     .sort((a, b) => RANK[a.n.level] - RANK[b.n.level] || b.i - a.i)
     .slice(0, max).map(({ n }) => n);
 }

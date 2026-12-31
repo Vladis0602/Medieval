@@ -304,6 +304,8 @@ def validate_scenario(m, s):
     realms = {r["id"]: r for r in s["realms"]}
     tag = f"scenario {s.get('id')}"
     if s.get("mapId") != m["id"]: errors.append(f"{tag}: mapId {s.get('mapId')} != {m['id']}")
+    for rid in s.get("firstGame", []):
+        if not realms.get(rid, {}).get("playable"): errors.append(f"{tag}: firstGame names {rid}, which is no playable realm")
     sp = s.get("provinces", {})
     for pid in P:
         if pid not in sp: errors.append(f"{tag}: no owner for {pid}")

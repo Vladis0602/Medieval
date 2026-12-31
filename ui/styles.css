@@ -960,6 +960,8 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
 .ng-brand { margin: 0; font-family: var(--font-head); font-size: 2.1rem; line-height: 1.15; }
 .ng-head h1 { margin: 0; font-size: 1.2rem; color: var(--ink-soft); }
+.ng-about { margin: 4px 0 6px; font-size: var(--size-m); line-height: 1.4; }
+.ng-realms h3 { margin: 10px 0 4px; font-size: var(--size-m); }
 .ng-scenario { margin: 2px 0 0; color: var(--ink-soft); }
 .ng-scenario select, .menu-row select { min-height: 44px; margin-left: 6px; padding: 0 34px 0 12px; appearance: none; font: inherit; color: var(--ink); background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 18px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 12px center / 6px 6px no-repeat, var(--parchment-hover); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .ng-realms { flex: 1; min-height: 0; padding: 0 20px 12px; overflow: auto; overscroll-behavior: contain; }
@@ -1002,6 +1004,7 @@ body[data-layout="mobile"] .new-game { grid-template: 21dvh minmax(0, 1fr) / min
 body[data-layout="mobile"] .ng-body { border-left: 0; border-top: 2px solid var(--bronze); }
 body[data-layout="mobile"] .ng-head { padding: 8px 14px 2px; }
 body[data-layout="mobile"] .ng-brand { font-size: 1.5rem; }
+body[data-layout="mobile"] .ng-about { margin: 2px 0; font-size: var(--size-s); }
 body[data-layout="mobile"] .ng-head h1 { font-size: 1.05rem; }
 body[data-layout="mobile"] .ng-realms { padding: 0 14px 8px; }
 body[data-layout="mobile"] .ng-foot { gap: 2px 10px; padding: 8px 14px max(10px, env(safe-area-inset-bottom)); }
@@ -1055,6 +1058,7 @@ body:not([data-layout="mobile"]) #recruit-detail { position: sticky; bottom: -12
 .works .tiles { margin-top: 7px; }
 #works-list { padding-top: 14px; }
 .works .build-text .link { min-height: 0; }
+.works .tiles + h3 { margin-top: 12px; }
 body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
 .army-number { display: inline-block; min-width: 16px; margin-right: 5px; padding: 0 4px; font-size: var(--size-xs); line-height: 1.4; text-align: center; color: var(--ink); background: var(--parchment-deep); border: 1px solid var(--gold); border-radius: 3px; }
 

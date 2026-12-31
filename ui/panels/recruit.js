@@ -7,12 +7,12 @@ import { infoHtml } from "../parts/info.js";
 import { icon, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
-import { realmCost, realmHours, realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
+import { realmCost, realmHours, realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement, placementOk } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
 import { shipOptionHtml, shipsInfo } from "./ships.js";
-import { plural } from "../format.js";
+import { listed, plural } from "../format.js";
 
 /** Short, player-facing text for an engine rejection. */
 function blockedText(rej, cost, resources) {
@@ -54,6 +54,44 @@ export function recruitOptions(id, { world, engine, state, playerId }) {
       locked: Boolean(rej) && LOCKED.has(rej.code),
     };
   });
+}
+
+/**
+ * What the realm must build before it can train the companies it can't train anywhere yet, cheapest way first:
+ * the province that lacks the fewest levels counts, of equals the capital. Units that need the same stand together.
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @returns {{building: string, text: string, units: {id: string, name: string}[], missing: number}[]}  building, pid: what to build first, and where
+ */
+export function soldierNeeds({ world, engine: { rules }, state, playerId }) {
+  const { realmId } = state.players[playerId], { capital } = state.realms[realmId];
+  const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).sort((a, b) => Number(b === capital) - Number(a === capital));
+  const byNeed = new Map();
+  for (const unit of realmRoster(rules.units, world.realms[realmId].culture)) {
+    const { needs, capitalOnly } = unitRequirement(rules.buildings, unit);
+    const lacks = mine.filter((pid) => !capitalOnly || pid === capital).map((pid) => {
+      const have = state.provinces[pid].buildings;
+      const open = Object.entries(needs).filter(([b, level]) => (have[b] ?? 0) < level);
+      const possible = open.every(([b]) => placementOk(rules.buildings, rules.terrain, b, world.provinces[pid]));
+      return { pid, open, missing: !possible ? Infinity : open.reduce((n, [b, level]) => n + level - (have[b] ?? 0), 0) };
+    });
+    if (!lacks.length || lacks.some((x) => !x.missing)) continue;
+    const best = lacks.reduce((a, b) => (b.missing < a.missing ? b : a));
+    if (best.missing === Infinity) continue;
+    const text = listed(best.open.map(([b, level]) => `${rules.buildings.buildings[b].name} ${level}`)) + (capitalOnly ? " in your capital" : "");
+    if (!byNeed.has(text)) byNeed.set(text, { pid: best.pid, building: best.open[0][0], text, units: [], missing: best.missing });
+    byNeed.get(text).units.push({ id: unit, name: rules.units[unit].name });
+  }
+  return [...byNeed.values()].sort((a, b) => a.missing - b.missing);
+}
+
+/**
+ * The levies one own province can raise, as rows for the realm's list.
+ * @param {string} id
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ */
+export function levyOptions(id, ctx) {
+  const l = levyInfo(id, ctx);
+  return l.options.map((o) => ({ ...o, code: o.blocked ? "Levies" : null, ready: l.ready, grain: l.grain, cost: l.cost, harvest: l.harvest }));
 }
 
 /**
@@ -130,9 +168,9 @@ ${o.icon}<span class="tile-name">${esc(o.name)}</span>${mark ? `<span class="til
 const lostText = (lost) => Object.entries(lost).map(([r, v]) => `<span class="nowrap">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}/h</span>`).join(" ") || "nothing";
 
 /** What raising costs the province, before and while levies are raised (D-115). */
-function levyCostHtml(l) {
+export function levyCostHtml(l, { info = true } = {}) {
   const cost = `${lostText(l.cost.lost)} and ${Math.abs(l.cost.morale)} morale${l.harvest ? ", double at harvest" : ""}`;
-  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? `Levies raised: this province loses ${cost}` : `The first costs this province ${cost}${infoHtml("More of them cost only grain.")}`}</p>`;
+  return `<p class="${l.cost.active ? "blocked" : "muted"}"${info ? ` id="levy-cost"` : ""}>${l.cost.active ? `Levies raised: this province loses ${cost}` : `The first costs this province ${cost}${info ? infoHtml("More of them cost only grain.") : ""}`}</p>`;
 }
 
 /** A picked levy: the buttons that raise it, what that costs, and the whole realm at once. */

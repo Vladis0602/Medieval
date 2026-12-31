@@ -38,14 +38,22 @@ export function realmChoices(rules, world) {
     const profile = realmProfile(rules, world, view, r.id);
     return {
       id: r.id, name: r.name, color: r.color ?? null, playable: world.realms[r.id].playable, rating: RATINGS[r.difficulty] ?? "",
-      intro: r.intro ?? "", ruler: r.ruler ?? null,
+      first: firstRank(world, r.id) < Infinity, intro: r.intro ?? "", ruler: r.ruler ?? null,
       provinces: own.length, vp: own.reduce((n, pid) => n + world.provinces[pid].vp, 0), vpTotal: world.vpTotal,
       special: seafarer(rules, world, r.id)?.text ?? "",
       enemies: wars.flatMap((w) => (w.a === r.id ? [name(w.b)] : w.b === r.id ? [name(w.a)] : [])),
       lacks: profile?.deficits ?? [], plenty: profile?.surpluses ?? [],
     };
-  }).sort((a, b) => Number(b.playable) - Number(a.playable));
+  }).sort((a, b) => Number(b.playable) - Number(a.playable) || byFirst(world, a.id, b.id));
 }
+
+/** Where a realm stands among those the scenario names as good for a first game. */
+const firstRank = (world, id) => { const i = (world.scenario.firstGame ?? []).indexOf(id); return i < 0 ? Infinity : i; };
+
+const byFirst = (world, a, b) => { const [x, y] = [firstRank(world, a), firstRank(world, b)]; return x === y ? 0 : x - y; }; // Infinity − Infinity is no number
+
+/** What the game is, for someone who has never seen it. */
+const aboutText = (years) => `Rule a realm of the Middle Ages for ${years === 1 ? "a year" : `${["", "", "two", "three"][years] ?? years} years`}. Conquer, trade and make allies: the realm or alliance with the most victory points wins.`;
 
 /** What a level of difficulty.json does, in plain words. */
 export function difficultyText({ startResourcesPct: pct, startMoraleAdd: morale }) {
@@ -98,8 +106,9 @@ export function newGameHtml({ rules, world, maps, setup, realms, note = "", save
   const { levels } = rules.data.difficulty;
   const { paces, lengths } = rules.data.time;
   const hours = realHours(rules, yearsOf(rules, world, setup), setup.speed);
-  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div>${scenariosHtml(maps, setup)}</header>
-<div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
+  const firsts = realms.filter((r) => r.first), rows = (list) => `<ul>${list.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul>`;
+  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div><p class="ng-about">${esc(aboutText(yearsOf(rules, world, setup)))}</p>${scenariosHtml(maps, setup)}</header>
+<div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2>${firsts.length ? `<h3>Good for a first game</h3>${rows(firsts)}<h3>All other realms</h3>` : ""}${rows(realms.filter((r) => !r.first))}</section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
 ${segments("length", "Length", Object.entries(lengths).map(([id, l]) => ({ id, name: l.name })), setup.length, lengths[setup.length]?.text ?? `${yearsOf(rules, world, setup)} years, as the scenario has it.`)}

@@ -841,7 +841,8 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 
 **Pages that tell the story** (all without any effect on the rules):
 - **Chronicle** (K, D-257): one illuminated page for each day, and a last page for the whole reign, which can be saved or sent as a picture (D-259).
-- **Advisor** (I, D-258): names up to three useful things to do, with the reason. It shows what a bot would do in the player's place and gives no orders.
+- **For newcomers** (D-316): the new-game screen says in one sentence what the game is and names realms for a first game (`firstGame` in the scenario). The realm's recruit page says once what to build for better soldiers; an offer of alliance says who else is in it and whom they fight.
+- **Advisor** (I, D-258): names up to three useful things to do, with the reason. It shows what a bot would do in the player's place and gives no orders. It also says when gold lies unused, and what it could buy (D-316).
 - **Annals** (D-256): armies carry names and honours; the player's battles are named.
 
 **Screens, all built:** map with map modes, province (Overview, Build, Recruit, Troops), arrows in its head and in the army and fleet bars to the one before and after (D-312), realm (court, captives, agents, build and orders pages), army and fleet bars with a card for every company, siege, capture choice, diplomacy, trade, news, battle reports, ranking and victory, chronicle, advisor, new game with zoomable map, saves, menu. **Not built:** battle replay (M13), Ages, event cards.

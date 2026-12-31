@@ -47,7 +47,7 @@ export function completeSetup(rules, world, wishes) {
   const realms = playableRealms(world), { lengths } = rules.data.time;
   return {
     mapId: world.mapId, scenarioId: world.scenarioId,
-    realmId: first("realmId", (v) => realms.includes(v), realms[0]),
+    realmId: first("realmId", (v) => realms.includes(v), (world.scenario.firstGame ?? []).find((v) => realms.includes(v)) ?? realms[0]),
     difficulty: first("difficulty", (v) => Object.hasOwn(levels, v), usual),
     pace: first("pace", (v) => Object.hasOwn(rules.data.time.paces, v), rules.data.time.newGamePace),
     length: first("length", (v) => Object.hasOwn(lengths, v), Object.keys(lengths).find((id) => lengths[id].years === world.scenario.victory.matchYears) ?? null),

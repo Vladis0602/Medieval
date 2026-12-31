@@ -13,6 +13,8 @@ The game carries a beginner well once a goal is clear: the march preview, the si
 
 ## Findings, most important first
 
+Findings 1, 2, 3, 4 and 7 are built (D-316).
+
 | # | What happens | Proposal | Size |
 |---|---|---|---|
 | 1 | **The start screen explains nothing.** No sentence on what the game is or how it is won; 30 realms, none recommended; France (Medium) is preselected while the "Easier" realms are scattered. | One line on top ("Rule a realm of 1200 for two years: conquer, trade and ally to hold the most victory points") and three realms marked as good for a first game, one of them preselected for someone without saved games. | Small |

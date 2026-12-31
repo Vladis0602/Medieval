@@ -4,7 +4,10 @@
 
 import { armyName } from "./annals.js";
 import { canMoveOn } from "./panels/losses.js";
-import { listed, plural, shortRealmName, withArticle } from "./format.js";
+import { recruitOptions, soldierNeeds } from "./panels/recruit.js";
+import { realmEconomy } from "./panels/resourceBar.js";
+import { alliesOf } from "../engine/index.js";
+import { listed, plural, wholeNumber, shortRealmName, withArticle } from "./format.js";
 
 /** How many pieces of advice at once. */
 export const ADVICE_MAX = 3;
@@ -121,6 +124,26 @@ function reasonText({ type, payload: p, why }, ctx) {
   return `${cap(s)}${/[.!?]$/.test(s) ? "" : "."}`;
 }
 
+/** Gold lies idle when there is this much more than the realm began with, and more than it earns in so many hours. */
+const IDLE_GOLD = { ofStart: 1.25, hours: 48, rank: 5 };
+
+/** Gold nobody uses, and what it could buy: companies, the building they need, or goods from an ally. @param {Ctx} ctx */
+function idleGold(ctx) {
+  const { world, engine: { rules }, state, playerId } = ctx, realmId = state.players?.[playerId]?.realmId;
+  if (!realmId) return null;
+  const gold = realmEconomy(world, rules, state, realmId).find((r) => r.id === "gold");
+  const enough = Math.max((world.scenario.defaults?.startResources?.gold ?? 0) * IDLE_GOLD.ofStart, gold.income * IDLE_GOLD.hours);
+  if (gold.net <= 0 || gold.stock <= enough) return null;
+  const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
+  const ready = mine.flatMap((pid) => recruitOptions(pid, ctx)).filter((o) => !o.blocked).sort((a, b) => b.cost.gold - a.cost.gold)[0];
+  const [need] = soldierNeeds(ctx), has = `You have ${wholeNumber(Math.floor(gold.stock))} gold, and it grows by ${wholeNumber(gold.net)} an hour. `;
+  const [text, go] = ready ? [`Professional soldiers cost mostly gold: you could recruit ${ready.name} now.`, { kind: "works", id: `recruit:${ready.unit}` }]
+    : need ? [`Better soldiers cost mostly gold. For ${listed(need.units.map((u) => u.name))}, build ${need.text} first.`, { kind: "works", id: `recruit:${need.units[0].id}` }]
+      : alliesOf(state, realmId).length ? ["Buy the goods you are short of from an ally.", { kind: "trade", id: "" }]
+        : ["An ally could sell you the goods you are short of.", { kind: "diplomacy", id: "" }];
+  return { rank: IDLE_GOLD.rank, group: "gold", id: "gold", icon: "gold", title: "Put your gold to work", text: has + text, go, picture: ready ? { unit: ready.unit } : null };
+}
+
 /** Alerts the advisor speaks of itself, because a bot answers them without a word. */
 const ALERTS = { attacked: 0, landing: 0, unpaid: 0, revolt: 1, calls: 1, choice: 1, hungry: 4, offers: 9, cut: 9 };
 /** What to do about them. @type {Record<string, string>} */
@@ -148,6 +171,8 @@ export function adviceList(thoughts, alerts, ctx) {
     const [first] = a.cases, names = a.cases.map((c) => c.name).filter(Boolean);
     all.push({ rank: ALERTS[a.id], group: a.id, id: a.id, icon: a.glyph, title: a.title, text: names.length ? `${cap(listed(names.slice(0, 4)))}${names.length > 4 ? " and more" : ""}.${REMEDIES[a.id] ? ` ${REMEDIES[a.id]}` : ""}` : REMEDIES[a.id] ?? "", go: { kind: first.kind, id: first.id } });
   }
+  const gold = idleGold(ctx);
+  if (gold) all.push(gold);
   all.sort((a, b) => a.rank - b.rank);
   const told = new Set(), first = [], more = [];
   for (const a of all) if (told.has(a.group)) more.push(a); else { told.add(a.group); first.push(a); }

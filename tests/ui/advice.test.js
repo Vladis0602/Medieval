@@ -100,3 +100,16 @@ test("a remainder of rounding below nothing reads 0, not -1", () => {
   assert.equal(roundedDown(3.9), "3");
   assert.equal(roundedDown(-0.5), "-1");
 });
+
+test("gold nobody uses: the advisor says so and what it buys (D-316)", () => {
+  const s = newGame();
+  const gold = (state) => adviceList([], [], ctxOf(state)).find((a) => a.id === "gold");
+  assert.equal(gold(s), undefined, "what every realm begins with is no hoard");
+  s.realms.hungary.resources.gold = 9000;
+  const a = gold(s);
+  assert.match(a.text, /^You have 9,000 gold, and it grows by \d+ an hour\. /);
+  assert.equal(a.go.kind, "works");
+  for (const p of Object.values(s.provinces)) if (p.owner === "hungary") p.buildings = {};
+  assert.match(gold(s).text, /build .+ \d first\.$/);
+  assert.match(gold(s).go.id, /^recruit:/);
+});

@@ -2667,3 +2667,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **With it:** a save by hand no longer counts as an autosave, so what loads the autosave doesn't go back in time; the advisor and the hint don't tell an army to move on that marches already or starves out a fort.
 - The other findings wait for the user's choice.
 - **Short check** (12 Swift matches, against the same seeds in D-314): all 12 played out exactly as before, no refused order. Among bots such an offer changes nothing.
+
+### D-316 (2026-12-31): Five findings of the new-player review built
+- **Why:** the user chose findings 1 to 4 and 7 of `docs/reviews/new-player-2026-12-31.md`. Interface and texts only: no rule, balance or bot changes, so no bot matches.
+- **Start screen:** one sentence on what the game is and how it is won. A scenario file may name realms for beginners in `firstGame`; they stand on top under "Good for a first game", and the first is chosen for someone without an earlier choice. All Europe names Hungary, England and Byzantium: rated Easier, and hardly ever wiped out in the full bot matches (Denmark, also Easier, fell more often). A scenario without the list looks as before. The validator checks that they are playable.
+- **Recruit page of the realm:** the levies stand first and can be raised there. For companies no province can train, "Build first, for better soldiers" names each missing building once, in the province that lacks the least, with the order beside it.
+- **Unused gold:** the advisor speaks up when gold grows and is above both 1.25 times the scenario's starting gold and 48 hours of income, and names what to buy: a company, the building one needs, or goods from an ally.
+- **An offer of alliance** says who else is in it and whom they fight.
+- **News:** alliances among others get no card over the map unless a neighbour joins, founds or leaves one, or an ally or enemy of the player is in it. They stay in the News.
+- **Left for later:** finding 5, the four guides that speak at once, until the user has seen how these feel.

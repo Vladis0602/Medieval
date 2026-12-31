@@ -10,7 +10,7 @@
 // Only events that involve the player's realm are shown, plus world news that every ruler would
 // hear (capitals moving, realms eliminated). Fog of war (M9) will filter the rest.
 
-import { placeName, BORDER_FORT_ID } from "../../engine/index.js";
+import { alliesOf, placeName, warsOf, BORDER_FORT_ID } from "../../engine/index.js";
 import { endName, roadName } from "../parts/roadNames.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../annals.js";
@@ -32,6 +32,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @property {string} text
  * @property {string|null} provinceId  where clicking takes you
  * @property {string} [report]   the event of a battle that has a report (ui/panels/battleReport.js)
+ * @property {boolean} [quiet]  only for the News, without a card over the map
  * @property {string} [go]       or the page of the realm it opens ("diplomacy", "trade")
  */
 
@@ -109,6 +110,20 @@ const roundsText = (p) => { const n = p.rounds?.length ?? p.roundsFought; return
 /** Battles that are over: their notice opens the report. */
 const FOUGHT = new Set(["BattleResolved", "SallyFought", "SeaBattleResolved"]);
 
+/** Who changes sides in the news of alliances. */
+const CHANGES = { AllianceFormed: (p) => p.members, AllianceJoined: (p) => [p.realm], AllianceLeft: (p) => [p.realm] };
+
+/** Alliances of others are only for the News, unless a neighbour changes sides or an ally or enemy of the player is in it. */
+function isFarAlliance({ type, payload: p }, { world, realmId, state }) {
+  if (!CHANGES[type] || !state?.provinces || !state.relations) return false;
+  const all = [...(p.members ?? []), ...CHANGES[type](p)];
+  if (all.includes(realmId)) return false;
+  const close = new Set([...alliesOf(state, realmId), ...warsOf(state, realmId)]);
+  if (all.some((r) => close.has(r))) return false;
+  const near = new Set(world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).flatMap((pid) => world.provinces[pid].neighbors.map((n) => state.provinces[n.id].owner)));
+  return !CHANGES[type](p).some((r) => near.has(r));
+}
+
 /**
  * The notification for one event, or null if the player isn't told.
  * @param {{id: string, type: string, time: number, payload: any}} e
@@ -122,7 +137,7 @@ export function noticeFor(e, ctx) {
   if (!out) return null;
   const other = otherRealm(e.payload, ctx);
   const report = FOUGHT.has(e.type) && e.payload.start ? { report: e.id } : {};
-  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...(other ? { realm: other } : {}), ...out };
+  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...(other ? { realm: other } : {}), ...(isFarAlliance(e, ctx) ? { quiet: true } : {}), ...out };
 }
 
 const urgent = (icon, title, text, extra = {}) => ({ level: "urgent", icon, title, text, ...extra });

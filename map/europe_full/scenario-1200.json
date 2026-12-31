@@ -4,6 +4,11 @@
  "mapId": "europe_full",
  "name": "All Europe, 1200",
  "startSeason": "spring",
+ "firstGame": [
+  "hungary",
+  "england",
+  "byzantium"
+ ],
  "notes": "Rulers are historical. Ages are approximate for the year 1200. Traits and martial values are game design, not historical claims. Commander entries with generated=true are created by the engine with a culture-appropriate name.",
  "defaults": {
   "startResources": {
