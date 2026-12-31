@@ -13,7 +13,7 @@ import { countText, wholeCompanies } from "../map/armies.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
 import { arrivalText, roughHours } from "./routePreview.js";
 import { passNoteHtml, rosterCards, rosterHtml } from "../parts/unitCard.js";
-import { formatGameTime, plural, percent } from "../format.js";
+import { formatGameTime, listed, plural, percent } from "../format.js";
 
 const shipsText = (n) => plural(n, "ship", "ships");
 /** "the North Sea", or "Zara". */
@@ -71,7 +71,7 @@ function catches(fleet, zone, { state }) {
 
 /** The hostile towns whose coast the fleet would plunder in a zone. */
 const coasts = (fleet, zone, { world, state }) => coastsToPlunder(world, state, fleet.owner, zone).map((pid) => world.provinces[pid].name);
-const list = (names) => new Intl.ListFormat("en").format(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
+const list = (names) => listed(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 
 /** Hostile armies seen at sea in a zone. */
 const armiesAfloat = (fleet, zone, { world, state }) => Object.values(state.voyages ?? {}).filter((v) => atWar(state, fleet.owner, v.owner) && voyageZone(world, v, state.time) === zone).length;
@@ -139,7 +139,7 @@ function meetingHtml(m, task) {
 /** "Closes Zara and Split.", or why it closes nothing. */
 function closingText(c) {
   if (!c.ports.length) return "No enemy Port that you know of is here.";
-  const names = new Intl.ListFormat("en").format(c.ports);
+  const names = listed(c.ports);
   return c.ships >= c.needs ? `Closes ${esc(names)}.` : `Closes nothing yet: it takes ${c.needs} ships, you have ${c.ships}. Enemy Ports here: ${esc(names)}.`;
 }
 

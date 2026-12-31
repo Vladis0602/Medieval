@@ -19,6 +19,7 @@ import { fleetName, shipsIn } from "../map/fleets.js";
 import { crisisInfo, crisisRows, unrestInfo, unrestRows } from "./succession.js";
 import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
+import { safeStorage } from "../browserStorage.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
@@ -236,8 +237,4 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
 export function goFrom(button, onGo) {
   const [kind, id] = (button.dataset.go ?? "").split(":");
   if (id) onGo(kind, id);
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }

@@ -5,6 +5,7 @@ import { dayOf, goalsNow } from "../goals.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
+import { safeStorage } from "../browserStorage.js";
 
 const KEY = "medieval.goals";
 
@@ -29,10 +30,6 @@ export function goalsHtml(goals, { title = "" } = {}) {
     return `<li data-key="goal-${esc(g.id)}" class="goal is-${g.status}">${g.status === "open" ? `<button type="button" class="out-row" data-go="${g.go.kind}:${esc(g.go.id)}">${text}</button>` : `<div class="out-row">${text}</div>`}</li>`;
   }).join("");
   return `<section class="goals" data-key="goals"><h3${title ? ` class="${title}"` : ""}>Council goals for ${esc(label(goals[0].season))}</h3><ul class="plain">${rows}</ul></section>`;
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }
 
 /**

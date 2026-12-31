@@ -65,7 +65,7 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 .unit-card .unit-name { margin-top: 0; padding: 0 2px; height: 2.55em; }
 .unit-card > .icon-lg { margin: 14px 0 8px; }
 .unit-card.is-single { height: 5.75rem; }
-.unit-card.is-single .unit-name { font-size: 0.69rem; line-height: 1.15; letter-spacing: -0.085em; height: 2.5em; padding: 0; overflow: hidden; }
+.unit-card.is-single .unit-name { font-size: var(--size-2xs); line-height: 1.15; letter-spacing: -0.085em; height: 2.5em; padding: 0; overflow: hidden; }
 .unit-card .recovering { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 16px; height: 16px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
 .unit-card .recovering .icon { width: 10px; height: 10px; stroke-width: 0; }
 /* Experience (D-302): a chevron for each rank. */
@@ -83,7 +83,7 @@ body:has(> .card-ghost) .map-tooltip { visibility: hidden; }
 .unit-card.can-take { box-shadow: 0 0 0 2px var(--good); }
 .unit-card.is-over { background: var(--parchment-hover); box-shadow: 0 0 0 4px var(--good); }
 .card-ghost { position: fixed; left: 0; top: 0; z-index: 999; list-style: none; pointer-events: none; opacity: 0.85; }
-.pass-note { margin: 4px 0 0; font-size: 0.8rem; }
+.pass-note { margin: 4px 0 0; font-size: var(--size-xs); }
 .unit-card.is-commander { border: 2px solid var(--gold); background: var(--parchment-light); }
 .unit-card.is-commander .unit-name { font-weight: 600; }
 .unit-card.is-commander .unit-count { display: flex; align-items: center; gap: 2px; }
@@ -124,7 +124,7 @@ body:has(> .card-ghost) .map-tooltip { visibility: hidden; }
 .tile:has(> .portrait) { justify-content: flex-start; padding: 0 0 5px; overflow: hidden; }
 .tile > .portrait { border-radius: 5px 5px 0 0; }
 .tile > .portrait ~ .tile-level { top: 0; right: 0; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 0 0 0 4px; }
-.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0; font-size: 0.69rem; letter-spacing: -0.06em; }
+.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0; font-size: var(--size-2xs); letter-spacing: -0.06em; }
 .tile:is(.is-new, .is-empty, .is-blocked) > .portrait { opacity: 0.55; }
 .tile > .portrait ~ .tile-up { top: 2px; left: 2px; display: grid; place-items: center; width: 17px; height: 17px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
 .tile > .portrait ~ .tile-up .icon { width: 11px; height: 11px; }
@@ -132,13 +132,13 @@ body:has(> .card-ghost) .map-tooltip { visibility: hidden; }
 .mini-tile > .portrait { height: 100%; aspect-ratio: auto; border: 0; }
 .mini-tile > .portrait ~ .tile-level { top: auto; bottom: 0; right: 0; min-width: 13px; padding: 0 3px; line-height: 1.25; text-align: center; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
 .build-option > .portrait { width: 54px; border: 1px solid var(--art-ink); border-radius: 4px; }
-body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.69rem; letter-spacing: -0.045em; }
+body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: var(--size-2xs); letter-spacing: -0.045em; }
 body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }
 
 /* The chronicle (D-257): a written page with a painted first letter. */
 .chronicle-text, .chronicle-other { font-size: var(--size-l); line-height: 1.55; }
 .chronicle-text { margin: 10px 0; }
-.chronicle-text::first-letter { float: left; margin: 4px 9px 0 0; padding: 5px 9px 3px; font: 2.5rem/1 var(--font-head); color: #fff3d6; background: var(--seal); border: 2px solid var(--gold); border-radius: 3px; }
+.chronicle-text::first-letter { float: left; margin: 4px 9px 0 0; padding: 5px 9px 3px; font: var(--size-2xl)/1 var(--font-head); color: #fff3d6; background: var(--seal); border: 2px solid var(--gold); border-radius: 3px; }
 .chronicle-other { margin: 0; }
 .chronicle-standing { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--bronze); }
 .chronicle-turn { position: sticky; bottom: -13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px -12px -13px; padding: 8px 12px 9px; background: var(--parchment-light); box-shadow: 0 2px 0 var(--parchment-light), 0 3px 0 var(--bronze), 0 6px 0 var(--parchment-light); }
@@ -151,7 +151,7 @@ body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
 .advice { padding: 0; }
 .advice li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--border-soft); }
 .advice li > div { flex: 1; min-width: 0; }
-.advice strong { font: 1.1rem var(--font-head); }
+.advice strong { font: var(--size-l) var(--font-head); }
 .advice p { margin: 2px 0 0; }
 .advice .btn { flex: none; min-height: 44px; }
 .advice-note { margin: 12px 0 0; }

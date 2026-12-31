@@ -27,6 +27,8 @@ Five unused imports and one unused function.
 
 ## Left, in the order I would do it
 
+**Built the same day (D-325): 3, and the interface's part of 4.** `deepFreeze` and the cancelled orders are in the engine and were left alone.
+
 | | What | Why it matters | Size |
 |---|---|---|---|
 | **1** | **No test clicks through the real page.** Add one that starts a match in a browser, opens every window, gives a march, saves and loads, and fails on any error. It needs a browser on GitHub's machine, so a new tool for tests only | It would cover the 13 untested files and the map at once, at least for errors; how things look still needs eyes | Medium; needs an OK for the tool |

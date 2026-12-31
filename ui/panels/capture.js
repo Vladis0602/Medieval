@@ -9,7 +9,7 @@ import { UNREST } from "../../engine/morale.js";
 import { infoHtml } from "../parts/info.js";
 import { icon, realmShield } from "../parts/icons.js";
 import { coastPlunder, occupationStatus, captureOutcome, raidStatus, siegeStatus, forecastSally, foodMaxDays, siegeHunger } from "../../engine/index.js";
-import { formatGameTime, rounded } from "../format.js";
+import { formatGameTime, rounded, signed } from "../format.js";
 import { esc, label } from "../html.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 
@@ -85,7 +85,6 @@ function sallyInfo(pid, { world, engine, state, playerId }) {
 /** "1 day", "2.5 days". */
 export const daysText = (d) => { const v = Math.round(d * 10) / 10; return `${v} ${v === 1 ? "day" : "days"}`; };
 /** Signed change with a real minus sign: "−20", "+5". */
-const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 const lootText = (loot) => {
   const parts = Object.entries(loot).filter(([, v]) => v >= 0.5).map(([r, v]) => `${rounded(v)} ${esc(r)}`);
   return parts.length ? parts.join(" · ") : "nothing to loot";

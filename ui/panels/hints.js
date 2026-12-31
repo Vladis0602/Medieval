@@ -11,6 +11,7 @@ import { icon } from "../parts/icons.js";
 import { canMoveOn, isHungry, lossesNow } from "./losses.js";
 import { threatTo } from "./outliner.js";
 import { realmEconomy } from "./resourceBar.js";
+import { safeStorage } from "../browserStorage.js";
 
 const KEY = "medieval.hints";
 /** Gold for less than this many hours is running out. */
@@ -232,10 +233,6 @@ export function hintHtml(h, { fold = false, open = false } = {}) {
   if (fold && !open) return `<div class="hint-body is-folded" data-key="${h.id}"><button type="button" class="hint-more" data-hint-more aria-expanded="false">${icon("book")}<strong>${esc(h.title)}</strong><span>Read</span>${icon("chevron")}</button></div>`;
   return `<div class="hint-body" data-key="${h.id}"><h2>${icon("book")}${esc(h.title)}</h2><p>${esc(h.text)}</p>
 <div class="btn-row">${h.go ? `<button type="button" class="btn" data-hint-go>Show me</button>` : ""}<button type="button" class="btn${h.go ? " btn-secondary" : ""}" data-hint-ok>Got it</button><button type="button" class="btn-link" data-hint-off>No more hints</button></div></div>`;
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }
 
 /**

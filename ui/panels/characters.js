@@ -2,11 +2,11 @@
 // numbers come from traits.json and terrain.json. Pure functions, no DOM.
 
 import { traitEffects } from "../../engine/index.js";
+import { signed } from "../format.js";
 import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
 
 const pct = (n) => `${n < 0 ? "−" : "+"}${Math.round(Math.abs(n) * 100)}%`;
-const signed = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 
 /** How each effect in traits.json reads. */
 export const EFFECTS = {

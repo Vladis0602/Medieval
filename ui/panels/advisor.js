@@ -7,6 +7,7 @@ import { esc } from "../html.js";
 import { buildingPicture, icon, realmShield, shipPicture, unitPicture } from "../parts/icons.js";
 import { goFrom } from "./outliner.js";
 import { windowHead } from "../parts/window.js";
+import { safeStorage } from "../browserStorage.js";
 
 const KEY = "medieval.advisor";
 
@@ -24,10 +25,6 @@ export function advisorHtml(list, goals = "", about = { rules: null, world: null
     : !list.length ? `<p>Nothing better to do right now. Let the days pass, and ask again when something has changed.</p>`
       : `<ol class="plain advice">${list.map((a, i) => `<li data-key="${esc(a.id)}"><span class="advice-sign">${signOf(a, about)}</span><div><strong>${esc(a.title)}</strong><p>${esc(a.text)}</p></div>${a.go ? `<button type="button" class="btn${i ? " btn-secondary" : ""}" data-advice="${i}" aria-label="${esc(`Show me: ${a.title}`)}">Show me</button>` : ""}</li>`).join("")}</ol>`;
   return `${windowHead({ titleId: "advisor-title", title: "What should I do now?", below: `<p class="muted advice-note">You decide${infoHtml("Your council sees only what you see, and gives no orders.")}</p>`, closeLabel: "Close the advice" })}${body}${goals}`;
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }
 
 /**

@@ -2,6 +2,8 @@
 // the new-game screen, or from the address: with ?realm=<id> the game starts at once. The last
 // choice is remembered in the browser (a convenience, not game state).
 
+import { safeStorage } from "./browserStorage.js";
+
 /** @typedef {{mapId: string, scenarioId: string, realmId: string, difficulty: string, pace: string, length: string|null, speed: string}} Setup  length: one of time.json lengths, null for the scenario's own; speed: a name in time.json gameSpeeds */
 
 /** The speeds a new game can start at (X3, the Evening format). */
@@ -76,16 +78,12 @@ export function newGameUrl(params) {
   return next;
 }
 
-function storage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; } // not allowed here
-}
-
 /** @param {Pick<Storage, "getItem">|null} [store] @returns {Partial<Setup>|null} */
-export function lastSetup(store = storage()) {
+export function lastSetup(store = safeStorage()) {
   try { return JSON.parse(store?.getItem(STORE) ?? "null"); } catch { return null; }
 }
 
 /** @param {Setup} setup @param {Pick<Storage, "setItem">|null} [store] */
-export function rememberSetup(setup, store = storage()) {
+export function rememberSetup(setup, store = safeStorage()) {
   try { store?.setItem(STORE, JSON.stringify(setup)); } catch { /* full or not allowed: nothing is lost but the convenience */ }
 }

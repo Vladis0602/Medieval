@@ -2,6 +2,7 @@
 // land (routePreview.js), and what an army does that boards or sails. crossingInfo() and wayInfo() gather
 // the facts from the engine, the *Html functions word them; all pure. Shared by both layouts.
 
+import { listed } from "../format.js";
 import { armyAnywhere, planMove, canEnter, atWar, comeAshore, boardingMs, fleetsIn, heldShore, hunters, landingHours, openShore, planCrossing, planVoyage, shipCount, sunkShare, voyageZone } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { seaWay } from "../../engine/voyages.js";
@@ -92,15 +93,14 @@ export function wayInfo(armyId, target, ctx, by = null) {
   return { ...way, by: way === sea ? "sea" : "land", other: { by: way === sea ? "land" : "sea", hours: other.hours } };
 }
 
-const list = (names) => new Intl.ListFormat("en").format(names);
 
 /** What waits on the way. */
 function dangerHtml(d) {
   const warn = (text) => `<br><span class="warn">${icon("warning")} ${esc(text)}</span>`;
-  const unseen = d.unseen.length ? `<br><span class="muted">You can't see who is in the ${esc(list(d.unseen))}.</span>` : "";
+  const unseen = d.unseen.length ? `<br><span class="muted">You can't see who is in the ${esc(listed(d.unseen))}.</span>` : "";
   const escort = d.escort ? `<br>${icon("anchor")} ${d.escort} ${d.escort === 1 ? "ship sails" : "ships sail"} along as escort` : "";
   if (!d.foes.length) return escort + unseen;
-  const who = list(d.foes.map((f) => `${f.ships} ${f.ships === 1 ? "ship" : "ships"} of ${f.who} in the ${f.sea}`));
+  const who = listed(d.foes.map((f) => `${f.ships} ${f.ships === 1 ? "ship" : "ships"} of ${f.who} in the ${f.sea}`));
   return `${escort}${warn(`Hostile fleets on the way: ${who}. ${d.escort ? "If your escort loses, they" : "They"} sink about ${Math.round(d.sunk * 100)}% of the army and turn it back`)}${unseen}`;
 }
 

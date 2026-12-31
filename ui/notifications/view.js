@@ -10,6 +10,7 @@ import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { formatGameTime } from "../format.js";
 import { collectNotices } from "./rules.js";
+import { safeStorage } from "../browserStorage.js";
 
 /** Cards on screen at once, how long each stays (real time) and how many entries the log keeps. */
 const MAX_TOASTS = 3;
@@ -211,8 +212,4 @@ export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, o
     isLogOpen: () => !logEl.hidden,
     toggleLog,
   };
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }

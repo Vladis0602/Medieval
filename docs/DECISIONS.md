@@ -2741,3 +2741,8 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **While the map is dragged or zoomed the windows wait** (`chores.js` `busy`): only what has waited for 1.5 s is refreshed, and everything catches up when it stands still. Dragging an army doesn't count: its forecast stays live. The gain is small: 60 instead of 163 ms of their work in a drag of 4 s (weak computer, one run), and no difference in the frame rate. Most of the script work then is drawing the armies on the map.
 - **Tried and dropped: the redraw after a zoom spread over several frames.** The pause stayed the same (about 0.25 s on the weak computer, before and after) and single steps got longer: most of it is the browser painting the map, which every step sets off anew. The test machine paints without a graphics card; on the user's PC zooming is smooth, so this is closed.
 - No rule, bot or balance change, so no bot matches.
+
+### D-325 (2026-12-31): Seven text sizes, and one copy of the interface's small helpers
+- **Decision** (points 3 and 4 of the second code review): text in the windows uses only `--size-2xs` to `--size-2xl` of `theme.css`; 2xs (names on small tiles, counters) and 2xl (the title) are new. 51 places had one of 22 sizes of their own; each took the nearest. A test refuses new ones. Left out: the ranking's chart and the "i" in its circle, which are drawings with their own scale.
+- **Helpers:** `safeStorage` (8 copies, one under another name) is in `ui/browserStorage.js`; two copies of `signed` and three ways to write a list now use `format.js`, so lists read "France, Poland and Venice" everywhere.
+- **Checked:** 12 screens on PC and 4 on an emulated phone, before and after: nothing is cut off that wasn't before.

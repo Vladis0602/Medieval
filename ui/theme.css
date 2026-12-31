@@ -52,11 +52,14 @@
   /* Type */
   --font-head: "Almendra", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-text: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The only sizes of text in the windows (a test guards it): 2xs for names on small tiles and counters, 2xl for the title. */
+  --size-2xs: 0.69rem;
   --size-xs: 0.78rem;
   --size-s: 0.86rem;
   --size-m: 0.94rem;
   --size-l: 1.15rem;
   --size-xl: 1.6rem;
+  --size-2xl: 2.1rem;
   /* Space and shape */
   --gap-m: 12px;
   --radius: 6px;
@@ -114,7 +117,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15
 .btn-danger:hover { color: #fff; background: var(--bad); }
 .btn-bar { border-color: var(--bronze); }
 .btn-bar[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--gold); }
-.btn-icon { width: var(--tap); padding: 0; font-size: 1rem; }
+.btn-icon { width: var(--tap); padding: 0; font-size: var(--size-m); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn:disabled:hover { color: #fff3d6; background: var(--seal); }
 .btn-secondary:disabled:hover, .btn-danger:disabled:hover { color: inherit; background: var(--parchment-light); }

@@ -1,5 +1,7 @@
 # Look and consistency review (2026-12-31)
 
+**Point 8 (text sizes) was built the same day, with the second code review (D-325).**
+
 Does the game look and read as if it were made in one piece? I loaded a match played by bots as England on day 29 (a war, an ally, trades, a fleet, armies landing) and photographed the start screen, every page of the realm window, a province with all its tabs, the army and fleet bars, the lists, news, chronicle, advisor, menu, ranking, a battle report and all map modes on PC (1440 × 900), then the main pages once on a phone (390 × 844).
 
 **Overall:** the windows share one frame, one set of colours, buttons and headings, and the drawn pictures of soldiers, ships, buildings and people fit together. What stands out is mostly one thing shown in two ways.

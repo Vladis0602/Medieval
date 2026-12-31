@@ -1,11 +1,9 @@
 // Larger text (D-323): a switch in the menu, kept in the browser. Text and windows are measured in rem
 // (theme.css), so everything on screen but the map grows with it.
 
-const KEY = "medieval.text";
+import { safeStorage } from "./browserStorage.js";
 
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
-}
+const KEY = "medieval.text";
 
 const isLarge = (storage) => { try { return storage?.getItem(KEY) === "large"; } catch { return false; } };
 
