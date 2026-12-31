@@ -747,6 +747,7 @@ Europe 1200 examples:
 - **Closed land (D-273):** only the owner, its allies and its enemies may have armies in a realm's land. An army that finds itself in closed land (after a peace, the end of an alliance, or because a third realm has just taken the province) goes home at once: through that same land and any land open to it, else by ship. Only if neither leads home does it cross another realm's land, without stopping.
 - **Peace:** any member may propose peace for the whole alliance; if it is accepted, all wars between the two sides end. Peace stops battles, sieges and raids at once, and armies in the other's land march home; they can't stop there (D-139). A **separate peace** costs −10 trust.
 - **Leaving:** `LeaveAlliance` takes effect after **24 game hours**. Leaving while an ally is in a defensive war started less than 24 h ago is **oath-breaking**: −30 trust and −10 morale in all your provinces for 2 game days.
+- **Open offers:** when an alliance is founded or joined, alliance offers still open between two realms who are allies now disappear (D-315).
 - **Expelling:** members can expel a member by majority; a vote counts for 24 game hours.
 - **Truce:** after an alliance ends or peace is signed, the parties cannot declare war on each other for **72 game hours**.
 
@@ -820,12 +821,13 @@ Rebuilt in M5.5 (D-103 to D-113). Picture of the target: `docs/wireframes/ui-v2.
 - **Province window** at the left (key numbers, tabs Overview, Build, Recruit, Troops), **army bar** at the bottom (Move, Halt, Split, Merge, Raid, Retreat to), **outliner** at the right with a switch between armies (with wars and fleets) and provinces (with work in progress), key E (D-288), news and menu behind buttons.
 - **Tooltips** on everything, with what a number is made of. Never the only place for something the player must know.
 - **Standing orders of the realm** (X2, D-167): the realm window's *Orders* page (on a phone, a page of the Realm tab) lists, adds, changes and deletes them, at most 8. *Send levies home* when a chosen season begins: called-up levies leave armies standing in their own land, armies abroad follow on their return while the season lasts, homeless levies stay. *Raise levies* when a chosen season begins, in one province or all. *Limit upkeep*: a company waits to be trained while the realm's gold upkeep would pass N% of the gold its provinces make. They rest while a steward rules. The page also lists the armies that carry an order of their own.
-- **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces, taxes, raiders off the coast, the sea, border forts). It goes once the player has done it or pressed "Got it"; a menu switch turns hints off.
+- **Hints for the first game** (D-166): one small card at a time when its subject comes up (goal and clock, building, marching, levies, supply, sieges, captured provinces, taxes, raiders off the coast, the sea, border forts). It goes once the player has done it or pressed "Got it"; one not followed for a day of the game makes room for the next and comes again after three days (D-321). While the advisor is open, his list shows the hint instead. A menu switch turns hints off.
 - **Names on the map** (D-261): a province name never covers a town or castle. Resource and building marks keep clear of both. Names of rivers and lakes take what room is left, and small lakes have none.
 - **Bridges** (D-262): close up, a little bridge stands where a road crosses a river. It gives way to towns, names, marks and forts. Only drawn: no rule knows it.
 - **Supply map mode with an army selected** (D-268): the colours show how much strength that army (or the group together) would lose a day in each province now, from hunger and weather; blue feeds it. Without an army: how many companies each province feeds.
 - **Calmer map** (D-274): one button hides the marks of buildings and old battlefields, and shows them again.
 - **Commanders on the road** (D-274): one who rides to an army is a round mark with a rider on the map, seen by his own realm only; a click selects the army he rides to.
+- **For every eye and hand** (D-323): Tab goes through the buttons of an open window; a "Large text" switch in the menu makes text and windows about a fifth larger; realm and map colours are chosen so that red- or green-blind players can tell neighbors apart.
 - **Morale map mode** (D-262): red to blue, to see at a glance where a Church helps most.
 - **Roster** (D-262): the army and fleet bars show a card for every company or ship, and the commander's card, with his portrait, before them. A green cross marks those that are winning strength back (D-265).
 - **Border forts on the map** (D-265): a drawing for each level, on the land of the province that built it.
@@ -1004,4 +1006,5 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-31 | Great Works give and cost half as much again (§7, D-314) |
 | 2026-12-30 | Arrows between provinces, armies and fleets (§21, D-312) |
 | 2026-12-30 | A Great Work keeps the builders of its city busy (§7, D-311) |
-| 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions brought up to date |
+| 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions | 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions brought up to date |
+| 2026-12-31 | Daily check up to D-328: hints that step back, large text and keyboard, open offers between new allies (§18a, §21) |
