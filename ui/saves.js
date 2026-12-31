@@ -39,21 +39,24 @@ export function savesHtml({ heads, levels, paces = {}, maps = [], all = false, s
 
 /**
  * Saves the running game: now and then, when the page is left or hidden, and when asked.
- * @param {{host: {save: (kind: "auto"|"manual") => Promise<any>, getState: () => any}, onNews: (text: string, bad: boolean) => void, page?: Document, every?: (fn: () => void, ms: number) => any}} o
+ * @param {{host: {save: (kind: "auto"|"manual") => Promise<any>, getState: () => any}, onNews: (text: string, bad: boolean) => void, onUnsaved?: (text: string) => void, page?: Document, every?: (fn: () => void, ms: number) => any}} o
  *   onNews: what to tell the player about it
+ *   onUnsaved: the game can't save itself any more; told once, until it can again
  */
-export function createSaver({ host, onNews, page = document, every = (fn, ms) => setInterval(fn, ms) }) {
+export function createSaver({ host, onNews, onUnsaved = () => {}, page = document, every = (fn, ms) => setInterval(fn, ms) }) {
   let saved = null; // the view at the last autosave: a new one means something has happened. A save by hand is another file.
+  let failing = false;
   /** @returns {Promise<boolean>} */
   const save = async (kind) => {
     const view = host.getState();
     try {
       const head = await host.save(kind);
-      if (kind === "auto") saved = view;
+      if (kind === "auto") { saved = view; failing = false; }
       onNews(`${kind === "auto" ? "Autosaved" : "Saved"}: ${formatGameTime(head.time)}`, false);
       return true;
     } catch (err) {
       onNews(`Not saved: ${err.message}`, true);
+      if (kind === "auto" && !failing) { failing = true; onUnsaved(`Not saved: ${err.message}`); }
       return false;
     }
   };

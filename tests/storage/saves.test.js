@@ -101,6 +101,27 @@ test("one autosave per match, written over; the oldest matches make room; saves 
   await assert.rejects(saves.read("save_gone"), /no longer exists/);
 });
 
+test("a match open twice: the tab left behind never writes over the newer autosave (D-318)", async () => {
+  const storage = fakeStorage();
+  let time = 0;
+  const tab = () => createSaves({ store: async () => localStore(storage), now: () => (time += 1) });
+  const about = (o) => ({ kind: "auto", gameId: "g", ...o });
+  const [a, b] = [tab(), tab()];
+  await a.follow("g");
+  await a.write(about({ time: 1 }), {});
+  await b.follow("g"); // it goes on with that autosave
+  await a.write(about({ time: 9 }), {});
+  await assert.rejects(b.write(about({ time: 2 }), {}), /another tab/);
+  assert.equal((await a.list())[0].time, 9);
+  await b.write(about({ time: 2, kind: "manual" }), {});
+  await a.write(about({ time: 10 }), {});
+  const c = tab();
+  await c.follow("g"); // an older save of the match, loaded later on purpose, may take its place
+  await c.write(about({ time: 3 }), {});
+  await c.remove("auto_g");
+  await c.write(about({ time: 4 }), {});
+});
+
 test("a full or forbidden browser store is told to the player, and the game goes on", async () => {
   const { start, storage, run } = setup();
   const host = await start(NEW);
@@ -118,6 +139,7 @@ test("a save from another map, a changed map or a newer game is refused, with th
   assert.doesNotThrow(() => checkFits(s, world));
   assert.doesNotThrow(() => checkFits({ ...s, realms: { ...s.realms, minor_rebels: {} } }, world), "a revolt changes no map");
   assert.throws(() => checkFits({ ...s, realms: { ...s.realms, atlantis: {} } }, world), /map has changed/);
+  assert.throws(() => checkFits({ schemaVersion: s.schemaVersion, mapId: s.mapId }, world), /damaged/);
   assert.throws(() => checkFits({ ...s, mapId: "moon" }, world), /another map/);
   const { prov_greenwood: _gone, ...fewer } = s.provinces;
   assert.throws(() => checkFits({ ...s, provinces: fewer }, world), /map has changed/);

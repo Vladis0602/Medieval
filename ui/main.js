@@ -284,7 +284,7 @@ async function start() {
   });
   // Away from the page the game waits: it would have to catch up on hours at once (D-165).
   document.addEventListener("visibilitychange", () => { if (document.hidden) host.pause(); });
-  const saver = createSaver({ host, onNews: menu.news });
+  const saver = createSaver({ host, onNews: menu.news, onUnsaved: (text) => notices.say(text) });
 
   const steward = mountSteward({
     menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,

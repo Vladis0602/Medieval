@@ -87,8 +87,8 @@ export const MIGRATIONS = {
  */
 export function migrate(state) {
   const from = state?.schemaVersion;
-  if (!Number.isInteger(from) || from < 1) throw new Error(`migrate: state has no valid schemaVersion (${from})`);
-  if (from > SCHEMA_VERSION) throw new Error(`migrate: save version ${from} is newer than this game (${SCHEMA_VERSION})`);
+  if (!Number.isInteger(from) || from < 1) throw new Error("this save is damaged");
+  if (from > SCHEMA_VERSION) throw new Error("this save is newer than this game: reload the page to get the newest version");
   let s = structuredClone(state);
   while (s.schemaVersion < SCHEMA_VERSION) {
     const step = MIGRATIONS[s.schemaVersion];

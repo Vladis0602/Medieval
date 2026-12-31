@@ -22,8 +22,8 @@ const foe = (k) => (k === "a" ? "b" : "a");
 const realmsOf = (fleets) => [...new Set(fleets.map((f) => f.owner))].sort();
 const members = (draft, battle, k) => battle.sides[k].fleets.map((id) => draft.fleets[id]).filter(Boolean);
 
-/** For events: who leads a side, who is on it, and with what. */
-const sideInfo = (draft, battle, k) => ({ realm: battle.sides[k].realm, realms: battle.sides[k].realms, fleets: [...battle.sides[k].fleets] });
+/** For events: who leads a side, who is on it, and with what. Copies: an event is frozen, and allies may still join the battle. */
+const sideInfo = (draft, battle, k) => ({ realm: battle.sides[k].realm, realms: [...battle.sides[k].realms], fleets: [...battle.sides[k].fleets] });
 
 /**
  * Fleets in a zone that must fight do so now.

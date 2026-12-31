@@ -8,12 +8,13 @@ import { createDelta } from "./delta.js";
 import { loadWorld } from "./loadGame.js";
 import { createPlayerHost } from "./playerHost.js";
 import { checkFits, createSaves } from "../storage/saves.js";
+import { wakefulClock } from "./wakefulClock.js";
 
 /**
  * @param {{load?: typeof loadWorld, now?: () => number, saves?: ReturnType<typeof createSaves>}} [o]  for tests
  * @returns {(message: {id: number, call: string, args?: any}) => Promise<any>}  the answer to a message; one at a time
  */
-export function createSession({ load = loadWorld, now, saves = createSaves() } = {}) {
+export function createSession({ load = loadWorld, now = wakefulClock(), saves = createSaves() } = {}) {
   let loading = null;
   /** @type {any} */
   let host = null;
@@ -36,9 +37,10 @@ export function createSession({ load = loadWorld, now, saves = createSaves() } =
       const speeds = rules.time.gameSpeeds;
       const speed = game.speed === speeds.debugMax && !debug ? speeds.singleplayerFast : game.speed; // its button is a debug tool
       const paused = Boolean(saveId);
-      host = createPlayerHost({ engine, state, playerId, debug, lastSeen, paused, ...(speed && { speed }), ...(now && { now }) });
+      host = createPlayerHost({ engine, state, playerId, debug, lastSeen, paused, ...(speed && { speed }), now });
       const { realmId, difficulty } = state.players[playerId];
       const { name, color } = world.realms[realmId];
+      await saves.follow(gameId);
       match = { gameId, mapId: world.mapId, scenarioId: world.scenarioId, realmId, realmName: name, color, difficulty, pace: state.pace, years: state.years };
       return { speed: host.getSpeed(), paused, gameId, ...(debug && { seed: state.gameSeed }) };
     },

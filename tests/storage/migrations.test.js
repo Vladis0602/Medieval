@@ -41,8 +41,8 @@ test("current states pass through; unknown versions are refused", () => {
   const s = engine.createState(testSetup);
   assert.deepEqual(migrate(s), s);
   assert.throws(() => migrate({ ...s, schemaVersion: SCHEMA_VERSION + 1 }), /newer than this game/);
-  assert.throws(() => migrate({ ...s, schemaVersion: 0 }), /no valid schemaVersion/);
-  assert.throws(() => migrate({}), /no valid schemaVersion/);
+  assert.throws(() => migrate({ ...s, schemaVersion: 0 }), /damaged/);
+  assert.throws(() => migrate({}), /damaged/);
 });
 
 test("v2 → v3 gives every province an empty construction list and food stock, and realms upkeepUnpaid", async () => {

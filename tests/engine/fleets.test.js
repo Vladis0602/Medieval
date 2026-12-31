@@ -177,6 +177,22 @@ test("allies who are at war with the enemy fight along", () => {
   assert.deepEqual(side.realms, ["north", "west"]);
 });
 
+test("an ally may join in the same step in which the battle began, and the report of its start stays as it was", () => {
+  let s = setup({ allies: ["west", "north"], wars: [["west", "east"], ["north", "east"]] });
+  fleet(s, "west", W, { cog: 4 });
+  fleet(s, "east", W, { war_galley: 4 });
+  const late = fleet(s, "north", GW, { cog: 1 });
+  s = ok(s, "north", "MoveFleet", { fleetId: late, to: W });
+  const { leg, scheduleId } = s.fleets[late].move;
+  leg.arriveAt = s.scheduled.find((x) => x.id === scheduleId).at = 2 * H; // while the battle is on
+  s = later(s, 3); // one jump: the start and the joining in one step (D-318)
+  const [start] = of(s, "SeaBattleStarted");
+  const side = [start.attacker, start.defender].find((x) => x.realm === "west");
+  assert.deepEqual(side.realms, ["west"]);
+  const [b] = [...Object.values(s.seaBattles).map((x) => Object.values(x.sides)), ...of(s, "SeaBattleResolved").map((x) => [x.attacker, x.defender])];
+  assert.deepEqual(b.find((x) => x.realm === "west").realms, ["west", "north"]);
+});
+
 test("peace ends a battle at sea without a winner", () => {
   let s = setup({ wars: [["west", "east"]] });
   const a = fleet(s, "west", W, { cog: 2 });
