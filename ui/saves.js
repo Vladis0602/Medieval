@@ -3,7 +3,7 @@
 
 import { esc, hexColor } from "./html.js";
 import { formatGameTime } from "./format.js";
-import { icon, shieldIcon } from "./parts/icons.js";
+import { shieldIcon } from "./parts/icons.js";
 
 /** An autosave every so often in real time, if anything has happened. */
 const AUTOSAVE_MS = 30_000;

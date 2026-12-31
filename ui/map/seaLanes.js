@@ -138,8 +138,6 @@ export function hideSeaNames(group, boxes, ppu) {
 }
 
 /** Font size and halo of the sea names at `ppu`, by attribute. */
-export const seaNameSizes = (ppu) => ({ "font-size": (SEA_SCREEN.nameSize / ppu).toFixed(2), "stroke-width": (SEA_SCREEN.halo / ppu).toFixed(2) });
-/** The same as markup. */
 const seaNameSize = (ppu) => `font-size="${(SEA_SCREEN.nameSize / ppu).toFixed(2)}" stroke-width="${(SEA_SCREEN.halo / ppu).toFixed(2)}"`;
 
 /**

@@ -4,7 +4,7 @@
 // nextHint, learned, restAfter and hintHtml are pure.
 
 import { MS_PER_DAY } from "../../engine/time.js";
-import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, planCrossing, vpNeeded, warsOf } from "../../engine/index.js";
+import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, occupationStatus, planCrossing, seasonAt, vpNeeded, warsOf } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
@@ -156,6 +156,12 @@ const HINTS = [
       return `Your provinces hold levies ready: farmers who come within hours and cost no gold to raise. But they eat your grain, and while any are away their province makes ${pctOf(L.productionPct.gold)}% less gold and grain${times === 2 ? `, twice that in ${harvest[0].toUpperCase()}${harvest.slice(1)}` : ""}. Call them for a war, not for good.`;
     },
     go: (f, pid) => ({ kind: "recruit", id: pid }),
+  },
+  {
+    // Nearly nobody fights in Winter, and at normal speed it lasts an hour (match rhythm review). Said once.
+    id: "winter", title: "A quiet season", once: true, done: () => false,
+    when: (f) => !f.fast && seasonAt(f.rules.terrain, f.state.time, f.world.scenario.startSeason) === "winter",
+    text: (_f, _, touch) => `In Winter most realms rest, because armies abroad lose strength to the cold. It's a good time to build. The three arrows beside the clock${touch ? "" : " (F3)"} take you through it quickly. With auto-pause on, the game stops when your land or armies are attacked (switch in the menu).`,
   },
   {
     // Orders are given and it all takes time (D-321). Said once.

@@ -5,7 +5,7 @@ import { fleetRoute, lanePoint } from "../../engine/index.js";
 import { meetingAt, sameSpot } from "../../engine/lanes.js";
 import { MIGRATIONS } from "../../storage/migrations/index.js";
 import { rules } from "../helpers.js";
-import { E, FM, GW, IH, W, WM, engine, fleet, later, no, of, ok, setup, world } from "../fixtures/seaWorld.js";
+import { E, FM, IH, W, WM, engine, fleet, later, no, of, ok, setup, world } from "../fixtures/seaWorld.js";
 
 const go = (s, realm, id, to, toward, frac, more = {}) => ok(s, realm, "MoveFleet", { fleetId: id, to, ...(toward && { toward, frac }), ...more });
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);

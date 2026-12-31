@@ -151,3 +151,13 @@ test("levies are spoken of in war only (D-321)", () => {
   s.relations = {};
   assert.equal(hint(s, only("levies")), null);
 });
+
+test("the first Winter: let it pass quickly, once (match rhythm review)", () => {
+  const s = fresh();
+  const at = (day, more = {}) => nextHint({ ...ctx({ ...s, time: days(day) }), ...more }, { seen: only("winter") });
+  assert.equal(at(20), null, "still Autumn");
+  assert.match(at(21).text, /F3[^.]*quickly\. With auto-pause on/);
+  assert.equal(at(21, { fast: true }), null, "time runs fast already");
+  assert.equal(at(28), null, "Spring again");
+  assert.equal(restAfter({ id: "winter", since: days(21) }, days(22)).once, true);
+});

@@ -19,7 +19,7 @@ import { armyLosses } from "../engine/supply.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { outfit } from "./barracks.js";
 import { relieved } from "./caution.js";
-import { isMinor, seasonNow } from "./intel.js";
+import { seasonNow } from "./intel.js";
 import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */

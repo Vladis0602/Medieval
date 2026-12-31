@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { armyLosses, createEngine, buildWorld, seasonAt } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { lossesOfSelected, mapMode, MODES, outputValue, relationTo } from "../../ui/map/mapModes.js";
-import { boxesOf, namePlaces, overlap, placeRealmNames, REALM_NAME_PX, realmNameSpots } from "../../ui/map/realmNames.js";
+import { boxesOf, namePlaces, placeRealmNames, REALM_NAME_PX, realmNameSpots } from "../../ui/map/realmNames.js";
 import { createMapModel, provinceFill, realmNameMarks } from "../../ui/map/mapSvg.js";
 import { shortRealmName } from "../../ui/format.js";
 import { modesHtml } from "../../ui/panels/mapModePicker.js";

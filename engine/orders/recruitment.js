@@ -14,7 +14,6 @@ import { realmCost, realmHours } from "../greatWorks.js";
 import { allArmies } from "../voyages.js";
 import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
-import { battleOf } from "../battles.js";
 import { takeIn } from "../armySize.js";
 import { MS_PER_HOUR } from "../time.js";
 import { trainingHeld } from "../realmorders.js";
