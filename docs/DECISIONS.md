@@ -2676,3 +2676,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **An offer of alliance** says who else is in it and whom they fight.
 - **News:** alliances among others get no card over the map unless a neighbour joins, founds or leaves one, or an ally or enemy of the player is in it. They stay in the News.
 - **Left for later:** finding 5, the four guides that speak at once, until the user has seen how these feel.
+
+### D-317 (2026-12-31): Payback and taxes are shown with the morale they move
+- **Why:** findings 1 and 3 of `docs/reviews/player-decisions-2026-12-31.md`. Morale multiplies everything a province makes, but the build menu left it out (Market Town about three times too long, no payback for a Church) and the tax buttons showed the gold of the first hour only.
+- **How:** `engine/outlook.js`, pure reads. `buildingGain` is what a level brings per hour at the morale target, upkeep taken off; `settledIncome` is a realm's income at a tax level once morale has settled. Both use the engine's own production and morale rules.
+- **Shown:** the payback in the build menu and on the realm's Build page; a building that never earns its upkeep says so; a Port shows no payback. The tax buttons show gold, the other goods against normal taxes, and morale, all once settled.
+- **Unchanged:** `paybackHours` stays the plain figure that `maplib.py` mirrors and the generated tables use. Rules and bots don't read the new figures, so no bot matches.
+- **Next:** findings 2, 4 and 5 (Knights, Trading Post, Reckless) after the results of the night's matches, by the user's decision.

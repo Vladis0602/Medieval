@@ -34,6 +34,9 @@ test("the Court page shows what each tax level brings, and why it can't be chang
   assert.match(html, /data-tax="normal" aria-pressed="true"/);
   const [low, normal, high] = taxesInfo(ctx(s)).levels;
   assert.ok(low.gold < normal.gold && normal.gold < high.gold);
+  assert.ok(high.gold < normal.gold * rules.data.economy.taxes.levels.high.gold, "less than at once: morale falls (D-317)");
+  assert.ok(low.others > 0 && normal.others === 0 && high.others < 0, "the other goods against normal taxes, in %");
+  assert.match(html, /once morale has settled/);
   const taxed = does(s, "SetTaxes", { level: "high" });
   assert.ok(Math.abs(taxesInfo(ctx(taxed)).levels[1].gold - normal.gold) < 1e-9, "the same figures, whatever is chosen");
   assert.match(courtHtml(courtInfo(ctx(taxed))), /data-tax="low" aria-pressed="false" disabled[\s\S]*change them again in 24 h/);

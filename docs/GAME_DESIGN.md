@@ -193,7 +193,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - **Production per tick:** `base × (1 + building bonus) × morale% × season modifier × (1 − levy penalty)`, and for Gold also × taxes; the levy penalty hits only Gold and Grain (§12)
 - **Upkeep:** professional units and forts cost Gold + Grain every tick, buildings Gold + Timber (D-252). Raised levies cost only Grain (§12).
 - **Out of grain:** armies lose morale and then HP.
-- **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h.
+- **Taxes (D-176):** one level per realm: low (Gold ×0.7, morale +10), normal, or high (Gold ×1.3, morale −10). Changed at most once in 24 h. Morale moves everything a province makes, so the buttons on the Court page show what is left once it has settled: high taxes bring about +11% gold and −15% of the other goods at the start of a match, not +30% (D-317).
 - **Captured provinces:** 30% output for 1 game day. Morale recovers toward a target set by culture match and distance from the capital.
 - **Morale:** ✅ The core stat, as in Supremacy. It scales production and manpower, and a province below 40% may revolt in a succession crisis (§11, D-132), and newly conquered land below 25% at any time (D-289, below).
   - **Raised by:** Church, Market, same culture as the owner, a Just ruler, low taxes, and the owner's army on watch: +1 per company, at most +20, while it stands in the city or in a fort of the province. Garrisons, marching armies and levies raised in that very province don't count (D-289).
@@ -230,6 +230,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 - Level n costs **level-1 cost × 1.6^(n−1)** and takes **build time × 1.4^(n−1)**.
 - Terrain construction multipliers apply (mountains ×1.4, marsh ×1.3, hills ×1.15, steppe ×1.1).
 - **Winter build time** × (1 + 0.5 × winter severity): ×1.5 continental, ×1.75 northern, ×1.25 mediterranean.
+- **Payback in the build menu (D-317)** counts the morale a building adds (morale multiplies all production) and its upkeep, at the morale the province settles at. So a Church shows one too. A Port shows none: its worth is the trade.
 - **Calibration:** in a province that suits it, a level-1 Farmland pays back in **~54 game hours**, level 2 in ~86 h, level 3 in ~138 h; the other economy buildings in ~90–100, 140–160 and 225–255 h (D-211, D-252). In unsuited provinces it takes 300–580 h, on fields 113 h: still allowed, but a poor investment.
 - **Upkeep (per hour, D-252):** buildings pay about 40% in gold and 60% in timber, forts 40% in gold and 60% in grain.
   - Military and trade buildings: 0.3–0.5 per level.

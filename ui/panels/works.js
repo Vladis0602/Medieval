@@ -11,7 +11,7 @@ import { placeName, BORDER_FORT_ID, FORT_ID } from "../../engine/index.js";
 import { buildPayload, isBorderFort } from "../parts/borderForts.js";
 import { listed } from "../format.js";
 import { esc } from "../html.js";
-import { buildInfo, hoursText, isPoor } from "./build.js";
+import { buildInfo, hoursText, isPoor, paybackText } from "./build.js";
 import { levyCostHtml, levyOptions, recruitOptions, soldierNeeds } from "./recruit.js";
 import { portChoices, portsHtml, shipOptions } from "./ships.js";
 
@@ -102,7 +102,7 @@ function rowHtml(r, id, stock) {
   const facts = [
     `${hoursText(r.hours)}${r.winter ? " (winter)" : ""}`,
     !r.unit && Object.keys(r.upkeep).length ? `+${upkeepText(r.upkeep)}/h upkeep` : null,
-    r.unit || r.payback === null ? null : Number.isFinite(r.payback) ? `pays back in ${hoursText(r.payback)}` : "adds nothing here",
+    r.unit ? null : paybackText(r),
   ].filter(Boolean).join(" · ");
   const verb = r.ship ? "Build" : r.unit ? "Recruit" : r.repair ? "Repair" : r.level > 1 && r.building !== FORT_ID && !isBorderFort(r.building) ? "Upgrade" : "Build";
   return `<li class="build-option${r.blocked ? " is-blocked" : ""}"><div class="build-text"><button type="button" class="link" data-go="look:${esc(r.pid)}" data-hint="Show it on the map"><strong>${esc(r.province)}</strong></button>${what ? ` <span class="muted">${what}</span>` : ""}

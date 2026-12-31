@@ -9,7 +9,7 @@ import { seasName } from "../parts/roadNames.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
-  FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, paybackHours,
+  FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, buildingGain,
   usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt, greatWorkUnderWay, realmCost, realmHours,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -26,7 +26,7 @@ import { borderFortName, buildKey, crewOf, isBorderFort } from "../parts/borderF
  * @property {number} hours        game hours if it started now (terrain and season included)
  * @property {boolean} winter      the time includes winter slowdown
  * @property {Record<string, number>} upkeep  extra upkeep per hour once built
- * @property {number|null} payback hours to repay the cost at the current morale (economy buildings)
+ * @property {number|null} payback hours to repay the cost once morale has settled, the morale it adds counted (D-317); Infinity: never; null: it doesn't earn by itself
  * @property {string|null} blocked why it can't be ordered now (null = it can)
  * @property {string|null} code    the engine's rejection code behind `blocked`
  */
@@ -85,9 +85,12 @@ export function buildInfo(id, { world, engine, state, playerId }) {
   const now = state.time;
   const check = (type, payload) => engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: now, type, payload });
 
+  const price = (goods) => Object.entries(goods).reduce((s, [r, v]) => s + v * (rules.data.economy.resourceValue[r] ?? 0), 0);
+  const payback = (cost, gain) => (gain === null ? null : gain > 1e-9 ? price(cost) / gain : Infinity);
+
   /** @type {BuildOption[]} */
   const options = [];
-  const consider = (bid, name, maxLevel, costOf, hoursOf, upkeepOf, paybackOf, toward = null) => {
+  const consider = (bid, name, maxLevel, costOf, hoursOf, upkeepOf, gainOf, toward = null) => {
     const level = nextLevel(prov, bid, toward);
     if (level > maxLevel) return;
     const cost = realmCost(rules, world, state, player.realmId, "build", costOf(level));
@@ -99,7 +102,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     options.push({
       building: bid, toward, key: buildKey(bid, toward), name, level, cost, repair: !isFort(bid) && isRepair(prov, bid, level), hours, winter: hours > work + 1e-6,
       upkeep: moreUpkeep(upkeepOf(level), upkeepOf(level - 1)),
-      payback: paybackOf(level), text: B.buildings[bid]?.description ?? "",
+      payback: payback(cost, gainOf(level)), text: B.buildings[bid]?.description ?? "",
       blocked: rej ? blockedText(rej, cost, resources) : null, code: rej?.code ?? null,
     });
   };
@@ -107,7 +110,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     if (!placementOk(B, T, bid, geo)) continue;
     consider(bid, def.name, def.maxLevel,
       (l) => workCost(rules, geo, prov, bid, l), (l) => workHours(rules, geo, prov, bid, l), (l) => buildingUpkeep(B, bid, l),
-      (l) => paybackHours(rules, geo, bid, l, prov.morale));
+      (l) => buildingGain(rules, world, state, id, bid, l));
   }
   consider(FORT_ID, "Fort", maxFortLevel(B),
     (l) => fortLevelCost(B, T, l, geo), (l) => fortLevelHours(B, T, l, geo), (l) => fortUpkeep(B, l), () => null);
@@ -207,17 +210,21 @@ function sortFresh(options, poorHours) {
 export function hoursText(h) {
   if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
   if (h < 48) return `${Math.round(h * 10) / 10} h`;
-  const d = Math.floor(h / 24);
-  const rest = Math.round(h - d * 24);
+  const whole = Math.round(h);
+  const d = Math.floor(whole / 24);
+  const rest = whole % 24;
   return rest ? `${d} d ${rest} h` : `${d} d`;
 }
+
+/** "pays back in 4 d 17 h", why it never does, or null for a building that doesn't earn by itself. */
+export const paybackText = (o) => (o.payback === null ? null : Number.isFinite(o.payback) ? `pays back in ${hoursText(o.payback)}` : Object.keys(o.upkeep).length ? "earns less than its upkeep" : "adds nothing here");
 
 /** @param {{verb?: string, quiet?: boolean}} [opts]  quiet: the reason it is blocked is shown elsewhere */
 function optionHtml(o, poorHours, stock, { verb = "Build", quiet = false } = {}) {
   const facts = [
     `${hoursText(o.hours)}${o.winter ? " (winter)" : ""}`,
     Object.keys(o.upkeep).length ? `+${upkeepText(o.upkeep)}/h upkeep` : null,
-    o.payback === null ? null : Number.isFinite(o.payback) ? `pays back in ${hoursText(o.payback)}` : "adds nothing here",
+    paybackText(o),
   ].filter(Boolean).join(" · ");
   const slow = isPoor(o, poorHours);
   const title = isFort(o.building) ? esc(o.name) : verb === "Upgrade" ? `Level ${o.level}` : o.repair ? `${esc(o.name)} ${o.level}` : esc(o.name);
