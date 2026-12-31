@@ -6,9 +6,8 @@
 // its kind onto it (cardDrag.js). A green cross in the upper right corner: it is winning strength back (D-265). In the upper
 // left corner one to three chevrons: bronze, silver, gold.
 
-import { countText, headCount, wholeCompanies } from "../map/armies.js";
+import { countText, headCount } from "../map/armies.js";
 import { esc } from "../html.js";
-import { fmtSupply } from "../panels/losses.js";
 import { icon } from "./icons.js";
 import { infoHtml } from "./info.js";
 import { personHtml } from "./people.js";
@@ -24,9 +23,9 @@ const crossHtml = (u, kind) => (u.recovering ? `<span class="recovering">${icon(
  * @param {string} [kind]  what its tooltip is about: "unit" or "ship"
  */
 export function unitCardHtml(u, kind = "unit") {
-  const now = wholeCompanies(u.count), whole = fullSize(u);
+  const whole = fullSize(u);
   return `<li class="unit-card${u.unique ? " is-unique" : ""}${u.gone ? " is-gone" : ""}" data-tip="${kind}:${esc(u.id)}">${u.picture}${crossHtml(u, kind)}<strong class="unit-count"><span class="sr-only">${esc(u.name)} </span>${
-    whole > now ? `×${fmtSupply(u.count)}/${whole}` : countText(u.count)}</strong><span class="unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${((u.count / whole) * 100).toFixed(0)}%"></span></span></li>`;
+    countText(u.count, whole)}</strong><span class="unit-name" aria-hidden="true">${esc(u.name)}</span><span class="meter strength"><span style="width:${((u.count / whole) * 100).toFixed(0)}%"></span></span></li>`;
 }
 
 /** How many cards stand for these: all companies at full size, if known. */

@@ -29,3 +29,24 @@ jobs:
         run: |
           python3 tools/build_docs.py
           git diff --exit-code -- docs/ tests/fixtures/combat_reference.json
+
+  # The clicks of a match in a real browser (D-327). Playwright is for this test only; the game itself needs no packages.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Play in the browser
+        run: npm run browser
+        env:
+          BROWSER_SHOTS: ${{ runner.temp }}
+      - name: Pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-pictures
+          path: ${{ runner.temp }}/*.png

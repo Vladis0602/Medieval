@@ -27,7 +27,7 @@ Five unused imports and one unused function.
 
 ## Left, in the order I would do it
 
-**Built the same day (D-325): 3, and the interface's part of 4.** `deepFreeze` and the cancelled orders are in the engine and were left alone.
+**Built the same day: 1 (D-327), 3 and the interface's part of 4 (D-325).** `deepFreeze` and the cancelled orders are in the engine and were left alone.
 
 | | What | Why it matters | Size |
 |---|---|---|---|

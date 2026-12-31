@@ -150,7 +150,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     const line = seasonLine({ world, rules: engine.rules, state: view, realmId });
     if (seasonEl.textContent !== line) seasonEl.textContent = line;
     economy = realmEconomy(world, engine.rules, view, realmId);
-    const html = resourceBarHtml(economy, { unpaid: view.realms[realmId].upkeepUnpaid });
+    const html = resourceBarHtml(economy, { unpaid: view.realms[realmId].upkeepUnpaid && !view.result && view.realms[realmId].status === "active" });
     if (html !== resourcesHtml) { patchHtml(resourcesEl, html); resourcesHtml = html; }
     tips.refresh();
   }

@@ -36,6 +36,7 @@ const PER_TURN = 3;
  */
 export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const { world, state, playerId } = ctx;
+  if (state.result) return []; // nothing can be done any more
   const realmId = state.players[playerId].realmId;
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const place = (kind) => (pid) => ({ kind, id: pid, name: world.provinces[pid]?.name ?? pid });
@@ -44,7 +45,7 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const hungry = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && isHungry(lossesNow(a, ctx)));
   const waiting = waitingInfo(ctx);
   const cut = Object.values(state.trades).filter((t) => t.suspended !== null);
-  const missing = state.realms[realmId].upkeepUnpaid ? realmEconomy(world, ctx.engine.rules, state, realmId).filter((r) => r.upkeep > 0 && r.stock < 1) : [];
+  const missing = mine.length && state.realms[realmId].upkeepUnpaid ? realmEconomy(world, ctx.engine.rules, state, realmId).filter((r) => r.upkeep > 0 && r.stock < 1) : [];
   return [
     { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: mine.filter((pid) => threatTo(pid, realmId, state)).map(place("overview")) },
     { id: "landing", glyph: "anchor", urgent: true, title: "Hostile armies at sea off your coast", cases: landingThreats(ctx).map((t) => ({ kind: "look", id: t.zone, name: `${t.name} in the ${world.seas.zones[t.zone].name}` })) },

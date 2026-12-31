@@ -14,7 +14,7 @@ Project context and rules for Claude Code. Read this before every task.
 ## Developer context
 
 - Solo developer, working on a **PC** (since 2026-12-20, D-068; earlier work was done on an Android phone). The game targets PC first and still supports mobile browsers.
-- Local tools: Node 22+ and Python 3 (on Windows, `py` instead of `python3`). Still **no npm dependencies** and no build step: the game is plain ES modules.
+- Local tools: Node 22+ and Python 3 (on Windows, `py` instead of `python3`). The game itself has **no npm dependencies** and no build step: it is plain ES modules. The one package, Playwright, is for the browser test only (D-327).
 - Check every change in the browser in the **PC layout**. Check the **mobile layout** once per larger package, not with every change (D-266): does it open, can the main things be done, are there errors? Use the browser's device emulation (DevTools → device toolbar, Ctrl+Shift+M in Chrome/Edge; any width below 900 px, touch).
 - Explain any manual step (deploy, config) in plain numbered steps.
 
@@ -47,7 +47,7 @@ Project context and rules for Claude Code. Read this before every task.
 /host          "Local host": runs the engine in single-player (clock, speed, pause, save/load). wakefulClock.js: the time a computer sleeps isn't played (D-318). playerHost.js wraps it and hands out only visibleState (D-136). Both run in a Web Worker (worker.js, session.js); the UI talks to gameHost.js, whose submit() returns a promise (D-157). friendlyBots.js is a debug helper (D-145).
 /storage       Save/load: saves.js (autosaves, saves by hand), store.js (IndexedDB, or localStorage), migrations/ (D-164).
 /tools         Dev tools: validate_map.py, build_docs.py, combat_sim.py (reference combat simulator), tune_units.py, cut_map.py (makes the smaller map out of the big one, D-239), build_units_doc.py, build_combat_reference.py (parity fixture); simulator.html + balance.js (same targets, real JS engine); seasonTargets.js + siegeTargets.js + commanderTargets.js + season_sim.js (levy cost, winter loss, siege timing and commander targets, JS only, D-119, D-127, D-134); headless.js/.html; botGames.js + bot_games.js (bot-vs-bot matches and their report, D-160; `--deal-works` with greatWorksCheck.js compares the kinds of Great Works, D-310); build_shapes.py + shapes/editor.html with its local helper shapes_server.py (province shapes editor); import_coast.py (real coastline from Natural Earth); import_regions.py (real regional borders from Natural Earth); build_ways.py (roads that stay on land, D-204); untangle.py (forks instead of crossing routes, D-237); sea_ways.py (ways over water that keep off the land) and forks.py (routes too close to each other share a stretch and fork), both run by build_shores.py (D-250); build_land.py (the land picture of a map, D-245); build_rivers.js (the rivers as they are drawn, D-324); import_waters.py (landmark lakes and rivers from Natural Earth, D-254); build_shores.py (port icons, the lines from the coasts to the seas and the coast roads, D-220, D-221); map_page.js (the script of map.html); routes/ (the route editor in map.html, D-278: routeModel.js the edits, rules.js + land.js + lines.js the same rules as the Python tools, routeEditor.js the page) with apply_routes.py and fixed_routes.py; random_map/ (generator of random maps, D-279, D-281; pure modules with a seed, all sizes and limits in recipe.json; `node tools/random_map/make_paper_maps.js` writes docs/random_maps/paper-maps.html, `node tools/random_map/make_map.js --number <seed> --id random_<n>` makes one a playable map: never edit `map/random_*/` by hand, except routes with the route editor).
-/tests         Unit tests mirroring /engine, /map, /bots.
+/tests         Unit tests mirroring /engine, /map, /bots. browser/: the test in a real browser (D-327).
 /docs          Design doc, decisions, milestones, performance budget.
 ```
 
@@ -172,7 +172,7 @@ Project context and rules for Claude Code. Read this before every task.
 ## Running it locally (PC)
 
 From the repo root:
-- Tests: `npm test`. Headless 4-week game: `npm run headless`. Bot-vs-bot matches, every realm a bot: see "Bot matches" below. Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
+- Tests: `npm test`. **Browser test** (D-327): `npm run browser` plays the usual clicks in a real browser (once before: `npm install`, then `npx playwright install chromium`; in the cloud the browser is there already: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install`). CI runs both. Change its steps in `tests/browser/play.browser.js` when a window they use changes. Headless 4-week game: `npm run headless`. Bot-vs-bot matches, every realm a bot: see "Bot matches" below. Levy, season, siege and commander targets: `npm run seasons` (run it after changing levy, season, production, fort, siege or commander numbers).
 - **Bot matches (D-188), only as often as needed:**
   - Interface, text or map drawing changed: none.
   - Rules, bots, scenario or balance numbers changed: a short check on All Europe (the default map of the tool), `npm run botgames -- --games 12 --pace swift`. It shows crashes, refused orders and big shifts; don't read small differences into 12 matches.

@@ -31,7 +31,7 @@ export function startClock({ host, engine, onState, onOver, onTrouble = () => {}
       // A piece of the screen that can't be drawn must not stop the game, nor its saves.
       try { onState(s); } catch (err) { onTrouble(err, false); }
     }
-    setText(timeEl, formatGameTime(s.time));
+    setText(timeEl, formatGameTime(s.result ? s.time - 1 : s.time)); // the last day ends at 23:59, no new one begins
     setText(detailEl, `tick ${s.tick} · x${host.getSpeed()}${host.isPaused() ? " · paused" : ""} · seed ${host.seed} · in the ${host.where}`); // only with ?debug=1
     if (host.isPaused() !== shownPaused) {
       shownPaused = host.isPaused();

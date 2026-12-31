@@ -421,6 +421,7 @@ body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
 .res.falling .res-rate { color: var(--bad-on-bar); }
 /* Hangs under the bar, so it never pushes the bar to a second row. */
 .unpaid { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 14px; background: var(--bad); color: #fff; font-size: var(--size-s); white-space: nowrap; box-shadow: var(--shadow); }
+body:has(.victory-window:not([hidden])) .unpaid { display: none; } /* not over the head of a window */
 .clock { display: flex; align-items: center; gap: 10px; }
 .clock-text { display: grid; line-height: 1.25; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .clock-time { font-weight: 600; }
@@ -1079,6 +1080,8 @@ body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
 .home-nav button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 46px; padding: 4px; font: 600 var(--size-xs) var(--font-text); color: var(--ink); background: none; border: 0; cursor: pointer; }
 .home-nav button:hover, .home-fold:hover { background: var(--parchment-hover); }
 .home-nav .icon { width: 22px; height: 22px; color: var(--bronze); }
+.tab { position: relative; }
+.tabs .tab .tab-count { position: absolute; top: 1px; right: 0; } /* beside the word, so the row stays one line */
 .home-nav .tab-count { position: absolute; top: 4px; right: 24%; }
 .home-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .home-body section { border-top: 1px solid var(--border); padding-bottom: 4px; }

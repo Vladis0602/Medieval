@@ -6,6 +6,7 @@ import { label } from "../html.js";
 
 /** "Summer begins in 5 days", or "" if no other season comes before the match ends. */
 export function nextSeason(rules, world, state) {
+  if (state.result) return "";
   const { startSeason } = world.scenario;
   const now = seasonAt(rules.terrain, state.time, startSeason);
   const today = Math.floor(state.time / MS_PER_DAY);

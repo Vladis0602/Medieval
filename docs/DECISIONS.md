@@ -2746,3 +2746,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Decision** (points 3 and 4 of the second code review): text in the windows uses only `--size-2xs` to `--size-2xl` of `theme.css`; 2xs (names on small tiles, counters) and 2xl (the title) are new. 51 places had one of 22 sizes of their own; each took the nearest. A test refuses new ones. Left out: the ranking's chart and the "i" in its circle, which are drawings with their own scale.
 - **Helpers:** `safeStorage` (8 copies, one under another name) is in `ui/browserStorage.js`; two copies of `signed` and three ways to write a list now use `format.js`, so lists read "France, Poland and Venice" everywhere.
 - **Checked:** 12 screens on PC and 4 on an emulated phone, before and after: nothing is cut off that wasn't before.
+
+### D-326 (2026-12-31): The rarely seen windows, looked at and put right
+- **Looked at** on PC with matches played by bots: a siege from both sides, a battle in progress, a captured province, captives held and an own lord held for ransom, peace, alliance and trade offers, a call to arms, victory, defeat, a fallen realm, two battle reports; victory also on an emulated phone. No errors.
+- **Put right:** (1) a battle report wrote "×1.7/3", now "×3 (57%)" like the army bar: three companies at 57% strength; (2) the "Upkeep unpaid" sign lay over the head of open windows and stayed after the match and for a fallen realm; (3) after the end the overview still asked for actions and announced the next season, and the clock said "Day 57" of 56; (4) the number of waiting offers broke the row of tabs in two; (5) who holds a captured lord stands before the ransom.
+
+### D-327 (2026-12-31): A test that plays in a real browser
+- **Decision** (point 1 of the second code review, approved by the user): `tests/browser/play.browser.js` starts a match, opens every window, builds, raises levies, marches, saves and loads on a PC, and opens the main sheets on an emulated phone. Any error on the page or missing file fails it. It is a job of its own in CI, beside the other checks.
+- **Dependency:** Playwright, exact version in `package.json`, for this test only. `npm test` and the game need no packages.
+- **Why:** 13 files of the interface were never loaded by a test, and a button that lies under a window looks fine to the others.

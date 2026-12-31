@@ -48,7 +48,7 @@ const HEIR = { child: "a grown child", relative: "a relative" };
 
 function lordHtml(c) {
   const place = c.go ? `<button type="button" class="link" data-go="${esc(c.go)}">${esc(c.where)}</button>` : `<span class="blocked">${esc(c.where)}</span>`;
-  return `<li class="courtier" data-key="${esc(c.id)}">${personHtml(c, { captive: Boolean(c.captive) })}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}${skillsHtml(c, c.effect)}${c.captive ? paymentHtml(c.captive) : ""}</div>${place}</li>`;
+  return `<li class="courtier" data-key="${esc(c.id)}">${personHtml(c, { captive: Boolean(c.captive) })}<div><strong>${esc(c.name)}</strong>${c.age === null ? "" : ` <span class="muted">${Math.floor(c.age)}</span>`}${skillsHtml(c, c.effect)}${c.captive ? `<p>${place}</p>${paymentHtml(c.captive)}` : ""}</div>${c.captive ? "" : place}</li>`;
 }
 
 function rulerHtml(r) {

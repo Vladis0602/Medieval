@@ -71,9 +71,8 @@ export function strength(army) {
 const SIZE_DOTS = { small: "•", medium: "••", large: "•••" };
 export const shieldText = (army) => (army.units === null ? SIZE_DOTS[army.size] ?? "?" : String(companies(army)));
 
-/** "×3", or "×3 (64%)" for damaged companies. */
-export function countText(n) {
-  const whole = wholeCompanies(n);
+/** "×3", or "×3 (64%)" for damaged companies: 64% of the strength of three full ones. */
+export function countText(n, whole = wholeCompanies(n)) {
   const share = whole ? n / whole : 0;
   return share >= 0.995 ? `×${whole}` : `×${whole} (${Math.round(share * 100)}%)`;
 }
