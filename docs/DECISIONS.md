@@ -2718,3 +2718,8 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Faster speeds (8):** a hint names them once, when an army marches and something is being built; it is learned by using one.
 - **Intros (10):** Hungary's no longer has the king's brother holding land "against you", because All Europe starts in peace. Kiev's says that Minsk is free to take as well. The smaller map keeps its text: it starts with wars.
 - **Texts and hints only:** no rule, bot or balance change, so no bot matches.
+
+### D-322 (2026-12-31): Accessibility review; the keyboard frame is dark
+- `docs/reviews/accessibility-2026-12-31.md` measures text, contrast, colours and keyboard against WCAG 2.2 AA.
+- **Fixed at once:** the frame of the focused button is `--ink` instead of `--gold` (13.5:1 instead of 2.1:1 on parchment), and message cards don't slide in when the system asks for less motion.
+- The other findings wait for the user's choice.

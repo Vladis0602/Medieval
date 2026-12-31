@@ -299,6 +299,7 @@ body[data-layout="mobile"] .chart-grid text { font-size: 15px; }
 .toast.urgent { border-left-color: var(--bad-bar); }
 .toast.news { border-left-color: #3d6a8a; }
 .toast.info { border-left-color: #7a8a5a; }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .toast-open, .notice-open {
   flex: 1;

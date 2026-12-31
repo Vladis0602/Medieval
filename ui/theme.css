@@ -115,7 +115,8 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: bold; line-height: 1.15
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn:disabled:hover { color: #fff3d6; background: var(--seal); }
 .btn-secondary:disabled:hover, .btn-danger:disabled:hover { color: inherit; background: var(--parchment-light); }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+/* Ink, not gold: gold on parchment can't be made out (2:1, D-322). */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
 
 /* Window header and tabs (ui/parts/window.js). */
 .window-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-m); }
