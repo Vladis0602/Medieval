@@ -149,9 +149,17 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
   const list = { all: false, sure: null, busy: false };
   const draw = () => {
     patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
-    preview.show(setup.realmId);
+    preview?.show(setup.realmId);
   };
-  const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); draw(); };
+  const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = null; mapEl.innerHTML = ""; draw(); drawMap(); };
+  /** The map takes longer than all the rest: it comes once the choices are on the screen (D-324). */
+  const drawMap = () => {
+    cancel();
+    let timer = 0;
+    const frame = requestAnimationFrame(() => { timer = setTimeout(() => { preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); preview.show(setup.realmId); }); });
+    cancel = () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  };
+  let cancel = () => {};
   const choose = (change) => { note = ""; list.sure = null; setup = { ...setup, ...change }; draw(); };
   const pickOnMap = (realmId) => {
     if (!realms.some((r) => r.id === realmId && r.playable)) return;
@@ -174,7 +182,8 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
   body.addEventListener("change", (e) => { const s = /** @type {HTMLSelectElement} */ (e.target); if (s.matches("[data-scenario]")) change(s.value); });
   /** Uncover the page: the game's map uses the same shape ids, so this one goes. */
   const close = () => {
-    preview.destroy();
+    cancel();
+    preview?.destroy();
     el.hidden = true;
     el.innerHTML = "";
     for (const x of behind) x.inert = false;
@@ -200,7 +209,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
     body.addEventListener("click", (e) => {
       const b = /** @type {HTMLElement} */ (e.target).closest("button");
       if (!b) return;
-      if (b.dataset.realm) { choose({ realmId: b.dataset.realm }); preview.find(b.dataset.realm); }
+      if (b.dataset.realm) { choose({ realmId: b.dataset.realm }); preview?.find(b.dataset.realm); }
       else if (b.dataset.difficulty) choose({ difficulty: b.dataset.difficulty });
       else if (b.dataset.pace) choose({ pace: b.dataset.pace });
       else if (b.dataset.length) choose({ length: b.dataset.length });

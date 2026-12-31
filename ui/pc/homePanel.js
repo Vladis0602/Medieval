@@ -74,7 +74,7 @@ export function homeHtml(h, { alerts, open, advisor = false, goals = "" }) {
  * @param {HTMLElement} el
  * @param {{ctx: () => any, alerts: () => any[], onAlert: (id: string) => void, onGo: (kind: string, id: string) => void, onAsk: () => void, canAsk: () => boolean, goals: () => string, onPage: (page: string) => void, onWorks: (kind: string) => void, onRanking: () => void}} o
  */
-export function mountHome(el, { ctx, alerts, goals, onAlert, onGo, onPage, onWorks, onRanking, onAsk, canAsk }) {
+export function mountHome(el, { ctx, alerts, goals, onAlert, onGo, onPage, onWorks, onRanking, onAsk, canAsk, busy = () => false }) {
   let open = window.innerWidth >= OPEN_PX;
   try { const kept = localStorage.getItem(KEY); if (kept !== null) open = kept === "1"; } catch { /* not kept: fine */ }
   let html = "";
@@ -102,7 +102,7 @@ export function mountHome(el, { ctx, alerts, goals, onAlert, onGo, onPage, onWor
     else if (home) onPage(home);
   });
   // Also while the game stands still: orders, and windows that open and close, change it too.
-  setInterval(draw, EVERY_MS);
+  setInterval(() => { if (!busy()) draw(); }, EVERY_MS);
   draw();
   return { refresh: () => { if (performance.now() - at >= EVERY_MS) draw(); } };
 }

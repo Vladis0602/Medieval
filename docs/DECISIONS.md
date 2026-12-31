@@ -2733,3 +2733,11 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Tax levels** that can't be chosen yet keep dark numbers in a dashed frame. **The hint card** gets narrower beside the list of the realm.
 - **No rule, bot or balance change**, so no bot matches.
 - **Speed:** the size of the font is read once and kept (`remPx`): the map asks for the width of the windows at every frame of a drag.
+
+### D-324 (2026-12-31): Speed review: a quicker start; the windows wait while the map moves
+- **Rivers ready made:** `tools/build_rivers.js` works out the bent rivers (D-309) and keeps them in `map/<id>/rivers.json`, with a key made from the whole `map.json`. The page uses them only while the key fits, else it works them out as before (the route editor does so while routes are edited). A test refuses an outdated file. They are not in `map.json`, because the rules and the Python tools don't need them.
+- **The start screen comes before its map** (`newGame.js`): the choices are drawn first, the map right after. The places of the realm names are kept by map data, so they needn't be found twice.
+- **Measured** (All Europe, second visit, two runs each): start screen on a weak computer (processor slowed 4 times) painted after 1.4 to 1.8 s instead of about 5.3 s, its map after 3.8 to 5.0 s; the match after 4.2 to 4.5 s instead of 5.2 to 5.9 s. Without the slowdown the start screen comes after about 0.4 s.
+- **While the map is dragged or zoomed the windows wait** (`chores.js` `busy`): only what has waited for 1.5 s is refreshed, and everything catches up when it stands still. Dragging an army doesn't count: its forecast stays live. The gain is small: 60 instead of 163 ms of their work in a drag of 4 s (weak computer, one run), and no difference in the frame rate. Most of the script work then is drawing the armies on the map.
+- **Tried and dropped: the redraw after a zoom spread over several frames.** The pause stayed the same (about 0.25 s on the weak computer, before and after) and single steps got longer: most of it is the browser painting the map, which every step sets off anew. The test machine paints without a graphics card; how long the pause is on a real PC is open.
+- No rule, bot or balance change, so no bot matches.

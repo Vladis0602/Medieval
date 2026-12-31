@@ -1,10 +1,18 @@
 // Which game the page plays: from its address, from a save, or from the new-game screen.
 
-import { loadMapList, loadWorld, openingView } from "../host/loadGame.js";
+import { loadMapList, loadRivers, loadWorld as loadRules, openingView } from "../host/loadGame.js";
 import { openGame } from "../host/gameHost.js";
 import { createSaves } from "../storage/saves.js";
+import { keepRivers } from "./map/crossRivers.js";
 import { askNewGame, yearsOf } from "./newGame.js";
 import { askedFor, completeSetup, lastSetup, pickScenario, playableRealms, rememberSetup } from "./setup.js";
+
+/** The rules, the world and the map, with its rivers ready to draw. @param {string} mapId @param {string} scenarioId */
+async function loadWorld(mapId, scenarioId) {
+  const [loaded, rivers] = await Promise.all([loadRules(mapId, scenarioId), loadRivers(mapId)]);
+  keepRivers(loaded.mapData, rivers);
+  return loaded;
+}
 
 /** ?seed=123 for reproducible games (number or text); without it every new game gets one of its own (D-161). */
 function seedFromUrl(params) {

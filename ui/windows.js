@@ -237,7 +237,7 @@ export function mountWindows({ world, engine, host, playerId, realmId, debug, se
     { every: 400, run: () => { outliner.refresh(); court.refresh(); actions.onLists(); } },
     { every: 400, run: () => alerts.refresh() },
     { every: 400, run: hints.refresh },
-  ]);
+  ], { busy: () => map.moving() });
 
   return {
     isPanelOpen: () => panel.isOpen(),

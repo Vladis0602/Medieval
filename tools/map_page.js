@@ -4,8 +4,9 @@
 // "Edit routes" (D-278) redraws the lines between the places by hand: tools/routes/routeEditor.js.
 
 import { hasPort, placeName, seasonAt } from "../engine/index.js";
-import { createGame, loadMapList } from "../host/loadGame.js";
+import { createGame, loadMapList, loadRivers } from "../host/loadGame.js";
 import { esc, label } from "../ui/html.js";
+import { keepRivers } from "../ui/map/crossRivers.js";
 import { mountMap } from "../ui/map/mapView.js";
 import { knowArms } from "../ui/parts/arms.js";
 import { icon, iconSprite, realmShield } from "../ui/parts/icons.js";
@@ -30,7 +31,8 @@ function cardHtml(pid, { world, state, rules }) {
 /** Show a map; `key` is "mapId/scenarioId". */
 async function open(key) {
   const mine = ++turn, [mapId, scenarioId] = key.split("/");
-  const { engine: { rules }, world, mapData, state } = await createGame(mapId, scenarioId, 1);
+  const [{ engine: { rules }, world, mapData, state }, rivers] = await Promise.all([createGame(mapId, scenarioId, 1), loadRivers(mapId)]);
+  keepRivers(mapData, rivers);
   if (mine !== turn) return;
   knowArms(world.scenario.realms);
   shown?.editor?.stop();

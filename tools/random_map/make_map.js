@@ -33,4 +33,5 @@ if (!existsSync(new URL("routes_src.json", dir))) write("routes_src.json", { sch
 write("map.json", map);
 write("scenario-equal.json", scenario);
 for (const tool of ["build_ways.py", "build_shores.py", "build_land.py"]) execFileSync(python, [`tools/${tool}`, id, "--write"], { cwd: ROOT, stdio: "inherit" });
+execFileSync(process.execPath, ["tools/build_rivers.js", id], { cwd: ROOT, stdio: "inherit" });
 execFileSync(python, ["tools/validate_map.py", id], { cwd: ROOT, stdio: "inherit" });

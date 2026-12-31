@@ -50,6 +50,8 @@ export function createKeyPan(on) {
   window.addEventListener("keydown", down);
   window.addEventListener("keyup", up);
   return {
+    /** Is a key moving the map? */
+    moving: () => frame !== 0,
     /** Forget the keys held: the window lost the focus and will not hear them go up. */
     release: () => held.clear(),
     destroy() {

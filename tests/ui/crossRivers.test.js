@@ -1,8 +1,8 @@
 // Rivers bend where they slant over a road, so that bridges form a cross with them (D-309).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadMapFiles } from "../../host/loadGame.js";
-import { bentRiver, crossingFinder, drawnRivers, dryRoads, joined, roundCourse, SQUARE } from "../../ui/map/crossRivers.js";
+import { loadMapFiles, loadRivers } from "../../host/loadGame.js";
+import { bentRiver, crossingFinder, drawnRivers, dryRoads, joined, keepRivers, riversFile, roundCourse, SQUARE } from "../../ui/map/crossRivers.js";
 import { FLATTEST, riverCrossings } from "../../ui/map/bridges.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 
@@ -48,5 +48,18 @@ for (const [id, scenario] of [["europe_full", "1200"], ["europe", "1200"], ["ran
     assert.ok(flat.length <= seen.length * 0.02, `${flat.length} of ${seen.length}: ${flat.map((h) => `${h.x | 0},${h.y | 0}`).join(" ")}`);
     assert.ok(riverCrossings(model).length > 30);
     assert.equal(drawnRivers(model), drawnRivers(model), "worked out once");
+    // rivers.json holds the same, for this very map.json. Outdated? Run `node tools/build_rivers.js`.
+    const file = await loadRivers(id), fresh = riversFile(model);
+    assert.equal(file.key, fresh.key, `map/${id}/rivers.json is outdated: run node tools/build_rivers.js`);
+    assert.deepEqual(file.rivers.map((r) => r.map((l) => l.length)), fresh.rivers.map((r) => r.map((l) => l.length)));
+    const kept = file.rivers.flat(2), now = fresh.rivers.flat(2);
+    assert.ok(now.every((v, i) => Math.abs(v - kept[i]) <= 1), "the same places");
+    // And a page that has it draws from it; a map that was changed since doesn't.
+    const again = createMapModel({ ...model.mapData });
+    keepRivers(again.mapData, { ...file, rivers: file.rivers.map((r) => r.map(() => [100, 200, 300, 400])) });
+    assert.deepEqual(drawnRivers(again)[0].lines[0], [[1, 2], [3, 4]]);
+    const edited = createMapModel({ ...model.mapData, name: "Another" });
+    keepRivers(edited.mapData, { ...file, rivers: [] });
+    assert.equal(drawnRivers(edited).length, file.rivers.length);
   });
 }

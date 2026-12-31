@@ -309,6 +309,7 @@ async function start() {
   const goals = mountGoals({ btn: document.getElementById("btn-goals"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onMet: (title) => notices.say(`Council goal met: ${title}`, "star") });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {
+    busy: () => map.moving(),
     ctx, alerts: windows.alerts, goals: () => goals.html({ title: "home-title" }),
     onAlert: windows.nextAlert, onGo: follow, onPage: openPage, onRanking: () => victory.toggle(true), onAsk: () => advisor.toggle(true), canAsk: advisor.isUsable,
     onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },

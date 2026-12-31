@@ -255,6 +255,28 @@ export function joined(before, after) {
   return after.map((line, i) => [...reach(line, i, line[0]), ...line, ...reach(line, i, line.at(-1))]);
 }
 
+/** By map data: what was worked out for it beforehand. @type {WeakMap<any, any>} */
+const kept = new WeakMap();
+/** Give a map the rivers of its rivers.json (host/loadGame.js loadRivers). @param {any} mapData @param {any} file */
+export function keepRivers(mapData, file) { if (file) kept.set(mapData, file); }
+
+/** Changes with anything in the map: rivers worked out for another state of it are not used (FNV-1a). @param {any} mapData */
+export function riversKey(mapData) {
+  const text = JSON.stringify(mapData);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16);
+}
+const EXACT = 100;
+/** What rivers.json holds: each line as x, y, x, y … in hundredths of a map unit. @param {any} model */
+export const riversFile = (model) => ({ key: riversKey(model.mapData), rivers: drawnRivers(model).map((r) => r.lines.map((l) => l.flatMap((p) => p.map((v) => Math.round(v * EXACT))))) });
+/** @returns {XY[][][]|null} */
+function fromFile(model) {
+  const file = kept.get(model.mapData);
+  if (!file || file.key !== riversKey(model.mapData)) return null;
+  return file.rivers.map((lines) => lines.map((l) => Array.from({ length: l.length / 2 }, (_, i) => /** @type {XY} */ ([l[2 * i] / EXACT, l[2 * i + 1] / EXACT]))));
+}
+
 /** By map: its rivers. @type {WeakMap<any, any[]>} */
 const known = new WeakMap();
 
@@ -266,12 +288,17 @@ const known = new WeakMap();
 export function drawnRivers(model) {
   const have = known.get(model);
   if (have) return have;
+  const ready = fromFile(model);
+  const out = ready ? (model.mapData.waters?.rivers ?? []).map((r, i) => ({ name: r.name, size: r.size, lines: ready[i] })) : bentRivers(model);
+  known.set(model, out);
+  return out;
+}
+/** The same, worked out: about 0.3 s for All Europe. */
+function bentRivers(model) {
   const roads = dryRoads(model), find = crossingFinder(roads), seats = model.mapData.provinces.map((p) => model.proj.toXY(p.lon, p.lat));
   const lakes = (model.mapData.waters?.lakes ?? []).map((l) => l.ring.map(([x, y]) => model.proj.toXY(x, y))).map((r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))]);
   const allowed = (p) => seats.every((s) => dist(s, p) >= TOWN) && !lakes.some((b) => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]) && model.hitTest(...model.proj.toLonLat(p[0], p[1])) !== null;
   const rivers = model.mapData.waters?.rivers ?? [], old = rivers.flatMap((r) => r.lines.map((l) => l.map(([x, y]) => model.proj.toXY(x, y))));
   const lines = joined(old, old.map((l) => bentRiver(l, roads, find, allowed)));
-  const out = rivers.map((r) => ({ name: r.name, size: r.size, lines: lines.splice(0, r.lines.length) }));
-  known.set(model, out);
-  return out;
+  return rivers.map((r) => ({ name: r.name, size: r.size, lines: lines.splice(0, r.lines.length) }));
 }

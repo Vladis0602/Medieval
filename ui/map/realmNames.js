@@ -86,9 +86,9 @@ export function namePlaces(name, ground, [x0, y0, x1, y1]) {
   });
 }
 
-/** By map: its grid, and the places found for each realm with the land it had, so only a realm that won or lost land is worked out anew. */
+/** By map data (the start screen and the match draw the same one): its grid, and the places found for each realm with the land it had, so only a realm that won or lost land is worked out anew. */
 const known = new WeakMap();
-const memoryOf = (model) => { if (!known.has(model)) known.set(model, { grid: createLandGrid(model), places: new Map() }); return known.get(model); };
+const memoryOf = (model) => { const { mapData } = model; if (!known.has(mapData)) known.set(mapData, { grid: createLandGrid(model), places: new Map() }); return known.get(mapData); };
 
 /**
  * Where each major realm's name can go, whatever the zoom.

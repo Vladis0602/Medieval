@@ -49,6 +49,16 @@ export async function loadWorld(mapId, scenarioId, { root = MAP_ROOT, rules } = 
 }
 
 /**
+ * The rivers of a map as they are drawn, worked out beforehand (map/<mapId>/rivers.json, tools/build_rivers.js):
+ * only the screen needs them. Null where there are none: it works them out itself.
+ * @param {string} mapId
+ * @param {URL} [root]
+ */
+export async function loadRivers(mapId, root = MAP_ROOT) {
+  return isId(mapId) ? readJson(new URL(`${mapId}/rivers.json`, root)).catch(() => null) : null;
+}
+
+/**
  * Start a new match: an engine bound to the map + scenario, its initial state, and the map file
  * (for the renderer).
  * @param {string} mapId

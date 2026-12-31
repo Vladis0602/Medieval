@@ -724,7 +724,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     stopGlide();
     preview(zoomAt(cam, mapSize, boxSize(), wheelFactor(e), sx, sy, room()));
     clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(() => apply(cam), WHEEL_REDRAW_MS); // a trackpad sends many small steps
+    wheelTimer = setTimeout(() => { wheelTimer = 0; apply(cam); }, WHEEL_REDRAW_MS); // a trackpad sends many small steps
     setHover(pick.province(e.clientX, e.clientY)); // near the edges the view is clamped, so the map can shift under the cursor
   }, { passive: false });
 
@@ -822,6 +822,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     selected: () => selected,
     hovered: () => hovered,
     camera: () => cam,
+    /** Is the map being moved or zoomed? Then the windows wait (ui/chores.js). */
+    moving: () => gesturing || Boolean(wheelTimer || glideFrame || keys?.moving()),
     /** Is the player dragging an army or a fleet? */
     carrying: () => Boolean(carry?.on),
     /** What is on screen, [x, y, width, height] in map units. */
