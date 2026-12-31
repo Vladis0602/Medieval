@@ -2660,3 +2660,9 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - Running matches: the new numbers count at once for works already built; forts stay as they are.
 - **Next:** the comparison of the kinds again in the night of 31 December, 60 Swift matches.
 - **Short check** (12 Swift matches, against the same seeds in D-313): no refused order; 328 of 360 works finished (346), median day 13.8 (12.7), 53% of these by day 14 (69%). The Welfs were wiped out in 3 of 12 (2), Bulgaria in 5 (3): too few matches to tell whether Westphalia's fort helps. 3 of 5 targets, as usual with 12 matches.
+
+### D-315 (2026-12-31): An alliance offer between allies disappears; what the new-player review fixed
+- **Why:** in the new-player review (`docs/reviews/new-player-2026-12-31.md`) accepting one realm brought in its ally, whose own open offer stayed: it could be neither accepted nor ignored.
+- **Decision:** when an alliance is joined or founded, every open alliance offer between two realms who are allies now is dropped without an event, as peace offers already were after a peace.
+- **With it:** a save by hand no longer counts as an autosave, so what loads the autosave doesn't go back in time; the advisor and the hint don't tell an army to move on that marches already or starves out a fort.
+- The other findings wait for the user's choice.

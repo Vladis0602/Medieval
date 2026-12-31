@@ -1,7 +1,7 @@
 // What an army loses to hunger and weather, in words (M6, D-117). Shared by the army bar, the
 // route preview, the list of the realm and the alerts; the numbers come from engine/supply.js.
 
-import { armyLosses, armyProvince, armyRecovery, seasonAt, seasonInfo } from "../../engine/index.js";
+import { armyLosses, armyProvince, armyRecovery, occupationStatus, seasonAt, seasonInfo } from "../../engine/index.js";
 import { MS_PER_DAY } from "../../engine/time.js";
 import { battleOf } from "../../engine/battles.js";
 import { label } from "../html.js";
@@ -65,6 +65,13 @@ export function recoveryText(a, { world, engine, state }) {
   const text = r.blocked ? NOT_RECOVERING[r.blocked] : `Full strength in ${fedText(r.days * MS_PER_DAY)}`;
   if (!text) return null;
   return { text, hint: `${fmt(r.missing)} of ${fmt(r.full)} companies' strength lost. ${r.blocked ? "An army recovers while it stands in your own or an ally's land." : levies ? "Levies recover only while their provinces have men enough." : "It recovers while it stands here."}` };
+}
+
+/** Should an army that goes hungry move on? Not while it is on its way already, or while it starves out a fort: the player is told of the loss, but not to give that up. */
+export function canMoveOn(army, { world, engine, state }) {
+  if (army.move) return false;
+  const o = occupationStatus(engine.rules, world, state, army.location);
+  return !o?.realms.includes(army.owner);
 }
 
 /** Is an army too big for the land it stands on, enough to matter? */

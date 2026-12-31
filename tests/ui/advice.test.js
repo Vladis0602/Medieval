@@ -69,6 +69,15 @@ test("what presses comes first, one of a kind before a second one", () => {
   assert.deepEqual(adviceList([{ type: "SetStandingOrder", payload: {}, why: "x" }], [], ctx), [], "small steps stay unsaid");
 });
 
+test("a hungry army is told to move on, but not while it marches or starves out a fort", () => {
+  const s = structuredClone(ctxOf(newGame()).state), id = Object.keys(s.armies).find((a) => s.armies[a].owner === "hungary" && s.armies[a].role === "field");
+  const alert = { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies", cases: [{ kind: "army", id, name: "Army" }] };
+  const told = (change) => { const c = structuredClone(s); change(c); return adviceList([], [alert], { world, engine, state: c, playerId: "p" }).length; };
+  assert.equal(told(() => {}), 1);
+  assert.equal(told((c) => { c.armies[id].move = { path: [] }; }), 0);
+  assert.equal(told((c) => { c.armies[id].location = "prov_bosnia"; Object.assign(c.provinces.prov_bosnia, { food: 1, occupation: { realm: "hungary", since: 0, holdSince: null } }); }), 0);
+});
+
 test("every order a bot can give has a title, for every realm", () => {
   const bots = createBots(engine);
   for (const realmId of world.realmIds.filter((id) => !world.realms[id].minor)) {

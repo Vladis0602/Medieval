@@ -7,7 +7,7 @@ import { BORDER_FORT_ID, atWar, coastPlunder, fortBorders, isLevied, matchEnd, o
 import { patchHtml } from "../dom/patch.js";
 import { esc } from "../html.js";
 import { icon } from "../parts/icons.js";
-import { isHungry, lossesNow } from "./losses.js";
+import { canMoveOn, isHungry, lossesNow } from "./losses.js";
 import { threatTo } from "./outliner.js";
 import { realmEconomy } from "./resourceBar.js";
 
@@ -33,7 +33,7 @@ function facts(ctx) {
       const [gold] = realmEconomy(world, engine.rules, state, realmId);
       return gold.net < 0 && gold.stock < -gold.net * BROKE_HOURS;
     },
-    hungry: () => field.find((a) => isHungry(lossesNow(a, ctx))),
+    hungry: () => field.find((a) => isHungry(lossesNow(a, ctx)) && canMoveOn(a, ctx)),
     abroad: () => field.find((a) => !a.move && state.provinces[a.location].owner !== realmId),
   };
 }

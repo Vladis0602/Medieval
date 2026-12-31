@@ -5,7 +5,7 @@
 import { greatWorkActive, greatWorkCost, greatWorkState, paceOf } from "../../engine/index.js";
 import { finishTime, winterTimeMultiplier } from "../../engine/buildings.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { rounded } from "../format.js";
+import { rounded, wholeNumber } from "../format.js";
 import { esc } from "../html.js";
 import { costHtml } from "../parts/cost.js";
 import { infoHtml } from "../parts/info.js";
@@ -35,7 +35,7 @@ export function greatWorkInfo({ world, engine, state, playerId }) {
   const { job } = greatWorkState(state, realmId), G = rules.data.greatWorks, city = world.provinces[work.provinceId];
   const cost = greatWorkCost(rules, world, state, realmId), rej = engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "BuildGreatWork", payload: {} });
   const { gold } = state.realms[realmId].resources;
-  const lacks = [cost.short.includes("gold") && `${Math.ceil(cost.gold - gold)} more gold`, cost.short.includes("goods") && `${Math.ceil(cost.goods - G.goods.reduce((s, r) => s + Math.floor(cost.cost[r] ?? 0), 0))} more goods`].filter(Boolean);
+  const lacks = [cost.short.includes("gold") && `${wholeNumber(Math.ceil(cost.gold - gold))} more gold`, cost.short.includes("goods") && `${wholeNumber(Math.ceil(cost.goods - G.goods.reduce((s, r) => s + Math.floor(cost.cost[r] ?? 0), 0)))} more goods`].filter(Boolean);
   const end = finishTime(rules.terrain, state.time, G.stageHours * paceOf(rules, state).buildTime, winterTimeMultiplier(rules.buildings, rules.terrain, city.climate), world.scenario.startSeason);
   return {
     ...workAt(work.provinceId, { world, rules, state }), provinceId: work.provinceId, city: city.name, cost, goods: G.goods, stock: state.realms[realmId].resources,

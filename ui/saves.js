@@ -43,13 +43,13 @@ export function savesHtml({ heads, levels, paces = {}, maps = [], all = false, s
  *   onNews: what to tell the player about it
  */
 export function createSaver({ host, onNews, page = document, every = (fn, ms) => setInterval(fn, ms) }) {
-  let saved = null; // the view at the last save: a new one means something has happened
+  let saved = null; // the view at the last autosave: a new one means something has happened. A save by hand is another file.
   /** @returns {Promise<boolean>} */
   const save = async (kind) => {
     const view = host.getState();
     try {
       const head = await host.save(kind);
-      saved = view;
+      if (kind === "auto") saved = view;
       onNews(`${kind === "auto" ? "Autosaved" : "Saved"}: ${formatGameTime(head.time)}`, false);
       return true;
     } catch (err) {
@@ -58,7 +58,7 @@ export function createSaver({ host, onNews, page = document, every = (fn, ms) =>
     }
   };
   let writing = null;
-  /** @returns {Promise<boolean>} true if everything so far is saved */
+  /** @returns {Promise<boolean>} true if the autosave holds everything so far */
   const auto = () => (host.getState() === saved ? Promise.resolve(true) : (writing ??= save("auto").finally(() => { writing = null; })));
   every(auto, AUTOSAVE_MS);
   page.addEventListener("visibilitychange", () => { if (page.visibilityState === "hidden") auto(); });

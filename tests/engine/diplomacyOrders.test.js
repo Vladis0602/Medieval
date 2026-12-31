@@ -103,6 +103,15 @@ test("peace: offered, accepted, then a truce that nobody can break for 72 hours"
   ok(engine.advanceTo(s, hours(72)), "north", "DeclareWar", { realmId: "west" });
 });
 
+test("an offer between two realms who meet in the same alliance another way is gone", () => {
+  let s = ok(fresh(), "east", "ProposeAlliance", { realmId: "west" });
+  s = pact(s, "north", "east");
+  assert.equal(Object.values(s.proposals).length, 1, "still open: they are not allies yet");
+  s = pact(s, "north", "west");
+  assert.deepEqual(s.proposals, {});
+  assert.deepEqual(of(later(s, D.proposalHours), "ProposalClosed"), [], "and it doesn't lapse later either");
+});
+
 test("offers lapse, are refused or taken back", () => {
   let s = ok(fresh(), "west", "ProposeAlliance", { realmId: "north" });
   const proposalId = offerId(s, "alliance");

@@ -3,6 +3,7 @@
 // Nothing is ordered: each piece of advice leads to where the player can do it himself. Pure: no DOM.
 
 import { armyName } from "./annals.js";
+import { canMoveOn } from "./panels/losses.js";
 import { listed, plural, shortRealmName, withArticle } from "./format.js";
 
 /** How many pieces of advice at once. */
@@ -140,8 +141,10 @@ export function adviceList(thoughts, alerts, ctx) {
     const o = ORDERS[t.type];
     return { rank: o.rank, group: o.group, id: `${t.type}_${i}`, icon: o.icon, title: o.title(t.payload, n, t.why), text: reasonText(t, ctx), go: o.go(t.payload, n), picture: pictureOf(t, ctx) };
   });
-  for (const a of alerts) {
-    if (!(a.id in ALERTS)) continue;
+  for (const alert of alerts) {
+    if (!(alert.id in ALERTS)) continue;
+    const a = alert.id === "hungry" ? { ...alert, cases: alert.cases.filter((c) => canMoveOn(ctx.state.armies[c.id], ctx)) } : alert;
+    if (!a.cases.length) continue;
     const [first] = a.cases, names = a.cases.map((c) => c.name).filter(Boolean);
     all.push({ rank: ALERTS[a.id], group: a.id, id: a.id, icon: a.glyph, title: a.title, text: names.length ? `${cap(listed(names.slice(0, 4)))}${names.length > 4 ? " and more" : ""}.${REMEDIES[a.id] ? ` ${REMEDIES[a.id]}` : ""}` : REMEDIES[a.id] ?? "", go: { kind: first.kind, id: first.id } });
   }

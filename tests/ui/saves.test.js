@@ -45,6 +45,15 @@ test("it saves now and then and when the page is hidden, but only if something h
   assert.deepEqual(o.calls.at(-1), "manual");
 });
 
+test("after a save by hand the autosave still catches up: what loads it must not go back in time", async () => {
+  const o = saver(async () => ({ time: days(1) }));
+  await o.it.auto();
+  o.view = {};
+  await o.it.manual();
+  assert.equal(await o.it.auto(), true);
+  assert.deepEqual(o.calls, ["auto", "manual", "auto"]);
+});
+
 test("a failed save says so and is tried again", async () => {
   const o = saver(async () => { throw new Error("full"); });
   assert.equal(await o.it.auto(), false);

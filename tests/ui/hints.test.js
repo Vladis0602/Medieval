@@ -1,6 +1,7 @@
 // Hints for the first game (M12, D-166): which one comes when, and when it is learned.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { isHungry, lossesNow } from "../../ui/panels/losses.js";
 import { createEngine, buildWorld, days } from "../../engine/index.js";
 import { loadMapFiles, loadWorld } from "../../host/loadGame.js";
 import { HINT_IDS, hintHtml, learned, nextHint } from "../../ui/panels/hints.js";
@@ -51,6 +52,10 @@ test("what happens now comes before the first steps: supply abroad, a siege, a c
   assert.equal(h.id, "siege");
   assert.deepEqual(h.go, { kind: "army", id: "army_1" });
   assert.match(h.text, /Ironhold/);
+  const crowd = structuredClone(s);
+  crowd.armies.army_1.units = { men_at_arms: 8 };
+  assert.ok(isHungry(lossesNow(crowd.armies.army_1, ctx(crowd))));
+  assert.equal(hint(crowd).id, "siege", "a hungry army that starves out a fort isn't told to move on");
   s.provinces[WM].captureChoice = { realm: "west", until: s.time + days(1) };
   assert.equal(hint(s).id, "choice");
 });
