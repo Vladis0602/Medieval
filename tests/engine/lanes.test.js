@@ -53,6 +53,20 @@ test("sent elsewhere on the way: it turns to a point behind it, or stops earlier
   assert.deepEqual([through.fleets[id].at, through.fleets[id].spot], [E, null], "the stop is called off");
 });
 
+test("turned about after setting out from a point of a way: it still arrives at a whole ms (D-318)", () => {
+  let s = setup();
+  const id = fleet(s, "west", W, { war_galley: 4 });
+  const whole = fleetRoute(rules, world, s, s.fleets[id], E).hours;
+  s = later(go(s, "west", id, W, E, 0.37), whole * 0.37 + 0.01);
+  assert.equal(s.fleets[id].move, null);
+  s = later(go(s, "west", id, E), whole * 0.21);
+  assert.ok(!Number.isInteger(s.fleets[id].move.leg.startedAt), "it counts as begun between two ms");
+  s = go(s, "west", id, W);
+  assert.ok(Number.isInteger(s.fleets[id].move.leg.arriveAt));
+  s = later(s, whole * 0.58 + 0.01);
+  assert.deepEqual([s.fleets[id].at, s.fleets[id].spot, s.fleets[id].move], [W, null, null]);
+});
+
 test("off a Port, also a foreign one; bad points are refused", () => {
   let s = setup();
   const id = fleet(s, "west", WM, { raider: 2 });

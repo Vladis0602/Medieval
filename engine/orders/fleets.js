@@ -228,9 +228,9 @@ function applyMove(draft, order, ctx) {
     if (!known) {
       ctx.cancel(fleet.move.scheduleId);
       if (way.back) {
-        // About turn: the way back takes as long as it has sailed.
+        // About turn: the way back takes as long as it has sailed. A way begun from a point between two places began at no whole ms.
         fleet.at = leg.to;
-        const arriveAt = draft.time + (draft.time - leg.startedAt);
+        const arriveAt = Math.ceil(draft.time + (draft.time - leg.startedAt));
         begin(draft, ctx, fleet, { from: leg.to, to: leg.from, startedAt: arriveAt - (leg.arriveAt - leg.startedAt), arriveAt });
       } else begin(draft, ctx, fleet, leg);
     }

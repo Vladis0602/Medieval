@@ -2684,10 +2684,11 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Unchanged:** `paybackHours` stays the plain figure that `maplib.py` mirrors and the generated tables use. Rules and bots don't read the new figures, so no bot matches.
 - **Next:** findings 2, 4 and 5 (Knights, Trading Post, Reckless) after the results of the night's matches, by the user's decision.
 
-### D-318 (2026-12-31): Reliability review: a crash at sea, tabs, sleep and saves
+### D-318 (2026-12-31): Reliability review: two crashes at sea, tabs, sleep and saves
 - **Why:** `docs/reviews/reliability-2026-12-31.md`. The user asked for a review of what can break the game; small, clear mistakes are fixed at once.
 - **Events own their data.** `emit` freezes a payload, so it must not share an object with the state that may still change. `SeaBattleStarted` shared the list of realms on a side; an ally joining in the same step crashed the match. All other shared objects (`paid`, `give`, `get`, `road`) never change after they are made.
+- **Whole milliseconds:** a fleet turned about after setting out from a point of a way (D-301) got a fractional arrival time and crashed `scheduleEvent`; it is rounded up now. Armies and voyages already were.
 - **One tab per autosave.** Each page remembers the autosave it last wrote or started from (`follow`, `storage/saves.js`) and never writes over one written since by another tab. Saves by hand are not affected.
 - **The match clock never jumps:** `host/wakefulClock.js` counts at most 5 seconds between two looks at the real clock. Single-player only, in the host.
 - **An autosave that fails** is told on the screen once; damaged and newer saves are refused in plain words.
-- **No balance change**, so no bot matches: only a step that used to crash goes differently.
+- **No balance change**, so no bot matches: only steps that used to crash go differently.
