@@ -296,21 +296,21 @@ Occupying keeps a valuable province intact. Pillaging pays for the war. Razing d
 ### Great Works ✅ (D-310)
 - Every realm may build **one Great Work** in a match, in the city it starts with as its capital: Notre-Dame, London Bridge, the Theodosian Walls. Which one stands in the scenario; a realm without one there (random maps) builds a Great Cathedral.
 - It is built in **3 stages** of 24 h at Classic pace, twice that at Swift, slower in Winter like any building. It uses no slot, but it keeps the builders of the city busy (D-311): a stage can only begin when nothing is under construction there, and buildings ordered meanwhile (up to 3) wait until it is finished. So a realm pays with goods, and with days in which its best city doesn't grow.
-- **Price of a stage:** 15 gold and 200 goods for every province the realm owns when the stage begins, for at least 4 provinces. The goods are grain, timber and iron in any mix, taken from what there is most of, so stores that lie idle have a use. No horses.
+- **Price of a stage:** 22 gold and 300 goods for every province the realm owns when the stage begins, for at least 4 provinces. The goods are grain, timber and iron in any mix, taken from what there is most of, so stores that lie idle have a use. No horses.
 - **The benefit** begins with the last stage, and lasts while the realm holds the city. It returns if the city is won back; the taker of the city gets nothing.
 - While an enemy army holds the city the work rests. If the city is lost, the stage under way is lost with it, and finished stages stay. A stage can be given up for the share a building gives back.
 - Everyone knows how many stages stand; that one is under way is known only at home. A finished work is news everywhere. It gives no victory points.
 
 | Kind | Benefit |
 |---|---|
-| Great Cathedral | +4 morale in every province |
-| Royal Palace | +7% gold from every province |
-| Great Bridge | +5% gold and +1 supply in every province, armies march 10% faster in own land |
-| Great Walls | Castles and border forts cost half their upkeep, castle walls 15% stronger |
-| Arsenal | Companies, siege engines and ships cost 20% less gold and are ready 25% sooner |
-| Masters' Lodge | Buildings, forts and roads cost 30% less and are ready 30% sooner |
-| Great Hospital | Damaged companies recover 50% faster, armies cost 10% less gold |
-| High Court | +3 morale in every province, conquered land calms in half the time |
+| Great Cathedral | +6 morale in every province |
+| Royal Palace | +10% gold from every province |
+| Great Bridge | +7% gold and +1 supply in every province, armies march 15% faster in own land |
+| Great Walls | Castles and border forts cost 75% less upkeep, castle walls 22% stronger |
+| Arsenal | Companies, siege engines and ships cost 30% less gold and are ready 35% sooner |
+| Masters' Lodge | Buildings, forts and roads cost 45% less and are ready 45% sooner |
+| Great Hospital | Damaged companies recover 75% faster, armies cost 15% less gold |
+| High Court | +5 morale in every province, conquered land calms 75% sooner |
 
 Numbers in `great_works.json`; the realms' works in `docs/buildings-tables.md` §7.
 
@@ -999,6 +999,7 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-30 | v1.5 Sabotage: unrest, arson, spoiled stores (§12a, D-307) |
 | 2026-12-30 | A match lasts two years; one or three can be chosen (D-308) |
 | 2026-12-30 | v1.5 Great Works, one for every realm (§7, D-310) |
+| 2026-12-31 | Great Works give and cost half as much again (§7, D-314) |
 | 2026-12-30 | Arrows between provinces, armies and fleets (§21, D-312) |
 | 2026-12-30 | A Great Work keeps the builders of its city busy (§7, D-311) |
 | 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions brought up to date |

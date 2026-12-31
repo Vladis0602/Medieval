@@ -2,20 +2,20 @@
  "schemaVersion": 1,
  "notes": "Great Works (GDD §7, D-310): each realm may build one, in the capital it starts with, in stages. A stage costs goldPerProvince and goodsPerProvince for every province the realm owns when it begins (never fewer than minProvinces); the goods are taken from whatever it has most of among `goods`. stageHours: at Classic pace, winter not counted. The benefit begins when the last stage is finished, and lasts while the realm holds that city. Which kind a realm builds, and its name, stands in the scenario (realms[].greatWork); a realm without one there builds the defaultKind. Effects: moraleAdd (points in every province), goldPct, supplyAdd (companies, in every province), marchHomePct (speed in own land), fortUpkeepPct, fortStrengthPct (walls), forceGoldPct and forceTimePct (companies, siege engines, ships), buildCostPct and buildTimePct (buildings, forts, roads), recoveryPct, armyGoldPct (gold upkeep of armies), conquestDaysPct (how long conquered land stays restless).",
  "stages": 3,
- "goldPerProvince": 15,
- "goodsPerProvince": 200,
+ "goldPerProvince": 22,
+ "goodsPerProvince": 300,
  "minProvinces": 4,
  "goods": ["grain", "timber", "iron"],
  "stageHours": 24,
  "defaultKind": "cathedral",
  "kinds": {
-  "cathedral": { "name": "Great Cathedral", "benefit": "+4 morale in every province", "effects": { "moraleAdd": 4 } },
-  "palace": { "name": "Royal Palace", "benefit": "+7% gold from every province", "effects": { "goldPct": 0.07 } },
-  "bridge": { "name": "Great Bridge", "benefit": "+5% gold and +1 supply in every province, armies march 10% faster in your own land", "effects": { "goldPct": 0.05, "supplyAdd": 1, "marchHomePct": 0.1 } },
-  "walls": { "name": "Great Walls", "benefit": "Castles and border forts cost half their upkeep, and castle walls are 15% stronger", "effects": { "fortUpkeepPct": -0.5, "fortStrengthPct": 0.15 } },
-  "arsenal": { "name": "Arsenal", "benefit": "Companies, siege engines and ships cost 20% less gold and are ready 25% sooner", "effects": { "forceGoldPct": -0.2, "forceTimePct": -0.25 } },
-  "lodge": { "name": "Masters' Lodge", "benefit": "Buildings, forts and roads cost 30% less and are ready 30% sooner", "effects": { "buildCostPct": -0.3, "buildTimePct": -0.3 } },
-  "hospital": { "name": "Great Hospital", "benefit": "Damaged companies recover 50% faster, and armies cost 10% less gold", "effects": { "recoveryPct": 0.5, "armyGoldPct": -0.1 } },
-  "court": { "name": "High Court", "benefit": "+3 morale in every province, and conquered land calms down in half the time", "effects": { "moraleAdd": 3, "conquestDaysPct": -0.5 } }
+  "cathedral": { "name": "Great Cathedral", "benefit": "+6 morale in every province", "effects": { "moraleAdd": 6 } },
+  "palace": { "name": "Royal Palace", "benefit": "+10% gold from every province", "effects": { "goldPct": 0.1 } },
+  "bridge": { "name": "Great Bridge", "benefit": "+7% gold and +1 supply in every province, armies march 15% faster in your own land", "effects": { "goldPct": 0.07, "supplyAdd": 1, "marchHomePct": 0.15 } },
+  "walls": { "name": "Great Walls", "benefit": "Castles and border forts cost 75% less upkeep, and castle walls are 22% stronger", "effects": { "fortUpkeepPct": -0.75, "fortStrengthPct": 0.22 } },
+  "arsenal": { "name": "Arsenal", "benefit": "Companies, siege engines and ships cost 30% less gold and are ready 35% sooner", "effects": { "forceGoldPct": -0.3, "forceTimePct": -0.35 } },
+  "lodge": { "name": "Masters' Lodge", "benefit": "Buildings, forts and roads cost 45% less and are ready 45% sooner", "effects": { "buildCostPct": -0.45, "buildTimePct": -0.45 } },
+  "hospital": { "name": "Great Hospital", "benefit": "Damaged companies recover 75% faster, and armies cost 15% less gold", "effects": { "recoveryPct": 0.75, "armyGoldPct": -0.15 } },
+  "court": { "name": "High Court", "benefit": "+5 morale in every province, and conquered land calms down 75% sooner", "effects": { "moraleAdd": 5, "conquestDaysPct": -0.75 } }
  }
 }

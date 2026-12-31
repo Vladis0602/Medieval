@@ -17,7 +17,12 @@ import { order } from "../helpers.js";
 
 const { world, rules } = await loadWorld("europe_full", "1200");
 const engine = createEngine(rules, { world });
-const fresh = () => structuredClone(engine.createGame({ gameSeed: 1, players: [{ id: "p", realmId: "france" }] }));
+/** The first hour, with stores that pay for a stage. */
+const fresh = () => {
+  const s = structuredClone(engine.createGame({ gameSeed: 1, players: [{ id: "p", realmId: "france" }] }));
+  Object.assign(s.realms.france.resources, { grain: 1000, timber: 900 });
+  return s;
+};
 const ctxOf = (state) => ({ world, engine, state, playerId: "p", rules, realmId: "france" });
 const card = (state) => greatWorkHtml(greatWorkInfo(ctxOf(state)));
 const withWork = (stage) => { const s = fresh(); s.greatWorks.france = { stage, job: null }; return s; };
@@ -35,9 +40,9 @@ test("every realm of 1200 has its own picture, and other realms get the one of t
 
 test("the card: what it is, what it costs, and the button that orders it", () => {
   const s = fresh(), html = card(s), { gold, goods } = greatWorkCost(rules, world, s, "france");
-  assert.match(html, /Notre-Dame[^]*\+4 morale in every province/);
-  assert.deepEqual([gold, goods], [90, 1200]);
-  assert.ok(!html.includes("1,200"), "it shows what would be taken");
+  assert.match(html, /Notre-Dame[^]*\+6 morale in every province/);
+  assert.deepEqual([gold, goods], [132, 1800]);
+  assert.ok(!html.includes("1,800"), "it shows what would be taken");
   assert.match(html, /data-great="BuildGreatWork" aria-label="Build stage 1 of Notre-Dame">Build</);
   const { type, payload } = orderFor("BuildGreatWork", "", { province: null, army: null });
   assert.ok(engine.applyOrder(s, order("p", type, payload), 0).ok);
@@ -46,8 +51,8 @@ test("the card: what it is, what it costs, and the button that orders it", () =>
 test("too poor: how much is missing", () => {
   const s = fresh();
   Object.assign(s.realms.france.resources, { gold: 50.5, grain: 1000.9, timber: 100, iron: 0 });
-  assert.equal(greatWorkInfo(ctxOf(s)).blocked, "Need 40 more gold and 100 more goods");
-  assert.match(card(s), /90 gold and 1,200 goods[^]*disabled/);
+  assert.equal(greatWorkInfo(ctxOf(s)).blocked, "Need 82 more gold and 700 more goods");
+  assert.match(card(s), /132 gold and 1,800 goods[^]*disabled/);
 });
 
 test("under way it can be cancelled and stands in the list of what is being built; finished it only tells", () => {
@@ -79,8 +84,8 @@ test("news, chronicle, tooltip and advice name it", () => {
   s.events.push({ id: "e1", type: "GreatWorkCompleted", time: 0, payload });
   assert.ok(dayPage(1, ctxOf(s)).others.some((t) => /England finished London Bridge/.test(t)));
   assert.match(tipHtml("morale:prov_paris", ctxOf(s)), /Notre-Dame/);
-  const [advice] = adviceList([{ type: "BuildGreatWork", payload: {}, why: "Stage 1 of Notre-Dame: +4 morale in every province" }], [], ctxOf(s));
-  assert.deepEqual([advice.title, advice.text, advice.go], ["Build your Great Work, Notre-Dame", "+4 morale in every province.", { kind: "build", id: "prov_paris" }]);
+  const [advice] = adviceList([{ type: "BuildGreatWork", payload: {}, why: "Stage 1 of Notre-Dame: +6 morale in every province" }], [], ctxOf(s));
+  assert.deepEqual([advice.title, advice.text, advice.go], ["Build your Great Work, Notre-Dame", "+6 morale in every province.", { kind: "build", id: "prov_paris" }]);
 });
 
 test("what is ordered in the city meanwhile waits for the Great Work, and says so", () => {

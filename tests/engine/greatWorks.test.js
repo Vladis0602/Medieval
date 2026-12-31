@@ -44,12 +44,12 @@ test("a realm without its own work in the scenario builds the usual kind", () =>
 
 test("the price goes by the realm's size, and the goods come from what there is most of", () => {
   const { world, s } = setup();
-  Object.assign(s.realms.west.resources, { gold: 1000, grain: 900, timber: 500, iron: 40 });
+  Object.assign(s.realms.west.resources, { gold: 1000, grain: 1100, timber: 700, iron: 40 });
   const owned = Object.values(s.provinces).filter((p) => p.owner === "west").length;
   assert.ok(owned < G.minProvinces);
   const c = greatWorkCost(rules, world, s, "west");
   assert.deepEqual([c.gold, c.goods, c.short], [G.minProvinces * G.goldPerProvince, G.minProvinces * G.goodsPerProvince, []]);
-  assert.deepEqual(c.cost, { gold: c.gold, grain: 600, timber: 200 }, "800 goods leave 300 of both");
+  assert.deepEqual(c.cost, { gold: c.gold, grain: 800, timber: 400 }, "1200 goods leave 300 of both");
   for (const p of Object.values(s.provinces)) p.owner = "west";
   assert.equal(greatWorkCost(rules, world, s, "west").gold, Object.keys(s.provinces).length * G.goldPerProvince);
   Object.assign(s.realms.west.resources, { gold: 1, grain: 1, timber: 1, iron: 1 });
@@ -58,7 +58,7 @@ test("the price goes by the realm's size, and the goods come from what there is 
 
 test("whatever the stores, the goods taken add up and never exceed them", () => {
   const { world, s } = setup();
-  for (const [grain, timber, iron] of [[801, 0, 0], [267, 267, 267], [800.9, 0.9, 0.9], [500, 499, 498], [10000, 3, 3000], [300, 300, 200]]) {
+  for (const [grain, timber, iron] of [[1201, 0, 0], [401, 401, 401], [1200.9, 0.9, 0.9], [750, 749, 748], [10000, 3, 3000], [450, 450, 300]]) {
     Object.assign(s.realms.west.resources, { gold: 1000, grain, timber, iron });
     const { cost: { gold, ...taken }, goods, short } = greatWorkCost(rules, world, s, "west");
     assert.deepEqual(short, []);
@@ -166,7 +166,7 @@ test("cathedral and court: morale everywhere, and conquered land calms sooner", 
     const { parts } = moraleTarget(rules, world, finished(s), home);
     assert.deepEqual(parts, { ...before, works: G.kinds[kind].effects.moraleAdd });
   }
-  assert.equal(G.kinds.court.effects.conquestDaysPct, -0.5);
+  assert.equal(G.kinds.court.effects.conquestDaysPct, -0.75);
 });
 
 test("palace and bridge: gold from every province, supply and speed at home", () => {
@@ -187,16 +187,16 @@ test("palace and bridge: gold from every province, supply and speed at home", ()
   }
 });
 
-test("walls: castles cost half and stand longer; lost, the stone is only stone again", () => {
+test("walls: castles cost less and stand longer; lost, the stone is only stone again", () => {
   const { world, engine, s, home } = setup("walls");
   const cost = () => realmUpkeep(rules, world, s).west.forts;
   s.provinces[home].fortLevel = 3;
   s.provinces[home].borderForts = { [world.provinces[home].neighbors[0].id]: { level: 2, f: 0.4 } };
   const [before, stone] = [cost(), wallHp(rules, world, s, home)];
   finished(s);
-  for (const r of Object.keys(before)) assert.ok(Math.abs(cost()[r] - before[r] / 2) < 1e-9);
-  assert.ok(Math.abs(wallHp(rules, world, s, home) - stone * 1.15) < 1e-9);
-  s.provinces[home].fortHp = stone * 1.15;
+  for (const r of Object.keys(before)) assert.ok(Math.abs(cost()[r] - before[r] * 0.25) < 1e-9);
+  assert.ok(Math.abs(wallHp(rules, world, s, home) - stone * 1.22) < 1e-9);
+  s.provinces[home].fortHp = stone * 1.22;
   s.provinces[home].owner = "east";
   s.armies = {};
   assert.ok(Math.abs(engine.advanceTo(s, hours(1)).provinces[home].fortHp - stone) < 1e-6);
@@ -209,8 +209,8 @@ test("arsenal: troops cost less gold, and only gold, and are ready sooner", () =
   s.provinces[home].buildings = { ...s.provinces[home].buildings, training_grounds: 2 };
   const train = (state) => { const x = ok(give(engine, state, "p1", "Recruit", { provinceId: home, unit: "men_at_arms" })); const j = x.provinces[home].recruitment[0]; return { paid: j.paid, h: (j.finishAt - j.startedAt) / hours(1) }; };
   const plain = train(s), cheap = train(finished(structuredClone(s)));
-  assert.deepEqual(cheap.paid, { ...plain.paid, gold: Math.round(plain.paid.gold * 0.8) });
-  assert.ok(Math.abs(cheap.h - plain.h * 0.75) < 1e-3);
+  assert.deepEqual(cheap.paid, { ...plain.paid, gold: Math.round(plain.paid.gold * 0.7) });
+  assert.ok(Math.abs(cheap.h - plain.h * 0.65) < 1e-3);
   assert.equal(realmCost(rules, world, s, "west", "force", { gold: 100 }).gold, 100, "not before it is finished");
 });
 
@@ -219,8 +219,8 @@ test("lodge: buildings and forts cost less of everything and go up sooner", () =
   rich(s);
   const build = (state) => { const x = ok(give(engine, state, "p1", "Build", { provinceId: home, building: "fortifications" })); return x.provinces[home].construction[0]; };
   const plain = build(s), cheap = build(finished(structuredClone(s)));
-  for (const [r, v] of Object.entries(plain.paid)) assert.equal(cheap.paid[r], Math.round(v * 0.7));
-  assert.ok(Math.abs(cheap.finishAt / plain.finishAt - 0.7) < 1e-6);
+  for (const [r, v] of Object.entries(plain.paid)) assert.equal(cheap.paid[r], Math.round(v * 0.55));
+  assert.ok(Math.abs(cheap.finishAt / plain.finishAt - 0.55) < 1e-6);
 });
 
 test("hospital: wounds heal faster and armies cost less gold", () => {
@@ -230,9 +230,9 @@ test("hospital: wounds heal faster and armies cost less gold", () => {
   const [upkeep, heal] = [realmUpkeep(rules, world, s).west.armies, armyRecovery(rules, world, s, a)];
   finished(s);
   const after = realmUpkeep(rules, world, s).west.armies;
-  assert.ok(Math.abs(after.gold - upkeep.gold * 0.9) < 1e-9);
+  assert.ok(Math.abs(after.gold - upkeep.gold * 0.85) < 1e-9);
   assert.equal(after.grain, upkeep.grain);
-  assert.ok(Math.abs(armyRecovery(rules, world, s, a).perDay.men_at_arms - heal.perDay.men_at_arms * 1.5) < 1e-9);
+  assert.ok(Math.abs(armyRecovery(rules, world, s, a).perDay.men_at_arms - heal.perDay.men_at_arms * 1.75) < 1e-9);
   assert.equal(realmHours(rules, world, s, "west", "force", 10), 10);
 });
 

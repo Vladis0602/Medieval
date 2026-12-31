@@ -2652,3 +2652,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Agents** in 4 Swift matches: 103 to 247 missions, mostly scouting. The most sabotages against one realm in a match: 3, 4, 3 and 8 (Sweden; goal: at most 6).
 - **Smaller map:** 3 of 5 in 12 matches, France wins 11, Bulgaria none. Left alone (D-238).
 - **Not changed:** the balance. The user decides.
+
+### D-314 (2026-12-31): Great Works give and cost half as much again; Westphalia's fort
+- **Why:** in D-313 nearly every realm finished its Great Work, and having one changed nothing that could be measured. The user wants a real choice: worthwhile, but paid for with armies and buildings.
+- **Decision** (the user): benefits and price rise by about half. A stage costs 22 gold and 300 goods per province (15 and 200). Cathedral +6 morale (4), palace +10% gold (7), bridge +7% gold and 15% faster marches (5, 10; the +1 supply stays, it can't be split), walls 75% less upkeep and 22% stronger (50, 15), arsenal 30% less gold and 35% sooner (20, 25), lodge 45% cheaper and sooner (30), hospital 75% faster recovery and 15% less gold (50, 10), court +5 morale and conquered land calm 75% sooner (3, 50).
+- **Westphalia starts with fort level 2** instead of 1, on both maps (D-239): the Welfs were wiped out in 25 of 100 Swift matches, their land mostly going to France and the Empire. Bulgaria is left as it is.
+- Running matches: the new numbers count at once for works already built; forts stay as they are.
+- **Next:** the comparison of the kinds again in the night of 31 December, 60 Swift matches.

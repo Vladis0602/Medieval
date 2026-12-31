@@ -109,7 +109,7 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 |---|---|---|---|
 | Kingdom of France | 1.3 | 31.5 | 4% |
 | Holy Roman Empire (Hohenstaufen) | 2 | 31 | 6% |
-| Welf Germany (Otto IV) | 1.2 | 21 | 6% |
+| Welf Germany (Otto IV) | 1.3 | 21 | 6% |
 | Kingdom of Denmark | 1.3 | 16 | 8% |
 | Duchy of Poland | 1.3 | 11.4 | 11% |
 | Kingdom of Hungary | 1.8 | 35.8 | 5% |
@@ -152,15 +152,15 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 ## 7. Great Works (D-310)
 
-One per realm, in the city it starts with, in 3 stages of 24 h (Classic). A stage costs 15 gold and 200 goods (grain, timber, iron, whatever there is most of) for every province of the realm, at least 4. The benefit counts once all are finished and while the realm holds the city.
+One per realm, in the city it starts with, in 3 stages of 24 h (Classic). A stage costs 22 gold and 300 goods (grain, timber, iron, whatever there is most of) for every province of the realm, at least 4. The benefit counts once all are finished and while the realm holds the city.
 
 | Kind | Benefit | Realms (All Europe) |
 |---|---|---|
-| Great Cathedral | +4 morale in every province | Kingdom of France: Notre-Dame; Almohad Caliphate: Great Mosque and Giralda; Grand Principality of Vladimir: Dormition Cathedral; Galicia–Volhynia: Dormition Cathedral |
-| Royal Palace | +7% gold from every province | Kingdom of Hungary: Royal Palace; Crown of Aragon: Aljafería; Kingdom of Sicily: Royal Palace and silk workshop |
-| Great Bridge | +5% gold and +1 supply in every province, armies march 10% faster in your own land | Kingdom of England: London Bridge; Novgorod Republic: Great Bridge; Lombard League: Naviglio Grande; Kingdom of Bohemia: Judith Bridge |
-| Great Walls | Castles and border forts cost half their upkeep, and castle walls are 15% stronger | Tsardom of Bulgaria: Tsarevets; Byzantine Empire: Theodosian Walls; Principality of Kiev: Golden Gate; Duchy of Croatia and Dalmatia: Knin Fortress |
-| Arsenal | Companies, siege engines and ships cost 20% less gold and are ready 25% sooner | Republic of Venice: Arsenal; Kingdom of Norway: King's Boathouses; Republic of Genoa: Lanterna |
-| Masters' Lodge | Buildings, forts and roads cost 30% less and are ready 30% sooner | Kingdom of Denmark: Roskilde Cathedral; Duchy of Poland: Wawel Cathedral; Kingdom of Portugal: Lisbon Cathedral; Kingdom of Sweden: Uppsala Cathedral |
-| Great Hospital | Damaged companies recover 50% faster, and armies cost 10% less gold | Kingdom of Castile: Hospital del Rey; Kingdom of Scotland: Holyrood Abbey; Papal States: Hospital of the Holy Spirit; Principality of Chernigov: Yeletskyi Monastery; Grand Principality of Serbia: Studenica Monastery |
-| High Court | +3 morale in every province, and conquered land calms down in half the time | Holy Roman Empire (Hohenstaufen): Imperial Castle; Welf Germany (Otto IV): Dankwarderode and the Lion; Kingdom of León: Hall of the Cortes |
+| Great Cathedral | +6 morale in every province | Kingdom of France: Notre-Dame; Almohad Caliphate: Great Mosque and Giralda; Grand Principality of Vladimir: Dormition Cathedral; Galicia–Volhynia: Dormition Cathedral |
+| Royal Palace | +10% gold from every province | Kingdom of Hungary: Royal Palace; Crown of Aragon: Aljafería; Kingdom of Sicily: Royal Palace and silk workshop |
+| Great Bridge | +7% gold and +1 supply in every province, armies march 15% faster in your own land | Kingdom of England: London Bridge; Novgorod Republic: Great Bridge; Lombard League: Naviglio Grande; Kingdom of Bohemia: Judith Bridge |
+| Great Walls | Castles and border forts cost 75% less upkeep, and castle walls are 22% stronger | Tsardom of Bulgaria: Tsarevets; Byzantine Empire: Theodosian Walls; Principality of Kiev: Golden Gate; Duchy of Croatia and Dalmatia: Knin Fortress |
+| Arsenal | Companies, siege engines and ships cost 30% less gold and are ready 35% sooner | Republic of Venice: Arsenal; Kingdom of Norway: King's Boathouses; Republic of Genoa: Lanterna |
+| Masters' Lodge | Buildings, forts and roads cost 45% less and are ready 45% sooner | Kingdom of Denmark: Roskilde Cathedral; Duchy of Poland: Wawel Cathedral; Kingdom of Portugal: Lisbon Cathedral; Kingdom of Sweden: Uppsala Cathedral |
+| Great Hospital | Damaged companies recover 75% faster, and armies cost 15% less gold | Kingdom of Castile: Hospital del Rey; Kingdom of Scotland: Holyrood Abbey; Papal States: Hospital of the Holy Spirit; Principality of Chernigov: Yeletskyi Monastery; Grand Principality of Serbia: Studenica Monastery |
+| High Court | +5 morale in every province, and conquered land calms down 75% sooner | Holy Roman Empire (Hohenstaufen): Imperial Castle; Welf Germany (Otto IV): Dankwarderode and the Lion; Kingdom of León: Hall of the Cortes |
