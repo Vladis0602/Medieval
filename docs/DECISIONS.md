@@ -2732,3 +2732,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Realm colours:** Hungary and the Almohads darker, Portugal and Serbia lighter, the Lombard League bluer. Neighbors that differed by 2 to 10 for red- or green-blind players now differ by at least 13. The coat of arms belongs to the colour in the scenario, so a save listed on the start screen from before shows a plain shield for these realms.
 - **Tax levels** that can't be chosen yet keep dark numbers in a dashed frame. **The hint card** gets narrower beside the list of the realm.
 - **No rule, bot or balance change**, so no bot matches.
+- **Speed:** the size of the font is read once and kept (`remPx`): the map asks for the width of the windows at every frame of a drag.

@@ -20,11 +20,16 @@ export function mountTextSize(btn, storage = safeStorage()) {
   btn.addEventListener("click", () => {
     const next = document.documentElement.dataset.text === "large" ? "normal" : "large";
     document.documentElement.dataset.text = next;
+    rootPx = null;
     try { storage?.setItem(KEY, next); } catch { /* full or refused: only for now */ }
     show();
   });
   show();
 }
 
-/** Pixels of a length in rem, now. */
-export const remPx = (rem) => rem * parseFloat(getComputedStyle(document.documentElement).fontSize);
+/** The size of the root font (px), null when it has to be read anew: reading it makes the browser work out the page. */
+let rootPx = null;
+globalThis.addEventListener?.("resize", () => { rootPx = null; });
+
+/** Pixels of a length in rem. Cheap: the map asks at every frame of a drag. */
+export const remPx = (rem) => rem * (rootPx ??= parseFloat(getComputedStyle(document.documentElement).fontSize));

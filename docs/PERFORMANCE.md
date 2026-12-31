@@ -144,6 +144,10 @@ What helped: a third as many marks; a quick inside test (`insideTest`); one draw
 everything in view; and working them out in idle moments after the map is on screen. The land picture adds about 1 MB
 to the first download, after the map itself. **So the check below must also scroll over land not seen yet.**
 
+### Two-year matches on a PC (2026-12-31)
+
+See `docs/reviews/speed-2026-12-31.md`: day 42 runs as smoothly as day 1; loading and the redraw after a zoom are the slow parts.
+
 ## Check (about 10 minutes, on the PC)
 
 1. Run `python3 -m http.server 8000` and open http://localhost:8000/ in Chrome or Edge.
