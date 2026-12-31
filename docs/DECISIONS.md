@@ -2759,3 +2759,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 ### D-328 (2026-12-31): Sounds are tried on a page of their own first
 - **Trial, not in the game:** `docs/wireframes/sounds/` plays sounds for eight occasions (ten sounds: battles and provinces have one for good and one for bad news), made in code by `synth.js` (horn, bells, lute, recorder, drum, hammer). No recordings, no licences, no package. The user listens and marks what to keep.
 - **Checked by measuring only:** pitch within 2 cents, no clipping, no clicks from cut-off notes, loudness by occasion. How they sound is the user's call. Sound stays out of scope for v1 until the user decides otherwise.
+
+### D-329 (2026-12-31): Spears weaken a charge by their share; a Trading Post worth building; Reckless does something
+- **Why:** findings 2, 4 and 5 of `docs/reviews/player-decisions-2026-12-31.md`, approved by the user.
+- **Charge:** enemy spearmen take a part off it as big as their share of the units (`spearChargeStopShare` 1.0 in `units.json`), instead of cancelling it whole from a quarter of spears on. Value destroyed for value lost of Knights against an army with 35% spears: 0.57 (was 0.51), with 20%: 0.68 (0.59); against none 0.90 and against spears alone 0.37, as before. The gain is small: Knights stay a poor choice against spears. The forecast says how much the spearmen take off.
+- **Trading Post:** +20% gold per level (was 5%), no upkeep (was 0.1 gold and 0.2 timber), 30% less carriage loss per level (was 15%, the limit of 60% stays). It pays back in about 205 h in the best eighth of the provinces and 515 h in the middle one (Market Town: 76 and 113 h), so it is a second gold building for rich provinces.
+- **Reckless:** +20% damage dealt, +10% taken (was 15% each, which cancelled out): 1.15 times as good a trade, close to Brave (1.12).
+- **Checked:** all 41 combat targets and the season, siege and commander targets hold, none was changed. The check with bot matches is noted below when it is done.

@@ -36,8 +36,8 @@ test("options: only buildings allowed here, next level's cost, time, upkeep and 
   assert.equal(b.options.find((o) => o.building === "granary").payback, null, "earns nothing by itself");
   assert.equal(hoursText(95.7), "4 d", "never 3 d 24 h");
   const post = b.options.find((o) => o.building === "trading_post");
-  assert.equal(post.payback, Infinity);
-  assert.equal(paybackText(post), "earns less than its upkeep");
+  assert.ok(Number.isFinite(post.payback), "a Trading Post earns gold now (D-329)");
+  assert.equal(paybackText({ ...post, payback: Infinity, upkeep: { gold: 1 } }), "earns less than its upkeep");
   assert.deepEqual(b.options.find((o) => o.building === "stables").upkeep, { gold: 0.2, timber: 0.3 });
   const fort = b.options.find((o) => o.building === FORT_ID);
   assert.deepEqual([fort.name, fort.level, fort.cost], [rules.fortLevels[1].name, 2, { gold: 150, timber: 150 }]);

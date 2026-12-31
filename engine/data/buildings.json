@@ -162,15 +162,11 @@
     "timber": 60
    },
    "buildHours": 9,
-   "upkeep": {
-    "gold": 0.1,
-    "timber": 0.2
-   },
    "placement": {},
    "effects": {
-    "routeLossReductionPct": 0.15,
+    "routeLossReductionPct": 0.3,
     "productionPct": {
-     "gold": 0.05
+     "gold": 0.2
     }
    },
    "description": "Trade routes through it, yours or an ally's, lose less."

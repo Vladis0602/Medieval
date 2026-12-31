@@ -119,8 +119,8 @@
     "cautious"
    ],
    "effects": {
-    "damagePct": 0.15,
-    "damageTakenPct": 0.15
+    "damagePct": 0.2,
+    "damageTakenPct": 0.1
    }
   },
   "just": {

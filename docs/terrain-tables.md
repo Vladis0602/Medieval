@@ -244,7 +244,7 @@ Zones by latitude: northern ≥ 54°N, mediterranean ≤ 42°N, otherwise contin
 | marsh | 6.5 | 28% |
 | steppe | 25.3 | 110% |
 
-*Spearmen also cancel the charge entirely if they are ≥25% of the enemy army (§10), so on any terrain knights should never charge into massed spears.*
+*Spearmen also take a part off the charge as big as their share of the enemy army (§10), so knights should never charge into massed spears.*
 
 ### Winter attrition for a 20-unit army outside its territory (one week = 168 game hours)
 

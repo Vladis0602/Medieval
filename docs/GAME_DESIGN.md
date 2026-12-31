@@ -218,7 +218,7 @@ Each Road level removes 40% of the terrain and season movement penalty inside th
 | Category | Buildings | Role |
 |---|---|---|
 | Economy | Farmland, Lumber Camp, Mine, Horse Pastures, Market Town | +20–25% of one resource per level. Farmland also adds +2 supply and +1 levy; Market Town adds +5 morale and +1 supply |
-| Trade | **Trading Post** (new), **Port** (new, coast only) | Lower carriage loss on trade routes (−15% per level, up to −60%); sea trade must start and end at a Port |
+| Trade | **Trading Post** (new), **Port** (new, coast only) | Trading Post: +20% gold per level, no upkeep, and 30% less carriage loss per level on the trade routes through it, up to −60% (D-329); sea trade must start and end at a Port |
 | Stability | Church | +8 morale per level, slower morale loss |
 | Logistics | Granary, Road (no slot) | Castle food +50% per level and a smaller winter grain penalty; Roads remove 40% of the movement penalty per level |
 | Naval (D-189) | **Shipyard** (coast only, beside a Port, 2 levels) | Builds warships (§10a) |
@@ -428,7 +428,7 @@ All constants are in `engine/data/units.json` → `combat` (current values in `u
   - **In the city:** an army reaching a city with hostile troops fights everything there: the field armies standing in it **and the province's garrison, which sallies out beside its realm's army**. All fighting is in the open; the walls only matter in a siege (§14). If the defenders lose, the field armies retreat and the garrison's survivors fall back behind the walls (a siege follows, M7); without a fort the garrison is routed.
   - A garrison alone behind its walls doesn't come out: that is a siege. Armies of either realm that reach a battle join their side.
 - **Round (every 1 game hour):**
-  1. **Charge (round 1 only):** charge units add their Charge to Melee, × the terrain charge multiplier (§5a). If ≥ 25% of the enemy units (by count) have the `Spear` tag, the charge is cancelled.
+  1. **Charge (round 1 only):** charge units add their Charge to Melee, × the terrain charge multiplier (§5a). Enemy spearmen take a part off it as big as their share of the units (by count): a quarter of spears leaves three quarters of the charge, nothing but spears stops it (D-329).
   2. **Ranged phase:** every `Ranged` unit hits with Pierce (javelin units only in round 1).
   3. **Melee phase:** every non-siege unit hits with Melee (ranged units weakly).
   4. **Siege phase:** siege units hit the fort if there is one; otherwise rams use Melee and trebuchets use Pierce against units.
@@ -503,7 +503,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 | Cruel | Blockades work 30% faster; −10 morale in a province he captures, once |
 | Defender | +20% damage when defending own territory |
 | Winter Campaigner | Ignores half the winter movement penalty and attrition |
-| Reckless | +15% damage dealt, +15% damage taken |
+| Reckless | +20% damage dealt, +10% damage taken |
 | Just *(ruler only)* | +5 morale target in all provinces, while he is free |
 | Ambitious | +1 martial per 2 wins; small chance to demand land (v1.5 events) |
 
@@ -771,7 +771,7 @@ Europe 1200 examples:
 - **Delivery:**
   - Travel time = km ÷ 8 km/h on land (caravans), ÷ 12 km/h at sea (ships).
   - **Winter at sea** (`terrain.json seasons.sea`): on open waters (the northern seas and the Black Sea) ships sail at 60% speed and lose 60% more; on sheltered ones (the Adriatic, the Mediterranean) at 85%, and lose 20% more. Autumn is a little worse than summer on open waters.
-  - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 15% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
+  - **Carriage loss** 5% per 500 km, capped at 25%. Short routes between neighbours are efficient. **Trading Posts** on the route (own or allied) cut the loss by 30% per level, up to −60%; Port level 2 cuts sea loss by a further 25%.
 - **Raids (D-192):** in war, hostile fleets take part of the goods that pass their sea zone, and of what coastal provinces there produce (§10a, D-206). Fleets on guard stop them.
 - **Harbour dues (D-187):** a Port earns 1.5 gold/h per level for every ally its owner trades with through it, if those contracts are worth at least 5 gold/h together.
 - **Disruption:** if a province or Port on a route is captured by a non-ally, or put under siege, contracts using it are **suspended** until a new route exists; goods already on their way still arrive. Raiding trade routes becomes a war aim.
@@ -1007,4 +1007,5 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-30 | Arrows between provinces, armies and fleets (§21, D-312) |
 | 2026-12-30 | A Great Work keeps the builders of its city busy (§7, D-311) |
 | 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions | 2026-12-30 | Daily check up to D-310: signature features, rivers, screens, priorities and open questions brought up to date |
+| 2026-12-31 | Charge against spears, Trading Post, Reckless (§7, §10, §11, D-329) |
 | 2026-12-31 | Daily check up to D-328: hints that step back, large text and keyboard, open offers between new allies (§18a, §21) |

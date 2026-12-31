@@ -114,8 +114,18 @@ function traitDamage(u, phase, fx) {
     (u.tags.includes("Cav") ? fx.cavalryDamagePct ?? 0 : 0) + (u.tags.includes("Levy") ? fx.levyDamagePct ?? 0 : 0);
 }
 
+/**
+ * How much of a cavalry charge gets through to a side, 0 to 1: its spearmen take off a part, the more the bigger
+ * their share (by count); from spearChargeStopShare on nothing is left. Also read by the battle forecast.
+ * @param {import("./rules.js").Rules} rules
+ * @param {Record<string, number>} units  the side that is charged
+ */
+export function chargeLeft(rules, units) {
+  return Math.max(0, 1 - shareWithTag(rules, units, "Spear") / rules.combat.spearChargeStopShare);
+}
+
 /** Attack value and armour type a unit uses in a phase, or null if it doesn't fight in it. */
-function attackFor(u, phase, round, chargeOk, terrain, rules) {
+function attackFor(u, phase, round, charge, terrain, rules) {
   const ranged = u.tags.includes("Ranged");
   const siege = u.tags.includes("Siege");
   if (phase === "ranged") {
@@ -126,7 +136,7 @@ function attackFor(u, phase, round, chargeOk, terrain, rules) {
   }
   if (phase === "melee") {
     if (siege || !(u.melee > 0)) return null;
-    return { atk: u.melee + (chargeOk ? u.charge * rules.terrain.charge[terrain] : 0), armor: "meleeArmor" };
+    return { atk: u.melee + u.charge * rules.terrain.charge[terrain] * charge, armor: "meleeArmor" };
   }
   if (!siege) return null;
   const atk = ranged ? u.pierce : u.melee;
@@ -150,12 +160,12 @@ function phaseHits(rules, att, def, phase, round, terrain, mult, defArmorAdd, fx
   const weight = (id) => (screened && hasAny(getUnit(rules, id), ["Ranged", "Siege"]) ? def[id] * screen.weight : def[id]);
   let totW = 0;
   for (const id of Object.keys(def)) totW += weight(id);
-  const chargeOk = round === 1 && shareWithTag(rules, def, "Spear") < rules.combat.spearChargeNegationShare;
+  const charge = round === 1 ? chargeLeft(rules, def) : 0;
   for (const id of Object.keys(def)) out[id] = 0;
   for (const [aid, n] of Object.entries(att)) {
     if (n <= 0) continue;
     const u = getUnit(rules, aid);
-    const a = attackFor(u, phase, round, chargeOk, terrain, rules);
+    const a = attackFor(u, phase, round, charge, terrain, rules);
     if (!a) continue;
     const tmult = terrainMultiplier(rules, aid, terrain);
     const boost = (1 + traitDamage(u, phase, fx)) * (1 + X.damagePctPerRank * (ranks[aid] ?? 0));
@@ -284,8 +294,8 @@ export function fightRound(rules, battle, random) {
   const cmA = commanderMultiplier(c, A.martial);
   const cmB = commanderMultiplier(c, B.martial);
   const dealt = { a: 0, b: 0 };
-  const chargeA = round === 1 && shareWithTag(rules, B.units, "Spear") < c.spearChargeNegationShare;
-  const chargeB = round === 1 && shareWithTag(rules, A.units, "Spear") < c.spearChargeNegationShare;
+  const chargeA = round === 1 && chargeLeft(rules, B.units) > 0;
+  const chargeB = round === 1 && chargeLeft(rules, A.units) > 0;
   for (const phase of PHASES) {
     const mA = c.combatScale * cmA * r() * wall * A.morale * (1 + (A.effects.ashorePct ?? 0)) * (1 + (B.effects.damageTakenPct ?? 0)) * (1 / (1 + (B.effects.borderFortBonus ?? 0)));
     const mB = c.combatScale * cmB * r() * B.morale * (1 + (B.effects.ashorePct ?? 0)) * (1 + (A.effects.damageTakenPct ?? 0));

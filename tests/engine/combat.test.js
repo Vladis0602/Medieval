@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  createBattle, fightRound, simulateBattle, battleSummary, battleResolvedPayload,
+  createBattle, fightRound, chargeLeft, simulateBattle, battleSummary, battleResolvedPayload,
   commanderMultiplier, retreatShare, reinforceSide, fortHp, fortDamagePerHour, hoursToBreach,
 } from "../../engine/combat.js";
 import { seed } from "../../engine/rng.js";
@@ -33,16 +33,19 @@ test("hit = max(minHit, attack − armour) + bonus, × COMBAT_SCALE", () => {
   close(hpLost(lcb, "b", "levy_bowmen"), lcLeft * (89 + 40) * C.combatScale);
 });
 
-test("charge in round 1 only, cancelled by ≥ 25% spears, scaled by terrain", () => {
+test("charge in round 1 only, weakened by the share of spears, scaled by terrain", () => {
   // Knights vs Men-at-Arms: 200 + 51 charge − 40 armour.
   const b = round1(side({ knights: 1 }), side({ men_at_arms: 1 }));
   assert.equal(b.rounds[0].charge.a, true);
   close(hpLost(b, "b", "men_at_arms"), (200 + 51 - 40) * C.combatScale);
   const r2 = fightRound(rules, b, null);
   assert.equal(r2.rounds[1].charge.a, false);
-  // Exactly 25% spears by count cancels it; 20% does not.
-  assert.equal(round1(side({ knights: 1 }), side({ men_at_arms: 3, levy_spearmen: 1 })).rounds[0].charge.a, false);
-  assert.equal(round1(side({ knights: 1 }), side({ men_at_arms: 4, levy_spearmen: 1 })).rounds[0].charge.a, true);
+  // Spears take off their share by count (D-329): a quarter of spears leaves three quarters of the charge.
+  const some = round1(side({ knights: 1 }), side({ men_at_arms: 3, levy_spearmen: 1 }));
+  assert.equal(some.rounds[0].charge.a, true);
+  close(hpLost(some, "b", "men_at_arms"), 0.75 * (200 + 51 * 0.75 - 40) * C.combatScale);
+  assert.equal(chargeLeft(rules, { men_at_arms: 3, levy_spearmen: 1 }), 0.75);
+  assert.equal(round1(side({ knights: 1 }), side({ levy_spearmen: 1 })).rounds[0].charge.a, false, "nothing but spears stops it");
   // Hills halve the charge; forest has none (and heavy cavalry deals ×0.85 / ×0.65 there).
   const hills = round1(side({ knights: 1 }), side({ men_at_arms: 1 }), { terrain: "hills" });
   close(hpLost(hills, "b", "men_at_arms") * rules.terrain.defenderBonus.hills, (200 + 51 * 0.5 - 40) * C.combatScale * 0.85);
@@ -158,7 +161,7 @@ test("fixed seed gives a fixed battle; fightRound never changes its input", () =
   const s = battleSummary(rules, a);
   assert.equal(s.rounds, 3);
   assert.equal(s.winner, "a");
-  close(s.efficiency, 1.0839745769217044);
+  close(s.efficiency, 1.101050773650425); // more of the charge gets through since D-329
   const start = createBattle(rules, setup);
   const snapshot = structuredClone(start);
   fightRound(rules, start, random(1));

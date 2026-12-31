@@ -80,7 +80,7 @@ function buildTime(t) {
 }
 
 function checkCombat(c) {
-  for (const k of ["combatScale", "retreatAtHpShare", "spearChargeNegationShare", "noCommanderPenalty",
+  for (const k of ["combatScale", "retreatAtHpShare", "spearChargeStopShare", "noCommanderPenalty",
     "martialPctPerPointFromFive", "fortWallMultiplier2", "minHit", "maxRounds", "companyGoneBelow"]) {
     if (typeof c?.[k] !== "number") throw new Error(`rules: units.json combat.${k} is missing`);
   }

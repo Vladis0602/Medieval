@@ -190,7 +190,7 @@ base = (14 + 10 * ch["plains"] - 1) * cm["plains"]
 for t in TER:
     d = (14 + 10 * ch[t] - 1) * cm[t]
     D.append(f"| {t} | {d:.1f} | {d / base * 100:.0f}% |")
-D += ["", "*Spearmen also cancel the charge entirely if they are ≥25% of the enemy army (§10), so on any terrain knights should never charge into massed spears.*", "",
+D += ["", "*Spearmen also take a part off the charge as big as their share of the enemy army (§10), so knights should never charge into massed spears.*", "",
       "### Winter attrition for a 20-unit army outside its territory (one week = 168 game hours)\n",
       "| Province | Climate | %/hour | ≈ HP lost over a winter week |", "|---|---|---|---|"]
 for pid in ["prov_great_plain", "prov_tyrol", "prov_prussia", "prov_scania", "prov_morea"]:

@@ -33,6 +33,9 @@ test("buildingGain counts the morale a building adds and its upkeep, and leaves 
   assert.ok(buildingGain(rules, world, angry, G, "market_town", 1) !== buildingGain(rules, world, s, G, "market_town", 1), "taxes change what a market brings");
   assert.equal(buildingGain(rules, world, s, G, "granary", 1), null, "earns nothing by itself");
   assert.equal(buildingGain(rules, world, s, G, "port", 1), null, "its worth is the trade");
-  assert.ok(buildingGain(rules, world, s, G, "trading_post", 1) < 0, "less than its upkeep");
+  assert.ok(buildingGain(rules, world, s, G, "trading_post", 1) > 0);
+  const dear = structuredClone(rules.buildings);
+  dear.buildings.trading_post.upkeep = { gold: 9 };
+  assert.ok(buildingGain({ ...rules, buildings: dear }, world, s, G, "trading_post", 1) < 0, "less than its upkeep");
   assert.deepEqual(s, copy);
 });

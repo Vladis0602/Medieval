@@ -15,7 +15,7 @@
 import { comeAshore } from "./ashore.js";
 import { armyAnywhere } from "./voyages.js";
 import { armiesHidden } from "./vision.js";
-import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, shareWithTag, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield, retreatShare } from "./combat.js";
+import { createBattle, fightRound, reinforceSide, setCommand, battleSummary, commanderMultiplier, chargeLeft, screensBackLine, terrainMultiplier, defenderTerrainBonus, battlefield, retreatShare } from "./combat.js";
 import { siegeStatus, createAssault, assaultRound, createSally, besiegersBroke } from "./siege.js";
 import { hostile, fightersAt, battleAt, sideOf, lineUp, sideToJoin, relieves, sideRealms } from "./battles.js";
 import { heldShore } from "./coasts.js";
@@ -252,8 +252,8 @@ function modifiers(rules, start) {
   if (start.round === 0) {
     for (const [k, o] of [["a", "b"], ["b", "a"]]) {
       if (!Object.entries(start.sides[k].units).some(([id, n]) => n > 0 && rules.units[id].charge > 0)) continue;
-      const negated = shareWithTag(rules, start.sides[o].units, "Spear") >= rules.combat.spearChargeNegationShare;
-      out.push({ kind: negated ? "chargeNegated" : "charge", side: ROLE[k], value: rules.terrain.charge[terrain], text: terrain });
+      const left = chargeLeft(rules, start.sides[o].units);
+      out.push({ kind: left > 0 ? "charge" : "chargeNegated", side: ROLE[k], value: rules.terrain.charge[terrain], text: terrain, left });
     }
   }
   for (const k of ["a", "b"]) {

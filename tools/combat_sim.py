@@ -1,6 +1,6 @@
 """Reference combat simulator (Python) for balance work before the JS engine exists.
 
-Implements GDD §9-§10 exactly: AoE-style armour/bonus hits, charge (negated by >= 25% spears), ranged phase,
+Implements GDD §9-§10 exactly: AoE-style armour/bonus hits, charge (weakened by the share of spears), ranged phase,
 melee phase, siege phase, terrain class multipliers, defender bonus, forts, commanders, retreat at 30% HP.
 Unit counts are continuous (a company at 40% HP deals 40% damage), which is what the engine should do too.
 
@@ -106,7 +106,8 @@ def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=F
             return x["count"] * scr["weight"]
         return x["count"]
     tot_w = sum(weight(x) for x in deff.values())
-    charge_ok = rnd == 1 and _share_tag(deff, "Spear") < C["spearChargeNegationShare"]
+    # Spearmen take a part off the charge: the bigger their share, the more; at spearChargeStopShare all of it.
+    charge = max(0.0, 1 - _share_tag(deff, "Spear") / C["spearChargeStopShare"]) if rnd == 1 else 0.0
     out = {k: 0.0 for k in deff}
     for a in att.values():
         u, n = a["u"], a["count"]
@@ -120,7 +121,7 @@ def _hits(att, deff, phase, rnd, terrain, mult, def_armor_add, fx={}, own_land=F
             armor_key = "pierceArmor"
         elif phase == "melee":
             if "Siege" in u["tags"] or u.get("melee", 0) <= 0: continue
-            atk = u["melee"] + (u.get("charge", 0) * T["charge"][terrain] if charge_ok else 0)
+            atk = u["melee"] + (u.get("charge", 0) * T["charge"][terrain] * charge)
             armor_key = "meleeArmor"
         else:  # siege phase vs units (no fort)
             if "Siege" not in u["tags"]: continue

@@ -65,8 +65,8 @@ test("terrain, charge, screening and commanders are named", () => {
   const knights = f.modifiers.find((m) => m.kind === "terrainUnit" && m.unit === "knights");
   assert.ok(knights && knights.value < 1, "knights are weaker in forest");
   assert.ok(kinds("attacker").includes("noCommander"));
-  // East has 2 of 4 companies spears: west's knights' charge is negated.
-  assert.ok(kinds("attacker").includes("chargeNegated"));
+  // East has 2 of 4 companies spears: they take half off the charge of west's knights (D-329).
+  assert.equal(f.modifiers.find((m) => m.kind === "charge" && m.side === "attacker").left, 0.5);
   assert.ok(kinds("defender").includes("screened"), "east's bowmen and crossbowmen stand behind its spears");
   const def = f.modifiers.find((m) => m.kind === "terrainDefense");
   assert.equal(def.value, rules.terrain.defenderBonus.forest);

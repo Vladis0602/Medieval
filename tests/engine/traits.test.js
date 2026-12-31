@@ -62,10 +62,10 @@ test("damage: melee, cavalry, levies, all of it and what is taken, each by its s
   near(ratio(["inspiring"], M), 1.15);
   near(ratio(["inspiring"], L), 1.15 * 1.1);
   near(ratio(["defender"], M, "a", true), 1.2);
-  near(ratio(["reckless"], M), 1.15);
+  near(ratio(["reckless"], M), 1.2);
   assert.ok(ratio(["brave"], B) > 1 && ratio(["brave"], B) < 1.1, "not the arrows");
   const few = { men_at_arms: 60 };
-  near(ratio(["reckless"], few, "b"), 1.15, "damage taken");
+  near(ratio(["reckless"], few, "b"), 1.1, "damage taken: less than what he deals more (D-329)");
 });
 
 test("a cautious commander breaks off earlier", () => {
