@@ -2640,3 +2640,15 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Keys:** comma and full stop for armies and fleets, with Shift for provinces (by the key's place on the keyboard).
 - No arrows on what isn't the player's, on a group of armies, or with only one of a kind. Below the province's name, realm and city now have the whole width, so nothing of them is cut off.
 - `ui/parts/stepper.js`.
+
+### D-313 (2026-12-31): Full bot matches of two years, and the Great Works compared
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe, 60 Swift with the works dealt anew (`--deal-works`), 12 Swift on the smaller map, with commit 1c5f3b1: bolder bots (D-305), espionage (D-306, D-307), two years (D-308), Great Works (D-310, D-311). The report is `docs/maps/europe_full/1200-bots.md` (Classic). D-303 measured one-year matches, so totals per match can't be compared with it directly.
+- **Targets:** 5 of 5 at both paces, no refused orders. Highest: the Empire at Swift (24 of 100, 1.92 times its fair share; limit 2), Kiev at Classic (24, 1.87 times). Every realm wins at least 4 times at both.
+- **Livelier:** Swift, mean per match: battles 151, conquests between realms 57, wars 37, revolts 7. Classic: 52, 19, 27, 2.
+- **The ending:** the side that leads on day 7, 14, 21, 28, 35, 42 and 49 wins 42, 45, 49, 51, 67, 80 and 94 of 100 at Swift, 56, 63, 72, 71, 71, 84 and 94 at Classic. Every match runs to day 56.
+- **Weak realms:** at Swift the Welfs are wiped out in 25 of 100 matches (their land then mostly with France and the Empire), Bulgaria in 17 (Byzantium, Serbia), Aragon and Galicia-Volhynia in 10. At Classic: Bulgaria in 3, the Welfs in 1. The report's "Realms eliminated" counts every fall, and a realm can come back and fall again; the numbers here count matches.
+- **Great Works:** finished by 2,869 of 3,000 realms at Swift (median day 12.7, 97% of these in the first year) and 2,999 at Classic (day 8.6). Galicia-Volhynia (80), the Welfs (85) and Bulgaria (86) finish least often at Swift.
+- **The kinds compared** (180 realms each, victory points at the end against the dummy, one standard error 0.6 to 0.7): from -0.7 (court) to +0.3 (cathedral); none is proven. All real works together against no work: +0.2 ± 0.5 victory points, +0.1 ± 0.2 provinces. Two differences in wins (walls, lodge) pass two standard errors, about what chance gives among so many comparisons. So no kind is clearly too strong or too weak, and as a whole they have no effect that 60 matches can show. Effects below about one victory point could be missed.
+- **Agents** in 4 Swift matches: 103 to 247 missions, mostly scouting. The most sabotages against one realm in a match: 3, 4, 3 and 8 (Sweden; goal: at most 6).
+- **Smaller map:** 3 of 5 in 12 matches, France wins 11, Bulgaria none. Left alone (D-238).
+- **Not changed:** the balance. The user decides.
