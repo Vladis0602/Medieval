@@ -2755,3 +2755,7 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Decision** (point 1 of the second code review, approved by the user): `tests/browser/play.browser.js` starts a match, opens every window, builds, raises levies, marches, saves and loads on a PC, and opens the main sheets on an emulated phone. Any error on the page or missing file fails it. It is a job of its own in CI, beside the other checks.
 - **Dependency:** Playwright, exact version in `package.json`, for this test only. `npm test` and the game need no packages.
 - **Why:** 13 files of the interface were never loaded by a test, and a button that lies under a window looks fine to the others.
+
+### D-328 (2026-12-31): Sounds are tried on a page of their own first
+- **Trial, not in the game:** `docs/wireframes/sounds/` plays sounds for eight occasions (ten sounds: battles and provinces have one for good and one for bad news), made in code by `synth.js` (horn, bells, lute, recorder, drum, hammer). No recordings, no licences, no package. The user listens and marks what to keep.
+- **Checked by measuring only:** pitch within 2 cents, no clipping, no clicks from cut-off notes, loudness by occasion. How they sound is the user's call. Sound stays out of scope for v1 until the user decides otherwise.
