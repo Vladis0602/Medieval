@@ -292,7 +292,7 @@ body[data-layout="mobile"] .chart-grid text { font-size: 15px; }
   border-radius: 6px;
   box-shadow: 0 3px 10px rgba(59, 47, 30, 0.3);
   font-family: var(--font-text);
-  font-size: 0.86rem;
+  font-size: var(--size-s);
   line-height: 1.35;
   animation: toast-in 0.2s ease-out;
 }
@@ -329,7 +329,7 @@ body[data-layout="mobile"] .chart-grid text { font-size: 15px; }
 .notice-body { min-width: 0; }
 .notice-body strong { font-family: var(--font-head); }
 .toast.urgent strong, .notice.urgent strong { color: var(--bad); }
-.notice-time { display: block; font-size: 0.78rem; }
+.notice-time { display: block; font-size: var(--size-xs); }
 .notice-paused { flex: none; align-self: center; padding: 1px 6px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 0.75rem; }
 .notice-log {
   position: absolute;
@@ -346,7 +346,7 @@ body[data-layout="mobile"] .chart-grid text { font-size: 15px; }
   border-radius: 6px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   font-family: var(--font-text);
-  font-size: 0.86rem;
+  font-size: var(--size-s);
 }
 .notice-log[hidden] { display: none; }
 .notice-list li { border-bottom: 1px dashed var(--border-soft); }
@@ -360,12 +360,12 @@ body[data-layout="mobile"] .toast-close { width: 44px; }
 body[data-layout="mobile"] .notice-list .notice-open { min-height: 44px; }
 
 /* Battle forecast (M5, D-101), in the route tooltip and the army bar's confirm card. */
-.forecast { margin-top: 6px; padding: 5px 7px; border-left: 4px solid var(--bronze); background: var(--parchment-deep); border-radius: 3px; font-family: var(--font-text); font-size: 0.86rem; line-height: 1.4; }
+.forecast { margin-top: 6px; padding: 5px 7px; border-left: 4px solid var(--bronze); background: var(--parchment-deep); border-radius: 3px; font-family: var(--font-text); font-size: var(--size-s); line-height: 1.4; }
 .forecast.win { border-left-color: var(--good-bar); }
 .forecast.loss { border-left-color: var(--bad-bar); }
 .forecast.loss > strong { color: var(--bad); }
 .forecast.win > strong { color: var(--good); }
-.forecast-note { font-size: 0.78rem; }
+.forecast-note { font-size: var(--size-xs); }
 
 /* M5.5 visual base. */
 .bell.has-unread { background: var(--bad); border-color: #c25b4a; }
@@ -480,7 +480,7 @@ body[data-input="touch"] .keys-pc, body:not([data-input="touch"]) .keys-touch { 
   .realm-name { display: none; }
   .topbar { gap: 4px; padding: 4px 6px; }
   .clock { gap: 6px; }
-  .topbar .resources { font-size: 0.86rem; }
+  .topbar .resources { font-size: var(--size-s); }
 }
 @media (max-width: 1279px) {
   .res-list { gap: 0 4px; }
@@ -624,7 +624,7 @@ body[data-layout="mobile"] .tab-body .tile-name { font-size: 0.66rem; letter-spa
 .unit-card { position: relative; display: flex; flex-direction: column; align-items: center; height: 92px; padding: 4px 4px 0; overflow: hidden; background: linear-gradient(var(--parchment-hover), var(--parchment-deep)); border: 1px solid var(--bronze); border-radius: var(--radius); }
 .unit-card > .icon { flex: none; width: 30px; height: 30px; }
 .unit-card.is-unique, .tile.is-unique { border: 2px solid var(--gold); }
-.unit-count { order: -1; align-self: flex-end; height: 15px; font-size: 0.78rem; line-height: 15px; white-space: nowrap; }
+.unit-count { order: -1; align-self: flex-end; height: 15px; font-size: var(--size-xs); line-height: 15px; white-space: nowrap; }
 .unit-name { display: flex; align-items: center; height: 2.4em; margin-top: 4px; font-size: var(--size-xs); line-height: 1.2; text-align: center; }
 .unit-card .meter { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; height: 5px; margin: 0; border-radius: 0; }
 .unit-card .meter.strength > span { background: var(--good-bar); }
@@ -1058,7 +1058,7 @@ body:not([data-layout="mobile"]) #recruit-detail { position: sticky; bottom: -12
 .works .tiles { margin-top: 7px; }
 #works-list { padding-top: 14px; }
 .works .build-text .link { min-height: 0; }
-.works .tiles + h3 { margin-top: 12px; }
+.works :is(.tiles, p) + h3 { margin-top: 12px; }
 body[data-layout="mobile"] .works .build-text .link { min-height: var(--tap); }
 .army-number { display: inline-block; min-width: 16px; margin-right: 5px; padding: 0 4px; font-size: var(--size-xs); line-height: 1.4; text-align: center; color: var(--ink); background: var(--parchment-deep); border: 1px solid var(--gold); border-radius: 3px; }
 

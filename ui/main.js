@@ -338,6 +338,6 @@ applyLayout();
 window.addEventListener("resize", applyLayout);
 start().catch((err) => {
   document.getElementById("new-game").remove();
-  document.getElementById("map").textContent = `The game failed to start: ${err.message}`;
+  document.getElementById("map").textContent = `The game could not start (${err.message}). Check your connection and reload the page.`;
   console.error(err);
 });

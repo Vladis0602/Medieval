@@ -169,8 +169,8 @@ function contractsHtml(t) {
   const rows = t.contracts.map((c) => {
     const state = c.suspended ? `<span class="blocked">Suspended: no open route${infoHtml("Lost land, a siege or a blockade is in the way. It goes on when there is a route again.")}</span>`
       : c.short ? `<span class="blocked">Last shipment missed: not enough goods</span>`
-        : c.next === null ? "" : `<span class="muted">Next in ${roughHours(c.next)}</span>`;
-    return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${Math.round(c.days * 10) / 10} days to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${dealHtml({ give: c.give, get: c.get, days: 0 }, "/h")}</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;
+        : c.next === null ? "" : `<span class="muted">Next goods arrive in ${roughHours(c.next)}</span>`;
+    return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${roughHours(c.days * 24)} to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${dealHtml({ give: c.give, get: c.get, days: 0 }, "/h")}</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;
   });
   return rows.length ? `<section><h3>Contracts</h3><ul class="plain">${rows.join("")}</ul></section>` : "";
 }

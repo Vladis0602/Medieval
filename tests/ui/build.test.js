@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, realmIncome, realmUpkeep, FORT_ID, hours } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { buildInfo, buildSectionHtml, hoursText, paybackText } from "../../ui/panels/build.js";
+import { buildInfo, roadText, buildSectionHtml, hoursText, paybackText } from "../../ui/panels/build.js";
 import { realmEconomy, resourceBarHtml } from "../../ui/panels/resourceBar.js";
 import { seasonLine } from "../../ui/panels/topBar.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -148,4 +148,11 @@ test("a reason that holds for the whole province is said once; full slots hide t
 
 test("building texts are one short sentence or two: the numbers are in the tooltip's rows", () => {
   for (const [id, b] of Object.entries(rules.data.buildings.buildings)) assert.ok(b.description.length <= 60, `${id}: ${b.description.length}`);
+});
+
+test("a road says what it does here: on plains only bad weather makes it worth it (D-319)", () => {
+  const T = rules.terrain;
+  assert.equal(roadText(T, { terrain: "plains", climate: "continental" }, 1), "Level 1 here: heavy infantry marches no faster in summer, 13% faster in winter.");
+  assert.match(roadText(T, { terrain: "hills", climate: "continental" }, 1), /17% faster in summer, 42% faster in winter/);
+  assert.match(roadText(T, { terrain: "mountains", climate: "northern" }, 1), /40% faster in summer, 8\.6 times as fast in winter/);
 });

@@ -79,7 +79,7 @@ test("news, chronicle, tooltip and advice name it", () => {
   const payload = { realm: "england", provinceId: "prov_london", kind: "bridge", stage: 3 };
   const s = withWork(3);
   const news = noticeFor({ id: "e1", type: "GreatWorkCompleted", time: 0, payload }, ctxOf(s));
-  assert.deepEqual([news.title, news.text], ["Kingdom of England finishes its Great Work", "London Bridge in Home Counties."]);
+  assert.deepEqual([news.title, news.text], ["England finishes its Great Work", "London Bridge in Home Counties."]);
   assert.equal(noticeFor({ id: "e2", type: "GreatWorkCompleted", time: 0, payload: { ...payload, realm: "france", provinceId: "prov_paris", kind: "cathedral" } }, ctxOf(s)).level, "urgent");
   s.events.push({ id: "e1", type: "GreatWorkCompleted", time: 0, payload });
   assert.ok(dayPage(1, ctxOf(s)).others.some((t) => /England finished London Bridge/.test(t)));

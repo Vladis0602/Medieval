@@ -203,7 +203,7 @@ function supplySection(p) {
     !s.own && s.used === 0 && s.parts.forage < 1 ? "Eaten bare by your armies, recovering" : "",
     s.weatherMax > 0 ? `<span class="warn">${icon("warning")} ${s.weatherMin > 0 ? "Harsh weather" : "Summer heat"}: ${s.weatherMin > 0 ? "armies here lose" : "heavy units here lose"} ${dayPct(s.weatherMin || s.weatherMax)} strength a day</span>` : "",
   ].filter(Boolean).map((l) => `<br>${l}`).join("");
-  return `<section><p data-tip="supply:${esc(p.id)}"><span class="fact">${icon("sack")}<span>${s.used > 0 ? `Supply <strong>${fmtSupply(s.used)}</strong> of ${fmtSupply(s.limit)}` : `Feeds <strong>${fmtSupply(s.limit)}</strong> companies`}</span>${
+  return `<section><p data-tip="supply:${esc(p.id)}"><span class="fact">${icon("granary")}<span>${s.used > 0 ? `Supply <strong>${fmtSupply(s.used)}</strong> of ${fmtSupply(s.limit)}` : `Feeds <strong>${fmtSupply(s.limit)}</strong> companies`}</span>${
     s.used > 0 ? meter(pct(s.used, s.limit), s.over > 0 ? "strength" : "morale") : ""}</span>${lines}</p></section>`;
 }
 

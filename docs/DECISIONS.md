@@ -2692,3 +2692,12 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **The match clock never jumps:** `host/wakefulClock.js` counts at most 5 seconds between two looks at the real clock. Single-player only, in the host.
 - **An autosave that fails** is told on the screen once; damaged and newer saves are refused in plain words.
 - **No balance change**, so no bot matches: only steps that used to crash go differently.
+
+### D-319 (2026-12-31): Look and consistency review, and two small jobs
+- **Why:** `docs/reviews/look-consistency-2026-12-31.md`, asked for by the user, with the leftovers of the reliability and player decisions reviews. Small, clear mistakes are fixed at once; the rest waits for the user's choice.
+- **Realm names in the news** are the short ones with an article where needed (`withArticle(shortRealmName())`), as in the chronicle. Windows about one realm keep the full name.
+- **The realm's number of armies** counts those at sea (`allArmies`). **Supply** is the granary icon everywhere. **Levies before companies** on both recruiting pages.
+- **A road says what it does in its province** (`roadText`): how much faster heavy infantry marches there in summer and in winter, from the engine's `speedIn`. The review's "does nothing on plains" was wrong: it helps there by 6 to 24% in winter and a little in spring and autumn, never in summer.
+- **A game that doesn't answer** for 30 seconds (a worker that died without a word) is told on the screen, and the message goes when it answers again. Sleep doesn't count (`wakefulClock`).
+- **A page that can't start** says to check the connection and reload.
+- **No rule, bot or balance change**, so no bot matches.

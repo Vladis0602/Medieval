@@ -10,7 +10,7 @@ import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
 import {
   FORT_ID, slotExempt, provinceSlots, placementOk, isRepair, workCost, workHours, winterTimeMultiplier, finishTime, buildingGain,
-  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt, greatWorkUnderWay, realmCost, realmHours,
+  usedSlots, nextLevel, BORDER_FORT_ID, borderFortCost, borderFortHours, borderFortDef, fortSites, isSea, portSeas, atWar, allied, speedIn, fortLevelDef, maxFortLevel, fortLevelCost, fortLevelHours, buildingUpkeep, fortUpkeep, paceOf, seasonAt, greatWorkUnderWay, realmCost, realmHours,
 } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
@@ -66,6 +66,13 @@ const moreUpkeep = (next, now) => Object.fromEntries(Object.entries(next).map(([
 
 /** Is this a fort of either kind: named by its level, never demolished? */
 const isFort = (bid) => bid === FORT_ID || isBorderFort(bid);
+
+/** What a road level does for armies on foot in this province, in summer and in winter: it takes away part of what land and season cost, so on plains it only helps in bad weather. */
+export function roadText(T, geo, level) {
+  const faster = (season) => Math.round((speedIn(T, geo, "heavy_infantry", 1, season, level) / speedIn(T, geo, "heavy_infantry", 1, season, 0) - 1) * 100);
+  const say = (pct) => (pct >= 100 ? `${(1 + pct / 100).toFixed(1)} times as fast` : pct > 0 ? `${pct}% faster` : "no faster");
+  return `Level ${level} here: heavy infantry marches ${say(faster("summer"))} in summer, ${say(faster("winter"))} in winter.`;
+}
 
 /**
  * Everything the build menu shows for one province, or null if it isn't the player's.
@@ -148,7 +155,7 @@ export function buildInfo(id, { world, engine, state, playerId }) {
     const job = queue.find((q) => q.building === bid);
     const rej = !fort && level > 0 ? check("Demolish", { provinceId: id, building: bid }) : null;
     return {
-      building: bid, level, maxLevel, text: def?.description ?? "",
+      building: bid, level, maxLevel, text: [def?.description, def?.effects?.movementPenaltyReductionPct && roadText(T, geo, Math.min(level + 1, maxLevel))].filter(Boolean).join(" "),
       name: fort ? (level ? fortLevelDef(B, level).name : "Fort") : def?.name ?? label(bid),
       work: job ? { active: job.active, progress: job.progress } : null,
       next: options.find((o) => o.building === bid) ?? null,

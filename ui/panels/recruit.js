@@ -229,8 +229,8 @@ export function recruitSectionHtml(r, notice = "", { picked = null, folds = {}, 
   const detail = !open ? "" : l.options.includes(open) ? levyDetailHtml(open, l, folds) : r.options.includes(open) ? optionHtml(open, r.stock) : shipOptionHtml(open, r.ships.stock, r.ships.ports, port);
   return `<section class="build" id="recruit-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(r)}
-<h3>Companies</h3>${tiles(r.options)}
 <h3 id="levies">Levies <span class="muted">${levies}</span></h3>${tiles(l.options, (o) => ({ mark: o.blocked ? "" : String(l.ready) }))}
+<h3>Companies</h3>${tiles(r.options)}
 ${r.ships ? `<h3 id="ships">Ships</h3>${tiles(r.ships.options, () => ({ kind: "ship" }))}` : ""}
 <div id="recruit-detail">${detail}</div>
 </section>`;

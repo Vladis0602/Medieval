@@ -25,9 +25,9 @@ Can the game be broken? Odd orders, saving at a bad moment, old and damaged save
 
 ## Open, none urgent
 - **The last half minute can be lost.** The game saves itself every 30 seconds and when the tab is hidden. In the test, a match closed after 13 seconds was gone.
-- **A worker that dies without a word** (killed by the browser, for example for lack of memory) leaves the clock standing with no message. It could only be brought about by force.
+- **A worker that dies without a word** (killed by the browser, for example for lack of memory) leaves the clock standing with no message. It could only be brought about by force. *Built since: the screen says so after 30 seconds (D-319).*
 - **Without IndexedDB** (some private windows) saves go to a store of about 5 MB. A save has 2 to 3 MB by day 15 and 5 MB by day 42, so a long match would stop saving there. The player is now told.
-- **If the map can't be loaded** the page says "Failed to fetch". Reloading helps, but it doesn't say so.
+- **If the map can't be loaded** the page says "Failed to fetch". Reloading helps, but it doesn't say so. *Built since (D-319).*
 
 **Two-year match in the browser:** Hungary, left alone, at x5000 with the debug tools, saved and reloaded on day 20. It ran to its end on day 57 in about 20 minutes without an error. Memory stayed between 22 and 54 MB and the usual frame at 16 to 23 ms; now and then one frame took up to 0.9 seconds, while the computer was busy with other tests. The end screen was checked on another finished match.
 

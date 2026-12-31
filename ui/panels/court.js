@@ -2,7 +2,7 @@
 // captives held. The window of the realm on a PC (ui/pc/realmWindow.js), the first page of the Realm
 // tab on a phone (ui/mobile/tabBar.js). Pure; the numbers come from the engine.
 
-import { commanderSlots, deathChance, heirOf, lordProvince, realmCharacters, realmVp, seafarer } from "../../engine/index.js";
+import { allArmies, commanderSlots, deathChance, heirOf, lordProvince, realmCharacters, realmVp, seafarer } from "../../engine/index.js";
 import { esc } from "../html.js";
 import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
@@ -33,7 +33,7 @@ export function courtInfo(ctx) {
   return {
     color: world.realms[realmId].color, taxes: taxesInfo(ctx), special: seafarer(rules, world, realmId)?.text ?? "",
     provinces: world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).length,
-    armies: Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").length,
+    armies: allArmies(state).filter((a) => a.owner === realmId && a.role === "field").length,
     vp: realmVp(world, state)[realmId] ?? 0, vpTotal: world.vpTotal,
     ruler: ruler && ruler.status !== "dead" ? { ...lord(ruler), dying: deathChance(rules, ruler.age), heir: heir.was === "commander" ? heir.character.name : heir.was } : null,
     commanders: people.filter((c) => c.role === "commander").map(lord),

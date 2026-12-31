@@ -16,7 +16,7 @@ import { borderFortName } from "../parts/borderForts.js";
 import { armyName } from "../annals.js";
 import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
-import { plural } from "../format.js";
+import { plural, shortRealmName, withArticle } from "../format.js";
 import { DIPLOMACY_RULES } from "./diplomacyRules.js";
 
 /**
@@ -41,7 +41,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  */
 function namers({ world, rules, state }) {
   const prov = (id) => placeName(world, id);
-  const realm = (id) => world.realms[id]?.name ?? id;
+  const realm = (id) => withArticle(shortRealmName(world.realms[id]?.name ?? id)); // as in the chronicle: "France", "the Byzantine Empire"
   const building = (id) => (id === BORDER_FORT_ID ? "Border fort" : id === "fortifications" ? "Fort" : rules.buildings.buildings[id]?.name ?? id);
   const unit = (id) => rules.units[id]?.name ?? id;
   const army = (id) => armyName({ id }, { world, state });
@@ -135,6 +135,7 @@ export function noticeFor(e, ctx) {
   if (!rule) return null;
   const out = rule(e.payload, ctx.realmId, namers(ctx));
   if (!out) return null;
+  for (const k of ["title", "text"]) if (out[k]) out[k] = out[k].replace(/(^|[.!?] )the /g, "$1The ");
   const other = otherRealm(e.payload, ctx);
   const report = FOUGHT.has(e.type) && e.payload.start ? { report: e.id } : {};
   return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...(other ? { realm: other } : {}), ...(isFarAlliance(e, ctx) ? { quiet: true } : {}), ...out };

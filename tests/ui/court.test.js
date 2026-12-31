@@ -61,3 +61,11 @@ test("a realm without a living ruler or commanders still shows its court", () =>
   for (const c of Object.values(s.characters)) c.status = "dead";
   assert.match(html(s), /no ruler[\s\S]*Nobody yet/);
 });
+
+test("the realm's number of armies counts those at sea too (D-319)", () => {
+  const s = fresh(), n = info(s).armies;
+  const [id, army] = Object.entries(s.armies).find(([, a]) => a.owner === "west" && a.role === "field");
+  delete s.armies[id];
+  s.voyages = { [id]: { army } };
+  assert.equal(info(s).armies, n);
+});

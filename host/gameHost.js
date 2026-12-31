@@ -7,6 +7,7 @@
 
 import { applyDelta } from "./delta.js";
 import { lastOrderNumber } from "./orderIds.js";
+import { wakefulClock } from "./wakefulClock.js";
 
 /** A line to a session: send a message, get answers through `onAnswer`, hear about a crash through `onBreak`. */
 /** @typedef {{send: (message: any) => void, onAnswer: (answer: any) => void, onBreak: (error: Error) => void, close: () => void, where: string}} Line */
@@ -95,6 +96,8 @@ async function createClient({ line, ask, asked }, { playerId, debug = false, ...
   let state = null;
   let failure = null;
   let asking = false;
+  const clock = wakefulClock(); // the time a computer sleeps is no silence
+  let askedAt = 0;
   let fullMap = false;
   let friendly = false;
   // The debug overview's extra wishes, sent with the next question.
@@ -124,12 +127,15 @@ async function createClient({ line, ask, asked }, { playerId, debug = false, ...
       if (failure) throw failure; // like an error of the engine in the page: the game stops, and says so
       if (!asking && (!isPaused() || want)) {
         asking = true;
+        askedAt = clock();
         const w = want;
         want = null;
         ask("frame", undefined, w ?? undefined).then(() => { asking = false; }, (err) => { failure = err; });
       }
       return state;
     },
+    /** For how long, in ms, the game has owed an answer. */
+    silentFor: () => { const t = clock(); return asking ? t - askedAt : 0; },
     makeOrder(from, type, payload = {}) {
       orderCount += 1;
       return { orderId: `local_${orderCount}`, playerId: from, issuedAt: state.time, type, payload };

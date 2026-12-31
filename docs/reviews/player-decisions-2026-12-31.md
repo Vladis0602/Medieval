@@ -48,7 +48,7 @@ Which choices in the game matter, and which are always or never right? Investiga
 - **Suggestion:** leave it for now. Look again in the review of the bots, which may simply use engines too seldom.
 
 ### 7. Smaller points
-- **Roads:** use no slot and cost little, but do nothing on plains (72 of 203 provinces). The build list should say so there.
+- **Roads:** use no slot and cost little, but on plains (72 of 203 provinces) they do nothing in summer and make armies only 6 to 24% faster in winter. The build list now says what a road brings in each province (D-319). *(Corrected: this said "do nothing on plains".)*
 - **Horse Pastures:** 2% of provinces; realms hold about 1,600 unused horses. This follows from finding 2.
 - **Ships:** mostly Raiders (1.4 per realm; Cogs 0.3, War Galleys 0.3 with the Venetian ones).
 - **Agents:** up to day 42 bots sent 220 scouts, 61 shadows, 23 arsonists and 10 to spoil stores, and never stirred unrest. Too few to judge the damaging missions.

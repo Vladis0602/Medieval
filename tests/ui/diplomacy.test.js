@@ -174,7 +174,7 @@ test("contracts: days, what is running, suspended when the route is cut, and end
   p.press({ trade: "send" });
   assert.equal(p.why, undefined);
   let s = send(p.state, "north", "AcceptTrade", { proposalId: Object.keys(p.state.proposals)[0] });
-  assert.match(trade(s), /Contracts<\/h3>[\s\S]*days to go[\s\S]*You give [\s\S]*\/h/);
+  assert.match(trade(s), /Contracts<\/h3>[\s\S]* to go<\/span>[\s\S]*You give [\s\S]*\/h/);
   s = structuredClone(s);
   s.realms.west.capital = null; // no way without a capital
   s = engine.advanceTo(s, s.time + hours(7));

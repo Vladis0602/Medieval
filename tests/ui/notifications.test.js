@@ -150,3 +150,10 @@ test("card and log HTML: escaped, clickable when there is a province", () => {
   assert.match(log, /Auto-pause on/);
   assert.match(logHtml({ items: [], unread: 0 }, { autoPause: false }), /Auto-pause off[\s\S]*Nothing has happened yet/);
 });
+
+test("realms go by their short name in the news, with an article where English wants one (D-319)", () => {
+  const named = (name) => ({ ...west, world: { ...world, realms: { ...world.realms, east: { ...world.realms.east, name } } } });
+  const war = (name) => noticeFor(ev("FleetSlippedAway", { fleetId: "fleet_1", realm: "east", by: "west", zoneId: Object.keys(world.seas?.zones ?? { x: 1 })[0], to: HC }), named(name));
+  assert.match(war("Kingdom of Portugal").text, /^Portugal's ships fled/);
+  assert.match(war("Byzantine Empire").text, /^The Byzantine Empire's ships fled/);
+});
