@@ -32,7 +32,7 @@ Which choices in the game matter, and which are always or never right? Investiga
 - **Suggestion:** show on each button what is left once morale has settled (interface only).
 
 ### 4. The Trading Post is never right
-- Not one in 603 provinces.
+- Not one in 603 provinces. (Found on 1 January 2027: bots aren't allowed to build it at all, so this count proves nothing. The next point does.)
 - Its 5% gold is eaten by its upkeep, so it never pays back. It cuts the losses of a trade route by 15%, but those are usually small: 7.5% would become about 6.4%.
 - **Suggestion:** a clearly stronger effect on trade, or remove it from the game.
 
