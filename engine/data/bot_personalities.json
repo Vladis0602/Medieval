@@ -358,6 +358,10 @@
    "keepGold": 300
   },
   "leaderThresholdShare": 0.3,
+  "betrayal": {
+   "notes": "Leaving an alliance at a bad moment (bots/diplomat.js, D-332): only with honor up to maxHonor, from fromDay on, at least minDays after joining, while another side leads, and with daysAfter left in the match once notice and truce are over. An ally is in trouble if its enemies are `outnumbered` times as strong as it or more. One roll per such ally in rollDays: share × (1 − honor). For awayDays it takes none of those it left as an ally.",
+   "maxHonor": 0.5, "fromDay": 7, "minDays": 4, "daysAfter": 4, "outnumbered": 1.3, "rollDays": 7, "share": 0.25, "awayDays": 14
+  },
   "balance": {
    "notes": "Balance of power (bots/coalition.js, D-156), once the strongest side holds leaderThresholdShare of all VP; each × the bot's balanceOfPower. ally: added to the score of an alliance with anyone outside that side. calls: added to the will to join a war against it. war: added to aggression when thinking of war on it; allies, and all who fight it already, count beside us for war.allyShare of their strength. moreWars: wars it may have beyond war.maxWars for this. From holdBackFrom on a bot starts no other war meanwhile.",
    "ally": 0.4,

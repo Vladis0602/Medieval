@@ -2794,3 +2794,14 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Measured** (same 4 seeds, before and after, means per match): lost by the arriving side 43 and 38; marches to take land lose 5 of 25 open battles (12 of 31); conquests between realms 61 and 66. In the last week: open battles 2.8 and 10.2, sieges begun 1.5 and 9, conquests between realms 0.8 and 8, wars declared 0 and 1.
 - **Still open:** landings go on losing most of their open battles (44 of 55), because nobody sees what waits behind a coast. They stay as they are: about three in ten took their target in the review.
 - **Short check** (12 Swift matches, seeds 1 to 12, commit 8c2b7cf, against the same seeds in D-330; medians per match): no crash, no refused order, 3 of 5 targets, as usual with 12. Provinces changing hands between realms 66 (59), battles 142 (147), wars declared 44 (39), realms wiped out 3 (2). The Almohads are on the winning side in 5 (1), the Empire in 4 (0), France in 3 (1), Hungary in 1 (3); nine realms never win (6). Who wins has shifted; whether that lasts only the full run in the night of 1 January can tell. This change is meant to be in it.
+
+### D-332 (2027-01-01): Realms with little honour sometimes betray an ally
+- **Why:** finding 4 of `docs/reviews/bots-as-opponents-2027-01-01.md`: the design says so (§18), but no bot ever left an alliance. Approved by the user.
+- **Decision** (`betray` in `bots/diplomat.js`, numbers in `bot_personalities.json` `betrayal`): once a day a bot with honor of at most 0.5 looks for an ally whose enemies are at least 1.3 times as strong as it. One roll per such ally in 7 days, with a chance of 0.25 × (1 − honor). It gives the usual notice of 24 hours, and pays with trust and morale where that breaks its oath.
+- **Limits:** not in the first 7 days, nor within 4 days of joining, nor while its own side leads, nor when fewer than 4 days would be left after notice and truce. It takes none of those it left as an ally for 14 days.
+- **Only real bots do it:** the steward and the advisor use the same code, but never betray in a player's name.
+- **Tried:** twice the chance gave 19 betrayals in 4 matches, up to three by one realm. Too many for "sometimes".
+- **Who, in 1200 on All Europe:** Venice, Genoa, Sicily, Novgorod, Denmark, Norway and Sweden.
+
+### D-333 (2027-01-01): Line of sight, proposed
+- `docs/SIGHT_PROPOSAL.md`, after a playtest note of the user: sight in kilometres for every army, fleet, town and fort in place of whole provinces, and turning away from a stronger enemy in sight. **Not decided, nothing built.**

@@ -237,3 +237,36 @@ test("a bot never gets the match's secret seed, only what is drawn from it", () 
   assert.equal(seen.state.gameSeed, null);
   assert.ok(!JSON.stringify(seen.state).includes("987654321"));
 });
+
+test("a realm with little honour leaves an ally who is outnumbered in a war, now and then (D-332)", () => {
+  // Every roll comes true; who betrays is then a question of the rules alone.
+  const sure = { ...evenRules, data: { ...evenRules.data, bots: { ...evenRules.data.bots, global: { ...G, betrayal: { ...G.betrayal, share: 99 } } } } };
+  const engine = make([], { west: "raider", north: "defensive" }, sure);
+  const plan = (edit = () => {}, realm = "west", e = engine) => {
+    const s = start(e);
+    ally(s, "west", "north");
+    for (const a of Object.values(s.alliances)) for (const m of Object.values(a.members)) m.since = 0;
+    s.years = 2;
+    s.relations["east|north"] = { status: "war", since: 0, attacker: "east" };
+    for (const pid of ["prov_ironhold", "prov_fenmoor", "prov_highcrag"]) s.provinces[pid].owner = "east"; // the other side leads, and is the stronger
+    edit(s);
+    for (let h = 0; h < 24; h++) {
+      const x = structuredClone(s);
+      x.time = (x.time || days(10)) + hours(h);
+      const t = think(e, x, realm).find((y) => y.type === "LeaveAlliance");
+      if (t) return { ...t, s: x };
+    }
+    return null;
+  };
+  const t = plan();
+  assert.match(t?.why ?? "", /Northern Realm is outnumbered in its war, and its land lies next to ours/);
+  const gone = structuredClone(engine.advanceTo(send(engine, t.s, "west", "LeaveAlliance", {}), t.s.time + hours(25)));
+  assert.ok(!allied(gone, "west", "north"));
+  for (let h = 0; h < 24; h++) assert.ok(!think(engine, { ...gone, time: gone.time + days(3) + hours(h) }, "west").some((x) => x.type === "ProposeAlliance" && x.payload.realmId === "north"), "it doesn't crawl back");
+  assert.equal(plan(() => {}, "north"), null, "an honourable realm keeps its word");
+  assert.equal(plan((s) => { s.relations = {}; }), null, "nobody is in trouble");
+  assert.equal(plan((s) => { for (const p of Object.values(s.provinces)) if (p.id !== "prov_ironhold" && p.owner === "east") p.owner = "west"; }), null, "not while its side leads");
+  assert.equal(plan((s) => { s.time = days(50); }), null, "too late to gain by it");
+  assert.equal(plan((s) => { s.players.bot_west.kind = "human"; }), null, "neither a steward nor the advisor betrays in a player's name");
+  assert.ok(!Object.values(G.betrayal).includes(99));
+});

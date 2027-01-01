@@ -692,7 +692,7 @@ Bots use the same realm profile the tools generate (§18a), so their behaviour f
    - This is the main reason a solo run is hard, and it works the same against humans and bots.
 5. **Keep or break promises:**
    - Defensive calls to arms are answered based on honor, trust and how stretched the bot is.
-   - Opportunist personalities (low honor) may leave an alliance at a bad moment and accept the trust penalty.
+   - Realms with little honor (Venice, Genoa, Sicily, Novgorod, Denmark, Norway, Sweden in 1200) now and then leave their alliance when an ally is badly outnumbered in a war, with the usual notice of 24 hours and the trust penalty where it breaks an oath. Never while their side leads or near the end of the match, and they don't return to the same allies for two weeks (D-332).
 6. **Campaign planning uses terrain and season:**
    - Prefers summer campaigns and attacks after the harvest. Avoids mountain passes in winter.
    - Matches the army to the target's terrain: no knights into forest, horse archers on the steppe.
@@ -1012,3 +1012,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2026-12-31 | Daily check up to D-328: hints that step back, large text and keyboard, open offers between new allies (§18a, §21) |
 | 2027-01-01 | Bots build Trading Posts (§18, D-330) |
 | 2027-01-01 | Bots look ahead on roads and at sea, and fight on in the last Winter (§18, D-331) |
+| 2027-01-01 | Realms with little honour sometimes betray an ally (§18, D-332) |
