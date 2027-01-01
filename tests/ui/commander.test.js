@@ -18,10 +18,10 @@ const card = (s) => armyBarHtml(armyInfo("army_1", null, ctx(s), { commander: tr
 const lead = (s, payload) => engine.applyOrder(s, order("player_1", "AssignCommander", payload), 0).state;
 
 test("the bar says who leads, or what it costs to have nobody", () => {
-  assert.match(bar(fresh()), /No commander<\/strong> <span class="muted">−10% damage/);
+  assert.match(bar(fresh()), /No commander: −10% damage/);
   const html = bar(lead(fresh(), { characterId: "char_2", armyId: "army_1" }));
-  assert.match(html, /Led by <\/span><strong>Sir Bertram<\/strong>[\s\S]*data-hint="Martial skill: \+10% damage when leading an army[^"]*"[\s\S]*>7<[\s\S]*Brave[\s\S]*Cavalry Master/);
-  assert.match(html, /data-command="commander"[^>]*>Change commander/);
+  assert.match(html, /data-hint="Sir Bertram leads: \+10% damage\.[^"]*Brave: [^"]*Cavalry Master: [^"]*Click to change the commander\."[\s\S]*<\/span>7</);
+  assert.match(html, /data-command="commander" aria-label="[^"]*Change the commander"/);
 });
 
 test("the card lists every lord, and says why nobody new can be appointed", () => {

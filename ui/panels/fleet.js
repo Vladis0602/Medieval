@@ -192,7 +192,7 @@ function commandsHtml(a, mode) {
     cmd("merge", "Merge", "merge", "Join another of your fleets lying here.")}${cmd("disband", "Pay off", "home", "Give up these ships and their upkeep.")}</div>`;
 }
 
-const unitsHtml = (a) => `${rosterHtml(a.ships, { kind: "ship", name: "Ships", pass: a.pass })}${passNoteHtml(a.ships, a.pass)}`;
+const unitsHtml = (a) => `${rosterHtml(a.ships, { kind: "ship", name: "Ships", pass: a.pass })}`;
 
 /**
  * @param {NonNullable<ReturnType<typeof fleetInfo>>} a
@@ -201,7 +201,7 @@ const unitsHtml = (a) => `${rosterHtml(a.ships, { kind: "ship", name: "Ships", p
 export function fleetBarHtml(a, { mode = null, split = {}, notice = "", done = "", undo = false, input = "pc", stepper = "" } = {}) {
   const card = !a.commandable ? null : mode === "move" && a.order ? moveCard(a) : mode === "split" ? splitCard(a, split) : mode === "merge" && a.together.length ? mergeCard(a) : mode === "disband" && !a.blocked.disband ? disbandCard(a) : null;
   const head = `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${icon("ship")}</span><div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${a.own ? "" : `${esc(a.ownerName)} · `}${shipsText(a.count)} · ${a.speed} km/h</span></h2>
-<p class="${a.fighting ? "fight" : "muted"}">${esc(a.status)}</p></div>${stepper}<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect the fleet" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
+<p class="${a.fighting ? "fight" : "muted"}">${esc(a.status)}</p></div><div class="army-marks">${passNoteHtml(a.ships, a.pass)}</div>${stepper}<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect the fleet" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
   const messages = messagesHtml({ notice, done, undo });
   if (card) return `${head}<div class="army-body army-card">${card.body}</div>${messages}<div class="army-foot">${card.foot}</div>`;
   const damage = !a.own || !a.damaged ? "" : note(a.inPort ? "muted" : "warn", `Strength ${percent(a.strength)}. ${a.inPort ? `Repairs ${a.repairPct}% a day.` : "Repairs only in your own or an ally's Port."}`);

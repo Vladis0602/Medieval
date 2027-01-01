@@ -12,7 +12,7 @@ import { engineDamagePerHour } from "../../engine/siege.js";
 import { realmCost, realmHours, siteEngines, siteCost, siteHours, siteEngineer, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering, hasRoom, maxCompanies } from "../../engine/index.js";
-import { MS_PER_HOUR } from "../../engine/time.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "../../engine/time.js";
 import { packHorsesPerDay } from "../../engine/pack.js";
 import { packHtml } from "./packs.js";
 import { forcedCost, previewMove, standingAt } from "../../engine/movement.js";
@@ -27,7 +27,7 @@ import { fedText, lossesNow, lossText, recoveryText } from "./losses.js";
 import { daysText } from "./capture.js";
 import { forecastHtml, forecastInfo } from "./forecast.js";
 import { fortLevelDef } from "../../engine/forts.js";
-import { commandCardHtml, commandInfo, leaderHtml, leaderInfo } from "./commander.js";
+import { commandCardHtml, commandInfo, leaderInfo } from "./commander.js";
 import { holdingText, roadName } from "../parts/roadNames.js";
 import { fortText } from "../parts/borderForts.js";
 import { missionHtml, missionOffer } from "./agents.js";
@@ -64,6 +64,8 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
   const road = goal && own && !atSea && !straight?.sea ? holdOption(a, goal, near, straight, ctx) : null;
   const pid = goal?.province ?? null;
   const order = hold && road ? road : straight;
+  const onLand = own && !atSea && a.role === "field" && !fighting;
+  const losses = onLand ? lossesNow(a, ctx) : null, fedMs = onLand && !a.move ? foodLeft(a, ctx) : null;
   return {
     id: armyId, name: armyName(a, ctx), honours: own ? honoursText(armyId, ctx) : "", own, ownerName: owner?.name ?? a.owner, color: hexColor(owner?.color, NO_COLOR),
     companies: companies(a), rough: roughArmy(a), strength: a.units ? strength(a) : 1, units, status, fighting, etaAt,
@@ -78,8 +80,8 @@ export function armyInfo(armyId, target, ctx, { near = null, hold = false, assau
     together: own && !atSea ? armiesTogether(a, state).map((b) => ({ id: b.id, name: armyName(b, ctx), companies: companies(b), fits: hasRoom(rules, a, b) })) : [],
     max: maxCompanies(rules),
     levies: own && !atSea && a.role === "field" ? leviesOf(a, ctx) : null,
-    losing: own && !atSea && a.role === "field" && !fighting ? lossText(lossesNow(a, ctx), "here") : "",
-    food: own && !atSea && a.role === "field" && !fighting && !a.move ? foodLeft(a, ctx) : "",
+    losing: losses ? lossText(losses, "here") : "", losingPct: (losses?.pctPerHour ?? 0) * 24,
+    food: fedMs === null ? "" : `The land here feeds it for ${fedText(fedMs)}`, foodShort: fedMs === null ? "" : fedMs < MS_PER_DAY ? "<1 day" : plural(Math.round(fedMs / MS_PER_DAY), "day", "days"),
     siege: own && !atSea && a.role === "field" && !fighting ? siegeInfo(a, ctx, assault) : null,
     siegeOrder: a.siegeOrder, stormMinPct: Math.round(rules.buildings.fortifications.stormOrder.minStrengthLeft * 100),
     standing: a.standing ? { provinceId: a.standing.provinceId, name: provName(a.standing.provinceId) } : null,
@@ -104,11 +106,8 @@ function forceInfo(a, order, { world, engine, state }) {
   return { hours: hours(fast), usual: hours(usual), pct: forcedCost(rules, world, state, { ...here, forced: true }, state.time, fast) };
 }
 
-/** How long others' land still feeds an army that stays (D-120), or "" at home or when it is hungry already. */
-function foodLeft(a, { world, engine, state }) {
-  const { fedMs } = provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner, a);
-  return fedMs === null ? "" : `The land here feeds it for ${fedText(fedMs)}`;
-}
+/** How long others' land still feeds an army that stays (D-120), in ms; null at home or when it is hungry already. */
+const foodLeft = (a, { world, engine, state }) => provinceSupply(engine.rules, world, state, armyProvince(a, state.time), a.owner, a).fedMs;
 
 /**
  * What an army is doing, in words, and when a march of the player's own arrives.
@@ -290,21 +289,36 @@ function honoursText(id, ctx) {
 }
 
 /** Name, owner, size, and what it is doing. */
-function headHtml(a, stepper) {
+function headHtml(a, stepper, marks = "") {
   const eta = a.etaAt === null ? "" : ` · arrives ${esc(formatGameTime(a.etaAt))}`;
   const facts = [a.own ? "" : esc(a.ownerName), a.rough || companyText(a.companies), a.own && a.companies >= a.max ? "full" : "", a.strength < 0.995 ? `${Math.round(a.strength * 100)}% strength` : ""].filter(Boolean).join(" · ");
   return `<header class="army-head"><span class="army-shield" style="--realm:${esc(a.color)}">${shieldIcon(a.color)}</span>
 <div class="army-title"><h2 id="army-title">${esc(a.name)} <span class="muted">${facts}</span></h2>
-<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p>${a.honours ? `<p class="army-honours">${icon("crown")} ${esc(a.honours)}</p>` : ""}</div>
+<p class="${a.fighting ? "fight" : "muted"}">${a.fighting ? `${icon("swords")} ` : ""}${esc(a.status)}${eta}</p></div>${marks && `<div class="army-marks">${marks}</div>`}
 ${a.province ? `<button type="button" class="btn btn-secondary btn-icon" data-province="${esc(a.province.id)}" aria-label="Open ${esc(a.province.name)}" data-hint="Open ${esc(a.province.name)}">${icon("castle")}</button>` : ""}${stepper}<button type="button" class="btn btn-secondary btn-icon" data-deselect-army aria-label="Deselect ${esc(a.name)}" data-hint="Deselect (Esc)">${icon("close")}</button></header>`;
 }
 
-/** What wears the army down (D-117), above the companies so that a small phone shows it too. */
-const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning")} Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.</p>` : "") + (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery.text)}${infoHtml(a.recovery.hint)}</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
+/** The head's marks (D-342): a sign, a word or number, and the whole story in its tooltip. */
+const markHtml = (cls, glyph, short, text) => `<span class="army-mark ${cls}" role="note" tabindex="0" data-hint="${esc(text)}" aria-label="${esc(text)}">${icon(glyph)}${short ? `<span aria-hidden="true">${esc(short)}</span>` : ""}</span>`;
+
+/** What wears the army down or restores it (D-117, D-179), and what it is told to do besides marching. */
+function marksHtml(a) {
+  const r = a.recovery, told = a.commandable;
+  return [
+    a.losing && markHtml("is-bad", "warning", `−${a.losingPct < 1 ? "<1" : Math.round(a.losingPct)}%/day`, `${a.losing}.`),
+    a.ashore && markHtml("is-bad", "ship", `${Math.round(a.ashore.damage * 100)}%`, `Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.`),
+    r && (r.days === null ? markHtml("is-off", "cross", "", `${r.text}. ${r.hint}`) : markHtml("is-good", "cross", r.days < 1 ? "<1 day" : plural(Math.round(r.days), "day", "days"), `${r.text}. ${r.hint}`)),
+    a.food && markHtml("", "grain", a.foodShort, `${a.food}.`),
+    told && a.raiding && markHtml("is-bad", "flame", "Raiding", `Raiding: loots enemy provinces where it stands, doesn't besiege, and marches ${Math.round(a.slowedPct * 100)}% slower.`),
+    told && a.siegeOrder !== "blockade" && markHtml("", a.siegeOrder === "assault" ? "swords" : "trebuchet", "", a.siegeOrder === "assault" ? "Storms forts when it would win. Change it under Orders." : "Bombards forts when it has an engine. Change it under Orders."),
+    told && a.standing && markHtml("", "retreat", "", `Falls back to ${a.standing.name} before a stronger army. Change it under Orders.`),
+    a.honours && markHtml("is-proud", "crown", "", a.honours),
+  ].filter(Boolean).join("");
+}
 
 function unitsHtml(a) {
   if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count${infoHtml("An army counts companies to half the distance it sees (the dashed ring when you select it), light cavalry as far as it sees.")}</p>`;
-  return `${losingHtml(a)}${rosterHtml(a.units, { leader: a.leader, color: a.color, change: a.commandable && !a.blocked.commander, pass: a.pass })}${passNoteHtml(a.units, a.pass)}`;
+  return rosterHtml(a.units, { leader: a.leader, rider: a.rider && { name: a.rider.name, hours: roughHours(a.rider.hours) }, empty: a.commandable ? a.noLeader : "", color: a.color, change: a.commandable && !a.blocked.commander, pass: a.pass });
 }
 
 /** The siege: food and walls, and what the besiegers do (D-121). */
@@ -410,16 +424,6 @@ function ordersCard(a) {
   a.standing ? `<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Stand and fight</button>` : ""}</div>`,
     foot: backBtn,
   };
-}
-
-/** What the army is told to do besides marching: raiding, and where to fall back. */
-function standingHtml(a) {
-  const raid = a.raiding ? `<p class="army-note fight">${icon("flame")} Raiding${infoHtml(`Loots enemy provinces where it stands, doesn't besiege, and marches ${Math.round(a.slowedPct * 100)}% slower.`)}</p>` : "";
-  const fallBack = a.standing
-    ? `<div class="army-note army-standing"><p>${icon("retreat")} Falls back to <strong>${esc(a.standing.name)}</strong> before a stronger army</p>
-<button type="button" class="btn btn-secondary" data-standing="clear" aria-label="Cancel the standing order of ${esc(a.name)}">Cancel</button></div>` : "";
-  const siege = a.siegeOrder === "blockade" ? "" : `<p class="army-note muted">${icon("castle")} ${a.siegeOrder === "assault" ? "Storms forts when it would win" : "Bombards forts when it has an engine"}</p>`;
-  return raid + siege + fallBack;
 }
 
 /** The confirm card of a march: where, how long, what to expect, and the two ways to do it. */
@@ -529,5 +533,5 @@ export function armyBarHtml(a, { mode = null, split = {}, notice = "", done = ""
   const prompt = a.commandable && PROMPTS[mode];
   if (prompt) return `${aimLineHtml({ name: a.name, prompt: adding ? ADD_PROMPT[input] : prompt[input], ...(mode === "move" && !a.atSea && { by, adding }) })}${messages}`;
   const below = a.commandable ? commandsHtml(a, mode) : "";
-  return `${headHtml(a, stepper)}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${leaderHtml(a, mode)}${unitsHtml(a)}${a.commandable ? standingHtml(a) : ""}${missionHtml(a.spy)}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
+  return `${headHtml(a, stepper, marksHtml(a) + passNoteHtml(a.units, a.pass))}<div class="army-body">${a.commandable ? siegeHtml(a, mode) : ""}${unitsHtml(a)}${missionHtml(a.spy)}</div>${a.commandable ? `<div class="army-switches">${forceHtml(a)}${packHtml(a.packs)}</div>` : ""}${messages}${below}`;
 }

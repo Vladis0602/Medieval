@@ -118,5 +118,8 @@ test("the roster: a card for every company, the commander first (D-262)", () => 
   assert.doesNotMatch(html, /×\d/);
   assert.match(html, /class="card-cover" data-command="commander"/);
   a.commanderId = null;
-  assert.doesNotMatch(armyBarHtml(armyInfo("army_1", null, ctx(s))), /is-commander/);
+  const without = armyBarHtml(armyInfo("army_1", null, ctx(s)));
+  assert.match(without, /is-commander is-empty" data-hint="No commander: −10% damage\. Click to choose one\."[\s\S]*data-command="commander"/, "an empty place to fill (D-342)");
+  assert.match(html, /data-tip="unit:knights"[\s\S]*?<span class="sr-only">Knights<\/span>/, "the name is for screen readers and the tooltip");
+  assert.doesNotMatch(html, /unit-name/);
 });

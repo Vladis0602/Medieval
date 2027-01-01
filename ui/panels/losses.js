@@ -64,7 +64,7 @@ export function recoveryText(a, { world, engine, state }) {
   const levies = Object.keys(r.perDay).some((u) => engine.rules.units[u].kind === "levy");
   const text = r.blocked ? NOT_RECOVERING[r.blocked] : `Full strength in ${fedText(r.days * MS_PER_DAY)}`;
   if (!text) return null;
-  return { text, hint: `${fmt(r.missing)} of ${fmt(r.full)} companies' strength lost. ${r.blocked ? "An army recovers while it stands in your own or an ally's land." : levies ? "Levies recover only while their provinces have men enough." : "It recovers while it stands here."}` };
+  return { text, days: r.blocked ? null : r.days, hint: `${fmt(r.missing)} of ${fmt(r.full)} companies' strength lost. ${r.blocked ? "An army recovers while it stands in your own or an ally's land." : levies ? "Levies recover only while their provinces have men enough." : "It recovers while it stands here."}` };
 }
 
 /** Should an army that goes hungry move on? Not while it is on its way already, or while it starves out a fort: the player is told of the loss, but not to give that up. */

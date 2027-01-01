@@ -36,7 +36,7 @@ test("army bar: Pillage, pressed while raiding, with a note", () => {
   assert.doesNotMatch(calm, /Raiding:/);
   const html = armyBarHtml(armyInfo("army_1", null, ctx(raiding())));
   assert.match(html, /data-command="raid"[^>]*aria-pressed="true"/);
-  assert.match(html, /Raiding[\s\S]*Loots enemy provinces where it stands, doesn&#39;t besiege, and marches 20% slower/);
+  assert.match(html, /Raiding: loots enemy provinces where it stands, doesn&#39;t besiege, and marches 20% slower/);
   assert.doesNotMatch(armyBarHtml(armyInfo("army_1", null, ctx(raiding(), "player_2"))), /data-command/, "not for someone else's army");
 });
 

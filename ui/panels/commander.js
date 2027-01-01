@@ -1,4 +1,4 @@
-// The commander of the selected army (M8, D-129): the line in the army bar, and the card that gives
+// The commander of the selected army (M8, D-129): who he is (his card stands first in the roster, unitCard.js), and the card that gives
 // the army to another lord or appoints a new one. Pure; army.js puts them in the bar.
 
 import { commanderMultiplier } from "../../engine/combat.js";
@@ -9,7 +9,7 @@ import { armyName } from "../annals.js";
 import { costHtml } from "../parts/cost.js";
 import { icon } from "../parts/icons.js";
 import { personHtml } from "../parts/people.js";
-import { characterHtml, characterInfo, skillsHtml } from "./characters.js";
+import { characterHtml, characterInfo } from "./characters.js";
 import { infoHtml } from "../parts/info.js";
 import { roughHours } from "./routePreview.js";
 
@@ -65,17 +65,6 @@ export function commandInfo(a, ctx, refusal) {
     lords, slots: commanderSlots(rules, state, a.owner), cost: rules.data.traits.appointment.cost, stock: state.realms[a.owner].resources,
     blocked: refusal("AppointCommander", {}, ctx)?.reason ?? "",
   };
-}
-
-/** The line in the army bar: "Led by X · martial 7 (+10% damage)" with the button that changes it. */
-export function leaderHtml(a, mode) {
-  const { leader: l, rider } = a;
-  if (!l && !a.commandable) return "";
-  const text = l ? `<span class="sr-only">Led by </span><strong>${esc(l.name)}</strong> ${skillsHtml(l, l.effect)}`
-    : `<strong>No commander</strong> <span class="muted">${a.noLeader}</span>`;
-  const coming = rider ? `<br><span class="muted">${esc(rider.name)} takes command in ${roughHours(rider.hours)}</span>` : "";
-  return `<div class="army-note army-leader"><p>${icon("crown")} ${text}${coming}</p>${a.commandable
-    ? `<button type="button" class="btn btn-secondary" data-command="commander" aria-pressed="${mode === "commander"}">${l ? "Change commander" : "Choose commander"}</button>` : ""}</div>`;
 }
 
 /** The card's content: every lord with his button, and appointing a new one. */

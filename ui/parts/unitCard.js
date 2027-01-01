@@ -1,6 +1,6 @@
 // A company, or a ship, as a card (D-227): its portrait, how many, the name, and a bar with its strength. The same
 // card, always the same size, in the army bar, the fleet bar and the Troops tab. What a unit is good for is in its
-// tooltip: hover with a mouse, tap on a touch screen. The bars show the roster (D-262): a card for every company,
+// tooltip: hover with a mouse, tap on a touch screen. The bars show the roster (D-262): a card for every company, without its name (D-342),
 // the commander before them. The game knows the strength of all companies of a kind together, not of each one, so
 // they share it evenly; the roster shows each one (engine/veterans.js, D-302), and one is passed strength by dragging another of
 // its kind onto it (cardDrag.js). A green cross in the upper right corner: it is winning strength back (D-265). In the upper
@@ -38,13 +38,23 @@ const chevronsHtml = (r) => (r?.rank ? `<span class="chevrons rank-${r.rank}" da
 /** One company. @param {Parameters<typeof unitCardHtml>[0]} u @param {string} kind @param {{id: string, hp: number, rank?: any}} c @param {boolean} pass  it can pass strength on, or be given some */
 function singleCardHtml(u, kind, c, pass) {
   const share = Math.max(1, Math.round(c.hp * 100));
-  return `<li class="unit-card is-single${u.unique ? " is-unique" : ""}" data-tip="${kind}:${esc(u.id)}"${pass ? ` tabindex="0" data-company="${esc(`${u.id}:${c.id}`)}"${share < 100 ? " data-damaged" : ""}` : ""}>${u.picture}${chevronsHtml(c.rank)}${share < 100 ? crossHtml(u, kind) : ""}${share < 100 ? `<strong class="unit-count">${share}%</strong>` : ""}<span class="unit-name">${esc(u.name)}</span><span class="meter strength"><span style="width:${share}%"></span></span></li>`;
+  return `<li class="unit-card is-single${u.unique ? " is-unique" : ""}" data-tip="${kind}:${esc(u.id)}"${pass ? ` tabindex="0" data-company="${esc(`${u.id}:${c.id}`)}"${share < 100 ? " data-damaged" : ""}` : ""}>${u.picture}${chevronsHtml(c.rank)}${share < 100 ? crossHtml(u, kind) : ""}${share < 100 ? `<strong class="unit-count">${share}%</strong>` : ""}<span class="sr-only">${esc(u.name)}</span><span class="meter strength"><span style="width:${share}%"></span></span></li>`;
 }
 
-/** The commander's card: who leads the army, and how well. @param {{id: string, name: string, role: string, age: number|null, martial: number}} c @param {{color: string, change: boolean}} o  change: he can be replaced from here */
+/** The commander's card: who leads the army, and how well; the rest is in its tooltip. @param {any} c  characterInfo() and `effect` @param {{color: string, change: boolean}} o  change: he can be replaced from here */
 function commanderCardHtml(c, { color, change }) {
-  return `<li class="unit-card is-single is-commander" style="--realm:${esc(color)}">${personHtml(c)}<strong class="unit-count">${icon("helm")}<span class="sr-only">Martial </span>${c.martial}</strong><span class="unit-name">${esc(c.name)}</span>${
+  return `<li class="unit-card is-single is-commander" style="--realm:${esc(color)}" data-hint="${esc(leaderText(c, change))}">${personHtml(c)}<strong class="unit-count">${icon("helm")}<span class="sr-only">Martial </span>${c.martial}</strong><span class="sr-only">${esc(c.name)}</span>${
     change ? `<button type="button" class="card-cover" data-command="commander" aria-label="${esc(c.name)} leads this army. Change the commander"></button>` : ""}</li>`;
+}
+
+/** "Roger leads: +10% damage. Brave: …" */
+const leaderText = (c, change) => [`${c.name} leads${c.effect ? `: ${c.effect}` : ""}.`, ...(c.traits ?? []).map((t) => `${t.name}: ${t.text}.`.replace(/\.\.$/, ".")), change ? "Click to change the commander." : ""].filter(Boolean).join(" ");
+
+/** The empty place of a commander: what it costs to have none, or who is on his way. */
+function noCommanderHtml(effect, rider, change) {
+  const text = rider ? `${rider.name} takes command in ${rider.hours}. Until then ${effect}.` : `No commander: ${effect}.${change ? " Click to choose one." : ""}`;
+  return `<li class="unit-card is-single is-commander is-empty" data-hint="${esc(text)}">${icon("helm")}<strong>${rider ? esc(rider.hours) : esc(effect.replace(/ damage$/, ""))}</strong><span class="sr-only">${esc(text)}</span>${
+    change ? `<button type="button" class="card-cover" data-command="commander" aria-label="Choose commander"></button>` : ""}</li>`;
 }
 
 /** Nothing is known of each: they share it. */
@@ -60,19 +70,19 @@ export function rosterCards(rules, force, unit) {
   });
 }
 
-/** Under a roster where strength can be passed on. @param {{cards?: {hp: number}[]}[]} units @param {boolean} pass */
+/** The "i" of a roster where strength can be passed on. @param {{cards?: {hp: number}[]}[]} units @param {boolean} pass */
 export function passNoteHtml(units, pass) {
   if (!pass || !units.some((u) => u.cards?.length > 1 && u.cards.some((c) => c.hp < 0.995))) return "";
-  return `<p class="muted pass-note">Drag a card onto a damaged one of its kind to pass strength on.${infoHtml("Or click one, then the other. The first gives until the second is at full strength. One that has given everything is gone and leaves its place free. Experience is shared by the men who change over. Battles bring experience, more if you win, less against a much weaker enemy: bronze, silver and gold chevrons make a unit hit harder and take less.")}</p>`;
+  return infoHtml("Drag a card onto a damaged one of its kind to pass strength on. Or click one, then the other. The first gives until the second is at full strength. One that has given everything is gone and leaves its place free. Experience is shared by the men who change over. Battles bring experience, more if you win, less against a much weaker enemy: bronze, silver and gold chevrons make a unit hit harder and take less.");
 }
 
 /**
  * The roster: the commander, if there is one, and a card for every company or ship.
  * @param {Parameters<typeof unitCardHtml>[0][]} units
- * @param {{kind?: string, name?: string, leader?: any, color?: string, change?: boolean, pass?: boolean}} [o]  pass: strength can be passed on here
+ * @param {{kind?: string, name?: string, leader?: any, rider?: {name: string, hours: string}|null, empty?: string, color?: string, change?: boolean, pass?: boolean}} [o]  empty: what an army without a commander fights like, for his empty place; rider: who is on his way; pass: strength can be passed on here
  */
-export const rosterHtml = (units, { kind = "unit", name = "Companies", leader = null, color = "", change = false, pass = false } = {}) => `<ul class="plain unit-cards roster" aria-label="${esc(name)}">${
-  leader ? commanderCardHtml(leader, { color, change }) : ""}${units.map((u) => (u.cards ?? evenly(u)).map((c, _, all) => singleCardHtml(u, kind, c, pass && all.length > 1 && all.some((x) => x.hp < 0.995))).join("")).join("")}</ul>`;
+export const rosterHtml = (units, { kind = "unit", name = "Companies", leader = null, rider = null, empty = "", color = "", change = false, pass = false } = {}) => `<ul class="plain unit-cards roster" aria-label="${esc(name)}">${
+  leader ? commanderCardHtml(leader, { color, change }) : empty ? noCommanderHtml(empty, rider, change) : ""}${units.map((u) => (u.cards ?? evenly(u)).map((c, _, all) => singleCardHtml(u, kind, c, pass && all.length > 1 && all.some((x) => x.hp < 0.995))).join("")).join("")}</ul>`;
 
 /** A row of cards, one for each kind. @param {Parameters<typeof unitCardHtml>[0][]} units */
 export const unitCardsHtml = (units, kind = "unit", name = "Companies") => `<ul class="plain unit-cards" aria-label="${esc(name)}">${units.map((u) => unitCardHtml(u, kind)).join("")}</ul>`;

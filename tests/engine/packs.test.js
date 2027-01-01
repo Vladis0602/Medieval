@@ -87,7 +87,7 @@ test("bots take them for armies that march, and send them home when they rest", 
 
 test("the army bar has a switch that tells what they do and cost", () => {
   const html = (s) => armyBarHtml(armyInfo(A, null, { world, engine, state: engine.visibleState(s, "player_1"), playerId: "player_1" }), {});
-  assert.match(html(setup()), /data-command="pack" aria-pressed="false"[\s\S]*Pack horses[\s\S]*15% faster, eats 25% less; 4 horses a day/);
+  assert.match(html(setup()), /data-command="pack" aria-pressed="false"[\s\S]*15% faster, eats 25% less[\s\S]*Pack horses[\s\S]*4 horses a day/);
   assert.match(html(ok(setup(), "PackHorses")), /data-command="pack" aria-pressed="true"/);
 });
 

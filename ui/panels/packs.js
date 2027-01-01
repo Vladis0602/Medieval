@@ -11,5 +11,5 @@ export const packHint = (p) => `Horses carry the food and tents: the army marche
 /** @param {{on: boolean, perDay: number, rules: any}|null} p */
 export function packHtml(p) {
   if (!p) return "";
-  return `<button type="button" class="switch army-switch" data-command="pack" aria-pressed="${p.on}" data-hint="${esc(packHint(p.rules))}"><span>Pack horses <span class="muted">${pct(p.rules.speed)} faster, eats ${pct(p.rules.supplyShare)} less; ${plural(Math.ceil(p.perDay), "horse", "horses")} a day</span></span></button>`;
+  return `<button type="button" class="switch army-switch" data-command="pack" aria-pressed="${p.on}" data-hint="${esc(`${pct(p.rules.speed)} faster, eats ${pct(p.rules.supplyShare)} less. ${packHint(p.rules)}`)}"><span>Pack horses <span class="muted">${plural(Math.ceil(p.perDay), "horse", "horses")} a day</span></span></button>`;
 }
