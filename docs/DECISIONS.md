@@ -2661,6 +2661,14 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Next:** the comparison of the kinds again in the night of 31 December, 60 Swift matches.
 - **Short check** (12 Swift matches, against the same seeds in D-313): no refused order; 328 of 360 works finished (346), median day 13.8 (12.7), 53% of these by day 14 (69%). The Welfs were wiped out in 3 of 12 (2), Bulgaria in 5 (3): too few matches to tell whether Westphalia's fort helps. 3 of 5 targets, as usual with 12 matches.
 
+- **Comparison of the kinds** (60 Swift matches, dealt works, seeds 1001 to 1060, commit 862dffb, so without D-329; the same seeds as in D-313):
+  - Finished by 1,532 of 1,800 realms (1,541 before), median day 14.0 (13.0), 51% of these by day 14 (70%). The higher price delays the work a little, but still hardly anybody goes without.
+  - Against the dummy every kind is within -0.4 to +0.7 victory points (one standard error 0.6), all real works together +0.1 ± 0.5; against no work -0.3 ± 0.5 victory points and -0.1 ± 0.2 provinces. One of many comparisons (fewer wins with the cathedral, -6.5 ± 3.2 points of 100) just passes two standard errors, about what chance gives. So half as much again made no difference these matches can show, and no kind stands out.
+  - Wiped out at least once: the Welfs in 22 of 60 matches (19 before), Bulgaria in 10 (18), León in 11 (9), Croatia in 9 (9). Westphalia's fort doesn't visibly help the Welfs; Bulgaria's change is within about two standard errors and nothing of its own was changed.
+  - France is on the winning side in 23 of 60 (21 before), 3 times its fair share, with works dealt at random. The full Swift run of D-313 had nobody above 1.92 times.
+  - **One refused order**, in seed 1005 (twice the same): a bot accepted a trade whose sender no longer had the goods. The refusal is right, and a bot can't see it coming, because an ally's stock is secret. No crash.
+  - **Not changed:** the balance. The user decides.
+
 ### D-315 (2026-12-31): An alliance offer between allies disappears; what the new-player review fixed
 - **Why:** in the new-player review (`docs/reviews/new-player-2026-12-31.md`) accepting one realm brought in its ally, whose own open offer stayed: it could be neither accepted nor ignored.
 - **Decision:** when an alliance is joined or founded, every open alliance offer between two realms who are allies now is dropped without an event, as peace offers already were after a peace.
