@@ -2768,6 +2768,7 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Trial, not in the game:** `docs/wireframes/sounds/` plays sounds for eight occasions (ten sounds: battles and provinces have one for good and one for bad news), made in code by `synth.js` (horn, bells, lute, recorder, drum, hammer). No recordings, no licences, no package. The user listens and marks what to keep.
 - **Checked by measuring only:** pitch within 2 cents, no clipping, no clicks from cut-off notes, loudness by occasion. How they sound is the user's call. Sound stays out of scope for v1 until the user decides otherwise.
 - **First verdict (2027-01-01):** seven kept as they are: battle won, battle lost, province lost, building finished, new season, order, end of the match. Three made anew and waiting for a verdict: under attack is an alarm bell instead of a war horn, a captured province is a horn fanfare instead of bells, an offer is a messenger's hooves and a soft horn, because the lute was marked "sound like a message on a phone" (read as what was wrong with it).
+- **Second verdict (2027-01-01):** all ten kept. They are still not in the game: the user decides that separately.
 
 ### D-329 (2026-12-31): Spears weaken a charge by their share; a Trading Post worth building; Reckless does something
 - **Why:** findings 2, 4 and 5 of `docs/reviews/player-decisions-2026-12-31.md`, approved by the user.
