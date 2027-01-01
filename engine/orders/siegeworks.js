@@ -11,12 +11,12 @@ import { hasRoom } from "../armySize.js";
 import { newArmy } from "../state.js";
 import { battleIn } from "../battles.js";
 import { siegeStatus } from "../siege.js";
-import { siteEngines, siteCost, siteMs, siteCrew, missingKnowHow, worksOf, dropJob, closeYards } from "../siegeworks.js";
+import { siteEngines, siteCost, siteMs, siteEngineer, missingKnowHow, worksOf, dropJob, closeYards } from "../siegeworks.js";
 
 const ownArmies = (state, siege, realm) => siege.armies.map((id) => state.armies[id]).filter((a) => a.owner === realm);
 
 function validateBuild(state, order, ctx) {
-  const { siege, error } = siegeOf(state, order, ctx);
+  const { error } = siegeOf(state, order, ctx);
   if (error) return error;
   const { rules, world } = ctx;
   const { armyId, unit } = order.payload;
@@ -27,7 +27,6 @@ function validateBuild(state, order, ctx) {
   const missing = missingKnowHow(rules, state, realm, unit);
   if (missing) return reject("BuildingRequired", `Needs ${rules.buildings.buildings[missing.building].name} ${missing.level} in any of your provinces`);
   const S = rules.terrain.siegeOnSite;
-  if (!siteCrew(rules, state, ownArmies(state, siege, realm)).ok) return reject("NoEngineers", `Needs a commander or ${S.crewCompanies} companies of ${rules.units[S.crewUnit].name} at the siege`);
   if (state.realms[realm].upkeepUnpaid) return reject("RecruitingStopped", "Building has stopped: your realm can't pay its upkeep");
   if (worksOf(state.provinces[pid], realm).length >= S.activePerSiege + S.queuePerSiege) {
     return reject("QueueFull", `Already ${S.activePerSiege + S.queuePerSiege} engines ordered here`);
@@ -44,7 +43,7 @@ function startNext(draft, ctx, pid, realm) {
   if (!siege) return;
   for (const job of worksOf(draft.provinces[pid], realm).slice(0, ctx.rules.terrain.siegeOnSite.activePerSiege)) {
     if (job.startedAt !== null) continue;
-    const { engineer } = siteCrew(ctx.rules, draft, ownArmies(draft, siege, realm));
+    const engineer = siteEngineer(draft, ownArmies(draft, siege, realm));
     job.startedAt = draft.time;
     job.finishAt = draft.time + Math.round(realmHours(ctx.rules, ctx.world, draft, realm, "force", siteMs(ctx.rules, job.unit, ctx.world.provinces[pid].terrain, engineer)));
     job.scheduleId = ctx.schedule(job.finishAt, "EngineDone", { provinceId: pid, jobId: job.id });

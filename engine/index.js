@@ -16,7 +16,7 @@ export { buildWorld, MINOR_PREFIX, REBELS, isMinor } from "./world.js";
 export { climateZone } from "./terrain.js";
 export { companiesOf } from "./units.js";
 export { forecastBattle, forecastAssault, forecastSally } from "./forecast.js";
-export { siteEngines, siteCost, siteHours, siteCrew, worksOf } from "./siegeworks.js";
+export { siteEngines, siteCost, siteHours, siteEngineer, worksOf } from "./siegeworks.js";
 export { garrisonRecovery } from "./garrisons.js";
 export { armyRecovery, unitsRecovering } from "./recovery.js";
 export { hulls, portShut, portsToClose, siegeHunger, straitClosed } from "./blockades.js";

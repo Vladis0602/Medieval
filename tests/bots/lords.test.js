@@ -80,16 +80,6 @@ test("a lord rides to a big army without a commander, one at a time; not to a ha
   assert.deepEqual(think(leaderless({ n: 2 }), "west"), []);
 });
 
-test("a lone lord rides to the siege of a strong castle before a bigger army (D-338)", () => {
-  const s = leaderless({ change: (x) => {
-    for (const c of Object.values(x.characters).filter((y) => y.realmId === "west" && y.role === "commander").slice(1)) c.status = "dead";
-    x.armies.army_9 = { ...structuredClone(x.armies.army_1), id: "army_9", units: { men_at_arms: 5 }, location: "prov_ironhold" };
-  } });
-  const to = (fort) => { s.provinces.prov_ironhold.fortLevel = fort; return think(s, "west").find((t) => t.type === "AssignCommander")?.payload.armyId; };
-  assert.equal(to(2), "army_1");
-  assert.equal(to(3), "army_9");
-});
-
 test("with nobody left it appoints a new commander, if the army is worth it and gold is left", () => {
   const s = leaderless({ change: gone });
   const [t] = think(s, "west");

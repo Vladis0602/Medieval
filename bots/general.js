@@ -43,7 +43,6 @@ import { reachesFort, readyToLeave, trapOn, turnBack, turnShips, wayOut } from "
 import { crossTo, hoursToTake, inTime, lastSeason, lossBetween, marchTo, nextRest, nextSeason, resting, seasonThen, warSeason } from "./campaign.js";
 import { emptyPosts, holds, hoursToSite, postOf, unfit } from "./outposts.js";
 import { guards } from "./guards.js";
-import { engineers } from "./siegeTrain.js";
 import { feeds, quarters } from "./quarters.js";
 import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo, warOdds } from "./intel.js";
 
@@ -465,12 +464,10 @@ function party(bot, army, pid, wayTo = marchTo) {
   const order = Object.keys(army.units).sort((a, b) => (isLevy(a) - isLevy(b)) || worth(b) - worth(a));
   const units = { ...army.units };
   const rest = {};
-  const crew = engineers(bot, army, pid); // somebody has to build the engines there (D-338)
-  const spare = (u) => Math.floor((units[u] ?? 0) - (crew[u] ?? 0));
   const leaveOut = (list, why) => {
     for (const u of list) {
-      if (!(spare(u) > 0)) continue;
-      rest[u] = spare(u);
+      if (!(Math.floor(units[u]) > 0)) continue;
+      rest[u] = Math.floor(units[u]);
       units[u] -= rest[u];
       if (units[u] < 0.01) delete units[u];
       if (!stay.includes(why)) stay.push(why);
@@ -480,10 +477,10 @@ function party(bot, army, pid, wayTo = marchTo) {
   if (called) leaveOut(order.filter(isLevy), "the harvest would call the levies back");
   // Those who see far come along anywhere.
   const poor = order.filter((u) => units[u] >= 1 && !rules.units[u].scout && terrainMultiplier(rules, u, terrain) < G.poorFit);
-  if (sum(units) - poor.reduce((s, u) => s + spare(u), 0) >= G.minCompanies) leaveOut(poor, `they fight badly in ${rules.terrain.names?.[terrain] ?? terrain}`);
+  if (sum(units) - poor.reduce((s, u) => s + Math.floor(units[u]), 0) >= G.minCompanies) leaveOut(poor, `they fight badly in ${rules.terrain.names?.[terrain] ?? terrain}`);
   const loss = () => armyLosses(rules, world, state, { ...army, units }, pid, season).pctPerHour;
   while (loss() > maxLoss) {
-    const out = order.findLast((u) => spare(u) >= 1);
+    const out = order.findLast((u) => units[u] >= 1);
     if (!out || sum(units) - 1 < 1) return null;
     units[out] -= 1;
     if (units[out] < 0.01) delete units[out];

@@ -12,9 +12,8 @@ import { usedSlots } from "../engine/orders/construction.js";
 import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
 import { armyUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY } from "../engine/time.js";
-import { borderOf, hungry, neighbours, ownArmies, power, sum, threatsTo, valueOf } from "./intel.js";
+import { borderOf, hungry, neighbours, ownArmies, sum, threatsTo, valueOf } from "./intel.js";
 import { incomeOf, upkeepOf } from "./ledger.js";
-import { strongCastle } from "./siegeTrain.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function barracks(bot) {
@@ -31,7 +30,7 @@ export function barracks(bot) {
 
   const army = { ...training };
   for (const a of ownArmies(bot)) for (const [u, n] of Object.entries(a.units)) army[u] = (army[u] ?? 0) + n;
-  const pick = scoutNeeded(bot, army) ?? crewNeeded(bot, army) ?? strongest(bot, army);
+  const pick = scoutNeeded(bot, army) ?? strongest(bot, army);
   if (!pick) return [];
   const { unit, why } = pick;
   const name = rules.units[unit].name;
@@ -74,19 +73,6 @@ function scoutNeeded(bot, army) {
   if (sum(army) < rules.data.bots.global.barracks.scoutFrom || Object.keys(army).some((u) => rules.units[u].scout && army[u] >= 0.5)) return null;
   const unit = trainable(bot, army).filter((u) => rules.units[u].scout).sort((a, b) => rules.units[a].value - rules.units[b].value)[0];
   return unit ? { unit, why: "no company of ours sees beyond where it stands" } : null;
-}
-
-/** Somebody to build engines: at war, with a strong castle next to our land, when our strongest army has no commander and we have too few Men-at-Arms (D-338). */
-function crewNeeded(bot, army) {
-  const { rules } = bot;
-  const { crewUnit, crewCompanies } = rules.terrain.siegeOnSite;
-  if (!borderOf(bot).some((pid) => strongCastle(bot, pid))) return null;
-  const [main] = ownArmies(bot).sort((a, b) => power(rules, b) - power(rules, a));
-  if (!main || main.commanderId) return null;
-  const isCrew = (u) => u === crewUnit || rules.units[u].replaces === crewUnit;
-  if (sum(Object.fromEntries(Object.entries(army).filter(([u]) => isCrew(u)))) >= crewCompanies) return null;
-  const unit = trainable(bot, army).find(isCrew);
-  return unit ? { unit, why: "without a commander they are the ones who build engines at a strong castle" } : null;
 }
 
 /** Companies to the nearest half, so that an hour's losses don't call for new trial battles. */

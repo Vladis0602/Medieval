@@ -15,7 +15,7 @@ import { battleIn } from "../engine/battles.js";
 import { occupationStatus } from "../engine/capture.js";
 import { forecastAssault, forecastSally } from "../engine/forecast.js";
 import { siegeStatus, engineDamagePerHour } from "../engine/siege.js";
-import { siteCost, siteCrew, siteEngines, siteHours, missingKnowHow, worksOf } from "../engine/siegeworks.js";
+import { siteCost, siteEngineer, siteEngines, siteHours, missingKnowHow, worksOf } from "../engine/siegeworks.js";
 import { armyLosses } from "../engine/supply.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { outfit } from "./barracks.js";
@@ -85,8 +85,7 @@ function engines(bot, pid, siege, armies, wait) {
   const keepGold = reserve(bot, pid);
   if (siege.breached || !(siege.hp > 0)) return [];
   const { terrain } = world.provinces[pid];
-  const { ok, engineer } = siteCrew(rules, state, armies);
-  if (!ok) return [];
+  const engineer = siteEngineer(state, armies);
   const p = state.provinces[pid];
   const breached = { ...state, provinces: { ...state.provinces, [pid]: { ...p, fortHp: 0 } } };
   if (!verdict(bot, forecastAssault(rules, world, breached, armies[0].id), wait.hours, wait.loss).good) return [];

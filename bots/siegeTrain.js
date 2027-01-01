@@ -1,4 +1,4 @@
-// What goes along against a strong castle (D-338): those who can build engines there, and the gold and timber for the first one.
+// The war chest against a strong castle (D-338): the gold and timber for the first engine, saved on the way there.
 // Small castles fall to hunger or a storm soon enough without.
 
 import { hostile } from "../engine/battles.js";
@@ -18,21 +18,6 @@ export function castleAhead(bot, army) {
   if (army.raiding || army.road) return null;
   const pid = army.move ? army.move.dest : army.location;
   return strongCastle(bot, pid) ? pid : null;
-}
-
-/** The companies of an army that must go along to build engines there, because no commander does: {} if there are too few. */
-export function engineers({ rules, ...bot }, army, pid) {
-  const { crewUnit, crewCompanies } = rules.terrain.siegeOnSite;
-  if (army.commanderId || !strongCastle({ rules, ...bot }, pid)) return {};
-  const out = {};
-  let need = crewCompanies;
-  for (const u of Object.keys(army.units).sort()) {
-    if (u !== crewUnit && rules.units[u].replaces !== crewUnit) continue;
-    const n = Math.min(need, Math.floor(army.units[u]));
-    if (n > 0) out[u] = n;
-    need -= n;
-  }
-  return need > 0 ? {} : out;
 }
 
 /** What a realm may keep back when it pays for an engine: nothing at a strong castle while more gold comes in than goes out. */

@@ -9,7 +9,7 @@
 import { ADD_PROMPT, aimLineHtml, messagesHtml } from "../parts/aimBar.js";
 import { icon, unitIcon, unitPicture, shieldIcon } from "../parts/icons.js";
 import { engineDamagePerHour } from "../../engine/siege.js";
-import { realmCost, realmHours, siteEngines, siteCost, siteHours, siteCrew, worksOf, placeName } from "../../engine/index.js";
+import { realmCost, realmHours, siteEngines, siteCost, siteHours, siteEngineer, worksOf, placeName } from "../../engine/index.js";
 import { costHtml } from "../parts/cost.js";
 import { armyAnywhere, canMan, fortPoint, isAshore, planMove, samePoint, leviesIn, disbandPlan, armyProvince, provinceSupply, siegeStatus, forecastAssault, unitsRecovering, hasRoom, maxCompanies } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
@@ -157,7 +157,7 @@ function siegeInfo(a, ctx, assault) {
 function worksInfo(a, siege, { world, engine, state, playerId }) {
   const { rules } = engine;
   const { terrain } = world.provinces[a.location];
-  const { engineer } = siteCrew(rules, state, siege.armies.map((id) => state.armies[id]).filter((b) => b.owner === a.owner));
+  const engineer = siteEngineer(state, siege.armies.map((id) => state.armies[id]).filter((b) => b.owner === a.owner));
   const S = rules.terrain.siegeOnSite;
   const fx = sideOf(rules, state, siege.armies, a.location).effects;
   return {
