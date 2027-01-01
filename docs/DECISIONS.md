@@ -2859,4 +2859,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Checked:** 12 Swift matches on All Europe with D-338 and D-339 against the same seeds before (D-337): no crash, 2 refused trades (1).
   - Rams ordered 16.8 a match (8.8), finished 12.4 (6.8). Castles of level 3 or 4 taken with engines 4.1 (2.7) of 19.1 taken in all (17.3).
   - Conquests between realms 69 a match (67), realms wiped out 1.9 (2.3).
-  - The Welfs fell in 7 matches (5; 4 in the run before that), France was on the winning side in 2 (2). Too few matches to tell for the Welfs; to be looked at in the next full run.
+  - The Welfs fell in 5 matches (5) and lost 50 provinces in all (52), 2 of them to besiegers with engines (2). France was on the winning side in 2 (2).
