@@ -3,6 +3,7 @@
 //   Storm    if the forecast (the real combat code) says the assault costs no more than waiting would.
 //   Bombard  as soon as the siege has an engine: the garrison starves on all the same.
 //   Engines  built on site while each saves enough hours, if the breach makes the assault worth it.
+// Against a strong castle the price of the first engine is saved on the way there (bots/siegeTrain.js, D-338).
 // It owns a Siege Workshop once it is at war or besieges a strong castle: engines need the know-how.
 // As the besieged it sallies out when that costs the besiegers more than the garrison, or breaks them,
 // and for a last blow when the castle is about to fall.
@@ -21,6 +22,7 @@ import { outfit } from "./barracks.js";
 import { relieved } from "./caution.js";
 import { seasonNow } from "./intel.js";
 import { incomeOf, upkeepOf } from "./ledger.js";
+import { fillChest, reserve } from "./siegeTrain.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function sieges(bot) {
@@ -35,6 +37,7 @@ export function sieges(bot) {
     else if (siege.armies.some((id) => state.armies[id].owner === realmId && state.armies[id].units)) mine.push({ pid, siege });
   }
   for (const s of mine) out.push(...besiege(bot, s.pid, s.siege));
+  fillChest(bot);
   return [...out, ...workshop(bot, mine)];
 }
 
@@ -78,7 +81,8 @@ function verdict({ rules, weights }, forecast, hours, loss) {
 /** Order one more engine if it shortens the siege by minSavedHours, and the breach opens the way for an assault. */
 function engines(bot, pid, siege, armies, wait) {
   const { rules, world, state, realmId, allowed, purse } = bot;
-  const { minSavedHours, keepGold } = rules.data.bots.global.sieges;
+  const { minSavedHours } = rules.data.bots.global.sieges;
+  const keepGold = reserve(bot, pid);
   if (siege.breached || !(siege.hp > 0)) return [];
   const { terrain } = world.provinces[pid];
   const { ok, engineer } = siteCrew(rules, state, armies);

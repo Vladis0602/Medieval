@@ -14,6 +14,7 @@ import { battleOf } from "../engine/battles.js";
 import { workCost } from "../engine/buildings.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { ownArmies, power, sum, valueOf } from "./intel.js";
+import { castleAhead } from "./siegeTrain.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function lords(bot) {
@@ -59,7 +60,9 @@ function commands(bot) {
   }
   const handful = serving.filter((c) => standing.some((a) => a.id === c.armyId && sum(a.units) < minCompanies));
   const riders = [...free, ...handful];
-  for (const a of waiting.sort((x, y) => power(rules, y) - power(rules, x))) {
+  // First where a strong castle is besieged: with him there, engines can be built (D-338).
+  const siege = (a) => castleAhead(bot, a) !== null;
+  for (const a of waiting.sort((x, y) => siege(y) - siege(x) || power(rules, y) - power(rules, x))) {
     const [ride] = riders.map((c) => ({ c, ride: rideTo(rules, world, state, c, a) })).filter((x) => x.ride)
       .map((x) => ({ c: x.c, hours: (x.ride.arriveAt - state.time) / MS_PER_HOUR }))
       .filter((x) => x.hours <= maxRideHours && allowed("AssignCommander", { characterId: x.c.id, armyId: a.id }))

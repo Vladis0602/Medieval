@@ -2844,3 +2844,13 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
   - Forecast: of 174 calls where it was sure, the ally did as told in 171. Of 85 "may or may not", 24 came.
   - Wars declared by bots: 17.2 a match (20.9). Those that took nothing: 33% (40%), and those without even a siege: 9% (16%). Conquests between realms 67 a match (71), peace made 14.5 (18).
   - Peace offers: 139 a match (170), pairs with eight or more 5.6 (8.7). Repeats after the shortest wait with no land taken in between fell from 772 to 342. It is less than hoped, because in most wars land keeps changing hands, and that starts the wait anew.
+
+### D-338 (2027-01-01): Bots prepare for strong castles
+- **Why:** finding 7 of `docs/reviews/bots-as-opponents-2027-01-01.md`: hardly any siege engines. Approved for castles of level 3 and 4; small ones fall soon enough to hunger or a storm.
+- **Measured first** (4 matches): at the start of a siege against another realm's strong castle only 16% had the price of a ram and the 200 gold bots keep back, after about 20 hours of marching in which they could have saved it. 31% had neither a commander nor two Men-at-Arms, without whom no engine can be built.
+- **Decision** (`bots/siegeTrain.js`, `sieges.trainFromFort`):
+  - **Gold and timber:** while an army marches to such a castle, the price of the first engine is put aside; nobody else in the realm spends it. There, nothing is kept back as long as income covers upkeep.
+  - **Somebody to build it:** free commanders ride to such sieges first. An army without one takes two of its Men-at-Arms along even if they would otherwise stay at home. At war next to such a castle a realm with neither trains them.
+- **Saving alone did nothing** (36 rams ordered in 4 matches, 37 before): the crew was missing. With it, 65.
+- **Left alone:** the rules, prices and engines themselves; trebuchets, because bots raise the Siege Workshop only to the level of the ram.
+- **Why engines stay rare:** most sieges of strong castles are broken off within 10 to 15 hours, because a stronger army comes to relieve them or the besiegers are needed at home. A ram alone takes longer than that to breach a Stone Keep.
