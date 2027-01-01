@@ -2,7 +2,8 @@
 // levies cost their province a good part of its output, most of all at harvest: they are called when
 // an enemy army comes near, in Autumn and Winter (or without gold) only once it is in the land, and
 // go home when it has left. At war with a neighbour in Spring and Summer, a share of the provinces
-// that grows with aggression sends its levies on campaign too (general.js leads them).
+// that grows with aggression sends its levies on campaign too (general.js leads them), and in the
+// match's last Winter as well: there is no harvest left to spare them for (D-331).
 // A behaviour of bots/index.js.
 
 import { missingBuilding, realmRoster } from "../engine/recruitment.js";
@@ -11,20 +12,21 @@ import { disbandPlan } from "../engine/orders/levies.js";
 import { raisedLevies } from "../engine/raised.js";
 import { armyProvince } from "../engine/supply.js";
 import { MS_PER_HOUR } from "../engine/time.js";
+import { inTime, resting } from "./campaign.js";
 import { around, campaigning, seasonNow, sum, threatsTo, tradePerHour } from "./intel.js";
 import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function levies(bot) {
-  const { onlyIfInvaded } = bot.rules.data.bots.global.levies;
-  const season = seasonNow(bot);
+  const { levies: { onlyIfInvaded }, war } = bot.rules.data.bots.global;
+  const rest = resting(bot, onlyIfInvaded);
   const poor = runsOut(bot, "gold");
   // Better to face an enemy with fewer than to let every soldier go hungry.
   if (bot.state.realms[bot.realmId].upkeepUnpaid && runsOut(bot, "grain")) return sendHome(bot, "We can't feed our levies any longer");
-  const threats = threatsTo(bot).filter((t) => t.inside || !(poor || onlyIfInvaded.includes(season)));
+  const threats = threatsTo(bot).filter((t) => t.inside || !(poor || rest));
   if (threats.length) return raise(bot, threats);
-  if (!poor && campaigning(bot)) return muster(bot);
-  return sendHome(bot, onlyIfInvaded.includes(season) ? `It is ${season} and no enemy is in our land` : poor ? "The treasury is nearly empty and no enemy is in our land" : "No enemy is near");
+  if (!poor && campaigning(bot)) return inTime(bot, war.daysAhead * 24) ? muster(bot) : []; // too late to call more
+  return sendHome(bot, rest ? `It is ${seasonNow(bot)} and no enemy is in our land` : poor ? "The treasury is nearly empty and no enemy is in our land" : "No enemy is near");
 }
 
 /** What the realm earns of a resource per hour, trade included, less what it spends; levies still mustering will eat too. */

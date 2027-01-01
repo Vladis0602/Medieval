@@ -9,7 +9,7 @@
 import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { vpShares } from "../engine/victory.js";
-import { seasonThen } from "./campaign.js";
+import { warSeason } from "./campaign.js";
 import { isMinor, neighbours, powerGuess, threatsTo, warOdds } from "./intel.js";
 
 /**
@@ -39,7 +39,7 @@ export function coalition(bot) {
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return [];
   const leader = leaderAgainst(bot);
   if (!leader || state.realms[realmId].upkeepUnpaid || threatsTo(bot).some((t) => t.inside)) return [];
-  if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season))) return [];
+  if (!warSeason(bot)) return [];
   const drive = Math.min(1, weights.aggression + B.war * weights.balanceOfPower);
   const majors = world.realmIds.filter((r) => !isMinor(r) && state.realms[r].status === "active");
   const wars = majors.filter((r) => atWar(state, realmId, r));

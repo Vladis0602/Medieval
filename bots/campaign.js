@@ -6,7 +6,8 @@ import { fortLevelDef } from "../engine/forts.js";
 import { armyLinkHours, planMove } from "../engine/movement.js";
 import { seasonInfo } from "../engine/seasons.js";
 import { armyLosses } from "../engine/supply.js";
-import { MS_PER_HOUR } from "../engine/time.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { matchEnd } from "../engine/victory.js";
 import { hunters, planCrossing } from "../engine/voyages.js";
 
 export const seasonThen = ({ rules, world }, time) => seasonInfo(rules.terrain, time, world.scenario.startSeason);
@@ -17,6 +18,30 @@ export function nextSeason(bot, name) {
   if (info.season === name) return bot.state.time;
   while (info.season !== name) info = seasonThen(bot, info.endsAt);
   return info.startsAt;
+}
+
+/** Is it the match's last season at a time? Nothing comes after it that an army or a harvest could be saved for (D-331). */
+export const lastSeason = (bot, time = bot.state.time) => seasonThen(bot, time).endsAt >= matchEnd(bot.rules, bot.state);
+
+/** Is it one of these seasons of rest? The match's last season never is. @param {string[]} seasons */
+export const resting = (bot, seasons, time = bot.state.time) => seasons.includes(seasonThen(bot, time).season) && !lastSeason(bot, time);
+
+/** When the next of these seasons of rest begins: now if it is one, Infinity if none comes before the end. @param {string[]} seasons */
+export function nextRest(bot, seasons) {
+  for (let t = bot.state.time; ; t = seasonThen(bot, t).endsAt) {
+    if (resting(bot, seasons, t)) return t;
+    if (lastSeason(bot, t)) return Infinity;
+  }
+}
+
+/** Is there time for something of so many hours before the match ends? */
+export const inTime = (bot, hours) => !(bot.state.time + hours * MS_PER_HOUR >= matchEnd(bot.rules, bot.state));
+
+/** A time to begin a war: not in the seasons of rest or shortly before one, nor so late that nothing could come of it. */
+export function warSeason(bot) {
+  const { notIn, daysAhead } = bot.rules.data.bots.global.war;
+  const ahead = bot.state.time + daysAhead * MS_PER_DAY;
+  return inTime(bot, daysAhead * 24) && ![bot.state.time, ahead].some((t) => resting(bot, notIn, t));
 }
 
 /** Hours from arriving in a province until it is ours, by starving its castle out. */
@@ -61,14 +86,14 @@ export const crossTo = (known) => (bot, army, pid) => {
   return { arriveAt: sea.arriveAt, hours: (sea.arriveAt - state.time) / MS_PER_HOUR, lossPct: 0, winterPass: false, sea };
 };
 
-/** % of its strength an army loses to weather and hunger in a province between two times, season by season. Cautious bots count Winter for more. */
+/** % of its strength an army loses to weather and hunger in a province between two times, season by season. Cautious bots count Winter for more, but not the last one. */
 export function lossBetween(bot, army, pid, from, to) {
   let sum = 0;
   for (let t = from; t < to;) {
     const { season, endsAt } = seasonThen(bot, t);
     const end = Math.min(to, endsAt);
     const { pctPerHour } = armyLosses(bot.rules, bot.world, bot.state, army, pid, season);
-    sum += ((end - t) / MS_PER_HOUR) * pctPerHour * (season === "winter" ? 1 + bot.weights.winterCaution : 1);
+    sum += ((end - t) / MS_PER_HOUR) * pctPerHour * (resting(bot, ["winter"], t) ? 1 + bot.weights.winterCaution : 1);
     t = end;
   }
   return sum;

@@ -7,6 +7,7 @@ import { MS_PER_HOUR } from "../engine/time.js";
 import { armyProvince } from "../engine/supply.js";
 import { isMinor } from "../engine/world.js";
 import { companiesOf as sum } from "../engine/units.js";
+import { resting } from "./campaign.js";
 import { harvestIn, incomeOf, upkeepOf } from "./ledger.js";
 
 export { isMinor, sum };
@@ -111,7 +112,7 @@ export function powerGuess(bot, realmId) {
   return Math.max((own / Math.max(1, land(bot.realmId))) * land(realmId), Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").reduce((s, a) => s + power(rules, a), 0));
 }
 
-/** Is the realm at war with a neighbour in a season for campaigns? Then it calls up levies for its own attacks too. */
+/** Is the realm at war with a neighbour in a season for campaigns (the match's last season is one, D-331)? Then it calls up levies for its own attacks too. */
 export function campaigning(bot) {
-  return !bot.rules.data.bots.global.levies.onlyIfInvaded.includes(seasonNow(bot)) && neighbours(bot).some((r) => atWar(bot.state, bot.realmId, r));
+  return !resting(bot, bot.rules.data.bots.global.levies.onlyIfInvaded) && neighbours(bot).some((r) => atWar(bot.state, bot.realmId, r));
 }
