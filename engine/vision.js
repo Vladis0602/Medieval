@@ -1,7 +1,7 @@
 // Fog of war (M9, GDD §5a, §19, D-135): what one player may know of the state. A pure view: it never
 // changes the state and shares its objects, so callers must not change it either.
 //
-// Sight is a distance (D-334, docs/SIGHT_PROPOSAL.md): every own town, army, fleet and manned fort is an eye that sees so
+// Sight is a distance (D-334, docs/SIGHT_PROPOSAL.md): every own town, border fort, army and fleet is an eye that sees so
 // many km around it, as the crow flies. An army inside such a circle is seen: in the inner part one counts its
 // companies, further out only how big it is; from nearer by if it stands in forest, marsh or mountains. On its own
 // and its allies' land a realm sees every army.
@@ -21,7 +21,7 @@ import { allied, alliesOf } from "./diplomacy.js";
 import { revealed } from "./espionage.js";
 import { fleetPlace, harmsCoast, isZone, seaSight } from "./fleets.js";
 import { DEG_KM, armySpot, coastOf, fleetSpot, nearCoast, roadSpot, townSpot, voyageSpot } from "./places.js";
-import { canMan, fortAt } from "./borderForts.js";
+import { canMan, fortAt, fortPoint } from "./borderForts.js";
 import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
@@ -52,7 +52,7 @@ const PUBLIC_EVENTS = {
 
 /**
  * Somebody who looks out: from where, and how far. An army within `km` is seen, one within `count` is counted.
- * @typedef {{id: string, kind: "town"|"army"|"fleet"|"voyage", lat: number, lon: number, cos: number, km: number, count: number}} Eye
+ * @typedef {{id: string, kind: "town"|"fort"|"army"|"fleet"|"voyage", lat: number, lon: number, cos: number, km: number, count: number}} Eye
  */
 const eyeAt = (id, kind, { lat, lon }, km, count) => ({ id, kind, lat, lon, cos: Math.cos((lat * Math.PI) / 180), km, count });
 const factorOn = ({ terrains, factor }, world, pid) => (terrains.includes(world.provinces[pid]?.terrain) ? factor : 1);
@@ -78,6 +78,11 @@ function eyesOf(rules, world, state, realms) {
     if (!realms.has(state.provinces[pid].owner)) continue;
     const km = townSight(rules, world, state, pid);
     out.push(eyeAt(pid, "town", townSpot(world, pid), km, km * V.countShare));
+    // Its border and coastal forts look out by themselves (D-340).
+    for (const to of Object.keys(state.provinces[pid].borderForts ?? {})) {
+      const at = roadSpot(world, fortPoint(state, pid, to)), far = V.fort * factorOn(V.highGround, world, pid);
+      if (at) out.push(eyeAt(`${pid}|${to}`, "fort", at, far, far * V.countShare));
+    }
   }
   for (const a of Object.values(state.armies)) {
     if (a.role !== "field" || !realms.has(a.owner)) continue; // a garrison looks out from its town

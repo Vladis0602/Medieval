@@ -64,7 +64,7 @@ test("coastal forts are built towards the seas of a province, and nowhere else",
   assert.deepEqual(s.provinces[WM].borderForts, { [W]: { level: 1, f: F } });
 });
 
-test("whoever holds the shore meets the landing there; an empty fort does nothing", () => {
+test("whoever holds the shore meets the landing there; an empty fort holds nobody up", () => {
   const met = landing({ guard: { men_at_arms: 2 } });
   let s = until(met.s, (x) => type(x, "ArmyLanded"));
   assert.deepEqual(type(s, "ArmyLanded").payload.road, shore);

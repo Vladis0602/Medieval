@@ -13,6 +13,14 @@ export const FORT_MARK = Object.freeze({ size: 20, hitMouse: 14, hitTouch: 24 })
 const CORNERS = [[-10, -10], [0, -10], [10, -10], [-10, 0], [10, 0], [-10, 9], [0, 9], [10, 9]];
 /** How far a drawing moves back along the road at a time (share of the road), and how near it comes to the town (px). */
 const STEP = 0.01, OFF_TOWN = 30;
+/** How far apart two forts, and a fort and a port icon, are kept (px): their drawings just don't touch. */
+const APART = 20, OFF_PORT = 19;
+/** Standing clear of others counts for more than any part of the drawing that sticks out of the province. */
+const CLEAR = CORNERS.length + 1;
+
+/** Spots round the fort's point (px), the nearest first, and how near they may come to the town (px). */
+const BESIDE = [10, 16, 22, 28, 34, 40].flatMap((d) => Array.from({ length: 16 }, (_, i) => [d * Math.cos((i * Math.PI) / 8), d * Math.sin((i * Math.PI) / 8)]));
+const BESIDE_TOWN = 24;
 
 /** Stakes from x to x + 3n. */
 const stakes = (x, n) => `<path d="${Array.from({ length: n }, (_, i) => `M${x + 3 * i} 8.500V3.500l1.500-1.800L${x + 3 * i + 3} 3.500V8.500Z`).join("")}" fill="${WOOD}" stroke="${INK}" stroke-width=".9"/>`;
@@ -43,25 +51,37 @@ export function fortMarks(view, ways) {
 /**
  * Where the drawings stand at a zoom: beside the border and wholly on the land of the province that built the fort
  * (D-265). The point of the fort lies just inside the border; the drawing has a fixed size on screen, so it moves
- * back along the road until it fits, but never into the town. Where it fits nowhere it takes the best of these spots.
+ * back along the road until it fits, but never into the town. It also keeps clear of port icons and of the fort on the
+ * other side of the border, beside the road if it has to. Where it fits nowhere it takes the best of these spots.
  * @param {ReturnType<typeof fortMarks>} marks
  * @param {import("./ways.js").Ways} ways
  * @param {(pid: string) => (x: number, y: number) => boolean} insideOf  is a place in map units inside the province?
  * @param {number} ppu  screen px per map unit
+ * @param {{x: number, y: number}[]} [ports]  the port icons
  */
-export function placeForts(marks, ways, insideOf, ppu) {
-  return marks.map((m) => {
+export function placeForts(marks, ways, insideOf, ppu, ports = []) {
+  const placed = [];
+  const clear = ([x, y]) => !ports.some((p) => Math.hypot(p.x - x, p.y - y) * ppu < OFF_PORT) && !placed.some((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) * ppu < APART);
+  const all = CORNERS.length + CLEAR;
+  for (const m of marks) {
     const inside = insideOf(m.point.a), town = ways.at(m.point.a, m.point.b, 0);
+    const offTown = ([x, y]) => (town ? Math.hypot(x - town[0], y - town[1]) * ppu : Infinity);
     let best = { x: m.x, y: m.y }, most = -1;
+    /** Is this spot as good as any can be? @param {number[]} at */
+    const tryAt = (at) => {
+      const fits = CORNERS.reduce((n, [x, y]) => n + (inside(at[0] + x / ppu, at[1] + y / ppu) ? 1 : 0), clear(at) ? CLEAR : 0);
+      if (fits > most) { most = fits; best = { x: at[0], y: at[1] }; }
+      return fits === all;
+    };
     for (let f = m.point.f; f > 0; f -= STEP) {
       const at = pointXY(ways, { ...m.point, f });
-      if (!at || (most >= 0 && town && Math.hypot(at[0] - town[0], at[1] - town[1]) * ppu < OFF_TOWN)) break;
-      const fits = CORNERS.reduce((n, [x, y]) => n + (inside(at[0] + x / ppu, at[1] + y / ppu) ? 1 : 0), 0);
-      if (fits > most) { most = fits; best = { x: at[0], y: at[1] }; }
-      if (fits === CORNERS.length) break;
+      if (!at || (most >= 0 && offTown(at) < OFF_TOWN) || tryAt(at)) break;
     }
-    return { ...m, ...best };
-  });
+    // A short road has no room for it: beside the road, the nearest spot first.
+    if (most < all) BESIDE.some(([x, y]) => { const at = [m.x + x / ppu, m.y + y / ppu]; return offTown(at) >= BESIDE_TOWN && tryAt(at); });
+    placed.push({ ...m, ...best });
+  }
+  return placed;
 }
 
 /** The marks as SVG, at a fixed size on screen: `ppu` screen px per map unit. */

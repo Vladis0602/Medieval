@@ -1,14 +1,13 @@
 // Border forts (GDD §7, D-208): small forts on the road to a neighbouring province, just inside the border.
 // `province.borderForts = {neighbour or sea zone id: {level, f}}`, f: the share of the road from the province's own city.
 //
-//   A fort has no garrison. It works only while it is MANNED: a field army of the province's owner, or of its
+//   A fort has no garrison. Empty, it is only a lookout (engine/vision.js, D-340). The rest works only while it is MANNED: a field army of the province's owner, or of its
 //   ally, stands at its point on the road (an army halted on a road, D-097). Then
 //     - its defenders take less damage (levels[].defenderBonus) from whoever attacks them there,
 //     - the attackers need levels[].stormHours before the fighting begins: time for help to come,
 //     - as long as it holds, enemies in front of it are not in the province yet (heldAtFort): it goes on
 //       building and raising levies,
-//     - it is a lookout: the army in it sees further than its soldiers do elsewhere (engine/vision.js, D-334).
-//   Taken by storm, it loses a level (engine/orders/battles.js). Empty, it does nothing at all. A beaten army
+//   Taken by storm, it loses a level (engine/orders/battles.js). A beaten army
 //   on its way home stops at the first fort of its own on the last road (retreat, engine/orders/battles.js).
 // One on a coast road (engine/coasts.js, D-222) guards the shore towards a sea zone. Enemies who land there from
 // that sea are met in front of it, and it sees the seas next to that one as well (engine/fleets.js seaSight).

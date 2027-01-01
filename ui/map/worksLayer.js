@@ -47,14 +47,14 @@ export function createWorksLayer(svg, { model, chart, seats, battlesOf, playerRe
   const drawFields = whenNew((on) => { el.battlefields.innerHTML = on ? battlefieldMarksSvg(fields, ppu) : ""; });
   const tests = new Map();
   const insideOf = (pid) => tests.get(pid) ?? tests.set(pid, insideTest(model.provinces.find((p) => p.id === pid).polygon.map((r) => r.map(([lon, lat]) => model.proj.toXY(lon, lat))))).get(pid);
-  const drawForts = whenNew(() => { forts = placeForts(built, model.ways, insideOf, ppu); el["border-forts"].innerHTML = fortMarksSvg(forts, ppu); });
+  const drawForts = whenNew(() => { forts = placeForts(built, model.ways, insideOf, ppu, ports); el["border-forts"].innerHTML = fortMarksSvg(forts, ppu); });
   const drawPorts = whenNew(() => { el.ports.innerHTML = portMarksSvg(ports, ppu, area); });
   const drawTrade = whenNew((ways) => { el["trade-ways"].innerHTML = tradeWayMarks(ways); });
   /** The marks with a fixed size on the screen: for this zoom, and the part of the map being drawn. */
   function drawMarks() {
     if (!ppu || !shown) return;
     fitRoads(`${ppu}|${works}`);
-    drawForts(`${ppu}|${works}`);
+    drawForts(`${ppu}|${works}|${ports.length}`);
     drawPorts(`${ppu}|${portsKey}|${area}`);
     const near = ppu >= TOWNS_PPU;
     if (!near) drawFields("", false);

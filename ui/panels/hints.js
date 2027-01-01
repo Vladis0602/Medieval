@@ -176,7 +176,7 @@ const HINTS = [
   {
     id: "fort", title: "Guard the border", when: openBorder,
     done: (f) => f.state.events.some((e) => e.type === "ConstructionStarted" && e.payload.realm === f.realmId && e.payload.building === BORDER_FORT_ID),
-    text: (f, { pid, to }) => `Your enemy can march from ${f.name(to)} straight into ${f.name(pid)}. A border fort on that road takes no building slot. With an army in it, it holds the enemy up while you gather troops. Empty, it does nothing.`,
+    text: (f, { pid, to }) => `Your enemy can march from ${f.name(to)} straight into ${f.name(pid)}. A border fort on that road takes no building slot. With an army in it, it holds the enemy up while you gather troops. Empty, it only looks out.`,
     go: (_, { pid }) => ({ kind: "build", id: pid }),
   },
   {

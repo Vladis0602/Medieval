@@ -606,7 +606,7 @@
   }
  },
  "vision": {
-  "notes": "Fog of war (engine/vision.js, D-135, D-334). Sight is a distance in km. town: from every own town, plus perFortLevel for each level of its castle. fort: an army in a border or coastal fort sees at least this far. ships: fleets, and armies at sea. shore: ships this near to any shore of a realm or its allies are seen (D-336). An army sees as far as its best unit (units.json `sight`), more with a Keen-eyed commander. Within countShare of its distance one counts the companies, beyond it only armySizes (by companies up to max); an army with a `scout` unit counts as far as it sees. highGround: who stands on it sees `factor` times as far. cover: an army in it is seen only from `factor` of the distance. lastSeenDays: how long a player remembers an army he lost sight of (engine/sightings.js, D-137).",
+  "notes": "Fog of war (engine/vision.js, D-135, D-334). Sight is a distance in km. town: from every own town, plus perFortLevel for each level of its castle. fort: a border or coastal fort sees this far, also with nobody in it (D-340). ships: fleets, and armies at sea. shore: ships this near to any shore of a realm or its allies are seen (D-336). An army sees as far as its best unit (units.json `sight`), more with a Keen-eyed commander. Within countShare of its distance one counts the companies, beyond it only armySizes (by companies up to max); an army with a `scout` unit counts as far as it sees. highGround: who stands on it sees `factor` times as far. cover: an army in it is seen only from `factor` of the distance. lastSeenDays: how long a player remembers an army he lost sight of (engine/sightings.js, D-137).",
   "town": 100,
   "perFortLevel": 10,
   "fort": 120,

@@ -160,7 +160,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Over the limit:** 0.05% HP per hour for each unit over.
 - **Fort strength by terrain:** fort HP ×1.5 in mountains and ×1.25 in hills and marsh (Venice's lagoon); ×0.8 on the steppe. Rams deal ×0.5 on mountain slopes and in marsh; trebuchets are unaffected.
 - **Siege engines can be built on site** (§14). Cheap where there is forest, expensive on the open steppe.
-- **Line of sight (D-334):** every own town, army, fleet and manned fort sees a distance around it, as the crow flies. An enemy army is seen when it stands inside such a circle, in a town or on a road. Numbers: `terrain.json` `vision`, `units.json` `sight`.
+- **Line of sight (D-334):** every own town, border or coastal fort, army and fleet sees a distance around it, as the crow flies. An enemy army is seen when it stands inside such a circle, in a town or on a road. Numbers: `terrain.json` `vision`, `units.json` `sight`.
 
   | Who looks | Sees (km) |
   |---|---|
@@ -169,7 +169,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
   | Knights | 110 |
   | Light cavalry | 150 |
   | Siege engines alone | 40 |
-  | Border or coastal fort with an army in it | 120 |
+  | Border or coastal fort, also empty (D-340) | 120 |
   | Ships | 150 |
   | Every shore of your own, out to sea | 100 |
 
@@ -281,10 +281,10 @@ Small forts on the road to a neighbouring province, on your own side just before
 | 3 | Border Keep | 210 g, 90 timber, 45 iron | 18 h | 0.2 g, 0.4 grain | +75% | 24 h |
 
 - One for each border by land or over a pass (not across a strait). **No building slot**; built through the province's construction queue, with the terrain and Winter rules of other forts.
-- **No garrison.** A fort works only while it is **manned**: a field army of the province's owner, or of its ally, stands in it. An **empty fort does nothing**: the enemy marches past.
+- **No garrison.** A fort holds the enemy up only while it is **manned**: a field army of the province's owner, or of its ally, stands in it. Past an **empty fort** the enemy marches on; it only looks out.
 - **Manned, it holds the enemy up:** whoever comes down that road must storm it. The attackers first need the hours in the table (divided by the pace's marching speed) before the fighting begins; armies can join either side meanwhile. Its defenders take less damage: damage ÷ (1 + bonus).
 - **The province behind it stays free:** while the fort holds, the enemy in front of it doesn't count as being in the province, so it goes on building and raising levies.
-- **It is a lookout:** an army in a fort sees at least 120 km, further than foot soldiers alone (§5a).
+- **It is a lookout:** a fort sees 120 km around it, also with nobody in it (D-340, §5a). It stands close to the border (at 46% of the marching time between the two towns, the border at 50%), so it looks deep into the land beyond.
 - **A refuge:** a beaten army on its way home stops at its own fort on the last road and mans it.
 - **Taken by storm** it loses a level (level 1 is destroyed). A captured province keeps its border forts; razing it destroys them. They can't be demolished.
 - **Coastal forts (D-222):** the road from a town down to its port icon can have one too, one per port, with the same levels, costs and rules. Whoever holds that road, with or without a fort, meets enemies who land there, from any sea the port serves, **on the shore** and not in the city. In front of a manned fort the landers first need its storming hours; the disorder of coming ashore (§9) lasts from then on. Beaten landers go back to their ships; if they win, they stand on the shore and march on to the city when ordered. A manned coastal fort also sees the seas next to its own. Landings in an own or allied Port are not affected.
@@ -1032,3 +1032,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2027-01-01 | Bots ask less often for peace and start no war without a target; the player is told which allies will come (§18, D-337) |
 | 2027-01-01 | Bots prepare for strong castles: the gold for an engine is saved on the march (§18, D-338) |
 | 2027-01-01 | Any army at a siege can build engines: no commander or Men-at-Arms needed any more (§14, D-339) |
+| 2027-01-01 | Border and coastal forts stand closer to the border and look out with nobody in them (§5a, §7, D-340) |

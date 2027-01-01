@@ -2860,3 +2860,11 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
   - Rams ordered 16.8 a match (8.8), finished 12.4 (6.8). Castles of level 3 or 4 taken with engines 4.1 (2.7) of 19.1 taken in all (17.3).
   - Conquests between realms 69 a match (67), realms wiped out 1.9 (2.3).
   - The Welfs fell in 5 matches (5) and lost 50 provinces in all (52), 2 of them to besiegers with engines (2). France was on the winning side in 2 (2).
+
+### D-340 (2027-01-01): Border and coastal forts closer to the border, and lookouts even when empty
+- **Why:** the user found them too far from the border to see much beyond it, and empty forts not worth their price. He asked for both, and that forts facing each other and port icons don't overlap.
+- **Place:** at 46% of the marching time between two towns instead of 40% (`borderForts.position`; the border is at 50%). On All Europe the median distance to the border falls from 19 km to 7. On a coast road that is the point where armies sent to a port stand anyway.
+- **Saves:** a fort that stands keeps its old place, because armies may stand in it or be on their way there. New ones get the new place.
+- **Sight:** a fort sees 120 km (`vision.fort`, more on high ground) for its owner and his allies, also with nobody in it. Everything else still needs an army in it: holding the enemy up, defence, and news of the seas beyond.
+- **Drawing:** it stays on its own province's land and clear of port icons and other forts; where the road is too short for that, it steps beside the road. An army still goes to the point on the road. Checked with every possible fort built at once (1,011) at normal zoom: no two forts facing each other and no fort and port icon touch (57 of 443 pairs and 109 forts before). Zoomed far out a few still do.
+- **Bots** still build forts only where an army is at hand to man them.

@@ -281,8 +281,8 @@ function bordersHtml(b, picked, open) {
 /** What a picked tile can do: its next level, and demolishing it. */
 function tileDetailHtml(b, t) {
   if (t.toward) {
-    const now = !t.level ? t.sea ? "It works only while an army stands in it: it holds up enemies who land here from this sea." : "It works only while an army stands in it."
-      : t.crew.length ? `Manned by ${t.crew.join(" and ")}: it holds up ${t.sea ? "whoever lands here from this sea" : "whoever comes down this road"}.` : "Empty: it does nothing.";
+    const now = !t.level ? t.sea ? "Empty, it only looks out. With an army in it, it holds up enemies who land here from this sea." : "Empty, it only looks out. With an army in it, it holds up enemies on this road."
+      : t.crew.length ? `Manned by ${t.crew.join(" and ")}: it holds up ${t.sea ? "whoever lands here from this sea" : "whoever comes down this road"}.` : "Empty: it looks out, but holds nobody up.";
     const how = t.level && !t.crew.length ? `To man it, select an army and aim at the tower on the map${t.sea ? "" : `, or at ${t.name} and choose "Man the fort"`}.` : "";
     return `<h3>${t.level ? `${esc(t.fort)} towards ${t.sea ? "the " : ""}${esc(t.name)}` : `${t.sea ? "Coastal fort towards the" : "Border fort towards"} ${esc(t.name)}`} <span class="muted">${t.level ? `level ${t.level} of ${t.maxLevel}` : t.work ? "under construction" : "not built"}</span></h3><p class="muted">${esc(now)}${infoHtml(how)}</p>
 <ul class="plain cards build-list">${t.next ? optionHtml(t.next, b.poorInvestmentHours, b.stock, { verb: t.level || t.work ? "Upgrade" : "Build" }) : `<li class="muted">Highest level${t.work ? " queued" : ""}.</li>`}</ul>`;
