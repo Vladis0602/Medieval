@@ -3,13 +3,14 @@
 // one and this plain JSON memory. Pure. Numbers: terrain.json `vision.lastSeenDays`.
 
 import { allied } from "./diplomacy.js";
+import { armySpot } from "./places.js";
 import { armyProvince } from "./supply.js";
 import { MS_PER_DAY } from "./time.js";
 import { armiesHidden } from "./vision.js";
 
 /**
- * An army as it was when last seen. `leg` is the road it was on; `province` where it must have
- * been when it vanished, which is where to look for it.
+ * An army as it was when last seen. `leg` is the road it was on, `at` the first moment it was out of sight: by
+ * then it must have been a little further along that road, outside the circle it left (D-334). `province` is where that is.
  * @typedef {{id: string, owner: string, units: Record<string, number>|null, size: string|null, province: string,
  *   location: string, road: any, leg: any, at: number}} Sighting
  */
@@ -29,7 +30,7 @@ export function updateLastSeen(rules, world, lastSeen, before, view) {
   const out = {};
   const add = (s) => {
     // Allies' armies are always in sight: one that is gone is at sea, disbanded or beaten (D-291).
-    if (view.armies[s.id] || view.voyages?.[s.id] || allied(view, view.viewer, s.owner) || view.time - s.at >= keep || !armiesHidden(rules, world, view, s.province)) return;
+    if (view.armies[s.id] || view.voyages?.[s.id] || allied(view, view.viewer, s.owner) || view.time - s.at >= keep || !armiesHidden(rules, world, view, s.province, armySpot(world, { ...s, move: s.leg && { leg: s.leg } }, s.at))) return;
     if (view.realms[s.owner]?.status !== "eliminated") out[s.id] = s;
   };
   for (const s of Object.values(lastSeen)) add(s);
@@ -37,7 +38,7 @@ export function updateLastSeen(rules, world, lastSeen, before, view) {
     if (a.owner === view.viewer || a.role !== "field" || view.armies[a.id]) continue;
     add({
       id: a.id, owner: a.owner, units: a.units, size: a.size ?? null, province: armyProvince(a, view.time),
-      location: a.location, road: a.road, leg: a.move?.leg ?? null, at: before.time,
+      location: a.location, road: a.road, leg: a.move?.leg ?? null, at: view.time,
     });
   }
   return out;

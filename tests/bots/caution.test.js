@@ -24,11 +24,11 @@ const obey = (s, t) => { const r = engine.applyOrder(s, order("bot_east", t.type
 const FEW = { men_at_arms: 1, light_cavalry: 1 }, MANY = { men_at_arms: 14 };
 
 test("an army in a city with a stronger enemy near is told to leave the walls to the garrison", () => {
-  const s = game((x, east, west) => { Object.assign(east, { units: FEW, location: IH }); Object.assign(west, { units: MANY, location: FM }); });
+  const s = game((x, east, west) => { Object.assign(east, { units: FEW, location: IH }); Object.assign(west, { units: MANY, location: FM, road: { a: FM, b: IH, f: 0.49 } }); }); // in sight of its walls
   const [stand] = think(s).filter((t) => t.type === "SetStandingOrder");
   assert.deepEqual(stand.payload, { armyId: field(s, "east").id, kind: "RetreatIfStronger", provinceId: HC });
   obey(s, stand);
-  s.armies[field(s, "west").id].location = "prov_westmarch";
+  Object.assign(s.armies[field(s, "west").id], { location: "prov_westmarch", road: null });
   assert.deepEqual(think(s).filter((t) => t.type === "SetStandingOrder"), [], "nobody near");
 });
 

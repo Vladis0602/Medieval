@@ -84,7 +84,7 @@ test("every panel, tooltip, forecast and map mode works on every realm's view, w
       clean(resourceBarHtml(own) + seasonLine({ world, rules, state, realmId: p.realmId }) + courtHtml(courtInfo(ctx), {}), "top bar and court");
     }
   }
-  assert.ok(rough > 20 && sieges > 0, `the war shows armies (${rough}) and sieges (${sieges}) from afar`);
+  assert.ok(rough > 3 && sieges > 0, `the war shows armies (${rough}) and sieges (${sieges}) from afar`);
 });
 
 test("what is hidden is said to be unknown, never zero or none", () => {
@@ -97,7 +97,7 @@ test("what is hidden is said to be unknown, never zero or none", () => {
   assert.match(show(far), /<p class="muted">Unknown<\/p>/);
   assert.doesNotMatch(show(far), /Walls 0|Morale 0/);
   const near = world.provinceIds.find((id) => state.sight[id] === "rough" && !armiesHidden(rules, world, state, id));
-  assert.match(show(near), /rough size/);
+  assert.match(show(near), /Seen from a distance/);
   assert.doesNotMatch(show(state.realms[p.realmId].capital), /Unknown|Out of sight|distance/);
 });
 

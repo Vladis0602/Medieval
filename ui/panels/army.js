@@ -303,7 +303,7 @@ ${a.province ? `<button type="button" class="btn btn-secondary btn-icon" data-pr
 const losingHtml = (a) => (a.ashore ? `<p class="army-note warn">${icon("warning")} Just off the ships: fights at ${Math.round(a.ashore.damage * 100)}% here for another ${roughHours(a.ashore.hours)}.</p>` : "") + (a.recovery ? `<p class="army-note muted">${icon("plus")} ${esc(a.recovery.text)}${infoHtml(a.recovery.hint)}</p>` : "") + (a.losing ? `<p class="army-note warn">${icon("warning")} ${esc(a.losing)}.</p>` : "") + (a.food ? `<p class="army-note muted">${esc(a.food)}.</p>` : "");
 
 function unitsHtml(a) {
-  if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count${infoHtml("Only an army there, or light cavalry next to it, sees its companies.")}</p>`;
+  if (a.rough) return `<p class="army-note muted">${icon("eye")} Too far away to count${infoHtml("An army counts companies to half the distance it sees (the dashed ring when you select it), light cavalry as far as it sees.")}</p>`;
   return `${losingHtml(a)}${rosterHtml(a.units, { leader: a.leader, color: a.color, change: a.commandable && !a.blocked.commander, pass: a.pass })}${passNoteHtml(a.units, a.pass)}`;
 }
 
@@ -447,7 +447,7 @@ function retreatCard(a) {
   if (!r) return { body: `<p class="blocked">Pick a province, not a road.</p>`, foot: cancelBtn };
   return {
     body: `<h3>Retreat to ${esc(r.name)} if attacked by a stronger army</h3>
-<p class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}It marches off instead of fighting when the forecast says it would lose.</p>${r.blocked ? `<p class="blocked">${esc(r.blocked)}</p>` : ""}`,
+<p class="muted">${a.standing ? `Replaces the order to fall back to ${esc(a.standing.name)}. ` : ""}It marches off as soon as it sees a much stronger enemy coming, and at the latest when one attacks and the forecast says it would lose.</p>${r.blocked ? `<p class="blocked">${esc(r.blocked)}</p>` : ""}`,
     foot: `${cancelBtn}<button type="button" class="btn" data-standing="set" data-target="${esc(r.provinceId)}"${r.blocked ? " disabled" : ""}>${icon("retreat")} Set order</button>`,
   };
 }

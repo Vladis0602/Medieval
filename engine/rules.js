@@ -172,6 +172,16 @@ function checkDifficulty(d) {
   }
 }
 
+/** How far towns, forts and ships see, and what hides an army (D-334). */
+function checkVision(V) {
+  for (const k of ["town", "fort", "ships", "countShare", "lastSeenDays", "fallBackBefore"]) positive(V?.[k], `terrain.vision.${k}`);
+  for (const k of ["highGround", "cover"]) {
+    positive(V[k]?.factor, `terrain.vision.${k}.factor`);
+    if (!Array.isArray(V[k].terrains)) throw new Error(`rules: terrain.vision.${k}.terrains is missing`);
+  }
+  if (!(V.perFortLevel >= 0) || !V.armySizes?.length) throw new Error("rules: terrain.json vision is missing or bad");
+}
+
 export function buildRules(data) {
   for (const name of Object.keys(RULE_FILES)) {
     if (!data || typeof data[name] !== "object" || data[name] === null) {
@@ -184,6 +194,7 @@ export function buildRules(data) {
   positive(raw.terrain.forcedMarch?.speed, "terrain.forcedMarch.speed");
   positive(raw.terrain.forcedMarch.lossPctPerHour, "terrain.forcedMarch.lossPctPerHour");
   for (const k of ["speed", "supplyShare", "horsesPerCompanyPerDay"]) positive(raw.terrain.packHorses?.[k], `terrain.packHorses.${k}`);
+  checkVision(raw.terrain.vision);
   checkRealm(raw.economy);
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
@@ -192,6 +203,7 @@ export function buildRules(data) {
   checkEspionage(raw.espionage);
   checkGreatWorks(raw.greatWorks, raw.economy.resourceValue);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
+  for (const [id, u] of Object.entries(units)) positive(u.sight, `units.${id}.sight`);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   const L = raw.economy.levies;

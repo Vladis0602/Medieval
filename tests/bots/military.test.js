@@ -129,7 +129,7 @@ test("with nothing in reach it declares war on a weaker neighbour, by aggression
 test("it trains the best addition to its army, within a share of its income, and scouts first", () => {
   const noScout = (s, e) => { s.provinces.prov_ironhold.buildings = { training_grounds: 3, archery_range: 2, stables: 1 }; e.units = { men_at_arms: 6 }; };
   const [scout] = think(barracks, game({ time: days(7), change: (s, e) => { noScout(s, e); e.units = { levy_spearmen: 7 }; } }));
-  assert.ok(rules.units[scout.payload.unit].vision, scout.why);
+  assert.ok(rules.units[scout.payload.unit].scout, scout.why);
   assert.match(scout.why, /sees beyond/);
   const [t] = think(barracks, game({ time: days(7), change: (s, e) => { noScout(s, e); e.units = { levy_spearmen: 3 }; } }));
   assert.equal(t.type, "Recruit");

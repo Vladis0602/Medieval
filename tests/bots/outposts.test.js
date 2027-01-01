@@ -51,7 +51,7 @@ test("an idle army goes into the fort if it can hold up who is coming, and out a
   assert.deepEqual(think(there, general), [], "it stays while it is of use");
   there.armies[foe].units = { men_at_arms: 12 };
   assert.deepEqual(think(there, general), [], "too many, but they only stand there");
-  const coming = later(ok(there, "north", "Move", { armyId: foe, provinceId: WM }), 1);
+  const coming = later(ok(there, "north", "Move", { armyId: foe, provinceId: WM }), 24); // out of the forest and in sight
   assert.deepEqual(think(coming, general), [], "nowhere safe to go: better behind this fort than in the open at the city (D-272)");
   for (const n of world.provinces[WM].neighbors) if (n.id !== GW) coming.provinces[n.id].owner = "west";
   const [back] = think(coming, general);
@@ -76,7 +76,7 @@ test("enemies about to land: the army goes to the fort on that shore, and they a
   let s = game();
   fort(s, W, 3);
   const foe = army(s, "north", GW, { men_at_arms: 5 }), mine = army(s, "west", WM, { men_at_arms: 5 });
-  s = later(ok(s, "north", "Embark", { armyId: foe, provinceId: WM }), 1);
+  s = later(ok(s, "north", "Embark", { armyId: foe, provinceId: WM }), 24); // out of the forest and in sight
   for (let h = 0; h < 200 && s.voyages[foe]?.leg?.to !== WM; h++) s = later(s, 1);
   assert.equal(s.voyages[foe].leg.to, WM);
   const [go] = think(s, general);

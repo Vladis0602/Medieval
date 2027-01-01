@@ -123,6 +123,12 @@
     "damageTakenPct": 0.1
    }
   },
+  "keen_eyed": {
+   "name": "Keen-eyed",
+   "effects": {
+    "sightPct": 0.3
+   }
+  },
   "just": {
    "name": "Just",
    "rulerOnly": true,

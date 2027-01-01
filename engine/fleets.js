@@ -228,14 +228,22 @@ export function seaForecast(rules, world, state, zone, own, enemy, skill = {}) {
   return { winner: b.winner, rounds: b.round, left: { own: left(b.sides.a), enemy: left(b.sides.b) } };
 }
 
+/** A realm's home waters: the zones off its own and its allies' coasts, where its fishermen see every ship. @returns {Set<string>} */
+export function homeWaters(world, state, realm) {
+  const eyes = new Set([realm, ...alliesOf(state, realm)]);
+  const seen = new Set();
+  for (const [pid, zones] of Object.entries(world.seas.ofProvince)) if (eyes.has(state.provinces[pid]?.owner)) for (const z of zones) seen.add(z);
+  return seen;
+}
+
 /**
- * The zones a realm sees: those that touch its own or its allies' land, or where their fleets are.
+ * The zones of which a realm has news: its home waters, and those where its or its allies' fleets are. Which ships it
+ * sees there beyond its home waters is a matter of distance (engine/vision.js).
  * @returns {Set<string>}
  */
 export function seaSight(world, state, realm) {
   const eyes = new Set([realm, ...alliesOf(state, realm)]);
-  const seen = new Set();
-  for (const [pid, zones] of Object.entries(world.seas.ofProvince)) if (eyes.has(state.provinces[pid]?.owner)) for (const z of zones) seen.add(z);
+  const seen = homeWaters(world, state, realm);
   for (const f of Object.values(state.fleets ?? {})) {
     if (!eyes.has(f.owner)) continue;
     const place = fleetPlace(f, state.time);

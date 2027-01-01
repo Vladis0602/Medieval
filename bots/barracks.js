@@ -70,8 +70,8 @@ function trainable({ rules, world, realmId }, army) {
 /** One company that sees far, once there is an army to lead: the bot fights by what it knows. */
 function scoutNeeded(bot, army) {
   const { rules } = bot;
-  if (sum(army) < rules.data.bots.global.barracks.scoutFrom || Object.keys(army).some((u) => rules.units[u].vision && army[u] >= 0.5)) return null;
-  const unit = trainable(bot, army).filter((u) => rules.units[u].vision).sort((a, b) => rules.units[a].value - rules.units[b].value)[0];
+  if (sum(army) < rules.data.bots.global.barracks.scoutFrom || Object.keys(army).some((u) => rules.units[u].scout && army[u] >= 0.5)) return null;
+  const unit = trainable(bot, army).filter((u) => rules.units[u].scout).sort((a, b) => rules.units[a].value - rules.units[b].value)[0];
   return unit ? { unit, why: "no company of ours sees beyond where it stands" } : null;
 }
 

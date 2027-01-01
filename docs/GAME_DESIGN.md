@@ -160,16 +160,27 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
 - **Over the limit:** 0.05% HP per hour for each unit over.
 - **Fort strength by terrain:** fort HP ×1.5 in mountains and ×1.25 in hills and marsh (Venice's lagoon); ×0.8 on the steppe. Rams deal ×0.5 on mountain slopes and in marsh; trebuchets are unaffected.
 - **Siege engines can be built on site** (§14). Cheap where there is forest, expensive on the open steppe.
-- **Vision (fog of war, D-135):** each province is seen on one of four levels.
-  - **Own land:** everything, including enemy armies in it.
-  - **Full:** one of your armies is there, or scouting cavalry (Light Cavalry, Jinetes, Cuman Horse Archers) is in a neighbouring province. You see exact units, commander, buildings, morale, food, walls and garrison, but not its realm's plans (recruitment, levy pool, where an army marches next).
-  - **Full, from a border fort (D-208):** the province across the border from a border fort that one of your armies mans.
-  - **Rough:** provinces bordering your land. You see that an army is there and whether it is small (up to 5 companies), medium (up to 14) or large, and who besieges the castle.
-  - **Out of sight:** no armies. An army you lose sight of leaves a faded "last seen" marker with its age where you last saw it, for 3 game days or until you see that it isn't there any more (D-137).
+- **Line of sight (D-334):** every own town, army, fleet and manned fort sees a distance around it, as the crow flies. An enemy army is seen when it stands inside such a circle, in a town or on a road. Numbers: `terrain.json` `vision`, `units.json` `sight`.
+
+  | Who looks | Sees (km) |
+  |---|---|
+  | Town of your own | 100, and 10 more for each castle level |
+  | Foot soldiers | 80 |
+  | Knights | 110 |
+  | Light cavalry | 150 |
+  | Siege engines alone | 40 |
+  | Border or coastal fort with an army in it | 120 |
+  | Ships | 150 |
+
+  - An army sees as far as its best unit. **High ground** (hills, mountains) lets whoever stands on it see a quarter further, a Keen-eyed commander 30%.
+  - **Cover:** an army in forest, marsh or mountains is seen only from half the distance.
+  - In the **inner half** of a circle you count the companies and see the commander. Further out you see only that an army is there and whether it is small (up to 5 companies), medium (up to 14) or large. Light cavalry (and Jinetes, Cuman Horse Archers) counts as far as it sees.
+  - **Your own and your allies' land** lies open: every army in it is seen. Allies share all they see.
+  - **Towns:** buildings, morale, food, walls and garrison of a foreign town show only to an army near it in its province, or to an agent (§12a). With the town in a circle you see who besieges it. A realm's plans (recruitment, levy pool, where an army marches next) never show.
+  - An army you lose sight of leaves a faded "last seen" marker with its age, for 3 game days or until you see that it isn't there any more (D-137).
   - **Always known:** owner, fort level, border forts, wars, and who rules and serves each realm (not where they are).
-  - **On screen (D-136):** provinces out of sight are dark and hatched, with a heavy edge where sight ends (D-212; in the coloured map modes only the hatching and the edge), an army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
-  - Owned hill and mountain provinces with a fort see one province further.
-  - Armies in forest or marsh can't be seen roughly: only with an army in the same province, scouting cavalry next to it, or if the land is your own.
+  - **On screen:** foreign land is dark and hatched, and the circles are cut out of it with a soft edge (in the coloured map modes only the hatching). A selected army or fleet shows its two circles: how far it sees, and dashed, how far it counts. An army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
+- **Turning away in time (D-335):** an army with the order to retreat from a stronger enemy (§23 X2; off until the player gives it) marches off as soon as it sees enemies come for it who are 1.5 times as strong or more. It checks every hour. An enemy too far off to count is taken for the smallest of its size. It marches as usual, so faster troops can still catch it. In a manned fort it stays: there the walls decide on contact.
 
 ### Roads
 Each Road level removes 40% of the terrain and season movement penalty inside the province (level 2 = 80%). Roads are how a realm tames its own mountains and marshes, and why invaders are slower than defenders.
@@ -272,7 +283,7 @@ Small forts on the road to a neighbouring province, on your own side just before
 - **No garrison.** A fort works only while it is **manned**: a field army of the province's owner, or of its ally, stands in it. An **empty fort does nothing**: the enemy marches past.
 - **Manned, it holds the enemy up:** whoever comes down that road must storm it. The attackers first need the hours in the table (divided by the pace's marching speed) before the fighting begins; armies can join either side meanwhile. Its defenders take less damage: damage ÷ (1 + bonus).
 - **The province behind it stays free:** while the fort holds, the enemy in front of it doesn't count as being in the province, so it goes on building and raising levies.
-- **It sees across the border:** a manned fort sees the neighbouring province in full, friend or foe.
+- **It is a lookout:** an army in a fort sees at least 120 km, further than foot soldiers alone (§5a).
 - **A refuge:** a beaten army on its way home stops at its own fort on the last road and mans it.
 - **Taken by storm** it loses a level (level 1 is destroyed). A captured province keeps its border forts; razing it destroys them. They can't be demolished.
 - **Coastal forts (D-222):** the road from a town down to its port icon can have one too, one per port, with the same levels, costs and rules. Whoever holds that road, with or without a fort, meets enemies who land there, from any sea the port serves, **on the shore** and not in the city. In front of a manned fort the landers first need its storming hours; the disorder of coming ashore (§9) lasts from then on. Beaten landers go back to their ships; if they win, they stand on the shore and march on to the city when ordered. A manned coastal fort also sees the seas next to its own. Landings in an own or allied Port are not affected.
@@ -469,7 +480,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 - **Battles at sea** use the combat code of §10, one round per hour, with ships for companies and waters for terrain; no commanders, walls or river. Allies in the zone fight along. The forecast is the same code without luck.
 - **Slipping away:** raiders that would lose and are faster than every hunter there flee to a Port before the battle.
 - **Losses:** half of what a battle costs is sunk for good, the rest is repaired in an own or allied Port, 20% a day. A beaten fleet flees to the nearest Port; without one it is lost.
-- **Sight:** you see the zones that touch your own or your allies' land, or where your or their fleets are.
+- **Sight:** in the zones that touch your own or your allies' land you see every ship; elsewhere your fleets see 150 km around them (D-334).
 - **Crossing the sea** (D-198): an army can be sent to any coast it may enter, friendly or hostile. It marches to the own or allied Port that gets it there soonest, boards **hired ships** (6 h, 15 gold per company, paid when they leave) and sails at 10 km/h. From the port it **walks up to the city at its own marching speed** (D-297), so cavalry is there sooner and siege engines later; landing takes at least 4 h in a friendly Port and 12 h on an open shore. Where a province has two ports, it takes the one that brings it into the city soonest. If the province changes hands meanwhile, the rest of the way takes as long as it does under the new owner (D-292). Boarding and landing times follow the match's pace. Halt or another march order before it sails calls the crossing off, free of charge; at sea it can be sent to another coast. It eats no supplies at sea but costs its upkeep, and doesn't recover.
 - **Armies at sea can't defend themselves** (D-199). Hostile fleets on guard, blockading or escorting sink 12% of the army per ship, at most 60%, and turn the rest back to the nearest friendly coast; one turned back is let go. Raiders are after goods and leave armies alone.
 - *Escort* (D-199): own fleets with this task sail along with every army that leaves from where they lie, and fight whoever is after it. While they fight, the army waits; if they win, it goes on.
@@ -504,6 +515,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 | Defender | +20% damage when defending own territory |
 | Winter Campaigner | Ignores half the winter movement penalty and attrition |
 | Reckless | +20% damage dealt, +10% damage taken |
+| Keen-eyed | His army sees 30% further (D-334) |
 | Just *(ruler only)* | +5 morale target in all provinces, while he is free |
 | Ambitious | +1 martial per 2 wins; small chance to demand land (v1.5 events) |
 
@@ -935,7 +947,7 @@ Public reviews of Supremacy 1914 / Call of War and of multiplayer grand strategy
 | # | Feature | What it is | Why it's cheap for us | When |
 |---|---|---|---|---|
 | X1 | **Battle forecast** | Before attacking, show the expected outcome: who wins, losses, rounds, and the terrain, charge and screening effects that matter | Deterministic engine: run the real combat code once with randomness off. No separate formula | **v1** (M5) |
-| X2 | **Standing orders** | Conditional orders: retreat to X if attacked by a larger army; blockade or assault on arrival; re-raise levies after the harvest; disband levies in winter; pause recruitment if upkeep would exceed N% | Orders are data; conditions are checked in `advanceTo` | **v1** (M5–M7, M12) |
+| X2 | **Standing orders** | Conditional orders: retreat to X if a larger army attacks or comes into sight (D-335); blockade or assault on arrival; re-raise levies after the harvest; disband levies in winter; pause recruitment if upkeep would exceed N% | Orders are data; conditions are checked in `advanceTo` | **v1** (M5–M7, M12) |
 | X3 | **Match formats** | **Evening** (single-player, x168–x672, with a pace, D-173); **Blitz** (multiplayer, x10: one game year in ~3 real days); **Classic** (multiplayer, x1: ~4 real weeks) | `GAME_SPEED` already exists; same content at every speed | Evening **v1**; Blitz/Classic with multiplayer (M16) |
 | X4 | **Vacation mode & drop-in seats** | A player away can hand their realm to a bot with a chosen personality and take it back later. A quitting player's realm goes to a bot, and a new player can **join that seat mid-match** | Bots already use the player order API | M11 (bot side), M16 (seats) |
 | X5 | **Advisor that explains itself** | Optional hints built from the bot's reasoning: "Your Knights fight at 0.43× in forest", "Hungary has spare horses and needs iron: propose a trade" | The bot thought log and realm profiles already exist | built (D-258) |
@@ -1013,3 +1025,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2027-01-01 | Bots build Trading Posts (§18, D-330) |
 | 2027-01-01 | Bots look ahead on roads and at sea, and fight on in the last Winter (§18, D-331) |
 | 2027-01-01 | Realms with little honour sometimes betray an ally (§18, D-332) |
+| 2027-01-01 | Line of sight in kilometres, and turning away in time (§5a, §7, §11, D-334, D-335) |

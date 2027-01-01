@@ -42,7 +42,7 @@ body {
 .map-area svg.map:is(.dragging, .carrying), .map-area svg.map.carrying .province { cursor: grabbing !important; }
 /* The overlay layer (D-083): hover, selection, routes and army markers. It never takes pointer
    events; army markers are hit-tested from their positions (ui/map/armies.js). */
-.map-area svg.map-overlay {
+.map-area :is(svg.map-overlay, canvas.map-fog) {
   display: block;
   position: absolute;
   transform-origin: 0 0;

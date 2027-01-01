@@ -476,7 +476,7 @@ function party(bot, army, pid, wayTo = marchTo) {
   leaveOut(order.filter((u) => rules.units[u].tags.includes("Siege")), "engines are too slow");
   if (called) leaveOut(order.filter(isLevy), "the harvest would call the levies back");
   // Those who see far come along anywhere.
-  const poor = order.filter((u) => units[u] >= 1 && !rules.units[u].vision && terrainMultiplier(rules, u, terrain) < G.poorFit);
+  const poor = order.filter((u) => units[u] >= 1 && !rules.units[u].scout && terrainMultiplier(rules, u, terrain) < G.poorFit);
   if (sum(units) - poor.reduce((s, u) => s + Math.floor(units[u]), 0) >= G.minCompanies) leaveOut(poor, `they fight badly in ${rules.terrain.names?.[terrain] ?? terrain}`);
   const loss = () => armyLosses(rules, world, state, { ...army, units }, pid, season).pctPerHour;
   while (loss() > maxLoss) {

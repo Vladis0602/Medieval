@@ -6,7 +6,8 @@ import { loadMapFiles } from "../../host/loadGame.js";
 import { homeHtml, homeInfo, HOME_NAV, someNames } from "../../ui/pc/homePanel.js";
 import { minimapInfo, minimapSvg } from "../../ui/pc/minimap.js";
 import { nextSeason } from "../../ui/panels/season.js";
-import { createMapModel, fogMarks, provinceFill } from "../../ui/map/mapSvg.js";
+import { fogKey, ringOf } from "../../ui/map/fogLayer.js";
+import { createMapModel, provinceFill } from "../../ui/map/mapSvg.js";
 import { rules, ally } from "../helpers.js";
 
 const files = await loadMapFiles("europe", "1200");
@@ -49,14 +50,14 @@ test("when the next season begins", () => {
   assert.equal(nextSeason(rules, world, s), "Spring now. Summer begins in 1 day.");
 });
 
-test("the fog covers what is out of sight, with an edge; thin in the coloured map modes; none if all is seen", () => {
-  const dark = (id) => id === "prov_silesia";
-  const full = fogMarks(model, dark);
-  assert.equal((full.match(/<path/g) ?? []).length, 3);
-  assert.match(full, /url\(#fog-hatch\)/);
-  assert.doesNotMatch(full, / d=""/);
-  assert.equal((fogMarks(model, dark, true).match(/<path/g) ?? []).length, 2, "no dark fill over a legend's colours");
-  assert.equal(fogMarks(model, () => false), "");
+test("the fog: circles as far as an eye sees, drawn anew only when something one can see changed", () => {
+  const eye = { id: "army_1", lat: 60, lon: 10, cos: 0.5, km: 111.2, count: 50 };
+  const r = ringOf(model, eye, eye.km);
+  assert.equal(r.ry, model.proj.unitsPerDegLat, "a degree of latitude");
+  assert.ok(Math.abs(r.rx - model.proj.toXY(12, 60)[0] + r.x) < 1e-9, "two of longitude so far north");
+  const key = (change = {}, fogged = ["a"], marked = [], thin = false) => fogKey(fogged, [{ ...eye, ...change }], marked, thin);
+  assert.equal(key({ lat: 60.001 }), key());
+  for (const other of [key({ lat: 60.1 }), key({ km: 150 }), key({}, ["a", "b"]), key({}, ["a"], ["army_1"]), key({}, ["a"], [], true)]) assert.notEqual(other, key());
 });
 
 test("the small map: owners' colours, fog, own armies and only enemies at war", () => {

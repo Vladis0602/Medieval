@@ -46,7 +46,6 @@ export const SCREEN = Object.freeze({
   coast: 1.2,
   coastShade: 5,
   hover: 2.5,
-  fogEdge: 5.5,
   select: 3,
   frame: 2,
   road: 1.8, // ways between seats (D-097): where armies march and can stop
@@ -156,10 +155,7 @@ function defs(model, ppu) {
   // The shapes carry the non-scaling stroke: the hover and selection outlines <use> them, and
   // vector-effect is not inherited through <use>.
   const shapes = model.provinces.map((p) => `<path id="shape-${esc(p.id)}" d="${ringsPath(p.polygon, model.proj)}" vector-effect="non-scaling-stroke"/>`);
-  const h = PATTERN_SIZE;
-  const hatch = `<pattern id="fog-hatch" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${h}" height="${h}" patternTransform="${patternTransform(terrainTile(ppu))}"><path d="M0 ${h}L${h} 0M${-h / 4} ${h / 4}L${h / 4} ${-h / 4}M${h * 0.75} ${h * 1.25}L${h * 1.25} ${h * 0.75}M0 ${h / 2}L${h / 2} 0M${h / 2} ${h}L${h} ${h / 2}" stroke="#11141a" stroke-width="2.2" stroke-opacity="0.34"/></pattern>`;
-  return `<defs>${hatch}
-${shapes.join("\n")}</defs>`;
+  return `<defs>${shapes.join("\n")}</defs>`;
 }
 
 const u = (v) => v.toFixed(2);
@@ -243,22 +239,6 @@ export function realmNameMarks(names, ppu) {
   }).join("");
 }
 
-/**
- * The fog of war over the provinces out of sight (D-211): dark, hatched, and with a heavy edge where sight ends.
- * @param {ReturnType<typeof createMapModel>} model
- * @param {(provinceId: string) => boolean} isDark
- * @param {boolean} [thin]  only the hatching and the edge: in the map modes whose colours carry a meaning
- */
-export function fogMarks(model, isDark, thin = false) {
-  const dark = model.provinces.filter((p) => isDark(p.id));
-  if (!dark.length) return "";
-  const d = dark.map((p) => ringsPath(p.polygon, model.proj)).join("");
-  const edge = linesPath(model.borders.filter(({ a, b }) => b !== null && !b.startsWith("offmap:") && isDark(a) !== isDark(b)).flatMap((x) => x.lines), model.proj);
-  return (thin ? "" : `<path d="${d}" fill="${PALETTE.fog}" fill-opacity="${PALETTE.fogShare}"/>`)
-    + `<path d="${d}" fill="url(#fog-hatch)"/>`
-    + `<path d="${edge}" fill="none" stroke="#11141a" stroke-opacity="0.38" stroke-width="${SCREEN.fogEdge}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-}
-
 /** A five-pointed star with points 1 from its centre at (0, 0). */
 const STAR_PATH = Array.from({ length: 10 }, (_, i) => {
   const r = i % 2 ? 0.45 : 1, t = (Math.PI * i) / 5;
@@ -323,7 +303,6 @@ ${defs(model, ppu)}
 <image class="land" href="ui/assets/maps/${encodeURIComponent(model.mapData.id)}/land.webp" width="${proj.width}" height="${proj.height}" preserveAspectRatio="none" pointer-events="none"/>
 <g class="waters" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${waterMarks(model, PALETTE.sea)}</g>
 <g class="terrain" color="${PALETTE.ink}" pointer-events="none" stroke-linecap="round" stroke-linejoin="round"></g>
-<g class="fog" fill-rule="evenodd" pointer-events="none"></g>
 <g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" vector-effect="non-scaling-stroke">
 <path class="internal-borders" d="${borders.internal}" stroke-width="${SCREEN.internalBorder}" stroke-opacity="0.5" stroke-dasharray="3 2.5" vector-effect="non-scaling-stroke"/>
 <path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>

@@ -64,7 +64,7 @@ export function forecastInfo(f, { world, rules, state = null, raiding = false })
     return {
       kind: "unknown", outcome: "none", warnings,
       headline: seen.length ? "Battle: their strength is unknown" : "You don't know who waits there",
-      lines: [...(seen.length ? [`${seen.join(", ")}.`] : []), "Scout it for a forecast: move light cavalry next to it."],
+      lines: [...(seen.length ? [`${seen.join(", ")}.`] : []), "Scout it for a forecast: bring light cavalry within sight of it."],
     };
   }
   if (f.kind === "walls") {

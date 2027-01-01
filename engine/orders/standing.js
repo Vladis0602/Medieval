@@ -11,11 +11,22 @@
 //   (or, if X is lost or out of reach, to its realm's nearest province, like a beaten army). The
 //   rest of its side fights on without it; a garrison left alone behind walls doesn't come out.
 //   The order stays until it is cleared or replaced.
+//
+//   It doesn't wait for contact if it can help it (D-335): every hour the army looks at the enemies in
+//   sight (engine/vision.js) who are coming for it. If they are fallBackBefore times as strong as the
+//   troops where it stands, it marches off in time, an ordinary march on which faster enemies may
+//   still catch it. Of those too far off to count it assumes the fewest their size allows. In a
+//   border fort it stays: there the walls count, and the forecast on contact decides.
 
-import { lineUp } from "../battles.js";
+import { fightersAt, hostile, lineUp, battleOf } from "../battles.js";
+import { fortAt } from "../borderForts.js";
 import { reject } from "./validate.js";
 import { forecastBattle } from "../forecast.js";
 import { armyStarts, findRoute } from "../movement.js";
+import { meetingsOf } from "../roads.js";
+import { armyProvince } from "../supply.js";
+import { companiesOf } from "../units.js";
+import { armyLook } from "../vision.js";
 import { depart } from "./march.js";
 
 const STANDING_KINDS = Object.freeze(["RetreatIfStronger"]);
@@ -90,10 +101,51 @@ export function withdrawBeforeBattle(draft, ctx, place, here, pair) {
   return left;
 }
 
-/** March off to the order's province, or the realm's nearest one; false if there is no way out. */
-function withdraw(draft, ctx, army, place, enemy) {
+/** The city a marching army reaches next, or null. */
+const nextCity = ({ move }) => (move?.leg ? { 0: move.leg.a, 1: move.leg.b }[move.leg.toFrac] ?? null : null);
+
+/** The hostile armies that come for an army: to the city where it is or which it reaches next, or towards it on its road. */
+function comingFor(state, army) {
+  const city = army.move ? nextCity(army) : army.road ? null : army.location;
+  const met = new Set(meetingsOf(state, army, state.time).map((m) => m.other.id));
+  return Object.values(state.armies).filter((a) => a.role === "field" && a.move && !a.move.retreat && hostile(state, army.owner, a.owner) && (met.has(a.id) || (city !== null && nextCity(a) === city)));
+}
+
+const worth = (rules, units) => Object.entries(units).reduce((s, [id, n]) => s + n * rules.units[id].value, 0);
+
+/** The least an army is worth that is known only by its size: so many companies like ours. */
+function atLeast(rules, size, each) {
+  const sizes = rules.terrain.vision.armySizes, i = sizes.findIndex((x) => x.size === size);
+  return ((i > 0 ? sizes[i - 1].max : 0) + 1) * each;
+}
+
+/** Economy-tick system: armies told to retreat do so as soon as they see a much stronger enemy coming (D-335). */
+export function lookoutTick(draft, ctx) {
+  const { rules, world } = ctx;
+  if (!world) return;
+  for (const army of Object.values(draft.armies)) {
+    if (army.standing?.type !== "RetreatIfStronger" || army.role !== "field" || army.move?.retreat || battleOf(draft, army.id) || fortAt(draft, army.road)) continue;
+    if (!army.move && !army.road && army.location === army.standing.provinceId) continue; // it is where it would go
+    const coming = comingFor(draft, army);
+    if (!coming.length) continue;
+    const look = armyLook(rules, world, draft, army.owner);
+    const place = { province: armyProvince(army, draft.time), road: army.road };
+    const beside = army.move ? [army] : fightersAt(draft, place).filter((a) => a.role === "field" && !hostile(draft, army.owner, a.owner));
+    const ours = beside.reduce((s, a) => s + worth(rules, a.units), 0), each = ours / Math.max(1, beside.reduce((s, a) => s + companiesOf(a.units), 0));
+    const seen = coming.map((a) => ({ a, seen: look(a) })).filter((x) => x.seen);
+    const theirs = seen.reduce((s, x) => s + (x.seen.units ? worth(rules, x.seen.units) : atLeast(rules, x.seen.size, each)), 0);
+    if (!seen.length || theirs < rules.terrain.vision.fallBackBefore * ours) continue;
+    withdraw(draft, ctx, army, place, seen[0].a.owner, new Set(seen.map(({ a }) => (nextCity(a) === a.move.leg.a ? a.move.leg.b : a.move.leg.a))));
+  }
+}
+
+/**
+ * March off to the order's province, or the realm's nearest one; false if there is no way out.
+ * @param {Set<string>|null} [from]  in good time, before contact: where the enemies come from, no way to take
+ */
+function withdraw(draft, ctx, army, place, enemy, from = null) {
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
-  const routeTo = (dest) => findRoute(ctx.rules, ctx.world, draft, army, starts, dest);
+  const routeTo = (dest) => { const r = findRoute(ctx.rules, ctx.world, draft, army, starts, dest); return r && !(from && r.path.some((pid) => from.has(pid))) ? r : null; };
   const wanted = army.standing.provinceId;
   let plan = null;
   let dest = null;
@@ -108,12 +160,12 @@ function withdraw(draft, ctx, army, place, enemy) {
       if (r && (!plan || r.arriveAt < plan.arriveAt || (r.arriveAt === plan.arriveAt && pid < dest))) { plan = r; dest = pid; }
     }
   }
-  if (!plan) return false;
+  if (!plan || (from && army.move?.dest === dest)) return false; // on its way there already
   const startAt = starts.find((s) => s.province === plan.path[0]).at;
-  depart(draft, ctx, army, { path: plan.path, arriveAt: plan.arriveAt, startAt, point: null, direct: false }, { province: dest }, { retreat: true });
+  depart(draft, ctx, army, { path: plan.path, arriveAt: plan.arriveAt, startAt, point: null, direct: false }, { province: dest }, from ? {} : { retreat: true });
   ctx.emit("ArmyWithdrew", {
     realm: army.owner, armyId: army.id, provinceId: place.province, road: place.road ? { ...place.road } : null,
-    dest, wanted, route: plan.path, etaAt: plan.arriveAt, enemy, reason: "RetreatIfStronger",
+    dest, wanted, route: plan.path, etaAt: plan.arriveAt, enemy, reason: from ? "StrongerInSight" : "RetreatIfStronger",
   });
   return true;
 }

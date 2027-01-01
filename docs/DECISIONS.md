@@ -2807,3 +2807,18 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 
 ### D-333 (2027-01-01): Line of sight, proposed
 - `docs/SIGHT_PROPOSAL.md`, after a playtest note of the user: sight in kilometres for every army, fleet, town and fort in place of whole provinces, and turning away from a stronger enemy in sight. **Not decided, nothing built.**
+
+### D-334 (2027-01-01): Line of sight in kilometres
+- **Why:** the user's playtest note: as Sicily one saw as far as Romagna. Sight went by whole provinces, and a castle in the mountains added one more. Approved as in `docs/SIGHT_PROPOSAL.md`, with circles on the map and the distances proposed there.
+- **Decision:** every town, army, fleet and manned fort sees a distance as the crow flies (GDD §5a). Inner half: counted; beyond: small, medium or large. Light cavalry counts as far as it sees. High ground sees a quarter further; forest, marsh and mountains hide an army from half the distance. Own and allied land stays open.
+- **Towns:** what is inside one shows only to an army in its province from which the town lies in the counting circle, or to an agent. Before, an army anywhere in the province was enough.
+- **At sea:** in home waters (zones on own or allied coasts) every ship is still seen. Ports lie 194 km from the middle of their sea (median), so by distance alone a coast would no longer see who blockades it. Elsewhere fleets see 150 km.
+- **Code:** `engine/vision.js`; `engine/places.js` finds where things stand on the same lines the map draws (`engine/ways.js`, moved there from the UI). `visibleState` hands out the circles (`eyes`). The state is unchanged: no migration.
+- **On the map:** `ui/map/fogLayer.js`, a canvas between the base map and the armies, so the base map isn't redrawn while circles move with marching armies.
+- **New trait** Keen-eyed: his army sees 30% further.
+- **The small map in the corner** still darkens whole provinces.
+
+### D-335 (2027-01-01): Armies turn away before a much stronger enemy arrives
+- **Decision:** the order "Retreat to … if a stronger army attacks" is also carried out when such an enemy is seen coming: the hostile armies heading for the army's town, or towards it on its road, together at least 1.5 times as strong (`vision.fallBackBefore`, by unit value) as the friends standing there. Checked every hour. Off until the player gives the order; bots give it themselves.
+- **Fair:** it counts only what the realm sees. An army seen from afar is taken for the smallest of its size, so it may stay too long, never leave for nothing.
+- **An ordinary march,** not a retreat after a battle: it can be caught. It doesn't take the road the enemy comes on, and stays if there is no other. In a border fort it stays too; the forecast on contact decides there.

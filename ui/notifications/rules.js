@@ -374,7 +374,7 @@ const RULES = {
     // A standing order fired (D-102): the army fell back from a stronger enemy instead of fighting.
     if (p.realm === me) {
       const lost = p.wanted !== p.dest ? ` (${n.prov(p.wanted)} couldn't be reached)` : "";
-      return news("retreat", `${n.army(p.armyId)} withdrew from ${n.prov(p.provinceId)}`, `A stronger army of ${n.realm(p.enemy)} arrived: falling back to ${n.prov(p.dest)}${lost}, as ordered.`, { provinceId: p.dest });
+      return news("retreat", `${n.army(p.armyId)} withdrew from ${n.prov(p.provinceId)}`, `A${p.reason === "StrongerInSight" ? " much stronger army of" : " stronger army of"} ${n.realm(p.enemy)} ${p.reason === "StrongerInSight" ? "is coming" : "arrived"}: falling back to ${n.prov(p.dest)}${lost}, as ordered.`, { provinceId: p.dest });
     }
     return p.enemy === me ? news("shield", `${n.realm(p.realm)} withdrew`, `${n.army(p.armyId)} fell back from ${n.prov(p.provinceId)} before your army.`) : null;
   },

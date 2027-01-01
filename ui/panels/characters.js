@@ -22,6 +22,7 @@ export const EFFECTS = {
   levyDamagePct: (v) => `${pct(v)} levy damage`,
   blockadeSpeedPct: (v) => `blockades ${Math.round(v * 100)}% faster`,
   occupiedMoraleAdd: (v) => `${signed(v)} morale in provinces this lord captures`,
+  sightPct: (v) => `${pct(v)} sight for the army`,
   ownLandDamagePct: (v) => `${pct(v)} damage when defending own land`,
   winterPenaltyPct: (v) => `${pct(v)} winter slowdown and losses`,
   damagePct: (v) => `${pct(v)} damage`,
@@ -33,7 +34,7 @@ export const EFFECTS = {
 /** The icon of each trait (D-285); a trait without one shows only its name. */
 const TRAIT_ICONS = {
   brave: "swords", cautious: "shield", cavalry_master: "horses", siege_engineer: "trebuchet", logistician: "sack", inspiring: "flag",
-  cruel: "skull", defender: "castle", winter_campaigner: "snow", reckless: "flame", just: "scales", ambitious: "up",
+  cruel: "skull", defender: "castle", winter_campaigner: "snow", reckless: "flame", keen_eyed: "eye", just: "scales", ambitious: "up",
 };
 export const traitIcon = (id) => icon(TRAIT_ICONS[id] ?? "");
 

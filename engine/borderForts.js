@@ -7,7 +7,7 @@
 //     - the attackers need levels[].stormHours before the fighting begins: time for help to come,
 //     - as long as it holds, enemies in front of it are not in the province yet (heldAtFort): it goes on
 //       building and raising levies,
-//     - its realm sees the province across the border as if an army stood there (engine/vision.js).
+//     - it is a lookout: the army in it sees further than its soldiers do elsewhere (engine/vision.js, D-334).
 //   Taken by storm, it loses a level (engine/orders/battles.js). Empty, it does nothing at all. A beaten army
 //   on its way home stops at the first fort of its own on the last road (retreat, engine/orders/battles.js).
 // One on a coast road (engine/coasts.js, D-222) guards the shore towards a sea zone. Enemies who land there from

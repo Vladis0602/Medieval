@@ -290,10 +290,10 @@ function traitEffectsFelt(rules, start, k) {
 /** Marching where the player can't see who waits: at best the fort level is known. Null when he sees it. */
 function unseen(rules, world, state, at, me, base) {
   const level = state.sight?.[at.province];
-  if (level !== "rough" && level !== "none") return null;
+  if (level === undefined || level === "own" || (level === "full" && !at.road)) return null;
   const p = state.provinces[at.province];
   if (!hostile(state, me, p.owner)) return null;
-  const hidden = armiesHidden(rules, world, state, at.province);
+  const hidden = armiesHidden(rules, world, state, at.province, at.road ?? null);
   if (at.road) return hidden ? { ...base, kind: "unknown", seen: [], hidden } : null;
   if (p.fortLevel > 0) return { ...base, kind: "walls", walls: { realm: p.owner, companies: null, fortLevel: p.fortLevel }, hidden };
   return { ...base, kind: "unknown", seen: [], hidden };

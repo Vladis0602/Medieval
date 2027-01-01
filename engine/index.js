@@ -62,7 +62,7 @@ export { trustToward, affinity } from "./trust.js";
 export { landProfile, realmProfile } from "./profile.js";
 export { agentsOf, burnable, espionageOf, guardPosts, mayTarget, missionOdds, revealed } from "./espionage.js";
 export { breaksOath } from "./orders/diplomacy.js";
-export { visibleState, provinceSight, armySize, armiesHidden } from "./vision.js";
+export { visibleState, provinceSight, armySight, foggedLand, townSight, armySize, armiesHidden, coverIn, seenFrom } from "./vision.js";
 export { pairKey, relationStatus, atWar, warsOf, allied, allianceOf, alliesOf } from "./diplomacy.js";
 export { seed, hashString } from "./rng.js";
 export { MS_PER_MINUTE, MS_PER_HOUR, MS_PER_DAY, minutes, hours, days } from "./time.js";

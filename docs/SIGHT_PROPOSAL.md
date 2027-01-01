@@ -1,6 +1,6 @@
 # Line of sight (proposal, 2027-01-01)
 
-The user's wish: every army and fleet sees as far as its soldiers do, as in Supremacy. Armies turn away in time from a far stronger enemy in sight. Forts look out the same way, mountains are thought through again, and perhaps a commander's trait helps. **Nothing of this is built.** The numbers are a first guess to be tried out.
+The user's wish: every army and fleet sees as far as its soldiers do, as in Supremacy. Armies turn away in time from a far stronger enemy in sight. Forts look out the same way, mountains are thought through again, and perhaps a commander's trait helps. **Built** as D-334 and D-335 with all three recommendations; the rules in force are in `docs/GAME_DESIGN.md` §5a. This is the proposal as it was.
 
 ![What Sicily sees: now and with the proposal](sight-proposal-sicily.png)
 

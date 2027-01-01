@@ -17,15 +17,17 @@ const G = rules.data.bots.global;
 const AT = { spring: 0, autumn: days(14), winter: days(21) };
 
 /**
- * East is a bot and holds Fenmoor. West's army stands in Westmarch, just across the border and in
- * plain sight ("near"); in Greenwood the forest hides it ("away"); Ironhold is east's own land.
+ * East is a bot and holds Fenmoor. West's army stands in Westmarch, just across the border on the road
+ * to Fenmoor and in sight of its walls ("near"); in Greenwood it is out of sight ("away"); Ironhold is east's own land.
  */
+const ROAD = { prov_westmarch: { a: "prov_westmarch", b: "prov_fenmoor", f: 0.49 } };
+const stand = (army, at) => Object.assign(army, { location: at, road: ROAD[at] ?? null });
 function game({ season = "spring", enemyAt = "prov_greenwood", change = () => {} } = {}) {
   const s = structuredClone(engine.advanceTo(engine.createGame({ gameSeed: 7, players: [{ id: "p", realmId: "west" }] }), AT[season]));
   Object.assign(s.realms.east.resources, { gold: 3000, grain: 3000, timber: 1000, iron: 500, horses: 50 });
   Object.assign(s.provinces.prov_fenmoor, { owner: "east", levyPool: 3 });
   for (const [id, a] of Object.entries(s.armies)) if (a.location === "prov_fenmoor") delete s.armies[id];
-  Object.values(s.armies).find((a) => a.owner === "west" && a.role === "field").location = enemyAt;
+  stand(Object.values(s.armies).find((a) => a.owner === "west" && a.role === "field"), enemyAt);
   change(s);
   return s;
 }
@@ -118,7 +120,7 @@ test("levies go home once a day when it is calm, and at harvest even with an ene
   const later = (day, enemyAt) => {
     const x = structuredClone(s);
     if (enemyAt === "prov_greenwood") peace(x);
-    Object.values(x.armies).find((a) => a.owner === "west" && a.role === "field").location = enemyAt;
+    stand(Object.values(x.armies).find((a) => a.owner === "west" && a.role === "field"), enemyAt);
     return structuredClone(engine.advanceTo(x, day));
   };
   assert.deepEqual(think(levies, later(hours(12), "prov_greenwood")), [], "not at noon");

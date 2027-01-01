@@ -103,7 +103,7 @@ const DEEDS = { released: "Captive released", executed: "Captive executed", succ
 const deedRows = (state, owner) => (state.realms[owner]?.deeds ?? []).filter((d) => d.moraleAdd && d.until > state.time).map((d) => [DEEDS[d.deed] ?? label(d.deed), signed(d.moraleAdd)]);
 
 /** For what the fog of war hides (D-136). */
-const UNKNOWN_TIP = note("Unknown: it needs an army of yours in the province, or light cavalry next to it.");
+const UNKNOWN_TIP = note("Unknown: it needs an army of yours near the town, or an agent.");
 
 /** Why a province's morale is what it is, and where it is heading. */
 export function moraleTipHtml(pid, { world, engine, state }) {

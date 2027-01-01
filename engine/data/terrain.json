@@ -606,30 +606,22 @@
   }
  },
  "vision": {
-  "notes": "Fog of war (engine/vision.js, D-135). borderRange: how many provinces beyond its own land a realm sees roughly. armySizes: what a rough look tells, by companies up to max. lastSeenDays: how long a player remembers an army he lost sight of (engine/sightings.js, D-137). Scouting is a unit's `vision` in units.json.",
-  "borderRange": 1,
+  "notes": "Fog of war (engine/vision.js, D-135, D-334). Sight is a distance in km. town: from every own town, plus perFortLevel for each level of its castle. fort: an army in a border or coastal fort sees at least this far. ships: fleets, and armies at sea. An army sees as far as its best unit (units.json `sight`), more with a Keen-eyed commander. Within countShare of its distance one counts the companies, beyond it only armySizes (by companies up to max); an army with a `scout` unit counts as far as it sees. highGround: who stands on it sees `factor` times as far. cover: an army in it is seen only from `factor` of the distance. lastSeenDays: how long a player remembers an army he lost sight of (engine/sightings.js, D-137).",
+  "town": 100,
+  "perFortLevel": 10,
+  "fort": 120,
+  "ships": 150,
+  "countShare": 0.5,
+  "highGround": { "terrains": ["hills", "mountains"], "factor": 1.25 },
+  "cover": { "terrains": ["forest", "marsh", "mountains"], "factor": 0.5 },
   "lastSeenDays": 3,
   "armySizes": [
    { "size": "small", "max": 5 },
    { "size": "medium", "max": 14 },
    { "size": "large" }
   ],
-  "highGround": {
-   "terrains": [
-    "hills",
-    "mountains"
-   ],
-   "requiresFortLevel": 1,
-   "extraRange": 1,
-   "notes": "Owned hill/mountain provinces with a fort see 1 province further."
-  },
-  "concealment": {
-   "terrains": [
-    "forest",
-    "marsh"
-   ],
-   "notes": "Other realms see armies inside only with an army in the same province, scouting cavalry (Light Cavalry, Jinetes, Cuman Horse Archers) in a neighbouring one, or if the land is their own."
-  }
+  "fallBackBefore": 1.5,
+  "fallBackNotes": "A standing order to retreat is carried out as soon as enemies who come for the army are in sight and this many times as strong as it (engine/orders/standing.js, D-335)."
  },
  "levyPool": {
   "notes": "Levy companies per province at 100% morale.",

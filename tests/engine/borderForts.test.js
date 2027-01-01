@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createEngine, buildWorld, hours, days, forecastBattle, visibleState, enemyArmyIn, fortPoint, fortAt, mannedBy, heldAtFort, fortsOnWay,
-  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
+  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, armySight, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
 } from "../../engine/index.js";
 import { applyCaptureOption } from "../../engine/capture.js";
 import { loadMapFiles } from "../../host/loadGame.js";
@@ -70,7 +70,7 @@ test("its upkeep is paid with the forts", () => {
 test("empty it does nothing: the enemy marches past, unseen and unhindered", () => {
   const arrive = (level) => { const s = until(ok(setup({ level, armies: [foe()] }), "east", "Move", { armyId: "foe", provinceId: HOME }), "ArmyArrived"); return [s.time, s.armies.foe.location, eventsOf(s, "BattleStarted").length]; };
   assert.deepEqual(arrive(3), arrive(0));
-  assert.equal(provinceSight(rules, world, setup({ level: 3 }), "west")[FAR], "rough");
+  assert.equal(provinceSight(rules, world, setup({ level: 3 }), "west")[FAR], "none");
 });
 
 test("manned: the attacker is held up for hours before the fighting begins, and the defenders lose less", () => {
@@ -130,12 +130,10 @@ test("taken by storm it loses a level, the first one for good; razing clears the
   assert.deepEqual(s.provinces[HOME].borderForts, {});
 });
 
-test("a manned fort sees the province across the border in full", () => {
-  const s = setup({ level: 1, armies: [guard(), foe()] });
-  assert.equal(provinceSight(rules, world, s, "west")[FAR], "full");
-  assert.deepEqual(visibleState(rules, world, s, "p_west").armies.foe.units, { men_at_arms: 4 });
-  const beside = setup({ armies: [guard(), foe()] });
-  assert.equal(provinceSight(rules, world, beside, "west")[FAR], "rough", "the road alone doesn't");
+test("an army in a fort sees further than its soldiers do alone", () => {
+  const sight = (level) => { const s = setup({ level, armies: [guard(), foe()] }); return armySight(rules, world, s, s.armies.guard).km; };
+  const high = rules.terrain.vision.highGround, factor = high.terrains.includes(world.provinces[HOME].terrain) ? high.factor : 1;
+  assert.deepEqual([sight(0), sight(1)], [rules.units.men_at_arms.sight * factor, rules.terrain.vision.fort * factor]);
 });
 
 test("points, crews and what bars a march", () => {

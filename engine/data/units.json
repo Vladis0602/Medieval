@@ -74,6 +74,7 @@
     "Cav": 70
    },
    "charge": 0,
+   "sight": 80,
    "speed": 4,
    "musterHours": 2,
    "balanceValue": 540
@@ -96,6 +97,7 @@
     "Spear": 7
    },
    "charge": 0,
+   "sight": 80,
    "speed": 4,
    "musterHours": 2,
    "balanceValue": 585
@@ -117,6 +119,7 @@
     "Fort": 40
    },
    "charge": 0,
+   "sight": 80,
    "speed": 3.5,
    "buildHours": 6,
    "cost": {
@@ -143,6 +146,7 @@
     "Heavy": 40
    },
    "charge": 0,
+   "sight": 80,
    "speed": 3.5,
    "buildHours": 5,
    "cost": {
@@ -169,6 +173,7 @@
     "Siege": 80
    },
    "charge": 0,
+   "sight": 150,
    "speed": 8,
    "buildHours": 4,
    "cost": {
@@ -177,7 +182,7 @@
     "horses": 18
    },
    "manpower": 50,
-   "vision": 1
+   "scout": true
   },
   "knights": {
    "name": "Knights",
@@ -193,6 +198,7 @@
    "pierceArmor": 60,
    "bonus": {},
    "charge": 51,
+   "sight": 110,
    "speed": 6,
    "buildHours": 10,
    "cost": {
@@ -217,6 +223,7 @@
     "Fort": 330
    },
    "charge": 0,
+   "sight": 40,
    "speed": 2,
    "buildHours": 6,
    "cost": {
@@ -241,6 +248,7 @@
     "Fort": 750
    },
    "charge": 0,
+   "sight": 40,
    "speed": 1.5,
    "buildHours": 12,
    "cost": {

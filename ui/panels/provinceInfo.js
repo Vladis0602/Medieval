@@ -337,7 +337,7 @@ export function provinceTooltipHtml(p, { hover = true } = {}) {
     .filter(Boolean).map((x) => `<span class="unit">${x}</span>`).join("");
   const units = companiesIn(p);
   const far = p.armies.map((a) => a.rough).filter(Boolean);
-  const troops = far.length ? `Troops: ${far.map((t, i) => (i ? t.toLowerCase() : t)).map(esc).join(", ")}` : p.sight?.blind ? `<span class="muted">${p.sight.level === "none" ? "Out of sight: armies there are hidden" : "Armies there would be hidden"}</span>` : units ? `Troops: ${rounded(units)} ${units === 1 ? "company" : "companies"}` : "No troops seen";
+  const troops = far.length ? `Troops: ${far.map((t, i) => (i ? t.toLowerCase() : t)).map(esc).join(", ")}` : p.sight?.blind ? `<span class="muted">${"Out of sight: armies there are hidden"}</span>` : units ? `Troops: ${rounded(units)} ${units === 1 ? "company" : "companies"}` : "No troops seen";
   const battle = p.battle ? `<br><strong class="fight">${icon("swords")} Battle: ${p.battle.sides.map((s) => esc(s.realmName)).join(" vs ")}</strong>` : "";
   return `<strong>${esc(p.name)}</strong>
 <br>${owner}

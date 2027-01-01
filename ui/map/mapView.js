@@ -7,7 +7,7 @@
 // (ui/map/labels.js). Terrain marks are fixed to the land: they move and zoom with it, and only
 // switch to a tile half or twice the size when they get too small or too large (mapSvg.js).
 //
-// Two layers (D-083): the base map SVG changes only when an owner or the map mode changes; hover, selection, routes
+// Three layers (D-083): the base map SVG changes only when an owner or the map mode changes; hover, selection, routes
 // and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
 // base map during gestures. Army markers are hit-tested from their positions, like provinces.
 // What moves on it is drawn by unitLayer.js and routeLayer.js, what players build by
@@ -15,8 +15,9 @@
 
 import { lanePoint } from "../../engine/lanes.js";
 import { FLEET, seaChart } from "./fleets.js";
-import { fogMarks, buildMapSvg, buildOverlaySvg, createMapModel, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile } from "./mapSvg.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile } from "./mapSvg.js";
 import { viewBoxOf, centerCamera, clampCamera, fitCamera, gestureTransform, overscanPx, overscanViewBox, panBy, pinchCamera, pxPerUnit, revealCamera, startCamera, wheelFactor, zoomAt } from "./camera.js";
+import { createFogLayer } from "./fogLayer.js";
 import { createGestures } from "./gestures.js";
 import { bbox } from "./geometry.js";
 import { namePlaces, placeNames } from "./placeNames.js";
@@ -109,7 +110,9 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   container.append(zoomControls());
   const svg = /** @type {SVGSVGElement} */ (container.querySelector("svg.map"));
   const overlay = /** @type {SVGSVGElement} */ (container.querySelector("svg.map-overlay"));
-  const layers = [svg, overlay];
+  const fog = createFogLayer({ model, world, rules });
+  svg.after(fog.el);
+  const layers = [svg, fog.el, overlay];
   const uses = new Map([...svg.querySelectorAll("use.province")].map((el) => [el.dataset.province, el]));
   const labelEls = [...svg.querySelectorAll("text[data-label]")];
   const labelGroup = svg.querySelector("g.labels");
@@ -245,24 +248,13 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
       if (el.getAttribute("fill") !== next) el.setAttribute("fill", next);
     }
   }
-  const fogLayer = svg.querySelector("g.fog");
-  let fogKey = "";
-  /** The fog of war: drawn anew only when sight changes, or the map mode. */
-  function drawFog(state) {
-    const key = `${darkKey(state)}|${Boolean(fillsFor)}`;
-    if (key === fogKey) return;
-    fogKey = key;
-    fogLayer.innerHTML = fogMarks(model, (id) => state.sight?.[id] === "none", Boolean(fillsFor));
-  }
-  /** The provinces out of sight: it changes only when an army enters a province. */
-  const darkKey = (state) => (state.sight ? model.provinces.filter((p) => state.sight[p.id] === "none").map((p) => p.id).join() : "");
   /** Colour the provinces another way, or by realm with null. */
   function setFills(fn) {
     fillsFor = fn;
     svg.querySelector("g.edges").style.display = fn ? "none" : ""; // the realms' own colours
     svg.querySelector("g.season").style.display = fn ? "none" : ""; // nothing that changes what a colour means
     paint(armyView);
-    drawFog(armyView);
+    fog.setThin(Boolean(fn));
   }
 
   /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
@@ -285,6 +277,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     const area = overscanViewBox(cam, mapSize, box, margin);
     badges.setArea(area);
     works.setArea(area);
+    fog.setArea(area, box.width + 2 * margin, box.height + 2 * margin);
     const vb = area.map((v) => v.toFixed(2)).join(" ");
     for (const el of layers) { el.setAttribute("viewBox", vb); el.style.transform = ""; }
     drawn = cam;
@@ -433,6 +426,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     if (!ids.length) setAim(null);
     show(roads, lastPpu >= ROADS_PPU || ids.length > 0);
     units.mark({ armies: chosen, fleet });
+    fog.mark(fleet ? [fleet] : chosen);
   }
 
   /** Mark this fleet as selected, in place of any army. @param {string} id */
@@ -440,6 +434,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     selectArmies([]);
     fleet = id;
     units.mark({ fleet });
+    fog.mark([id]);
   }
 
   // ---- Drawing around armies (D-170): Shift + drag, or the button and then a drag ----
@@ -763,7 +758,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   resize.observe(container);
   drawWorks(view);
   inView.setSeason(seasonOf(view));
-  drawFog(view);
+  fog.update(view);
   apply(openingCamera());
 
   /**
@@ -775,7 +770,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     units.update(next);
     drawWorks(next);
     inView.setSeason(seasonOf(next));
-    drawFog(next);
+    fog.update(next);
     let changed = false;
     for (const p of model.provinces) {
       const owner = next.provinces[p.id]?.owner;

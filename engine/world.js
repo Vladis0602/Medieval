@@ -426,6 +426,8 @@ export function buildWorld(rules, mapData, scenarioData) {
     provinceIds: mapData.provinces.map((p) => p.id),
     provinces,
     seas: buildSeas(mapData.seas),
+    // The lines on the map, for where things are (engine/places.js, D-334).
+    lines: structuredClone({ ways: mapData.ways ?? {}, shores: mapData.seas?.shores ?? {}, lanes: (mapData.seas?.links ?? []).map(({ a, b, via }) => ({ a, b, via: via ?? [] })) }),
     realmIds: Object.keys(realms),
     realms: {
       ...realms,
