@@ -2776,3 +2776,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Checked:** all 41 combat targets and the season, siege and commander targets hold, none was changed. See the next points for the bot matches.
 - **Bot matches** (12 Swift, seeds 1 to 12, against the same seeds in D-314): no refused order, no crash, 3 of 5 targets, as usual with 12. France wins 4, seven realms never win. Battles 151 (153), conquests between realms 58 (65), realms wiped out per match 1.8 (2.3).
 - **Bots don't use either change.** In three of these matches not one Trading Post stands at the end, and two Knights in all. The Trading Post has a plain reason: bots build only the categories `economy`, `stability` and `logistics` (`bot_personalities.json`, `builder`), and it is in `trade`, so they never could, whatever its numbers. The review's "not one in 603 provinces" therefore said nothing about its worth; its other argument, upkeep that eats the gain, holds. Letting bots build it changes the balance: left to the user.
+
+### D-330 (2027-01-01): Bots may build Trading Posts
+- **Why:** D-329 made the Trading Post worth building, but bots could never build it: its category was missing in `builder.categories` (`bot_personalities.json`). Approved by the user.
+- **Decision:** the category `trade` is added. The usual rule decides where: only if it repays its cost within `maxPaybackHours` (225 h), which at the start holds in 23 of the 163 provinces realms own.
+- **Ports stay as they were,** though they are in the same category: the builder's payback for one is 1,300 h at best, because it doesn't count harbour dues. They come from `bots/merchant.js`, as before. Four matches with Ports left out of the category gave the same recorded figures as with it.
+- **Tried before** (4 Swift matches, same seeds, with and without): 42 of about 200 provinces had a Trading Post at the end (0 before), 14 of them level 2; 23 Ports in both; slots used 73% (70%).
+- **Side effect:** the advisor and the steward think like the bots, so they may name or build Trading Posts for the player too.

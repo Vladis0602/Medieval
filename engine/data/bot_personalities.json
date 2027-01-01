@@ -139,8 +139,8 @@
    "keepGold": 200
   },
   "builder": {
-   "notes": "What a bot builds (bots/builder.js, D-147): once an hour the building that repays its cost soonest, at most maxPaybackHours, judged over the coming lookAheadDays. deficitWorth: a resource its land lacks or uses up counts this much more; one in store above its glut, and not being used up, only glutWorth. keep: never spent on buildings; warChest × aggression more gold is put aside for soldiers. keepSlots: slots kept for military buildings, those there already included.",
-   "categories": ["economy", "stability", "logistics"],
+   "notes": "What a bot builds (bots/builder.js, D-147): once an hour the building that repays its cost soonest, at most maxPaybackHours, judged over the coming lookAheadDays. deficitWorth: a resource its land lacks or uses up counts this much more; one in store above its glut, and not being used up, only glutWorth. keep: never spent on buildings; warChest × aggression more gold is put aside for soldiers. keepSlots: slots kept for military buildings, those there already included. categories: of trade this is the Trading Post (D-330); a Port pays back far too slowly for this and is the merchant's (bots/merchant.js).",
+   "categories": ["economy", "stability", "logistics", "trade"],
    "maxPaybackHours": 225,
    "lookAheadDays": 7,
    "deficitWorth": 1.5,

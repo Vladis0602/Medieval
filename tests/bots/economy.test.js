@@ -51,6 +51,19 @@ test("it builds one thing at a time per think: the one that repays soonest, with
   assert.notEqual(think(builder, next)[0]?.payload.provinceId, t.payload.provinceId, "never two works in one province");
 });
 
+test("with Market Town and Church built, it builds a Trading Post if the land is rich enough, and never a Port (D-330)", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
+  const e = createEngine(r, { world });
+  const B = r.buildings.buildings;
+  const s = structuredClone(e.createGame({ gameSeed: 1, players: [] }));
+  for (const realm of Object.values(s.realms)) for (const g of Object.keys(realm.resources)) realm.resources[g] = 20000;
+  for (const p of Object.values(s.provinces)) for (const id of ["market_town", "church"]) p.buildings[id] = B[id].maxLevel;
+  const bots = createBots(e, { behaviours: [builder] });
+  const built = bots.ids(s).flatMap((id) => bots.think(s, id)).map((t) => t.payload.building);
+  assert.ok(built.includes("trading_post"), `built: ${built}`);
+  assert.ok(!built.includes("port"));
+});
+
 test("it keeps a reserve, and a warlike bot a larger one", () => {
   const at = (gold) => think(builder, game({ change: (s) => { s.realms.east.resources.gold = gold; } })).length;
   const chest = G.builder.keep.gold + G.builder.warChest * rules.data.bots.personalities.balanced_castles.aggression;
