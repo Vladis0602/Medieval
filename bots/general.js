@@ -25,7 +25,7 @@
 import { behind, sideOf } from "./ambition.js";
 import { leaderAgainst } from "./coalition.js";
 import { hasRoom, joined } from "../engine/armySize.js";
-import { alliesOf, relationStatus, warsOf } from "../engine/diplomacy.js";
+import { alliesOf, pairKey, relationStatus, warsOf } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
@@ -386,7 +386,7 @@ function attack(orders, home, armies, threats) {
     } else march(orders, army, best.pid, `${nameOf(bot, best.pid)} (${world.realms[state.provinces[best.pid].owner].name}) gains us most for the time: about ${Math.round(best.hours)} h to take it, best of ${plans.length} we are strong enough for`);
     taken.add(best.pid);
   }
-  if (idle && armies.every((a) => state.provinces[a.move?.dest ?? a.location].owner === realmId)) declare(orders, total);
+  if (idle && armies.every((a) => state.provinces[a.move?.dest ?? a.location].owner === realmId)) declare(orders, armies, total);
 }
 
 /** Hostile coasts that don't border on our land, looked at every few hours. */
@@ -535,8 +535,19 @@ function attackPower(bot, strength, r) {
   return strength + helpShare * alliesOf(state, realmId).filter(near).reduce((s, x) => s + powerGuess(bot, x), 0);
 }
 
+/** Is there a province of a realm one of our armies could set out for at once, were we at war with it (D-337)? */
+function prey(bot, armies, r) {
+  const { rules, state, realmId } = bot;
+  const war = { ...bot, state: { ...state, relations: { ...state.relations, [pairKey(realmId, r)]: { status: "war", since: state.time, attacker: realmId } } } };
+  const threats = threatsTo(war);
+  if (threats.some((t) => t.inside)) return false;
+  const near = threats.reduce((s, t) => s + t.power, 0), total = armies.reduce((s, a) => s + power(rules, a), 0);
+  const ready = armies.filter((a) => !bot.busy.has(a.id) && sum(a.units) >= rules.data.bots.global.general.minCompanies);
+  return borderOf(war).some((pid) => state.provinces[pid].owner === r && canEnter(war.state, realmId, pid) && ready.some((a) => appraise(war, a, pid, near, total)));
+}
+
 /** Nothing to take: every few hours, think of war against a neighbour we are strong enough for, the one whose land and place in the ranking make it the best prize. */
-function declare(orders, strength) {
+function declare(orders, armies, strength) {
   const { bot } = orders;
   const { rules, world, state, realmId, weights } = bot;
   const W = rules.data.bots.global.war;
@@ -550,9 +561,10 @@ function declare(orders, strength) {
   const odds = warOdds(W, weights.aggression);
   const { share: ours } = sideOf(world, state, realmId);
   const prize = (r) => { const { share } = sideOf(world, state, r); return share > ours ? 1 + W.rival : 1; };
-  const [best] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, times: attackPower(bot, strength, r) / Math.max(1, guess(r)) }))
+  const best = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, times: attackPower(bot, strength, r) / Math.max(1, guess(r)) }))
     .filter((x) => x.times >= odds && bot.allowed("DeclareWar", { realmId: x.r }))
-    .sort((a, b) => Math.min(b.times, W.enoughOdds) * prize(b.r) - Math.min(a.times, W.enoughOdds) * prize(a.r) || b.times - a.times || (a.r < b.r ? -1 : 1));
+    .sort((a, b) => Math.min(b.times, W.enoughOdds) * prize(b.r) - Math.min(a.times, W.enoughOdds) * prize(a.r) || b.times - a.times || (a.r < b.r ? -1 : 1))
+    .find((x) => prey(bot, armies, x.r));
   if (!best) return;
   const catchUp = prize(best.r) > 1 ? ", and its side is ahead of ours" : behind(world, state, realmId) > 0 ? ", and we need its land to catch up" : ", and its land secures our lead";
   orders.out.push({ type: "DeclareWar", payload: { realmId: best.r }, why: `War on ${world.realms[best.r].name}${alliesOf(state, best.r).length ? ", even with its allies" : ""}: with those who would help us we are about ${best.times.toFixed(1)} times as strong${catchUp}` });

@@ -18,9 +18,10 @@ import { tradeRoute } from "../engine/trade.js";
 import { affinity, trustToward } from "../engine/trust.js";
 import { vpShares } from "../engine/victory.js";
 import { behind } from "./ambition.js";
+import { callWill } from "./calls.js";
 import { inTime } from "./campaign.js";
 import { leaderAgainst } from "./coalition.js";
-import { borderOf, isMinor, itsHour, neighbours, powerGuess, threatsTo, lastRefusal } from "./intel.js";
+import { borderOf, isMinor, itsHour, neighbours, powerGuess, lastRefusal } from "./intel.js";
 import { wantsPeace } from "./peace.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
@@ -149,30 +150,24 @@ function seekAlly(bot) {
 
 // ---- Calls to arms
 
+/** Why a realm joins a war or stays out (calls.js), in its own words. */
+const CALL_WHY = {
+  leader: "they have grown too powerful", word: "we keep our word", gain: "there is something in it for us",
+  ownWar: "we have a war of our own", distrust: "we don't trust them enough", odds: "the enemy is too strong", blood: "it isn't worth our blood", notOurs: "it is no war of ours",
+};
+
 /** Answer the calls to us: by honour, trust in the caller and what we think of the enemy, less with wars of our own. */
 function answerCalls(bot) {
-  const { rules, world, state, realmId, weights, allowed } = bot;
-  const C = rules.data.bots.global.calls;
-  const leader = leaderAgainst(bot);
+  const { state, realmId, allowed } = bot;
   let joined = 0;
   return Object.values(state.calls).filter((c) => c.to === realmId).sort((a, b) => b.defensive - a.defensive || (a.id < b.id ? -1 : 1)).flatMap((c) => {
-    const { start } = rules.data.diplomacy.trust;
-    const trust = (trustToward(rules, world, state, c.from, realmId) - start) / start;
-    const wars = warsOf(state, realmId).length + joined;
-    const friends = [realmId, c.from].reduce((s, r) => s + powerGuess(bot, r), 0);
-    const odds = friends / Math.max(1, powerGuess(bot, c.enemy));
-    const stop = leader?.realms.includes(c.enemy) ?? false;
-    const will = (c.defensive ? weights.honor : weights.aggression * C.attackShare) + C.trust * trust - C.affinity * affinity(world, realmId, c.enemy)
-      + (stop ? rules.data.bots.global.balance.calls * weights.balanceOfPower : 0)
-      + (neighbours(bot).includes(c.enemy) && !c.defensive ? C.reach : 0)
-      - C.perWar * wars - (threatsTo(bot).some((t) => t.inside) ? C.invaded : 0) - (state.realms[realmId].upkeepUnpaid ? C.broke : 0) - (odds < 1 ? C.odds * (1 - odds) : 0);
-    const yes = will >= C.join && allowed("AnswerCallToArms", { callId: c.id, accept: true });
+    const { joins, reason } = callWill(bot, c, joined);
+    const yes = joins && allowed("AnswerCallToArms", { callId: c.id, accept: true });
     const payload = { callId: c.id, accept: yes };
     if (!allowed("AnswerCallToArms", payload)) return [];
     if (yes) joined += 1;
     const war = `${nameOf(bot, c.from)}'s ${c.defensive ? "defence" : "war"} against ${nameOf(bot, c.enemy)}`;
-    const because = wars ? "we have a war of our own" : trust < 0 ? "we don't trust them enough" : odds < 1 ? "the enemy is too strong" : c.defensive ? "it isn't worth our blood" : "it is no war of ours";
-    return [{ type: "AnswerCallToArms", payload, why: yes ? `We join ${war}: ${stop ? "they have grown too powerful" : c.defensive ? "we keep our word" : "there is something in it for us"}` : `We stay out of ${war}: ${because}` }];
+    return [{ type: "AnswerCallToArms", payload, why: `${yes ? "We join" : "We stay out of"} ${war}: ${CALL_WHY[reason]}` }];
   });
 }
 

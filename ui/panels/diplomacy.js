@@ -54,7 +54,7 @@ export function diplomacyInfo(ctx) {
     if (status === "war") {
       return {
         peace: why("ProposePeace", { realmId: id }), separate: allies.some((a) => atWar(state, a, id)), wide: allies.length > 0,
-        calls: allies.map((a) => ({ id: a, name: name(a), blocked: why("CallToArms", { allyId: a, enemyId: id }) })).filter((c) => !atWar(state, c.id, id)),
+        calls: allies.map((a) => ({ id: a, name: name(a), blocked: why("CallToArms", { allyId: a, enemyId: id }), forecast: state.callForecasts?.[`${a}|${id}`] ?? null })).filter((c) => !atWar(state, c.id, id)),
       };
     }
     if (status === "alliance") return { trade: true, expel: allies.length > 1 ? why("ExpelMember", { realmId: id }) : null };
@@ -101,6 +101,15 @@ function allianceHtml(d, v) {
   return `<section><h3>Your alliance <span class="muted">${a.members.length} of ${a.limit}</span></h3><ul class="plain parties">${rows}</ul>${leave}</section>`;
 }
 
+/** What to expect of an ally one calls to arms, and why (the host works it out, D-337). */
+const CALL_CHANCE = { likely: ["good", "will probably come"], unsure: ["muted", "may or may not come"], unlikely: ["warn", "will probably stay out"] };
+const CALL_REASON = {
+  leader: "your enemy has grown too powerful", word: "it keeps its word", gain: "it hopes to gain by it",
+  ownWar: "it has a war of its own", distrust: "it doesn't trust you enough", odds: "your enemy is too strong", blood: "it isn't worth its blood", notOurs: "it sees no gain in this war",
+};
+const callsHtml = (calls) => calls.filter((c) => !c.blocked && c.forecast).map(({ name, forecast: { chance, reason } }) =>
+  `<p class="call-forecast ${CALL_CHANCE[chance][0]}">${esc(name)} ${CALL_CHANCE[chance][1]}: ${CALL_REASON[reason]}.</p>`).join("");
+
 function actionsHtml(r, d, v) {
   const x = r.acts;
   const n = d.numbers;
@@ -108,7 +117,7 @@ function actionsHtml(r, d, v) {
   const reasons = (...list) => [...new Set(list.filter(Boolean))].map((t) => `<p class="blocked">${esc(t)}</p>`).join("");
   if (r.status === "war") {
     return `<div class="acts">${x.wide ? dipButton(`ProposePeace:${r.id}:all`, "Offer peace for all allies", { cls: "", off: Boolean(x.peace) }) : ""}${dipButton(`ProposePeace:${r.id}`, x.wide ? "Offer peace, only you" : "Offer peace", { cls: x.wide ? "btn-secondary" : "", off: Boolean(x.peace), hint: `Peace brings a truce of ${n.truce} hours, and armies in each other's land go home.` })}${
-      x.calls.map((c) => dipButton(`CallToArms:${c.id}:${r.id}`, `Call ${c.name} to arms`, { off: Boolean(c.blocked) })).join("")}</div>${reasons(x.peace, ...x.calls.map((c) => c.blocked))}${x.separate ? `<p class="warn">An ally fights them too: a peace only for you costs ${Math.abs(n.separate)} trust.</p>` : ""}`;
+      x.calls.map((c) => dipButton(`CallToArms:${c.id}:${r.id}`, `Call ${c.name} to arms`, { off: Boolean(c.blocked) })).join("")}</div>${reasons(x.peace, ...x.calls.map((c) => c.blocked))}${callsHtml(x.calls)}${x.separate ? `<p class="warn">An ally fights them too: a peace only for you costs ${Math.abs(n.separate)} trust.</p>` : ""}`;
   }
   if (r.status === "alliance") {
     if (v.confirm === `ExpelMember:${r.id}`) return confirmHtml(`Vote to expel ${esc(r.name)}? More than half of all members must vote for it.`, `ExpelMember:${r.id}`, "Vote to expel");

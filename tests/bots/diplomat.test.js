@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { allied, atWar, buildWorld, createEngine, days, hours, realmProfile } from "../../engine/index.js";
+import { callForecasts } from "../../bots/calls.js";
 import { createBots } from "../../bots/index.js";
 import { vpShares } from "../../engine/victory.js";
 import { allyScore, complementarity, diplomat } from "../../bots/diplomat.js";
@@ -161,6 +162,41 @@ test("allies who border the enemy are called into a war, and asked again only da
   assert.equal(calls(hours(1), hours(25)), 1);
   s = send(engine, s, "north", "AnswerCallToArms", { callId: Object.keys(s.calls)[0], accept: false });
   assert.equal(calls(s.time + hours(1), s.time + days(G.calls.againAfterDays - 1)), 0);
+});
+
+test("the player is told beforehand what an ally would answer, by the ally's own rule (D-337)", () => {
+  const told = (personality, change = () => {}) => {
+    const engine = make([], { north: personality });
+    const s = start(engine);
+    ally(s, "west", "north");
+    s.relations["east|west"] = { status: "war", since: 0, attacker: "west" };
+    change(s);
+    const forecast = callForecasts({ rules, world: engine.world, state: engine.visibleState(s, "bot_west"), realmId: "west" })["north|east"];
+    const called = send(engine, s, "west", "CallToArms", { allyId: "north", enemyId: "east" });
+    const { payload } = think(engine, called, "north").find((t) => t.type === "AnswerCallToArms");
+    return { ...forecast, comes: payload.accept };
+  };
+  const bold = told("raider", (s) => { s.realms.west.trust = 90; });
+  assert.deepEqual([bold.chance, bold.comes], ["likely", true]);
+  const busy = told("defensive", (s) => { s.relations["north|south"] = { status: "war", since: 0, attacker: "south" }; });
+  assert.deepEqual([busy.chance, busy.reason, busy.comes], ["unlikely", "ownWar", false]);
+  const engine = make(), s = start(engine);
+  ally(s, "west", "north");
+  s.relations["east|west"] = { status: "war", since: 0, attacker: "west" };
+  const all = () => Object.keys(callForecasts({ rules, world: engine.world, state: s, realmId: "west" }));
+  assert.deepEqual(all(), ["north|east"]);
+  Object.values(s.players).find((p) => p.realmId === "north").kind = "human";
+  assert.deepEqual(all(), [], "nobody knows a player's mind");
+});
+
+test("the game tells the player as soon as his wars and allies change (D-337)", () => {
+  const engine = make(friends), state = structuredClone(engine.createGame({ gameSeed: 5, players: [{ id: "p", realmId: "west" }] }));
+  ally(state, "west", "north");
+  const host = createPlayerHost({ engine, state, playerId: "p", now: () => 0 });
+  assert.deepEqual(host.getState().callForecasts, {});
+  const r = host.submit(host.makeOrder("p", "DeclareWar", { realmId: "east" }));
+  assert.ok(r.ok, r.reason);
+  assert.deepEqual(Object.keys(r.state.callForecasts), ["north|east"]);
 });
 
 test("a victim's allies count when a bot thinks of war", () => {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { buildWorld, createEngine, days, hours } from "../../engine/index.js";
 import { createBots } from "../../bots/index.js";
 import { diplomat } from "../../bots/diplomat.js";
-import { peace, peaceWish } from "../../bots/peace.js";
+import { peace, peaceAgainAt, peaceWish } from "../../bots/peace.js";
 import { personalityOf } from "../../bots/personality.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
@@ -85,6 +85,21 @@ test("the loser asks once a day, at his hour, and not again right after a refusa
   r = send(engine, r, "east", "DeclineProposal", { proposalId: Object.keys(r.proposals)[0] });
   assert.deepEqual(think(engine, { ...r, time: r.time + days(P.againAfterDays - 1) }, "west"), []);
   assert.equal(think(engine, { ...r, time: r.time + days(P.againAfterDays) }, "west").length, 1);
+});
+
+test("each refusal doubles the wait until the next offer, until land changes hands (D-337)", () => {
+  const engine = make();
+  const s = start(engine);
+  const again = () => { let x; think(engine, s, "west", (bot) => { x = peaceAgainAt(bot, "east"); return []; }); return x; };
+  const close = (day, reason = "refused") => { s.time = days(day); s.events.push({ id: `event_${day}`, time: s.time, type: "ProposalClosed", payload: { kind: "peace", from: "west", to: "east", reason } }); };
+  assert.equal(again(), -Infinity, "never asked");
+  const waits = [2, 5, 10].map((day) => { close(day); return again() - s.time; });
+  assert.deepEqual(waits, [1, 2, 4].map((n) => days(n * P.againAfterDays)));
+  close(11, "withdrawn");
+  assert.equal(again(), days(10 + 4 * P.againAfterDays), "taking an offer back is no refusal");
+  s.time = days(12);
+  taken(s, "west", "east");
+  assert.equal(again(), days(10 + P.againAfterDays), "the war has changed");
 });
 
 test("an offer is answered at once: no from the winner, yes from one who gained nothing and is worn out, and peace holds", () => {

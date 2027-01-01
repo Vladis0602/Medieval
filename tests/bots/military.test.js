@@ -112,8 +112,9 @@ test("an army abroad goes home when hunger wastes it, but not a day before the c
 });
 
 test("with nothing in reach it declares war on a weaker neighbour, by aggression, never in Winter", () => {
-  const rich = (s, east) => {
+  const rich = (s, east, west) => {
     peace(s);
+    west.location = "prov_greenwood";
     Object.assign(s.provinces.prov_fenmoor, { owner: "east" });
     for (const [id, a] of Object.entries(s.armies)) if (a.location === "prov_fenmoor") delete s.armies[id];
     Object.assign(s.provinces.prov_westmarch, { owner: "east" });
@@ -124,6 +125,13 @@ test("with nothing in reach it declares war on a weaker neighbour, by aggression
   assert.match(war(days(3))[0].why, /^War on .* times as strong/);
   assert.deepEqual(war(days(1)), [], "too early");
   assert.deepEqual(war(days(21)), [], "winter");
+  // Strong enough, but no army could set out for a province there: no war that takes nothing (D-337).
+  const apart = (s, east, west) => {
+    rich(s, east, west);
+    east.units = { men_at_arms: 3 };
+    for (let i = 0; i < 4; i++) s.armies[`army_part${i}`] = { ...structuredClone(east), id: `army_part${i}`, commanderId: null };
+  };
+  assert.deepEqual(think(general, game({ time: days(3), change: apart })).filter((t) => t.type === "DeclareWar"), [], "nobody to send");
 });
 
 test("it trains the best addition to its army, within a share of its income, and scouts first", () => {

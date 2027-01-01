@@ -3,6 +3,7 @@
 // its land, empty coffers, other wars, and days without anything won or lost. An aggressive realm
 // fights on longer, and nobody likes to let go of a castle it besieges or of a side that is winning.
 // Once a day it offers peace in the war it wants out of most; offers are answered by the same score.
+// Each refusal doubles the wait until it asks the same realm again, until land changes hands between the sides (D-337).
 //   Allies: if an ally of either side fights in this war too, the offer is for both alliances, so
 //   nobody makes a separate peace. An offer to us alone while an ally fights on is a matter of honour.
 // A behaviour of bots/index.js.
@@ -21,6 +22,22 @@ function sidesOf({ state, realmId }, enemy) {
   return { us: us.filter((r) => r === realmId || fights(r, them)), them: them.filter((r) => r === enemy || fights(r, us)) };
 }
 
+/** Every province the two sides took from each other since this war began: that is common knowledge. */
+function takenIn({ state, realmId }, enemy, { us, them }) {
+  const { since } = state.relations[pairKey(realmId, enemy)];
+  return state.events.filter((e) => e.type === "ProvinceCaptured" && e.time >= since && ((us.includes(e.payload.from) && them.includes(e.payload.to)) || (them.includes(e.payload.from) && us.includes(e.payload.to))));
+}
+
+/** From when on the bot asks a realm for peace again: againAfterDays after a refusal, doubled by each further one since the war last changed. */
+export function peaceAgainAt(bot, enemy) {
+  const { rules, state, realmId } = bot;
+  const last = lastRefusal(bot, "ProposalClosed", enemy, "peace");
+  if (last === -Infinity) return last;
+  const changed = Math.max(state.relations[pairKey(realmId, enemy)].since, takenIn(bot, enemy, sidesOf(bot, enemy)).at(-1)?.time ?? 0);
+  const refused = state.events.filter((e) => e.type === "ProposalClosed" && e.time >= changed && e.payload.kind === "peace" && e.payload.from === realmId && e.payload.to === enemy && e.payload.reason !== "withdrawn").length;
+  return last + rules.data.bots.global.peace.againAfterDays * 2 ** Math.max(0, refused - 1) * MS_PER_DAY;
+}
+
 /**
  * How much the bot wants peace with a realm it is at war with, and the reasons that count, the weightiest first.
  * @param {import("./index.js").Bot} bot
@@ -31,10 +48,9 @@ function sidesOf({ state, realmId }, enemy) {
 export function peaceWish(bot, enemy, { alliance = true } = {}) {
   const { rules, world, state, realmId, weights } = bot;
   const P = rules.data.bots.global.peace;
-  const { us, them } = sidesOf(bot, enemy);
+  const sides = sidesOf(bot, enemy), { us, them } = sides;
   const { since } = state.relations[pairKey(realmId, enemy)];
-  // Who took what from whom is common knowledge.
-  const taken = state.events.filter((e) => e.type === "ProvinceCaptured" && e.time >= since && ((us.includes(e.payload.from) && them.includes(e.payload.to)) || (them.includes(e.payload.from) && us.includes(e.payload.to))));
+  const taken = takenIn(bot, enemy, sides);
   const net = taken.reduce((s, e) => s + (e.payload.from === realmId) - (e.payload.to === realmId), 0);
   const land = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const quiet = (state.time - Math.max(since, taken.at(-1)?.time ?? 0)) / MS_PER_DAY;
@@ -85,7 +101,7 @@ function propose(bot) {
   const { rules, world, state, realmId, allowed } = bot;
   const P = rules.data.bots.global.peace;
   if (!itsHour(bot)) return [];
-  const [worst] = warsOf(state, realmId).filter((r) => state.time - lastRefusal(bot, "ProposalClosed", r, "peace") >= P.againAfterDays * MS_PER_DAY)
+  const [worst] = warsOf(state, realmId).filter((r) => state.time >= peaceAgainAt(bot, r))
     .map((r) => ({ r, ...peaceWish(bot, r) })).filter((x) => x.score >= P.propose).sort((a, b) => b.score - a.score || (a.r < b.r ? -1 : 1));
   if (!worst) return [];
   const { us, them } = sidesOf(bot, worst.r);

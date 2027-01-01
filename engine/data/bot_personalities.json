@@ -112,7 +112,7 @@
    "lowBelowMorale": 42
   },
   "peace": {
-   "notes": "Making peace (bots/peace.js, D-159). Wish = lost × share of our land the enemy's side took since the war began (won land counts against) + odds × log2(their strength / ours), at most 1 either way, allies in the war counted for allyShare + invaded with their army in our land + broke with upkeep unpaid + perWar for each other war with a major realm + perQuietDay for each day since a province last changed hands between the sides (quietDaysMost at most) − siege while we besiege a castle of theirs − leader × balanceOfPower if they are the winning side − separate × honor if an ally of ours would fight on alone − aggression × aggression. From propose on it asks for peace, once a day; from accept on it says yes. A refused offer is made againAfterDays later at the earliest.",
+   "notes": "Making peace (bots/peace.js, D-159). Wish = lost × share of our land the enemy's side took since the war began (won land counts against) + odds × log2(their strength / ours), at most 1 either way, allies in the war counted for allyShare + invaded with their army in our land + broke with upkeep unpaid + perWar for each other war with a major realm + perQuietDay for each day since a province last changed hands between the sides (quietDaysMost at most) − siege while we besiege a castle of theirs − leader × balanceOfPower if they are the winning side − separate × honor if an ally of ours would fight on alone − aggression × aggression. From propose on it asks for peace, once a day; from accept on it says yes. A refused offer is made againAfterDays later at the earliest, each further refusal doubles that until land changes hands (D-337).",
    "lost": 1.5,
    "odds": 0.3,
    "allyShare": 0.6,
@@ -265,7 +265,7 @@
    "missed": 2
   },
   "calls": {
-   "notes": "Calls to arms (bots/diplomat.js, D-154). Will = honor for a defence, aggression × attackShare (+ reach if the enemy is our neighbour) for an attack; + trust × (trust in the caller − 50) / 50 − affinity per point with the enemy − perWar for each war with a major realm − invaded with an enemy army in our land − broke with upkeep unpaid − odds × what our side is short of the enemy's strength. From join on it goes to war. An ally who refused is asked againAfterDays later at the earliest.",
+   "notes": "Calls to arms (bots/diplomat.js, D-154). Will = honor for a defence, aggression × attackShare (+ reach if the enemy is our neighbour) for an attack; + trust × (trust in the caller − 50) / 50 − affinity per point with the enemy − perWar for each war with a major realm − invaded with an enemy army in our land − broke with upkeep unpaid − odds × what our side is short of the enemy's strength. From join on it goes to war. Closer to join than unsure, the player is told that an ally may or may not come (D-337). An ally who refused is asked againAfterDays later at the earliest.",
    "attackShare": 0.6,
    "reach": 0.15,
    "trust": 0.5,
@@ -275,6 +275,7 @@
    "broke": 0.2,
    "odds": 0.4,
    "join": 0.45,
+   "unsure": 0.1,
    "againAfterDays": 4
   },
   "sieges": {
@@ -299,7 +300,7 @@
    "noLand": 0.4
   },
   "war": {
-   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run. Its allies count for allyShare of their strength. A neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger, but at least minOdds, however bold (D-305), our own allies who border it counting for helpShare. Of several the best is the one with the highest odds, more than enoughOdds counting no further, × (1 + rival) if its side has more VP than ours (D-235).",
+   "notes": "Declaring war (bots/general.js, D-148): looked at every everyHours from fromDay on, not in the notIn seasons or less than daysAhead before one, when nothing else is in reach and fewer than maxWars wars with major realms run, and only if an army could set out for a province there at once (D-337). Its allies count for allyShare of their strength. A neighbour is attacked if we are odds − oddsPerAggression × aggression times stronger, but at least minOdds, however bold (D-305), our own allies who border it counting for helpShare. Of several the best is the one with the highest odds, more than enoughOdds counting no further, × (1 + rival) if its side has more VP than ours (D-235).",
    "fromDay": 2,
    "everyHours": 6,
    "notIn": ["winter"],

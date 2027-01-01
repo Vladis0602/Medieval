@@ -18,7 +18,7 @@ const isView = (s) => s.viewer === "west" && s.gameSeed === null && s.realms.eas
 
 test("every state it hands out is the player's view, orders' answers included", () => {
   const { host, clock, state } = start(false);
-  assert.deepEqual(host.getState(), { ...engine.visibleState(state, "p"), lastSeen: {} });
+  assert.deepEqual(host.getState(), { ...engine.visibleState(state, "p"), lastSeen: {}, callForecasts: {} });
   clock.ms = 5000;
   assert.ok(isView(host.update()));
   assert.equal(host.getState(), host.getState(), "the same view while nothing changed");

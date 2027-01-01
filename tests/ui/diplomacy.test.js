@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildWorld, createEngine, hours, visibleState } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
+import { callForecasts } from "../../bots/calls.js";
 import { friendlyOrders } from "../../host/friendlyBots.js";
 import { alertsInfo } from "../../ui/panels/alerts.js";
 import { diplomacyHtml, diplomacyInfo } from "../../ui/panels/diplomacy.js";
@@ -119,6 +120,17 @@ test("calling an ally into a war of one's own", () => {
   assert.match(dip(p.state, { realm: "east" }), /data-dip="CallToArms:north:east">Call Northern/);
   p.press({ dip: "CallToArms:north:east" });
   assert.match(dip(p.state), /is called to arms against/);
+});
+
+test("before a call to arms it says whether a bot ally will come, and why (D-337)", () => {
+  const told = (s) => { const c = ctx(s); return diplomacyHtml(diplomacyInfo({ ...c, state: { ...c.state, callForecasts: callForecasts({ rules, world, state: c.state, realmId: "west" }) } }), { realm: "east" }); };
+  const s = send(game("west", "north"), "west", "DeclareWar", { realmId: "east" });
+  assert.doesNotMatch(told(s), /call-forecast/, "an ally no bot runs");
+  for (const p of Object.values(s.players)) if (p.realmId !== "west") p.kind = "bot";
+  assert.match(told(s), /<p class="call-forecast (good|muted|warn)">Northern[^<]* (will probably come|may or may not come|will probably stay out): [^<]+\.<\/p>/);
+  const busy = structuredClone(s);
+  for (const foe of ["south"]) busy.relations[["north", foe].sort().join("|")] = { status: "war", since: 0, attacker: foe };
+  assert.match(told(busy), /will probably stay out: it has a war of its own/);
 });
 
 test("leaving warns, and warns louder when it breaks an oath", () => {
