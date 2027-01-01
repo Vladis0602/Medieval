@@ -78,6 +78,10 @@ test("hostile fleets on the way are named, and what an escort changes", () => {
   const s = game();
   const id = army(s, "west", WM);
   fleet(s, "east", W, { cog: 3 }, "guard");
+  const hidden = wayTooltipHtml(wayInfo(id, { province: IH }, ctx(s)));
+  assert.match(hidden, /You can't see who is in the West Sea/, "its middle is far from our shores (D-336)");
+  assert.doesNotMatch(hidden, /ships of Duchy/);
+  fleet(s, "west", W, { cog: 1 }, "raid"); // a lookout
   const text = () => wayTooltipHtml(wayInfo(id, { province: IH }, ctx(s)));
   assert.match(text(), /3 ships of Duchy of the East in the West Sea/);
   assert.match(text(), /They sink about 36%/);
@@ -118,6 +122,8 @@ test("the enemy sees ships off its coast, and any fleet that isn't raiding can c
   const id = army(s, "west", WM);
   s = ok(s, "west", "Embark", { armyId: id, provinceId: IH });
   s = until(s, (x) => x.voyages[id]?.leg.to === IH);
+  assert.deepEqual(landingThreats(ctx(s, "east")), [], "still far out (D-336)");
+  fleet(s, "east", E, { cog: 1 }, "raid"); // a lookout
   const east = ctx(s, "east");
   assert.deepEqual(landingThreats(east).map((t) => t.zone), [E]);
   assert.match(armyInfo(id, null, east).status, /At sea in the East Sea/);

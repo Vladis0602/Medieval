@@ -228,7 +228,7 @@ export function seaForecast(rules, world, state, zone, own, enemy, skill = {}) {
   return { winner: b.winner, rounds: b.round, left: { own: left(b.sides.a), enemy: left(b.sides.b) } };
 }
 
-/** A realm's home waters: the zones off its own and its allies' coasts, where its fishermen see every ship. @returns {Set<string>} */
+/** A realm's home waters: the zones off its own and its allies' coasts, of which it has news: what passes there, and whose Ports are closed. @returns {Set<string>} */
 export function homeWaters(world, state, realm) {
   const eyes = new Set([realm, ...alliesOf(state, realm)]);
   const seen = new Set();
@@ -237,8 +237,21 @@ export function homeWaters(world, state, realm) {
 }
 
 /**
+ * Does a hostile fleet do a realm harm from where it lies: close one of its Ports, plunder its coast, or bar a strait of
+ * its land (engine/blockades.js, engine/seaRaids.js)? Then the realm knows of it, however far out it is (D-336).
+ */
+export function harmsCoast(rules, world, state, f, realm) {
+  const zone = f.move ? null : world.seas.zones[f.at];
+  if (!zone || !atWar(state, f.owner, realm)) return false;
+  const own = zone.coasts.filter((pid) => state.provinces[pid].owner === realm);
+  const strait = () => own.some((pid) => world.provinces[pid].neighbors.some((n) => n.link === "strait" && zone.coasts.includes(n.id)));
+  if (f.task === "raid") return own.length > 0;
+  return (f.task === "blockade" && own.some((pid) => hasPort(rules, state.provinces[pid]))) || (["guard", "blockade"].includes(f.task) && strait());
+}
+
+/**
  * The zones of which a realm has news: its home waters, and those where its or its allies' fleets are. Which ships it
- * sees there beyond its home waters is a matter of distance (engine/vision.js).
+ * sees there is a matter of distance (engine/vision.js).
  * @returns {Set<string>}
  */
 export function seaSight(world, state, realm) {

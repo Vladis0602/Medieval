@@ -84,6 +84,7 @@ Project context and rules for Claude Code. Read this before every task.
 ## Sight rules (D-334, D-335)
 
 - Sight is a distance in km, never a province: `engine/vision.js`, numbers in `terrain.json` `vision` and `units.json` `sight`. Where something stands comes from `engine/places.js` (along the lines of `engine/ways.js`, the same the map draws), in degrees.
+- At sea: `seaInSight` (circles, and `vision.shore` km from every shore of the side); ships that harm a coast always show (`harmsCoast`, D-336).
 - "May there be armies I don't see?" is `armiesHidden(...)`, for a town or a point on a road. `sight[pid]` tells only what is known of the **town**.
 - An army's look-out for stronger enemies is `lookoutTick` in `engine/orders/standing.js`; it uses what the realm sees (`armyLook`), never the whole state.
 

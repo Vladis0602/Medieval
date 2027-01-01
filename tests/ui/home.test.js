@@ -6,7 +6,8 @@ import { loadMapFiles } from "../../host/loadGame.js";
 import { homeHtml, homeInfo, HOME_NAV, someNames } from "../../ui/pc/homePanel.js";
 import { minimapInfo, minimapSvg } from "../../ui/pc/minimap.js";
 import { nextSeason } from "../../ui/panels/season.js";
-import { fogKey, ringOf } from "../../ui/map/fogLayer.js";
+import { coastOf } from "../../engine/index.js";
+import { fogKey, ringOf, shorePoints } from "../../ui/map/fogLayer.js";
 import { createMapModel, provinceFill } from "../../ui/map/mapSvg.js";
 import { rules, ally } from "../helpers.js";
 
@@ -58,6 +59,15 @@ test("the fog: circles as far as an eye sees, drawn anew only when something one
   const key = (change = {}, fogged = ["a"], marked = [], thin = false) => fogKey(fogged, [{ ...eye, ...change }], marked, thin);
   assert.equal(key({ lat: 60.001 }), key());
   for (const other of [key({ lat: 60.1 }), key({ km: 150 }), key({}, ["a", "b"]), key({}, ["a"], ["army_1"]), key({}, ["a"], [], true)]) assert.notEqual(other, key());
+});
+
+test("the light band at sea: points all along a shore, none for land without one", () => {
+  const coastal = Object.keys(world.seas.ofProvince), inland = world.provinceIds.find((p) => !coastal.includes(p));
+  assert.ok(coastal.length > 0);
+  assert.deepEqual(shorePoints(world, inland), []);
+  const [pid] = coastal, points = shorePoints(world, pid), { parts } = coastOf(world, pid);
+  const km = (s, [lon, lat]) => Math.hypot((s.lon - lon) * s.cos, s.lat - lat) * 111.2;
+  assert.ok(parts.every(([p]) => points.some((s) => km(s, p) < 24)), "no gap in it");
 });
 
 test("the small map: owners' colours, fog, own armies and only enemies at war", () => {

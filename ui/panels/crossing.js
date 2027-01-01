@@ -64,7 +64,7 @@ function dangerOn(zones, start, army, { world, engine, state }) {
   const foes = [...zones].map((z) => ({ z, fleets: hunters(state, z, army.owner) })).filter((x) => x.fleets.length);
   const worst = foes.sort((x, y) => sunkShare(engine.rules, y.fleets) - sunkShare(engine.rules, x.fleets))[0];
   return {
-    escort, unseen: [...zones].filter((z) => state.seaSeen && !state.seaSeen.includes(z)).map((z) => seaName(world, z)),
+    escort, unseen: [...zones].filter((z) => state.seaWatched && !state.seaWatched.includes(z)).map((z) => seaName(world, z)),
     foes: foes.map(({ z, fleets }) => ({ sea: seaName(world, z), ships: Math.round(fleets.reduce((s, f) => s + shipCount(f.ships), 0)) || 1, who: [...new Set(fleets.map((f) => world.realms[f.owner]?.name ?? f.owner))].join(" and ") })),
     sunk: worst ? sunkShare(engine.rules, worst.fleets) : 0,
   };

@@ -305,20 +305,37 @@ test("ships cost upkeep, and the Port's owner pays for his own only", () => {
   assert.deepEqual(r.east.fleets, {});
 });
 
-test("fog at sea: hostile fleets are seen from the coast and from ships, never their plans", () => {
+test("fog at sea: fleets are seen from near shores and from ships, never their plans (D-336)", () => {
   const s = setup();
   const near_ = fleet(s, "north", W, { cog: 1 });
   const far = fleet(s, "east", E, { raider: 1 }, "raid");
   const port = fleet(s, "east", IH, { raider: 1 });
   const seen = () => Object.keys(visibleState(rules, world, s, "p_west").fleets).sort();
-  assert.deepEqual(seen(), [near_]);
+  assert.deepEqual(seen(), [], "its middle is 230 km from the shore of Westmarch");
+  const look = fleet(s, "west", W, { cog: 1 });
+  assert.deepEqual(seen(), [near_, look].sort());
+  const far_ = { ...rules, terrain: { ...rules.terrain, vision: { ...rules.terrain.vision, shore: 230 } } };
+  const { [look]: scout, ...rest } = s.fleets;
+  s.fleets = rest;
+  assert.deepEqual([rules, far_].map((r) => Boolean(visibleState(r, world, s, "p_west").fleets[near_])), [false, true], "by distance from the shore");
+  s.fleets[look] = scout;
   const mine = fleet(s, "west", E, { cog: 1 });
-  assert.deepEqual(seen(), [near_, far, mine].sort(), "ships see their zone, not the harbours on it");
+  assert.deepEqual(seen(), [near_, look, far, mine].sort(), "ships see their zone, not the harbours on it");
   s.provinces[IH].slipway = [{ id: "ship_1", ship: "cog" }];
   const v = visibleState(rules, world, s, "p_west");
   assert.equal(v.provinces[IH].slipway, null);
   assert.ok(!v.fleets[port]);
   assert.deepEqual(visibleState(rules, world, s, "p_south").fleets, {}, "no coast, no ships, nothing seen");
+});
+
+test("a hostile fleet that closes a Port, plunders the coast or bars a strait is always seen (D-336)", () => {
+  const s = setup({ wars: [["west", "north"]] });
+  const id = fleet(s, "north", W, { cog: 3 });
+  const seen = (task, player = "p_west") => { s.fleets[id].task = task; return Boolean(visibleState(rules, world, s, player).fleets[id]); };
+  assert.deepEqual([seen("raid"), seen("blockade"), seen("escort"), seen("guard")], [true, Boolean(s.provinces[WM].buildings.port), false, false]);
+  assert.equal(seen("raid", "p_south"), false, "no business of theirs");
+  s.relations = {};
+  assert.equal(seen("raid"), false, "nor at peace");
 });
 
 test("the forecast is the real combat code without luck", () => {

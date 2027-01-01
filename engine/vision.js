@@ -10,7 +10,8 @@
 //   "full"  an army of its side is in the province and near the town, it is an ally's, or an agent scouted it (D-306)
 //   "rough" its town lies in sight: who besieges it
 //   "none"  out of sight
-// Allies see what each of them sees (D-141). Ships are seen in home waters (engine/fleets.js) and within a circle.
+// Allies see what each of them sees (D-141). Ships are seen within a circle, and within `shore` km of every
+// shore of its side; those that harm its coast always (engine/fleets.js harmsCoast, D-336).
 // An army shadowed by an agent is known exactly, wherever it is, and where it is going (D-306).
 // Known everywhere: owner, fort level, who is at war with whom, and who rules and serves the realms.
 // Numbers: terrain.json `vision`, units.json `sight`.
@@ -18,13 +19,12 @@
 import { armyEffects } from "./characters.js";
 import { allied, alliesOf } from "./diplomacy.js";
 import { revealed } from "./espionage.js";
-import { fleetPlace, homeWaters, isZone, seaSight } from "./fleets.js";
-import { armySpot, fleetSpot, roadSpot, townSpot, voyageSpot } from "./places.js";
+import { fleetPlace, harmsCoast, isZone, seaSight } from "./fleets.js";
+import { DEG_KM, armySpot, coastOf, fleetSpot, nearCoast, roadSpot, townSpot, voyageSpot } from "./places.js";
 import { canMan, fortAt } from "./borderForts.js";
 import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
-import { voyageZone } from "./voyages.js";
 import { companiesOf } from "./units.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
@@ -49,8 +49,6 @@ const PUBLIC_EVENTS = {
   GreatWorkCompleted: ["realm", "provinceId", "kind"],
   GameEnded: ["reason", "allianceId", "winners"],
 };
-
-const DEG_KM = 111.2;
 
 /**
  * Somebody who looks out: from where, and how far. An army within `km` is seen, one within `count` is counted.
@@ -111,6 +109,12 @@ export function seenFrom(eyes, at, cover = 1) {
   }
   return best;
 }
+
+/** The provinces from whose shores a view's side looks out to sea. */
+export const shoreWatch = (world, view) => (view.sight ? Object.keys(world.seas.ofProvince).filter((pid) => [view.viewer, ...alliesOf(view, view.viewer)].includes(view.provinces[pid].owner) && coastOf(world, pid)) : []);
+
+/** Does this view show the ships at a spot at sea? @param {any} view  visibleState; without `sight` it shows all @param {string[]} [shores]  shoreWatch */
+export const seaInSight = (rules, world, view, at, shores = shoreWatch(world, view)) => !view.sight || seenFrom(view.eyes, at) > 0 || shores.some((pid) => nearCoast(world, pid, at, rules.terrain.vision.shore));
 
 /** From what share of the distance one sees an army in a province: less in forest, marsh and mountains. */
 export const coverIn = (rules, world, pid) => factorOn(rules.terrain.vision.cover, world, pid);
@@ -301,14 +305,15 @@ export function visibleState(rules, world, state, playerId) {
     const level = met.has(a.id) ? 2 : sees(pid, armySpot(world, a, state.time));
     return level ? visibleArmy(rules, a, level === 2) : null;
   });
-  // At sea: ships in home waters or within a circle, those in a Port also if he knows the city; hostile cargoes where he has news from.
-  const seaSeen = seaSight(world, state, me), home = homeWaters(world, state, me);
+  // At sea: ships near a shore of his side or within a circle, those in a Port also if he knows the city, and those that harm his coast; hostile cargoes where he has news from.
+  const seaSeen = seaSight(world, state, me), side = [me, ...alliesOf(state, me)], shores = shoreWatch(world, { ...state, viewer: me, sight });
+  const atSea = (at) => seaInSight(rules, world, { sight, eyes }, at, shores);
   const fought = new Set(Object.values(state.seaBattles).filter((b) => Object.values(b.sides).some((x) => x.realms.includes(me))).flatMap((b) => [...b.sides.a.fleets, ...b.sides.b.fleets]));
   const fleets = mapOf(state.fleets, (f) => {
     if (f.owner === me) return f;
     const ally = allied(state, me, f.owner);
     const place = fleetPlace(f, state.time);
-    if (!ally && !fought.has(f.id) && !(isZone(world, place) ? home.has(place) : ["own", "full"].includes(sight[place])) && !seenFrom(eyes, fleetSpot(world, f, state.time))) return null;
+    if (!ally && !fought.has(f.id) && !(!isZone(world, place) && ["own", "full"].includes(sight[place])) && !side.some((r) => harmsCoast(rules, world, state, f, r)) && !atSea(fleetSpot(world, f, state.time))) return null;
     return { ...f, prizes: null, lost: ally ? f.lost : {}, move: f.move && { path: ally ? f.move.path : [], leg: { ...f.move.leg, stopAt: ally ? f.move.leg.stopAt : null }, stop: ally ? f.move.stop : null, retreat: f.move.retreat, scheduleId: null } };
   });
   // Armies at sea too: another realm's shows its ships and how big it is, not where it lands.
@@ -316,7 +321,7 @@ export function visibleState(rules, world, state, playerId) {
     if (v.owner === me) return v;
     const ally = allied(state, me, v.owner);
     if (!ally && shadowed.has(v.id)) return { ...v, scheduleId: null, army: visibleArmy(rules, v.army, true) };
-    if (!ally && !home.has(voyageZone(world, v, state.time)) && !seenFrom(eyes, voyageSpot(world, v, state.time))) return null;
+    if (!ally && !atSea(voyageSpot(world, v, state.time))) return null;
     return { ...v, from: ally ? v.from : null, dest: ally ? v.dest : null, path: ally ? v.path : [], scheduleId: null, army: visibleArmy(rules, v.army, ally) };
   });
   const cargoes = Object.values(state.shipments).map((x) => ({ id: x.id, from: x.from, to: x.to, goods: x.goods, zone: cargoZone(x, state.time) })).filter((x) => seaSeen.has(x.zone) && x.from !== me && x.to !== me);
@@ -326,13 +331,15 @@ export function visibleState(rules, world, state, playerId) {
     ...state,
     viewer: me,
     seaSeen: [...seaSeen].sort(),
+    // The seas whose middle, where fleets wait, lies in sight.
+    seaWatched: Object.keys(world.seas.zones).filter((z) => atSea(world.seas.zones[z])).sort(),
     // From the sea it shows which towns have a Port, and which are besieged: trade needs to know (D-334).
     portsSeen: [...coasts].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
     cargoes,
     fleets,
     voyages,
     embarks: Object.fromEntries(Object.entries(state.embarks).filter(([id]) => state.armies[id]?.owner === me)),
-    seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || seaSeen.has(b.zoneId) ? b : null)),
+    seaBattles: mapOf(state.seaBattles, (b) => (inIt(b) || atSea(world.seas.zones[b.zoneId]) ? b : null)),
     sight,
     eyes,
     espionage: state.espionage[me] ? { [me]: state.espionage[me] } : {}, // agents are their realm's secret

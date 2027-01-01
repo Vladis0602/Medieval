@@ -174,7 +174,7 @@ function checkDifficulty(d) {
 
 /** How far towns, forts and ships see, and what hides an army (D-334). */
 function checkVision(V) {
-  for (const k of ["town", "fort", "ships", "countShare", "lastSeenDays", "fallBackBefore"]) positive(V?.[k], `terrain.vision.${k}`);
+  for (const k of ["town", "fort", "ships", "shore", "countShare", "lastSeenDays", "fallBackBefore"]) positive(V?.[k], `terrain.vision.${k}`);
   for (const k of ["highGround", "cover"]) {
     positive(V[k]?.factor, `terrain.vision.${k}.factor`);
     if (!Array.isArray(V[k].terrains)) throw new Error(`rules: terrain.vision.${k}.terrains is missing`);

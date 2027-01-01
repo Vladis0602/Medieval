@@ -9,7 +9,7 @@ import { MS_PER_HOUR } from "../../engine/time.js";
 import { icon } from "../parts/icons.js";
 import { esc, label } from "../html.js";
 
-const HOW = "Towns, armies, forts and ships see a certain distance around them, light cavalry the furthest. Buildings, food and garrison show only to an army near the town, or an agent.";
+const HOW = "Towns, armies, forts and ships see a certain distance around them, light cavalry the furthest. Your shores see ships that come near. Buildings, food and garrison show only to an army near the town, or an agent.";
 
 /**
  * @param {string} pid

@@ -231,11 +231,12 @@ export function seaTipHtml(zone, { world, state, playerId }) {
   const me = state.players[playerId].realmId;
   const kind = z.waters === "open" ? "Open sea: best for Cogs" : "Sheltered sea: best for galleys";
   if (state.seaSeen && !state.seaSeen.includes(zone)) return `<strong>${esc(z.name)}</strong><br><span class="muted">${kind}. You see nothing there: it needs a coast or a fleet of yours or your allies.</span>`;
+  const dark = state.seaWatched && !state.seaWatched.includes(zone) ? `<p class="tip-note muted">Out of sight: you see only ships near your shores or your own ships.</p>` : "";
   const fleets = fleetsIn(state, zone).map((f) => `<dt>${esc(world.realms[f.owner]?.name ?? f.owner)}${f.owner === me ? "" : atWar(state, me, f.owner) ? " (enemy)" : allied(state, me, f.owner) ? " (ally)" : ""}</dt><dd>${shipsText(shipsIn(f.ships, f.lost))}, ${{ raid: "raiding", guard: "on guard", blockade: "blockading", escort: "as escort" }[f.task]}</dd>`);
   const afloat = Object.values(state.voyages ?? {}).filter((v) => voyageZone(world, v, state.time) === zone).map((v) => `<dt>${esc(world.realms[v.owner]?.name ?? v.owner)}${v.owner === me ? "" : atWar(state, me, v.owner) ? " (enemy)" : ""}</dt><dd>an army on ships</dd>`);
   const mine = Object.values(state.shipments ?? {}).filter((s) => cargoZone(s, state.time) === zone).length;
   const foreign = (state.cargoes ?? []).filter((c) => c.zone === zone);
   const hostile = foreign.filter((c) => raidVictim(state, me, c)).length;
   const goods = [mine && plural(mine, "cargo of yours", "cargoes of yours"), hostile && plural(hostile, "hostile cargo", "hostile cargoes"), foreign.length - hostile && `${foreign.length - hostile} of others`].filter(Boolean).join(", ");
-  return `<strong>${esc(z.name)}</strong><br><span class="muted">${kind}</span><dl class="tip-rows">${fleets.join("")}${afloat.join("")}<dt>Goods passing</dt><dd>${goods || "none now"}</dd></dl>`;
+  return `<strong>${esc(z.name)}</strong><br><span class="muted">${kind}</span><dl class="tip-rows">${fleets.join("")}${afloat.join("")}<dt>Goods passing</dt><dd>${goods || "none now"}</dd></dl>${dark}`;
 }

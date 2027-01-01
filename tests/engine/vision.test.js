@@ -227,7 +227,7 @@ test("everything a player knows of a stranger out of sight is on these lists", (
     // emptied
     "gameSeed", "nextIds", "scheduled",
     // added
-    "cargoes", "eyes", "portsSeen", "seaSeen", "sight", "viewer",
+    "cargoes", "eyes", "portsSeen", "seaSeen", "seaWatched", "sight", "viewer",
   ].sort());
 });
 

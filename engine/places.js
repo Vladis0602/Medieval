@@ -7,8 +7,12 @@ import { lyingAt, sailed } from "./lanes.js";
 import { createWays } from "./ways.js";
 
 /** @typedef {{lat: number, lon: number}} Spot */
+/** The shores of a province: stretches from [lon, lat] to [lon, lat], and the box around them. @typedef {{parts: [number[], number[]][], box: number[]}} Coast */
 
-/** @type {WeakMap<object, {roads: import("./ways.js").Ways, seats: Record<string, [number, number]>, flat: number, lanes: Map<string, [number, number][]>}>} */
+/** Kilometres in a degree of latitude. */
+export const DEG_KM = 111.2;
+
+/** @type {WeakMap<object, {roads: import("./ways.js").Ways, seats: Record<string, [number, number]>, flat: number, coasts: Record<string, Coast>|null, lanes: Map<string, [number, number][]>}>} */
 const MAPS = new WeakMap();
 
 function mapOf(world) {
@@ -20,7 +24,7 @@ function mapOf(world) {
   const seats = Object.fromEntries(all.map((p) => [p.id, toXY(p.lon, p.lat)]));
   const { ways, shores } = world.lines;
   const roads = createWays(seats, { mapData: { ways, seas: { shores, zones: Object.values(world.seas.zones) } }, proj: { toXY } });
-  MAPS.set(world, m = { roads, seats, flat, lanes: new Map() });
+  MAPS.set(world, m = { roads, seats, flat, coasts: null, lanes: new Map() });
   return m;
 }
 
@@ -71,6 +75,43 @@ const placeSpot = (world, place, port) => {
   const zone = world.seas.zones[place];
   return zone ?? (port && world.lines.shores[`${place}|${port}`] ? laneSpot(world, place, port, 0) : townSpot(world, place));
 };
+
+/** Every province's shore: the edges of its outline that no other land shares. */
+function coastsOf(world) {
+  const edges = new Map(), out = {};
+  for (const { id, rings } of world.lines.land) {
+    for (const ring of rings) ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length], [a, b] = [p.join(), q.join()], key = a < b ? `${a}|${b}` : `${b}|${a}`;
+      edges.set(key, edges.has(key) ? null : { id, p, q });
+    });
+  }
+  for (const e of edges.values()) {
+    if (!e?.id || (e.p[0] === e.q[0] && e.p[1] === e.q[1])) continue;
+    const c = (out[e.id] ??= { parts: [], box: [Infinity, Infinity, -Infinity, -Infinity] });
+    c.parts.push([e.p, e.q]);
+    for (const [lon, lat] of [e.p, e.q]) c.box = [Math.min(c.box[0], lon), Math.min(c.box[1], lat), Math.max(c.box[2], lon), Math.max(c.box[3], lat)];
+  }
+  return out;
+}
+
+/** The shore of a province on a sea of the map, or null. @returns {Coast|null} */
+export function coastOf(world, pid) {
+  const m = mapOf(world);
+  return world.seas.ofProvince[pid] ? (m.coasts ??= coastsOf(world))[pid] ?? null : null;
+}
+
+/** Is a spot within so many km of a province's shore? */
+export function nearCoast(world, pid, { lat, lon }, km) {
+  const c = coastOf(world, pid);
+  if (!c) return false;
+  const k = Math.cos((lat * Math.PI) / 180) * DEG_KM, dx = km / k, dy = km / DEG_KM;
+  if (lon < c.box[0] - dx || lat < c.box[1] - dy || lon > c.box[2] + dx || lat > c.box[3] + dy) return false;
+  return c.parts.some(([p, q]) => {
+    const x = (p[0] - lon) * k, y = (p[1] - lat) * DEG_KM, u = (q[0] - p[0]) * k, v = (q[1] - p[1]) * DEG_KM;
+    const t = Math.max(0, Math.min(1, -(x * u + y * v) / (u * u + v * v)));
+    return (x + t * u) ** 2 + (y + t * v) ** 2 <= km * km;
+  });
+}
 
 /** Where a fleet is. @returns {Spot} */
 export function fleetSpot(world, fleet, time) {

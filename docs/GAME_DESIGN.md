@@ -171,6 +171,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
   | Siege engines alone | 40 |
   | Border or coastal fort with an army in it | 120 |
   | Ships | 150 |
+  | Every shore of your own, out to sea | 100 |
 
   - An army sees as far as its best unit. **High ground** (hills, mountains) lets whoever stands on it see a quarter further, a Keen-eyed commander 30%.
   - **Cover:** an army in forest, marsh or mountains is seen only from half the distance.
@@ -179,7 +180,7 @@ Each unit maps to one class from its tags: light infantry, heavy infantry, range
   - **Towns:** buildings, morale, food, walls and garrison of a foreign town show only to an army near it in its province, or to an agent (§12a). With the town in a circle, or on a coast of seas you have news from, you see who besieges it. A realm's plans (recruitment, levy pool, where an army marches next) never show.
   - An army you lose sight of leaves a faded "last seen" marker with its age, for 3 game days or until you see that it isn't there any more (D-137).
   - **Always known:** owner, fort level, border forts, wars, and who rules and serves each realm (not where they are).
-  - **On screen:** foreign land is dark and hatched, and the circles are cut out of it with a soft edge (in the coloured map modes only the hatching). A selected army or fleet shows its two circles: how far it sees, and dashed, how far it counts. An army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
+  - **On screen:** foreign land and the open sea are dark and hatched, and the circles are cut out of it with a soft edge (in the coloured map modes only the hatching). A selected army or fleet shows its two circles: how far it sees, and dashed, how far it counts. An army seen roughly has one to three dots on its shield instead of a number, and what you can't know reads "?" or "Unknown". The battle forecast gives no numbers against troops you can't count.
 - **Turning away in time (D-335):** an army with the order to retreat from a stronger enemy (§23 X2; off until the player gives it) marches off as soon as it sees enemies come for it who are 1.5 times as strong or more as it and the friends and garrison who would fight beside it. It avoids towns where it sees other enemies. It checks every hour. An enemy too far off to count is taken for the smallest of its size. It marches as usual, so faster troops can still catch it. In a manned fort it stays: there the walls decide on contact.
 
 ### Roads
@@ -480,7 +481,7 @@ Single source of truth: `engine/data/ships.json`; the generated table is in `doc
 - **Battles at sea** use the combat code of §10, one round per hour, with ships for companies and waters for terrain; no commanders, walls or river. Allies in the zone fight along. The forecast is the same code without luck.
 - **Slipping away:** raiders that would lose and are faster than every hunter there flee to a Port before the battle.
 - **Losses:** half of what a battle costs is sunk for good, the rest is repaired in an own or allied Port, 20% a day. A beaten fleet flees to the nearest Port; without one it is lost.
-- **Sight:** in the zones that touch your own or your allies' land you see every ship; elsewhere your fleets see 150 km around them (D-334).
+- **Sight** (D-336): you see ships within 100 km of any shore of yours or your allies, and within 150 km of your fleets and armies at sea. Hostile ships that close one of your Ports, plunder your coast or bar a strait of your land always show, however far out. News of the seas you touch (which Ports are closed, which hostile goods pass) reaches you as before.
 - **Crossing the sea** (D-198): an army can be sent to any coast it may enter, friendly or hostile. It marches to the own or allied Port that gets it there soonest, boards **hired ships** (6 h, 15 gold per company, paid when they leave) and sails at 10 km/h. From the port it **walks up to the city at its own marching speed** (D-297), so cavalry is there sooner and siege engines later; landing takes at least 4 h in a friendly Port and 12 h on an open shore. Where a province has two ports, it takes the one that brings it into the city soonest. If the province changes hands meanwhile, the rest of the way takes as long as it does under the new owner (D-292). Boarding and landing times follow the match's pace. Halt or another march order before it sails calls the crossing off, free of charge; at sea it can be sent to another coast. It eats no supplies at sea but costs its upkeep, and doesn't recover.
 - **Armies at sea can't defend themselves** (D-199). Hostile fleets on guard, blockading or escorting sink 12% of the army per ship, at most 60%, and turn the rest back to the nearest friendly coast; one turned back is let go. Raiders are after goods and leave armies alone.
 - *Escort* (D-199): own fleets with this task sail along with every army that leaves from where they lie, and fight whoever is after it. While they fight, the army waits; if they win, it goes on.
@@ -1026,3 +1027,4 @@ What version 1 still needs, and what comes after it: `docs/V1_PROPOSAL.md`. Stil
 | 2027-01-01 | Bots look ahead on roads and at sea, and fight on in the last Winter (§18, D-331) |
 | 2027-01-01 | Realms with little honour sometimes betray an ally (§18, D-332) |
 | 2027-01-01 | Line of sight in kilometres, and turning away in time (§5a, §7, §11, D-334, D-335) |
+| 2027-01-01 | The sea is dark too: ships are seen 100 km from a shore (§5a, §10a, D-336) |

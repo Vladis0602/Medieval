@@ -72,6 +72,7 @@ test("the bar: ships, task, and a voyage with its forecast", () => {
 test("another realm's fleet has no buttons", () => {
   const s = war();
   const id = fleet(s, "east", W, { cog: 1 });
+  fleet(s, "west", W, { cog: 1 }); // a lookout (D-336)
   assert.doesNotMatch(fleetBarHtml(fleetInfo(id, null, ctx(see(s)))), /data-fleet=|data-command=/);
 });
 

@@ -110,7 +110,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   container.append(zoomControls());
   const svg = /** @type {SVGSVGElement} */ (container.querySelector("svg.map"));
   const overlay = /** @type {SVGSVGElement} */ (container.querySelector("svg.map-overlay"));
-  const fog = createFogLayer({ model, world, rules });
+  let works = null;
+  const fog = createFogLayer({ model, world, rules, ports: () => works?.ports() ?? [] });
   svg.after(fog.el);
   const layers = [svg, fog.el, overlay];
   const uses = new Map([...svg.querySelectorAll("use.province")].map((el) => [el.dataset.province, el]));
@@ -136,7 +137,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   const { ways: roadWays } = model;
   const places = namePlaces(model, chart);
   const badges = createBadgeLayer(badgeGroup, { world, places, order: buildingOrder, nameRows: debug ? 2 : 1 });
-  const works = createWorksLayer(svg, { model, chart, seats, battlesOf: (v) => annals({ world, state: v }, playerRealm).battles, playerRealm, isPort });
+  works = createWorksLayer(svg, { model, chart, seats, battlesOf: (v) => annals({ world, state: v }, playerRealm).battles, playerRealm, isPort });
   /** What was built: roads, forts, ports, and the badges with them. */
   function drawWorks(v) {
     const changed = works.update(v);
@@ -277,7 +278,6 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     const area = overscanViewBox(cam, mapSize, box, margin);
     badges.setArea(area);
     works.setArea(area);
-    fog.setArea(area, box.width + 2 * margin, box.height + 2 * margin);
     const vb = area.map((v) => v.toFixed(2)).join(" ");
     for (const el of layers) { el.setAttribute("viewBox", vb); el.style.transform = ""; }
     drawn = cam;
@@ -285,8 +285,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     const zoomed = ppu !== lastPpu;
     if (zoomed) { rescale(ppu); lastPpu = ppu; }
     inView.draw(area, ppu);
-    if (zoomed) return;
-    if (badgeGroup.style.display !== "none") { drawBadges(ppu); works.draw(ppu); } // after a drag: other provinces are in view
+    if (!zoomed && badgeGroup.style.display !== "none") { drawBadges(ppu); works.draw(ppu); } // after a drag: other provinces are in view
+    fog.setArea(area, box.width + 2 * margin, box.height + 2 * margin); // last: it asks which ports are drawn
   }
 
   /**

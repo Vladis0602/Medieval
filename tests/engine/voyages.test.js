@@ -255,7 +255,9 @@ test("others see its ships in seas they watch, but not where they go", () => {
   const id = army(s, "west", WM);
   s = embark(s, "west", id, GW);
   assert.equal(visibleState(rules, world, s, "p_north").embarks[id], undefined);
-  s = until(s, (x) => Boolean(x.voyages[id]));
+  s = until(s, (x) => x.voyages[id]?.leg?.from === W);
+  assert.equal(visibleState(rules, world, s, "p_north").voyages[id], undefined, "far from their shore (D-336)");
+  fleet(s, "north", W, { cog: 1 }, "raid"); // raiders leave armies alone, but see them
   const theirs = visibleState(rules, world, s, "p_north").voyages[id];
   assert.equal(theirs.dest, null);
   assert.equal(theirs.army.units, null);

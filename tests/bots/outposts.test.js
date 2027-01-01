@@ -79,6 +79,8 @@ test("enemies about to land: the army goes to the fort on that shore, and they a
   s = later(ok(s, "north", "Embark", { armyId: foe, provinceId: WM }), 24); // out of the forest and in sight
   for (let h = 0; h < 200 && s.voyages[foe]?.leg?.to !== WM; h++) s = later(s, 1);
   assert.equal(s.voyages[foe].leg.to, WM);
+  assert.ok(!think(s, general).some((t) => /fort/.test(t.why)), "still far out (D-336)");
+  for (let h = 0; h < 200 && !engine.visibleState(s, "p_west").voyages[foe]; h++) s = later(s, 1);
   const [go] = think(s, general);
   assert.match(go.why, /hold the fort on the shore/);
   assert.deepEqual(go.payload, { armyId: mine, provinceId: WM, toward: W, frac: F });

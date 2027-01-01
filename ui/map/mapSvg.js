@@ -25,6 +25,7 @@ export const PALETTE = Object.freeze({
   neutral: "#b9ae95", // minors and realms without a colour
   fog: "#332a20", // over provinces out of sight (D-211)
   fogShare: 0.46,
+  seaFogShare: 0.34, // lighter at sea, so that its routes and names stay readable (D-336)
   tintShare: 0.68, // how much of the realm colour shows over the parchment
   select: "#c9a227",
   hover: "#fffaf0",
