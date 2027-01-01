@@ -81,13 +81,19 @@
 
   /** peak: how loud it may get; hall: how much room is around it. */
   const SOUNDS = {
-    attack: { secs: 3.2, peak: 0.85, hall: 0.3, play(o) { drum(o, 0, 62, 0.8); drum(o, 0.22, 62, 0.6); horn(o, 0.42, "D3", 0.28, 0.55); horn(o, 0.74, "A3", 0.75, 0.65); drum(o, 1.55, 62, 0.8); horn(o, 1.6, "A3", 0.8, 0.65); } },
+    // The alarm bell: one small bell struck fast and hard, a second, sourer one beneath it.
+    attack: { secs: 3.6, peak: 0.85, hall: 0.25, play(o) { for (let i = 0; i < 11; i++) bell(o, i * 0.2 + (i % 3) * 0.012, "B4", i % 2 ? 0.34 : 0.45, 0.28); for (let i = 0; i < 5; i++) bell(o, 0.1 + i * 0.43, "F4", 0.3, 0.4); } },
     won: { secs: 3.6, peak: 0.8, hall: 0.35, play(o) { for (const [t, n, d] of [[0, "D4", 0.16], [0.2, "D4", 0.16], [0.4, "F#4", 0.3], [0.75, "A4", 1.1]]) horn(o, t, n, d, 0.5); for (const [n, g] of [["D3", 0.4], ["A3", 0.3], ["F#4", 0.25]]) horn(o, 0.75, n, 1.1, g); drum(o, 0, 70, 0.5); drum(o, 0.4, 70, 0.5); drum(o, 0.75, 70, 0.8); } },
     lost: { secs: 4, peak: 0.7, hall: 0.45, play(o) { for (const [t, n, d] of [[0, "D4", 0.5], [0.6, "C4", 0.5], [1.2, "A3", 1.3]]) horn(o, t, n, d, 0.5, 0.5); horn(o, 1.2, "D3", 1.3, 0.35, 0.4); drum(o, 0, 52, 0.6); drum(o, 1.2, 52, 0.8); } },
-    taken: { secs: 4.2, peak: 0.7, hall: 0.35, play(o) { for (const [t, n] of [[0, "A4"], [0.28, "F#4"], [0.56, "E4"], [0.84, "D4"], [1.25, "A4"], [1.53, "F#4"], [1.81, "D4"]]) bell(o, t, n, 0.4, 0.6); } },
+    taken: { secs: 4, peak: 0.8, hall: 0.35, play(o) {
+      const call = [[0, 0.3, "G4", "D4", "G3"], [0.4, 0.1, "G4", "D4", "G3"], [0.56, 0.1, "G4", "D4", "G3"], [0.72, 0.34, "B4", "G4", "G3"], [1.14, 0.26, "A4", "F#4", "D3"], [1.46, 1.35, "B4", "G4", "G3"]];
+      for (const [t, d, ...notes] of call) notes.forEach((n, i) => horn(o, t, n, d, [0.5, 0.34, 0.34][i]));
+      horn(o, 1.46, "D4", 1.35, 0.28); for (const [t, g] of [[0, 0.7], [0.72, 0.6], [1.14, 0.45], [1.46, 0.85]]) drum(o, t, 66, g);
+    } },
     fallen: { secs: 5.2, peak: 0.7, hall: 0.45, play(o) { bell(o, 0, "D3", 0.8, 1.1); bell(o, 1.7, "D3", 0.65, 1.1); } },
     built: { secs: 1.9, peak: 0.55, hall: 0.18, play(o) { for (const [t, g] of [[0, 0.5], [0.24, 0.55], [0.48, 0.7]]) { wood(o, t, 330, g); iron(o, t, 1180, g * 0.28); } lute(o, 0.78, "D4", 0.5); lute(o, 0.8, "A4", 0.4); } },
-    offer: { secs: 3, peak: 0.55, hall: 0.25, play(o) { [["D4", 0], ["A4", 0.14], ["D5", 0.28], ["E5", 0.56]].forEach(([n, t]) => lute(o, t, n, 0.6)); } },
+    // A messenger: hooves come nearer and stop, then a soft horn at the gate.
+    offer: { secs: 3.2, peak: 0.55, hall: 0.3, play(o) { [0, 0.13, 0.36, 0.49, 0.72, 0.86, 1.12].forEach((t, i) => { const g = 0.1 + i * 0.035; wood(o, t, i % 2 ? 250 : 190, g); drum(o, t, 95, g * 0.5); }); horn(o, 1.45, "G3", 0.24, 0.36, 0.5); horn(o, 1.76, "D4", 0.6, 0.4, 0.5); } },
     season: { secs: 4.6, peak: 0.55, hall: 0.4, play(o) { for (const [n, t] of [["D3", 0], ["A3", 0.05], ["C3", 1.2], ["G3", 1.25], ["D3", 2.1], ["A3", 2.15]]) lute(o, t, n, 0.55, 0.998); for (const [n, t, d] of [["A4", 0.1, 0.5], ["C5", 0.65, 0.22], ["B4", 0.9, 0.25], ["G4", 1.2, 0.5], ["E4", 1.75, 0.3], ["D4", 2.1, 0.95]]) pipe(o, t, n, d, 0.26); } },
     order: { secs: 0.7, peak: 0.35, hall: 0.12, play(o) { wood(o, 0, 420, 0.6); wood(o, 0.075, 610, 0.35); lute(o, 0.08, "D5", 0.16, 0.985); } },
     end: { secs: 8.5, peak: 0.85, hall: 0.45, play(o) {
