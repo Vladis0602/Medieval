@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
-import { blockadeMarkers, fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
+import { FLEET, blockadeMarkers, fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
 import { fleetBarHtml, fleetInfo, seaTipHtml, voyageTipHtml } from "../../ui/panels/fleet.js";
 import { captureAlert, captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
 import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
@@ -190,7 +190,7 @@ test("a fleet on the way between two seas (D-301): marker, line, name, order and
   const near = (got, want) => assert.deepEqual(got.map((p) => p.map((v) => Math.round(v * 1e6) / 1e6)), want);
   const lies = { id: "fleet_1", owner: "x", at: "W", spot: { to: "E", f: 0.4 }, move: null, ships: { cog: 1 }, lost: {}, task: "guard" };
   const [m] = fleetMarkers(sea, { fleets: { fleet_1: lies }, time: 0 });
-  assert.deepEqual([m.x, m.y, m.dx, m.dy], [4, 0, 0, 0]);
+  assert.deepEqual([m.x, m.y, m.dx, m.dy, m.onWay], [4, 0, 0, -FLEET.overWay, true], "above its point, which the dot marks (D-341)");
   near(fleetLine(sea, lies, 0, { path: [], back: false, stop: { at: "W", to: "E", f: 0.1 } }), [[4, 0], [1, 0]]);
   near(fleetLine(sea, lies, 0, { path: ["W", "T"], back: false, stop: null }), [[4, 0], [0, 0], [0, 10]]);
   near(fleetLine(sea, lies, 0, { path: ["W"], back: false, stop: { at: "W", to: "T", f: 0.5 } }), [[4, 0], [0, 0], [0, 5]]);

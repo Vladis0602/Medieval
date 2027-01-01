@@ -8,8 +8,8 @@ import { sailed, shareFrom } from "../../engine/lanes.js";
 import { homePortOf, portsOf } from "../../engine/sea.js";
 import { laneBetween, shoreLine, shoreParts } from "./seaLanes.js";
 
-/** Sizes in screen px. */
-export const FLEET = { spacing: 30, belowName: 30, offPort: 27, offShore: 22, aboveShip: 9, blockade: 20, hitMouse: 16, hitTouch: 22 };
+/** Sizes in screen px. overWay: a ship under way floats this much above its point of the route, which a red dot marks (D-341). */
+export const FLEET = { spacing: 30, belowName: 30, offPort: 27, offShore: 22, aboveShip: 9, overWay: 18, blockade: 20, hitMouse: 16, hitTouch: 22 };
 
 /** Points and lanes of the sea in map units, built once per map; null for a map without seas. */
 export function seaChart(model) {
@@ -104,11 +104,12 @@ export function fleetMarkers(chart, view) {
   const out = [];
   const lying = new Map();
   for (const f of Object.values(view.fleets ?? {}).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    const m = { id: f.id, owner: f.owner, x: 0, y: 0, dx: 0, dy: 0, text: String(shipsIn(f.ships, f.lost)), raiding: f.task === "raid", fighting: fighting.has(f.id) };
+    const m = { id: f.id, owner: f.owner, x: 0, y: 0, dx: 0, dy: 0, text: String(shipsIn(f.ships, f.lost)), raiding: f.task === "raid", fighting: fighting.has(f.id), onWay: false };
     if (f.move?.leg) {
       const way = chart.sail(f.move.leg.from, f.move.leg.to);
       if (!way.length) continue;
       [m.x, m.y] = restOfLine(way, sailed(f.move.leg, view.time))[0];
+      Object.assign(m, { onWay: true, dy: -FLEET.overWay });
       out.push(m);
       continue;
     }
@@ -119,7 +120,7 @@ export function fleetMarkers(chart, view) {
     const sea = chart.zones[zone];
     const shore = chart.shore(f.at, zone);
     if (shore) [m.x, m.y] = shore;
-    if (f.spot) m.dy = 0;
+    if (f.spot) Object.assign(m, { onWay: true, dy: -FLEET.overWay });
     else if (chart.zones[f.at] || !sea) m.dy = FLEET.belowName;
     else {
       const [dx, dy] = towards([m.x, m.y], chart.sail(f.at, zone)[1]);
@@ -165,7 +166,7 @@ export function voyageMarkers(chart, view, clock = null) {
     const key = v.leg ? `${v.leg.from}|${v.leg.to}|${v.leg.arriveAt}` : v.at; // those that sail together lie side by side
     const n = lying.get(key) ?? 0;
     lying.set(key, n + 1);
-    out.push({ id: v.id, owner: v.owner, age: null, sea: true, ship, x: at[0], y: at[1], dx: n * FLEET.spacing, dy: ship ? -FLEET.aboveShip : 0, moving: Boolean(v.leg), count: v.army.units ? companies(v.army) : null, text: shieldText(v.army), fighting: false, retreating: Boolean(v.retreat) });
+    out.push({ id: v.id, owner: v.owner, age: null, sea: true, ship, x: at[0], y: at[1], dx: n * FLEET.spacing, dy: !ship ? 0 : v.leg ? -FLEET.overWay : -FLEET.aboveShip, onWay: Boolean(v.leg), moving: Boolean(v.leg), count: v.army.units ? companies(v.army) : null, text: shieldText(v.army), fighting: false, retreating: Boolean(v.retreat) });
   }
   return out;
 }

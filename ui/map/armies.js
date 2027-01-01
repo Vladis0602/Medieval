@@ -175,8 +175,8 @@ export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return 
  * @param {number} time  game ms
  * @param {number} [lift]  px armies in a town stand higher, so that the town under them shows (towns.js)
  * @param {number} [spacing]  px between armies side by side
- * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, spot?: string, size?: string, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
- *   x, y in map units; dx, dy = offset in screen px; spot: the town or road point it stands at
+ * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, onWay: boolean, spot?: string, size?: string, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
+ *   x, y in map units; dx, dy = offset in screen px; spot: the town or road point it stands at; onWay: on a road, not in a town
  */
 export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 0, spacing = MARKER.spacing) {
   const out = [];
@@ -196,13 +196,13 @@ export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 
       const { leg } = a.move;
       const at = ways.at(leg.a, leg.b, legFraction(leg, a.at ?? time));
       if (!at) continue;
-      out.push({ id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: 0, moving: true, count, size: a.size, text, fighting, retreating });
+      out.push({ id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: 0, onWay: true, moving: true, count, size: a.size, text, fighting, retreating });
       continue;
     }
     const road = a.road ? canonPoint(a.road) : null;
     const at = road ? pointXY(ways, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: road ? 0 : -Math.max(lift, capitals.has(a.location) ? MARKER.capitalLift : 0), moving: false, count, size: a.size, text, fighting, retreating };
+    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: road ? 0 : -Math.max(lift, capitals.has(a.location) ? MARKER.capitalLift : 0), onWay: Boolean(road), moving: false, count, size: a.size, text, fighting, retreating };
     out.push(m);
     const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
     m.spot = key;

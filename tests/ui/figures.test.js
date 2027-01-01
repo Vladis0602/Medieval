@@ -49,3 +49,12 @@ test("a figurine is caught by its head and its feet", () => {
   for (const y of [-52, -26, 0]) assert.equal(markerAt([m], same, 0, y, MARKER.hitMouse), "a", String(y));
   assert.equal(markerAt([m], same, 30, -26, MARKER.hitMouse), null);
 });
+
+test("on a road or a sea route, not in a town, an army is marked as on its way (D-341)", () => {
+  const ways = { at: (_a, _b, f) => [f * 10, 0] }, army = (id, more) => ({ id, owner: "x", role: "field", location: "p", units: { men_at_arms: 1 }, move: null, road: null, ...more });
+  const leg = { a: "p", b: "q", fromFrac: 0, toFrac: 1, startAt: 0, endAt: 10, departAt: 0, arriveAt: 10 };
+  const at = armyMarkers({ p: [0, 0], q: [10, 0] }, { armies: { a: army("a"), b: army("b", { road: { a: "p", b: "q", f: 0.3 } }), c: army("c", { move: { leg } }) } }, 5, ways);
+  assert.deepEqual(at.map((m) => m.onWay), [false, true, true]);
+  const css = readFileSync(new URL("../../ui/manuscript.css", import.meta.url), "utf8");
+  assert.ok(figureSymbols().includes(`id="feet"`) && css.includes("url(#feet)"), "the fade at the feet is in the sprite");
+});

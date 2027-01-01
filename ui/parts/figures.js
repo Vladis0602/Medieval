@@ -36,8 +36,11 @@ export const FIGURE_KINDS = Object.freeze(Object.keys(FIGURES));
 const BOX = [-22, -58, 44, 60];
 const ID = "figure-";
 
+/** An army on a road fades towards its feet, so that the road shows through (D-341). */
+const FEET = `<linearGradient id="feet-fade" x2="0" y2="1"><stop offset=".62" stop-color="#fff"/><stop offset=".95" stop-color="#fff" stop-opacity=".25"/></linearGradient><mask id="feet" maskUnits="userSpaceOnUse" x="${BOX[0]}" y="${BOX[1]}" width="${BOX[2]}" height="${BOX[3]}"><rect x="${BOX[0]}" y="${BOX[1]}" width="${BOX[2]}" height="${BOX[3]}" fill="url(#feet-fade)"/></mask>`;
+
 /** Every figure as a symbol, for the page's sprite. The pale edge is one path under it. */
-export const figureSymbols = () => Object.entries(FIGURES).map(([kind, parts]) => `<symbol id="${ID}${kind}" viewBox="${BOX.join(" ")}"><g stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke="var(--parchment-light)" stroke-width="5" d="${parts.map((p) => p.d).join("")}"/>${
+export const figureSymbols = () => FEET + Object.entries(FIGURES).map(([kind, parts]) => `<symbol id="${ID}${kind}" viewBox="${BOX.join(" ")}"><g stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke="var(--parchment-light)" stroke-width="5" d="${parts.map((p) => p.d).join("")}"/>${
   parts.map((p) => `<path ${p.fill} stroke="var(--art-ink)" stroke-width="${p.width}" d="${p.d}"/>`).join("")}</g></symbol>`).join("");
 
 /** One of them, standing on (0, 0), with its cloth in this colour. @param {string} kind @param {string} color */

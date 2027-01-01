@@ -113,5 +113,5 @@ export function mapMode(mode, ctx) {
     };
   }
   const dark = (pid) => state.sight?.[pid] === "none";
-  return { fills: each((pid) => provinceFill(world, state.provinces[pid].owner)), legend: ids.some(dark) ? [{ color: provinceFill(world, null, true), text: "Dark and hatched: out of sight. Armies and ships there are hidden. Towns, armies, ships and your shores light up what they see" }] : [] };
+  return { fills: each((pid) => provinceFill(world, state.provinces[pid].owner)), legend: ids.some(dark) ? [{ color: provinceFill(world, null, true), text: "Dark: out of sight. Armies and ships there are hidden. Towns, armies, ships and your shores light up what they see" }] : [] };
 }

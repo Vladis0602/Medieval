@@ -1,5 +1,5 @@
-// The fog of war on the map (D-334): a canvas between the base map and the armies. Foreign land is dark and
-// hatched; every town, army, fleet and fort lights a circle as far as it sees, in forest, marsh and mountains
+// The fog of war on the map (D-334): a canvas between the base map and the armies. Foreign land is dark;
+// every town, army, fleet and fort lights a circle as far as it sees, in forest, marsh and mountains
 // half as far. It moves with the marching armies, so it has a layer of its own: the base map stays untouched (D-083).
 // The sea is dark too (D-336): a band along every shore of the player's side is light, and the circles of ships and
 // towns. A port icon lies half on land and half at sea: it is dark or light as a whole, as the sea there is.
@@ -49,7 +49,7 @@ export function shorePoints(world, pid) {
   return kept;
 }
 
-/** One square of the hatching, which repeats. */
+/** One square of the hatching, which repeats. Only for the map modes whose colours a shade would falsify (D-341). */
 function hatching(el) {
   const g = HATCH.gap, c = (Object.assign(el, { width: g, height: g })).getContext("2d");
   Object.assign(c, { strokeStyle: "#11141a", lineWidth: HATCH.width });
@@ -96,9 +96,7 @@ export function createFogLayer({ model, world, rules, ports }) {
       const hatch = c.createPattern(tile, "repeat");
       hatch.setTransform(new DOMMatrix([1 / scale, 0, 0, 1 / scale, 0, 0]));
       const darken = (path, fog, lines) => {
-        if (!thin) { c.globalAlpha = fog; c.fillStyle = PALETTE.fog; c.fill(path, "evenodd"); }
-        c.globalAlpha = lines;
-        c.fillStyle = hatch;
+        Object.assign(c, thin ? { globalAlpha: lines, fillStyle: hatch } : { globalAlpha: fog, fillStyle: PALETTE.fog });
         c.fill(path, "evenodd");
       };
       // The sea first: the light of the shores is cut out of it alone, not of the land.

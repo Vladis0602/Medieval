@@ -34,6 +34,14 @@ const ageAt = (m, y) => (m.age === null ? "" : `<text class="age" y="${y}" ${NUM
 /** The outline shows whether an army is selected or fights (lookOfArmy); one only remembered is faded and dashed (D-137). */
 const outline = (fill, seen) => `class="outline" fill="${fill}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"${seen ? ` fill-opacity="0.45" stroke-dasharray="3 2"` : ""}`;
 
+/** The exact point of an army or fleet on its road or sea route (D-341): over its drawing, which pales or rises there (ui/manuscript.css). */
+const spotAt = () => `<circle class="spot" r="3.6" fill="var(--seal)" stroke="${PAPER}" stroke-width="1.6"/>`;
+/** Is it on its way? Then the dot stands where its shift on screen is taken back. */
+function markSpot(g, m) {
+  if (g.classList.contains("on-way") !== m.onWay) g.classList.toggle("on-way", m.onWay);
+  if (m.onWay) setAttr(g.getElementsByClassName("spot")[0], "transform", `translate(${(-m.dx).toFixed(1)} ${(-m.dy).toFixed(1)})`);
+}
+
 /** An army's shield with its realm's arms and a ribbon with its companies, with a ship under it at sea. */
 function shieldSvg(m, fill) {
   const seen = m.age !== null;
@@ -46,13 +54,13 @@ function shieldSvg(m, fill) {
 function figureSvgOf(m, fill) {
   const seen = m.age !== null, base = `cy="-2" rx="18" ry="7"`;
   const arms = m.kind === "commander" ? armsAt(m.owner, -29, -56, 19) : armsAt(m.owner, -23, -18, 16);
-  return `<g class="as-figure"><g class="size"><ellipse ${base} fill="none" stroke="${PAPER}" stroke-width="4.5"/><ellipse ${base} ${outline(fill, seen)}/>` +
-    `<g${seen ? ` opacity="0.5"` : ""}>${figureSvg(m.kind, fill)}${arms}</g>${ribbon("M0-9H22L20.500-2 22 5H0L1.500-2Z", fill)}${countAt(11, -1.6, fill, 13)}${ageAt(m, 11)}${moreAt(m, 22, -17)}</g></g>`;
+  return `<g class="as-figure"><g class="size"><g class="base"><ellipse ${base} fill="none" stroke="${PAPER}" stroke-width="4.5"/><ellipse ${base} ${outline(fill, seen)}/></g>` +
+    `<g${seen ? ` opacity="0.5"` : ""}><g class="body">${figureSvg(m.kind, fill)}</g><g class="tag">${arms}</g></g><g class="tag">${ribbon("M0-9H22L20.500-2 22 5H0L1.500-2Z", fill)}${countAt(11, -1.6, fill, 13)}</g>${ageAt(m, 11)}${moreAt(m, 22, -17)}</g></g>`;
 }
 
 /** An army both ways; which one shows is up to the zoom (.is-near, ui/manuscript.css), so that one fades into the other. */
 function armyMark(m, fill, layer) {
-  const g = newGroup(`army${m.ship ? " at-sea" : ""}${m.age === null ? "" : " last-seen"}`, shieldSvg(m, fill) + (m.ship ? "" : figureSvgOf(m, fill)), layer);
+  const g = newGroup(`army${m.ship ? " at-sea" : ""}${m.age === null ? "" : " last-seen"}`, shieldSvg(m, fill) + (m.ship ? "" : figureSvgOf(m, fill)) + spotAt(), layer);
   g.dataset.army = m.id;
   g.dataset.kind = m.kind;
   return g;
@@ -60,7 +68,7 @@ function armyMark(m, fill, layer) {
 
 function fleetMark(m, fill, layer) {
   const g = newGroup("fleet", `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"><path d="M0 -20V4" fill="none"/><path class="pennant" d="${PENNANT}" fill="${INK}" stroke="none"/><path d="${HULL}" fill="${WOOD}"/><path d="${SAIL}" fill="${fill}"/></g>` +
-    `<text x="1.500" y="-5" ${NUMBER} font-size="12" fill="${textOn(fill)}"></text>`, layer);
+    `<text class="count" x="1.500" y="-5" ${NUMBER} font-size="12" fill="${textOn(fill)}"></text>${spotAt()}`, layer);
   g.dataset.fleet = m.id;
   return g;
 }
@@ -216,7 +224,8 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
       if (old && old.dataset.kind !== m.kind) armies.drop(m.id); // it went on board or ashore, or another figure stands for it
       const g = armies.get(m.id, m);
       placeAt(g, m.x + m.dx / ppu, m.y + m.dy / ppu, ppu);
-      if (look.figures && !m.ship) setAttr(g.lastElementChild.firstElementChild, "transform", `scale(${look.scale.toFixed(2)})`);
+      if (look.figures && !m.ship) setAttr(g.querySelector(".size"), "transform", `scale(${look.scale.toFixed(2)})`);
+      markSpot(g, m);
       setTexts(g, "count", m.text);
       if (m.age !== null) setTexts(g, "age", m.age);
       else {
@@ -248,7 +257,8 @@ export function createUnitLayer(overlay, { world, view, chart, seats, roadWays, 
     for (const m of ships) {
       const g = fleets.get(m.id, m);
       placeAt(g, m.x + m.dx / ppu, m.y + m.dy / ppu, ppu);
-      setText(g.lastElementChild, m.text);
+      markSpot(g, m);
+      setTexts(g, "count", m.text);
       lookOfFleet(g, m, m.id === marked.fleet, armyLayer);
     }
     fleets.sweep();

@@ -112,6 +112,12 @@ body:has(> .card-ghost) .map-tooltip { visibility: hidden; }
 /* Only while they change over (unitLayer.js) are both drawn. */
 .armies.is-changing .army:not(.at-sea) > :is(.as-shield, .as-figure) { display: inline; animation: army-in 180ms ease-out both; }
 .armies.is-changing:not(.is-near) .as-figure, .armies.is-changing.is-near .army:not(.at-sea) > .as-shield { animation-name: army-out; }
+/* On a road or at sea the route shows through its foot, and a red dot marks the exact point (D-341). */
+.army:not(.on-way) > .spot, .fleet:not(.on-way) > .spot { display: none; }
+.on-way .base { opacity: .35; }
+.on-way .body { mask: url(#feet); }
+.on-way .tag { transform: translateY(-9px); }
+.on-way:not(.at-sea) > .as-shield { transform: translateY(-5px); }
 @keyframes army-in { from { opacity: 0; } }
 @keyframes army-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .armies.is-changing .army > :is(.as-shield, .as-figure) { animation-duration: 1ms; } }
