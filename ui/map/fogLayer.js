@@ -29,6 +29,15 @@ export function ringOf({ proj }, { lat, lon, cos }, km) {
 /** What the picture of the fog depends on, rounded so that it changes only when one would see it. */
 export const fogKey = (fogged, eyes, marked, thin) => `${thin}|${fogged.join()}|${eyes.map((e) => `${e.lat.toFixed(2)},${e.lon.toFixed(2)},${Math.round(e.km)}`).join(";")}|${[...marked].join()}`;
 
+/** One square of the hatching, which repeats. */
+function hatching(el) {
+  const g = HATCH.gap, c = (Object.assign(el, { width: g, height: g })).getContext("2d");
+  Object.assign(c, { strokeStyle: "#11141a", lineWidth: HATCH.width });
+  for (const d of [0, g, 2 * g]) { c.moveTo(d + 1, -1); c.lineTo(d - g - 1, g + 1); }
+  c.stroke();
+  return el;
+}
+
 /**
  * @param {{model: any, world: any, rules: any}} ctx
  */
@@ -38,6 +47,7 @@ export function createFogLayer({ model, world, rules }) {
   const ctx = /** @type {CanvasRenderingContext2D} */ (el.getContext("2d"));
   const shapes = Object.fromEntries(model.provinces.map((p) => [p.id, ringsPath(p.polygon, model.proj)]));
   const canvas = () => document.createElement("canvas");
+  const tile = hatching(canvas());
   // Open country and land with cover are cut out separately: the same eye sees less far into the latter.
   const parts = [{ cover: false, land: canvas(), lit: canvas() }, { cover: true, land: canvas(), lit: canvas() }];
   const factor = Object.fromEntries(world.provinceIds.map((pid) => [pid, rules ? coverIn(rules, world, pid) : 1]));
@@ -58,18 +68,12 @@ export function createFogLayer({ model, world, rules }) {
       const c = land.getContext("2d");
       c.setTransform(scale, 0, 0, scale, -area[0] * scale, -area[1] * scale);
       if (!thin) { c.globalAlpha = PALETTE.fogShare; c.fillStyle = PALETTE.fog; c.fill(paths[i], "evenodd"); }
-      c.save();
-      c.clip(paths[i], "evenodd");
-      c.setTransform(1, 0, 0, 1, 0, 0);
+      // The hatching is fixed to the land, so that it doesn't swim when the map is moved.
+      const hatch = c.createPattern(tile, "repeat");
+      hatch.setTransform(new DOMMatrix([1 / scale, 0, 0, 1 / scale, 0, 0]));
       c.globalAlpha = HATCH.alpha;
-      c.strokeStyle = "#11141a";
-      c.lineWidth = HATCH.width;
-      // The lines are fixed to the land, so that they don't swim when the map is moved.
-      const from = (((area[0] + area[1]) * scale) % HATCH.gap + HATCH.gap) % HATCH.gap;
-      c.beginPath();
-      for (let d = -from; d < el.width + el.height; d += HATCH.gap) { c.moveTo(d, 0); c.lineTo(d - el.height, el.height); }
-      c.stroke();
-      c.restore();
+      c.fillStyle = hatch;
+      c.fill(paths[i], "evenodd");
     });
   }
 

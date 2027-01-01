@@ -2814,6 +2814,7 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Towns:** what is inside one shows only to an army in its province from which the town lies in the counting circle, or to an agent. Before, an army anywhere in the province was enough.
 - **At sea:** in home waters (zones on own or allied coasts) every ship is still seen. Ports lie 194 km from the middle of their sea (median), so by distance alone a coast would no longer see who blockades it. Elsewhere fleets see 150 km.
 - **Code:** `engine/vision.js`; `engine/places.js` finds where things stand on the same lines the map draws (`engine/ways.js`, moved there from the UI). `visibleState` hands out the circles (`eyes`). The state is unchanged: no migration.
+- **Sieges on a coast** are seen from the sea, in the waters a realm has news from. Trade goes through independent harbours unless they are besieged; not knowing, bots and players would offer trades the engine refuses (found in 12 matches).
 - **On the map:** `ui/map/fogLayer.js`, a canvas between the base map and the armies, so the base map isn't redrawn while circles move with marching armies.
 - **New trait** Keen-eyed: his army sees 30% further.
 - **The small map in the corner** still darkens whole provinces.

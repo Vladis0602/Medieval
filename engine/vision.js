@@ -195,12 +195,12 @@ function visibleArmy(rules, a, full) {
   return { ...out, units: null, size: armySize(rules, a.units), commanderId: null, raiding: null, forced: null, pack: null };
 }
 
-/** Another realm's province: with a rough look only who besieges it, out of sight only owner and fort level. */
-function visibleProvince(p, sight, realmId) {
+/** Another realm's province: with a rough look, or on a coast of seas it has news from, only who besieges it; out of sight only owner and fort level. */
+function visibleProvince(p, sight, realmId, fromSea) {
   const own = p.foraged[realmId];
   const base = { ...p, recruitment: null, slipway: null, muster: null, levyPool: null, captureChoice: null, garrisonDue: null, foraged: own === undefined ? {} : { [realmId]: own } };
   if (sight === "full") return base;
-  const siege = sight === "rough" && p.occupation ? { realm: p.occupation.realm, since: p.occupation.since } : null;
+  const siege = (sight === "rough" || fromSea) && p.occupation ? { realm: p.occupation.realm, since: p.occupation.since } : null;
   return { ...base, fortHp: null, food: null, buildings: null, ruins: null, construction: null, morale: null, conquest: null, penalties: null, raid: null, occupation: siege };
 }
 
@@ -320,13 +320,14 @@ export function visibleState(rules, world, state, playerId) {
     return { ...v, from: ally ? v.from : null, dest: ally ? v.dest : null, path: ally ? v.path : [], scheduleId: null, army: visibleArmy(rules, v.army, ally) };
   });
   const cargoes = Object.values(state.shipments).map((x) => ({ id: x.id, from: x.from, to: x.to, goods: x.goods, zone: cargoZone(x, state.time) })).filter((x) => seaSeen.has(x.zone) && x.from !== me && x.to !== me);
+  const coasts = new Set([...seaSeen].flatMap((z) => world.seas.zones[z].coasts));
   const inIt = (b) => Object.values(b.sides).some((s) => s.realms.includes(me));
   return {
     ...state,
     viewer: me,
     seaSeen: [...seaSeen].sort(),
-    // From the sea it shows which towns have a Port.
-    portsSeen: [...new Set([...seaSeen].flatMap((z) => world.seas.zones[z].coasts))].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
+    // From the sea it shows which towns have a Port, and which are besieged: trade needs to know (D-334).
+    portsSeen: [...coasts].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
     cargoes,
     fleets,
     voyages,
@@ -343,7 +344,7 @@ export function visibleState(rules, world, state, playerId) {
     scheduled: [],
     appliedOrders: ordersOf(state.appliedOrders, playerId),
     realms: mapOf(state.realms, (r) => (r.id === me ? r : { ...r, resources: null, upkeepUnpaid: null })),
-    provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me))),
+    provinces: mapOf(state.provinces, (p) => (p.owner === me ? p : visibleProvince(p, sight[p.id], me, coasts.has(p.id)))),
     alliances: mapOf(state.alliances, (x) => (Object.hasOwn(x.members, me) ? x : { ...x, members: mapOf(x.members, (m) => ({ ...m, leavesAt: null, scheduleId: null, expelVotes: {} })) })),
     proposals: mapOf(state.proposals, (o) => (o.from === me || o.to === me ? o : null)),
     trades: mapOf(state.trades, (t) => (t.from === me || t.to === me ? t : null)),
