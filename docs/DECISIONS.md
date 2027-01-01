@@ -2862,12 +2862,13 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
   - The Welfs fell in 5 matches (5) and lost 50 provinces in all (52), 2 of them to besiegers with engines (2). France was on the winning side in 2 (2).
 
 ### D-340 (2027-01-01): Border and coastal forts closer to the border, and lookouts even when empty
-- **Why:** the user found them too far from the border to see much beyond it, and empty forts not worth their price. He asked for both, and that forts facing each other and port icons don't overlap.
+- **Why:** the user found them too far from the border to see much beyond it, and empty forts not worth their price. They asked for both, and that forts facing each other and port icons don't overlap.
 - **Place:** at 46% of the marching time between two towns instead of 40% (`borderForts.position`; the border is at 50%). On All Europe the median distance to the border falls from 19 km to 7. On a coast road that is the point where armies sent to a port stand anyway.
 - **Saves:** a fort that stands keeps its old place, because armies may stand in it or be on their way there. New ones get the new place.
 - **Sight:** a fort sees 120 km (`vision.fort`, more on high ground) for its owner and his allies, also with nobody in it. Everything else still needs an army in it: holding the enemy up, defence, and news of the seas beyond.
 - **Drawing:** it stays on its own province's land and clear of port icons and other forts; where the road is too short for that, it steps beside the road. An army still goes to the point on the road. Checked with every possible fort built at once (1,011) at normal zoom: no two forts facing each other and no fort and port icon touch (57 of 443 pairs and 109 forts before). Zoomed far out a few still do.
 - **Bots** still build forts only where an army is at hand to man them.
+- **Checked** with 12 Swift matches against the 12 before it: no crash, 1 refused order (2 before), and nothing shifted beyond chance: provinces taken from realms 54 per match (52 before), realms wiped out 22 in all (23), the Welfs in 5 (7), Bulgaria in 6 (6). Twelve matches can't show small differences.
 
 ### D-341 (2027-01-01): A red dot marks the exact point of an army on its way; the fog without lines
 - **The dot:** the user found that the figurine hides the route. An army on a road now fades towards its feet, its base is pale, its arms and number stand a little higher, and a red dot with a pale rim marks the exact point. Ships under way, fleets and hired ones, float a little above their route with the same dot on it. In towns and ports nothing changes. Marks seen from afar (shields) have the dot too.
