@@ -178,3 +178,20 @@ test("an army far off is taken for the smallest of its size", () => {
   const early = eventsOf(abroad({ men_at_arms: 2 }), "ArmyWithdrew")[0];
   assert.equal(early?.payload.reason, "StrongerInSight");
 });
+
+test("it stays with friends who make up for it, and doesn't flee into the arms of another enemy", () => {
+  const friend = (s, at, more = {}) => { s.armies.army_f = { ...structuredClone(s.armies.army_1), id: "army_f", location: at, units: { men_at_arms: 5 }, commanderId: null, ...more }; };
+  const early = (s) => eventsOf(s, "ArmyWithdrew").filter((e) => e.payload.reason === "StrongerInSight" && e.payload.armyId === "army_1");
+  assert.equal(early(coming({ men_at_arms: 2 }, { men_at_arms: 8 })).length, 1);
+  assert.equal(early(coming({ men_at_arms: 2 }, { men_at_arms: 8 }, (s) => friend(s, GW))).length, 0, "beside it");
+  assert.equal(early(coming({ men_at_arms: 2 }, { men_at_arms: 8 }, (s) => friend(s, GW, { role: "garrison" }))).length, 0, "the garrison");
+  assert.equal(early(coming({ men_at_arms: 2 }, { men_at_arms: 8 }, (s) => friend(s, WM, { owner: "east", units: { men_at_arms: 9 } }))).length, 0, "an enemy waits where it would go");
+});
+
+test("one halted on a road looks out too: only who comes along it counts, friends in towns don't", () => {
+  const s = coming({ men_at_arms: 2 }, { men_at_arms: 8 }, (x) => {
+    x.armies.army_f = { ...structuredClone(x.armies.army_1), id: "army_f", location: WM, units: { men_at_arms: 9 }, commanderId: null };
+    x.armies.army_1.road = { a: GW, b: IH, f: 0.3 };
+  });
+  assert.equal(eventsOf(s, "ArmyWithdrew")[0].payload.reason, "StrongerInSight");
+});

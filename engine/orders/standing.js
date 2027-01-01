@@ -13,13 +13,15 @@
 //   The order stays until it is cleared or replaced.
 //
 //   It doesn't wait for contact if it can help it (D-335): every hour the army looks at the enemies in
-//   sight (engine/vision.js) who are coming for it. If they are fallBackBefore times as strong as the
-//   troops where it stands, it marches off in time, an ordinary march on which faster enemies may
+//   sight (engine/vision.js) who are coming for it. If they are fallBackBefore times as strong as it
+//   and the friends who would fight beside it, it marches off in time, an ordinary march on which faster enemies may
 //   still catch it. Of those too far off to count it assumes the fewest their size allows. In a
 //   border fort it stays: there the walls count, and the forecast on contact decides.
 
-import { fightersAt, hostile, lineUp, battleOf } from "../battles.js";
+import { hostile, lineUp, battleOf } from "../battles.js";
 import { fortAt } from "../borderForts.js";
+import { allied } from "../diplomacy.js";
+import { isMinor } from "../world.js";
 import { reject } from "./validate.js";
 import { forecastBattle } from "../forecast.js";
 import { armyStarts, findRoute } from "../movement.js";
@@ -104,11 +106,22 @@ export function withdrawBeforeBattle(draft, ctx, place, here, pair) {
 /** The city a marching army reaches next, or null. */
 const nextCity = ({ move }) => (move?.leg ? { 0: move.leg.a, 1: move.leg.b }[move.leg.toFrac] ?? null : null);
 
-/** The hostile armies that come for an army: to the city where it is or which it reaches next, or towards it on its road. */
+const standsIn = (a, pid) => a.location === pid && !a.move && !a.road;
+
+/**
+ * Who comes for an army, and who would fight them with it: on its road it meets them alone; in the city where it is
+ * or which it reaches next also its and its allies' troops there, the garrison, and friends who get there in time.
+ * @returns {{foes: any[], friends: any[]}[]}
+ */
 function comingFor(state, army) {
   const city = army.move ? nextCity(army) : army.road ? null : army.location;
+  const all = Object.values(state.armies), foes = all.filter((a) => a.role === "field" && a.move && !a.move.retreat && hostile(state, army.owner, a.owner));
   const met = new Set(meetingsOf(state, army, state.time).map((m) => m.other.id));
-  return Object.values(state.armies).filter((a) => a.role === "field" && a.move && !a.move.retreat && hostile(state, army.owner, a.owner) && (met.has(a.id) || (city !== null && nextCity(a) === city)));
+  const onRoad = foes.filter((a) => met.has(a.id)), toCity = city === null ? [] : foes.filter((a) => nextCity(a) === city);
+  const last = Math.max(0, ...toCity.map((a) => a.move.leg.endAt));
+  const friends = city === null ? [] : all.filter((a) => a.id !== army.id && (a.owner === army.owner || allied(state, army.owner, a.owner))
+    && (standsIn(a, city) || (a.role === "field" && !a.move?.retreat && nextCity(a) === city && a.move.leg.endAt <= last)));
+  return [{ foes: onRoad, friends: [army] }, { foes: toCity, friends: [army, ...friends] }].filter((x) => x.foes.length);
 }
 
 const worth = (rules, units) => Object.entries(units).reduce((s, [id, n]) => s + n * rules.units[id].value, 0);
@@ -129,23 +142,30 @@ export function lookoutTick(draft, ctx) {
     const coming = comingFor(draft, army);
     if (!coming.length) continue;
     const look = armyLook(rules, world, draft, army.owner);
-    const place = { province: armyProvince(army, draft.time), road: army.road };
-    const beside = army.move ? [army] : fightersAt(draft, place).filter((a) => a.role === "field" && !hostile(draft, army.owner, a.owner));
-    const ours = beside.reduce((s, a) => s + worth(rules, a.units), 0), each = ours / Math.max(1, beside.reduce((s, a) => s + companiesOf(a.units), 0));
-    const seen = coming.map((a) => ({ a, seen: look(a) })).filter((x) => x.seen);
-    const theirs = seen.reduce((s, x) => s + (x.seen.units ? worth(rules, x.seen.units) : atLeast(rules, x.seen.size, each)), 0);
-    if (!seen.length || theirs < rules.terrain.vision.fallBackBefore * ours) continue;
-    withdraw(draft, ctx, army, place, seen[0].a.owner, new Set(seen.map(({ a }) => (nextCity(a) === a.move.leg.a ? a.move.leg.b : a.move.leg.a))));
+    const inSight = (armies) => armies.map((a) => ({ a, seen: look(a) })).filter((x) => x.seen);
+    const threat = coming.map((x) => inSight(x.foes)).find((seen, i) => seen.length && tooStrong(rules, seen, coming[i].friends));
+    if (!threat) continue;
+    // Not towards them, nor to or through a town where others are or arrive next.
+    const shun = new Set(threat.map(({ a }) => (nextCity(a) === a.move.leg.a ? a.move.leg.b : a.move.leg.a)));
+    const others = Object.values(draft.armies).filter((a) => a.role === "field" && !a.move?.retreat && hostile(draft, army.owner, a.owner) && !isMinor(a.owner));
+    for (const { a } of inSight(others)) shun.add(a.move ? nextCity(a) : a.location);
+    withdraw(draft, ctx, army, { province: armyProvince(army, draft.time), road: army.road }, threat[0].a.owner, shun);
   }
+}
+
+/** Are these enemies, as far as they can be counted, so much stronger that one had better go? @param {{a: any, seen: any}[]} seen */
+function tooStrong(rules, seen, friends) {
+  const ours = friends.reduce((s, a) => s + worth(rules, a.units), 0), each = ours / Math.max(1, friends.reduce((s, a) => s + companiesOf(a.units), 0));
+  return seen.reduce((s, x) => s + (x.seen.units ? worth(rules, x.seen.units) : atLeast(rules, x.seen.size, each)), 0) >= rules.terrain.vision.fallBackBefore * ours;
 }
 
 /**
  * March off to the order's province, or the realm's nearest one; false if there is no way out.
- * @param {Set<string>|null} [from]  in good time, before contact: where the enemies come from, no way to take
+ * @param {Set<string>|null} [from]  in good time, before contact: towns it must not go to or through
  */
 function withdraw(draft, ctx, army, place, enemy, from = null) {
   const starts = armyStarts(ctx.rules, ctx.world, draft, army, draft.time);
-  const routeTo = (dest) => { const r = findRoute(ctx.rules, ctx.world, draft, army, starts, dest); return r && !(from && r.path.some((pid) => from.has(pid))) ? r : null; };
+  const routeTo = (dest) => { const r = findRoute(ctx.rules, ctx.world, draft, army, starts, dest); return r && !(from && r.path.some((pid) => from.has(pid) && pid !== place.province)) ? r : null; };
   const wanted = army.standing.provinceId;
   let plan = null;
   let dest = null;

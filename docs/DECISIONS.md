@@ -2820,6 +2820,6 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **The small map in the corner** still darkens whole provinces.
 
 ### D-335 (2027-01-01): Armies turn away before a much stronger enemy arrives
-- **Decision:** the order "Retreat to … if a stronger army attacks" is also carried out when such an enemy is seen coming: the hostile armies heading for the army's town, or towards it on its road, together at least 1.5 times as strong (`vision.fallBackBefore`, by unit value) as the friends standing there. Checked every hour. Off until the player gives the order; bots give it themselves.
+- **Decision:** the order "Retreat to … if a stronger army attacks" is also carried out when such an enemy is seen coming: the hostile armies heading for the army's town, or towards it on its road, together at least 1.5 times as strong (`vision.fallBackBefore`, by unit value) as the army and whoever would fight beside it: friends in that town or there before the enemy, and its garrison. Checked every hour. Off until the player gives the order; bots give it themselves.
 - **Fair:** it counts only what the realm sees. An army seen from afar is taken for the smallest of its size, so it may stay too long, never leave for nothing.
-- **An ordinary march,** not a retreat after a battle: it can be caught. It doesn't take the road the enemy comes on, and stays if there is no other. In a border fort it stays too; the forecast on contact decides there.
+- **An ordinary march,** not a retreat after a battle: it can be caught. It takes neither the road the enemy comes on nor one to or through a town where another enemy in sight is or arrives next, and stays if there is no other. In a border fort it stays too; the forecast on contact decides there.
