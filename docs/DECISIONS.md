@@ -2802,6 +2802,8 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Only real bots do it:** the steward and the advisor use the same code, but never betray in a player's name.
 - **Tried:** twice the chance gave 19 betrayals in 4 matches, up to three by one realm. Too many for "sometimes".
 - **Who, in 1200 on All Europe:** Venice, Genoa, Sicily, Novgorod, Denmark, Norway and Sweden.
+- **Measured** (4 Swift matches, seeds 1 to 4): 12 betrayals, 3 a match, one of them breaking an oath. Battles and conquests in all about as before.
+- **Short check** (12 Swift matches, seeds 1 to 12, against the same seeds in D-331; medians per match): no crash, no refused order, 3 of 5 targets, as usual with 12. Provinces changing hands between realms 66 (66), battles 134 (142), wars declared 46 (44), realms wiped out 2 (3). France is on the winning side in 6 (3), the Almohads in 1 (5): who wins swings too much to judge by 12 matches; the full run will tell.
 
 ### D-333 (2027-01-01): Line of sight, proposed
 - `docs/SIGHT_PROPOSAL.md`, after a playtest note of the user: sight in kilometres for every army, fleet, town and fort in place of whole provinces, and turning away from a stronger enemy in sight. **Not decided, nothing built.**
