@@ -17,9 +17,10 @@ export function createSeatDots(svg, { model, view }) {
     dots = [...svg.querySelectorAll("circle.seat")];
   };
   find();
+  /** The provinces with a capital. */
+  const capitals = () => new Set(key.split(",").filter(Boolean));
   return {
-    /** The provinces with a capital. */
-    capitals: () => new Set(key.split(",").filter(Boolean)),
+    capitals,
     /** @param {number} ppu */
     draw(ppu) {
       const r = seatRadii(ppu);
@@ -33,7 +34,7 @@ export function createSeatDots(svg, { model, view }) {
       const now = keyOf(next);
       if (now === key) return false;
       key = now;
-      svg.querySelector("g.seats").innerHTML = seatMarks(model, this.capitals(), ppu);
+      svg.querySelector("g.seats").innerHTML = seatMarks(model, capitals(), ppu);
       find();
       return true;
     },

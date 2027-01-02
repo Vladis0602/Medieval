@@ -1,49 +1,43 @@
-// Puts the map on the page, moves the camera (drag, pinch, wheel, WASD / arrow keys, zoom buttons)
-// and turns pointer input into province ids. Hit-testing uses the polygons (createHitTester), not the
-// element under the pointer, so it works the same for mouse and touch at any pan and zoom.
+// Puts the map on the page and connects its parts (D-345); what each does is told in its own file.
 //
-// Zooming changes the SVG viewBox. Lines keep their screen width (non-scaling strokes); markers,
-// labels are resized here whenever the zoom changes, and names appear once they fit their province
-// (ui/map/labels.js). Terrain marks are fixed to the land: they move and zoom with it, and only
-// switch to a tile half or twice the size when they get too small or too large (mapSvg.js).
+// Three layers (D-083), moved together by mapCamera.js:
+//   the base map (an SVG, mapSvg.js) changes only when an owner, a capital, the zoom or the map mode does:
+//     provinceColours.js, seatDots.js, zoomDetail.js, inView.js; what players build: worksLayer.js, badgeLayer.js;
+//   the fog of war (a canvas, fogLayer.js);
+//   the overlay (an SVG): armies and fleets (unitLayer.js), their ways (routeLayer.js), hover and selection (mapMarks.js).
 //
-// Three layers (D-083): the base map SVG changes only when an owner or the map mode changes; hover, selection, routes
-// and army markers live on an overlay SVG above it with the same viewBox, which is moved with the
-// base map during gestures. Army markers are hit-tested from their positions, like provinces.
-// What moves on it is drawn by unitLayer.js and routeLayer.js, what players build by
-// worksLayer.js; pick.js finds what is under a point, and the keyboard is in keyPan.js.
+// Input: pointer.js decides who a press belongs to: the lasso (lassoTool.js), a dragged army (carry.js) or the
+// camera; keyPan.js is the keyboard. pick.js finds what is under a point by the map data and the camera, not by the
+// element there, so mouse and touch work the same at any pan and zoom; aim.js says what an order there would mean.
 
-import { lanePoint } from "../../engine/lanes.js";
-import { seaChart } from "./fleets.js";
-import { buildMapSvg, buildOverlaySvg, createMapModel } from "./mapSvg.js";
-import { createMapCamera } from "./mapCamera.js";
-import { createShowPlace } from "./showPlace.js";
-import { createFogLayer } from "./fogLayer.js";
-import { createGestures } from "./gestures.js";
-import { namePlaces } from "./placeNames.js";
 import { icon } from "../parts/icons.js";
-import { createBadgeLayer } from "./badgeLayer.js";
-import { LONG_PRESS_MS } from "../parts/tooltip.js";
-import { coastLinks, shorePoint, roadLinks } from "./roads.js";
-import { extend, inside, lassoShape } from "./lasso.js";
-import { createInView } from "./inView.js";
-import { TAP_SLOP_PX } from "./gestures.js";
 import { annals } from "../annals.js";
-import { linePath, markerCentre, seatPoints } from "./armies.js";
+import { createAim } from "./aim.js";
+import { seatPoints } from "./armies.js";
+import { createBadgeLayer } from "./badgeLayer.js";
+import { createCarry } from "./carry.js";
+import { seaChart } from "./fleets.js";
+import { createFogLayer } from "./fogLayer.js";
+import { createInView } from "./inView.js";
 import { createKeyPan } from "./keyPan.js";
+import { createLassoTool } from "./lassoTool.js";
+import { createMapCamera } from "./mapCamera.js";
+import { createMapMarks } from "./mapMarks.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel } from "./mapSvg.js";
 import { createPicker } from "./pick.js";
+import { namePlaces } from "./placeNames.js";
+import { mountPointer } from "./pointer.js";
 import { createProvinceColours } from "./provinceColours.js";
 import { createRiders } from "./riders.js";
+import { coastLinks, roadLinks } from "./roads.js";
 import { createSeatDots } from "./seatDots.js";
+import { createShowPlace } from "./showPlace.js";
 import { createUnitLayer } from "./unitLayer.js";
 import { createWorksLayer } from "./worksLayer.js";
 import { createZoomDetail } from "./zoomDetail.js";
 
 /** Zoom step of the + / − buttons and keys. */
 const ZOOM_STEP = 1.5;
-/** An army dragged this near the edge of the open map moves the map along, this far a frame (px). */
-const CARRY_EDGE_PX = 36;
-const CARRY_STEP_PX = 9;
 
 function zoomControls() {
   const box = document.createElement("div");
@@ -99,11 +93,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   const fog = createFogLayer({ model, world, rules, ports: () => works?.ports() ?? [] });
   svg.after(fog.el);
   const layers = [svg, fog.el, overlay];
-  const hoverMark = overlay.querySelector(".hover-mark");
-  const selectMark = overlay.querySelector(".select-mark");
   const chart = seaChart(model);
   const seats = seatPoints(model);
-  const { ways: roadWays } = model;
   const places = namePlaces(model, chart);
   const badges = createBadgeLayer(/** @type {SVGGElement} */ (svg.querySelector("g.badges")), { world, places, order: buildingOrder, nameRows: debug ? 2 : 1 });
   works = createWorksLayer(svg, { model, chart, seats, battlesOf: (v) => annals({ world, state: v }, playerRealm).battles, playerRealm, isPort });
@@ -111,8 +102,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   const colours = createProvinceColours(svg, { model, world, view, fog });
   const inView = createInView(svg, model, colours.owner, world);
   const dots = createSeatDots(svg, { model, view });
-  let hovered = null;
-  let selected = null;
+  let armyView = view;
+  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays: model.ways, playerRealm, crossings, ridersOf: rules ? createRiders({ rules, world, seats, ways: model.ways }) : null, foodMax, unitTypes: rules?.units });
   const camera = createMapCamera({ container, layers, mapSize, room, onView, draw });
   /** What depends on the camera, drawn for a new one. */
   function draw({ area, ppu, zoomed, width, height }) {
@@ -124,348 +115,29 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     fog.setArea(area, width, height); // last: it asks which ports are drawn
   }
 
-  const detail = createZoomDetail(svg, { model, world, seats, places, badges, works, inView, dots, camera, owner: colours.owner, state: () => armyView, armyChosen: () => chosen.size > 0, playerRealm });
+  const detail = createZoomDetail(svg, { model, world, seats, places, badges, works, inView, dots, camera, owner: colours.owner, state: () => armyView, armyChosen: () => aim.armyChosen(), playerRealm });
   const showPlace = createShowPlace({ camera, model, chart, seats, mapSize });
   const pick = createPicker({
     container, model, chart, mapSize, boxSize: camera.boxSize, links: [...roadLinks(mapData), ...coastLinks(mapData)], camera: camera.now,
-    units: { markers: () => units.markers(), ships: () => units.ships(), riders: () => units.riders(), gripAt: (...a) => units.gripAt(...a) }, ports: works.ports, forts: works.forts, battlefields: works.battlefields,
+    units, ports: works.ports, forts: works.forts, battlefields: works.battlefields,
   });
-  /**
-   * What the selected army is sent to from a screen point (D-108, D-249): the point of a road under the pointer
-   * (`near`: the province there); the place of another army when its marker is under it; else the province there.
-   * With Shift it is the next stop of a way the player draws (D-275): a province or a road between two, never the shore.
-   * @returns {Target|null}
-   */
-  function aimAt(clientX, clientY, shift = false) {
-    if (fleet) {
-      const other = armyView.fleets?.[pick.fleet(clientX, clientY)];
-      if (other && other.id !== fleet && !other.move) return { place: other.at, ...(other.spot && { lane: { at: other.at, ...other.spot } }) };
-      const on = pick.onLane(clientX, clientY), lane = on && lanePoint(world, { at: on.a, to: on.b, f: on.f });
-      const at = lane?.at ?? pick.place(clientX, clientY);
-      return at && { place: at, ...(lane && { lane }) };
-    }
-    if (!chosen.size) return null;
-    const fort = shift || armyView.voyages?.[[...chosen][0]] ? null : pick.fort(clientX, clientY);
-    if (fort) return { road: fort.point };
-    // The port icon of the province it stands in: down to the shore, to hold it (D-221), or into the fort there (D-222).
-    const first = armyView.armies?.[[...chosen][0]];
-    const port = first && !shift && pick.port(clientX, clientY);
-    if (port && port.province === first.location) return { road: shorePoint(armyView, port.province, port.zone) };
-    const other = armyView.armies[pick.army(clientX, clientY)];
-    if (other && !chosen.has(other.id)) return other.road ? { road: other.road } : { province: other.location };
-    const id = pick.province(clientX, clientY);
-    const line = armyView.voyages?.[[...chosen][0]] ? null : pick.onRoad(clientX, clientY);
-    const road = shift && chart?.zones[line?.b] ? null : line;
-    return road ? { road, near: id ?? undefined } : id && { province: id };
-  }
-  // Bending the way (D-299): the line or a stop under the pointer. A finger bends only a way being planned: else it moves the map.
-  /** @returns {import("./bends.js").Grip|null} */
-  const gripUnder = (x, y, touch) => { const plan = chosen.size && bending(); return plan && (!touch || plan === "plan") && !pick.army(x, y) ? pick.grip(x, y, plan === "plan", touch) : null; };
-  let grip = null;
-  function setGrip(next) {
-    if (next?.index === grip?.index && next?.stop === grip?.stop) return;
-    grip = next;
-    svg.classList.toggle("over-way", Boolean(next));
-    onGrip(next);
-  }
-  /** @type {Target|null} */
-  let aim = null;
-  let mouse = null; // the last mouse position over the map, for Shift pressed while it rests
-  function setAim(next) {
-    const key = (t) => (t?.road ? `${t.road.a}|${t.road.b}|${t.road.f}` : t?.lane ? `${t.lane.at}|${t.lane.to}|${t.lane.f}` : t?.province ?? t?.place ?? "");
-    if (key(next) === key(aim)) return;
-    aim = next;
-    svg.classList.toggle("over-road", Boolean(next?.road ?? next?.lane));
-    onAim(next);
-  }
-  const onShift = (e) => { if (e.key === "Shift" && mouse && !gestures.active()) setAim(aimAt(mouse[0], mouse[1], e.type === "keydown")); };
-
-  // ---- Army markers and routes (overlay) ----
-  let armyView = view;
-  /** The selected armies. @type {Set<string>} */
-  let chosen = new Set();
-  /** The selected fleet. @type {string|null} */
-  let fleet = null;
-  const units = createUnitLayer(overlay, { world, view, chart, seats, roadWays, playerRealm, crossings, ridersOf: rules ? createRiders({ rules, world, seats, ways: roadWays }) : null, foodMax, unitTypes: rules?.units });
-
-  /** Mark these armies as selected; none with []. @param {string[]} ids */
-  function selectArmies(ids) {
-    fleet = null;
-    chosen = new Set(ids);
-    units.proposeVoyage(null);
-    if (!ids.length) setAim(null);
-    detail.showRoads();
-    units.mark({ armies: chosen, fleet });
-    fog.mark(fleet ? [fleet] : chosen);
-  }
-
-  /** Mark this fleet as selected, in place of any army. @param {string} id */
-  function selectFleet(id) {
-    selectArmies([]);
-    fleet = id;
-    units.mark({ fleet });
-    fog.mark([id]);
-  }
-
-  // ---- Drawing around armies (D-170): Shift + drag, or the button and then a drag ----
-  const lassoMark = overlay.querySelector(".lasso");
-  const lassoBtn = container.querySelector("[data-lasso]");
-  let lassoArmed = false;
-  /** @type {{pointer: number, start: [number, number], points: [number, number][]}|null} */
-  let stroke = null;
-  function armLasso(on) {
-    lassoArmed = on;
-    lassoBtn.setAttribute("aria-pressed", String(on));
-    lassoBtn.classList.toggle("is-on", on);
-    svg.classList.toggle("lassoing", on);
-  }
-  /** The player's own field armies whose shields are inside a shape. */
-  const armiesIn = (shape) => units.markers().filter((m) => m.owner === playerRealm && m.age === null && !m.sea && inside(shape, markerCentre(m, pick.toScreen))).map((m) => m.id);
-  /** The player's own field armies in the part of the map no window covers. */
-  function armiesInView() {
-    const b = camera.boxSize(), pad = camera.pad();
-    const [l, t, r, d] = [pad.left ?? 0, pad.top ?? 0, b.width - (pad.right ?? 0), b.height - (pad.bottom ?? 0)];
-    return armiesIn([[l, t], [r, t], [r, d], [l, d]]);
-  }
-  /** The armies inside the loop being drawn. @type {Set<string>} */
-  let caught = new Set();
-  function drawStroke() {
-    const shape = stroke && stroke.points.length > 1 ? lassoShape(stroke.points) : [];
-    lassoMark.setAttribute("visibility", shape.length ? "visible" : "hidden");
-    if (shape.length) lassoMark.setAttribute("d", `${linePath(shape.map(camera.toMap))}Z`);
-    const ids = armiesIn(shape);
-    if (ids.length === caught.size && ids.every((id) => caught.has(id))) return;
-    caught = new Set(ids);
-    units.mark({ caught });
-  }
-  let strokeFrame = 0;
-  /** The stroke is over: select what it caught, or with `drop` nothing. */
-  function endStroke(drop = false) {
-    const ids = [...caught];
-    stroke = null;
-    cancelAnimationFrame(strokeFrame);
-    strokeFrame = 0;
-    drawStroke();
-    if (drop) return;
-    if (ids.length) armLasso(false); // nothing caught: the button stays on for another try
-    onLasso(ids);
-  }
+  const aim = createAim({
+    svg, world, chart, pick, state: () => armyView, bending, onAim, onGrip,
+    onChosen(armies, fleet) {
+      units.proposeVoyage(null);
+      detail.showRoads();
+      units.mark({ armies, fleet });
+      fog.mark(fleet ? [fleet] : armies);
+    },
+  });
+  const marks = createMapMarks(overlay, { onHover, onSelect });
+  const lasso = createLassoTool({ svg, overlay, button: container.querySelector("[data-lasso]"), camera, pick, units, playerRealm, onStart: () => marks.hover(null), onLasso });
+  const carry = createCarry({ els: [svg, container], camera, pick, aim, marks, mayDrag, onDrop, onPull });
+  const pointer = mountPointer(svg, { camera, pick, aim, marks, lasso, carry, onTap, onHold, onCommand, onPull });
 
   /** Crosshair while the army bar waits for a target. */
   const setAiming = (on) => { for (const el of [svg, container]) el.classList.toggle("aiming", on); };
 
-  function mark(el, id) {
-    if (id) { el.setAttribute("href", `#shape-${id}`); el.setAttribute("visibility", "visible"); }
-    else el.setAttribute("visibility", "hidden");
-  }
-
-  let hoveredArmy = null;
-  /** The fleet, or the name of a sea, under the mouse. @type {string|null} */
-  let hoveredSea = null;
-  /** The battlefield under the mouse. @type {string|null} */
-  let hoveredBattle = null;
-  function setHover(id, army = null, sea = null, battle = null) {
-    if (id === hovered && army === hoveredArmy && sea === hoveredSea && battle === hoveredBattle) return;
-    if (id !== hovered) mark(hoverMark, id);
-    hovered = id;
-    hoveredArmy = army;
-    hoveredSea = sea;
-    hoveredBattle = battle;
-    onHover(id, army, sea, battle);
-  }
-
-  function select(id) {
-    selected = id;
-    mark(selectMark, id);
-    onSelect(id);
-  }
-
-  // Mouse, pen or one finger: drag to pan, a press that hardly moves is a click / tap.
-  // Two fingers: pinch to zoom and pan together (ui/map/gestures.js).
-  const gestures = createGestures();
-  const toLocal = ([x, y]) => pick.toBox(x, y);
-  function onGesture(g) {
-    if (!g) return;
-    if (g.type !== "tap") camera.stop();
-    if (g.type === "tap") {
-      onTap({
-        x: g.x, y: g.y, province: pick.province(g.x, g.y), army: pick.army(g.x, g.y), fleet: pick.fleet(g.x, g.y), rider: pick.rider(g.x, g.y)?.armyId ?? null, battle: pick.battlefield(g.x, g.y), shift: tapShift,
-        target: aimAt(g.x, g.y, tapShift),
-      });
-      return;
-    }
-    if (g.type === "end") {
-      camera.gesture.end();
-      svg.classList.remove("dragging");
-      return;
-    }
-    if (g.begin) {
-      camera.gesture.begin();
-      svg.classList.add("dragging");
-      setHover(null);
-    }
-    if (g.type === "pan") camera.gesture.pan(g.from, g.to);
-    else camera.gesture.pinch([toLocal(g.from[0]), toLocal(g.from[1])], [toLocal(g.to[0]), toLocal(g.to[1])]);
-  }
-  /** A finger that stays put asks what is there; lifting it then is no tap. */
-  let holdTimer = 0;
-  function hold(e) {
-    clearTimeout(holdTimer);
-    if (e.pointerType === "mouse") return;
-    holdTimer = setTimeout(() => {
-      if (gestures.mode() !== "press" && !(carry && !carry.on)) return;
-      gestures.reset();
-      carry = null;
-      onHold({ province: pick.province(e.clientX, e.clientY), army: pick.army(e.clientX, e.clientY), sea: pick.fleet(e.clientX, e.clientY) ?? pick.rider(e.clientX, e.clientY)?.id ?? pick.zone(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
-    }, LONG_PRESS_MS);
-  }
-  // A selected army or fleet dragged from its marker (D-228): what it would do shows as for a right-click, and
-  // letting go gives the order. Near an edge the map moves along.
-  // The way itself is pulled in the same manner (`grip`).
-  /** @type {null|{pointer: number, start: [number, number], at: [number, number], on: boolean, touch: boolean, shift: boolean, id: string|null, grip: any}} */
-  let carry = null;
-  let carryFrame = 0;
-  const grabbed = (e) => {
-    const army = pick.army(e.clientX, e.clientY), ship = army ? null : pick.fleet(e.clientX, e.clientY);
-    return (army ? chosen.has(army) : ship && ship === fleet) && mayDrag({ army, fleet: ship }) ? army ?? ship : null;
-  };
-  const markAt = (x, y) => pick.army(x, y) ?? pick.fleet(x, y);
-  function carryAlong() {
-    carryFrame = 0;
-    if (!carry?.on) return;
-    const [x, y] = pick.toBox(...carry.at), { width, height } = camera.boxSize(), pad = camera.pad();
-    const push = (v, before, after) => (v < before + CARRY_EDGE_PX ? CARRY_STEP_PX : v > after - CARRY_EDGE_PX ? -CARRY_STEP_PX : 0);
-    const dx = push(x, pad.left ?? 0, width - (pad.right ?? 0)), dy = push(y, pad.top ?? 0, height - (pad.bottom ?? 0));
-    if (dx || dy) { camera.push(dx, dy); carryFrame = requestAnimationFrame(carryAlong); }
-    if (carry.grip) onPull(carry.grip, aimAt(...carry.at, true));
-    else setAim(aimAt(...carry.at, carry.shift));
-    if (!carry.touch) setHover(pick.province(...carry.at));
-  }
-  function carryMove(e) {
-    carry.at = [e.clientX, e.clientY];
-    carry.shift = e.shiftKey;
-    if (!carry.on) {
-      if (Math.hypot(e.clientX - carry.start[0], e.clientY - carry.start[1]) <= TAP_SLOP_PX) return;
-      clearTimeout(holdTimer);
-      camera.stop();
-      carry.on = true;
-      for (const el of [svg, container]) el.classList.add("carrying");
-    }
-    carryFrame ||= requestAnimationFrame(carryAlong);
-  }
-  /** The drag is over; without `drop` nothing is ordered. */
-  function endCarry(drop = false) {
-    const { on, at, touch, shift, id, grip: held } = carry;
-    cancelAnimationFrame(carryFrame);
-    carryFrame = 0;
-    const target = held ? null : on && drop && markAt(...at) !== id ? aimAt(...at, shift) : null;
-    carry = null;
-    if (!on) return;
-    for (const el of [svg, container]) el.classList.remove("carrying");
-    camera.redraw();
-    setAim(null);
-    setGrip(null);
-    if (held) onPull(held, drop ? aimAt(...at, true) : null, true);
-    else onDrop(target, touch);
-  }
-  let middle = false; // the middle button only moves the map: its click is no tap
-  svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }); // no scrolling circle
-  svg.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 && e.button !== 1) return;
-    middle = e.button === 1;
-    if (middle && !stroke) {
-      onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
-      try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-      return;
-    }
-    if (stroke) { endStroke(true); return; } // a second finger: not a loop after all
-    if (carry) { endCarry(); return; }
-    if ((lassoArmed || (e.shiftKey && e.pointerType === "mouse")) && !gestures.active()) {
-      camera.stop();
-      camera.redraw();
-      stroke = { pointer: e.pointerId, start: pick.toBox(e.clientX, e.clientY), points: [] };
-      try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-      return;
-    }
-    const id = gestures.active() ? null : grabbed(e), touch = e.pointerType === "touch";
-    const held = id || gestures.active() || e.shiftKey ? null : gripUnder(e.clientX, e.clientY, touch);
-    if (id || held) carry = { grip: held, pointer: e.pointerId, start: [e.clientX, e.clientY], at: [e.clientX, e.clientY], on: false, touch, shift: e.shiftKey, id };
-    else onGesture(gestures.down(e.pointerId, e.clientX, e.clientY));
-    hold(e);
-    try { svg.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-  });
-  svg.addEventListener("pointermove", (e) => {
-    if (carry) { if (e.pointerId === carry.pointer) carryMove(e); return; }
-    if (stroke) {
-      if (e.pointerId !== stroke.pointer) return;
-      const at = pick.toBox(e.clientX, e.clientY);
-      if (!stroke.points.length) {
-        if (Math.hypot(at[0] - stroke.start[0], at[1] - stroke.start[1]) <= TAP_SLOP_PX) return;
-        stroke.points = [stroke.start];
-        setHover(null);
-      }
-      stroke.points = extend(stroke.points, at);
-      strokeFrame ||= requestAnimationFrame(() => { strokeFrame = 0; if (stroke) drawStroke(); });
-      return;
-    }
-    if (gestures.active()) {
-      onGesture(gestures.move(e.pointerId, e.clientX, e.clientY));
-      if (gestures.mode() !== "press") return;
-    }
-    if (e.pointerType === "mouse") {
-      const army = pick.army(e.clientX, e.clientY);
-      mouse = [e.clientX, e.clientY];
-      const held = e.shiftKey ? null : gripUnder(e.clientX, e.clientY, false);
-      setAim(held ? null : aimAt(e.clientX, e.clientY, e.shiftKey));
-      setGrip(held);
-      const ship = army ? null : pick.fleet(e.clientX, e.clientY) ?? pick.rider(e.clientX, e.clientY)?.id ?? null;
-      const field = army || ship ? null : pick.battlefield(e.clientX, e.clientY);
-      setHover(pick.province(e.clientX, e.clientY), army, ship ?? pick.zone(e.clientX, e.clientY), field);
-      svg.classList.toggle("over-army", Boolean(army ?? ship ?? field));
-    }
-  });
-  let tapShift = false;
-  svg.addEventListener("pointerup", (e) => {
-    if (carry?.pointer !== e.pointerId) return;
-    clearTimeout(holdTimer);
-    if (carry.on) { carry.at = [e.clientX, e.clientY]; endCarry(true); return; }
-    const flag = carry.grip?.stop ? carry.grip : null;
-    carry = null; // a click after all
-    if (flag) { setGrip(null); onPull(flag, null, true, true); return; }
-    tapShift = e.shiftKey;
-    onGesture({ type: "tap", x: e.clientX, y: e.clientY });
-  });
-  svg.addEventListener("pointerup", (e) => {
-    if (!stroke) return;
-    if (e.pointerId !== stroke.pointer) return;
-    if (stroke.points.length) { drawStroke(); endStroke(); return; }
-    stroke = null; // a click after all
-    tapShift = e.shiftKey;
-    onGesture({ type: "tap", x: e.clientX, y: e.clientY });
-  });
-  svg.addEventListener("pointerup", (e) => { tapShift = e.shiftKey; onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, middle)); });
-  // A tap opens the sheet and lifts the map buttons above it: without this, the click a phone sends
-  // after the tap would press the button that has just arrived under the finger.
-  svg.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-  svg.addEventListener("pointercancel", (e) => { if (carry?.pointer === e.pointerId) endCarry(); });
-  svg.addEventListener("pointercancel", (e) => { if (stroke?.pointer === e.pointerId) endStroke(true); });
-  svg.addEventListener("pointercancel", (e) => onGesture(gestures.up(e.pointerId, e.clientX, e.clientY, true)));
-  svg.addEventListener("pointerleave", () => { if (!gestures.active()) { mouse = null; setAim(null); setGrip(null); setHover(null); } });
-  // Right-click (PC): an order for the selected army, given by main.js. Never the browser menu.
-  svg.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    if ((chosen.size || fleet) && e.pointerType !== "touch") onCommand(aimAt(e.clientX, e.clientY, e.shiftKey), e.shiftKey);
-  });
-
-  // Wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms around the pointer.
-  svg.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    if (stroke || carry || gestures.mode() === "pan" || gestures.mode() === "pinch") return; // the gesture owns the camera
-    camera.wheel(e, pick.toBox(e.clientX, e.clientY));
-    setHover(pick.province(e.clientX, e.clientY)); // near the edges the view is clamped, so the map can shift under the cursor
-  }, { passive: false });
-
-  lassoBtn.addEventListener("click", () => armLasso(!lassoArmed));
   container.querySelector(".map-controls").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-zoom]");
     if (!b) return;
@@ -476,9 +148,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     start: camera.stop, pan: camera.push, end: camera.redraw,
     zoomIn: () => camera.zoomBy(ZOOM_STEP), zoomOut: () => camera.zoomBy(1 / ZOOM_STEP), fit: camera.fit,
   }) : null;
-  const onBlur = () => { keys?.release(); if (carry) endCarry(); if (stroke) endStroke(true); onGesture(gestures.reset()); };
-  window.addEventListener("keydown", onShift);
-  window.addEventListener("keyup", onShift);
+  const onBlur = () => keys?.release();
   window.addEventListener("blur", onBlur);
 
   detail.drawWorks(view);
@@ -510,27 +180,31 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   /** Remove listeners (e.g. before mounting another map). */
   function destroy() {
     camera.destroy();
-    window.removeEventListener("keydown", onShift);
-    window.removeEventListener("keyup", onShift);
+    pointer.destroy();
     window.removeEventListener("blur", onBlur);
     keys?.destroy();
     inView.destroy();
   }
 
   return {
-    svg, overlay, model, update, select,
+    svg, overlay, model, update, destroy, select: marks.select,
     /** Switch the resource coins, building tiles or old battlefields on or off. @param {{resources?: boolean, buildings?: boolean, battles?: boolean}} next */
     setBadges(next) { badges.setShown(next); works.setFields(next.battles ?? true); detail.drawBadges(camera.ppu()); },
-    othersAt: units.othersAt, selectArmies, selectFleet, setVoyage: units.proposeVoyage, setTold: units.tell, armiesInView, setAiming, setFills: (fn) => colours.setFills(fn, armyView), setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
+    othersAt: units.othersAt, selectArmies: aim.selectArmies, selectFleet: aim.selectFleet, setVoyage: units.proposeVoyage, setTold: units.tell, armiesInView: lasso.armiesInView, setAiming,
+    setFills: (fn) => colours.setFills(fn, armyView), setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt: aim.at,
     /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
-    cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
-    selected: () => selected,
-    hovered: () => hovered,
+    cancelLasso() {
+      if (!carry.dragging()) return lasso.cancel();
+      carry.end();
+      return true;
+    },
+    selected: marks.selected,
+    hovered: marks.hovered,
     camera: camera.now,
     /** Is the map being moved or zoomed? Then the windows wait (ui/chores.js). */
     moving: () => camera.moving() || Boolean(keys?.moving()),
     /** Is the player dragging an army or a fleet? */
-    carrying: () => Boolean(carry?.on),
+    carrying: () => carry.dragging(),
     /** What is on screen, [x, y, width, height] in map units. */
     view: camera.view,
     setCamera: camera.jump,
