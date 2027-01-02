@@ -31,6 +31,7 @@ test("with nothing to take by land it lands on a hostile coast, unless it sees a
   assert.equal(engine.checkOrder(s, order("p_west", "Embark", { armyId: id, provinceId: IH })), null);
   assert.match(go.why, /across the sea/);
   fleet(s, "east", W, { cog: 3 }, "guard");
+  fleet(s, "west", W, { cog: 1 }, "raid"); // a lookout: from the shore it doesn't see that far (D-336)
   assert.ok(!think(s).some((t) => t.type === "Embark"));
   s.fleets = {};
   s.realms.west.resources.gold = rules.data.bots.global.general.landingKeepGold;

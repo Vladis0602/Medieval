@@ -1,7 +1,7 @@
 // Fog of war (M9, GDD §5a, §19, D-135): what visibleState shows and what it hides.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEngine, buildWorld, hours, provinceSight, armySize } from "../../engine/index.js";
+import { createEngine, buildWorld, hours, provinceSight, armySize, armySight, armiesHidden, townSight } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { noNewGarrisons as rules, FIXTURE_MAPS, order } from "../helpers.js";
 
@@ -19,35 +19,57 @@ function placed(realm, pid, units, s = fresh()) {
   return s;
 }
 
-test("sight: own land, its neighbours roughly, nothing beyond", () => {
-  assert.deepEqual(provinceSight(rules, world, fresh(), "west"), { [W]: "own", [G]: "own", [F]: "rough", [I]: "rough", [H]: "none" });
+const V = rules.terrain.vision;
+/** An east army on the road from Westmarch to Fenmoor or elsewhere, this many km from a town (roughly: the tiny map's roads are straight). */
+const onRoad = (s, realm, a, b, f, units) => { Object.assign(field(s, realm), { location: f < 0.5 ? a : b, road: { a, b, f }, units, homes: {} }); return s; };
+
+test("sight is a distance: towns further off are out of sight, near ones in it", () => {
+  const s = placed("west", W, { men_at_arms: 1 });
+  assert.deepEqual(provinceSight(rules, world, s, "west"), { [W]: "own", [G]: "own", [F]: "none", [I]: "none", [H]: "none" }); // all more than 130 km away
+  const near = onRoad(fresh(), "west", G, I, 0.49, { light_cavalry: 1 }); // 90 km from Ironhold
+  assert.equal(provinceSight(rules, world, near, "west")[I], "rough");
 });
 
-test("a fort on high ground sees one province further, without the fort it doesn't", () => {
+test("towns see further with a castle, and from high ground", () => {
   const s = fresh();
-  assert.equal(provinceSight(rules, world, s, "east")[W], "rough"); // Ironhold, hills: over Greenwood and Fenmoor
-  s.provinces[I].fortLevel = 0;
-  assert.equal(provinceSight(rules, world, s, "east")[W], "none");
+  const at = (pid, fortLevel) => { s.provinces[pid].fortLevel = fortLevel; return townSight(rules, world, s, pid); };
+  assert.equal(at(W, 0), V.town);
+  assert.equal(at(W, 3), V.town + 3 * V.perFortLevel);
+  assert.equal(at(I, 0), V.town * V.highGround.factor); // hills
 });
 
-test("an army sees fully where it stands; only scouts see the provinces around it", () => {
+test("an army sees as far as its best unit, from high ground and with a keen-eyed commander further; scouts count as far as they see", () => {
+  const sight = (units, pid = W, edit = () => {}) => { const s = placed("west", pid, units); edit(s); return armySight(rules, world, s, field(s, "west")); };
+  const foot = rules.units.men_at_arms.sight, horse = rules.units.light_cavalry.sight;
+  assert.deepEqual(sight({ men_at_arms: 2, battering_ram: 1 }), { km: foot, count: foot * V.countShare });
+  assert.deepEqual(sight({ men_at_arms: 2, light_cavalry: 0.4 }), { km: horse, count: horse });
+  assert.deepEqual(sight({ men_at_arms: 2, light_cavalry: 0 }), { km: foot, count: foot * V.countShare });
+  assert.equal(sight({ battering_ram: 1 }).km, rules.units.battering_ram.sight);
+  assert.equal(sight({ men_at_arms: 2 }, I).km, foot * V.highGround.factor);
+  const keen = sight({ men_at_arms: 2 }, W, (s) => { const c = Object.values(s.characters).find((x) => x.realmId === "west"); c.traits = ["keen_eyed"]; field(s, "west").commanderId = c.id; });
+  assert.ok(Math.abs(keen.km - foot * 1.3) < 1e-9);
+});
+
+test("where an army stands one knows everything of the town, from afar not", () => {
   assert.equal(see(placed("west", I, { men_at_arms: 2 })).sight[I], "full");
-  assert.equal(see(placed("west", I, { men_at_arms: 2 })).sight[H], "none");
-  assert.equal(see(placed("west", I, { men_at_arms: 2, light_cavalry: 0.4 })).sight[H], "full");
-  assert.equal(see(placed("west", I, { men_at_arms: 2, light_cavalry: 0 })).sight[H], "none");
+  assert.equal(see(placed("west", I, { men_at_arms: 2, light_cavalry: 1 })).sight[H], "none"); // 166 km, in the mountains
 });
 
-test("armies: unseen out of sight, only their size from the border, everything to scouts", () => {
+test("armies: unseen out of sight, only their size in the outer circle, everything in the inner one and to scouts", () => {
   const far = placed("east", H, { men_at_arms: 6 });
   const id = field(far, "east").id;
   assert.equal(see(far).armies[id], undefined);
 
+  // 100 km from Ironhold, hills in the open, a large army stands; the west looks on from the road to it.
   const near = placed("east", I, { men_at_arms: 6 });
   Object.assign(field(near, "east"), { standing: { type: "RetreatIfStronger", provinceId: H }, siegeOrder: "assault" });
-  const rough = see(near).armies[id];
+  const look = (f, units) => see(onRoad(structuredClone(near), "west", G, I, f, units)).armies[id];
+  assert.equal(look(0.3, { men_at_arms: 2 }), undefined, "124 km off");
+  const rough = look(0.6, { men_at_arms: 2 }); // 71 km
   assert.deepEqual([rough.units, rough.size, rough.commanderId, rough.owner, rough.location], [null, "medium", null, "east", I]);
+  assert.deepEqual(look(0.8, { men_at_arms: 2 }).units, { men_at_arms: 6 }, "35 km");
 
-  const { units, size, standing, siegeOrder } = see(placed("west", G, { light_cavalry: 1 }, near)).armies[id];
+  const { units, size, standing, siegeOrder } = look(0.3, { light_cavalry: 1 });
   assert.deepEqual([units, size, standing, siegeOrder], [{ men_at_arms: 6 }, undefined, null, null]); // its orders stay secret
 });
 
@@ -58,14 +80,15 @@ test("the sizes follow the data", () => {
   assert.equal(armySize(rules, { men_at_arms: armySizes[1].max + 1 }), "large");
 });
 
-test("forest and marsh hide armies from the border, not from scouts, armies there or the owner", () => {
-  const s = placed("east", F, { men_at_arms: 3 });
+test("forest, marsh and mountains hide armies until one is near, but not in one's own land", () => {
+  const s = placed("east", F, { men_at_arms: 3 }); // a marsh, 171 km from Westmarch
   const id = field(s, "east").id;
-  assert.equal(see(s).sight[F], "rough");
-  assert.equal(see(s).armies[id], undefined);
-  assert.ok(see(placed("west", W, { light_cavalry: 1 }, structuredClone(s))).armies[id].units);
-  assert.ok(see(placed("west", F, { men_at_arms: 1 }, structuredClone(s))).armies[id].units);
+  const look = (f) => see(onRoad(structuredClone(s), "west", W, F, f, { light_cavalry: 1 })).armies[id];
+  assert.equal(look(0.3), undefined, "120 km: in the open he would be seen");
+  assert.ok(look(0.7).units, "51 km");
   assert.ok(see(placed("east", G, { men_at_arms: 3 })).armies[id].units); // Greenwood is west's own forest
+  const view = see(s);
+  assert.deepEqual([armiesHidden(rules, world, view, F), armiesHidden(rules, world, view, G), armiesHidden(rules, world, s, F)], [true, false, false]);
 });
 
 test("a province: owner and fort level always, the rest only to who looks closely", () => {
@@ -76,15 +99,20 @@ test("a province: owner and fort level always, the rest only to who looks closel
   for (const k of ["buildings", "construction", "morale", "food", "fortHp", "penalties", "raid", "recruitment", "muster", "levyPool"]) assert.equal(p[k], null, k);
   assert.equal(see(s).armies[guard(s, I).id], undefined, "garrison");
 
-  const close = see(placed("west", G, { light_cavalry: 1 }, s));
+  const seen = see(onRoad(structuredClone(s), "west", G, I, 0.49, { light_cavalry: 1 }));
+  assert.deepEqual([seen.sight[I], seen.provinces[I].buildings, seen.armies[guard(s, I).id]], ["rough", null, undefined], "from afar not even scouts see into a town");
+  const close = see(placed("west", I, { light_cavalry: 1 }, s));
   assert.deepEqual(close.provinces[I].buildings, { market_town: 2 });
   assert.equal(close.provinces[I].morale, s.provinces[I].morale);
   assert.ok(close.armies[guard(s, I).id].units);
   assert.deepEqual([close.provinces[I].recruitment, close.provinces[I].levyPool], [null, null]); // plans of its realm
 });
 
-test("a siege is seen from the border, its details aren't; one's own province and siege are known in full", () => {
-  let s = placed("east", F, { men_at_arms: 8 });
+test("a siege is seen from nearby, its details aren't; one's own province and siege are known in full", () => {
+  let s = onRoad(placed("east", F, { men_at_arms: 8 }), "west", W, F, 0.49, { light_cavalry: 1 }); // 88 km: into a marsh he sees half as far, 97 with a keen-eyed lord
+  const lord = Object.values(s.characters).find((c) => c.realmId === "west");
+  lord.traits = ["keen_eyed"];
+  field(s, "west").commanderId = lord.id;
   s.relations["east|minor_fenmoor"] = { status: "war", since: 0 };
   s = engine.advanceTo(s, hours(2));
   assert.equal(s.provinces[F].occupation.realm, "east");
@@ -111,7 +139,7 @@ test("a marching army shows only the road it is on, and is seen where it is", ()
   assert.equal(see(s, "east").armies[id], s.armies[id]);
 });
 
-test("a battle: in full to who fights or stands there, from the border only who fights", () => {
+test("a battle: in full to who fights or stands there, from a distance only who fights", () => {
   let s = placed("east", G, { men_at_arms: 3 }, placed("west", G, { men_at_arms: 3 }));
   s.provinces[G].owner = "minor_fenmoor";
   delete s.armies[guard(s, G).id];
@@ -125,9 +153,14 @@ test("a battle: in full to who fights or stands there, from the border only who 
   const other = structuredClone(s); // the same battle, but west's side now belongs to somebody else
   field(other, "west").owner = "minor_fenmoor";
   other.provinces[G].owner = "minor_fenmoor"; // west had taken it meanwhile
-  assert.equal(see(other).battles[b.id], undefined, "forest");
+  assert.equal(see(other).battles[b.id], undefined, "out of sight");
+  const scout = structuredClone(Object.values(other.armies)[0]);
+  other.armies.scout = { ...scout, id: "scout", owner: "west", role: "field", commanderId: null, move: null, location: W, road: { a: W, b: G, f: 0.49 }, units: { light_cavalry: 1 } };
+  assert.equal(see(other).battles[b.id], undefined, "89 km, into a forest");
   other.provinces[G].owner = "west"; // and fought in the hills beside west's land
   other.battles[b.id].provinceId = I;
+  Object.assign(other.armies.scout, { location: I, road: { a: G, b: I, f: 0.6 }, units: { men_at_arms: 1 } });
+  other.provinces[I].owner = "east";
   assert.equal(see(other).battles[b.id].combat, null);
 });
 
@@ -136,7 +169,7 @@ test("lords: everybody knows who they are, not where they are", () => {
   const duke = s.characters[s.realms.east.rulerId];
   const seen = see(s).characters[duke.id];
   assert.deepEqual([seen.name, seen.martial, seen.location, seen.armyId], [duke.name, duke.martial, null, null]);
-  assert.equal(see(placed("west", G, { light_cavalry: 1 })).characters[duke.id].location, I);
+  assert.equal(see(placed("west", I, { light_cavalry: 1 })).characters[duke.id].location, I);
   Object.assign(duke, { status: "captured", captivity: { realm: "west", since: 0, ransom: null } });
   assert.equal(see(s).characters[duke.id], duke);
 });
@@ -188,13 +221,13 @@ test("everything a player knows of a stranger out of sight is on these lists", (
   if (lord) assert.deepEqual(known(lord).filter((k) => ["location", "armyId", "travel", "captivity", "wins"].includes(k)), []);
   assert.deepEqual(Object.keys(v).sort(), [
     // seen by everyone
-    "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt",
+    "alliances", "mapId", "pace", "relations", "result", "scenarioId", "schemaVersion", "tick", "time", "nextTickAt", "years",
     // filtered, one by one
-    "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "events", "fleets", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
+    "appliedOrders", "armies", "battles", "blockades", "calls", "characters", "embarks", "espionage", "events", "fleets", "greatWorks", "players", "proposals", "provinces", "realms", "seaBattles", "shipments", "trades", "voyages",
     // emptied
     "gameSeed", "nextIds", "scheduled",
     // added
-    "cargoes", "portsSeen", "seaSeen", "sight", "viewer",
+    "cargoes", "eyes", "portsSeen", "seaSeen", "seaWatched", "sight", "viewer",
   ].sort());
 });
 

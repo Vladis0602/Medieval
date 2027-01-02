@@ -4,16 +4,18 @@
 // slots left in a province, only what earns most there once fully grown gets one (D-151). Military buildings are the barracks' (barracks.js), forts castles.js.
 // A behaviour of bots/index.js.
 
-import { provinceProduction, realmIncome } from "../engine/economy.js";
+import { buildersBusy, greatWorkEffect, realmCost, realmHours } from "../engine/greatWorks.js";
+import { provinceProduction } from "../engine/economy.js";
 import { paceOf } from "../engine/pace.js";
 import { placementOk, provinceSlots, slotExempt, winterTimeMultiplier, workCost, workHours } from "../engine/buildings.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { moraleTarget } from "../engine/morale.js";
 import { taxLevel } from "../engine/taxes.js";
-import { buildingUpkeep, realmUpkeep } from "../engine/upkeep.js";
+import { buildingUpkeep } from "../engine/upkeep.js";
 import { seasonInfo } from "../engine/seasons.js";
 import { matchEnd } from "../engine/victory.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function builder(bot) {
@@ -21,12 +23,12 @@ export function builder(bot) {
   const worth = resourceWorth(bot);
   const spend = spendable(bot);
   const seasons = seasonsAhead(bot);
-  const hoursLeft = (matchEnd(rules, world) - state.time) / MS_PER_HOUR;
+  const hoursLeft = (matchEnd(rules, state) - state.time) / MS_PER_HOUR;
   const limit = Math.min(rules.data.bots.global.builder.maxPaybackHours, hoursLeft);
   const plans = [];
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
-    if (p.owner !== realmId || p.construction.length) continue;
+    if (p.owner !== realmId || buildersBusy(world, state, pid)) continue;
     const payable = worthASlot(bot, pid, options(bot, pid), worth, seasons).filter((o) => Object.entries(o.cost).every(([r, v]) => v <= spend[r]));
     if (payable.length) plans.push(...appraise(bot, pid, payable, worth, seasons).filter((x) => x.hours <= limit));
   }
@@ -52,7 +54,7 @@ function options({ rules, world, state }, pid) {
     return categories.includes(def.category) && !slotExempt(B, id) && level < def.maxLevel && (level > 0 || free > 0) && placementOk(B, rules.terrain, id, geo);
   }).map((id) => {
     const level = (p.buildings[id] ?? 0) + 1;
-    return { pid, id, level, free, cost: workCost(rules, geo, p, id, level) };
+    return { pid, id, level, free, cost: realmCost(rules, world, state, p.owner, "build", workCost(rules, geo, p, id, level)) };
   });
 }
 
@@ -72,16 +74,17 @@ function appraise({ rules, world, state, realmId }, pid, list, worth, seasons) {
   const p = state.provinces[pid];
   const geo = world.provinces[pid];
   const value = (goods) => Object.entries(goods).reduce((s, [r, v]) => s + v * (worth[r] ?? 0), 0);
+  const gold = (taxLevel(rules, state, realmId)?.gold ?? 1) * (1 + greatWorkEffect(rules, world, state, realmId, "goldPct"));
   const perHour = (buildings) => {
     const { target } = moraleTarget(rules, world, { ...state, provinces: { ...state.provinces, [pid]: { ...p, buildings } } }, pid);
     const upkeep = Object.entries(buildings).reduce((s, [b, n]) => s + value(buildingUpkeep(rules.buildings, b, n)), 0);
-    return seasons.reduce((s, [season, share]) => s + share * value(provinceProduction(rules, geo, { season, buildings, morale: target, taxes: taxLevel(rules, state, realmId)?.gold })), 0) - upkeep;
+    return seasons.reduce((s, [season, share]) => s + share * value(provinceProduction(rules, geo, { season, buildings, morale: target, taxes: gold })), 0) - upkeep;
   };
   const now = perHour(p.buildings);
   const winter = seasons[0][0] === "winter" ? winterTimeMultiplier(rules.buildings, rules.terrain, geo.climate) : 1;
   return list.map((o) => {
     const gain = perHour({ ...p.buildings, [o.id]: o.level }) - now;
-    const work = workHours(rules, geo, p, o.id, o.level) * winter * paceOf(rules, state).buildTime;
+    const work = realmHours(rules, world, state, realmId, "build", workHours(rules, geo, p, o.id, o.level)) * winter * paceOf(rules, state).buildTime;
     return { ...o, gain, hours: gain > 0 ? value(o.cost) / gain + work : Infinity };
   });
 }
@@ -94,18 +97,22 @@ function seasonsAhead({ rules, world, state }) {
 }
 
 /** What a unit of each resource is worth to this realm: more if its land lacks it, or it is being used up, little if it piles up. */
-function resourceWorth({ rules, world, state, realmId, self }) {
+function resourceWorth(bot) {
+  const { rules, state, realmId, self } = bot;
   const { deficitWorth, glut, glutWorth } = rules.data.bots.global.builder;
   const { notes, ...value } = rules.data.economy.resourceValue;
   const lacks = self?.deficits ?? [];
-  const income = realmIncome(rules, world, state)[realmId] ?? {};
-  const upkeep = realmUpkeep(rules, world, state)[realmId]?.total ?? {};
+  const income = incomeOf(bot);
+  const upkeep = upkeepOf(bot)?.total ?? {};
   return Object.fromEntries(Object.entries(value).map(([r, v]) => [r, state.realms[realmId].resources[r] > (glut[r] ?? Infinity) && (upkeep[r] ?? 0) <= (income[r] ?? 0) ? v * glutWorth : lacks.includes(r) || (upkeep[r] ?? 0) > (income[r] ?? 0) ? v * deficitWorth : v]));
 }
 
-/** What may be spent on buildings now. Warlike bots put more gold aside for soldiers. */
-function spendable({ rules, state, realmId, weights, purse }) {
+/** What may be spent on buildings now. Warlike bots put more gold aside for soldiers; a realm that eats more grain than it grows keeps what it eats in grainHours. */
+function spendable(bot) {
+  const { rules, state, realmId, weights, purse } = bot;
   const { keep, warChest } = rules.data.bots.global.builder;
-  const kept = { ...keep, gold: keep.gold + warChest * weights.aggression };
+  const { grainHours } = rules.data.bots.global.barracks;
+  const eaten = (upkeepOf(bot)?.total.grain ?? 0) - (incomeOf(bot).grain ?? 0);
+  const kept = { ...keep, gold: keep.gold + warChest * weights.aggression, grain: Math.max(keep.grain, eaten * grainHours) };
   return Object.fromEntries(Object.keys(state.realms[realmId].resources).map((r) => [r, purse.left(r) - (kept[r] ?? 0)]));
 }

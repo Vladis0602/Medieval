@@ -31,7 +31,7 @@ L += ["## 2. Combat constants\n", "| Constant | Value | Meaning |", "|---|---|--
       f"| Minimum hit | {c['minHit']} | Every hit does at least this much |",
       f"| COMBAT_SCALE | {c['combatScale']} | Global damage multiplier; sets battle length |",
       f"| Retreat | {int(c['retreatAtHpShare']*100)}% HP | An army below this share of its starting HP retreats |",
-      f"| Charge negation | ≥{int(c['spearChargeNegationShare']*100)}% spears | Charge is cancelled if this share of the enemy (by count) has the Spear tag |",
+      f"| Charge against spears | gone at {int(c['spearChargeStopShare']*100)}% spears | Spearmen take a part off the charge as big as their share of the enemy (by count), measured against this share |",
       f"| Screening | weight {c['screen']['weight']} | In melee, ranged units and engines are hit {c['screen']['weight']}× as often while ≥{int(c['screen']['minMeleeShare']*100)}% of their side is melee units |",
       f"| Fort walls | ×{c['fortWallMultiplier2']} at level 2 | Non-siege attackers' damage before a breach = value^(level/2): L1 ×{c['fortWallMultiplier2']**0.5:.2f}, L2 ×{c['fortWallMultiplier2']:.2f}, L3 ×{c['fortWallMultiplier2']**1.5:.2f}, L4 ×{c['fortWallMultiplier2']**2:.2f} |",
       f"| Fort | HP {c['fort']['hpPerLevel']}×level, armour {c['fort']['armorPerLevel']}×level | Garrison gets +{c['fort']['defenderArmorPerLevel']}×level to both armours |",

@@ -3,8 +3,7 @@
 // {id, realm, armyId, unit, paid, startedAt, finishAt, scheduleId}; a realm's first job is being built
 // and the rest wait. Numbers: terrain.json siegeOnSite, units.json, buildings.json unitRequirements.
 //
-//   Needs a commander or crewCompanies of Men-at-Arms (crewUnit, or a unique in its place) among the realm's armies in the
-//   siege, and the engine's Siege Workshop level somewhere in the realm (know-how).
+//   Any army in a siege can build, if the engine's Siege Workshop level stands somewhere in the realm (know-how).
 //   Terrain changes the timber cost and the time; a Siege Engineer commander builds faster.
 //   When the siege ends, or the realm's last army leaves it, the jobs are refunded as if cancelled.
 
@@ -44,21 +43,9 @@ export function missingKnowHow(rules, state, realm, unit) {
   return best;
 }
 
-/** Who can build: a commander, or enough companies of the crew unit (a weakened company counts), among these armies. */
-export function siteCrew(rules, state, armies) {
-  const { crewUnit, crewCompanies } = rules.terrain.siegeOnSite;
-  let crew = 0;
-  let commander = false;
-  let engineer = false;
-  for (const a of armies) {
-    const c = a.commanderId ? state.characters[a.commanderId] : null;
-    if (c) commander = true;
-    if (c?.traits?.includes("siege_engineer")) engineer = true;
-    for (const [u, n] of Object.entries(a.units)) {
-      if (u === crewUnit || rules.units[u].replaces === crewUnit) crew += Math.ceil(n - 1e-9);
-    }
-  }
-  return { ok: commander || crew >= crewCompanies, engineer };
+/** Is there a commander with the Siege Engineer trait among these armies? He builds faster. Building itself takes nobody special (D-339). */
+export function siteEngineer(state, armies) {
+  return armies.some((a) => a.commanderId && state.characters[a.commanderId]?.traits?.includes("siege_engineer"));
 }
 
 /** A realm's jobs at a siege, the one being built first. */

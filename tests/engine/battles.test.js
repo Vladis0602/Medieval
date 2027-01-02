@@ -142,6 +142,22 @@ test("losses land on the armies (fractional companies) and the loser retreats to
   assert.equal(s.armies.army_2.location, plan.path[1]);
 });
 
+test("both sides learn from a battle, the winner more, and veterans fight the next one better (D-302)", () => {
+  const s = until(battleInGreenwood(), "BattleResolved");
+  const { winner } = eventsOf(s, "BattleResolved")[0].payload;
+  const xp = (id) => Object.values(s.armies[id]?.men ?? {}).flat().map((c) => c.xp);
+  const [won, lost] = winner === "a" ? ["army_1", "army_2"] : ["army_2", "army_1"];
+  assert.ok(xp(won).length > 0 && xp(won).every((x) => x > 0 && x <= rules.combat.experience.won));
+  assert.ok(xp(lost).length > 0 && xp(lost).every((x) => x > 0 && x <= rules.combat.experience.fought));
+  const next = battleInGreenwood();
+  assert.equal(next.battles[Object.keys(next.battles)[0]].combat.sides.a.veterans, undefined);
+  const skilled = setup();
+  skilled.armies.army_1.men = Object.fromEntries(Object.keys(skilled.armies.army_1.units).map((u) => [u, [{ id: "c1", hp: 1, xp: 99 }]]));
+  const moved = ok(skilled, "p_west", "Move", { armyId: "army_1", provinceId: GW });
+  const b = Object.values(engine.advanceTo(moved, moved.armies.army_1.move.leg.endAt).battles)[0];
+  assert.ok(Object.values(b.combat.sides.a.veterans).every((r) => r > 0 && r <= 3));
+});
+
 test("a march through a province with enemy troops stops there and fights", () => {
   let s = setup();
   s.armies.army_2.location = IH;
@@ -159,8 +175,10 @@ test("armies at peace, and a garrison behind walls, don't fight; a garrison with
   // At peace: west and east armies share minor Fenmoor, whose garrison stays inside its fort.
   let s = setup();
   delete s.relations[pairKey("west", "east")];
-  s.armies.army_2.location = FM;
+  s.armies.army_2.location = HC; // at home
   s = ok(s, "p_west", "Move", { armyId: "army_1", provinceId: FM });
+  s = structuredClone(engine.advanceTo(s, s.armies.army_1.move.leg.endAt - 1));
+  s.armies.army_2.location = FM; // just now: it holds nothing yet
   s = engine.advanceTo(s, s.armies.army_1.move.leg.endAt);
   assert.equal(s.armies.army_1.location, FM);
   assert.equal(eventsOf(s, "BattleStarted").length, 0);

@@ -162,14 +162,11 @@
     "timber": 60
    },
    "buildHours": 9,
-   "upkeep": {
-    "gold": 0.3
-   },
    "placement": {},
    "effects": {
-    "routeLossReductionPct": 0.15,
+    "routeLossReductionPct": 0.3,
     "productionPct": {
-     "gold": 0.05
+     "gold": 0.2
     }
    },
    "description": "Trade routes through it, yours or an ally's, lose less."
@@ -184,7 +181,8 @@
    },
    "buildHours": 12,
    "upkeep": {
-    "gold": 0.3
+    "gold": 0.1,
+    "timber": 0.2
    },
    "placement": {
     "requiresFeature": "coastal"
@@ -200,7 +198,7 @@
    "description": "Trades by sea and lets armies board ships."
   },
   "church": {
-   "name": "Church / Monastery",
+   "name": "Church",
    "category": "stability",
    "maxLevel": 2,
    "cost": {
@@ -257,7 +255,8 @@
    },
    "buildHours": 9,
    "upkeep": {
-    "gold": 0.3
+    "gold": 0.1,
+    "timber": 0.2
    },
    "placement": {},
    "effects": {
@@ -276,7 +275,8 @@
    },
    "buildHours": 15,
    "upkeep": {
-    "gold": 0.5
+    "gold": 0.2,
+    "timber": 0.3
    },
    "placement": {
     "requiresFeature": "coastal",
@@ -297,7 +297,8 @@
    },
    "buildHours": 9,
    "upkeep": {
-    "gold": 0.3
+    "gold": 0.1,
+    "timber": 0.2
    },
    "placement": {},
    "effects": {
@@ -316,7 +317,8 @@
    },
    "buildHours": 12,
    "upkeep": {
-    "gold": 0.5
+    "gold": 0.2,
+    "timber": 0.3
    },
    "placement": {},
    "effects": {
@@ -335,7 +337,8 @@
    },
    "buildHours": 15,
    "upkeep": {
-    "gold": 0.5
+    "gold": 0.2,
+    "timber": 0.3
    },
    "placement": {},
    "effects": {
@@ -372,7 +375,7 @@
    "stables": 2
   },
   "longbowmen": {
-   "archery_range": 2
+   "archery_range": 1
   },
   "schiltron_spearmen": {},
   "genoese_crossbowmen": {
@@ -411,13 +414,13 @@
   }
  },
  "borderForts": {
-  "notes": "Small forts on the road to a neighbouring province, just inside the border (GDD §7, D-208): at `position`, the share of the road from the own city by marching time (the border is at 0.5). Built one level at a time in the province's construction queue (Build with building \"borderFort\" and toward), cost and time × the terrain construction multiplier, slower in winter; one per road in `links`, no slot. `coast` is the road from the town down to the shore of a sea (engine/coasts.js, D-222): a fort there meets those who land from that sea. No garrison: a fort works only while an army of its owner or its owner's ally stands in it. Its defenders then take damage ÷ (1 + defenderBonus), and attackers need stormHours (÷ the pace's marchSpeed) before the fighting begins. Taken by storm it loses a level; razed with the province it is gone. Upkeep is per hour for the current level.",
-  "position": 0.4,
+  "notes": "Small forts on the road to a neighbouring province, just inside the border (GDD §7, D-208): at `position`, the share of the road from the own city by marching time (the border is at 0.5). Built one level at a time in the province's construction queue (Build with building \"borderFort\" and toward), cost and time × the terrain construction multiplier, slower in winter; one per road in `links`, no slot. `coast` is the road from the town down to the shore of a sea (engine/coasts.js, D-222): a fort there meets those who land from that sea. No garrison: empty, a fort only looks out (terrain.json vision.fort, D-340); the rest works only while an army of its owner or its owner's ally stands in it. Its defenders then take damage ÷ (1 + defenderBonus), and attackers need stormHours (÷ the pace's marchSpeed) before the fighting begins. Taken by storm it loses a level; razed with the province it is gone. Upkeep is per hour for the current level.",
+  "position": 0.46,
   "links": ["land", "pass", "coast"],
   "levels": [
-   { "name": "Watchtower", "cost": { "gold": 45, "timber": 60 }, "buildHours": 5, "upkeep": { "gold": 0.1 }, "defenderBonus": 0.25, "stormHours": 6 },
-   { "name": "Blockhouse", "cost": { "gold": 105, "timber": 120 }, "buildHours": 10, "upkeep": { "gold": 0.3 }, "defenderBonus": 0.5, "stormHours": 12 },
-   { "name": "Border Keep", "cost": { "gold": 210, "timber": 90, "iron": 45 }, "buildHours": 18, "upkeep": { "gold": 0.6 }, "defenderBonus": 0.75, "stormHours": 24 }
+   { "name": "Watchtower", "cost": { "gold": 45, "timber": 60 }, "buildHours": 5, "upkeep": { "grain": 0.1 }, "defenderBonus": 0.25, "stormHours": 6 },
+   { "name": "Blockhouse", "cost": { "gold": 105, "timber": 120 }, "buildHours": 10, "upkeep": { "gold": 0.1, "grain": 0.2 }, "defenderBonus": 0.5, "stormHours": 12 },
+   { "name": "Border Keep", "cost": { "gold": 210, "timber": 90, "iron": 45 }, "buildHours": 18, "upkeep": { "gold": 0.2, "grain": 0.4 }, "defenderBonus": 0.75, "stormHours": 24 }
   ]
  },
  "fortifications": {
@@ -433,7 +436,8 @@
     },
     "buildHours": 6,
     "upkeep": {
-     "gold": 0.2
+     "gold": 0.1,
+     "grain": 0.1
     },
     "defenderBonus": 0.25,
     "garrisonLevies": 1,
@@ -448,7 +452,8 @@
     },
     "buildHours": 12,
     "upkeep": {
-     "gold": 0.5
+     "gold": 0.2,
+     "grain": 0.3
     },
     "defenderBonus": 0.5,
     "garrisonLevies": 2,
@@ -464,7 +469,8 @@
     },
     "buildHours": 24,
     "upkeep": {
-     "gold": 1.2
+     "gold": 0.5,
+     "grain": 0.7
     },
     "defenderBonus": 1.0,
     "garrisonLevies": 3,
@@ -480,7 +486,8 @@
     },
     "buildHours": 48,
     "upkeep": {
-     "gold": 3.0
+     "gold": 1.2,
+     "grain": 1.8
     },
     "defenderBonus": 1.5,
     "garrisonLevies": 4,
@@ -552,91 +559,5 @@
  "victoryPoints": {
   "strongholdMinFortLevel": 3,
   "notes": "Building forts never creates VP. Only scenario-listed strongholds give fort VP, so the VP total of a map is fixed. A province listed as a stronghold must start with a fort of at least strongholdMinFortLevel (a castle, GDD §20)."
- },
- "landmarks": {
-  "notes": "v1.5. One per culture group, one per realm, capital only, max level 1, uses a slot. Strong, flavourful, expensive.",
-  "western": {
-   "name": "Gothic Cathedral",
-   "cost": {
-    "gold": 900,
-    "timber": 300
-   },
-   "buildHours": 72,
-   "effects": "+10 morale in all provinces; Church effects ×1.5"
-  },
-  "central": {
-   "name": "Miners' Guild Hall",
-   "cost": {
-    "gold": 750,
-    "timber": 225,
-    "iron": 75
-   },
-   "buildHours": 60,
-   "effects": "+25% iron and gold in all hills/mountain provinces"
-  },
-  "nordic": {
-   "name": "Leidang Harbour",
-   "cost": {
-    "gold": 600,
-    "timber": 375
-   },
-   "buildHours": 48,
-   "effects": "Levies muster in half the time; raiding loot +50%"
-  },
-  "byzantine": {
-   "name": "Theodosian Walls",
-   "cost": {
-    "gold": 1200,
-    "timber": 150,
-    "iron": 180
-   },
-   "buildHours": 96,
-   "effects": "Capital fort HP ×1.5; garrison +4 levies"
-  },
-  "italian": {
-   "name": "Arsenal",
-   "cost": {
-    "gold": 900,
-    "timber": 450
-   },
-   "buildHours": 72,
-   "effects": "Siege engines −30% cost; all trade routes −25% carriage loss"
-  },
-  "iberian": {
-   "name": "Commandery of the Order",
-   "cost": {
-    "gold": 750,
-    "iron": 120
-   },
-   "buildHours": 60,
-   "effects": "Knights and Jinetes −20% cost; +10% damage when defending own territory"
-  },
-  "british": {
-   "name": "Royal Exchequer",
-   "cost": {
-    "gold": 900,
-    "timber": 150
-   },
-   "buildHours": 60,
-   "effects": "+10% gold realm-wide; upkeep −20%"
-  },
-  "rus": {
-   "name": "Kremlin",
-   "cost": {
-    "gold": 600,
-    "timber": 600
-   },
-   "buildHours": 60,
-   "effects": "Forts in forest provinces +25% HP; winter attrition in own land 0"
-  },
-  "middle_eastern": {
-   "name": "Caravanserai Network",
-   "cost": {
-    "gold": 900,
-    "timber": 225
-   },
-   "buildHours": 72,
-   "effects": "Trade routes travel 50% faster; +1 supply in all owned provinces"
-  }
  }
 }

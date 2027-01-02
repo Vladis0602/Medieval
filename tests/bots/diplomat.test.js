@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { allied, atWar, buildWorld, createEngine, days, hours, realmProfile } from "../../engine/index.js";
+import { callForecasts } from "../../bots/calls.js";
 import { createBots } from "../../bots/index.js";
 import { vpShares } from "../../engine/victory.js";
 import { allyScore, complementarity, diplomat } from "../../bots/diplomat.js";
@@ -163,8 +164,45 @@ test("allies who border the enemy are called into a war, and asked again only da
   assert.equal(calls(s.time + hours(1), s.time + days(G.calls.againAfterDays - 1)), 0);
 });
 
+test("the player is told beforehand what an ally would answer, by the ally's own rule (D-337)", () => {
+  const told = (personality, change = () => {}) => {
+    const engine = make([], { north: personality });
+    const s = start(engine);
+    ally(s, "west", "north");
+    s.relations["east|west"] = { status: "war", since: 0, attacker: "west" };
+    change(s);
+    const forecast = callForecasts({ rules, world: engine.world, state: engine.visibleState(s, "bot_west"), realmId: "west" })["north|east"];
+    const called = send(engine, s, "west", "CallToArms", { allyId: "north", enemyId: "east" });
+    const { payload } = think(engine, called, "north").find((t) => t.type === "AnswerCallToArms");
+    return { ...forecast, comes: payload.accept };
+  };
+  const bold = told("raider", (s) => { s.realms.west.trust = 90; });
+  assert.deepEqual([bold.chance, bold.comes], ["likely", true]);
+  const busy = told("defensive", (s) => { s.relations["north|south"] = { status: "war", since: 0, attacker: "south" }; });
+  assert.deepEqual([busy.chance, busy.reason, busy.comes], ["unlikely", "ownWar", false]);
+  const engine = make(), s = start(engine);
+  ally(s, "west", "north");
+  s.relations["east|west"] = { status: "war", since: 0, attacker: "west" };
+  const all = () => Object.keys(callForecasts({ rules, world: engine.world, state: s, realmId: "west" }));
+  assert.deepEqual(all(), ["north|east"]);
+  Object.values(s.players).find((p) => p.realmId === "north").kind = "human";
+  assert.deepEqual(all(), [], "nobody knows a player's mind");
+});
+
+test("the game tells the player as soon as his wars and allies change (D-337)", () => {
+  const engine = make(friends), state = structuredClone(engine.createGame({ gameSeed: 5, players: [{ id: "p", realmId: "west" }] }));
+  ally(state, "west", "north");
+  const host = createPlayerHost({ engine, state, playerId: "p", now: () => 0 });
+  assert.deepEqual(host.getState().callForecasts, {});
+  const r = host.submit(host.makeOrder("p", "DeclareWar", { realmId: "east" }));
+  assert.ok(r.ok, r.reason);
+  assert.deepEqual(Object.keys(r.state.callForecasts), ["north|east"]);
+});
+
 test("a victim's allies count when a bot thinks of war", () => {
-  const engine = make([], { east: "aggressive_infantry" });
+  // One war at a time, to see which ones count.
+  const one = { ...evenRules, data: { ...evenRules.data, bots: { ...evenRules.data.bots, global: { ...evenRules.data.bots.global, war: { ...evenRules.data.bots.global.war, maxWars: 1 } } } } };
+  const engine = make([], { east: "aggressive_infantry" }, one);
   const wars = (change) => {
     const s = structuredClone(engine.advanceTo(start(engine), days(3)));
     // East holds Fenmoor and south's land is its ally's: only west and north are left to attack.
@@ -180,6 +218,9 @@ test("a victim's allies count when a bot thinks of war", () => {
   const odds = (t) => Number(/about ([\d.]+) times/.exec(t.why)[1]);
   const helped = wars((s) => { s.alliances.alliance_x = { id: "alliance_x", foundedAt: 0, members: Object.fromEntries(["west", "north"].map((r) => [r, { since: 0, leavesAt: null, scheduleId: null, expelVotes: {} }])) }; });
   assert.ok(!helped.length || odds(helped[0]) < odds(alone[0]));
+  // An old war with a realm that has fallen keeps no bot busy, one that goes on does (D-289).
+  const old = (status) => wars((s) => { s.relations[["east", "south"].sort().join("|")] = { status: "war", since: 0, attacker: "south" }; s.realms.south.status = status; for (const p of Object.values(s.provinces)) if (p.owner === "south") p.owner = "east"; });
+  assert.deepEqual([old("eliminated").length, old("active").length], [1, 0]);
 });
 
 test("with 'bots accept every offer' on, that answer is the only one", () => {
@@ -231,4 +272,37 @@ test("a bot never gets the match's secret seed, only what is drawn from it", () 
   think(engine, s, "west", (bot) => { seen = bot; return []; });
   assert.equal(seen.state.gameSeed, null);
   assert.ok(!JSON.stringify(seen.state).includes("987654321"));
+});
+
+test("a realm with little honour leaves an ally who is outnumbered in a war, now and then (D-332)", () => {
+  // Every roll comes true; who betrays is then a question of the rules alone.
+  const sure = { ...evenRules, data: { ...evenRules.data, bots: { ...evenRules.data.bots, global: { ...G, betrayal: { ...G.betrayal, share: 99 } } } } };
+  const engine = make([], { west: "raider", north: "defensive" }, sure);
+  const plan = (edit = () => {}, realm = "west", e = engine) => {
+    const s = start(e);
+    ally(s, "west", "north");
+    for (const a of Object.values(s.alliances)) for (const m of Object.values(a.members)) m.since = 0;
+    s.years = 2;
+    s.relations["east|north"] = { status: "war", since: 0, attacker: "east" };
+    for (const pid of ["prov_ironhold", "prov_fenmoor", "prov_highcrag"]) s.provinces[pid].owner = "east"; // the other side leads, and is the stronger
+    edit(s);
+    for (let h = 0; h < 24; h++) {
+      const x = structuredClone(s);
+      x.time = (x.time || days(10)) + hours(h);
+      const t = think(e, x, realm).find((y) => y.type === "LeaveAlliance");
+      if (t) return { ...t, s: x };
+    }
+    return null;
+  };
+  const t = plan();
+  assert.match(t?.why ?? "", /Northern Realm is outnumbered in its war, and its land lies next to ours/);
+  const gone = structuredClone(engine.advanceTo(send(engine, t.s, "west", "LeaveAlliance", {}), t.s.time + hours(25)));
+  assert.ok(!allied(gone, "west", "north"));
+  for (let h = 0; h < 24; h++) assert.ok(!think(engine, { ...gone, time: gone.time + days(3) + hours(h) }, "west").some((x) => x.type === "ProposeAlliance" && x.payload.realmId === "north"), "it doesn't crawl back");
+  assert.equal(plan(() => {}, "north"), null, "an honourable realm keeps its word");
+  assert.equal(plan((s) => { s.relations = {}; }), null, "nobody is in trouble");
+  assert.equal(plan((s) => { for (const p of Object.values(s.provinces)) if (p.id !== "prov_ironhold" && p.owner === "east") p.owner = "west"; }), null, "not while its side leads");
+  assert.equal(plan((s) => { s.time = days(50); }), null, "too late to gain by it");
+  assert.equal(plan((s) => { s.players.bot_west.kind = "human"; }), null, "neither a steward nor the advisor betrays in a player's name");
+  assert.ok(!Object.values(G.betrayal).includes(99));
 });

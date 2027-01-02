@@ -38,6 +38,11 @@ def in_rings(rings, x, y):
     return inside
 
 
+def box(rings):
+    xs = [x for r in rings for x, _ in r]; ys = [y for r in rings for _, y in r]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 class Land:
     """Which land is where: exact for single points, a grid for the search."""
 
@@ -47,15 +52,21 @@ class Land:
             self._add(p["id"], p["polygon"])
         for name, rings in m.get("background", {}).get("offMap", {}).items():
             self._add("offmap:" + name, rings)
+        # Lakes count as water for the roads (D-254); they are no part of `areas`, so the sea tools don't see a coast there.
+        self.lakes = [(r["name"], [r["ring"]], box([r["ring"]])) for r in m.get("waters", {}).get("lakes", [])]
         self.rows = {}
         fr = m["background"]["frame"]
         self.kx = math.cos(math.radians((fr["latMin"] + fr["latMax"]) / 2))   # lengths as the map draws them
 
     def _add(self, name, rings):
-        xs = [x for r in rings for x, _ in r]; ys = [y for r in rings for _, y in r]
-        self.areas.append((name, rings, (min(xs), min(ys), max(xs), max(ys))))
+        self.areas.append((name, rings, box(rings)))
+
+    def lake(self, x, y):
+        """The lake a point lies in, or None."""
+        return next((name for name, rings, (x0, y0, x1, y1) in self.lakes if x0 <= x <= x1 and y0 <= y <= y1 and in_rings(rings, x, y)), None)
 
     def at(self, x, y):
+        if self.lake(x, y): return None
         for name, rings, (x0, y0, x1, y1) in self.areas:
             if x0 <= x <= x1 and y0 <= y <= y1 and in_rings(rings, x, y):
                 return name
@@ -65,7 +76,7 @@ class Land:
         """The land along one line of latitude: [(x from, x to, name)]."""
         if iy not in self.rows:
             y = (iy + 0.5) * CELL; out = []
-            for name, rings, (_, y0, _, y1) in self.areas:
+            for name, rings, (_, y0, _, y1) in [*self.areas, *((None, *l[1:]) for l in self.lakes)]:      # lakes last: they lie on the land
                 if not y0 <= y <= y1:
                     continue
                 xs = []
@@ -202,13 +213,17 @@ def rounded(pts):
     return out + [pts[-1]]
 
 
-def build(m):
+def build(m, drawn=None):
+    """Every road of a map; `drawn`: the bends of those fixed by hand (fixed_routes.py)."""
+    from fixed_routes import put_road
+    drawn = drawn or {}; own = {**m, "ways": {}}
     land = Land(m); by = {p["id"]: p for p in m["provinces"]}; ways = {}; wet = []; astray = []
     for p in sorted(m["provinces"], key=lambda x: x["id"]):
         for n in sorted(p["neighbors"], key=lambda x: x["id"]):
             if p["id"] > n["id"]:
                 continue
-            q = by[n["id"]]
+            q = by[n["id"]]; key = p["id"] + "|" + n["id"]
+            if key in drawn: put_road(own, land, key, drawn[key]); ways[key] = own["ways"][key]; continue
             line = [[p["lon"], p["lat"]], [q["lon"], q["lat"]]]; j = judge(land, line, p["id"], q["id"])
             strait = n["link"] == "strait"
             narrow = strait and j["astray"] == 0 and len(j["spans"]) == 1 and j["wet"] * n["km"] <= STRAIT_STRAIGHT_KM
@@ -235,14 +250,15 @@ def build(m):
 if __name__ == "__main__":
     mid = sys.argv[1]; refuse_cut(mid); path = f"map/{mid}/map.json"
     m = json.load(open(path, encoding="utf-8"))
-    ways, wet, astray = build(m); bent = [w["via"] for w in ways.values() if "via" in w]
+    from fixed_routes import keys_of, load, part_keys
+    src = load(mid); ways, wet, astray = build(m, src["roads"]); bent = [w["via"] for w in ways.values() if "via" in w]
     print(f"{mid}: {len(ways)} roads, {len(bent)} bent, {sum(len(v) for v in bent)} points; km on water off the straits: {wet or 'none'}; km outside their two provinces: {astray or 'none'}")
     if "--write" in sys.argv:
         m["ways"] = ways
         if "seas" not in m:                # with seas build_shores.py does it, once the coast roads are there
             from untangle import untangle
-            print("still crossing:", untangle(m)[1] or "none")
+            print("still crossing:", untangle(m, fixed=keys_of(src))[1] or "none")
             from forks import Net
-            net = Net(m); print("too close to each other:", [(a[1], b[1]) for _, _, a, b in net.gather()] or "none"); net.store()
+            net = Net(m, fixed=part_keys(src)); print("too close to each other:", [(a[1], b[1]) for _, _, a, b in net.gather()] or "none"); net.store()
         json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"wrote {path}")

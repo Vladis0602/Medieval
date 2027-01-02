@@ -1,0 +1,740 @@
+{
+ "schemaVersion": 1,
+ "id": "equal",
+ "mapId": "random_14",
+ "name": "Random map 14 (trial): ten equal realms",
+ "startSeason": "spring",
+ "notes": "Generated with its map (D-281). Every realm: five provinces, four of the five resources, the same forts, army, treasury and people. No wars, alliances or grudges at the start.",
+ "realms": [
+  {
+   "id": "random_a",
+   "name": "Despotate of Nikonia",
+   "culture": "byzantine",
+   "color": "#2f4f9e",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Isaac of Doropolis",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Theodoros of Leontera",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Petros of Kallanthos",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in gold, but without horses: trade for it or take it. Anastakia and Xenitis are independent and are the first step. Your neighbours are the Kingdom of Marence, the Principality of Dobrolia and the Republic of Castania."
+  },
+  {
+   "id": "random_b",
+   "name": "Duchy of Steinwald",
+   "culture": "central",
+   "color": "#c9a227",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Otakar of Sonnenfeld",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Hartmann of Lindenau",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Ekbert of Bärenstadt",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in iron, but without gold: trade for it or take it. Askland, Wolfsmark, Eberwald and Rabenland are independent and are the first step. Your neighbours are the Kingdom of Granheim, the Emirate of Al-Nasifa and the Emirate of Al-Zahatayn."
+  },
+  {
+   "id": "random_c",
+   "name": "Kingdom of Kestshire",
+   "culture": "british",
+   "color": "#b22a2a",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Edmund of Oakwick",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Miles of Aldcombe",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Richard of Crowleigh",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in iron, but without horses: trade for it or take it. Wexmark, Radolia and Stanmoor are independent and are the first step. Your neighbours are the Emirate of Al-Nasifa, the Principality of Dobrolia, the Emirate of Al-Zahatayn and the Crown of Robenar."
+  },
+  {
+   "id": "random_d",
+   "name": "Emirate of Al-Nasifa",
+   "culture": "middle_eastern",
+   "color": "#3d8b4f",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Ahmad of Al-Safiya",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Yusuf of Al-Burima",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Badr of Al-Safawa",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in grain, but without iron: trade for it or take it. Ravnland, Al-Maraniya, Al-Zahifa and Storland are independent and are the first step. Your neighbours are the Kingdom of Granheim, the Kingdom of Kestshire, the Duchy of Steinwald and the Emirate of Al-Zahatayn."
+  },
+  {
+   "id": "random_e",
+   "name": "Kingdom of Marence",
+   "culture": "western",
+   "color": "#6a2c8a",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Gaucher of Sauvillac",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Arnaud of Corault",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Mathieu of Fonault",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in horses, but without iron: trade for it or take it. Gorovia, Valenois, Ailenois and Anastakia are independent and are the first step. Your neighbours are the Principality of Dobrolia and the Despotate of Nikonia."
+  },
+  {
+   "id": "random_f",
+   "name": "Crown of Robenar",
+   "culture": "iberian",
+   "color": "#d9683a",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "García of Castuera",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Ramiro of Torrilla",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Fernán of Olivilla",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in horses, but without timber: trade for it or take it. Stanmoor, Coresia, Moranza and Calagón are independent and are the first step. Your neighbours are the Kingdom of Kestshire, the Republic of Castania and the Emirate of Al-Zahatayn."
+  },
+  {
+   "id": "random_g",
+   "name": "Emirate of Al-Zahatayn",
+   "culture": "middle_eastern",
+   "color": "#0f8a8a",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Dawud of Al-Qasiriya",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Khalil of Al-Nasiriya",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Ali of Al-Hamadir",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in grain, but without timber: trade for it or take it. Rabenland, Moranza, Al-Burifa and Al-Rawatayn are independent and are the first step. Your neighbours are the Emirate of Al-Nasifa, the Kingdom of Kestshire, the Duchy of Steinwald and the Crown of Robenar."
+  },
+  {
+   "id": "random_h",
+   "name": "Principality of Dobrolia",
+   "culture": "rus",
+   "color": "#8a5a2b",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Boris of Ozerinsk",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Vasilko of Zvonichi",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Davyd of Turograd",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in timber, but without grain: trade for it or take it. Gorovia, Wexmark, Radolia and Rivardia are independent and are the first step. Your neighbours are the Kingdom of Marence, the Kingdom of Kestshire and the Despotate of Nikonia."
+  },
+  {
+   "id": "random_i",
+   "name": "Kingdom of Granheim",
+   "culture": "nordic",
+   "color": "#c04a86",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Toke of Torstad",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Niels of Bjørnvik",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Esbern of Ulvvik",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in timber, but without gold: trade for it or take it. Ravnland, Skogmark, Askland and Storland are independent and are the first step. Your neighbours are the Emirate of Al-Nasifa and the Duchy of Steinwald."
+  },
+  {
+   "id": "random_j",
+   "name": "Republic of Castania",
+   "culture": "italian",
+   "color": "#5f6b78",
+   "playable": true,
+   "difficulty": "medium",
+   "ruler": {
+    "name": "Marco of Palova",
+    "age": 35,
+    "martial": 6,
+    "traits": []
+   },
+   "commanders": [
+    {
+     "name": "Tommaso of Torova",
+     "age": 38,
+     "martial": 7,
+     "traits": [
+      "brave"
+     ]
+    },
+    {
+     "name": "Marino of Lunova",
+     "age": 38,
+     "martial": 5,
+     "traits": [
+      "logistician"
+     ]
+    }
+   ],
+   "intro": "Rich in gold, but without grain: trade for it or take it. Rivardia, Albesia and Calagón are independent and are the first step. Your neighbours are the Despotate of Nikonia and the Crown of Robenar."
+  }
+ ],
+ "provinces": {
+  "prov_01": {
+   "owner": "minor_01",
+   "fortLevel": 1
+  },
+  "prov_02": {
+   "owner": "random_d",
+   "fortLevel": 1
+  },
+  "prov_03": {
+   "owner": "random_i",
+   "fortLevel": 1
+  },
+  "prov_04": {
+   "owner": "random_b",
+   "fortLevel": 1
+  },
+  "prov_05": {
+   "owner": "random_i",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_06": {
+   "owner": "random_e",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_07": {
+   "owner": "random_a",
+   "fortLevel": 1
+  },
+  "prov_08": {
+   "owner": "random_g",
+   "fortLevel": 1
+  },
+  "prov_09": {
+   "owner": "minor_09",
+   "fortLevel": 1
+  },
+  "prov_10": {
+   "owner": "minor_10",
+   "fortLevel": 1
+  },
+  "prov_11": {
+   "owner": "random_g",
+   "fortLevel": 1
+  },
+  "prov_12": {
+   "owner": "random_j",
+   "fortLevel": 1
+  },
+  "prov_13": {
+   "owner": "random_f",
+   "fortLevel": 1
+  },
+  "prov_14": {
+   "owner": "random_f",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_15": {
+   "owner": "random_e",
+   "fortLevel": 1
+  },
+  "prov_16": {
+   "owner": "random_i",
+   "fortLevel": 1
+  },
+  "prov_17": {
+   "owner": "random_h",
+   "fortLevel": 1
+  },
+  "prov_18": {
+   "owner": "random_h",
+   "fortLevel": 1
+  },
+  "prov_19": {
+   "owner": "random_j",
+   "fortLevel": 1
+  },
+  "prov_20": {
+   "owner": "minor_20",
+   "fortLevel": 1
+  },
+  "prov_21": {
+   "owner": "minor_21",
+   "fortLevel": 1
+  },
+  "prov_22": {
+   "owner": "random_e",
+   "fortLevel": 1
+  },
+  "prov_23": {
+   "owner": "random_c",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_24": {
+   "owner": "random_i",
+   "fortLevel": 1
+  },
+  "prov_25": {
+   "owner": "random_b",
+   "fortLevel": 1
+  },
+  "prov_26": {
+   "owner": "random_d",
+   "fortLevel": 1
+  },
+  "prov_27": {
+   "owner": "minor_27",
+   "fortLevel": 1
+  },
+  "prov_28": {
+   "owner": "random_e",
+   "fortLevel": 1
+  },
+  "prov_29": {
+   "owner": "random_d",
+   "fortLevel": 1
+  },
+  "prov_30": {
+   "owner": "random_h",
+   "fortLevel": 1
+  },
+  "prov_31": {
+   "owner": "minor_31",
+   "fortLevel": 1
+  },
+  "prov_32": {
+   "owner": "minor_32",
+   "fortLevel": 1
+  },
+  "prov_33": {
+   "owner": "minor_33",
+   "fortLevel": 1
+  },
+  "prov_34": {
+   "owner": "random_j",
+   "fortLevel": 1
+  },
+  "prov_35": {
+   "owner": "random_f",
+   "fortLevel": 1
+  },
+  "prov_36": {
+   "owner": "random_a",
+   "fortLevel": 1
+  },
+  "prov_37": {
+   "owner": "random_j",
+   "fortLevel": 1
+  },
+  "prov_38": {
+   "owner": "random_c",
+   "fortLevel": 1
+  },
+  "prov_39": {
+   "owner": "minor_39",
+   "fortLevel": 1
+  },
+  "prov_40": {
+   "owner": "minor_40",
+   "fortLevel": 1
+  },
+  "prov_41": {
+   "owner": "random_g",
+   "fortLevel": 1
+  },
+  "prov_42": {
+   "owner": "minor_42",
+   "fortLevel": 1
+  },
+  "prov_43": {
+   "owner": "random_a",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_44": {
+   "owner": "random_g",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_45": {
+   "owner": "random_c",
+   "fortLevel": 1
+  },
+  "prov_46": {
+   "owner": "minor_46",
+   "fortLevel": 1
+  },
+  "prov_47": {
+   "owner": "random_e",
+   "fortLevel": 1
+  },
+  "prov_48": {
+   "owner": "random_c",
+   "fortLevel": 1
+  },
+  "prov_49": {
+   "owner": "minor_49",
+   "fortLevel": 1
+  },
+  "prov_50": {
+   "owner": "random_i",
+   "fortLevel": 1
+  },
+  "prov_51": {
+   "owner": "minor_51",
+   "fortLevel": 1
+  },
+  "prov_52": {
+   "owner": "minor_52",
+   "fortLevel": 1
+  },
+  "prov_53": {
+   "owner": "random_h",
+   "fortLevel": 1
+  },
+  "prov_54": {
+   "owner": "minor_54",
+   "fortLevel": 1
+  },
+  "prov_55": {
+   "owner": "random_f",
+   "fortLevel": 1
+  },
+  "prov_56": {
+   "owner": "random_c",
+   "fortLevel": 1
+  },
+  "prov_57": {
+   "owner": "random_d",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_58": {
+   "owner": "random_d",
+   "fortLevel": 1
+  },
+  "prov_59": {
+   "owner": "minor_59",
+   "fortLevel": 1
+  },
+  "prov_60": {
+   "owner": "random_b",
+   "fortLevel": 1
+  },
+  "prov_61": {
+   "owner": "minor_61",
+   "fortLevel": 1
+  },
+  "prov_62": {
+   "owner": "minor_62",
+   "fortLevel": 1
+  },
+  "prov_63": {
+   "owner": "minor_63",
+   "fortLevel": 1
+  },
+  "prov_64": {
+   "owner": "minor_64",
+   "fortLevel": 1
+  },
+  "prov_65": {
+   "owner": "random_a",
+   "fortLevel": 1
+  },
+  "prov_66": {
+   "owner": "minor_66",
+   "fortLevel": 1
+  },
+  "prov_67": {
+   "owner": "random_g",
+   "fortLevel": 1
+  },
+  "prov_68": {
+   "owner": "random_b",
+   "fortLevel": 1
+  },
+  "prov_69": {
+   "owner": "minor_69",
+   "fortLevel": 1
+  },
+  "prov_70": {
+   "owner": "random_b",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_71": {
+   "owner": "random_f",
+   "fortLevel": 1
+  },
+  "prov_72": {
+   "owner": "random_a",
+   "fortLevel": 1
+  },
+  "prov_73": {
+   "owner": "random_j",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_74": {
+   "owner": "random_h",
+   "fortLevel": 3,
+   "capital": true,
+   "stronghold": true
+  },
+  "prov_75": {
+   "owner": "minor_75",
+   "fortLevel": 1
+  }
+ },
+ "defaults": {
+  "startResources": {
+   "gold": 2500,
+   "grain": 600,
+   "timber": 500,
+   "iron": 250,
+   "horses": 50
+  },
+  "startMorale": 70,
+  "startBuildings": {
+   "capital": {
+    "market_town": 1,
+    "training_grounds": 1,
+    "archery_range": 1
+   },
+   "notes": "Applied to every realm's capital. Forts come from provinces[].fortLevel."
+  },
+  "startArmy": [
+   {
+    "unit": "levy_spearmen",
+    "count": 2
+   },
+   {
+    "unit": "levy_bowmen",
+    "count": 1
+   },
+   {
+    "unit": "men_at_arms",
+    "count": 1
+   }
+  ]
+ },
+ "victory": {
+  "type": "victory_points",
+  "matchYears": 2,
+  "earlyWinShare": 0.5,
+  "alliance": {
+   "earlyWinShare": 0.6,
+   "minAgeDays": 4,
+   "memberMinShare": 0.1
+  },
+  "points": {
+   "capital": 5,
+   "stronghold": 2,
+   "province": 1,
+   "notes": "Strongholds are listed per province in this file (stronghold: true). Building new forts never adds VP, so the total is fixed."
+  }
+ },
+ "startingWars": [],
+ "minors": {
+  "behavior": "Neutral. Never attack, never expand. Defend with a garrison and fort. Garrison refills slowly. Captured like any province.",
+  "garrisons": {
+   "default": [
+    {
+     "unit": "levy_spearmen",
+     "count": 2
+    },
+    {
+     "unit": "levy_bowmen",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "diplomacy": {
+  "maxAllianceSize": 3,
+  "startingAlliances": [],
+  "affinities": [],
+  "asymmetry": {
+   "deficitBelow": 0.75,
+   "surplusAbove": 1.3,
+   "maxSurpluses": 3,
+   "minPartnersPerDeficit": 2,
+   "smallRealm": 5,
+   "maxDeficitsSmall": 2,
+   "maxDeficits": 1
+  }
+ }
+}

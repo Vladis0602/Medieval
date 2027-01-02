@@ -36,7 +36,7 @@ test("army bar: Pillage, pressed while raiding, with a note", () => {
   assert.doesNotMatch(calm, /Raiding:/);
   const html = armyBarHtml(armyInfo("army_1", null, ctx(raiding())));
   assert.match(html, /data-command="raid"[^>]*aria-pressed="true"/);
-  assert.match(html, /Raiding: loots enemy provinces where it stands, doesn't besiege, marches 20% slower/);
+  assert.match(html, /Raiding: loots enemy provinces where it stands, doesn&#39;t besiege, and marches 20% slower/);
   assert.doesNotMatch(armyBarHtml(armyInfo("army_1", null, ctx(raiding(), "player_2"))), /data-command/, "not for someone else's army");
 });
 
@@ -48,10 +48,10 @@ test("province panel: the raid section and tooltip, for both sides", () => {
   const html = captureSectionHtml(mine);
   assert.match(html, /#icon-flame"\/><\/svg> Raid/);
   assert.match(html, /Raided by .*Kingdom|Raided by/);
-  assert.match(html, /Your raiders have taken \d/);
-  assert.match(html, /Morale −10 about Day 1 · 12:00, a building level lost about Day 1 · 12:00/);
+  assert.match(html, /Taken so far: \d/);
+  assert.match(html, /Next: morale −10 about Day 1 · 12:00, a building level about Day 1 · 12:00/);
   assert.match(html, /Raided: output −50% until/);
-  assert.match(captureSectionHtml(captureInfo(HC, ctx(s, "player_2"))), /Raiders have taken/);
+  assert.match(captureSectionHtml(captureInfo(HC, ctx(s, "player_2"))), /Raided by[\s\S]*Taken so far/);
   assert.match(captureTooltipHtml(mine), /#icon-flame"\/><\/svg> Raided by/);
 });
 

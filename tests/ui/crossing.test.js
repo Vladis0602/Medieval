@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { seaChart, voyageLine, voyageMarkers } from "../../ui/map/fleets.js";
+import { armyShown } from "../../ui/map/armies.js";
+import { figureKind } from "../../ui/parts/figures.js";
 import { armyBarHtml, armyInfo } from "../../ui/panels/army.js";
 import { landingThreats, wayInfo, wayTooltipHtml } from "../../ui/panels/crossing.js";
 import { fleetBarHtml, fleetInfo, seaTipHtml } from "../../ui/panels/fleet.js";
@@ -10,6 +12,8 @@ import { groupInfo, groupOrders, groupTooltipHtml } from "../../ui/panels/armyGr
 import { outlinerInfo } from "../../ui/panels/outliner.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { orderFor } from "../../ui/orders.js";
+import { days } from "../../engine/index.js";
+import { lossesThere } from "../../ui/panels/losses.js";
 import { rules, order } from "../helpers.js";
 import { engine, world, map as mapData, setup, fleet, ok, later, of, WM, IH, HC, W, E } from "../fixtures/seaWorld.js";
 
@@ -74,6 +78,10 @@ test("hostile fleets on the way are named, and what an escort changes", () => {
   const s = game();
   const id = army(s, "west", WM);
   fleet(s, "east", W, { cog: 3 }, "guard");
+  const hidden = wayTooltipHtml(wayInfo(id, { province: IH }, ctx(s)));
+  assert.match(hidden, /You can't see who is in the West Sea/, "its middle is far from our shores (D-336)");
+  assert.doesNotMatch(hidden, /ships of Duchy/);
+  fleet(s, "west", W, { cog: 1 }, "raid"); // a lookout
   const text = () => wayTooltipHtml(wayInfo(id, { province: IH }, ctx(s)));
   assert.match(text(), /3 ships of Duchy of the East in the West Sea/);
   assert.match(text(), /They sink about 36%/);
@@ -98,6 +106,8 @@ test("boarding and at sea: status, commands, marker, line, list and another land
   assert.ok(outlinerInfo(ctx(s)).armies.some((x) => x.id === id && x.moving));
   const [m] = voyageMarkers(chart, view);
   assert.equal(m.text, "6");
+  assert.equal(armyShown(view, m.id), view.voyages[id].army, "walking up from the shore it still has its own figure (D-291)");
+  assert.notEqual(figureKind(engine.rules.units, armyShown(view, m.id)), "unknown");
   const line = voyageLine(chart, view.voyages[id], s.time);
   assert.deepEqual(line.at(-1), chart.at(IH));
   const back = armyInfo(id, { province: WM }, ctx(s));
@@ -112,6 +122,8 @@ test("the enemy sees ships off its coast, and any fleet that isn't raiding can c
   const id = army(s, "west", WM);
   s = ok(s, "west", "Embark", { armyId: id, provinceId: IH });
   s = until(s, (x) => x.voyages[id]?.leg.to === IH);
+  assert.deepEqual(landingThreats(ctx(s, "east")), [], "still far out (D-336)");
+  fleet(s, "east", E, { cog: 1 }, "raid"); // a lookout
   const east = ctx(s, "east");
   assert.deepEqual(landingThreats(east).map((t) => t.zone), [E]);
   assert.match(armyInfo(id, null, east).status, /At sea in the East Sea/);
@@ -141,4 +153,28 @@ test("a fleet can be told to escort, and the news tell both sides", () => {
   const told = (realmId) => s.events.map((e) => noticeFor(e, { world, rules, realmId })).filter(Boolean).map((x) => x.title).join("|");
   assert.match(told("west"), /sails.*attacked at sea.*landed/);
   assert.match(told("east"), /A landing turned back/);
+});
+
+test("the card of a crossing tells of hunger where it lands, and of a harsher season soon after (D-270)", () => {
+  const s = game(), small = army(s, "west", WM, { men_at_arms: 1 }), large = army(s, "west", WM, { men_at_arms: 19 });
+  const card = (id) => armyBarHtml(armyInfo(id, { province: IH }, ctx(s)), { mode: "move" });
+  assert.match(card(large), /strength a day in Ironhold \(\w+\): it needs supplies for 19/);
+  assert.doesNotMatch(card(small), /needs supplies/);
+  const { lengthDays, order: seasons } = rules.terrain.seasons, first = Math.max(0, seasons.indexOf(world.scenario.startSeason ?? seasons[0]));
+  const winter = ((seasons.indexOf("winter") - first + seasons.length) % seasons.length) * days(lengthDays);
+  const view = { world, engine, state: s }, a = s.armies[large];
+  assert.match(lossesThere(a, IH, winter - days(2), view).soon, /^Winter begins about 2 days after it arrives\. Loses about \d+% strength a day there then/);
+  assert.equal(lossesThere(a, IH, winter - days(5), view).soon, "", "too far off");
+  assert.equal(lossesThere(a, IH, winter + days(1), view).soon, "", "it is winter already");
+});
+
+test("a landing on an open shore with a battle ahead tells how well the army fights, and when it arrives", () => {
+  const s = game(), id = army(s, "west", WM);
+  army(s, "east", IH, { men_at_arms: 4 });
+  Object.assign(s.provinces[IH], { buildings: {}, fortLevel: 0, garrison: {} });
+  const r = wayInfo(id, { province: IH }, ctx(s), "sea"), text = wayTooltipHtml(r);
+  assert.ok(r.shore, "open shore");
+  assert.ok( ["battle", "unknown"].includes(r.forecast.kind), r.forecast.kind);
+  assert.match(text, /fights at \d+% until it is in order again, \d+ h after it lands/);
+  assert.match(text, /\d+ h · arrives Day \d+ · \d\d:\d\d/);
 });

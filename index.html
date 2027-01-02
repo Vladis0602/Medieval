@@ -50,8 +50,12 @@
       <p id="save-news" class="muted save-news" role="status"></p>
       <button type="button" id="btn-new-game" class="menu-row menu-go"><span>New game, or load a save</span></button>
       <button type="button" id="btn-victory" class="menu-row menu-open" aria-controls="victory-window"><span>Victory and ranking</span></button>
+      <button type="button" id="btn-chronicle" class="menu-row menu-open" aria-controls="chronicle"><span>Chronicle</span></button>
       <button type="button" id="btn-autopause" class="menu-row switch" aria-pressed="true">Auto-pause when attacked</button>
+      <button type="button" id="btn-text" class="menu-row switch" aria-pressed="false">Large text</button>
       <button type="button" id="btn-hints" class="menu-row switch" aria-pressed="true">Hints for beginners</button>
+      <button type="button" id="btn-advisor" class="menu-row switch" aria-pressed="true">Advisor</button>
+      <button type="button" id="btn-goals" class="menu-row switch" aria-pressed="true">Council goals</button>
       <section id="menu-steward" class="menu-steward"></section>
       <button type="button" id="btn-debug" class="menu-row switch" aria-pressed="false"><span>Debug tools <span class="muted">(loads the game again)</span></span></button>
       <section id="menu-debug" hidden>
@@ -67,19 +71,24 @@
         <p class="muted"><span id="clock-detail"></span><br><span id="layout-info"></span></p>
       </section>
       <section>
-        <h3>Controls</h3>
+        <details class="menu-controls"><summary>Controls</summary>
         <dl class="tip-rows keys-pc">
           <dt>Select</dt><dd>Click a province or army</dd>
           <dt>Several armies</dt><dd>Shift + drag around them, or Shift + click</dd>
           <dt>All in view</dt><dd>Double-click one of your armies</dd>
-          <dt>Next idle army</dt><dd>Tab</dd>
+          <dt>Next idle army</dt><dd>Tab, with no window open</dd>
+          <dt>Buttons of an open window</dt><dd>Tab, then Enter</dd>
           <dt>Next province to build in</dt><dd>Shift + Tab</dd>
-          <dt>March or attack</dt><dd>Select an army, then right-click, or M</dd>
-          <dt>Stop on a road</dt><dd>Right-click any point of it (with Shift: only roads)</dd>
+          <dt>Army or fleet before, after</dt><dd>Comma, full stop; with Shift: province</dd>
+          <dt>March or attack</dt><dd>Select an army, then right-click; or M and click</dd>
+          <dt>Take the last march back</dt><dd>Z, for 10 seconds</dd>
+          <dt>Choose the way yourself</dt><dd>Hold Shift and click the stops, then right-click where it ends (Backspace takes back a stop)</dd>
+          <dt>Stop on a road</dt><dd>Right-click any point of it</dd>
           <dt>Move the map</dt><dd>Drag (left or middle button), WASD or arrows</dd>
           <dt>Zoom</dt><dd>Wheel, + and −</dd>
           <dt>Whole map</dt><dd>Home</dd>
           <dt>Map mode</dt><dd>V</dd>
+          <dt>Buildings and old battlefields</dt><dd>X</dd>
           <dt>Pause</dt><dd>Space</dd>
           <dt>Speed</dt><dd>F1, F2, F3</dd>
           <dt>Build, recruit, levies</dt><dd>B, R, L</dd>
@@ -89,6 +98,8 @@
           <dt>Your court</dt><dd>C, or the shield</dd>
           <dt>Diplomacy, trade</dt><dd>F, T</dd>
           <dt>News, list of your realm</dt><dd>N, G</dd>
+          <dt>Chronicle</dt><dd>K</dd>
+          <dt>What should I do now?</dt><dd>I</dd>
           <dt>Close</dt><dd>Esc</dd>
         </dl>
         <dl class="tip-rows keys-touch">
@@ -102,10 +113,12 @@
           <dt>Build in all your provinces</dt><dd>Realm, then Build</dd>
           <dt>Explain something</dt><dd>Press and hold it</dd>
           <dt>Resize a window</dt><dd>Drag its top edge</dd>
-        </dl>
+        </dl></details>
       </section>
     </section>
     <section class="victory-window" id="victory-window" role="dialog" tabindex="-1" aria-labelledby="victory-title" hidden></section>
+    <section class="victory-window chronicle" id="chronicle" role="dialog" tabindex="-1" aria-labelledby="chronicle-title" hidden></section>
+    <section class="victory-window advisor" id="advisor" role="dialog" tabindex="-1" aria-labelledby="advisor-title" hidden></section>
     <section class="victory-window battle-report" id="battle-report" role="dialog" tabindex="-1" aria-labelledby="report-title" hidden></section>
     <section class="realm-overview" id="realm-overview" aria-labelledby="overview-title" hidden></section>
   </div>

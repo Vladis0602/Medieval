@@ -6,12 +6,19 @@
 import { borderKind } from "./mapSvg.js";
 import { landMarks, markPaths } from "./landMarks.js";
 import { createRealmEdges, edgeMarks } from "./realmEdges.js";
+import { seasonLook } from "./seasonLook.js";
+import { bridgeMarks, riverCrossings } from "./bridges.js";
 import { linesPath } from "./geometry.js";
+import { WATER_NAMES_PPU, waterNameMarks, waterPlaces } from "./waters.js";
 
 /** How far a mark or the width of a line may reach out of its box (px on screen). */
 const REACH = 20;
+/** The bridges are drawn and the names of the waters written this long after a zoom (ms). */
+const WATER_WAIT = 160;
 /** Mountains and trees show from this zoom (px on screen per map unit): smaller they are only specks. */
 const MARKS_PPU = 1.1;
+/** How far the name of a river or lake may reach from its middle (map units), and a bridge. */
+const WATER_NAME = 45, BRIDGE_REACH = 4;
 
 /** @typedef {[number, number, number, number]} Box  x0, y0, x1, y1 in map units */
 
@@ -40,6 +47,8 @@ export function createViewFilter(model) {
   const pieces = model.borders.map((border) => ({ border, box: boxOf(border.lines, proj), d: linesPath(border.lines, proj) }));
   const meets = ([ax, ay, aw, ah], near) => ([x0, y0, x1, y1]) => x1 > ax - near && x0 < ax + aw + near && y1 > ay - near && y0 < ay + ah + near;
   return {
+    /** Does a box meet an area, or nearly? */
+    meets,
     /** The provinces in an area ([x, y, width, height]) at `ppu` px per map unit. @returns {Set<string>} */
     provinces(area, ppu) {
       const inside = meets(area, REACH / ppu);
@@ -73,9 +82,30 @@ export function createInView(svg, model, ownerOf, world) {
   const lines = { coast: [...svg.querySelectorAll(".coast, .coast-shade")], realm: [...svg.querySelectorAll(".realm-borders")], internal: [...svg.querySelectorAll(".internal-borders")] };
   const last = { coast: "", realm: "", internal: "" };
   let area = null, ppu = 1;
+  const seasonLayer = svg.querySelector("g.season");
+  let season = null, seasonFor = "";
+  const waterNames = svg.querySelector("g.water-names"), bridgeLayer = svg.querySelector("g.bridges");
+  /** The bridges at this zoom, and every place for one. */
+  let bridges = [], crossings = null, bridgesFor = "";
+  /** The names of the waters at this zoom, and all the places for them. */
+  let named = null, waterSpots = null, writing = 0, namesFor = "";
+  /** What they must keep clear of (map units). */
+  let taken = () => /** @type {number[][]} */ ([]);
+  const waters = [...svg.querySelectorAll("g.waters [data-box]")].map((el) => ({ el, box: el.dataset.box.split(" ").map(Number) }));
   /** Provinces whose name fits at this zoom. */
   let fits = new Set();
   const put = (el, on) => { const v = on ? "" : "none"; if (el && el.style.display !== v) el.style.display = v; };
+
+  const lookOf = (id) => seasonLook(season, world.provinces[id] ?? {});
+  /** Snow on the trees, brown leaves, or sheaves in the fields (ui/styles.css). */
+  const dress = (id, el) => { if (el) el.dataset.season = lookOf(id)?.marks ?? ""; };
+  /** Snow, over the provinces in view. */
+  function drawSeason() {
+    const looks = [...seenNow].map((id) => [id, lookOf(id)]).filter(([, l]) => l?.snow), key = `${season}|${looks.map(([id]) => id).join()}`;
+    if (key === seasonFor) return;
+    seasonFor = key;
+    seasonLayer.innerHTML = looks.map(([id, l]) => `<use href="#shape-${id}" fill="#fff" fill-opacity="${l.snow}"/>`).join("");
+  }
 
   /** A province's mountains and trees, one drawing each: so the browser can leave out those off screen. */
   function marksOf(id) {
@@ -87,6 +117,7 @@ export function createInView(svg, model, ownerOf, world) {
       markLayer.append(el);
     }
     markOf.set(id, el);
+    dress(id, el);
     return el;
   }
   /** Works out the drawings of all provinces while nothing else is going on, so scrolling to new land needn't. */
@@ -97,6 +128,7 @@ export function createInView(svg, model, ownerOf, world) {
     if (!ready) { ready = true; if (area) drawLand(); }
     while (waiting.length && idle.timeRemaining() > 3) { const id = waiting.pop(); marksOf(id); edges.prepare(id); }
     if (waiting.length) later(prepare);
+    else later(() => { crossings ??= riverCrossings(model); });
   });
 
   /** The mountains and trees, and the colour along the borders, of the provinces in view. */
@@ -117,12 +149,46 @@ export function createInView(svg, model, ownerOf, world) {
   function drawBorders() {
     if (!area) return;
     drawLand();
+    drawSeason();
     const next = filter.borders(area, ppu, ownerOf);
     for (const kind of Object.keys(next)) {
       if (next[kind] === last[kind]) continue;
       last[kind] = next[kind];
       for (const el of lines[kind]) el.setAttribute("d", next[kind]);
     }
+  }
+  /** Lakes and rivers. */
+  function drawWaters() {
+    for (const { el, box } of waters) put(el, filter.meets(area, REACH / ppu)(box));
+    drawBridges();
+    nameWaters();
+  }
+  /** What of a list is in view, a bit around it included. */
+  const inArea = (list, near) => { const [x, y, w, h] = area; return list.filter((n) => n.x > x - near && n.x < x + w + near && n.y > y - near && n.y < y + h + near); };
+  /** Where roads cross rivers. */
+  function drawBridges() {
+    if (!area || !bridgeLayer) return;
+    const now = inArea(bridges, BRIDGE_REACH), key = now.length ? `${ppu}|${now.map((b) => b.id).join()}` : "";
+    if (key === bridgesFor) return;
+    bridgesFor = key;
+    bridgeLayer.innerHTML = now.map((b) => b.svg).join("");
+  }
+  /** Their names: only those in view are on the page at all. Text along a line slows every redraw, even hidden. */
+  function nameWaters() {
+    if (!area || !waterNames) return;
+    const now = inArea(ppu < WATER_NAMES_PPU ? [] : named ?? [], WATER_NAME);
+    const key = now.map((n) => n.id).join();
+    if (key === namesFor) return;
+    namesFor = key;
+    waterNames.innerHTML = now.map((n) => n.svg).join("");
+  }
+  /** They are the last to be placed, a moment after a zoom, so that zooming itself stays quick. */
+  function writeWaters(at) {
+    const first = taken();
+    bridges = bridgeMarks(crossings ??= riverCrossings(model), at, first);
+    named = waterNameMarks(waterSpots ??= waterPlaces(model), at, [...first, ...bridges.map((b) => b.box)]);
+    drawBridges();
+    nameWaters();
   }
   function drawProvinces() {
     if (!area) return;
@@ -138,9 +204,19 @@ export function createInView(svg, model, ownerOf, world) {
   }
   return {
     /** The map is redrawn. @param {[number, number, number, number]} nextArea  @param {number} nextPpu */
-    draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); },
+    draw(nextArea, nextPpu) { area = nextArea; ppu = nextPpu; drawProvinces(); drawBorders(); drawWaters(); },
     /** Names that fit inside their province at this zoom; shown at the next draw(). @param {Set<string>} ids */
     setNames(ids) { fits = ids; },
+    /** What is written and drawn has moved: the bridges and the names of the waters go around it. @param {() => number[][]} boxes  x0 y0 x1 y1 in map units  @param {number} ppuOf  the zoom */
+    clearWaters(boxes, ppuOf) { taken = boxes; named = null; bridges = []; if (area) { drawBridges(); nameWaters(); } clearTimeout(writing); if (ppuOf >= WATER_NAMES_PPU) writing = setTimeout(writeWaters, WATER_WAIT, ppuOf); },
+    destroy() { clearTimeout(writing); },
+    /** Another season: snow, ripe fields. @param {string|null} next */
+    setSeason(next) {
+      if (next === season) return;
+      season = next;
+      for (const [id, el] of markOf) dress(id, el);
+      if (area) drawSeason();
+    },
     /** Provinces changed hands. */
     drawBorders,
     /** The seat marks were made anew. */

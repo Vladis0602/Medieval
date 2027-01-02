@@ -33,8 +33,8 @@ test("the Recruit tab offers the ready levies and says why bowmen can't be raise
 
 test("the tab says what raising costs, before and after; tooltips show it too", () => {
   const before = recruitSectionHtml(recruitInfo(W, ctx(fresh())), "", { folds: { "realm-levies": true } });
-  assert.match(before, /The first one costs this province .*\/h.* and 10 morale\. More cost only grain/);
-  assert.match(before, /The provinces also lose .*\/h.* and morale/);
+  assert.match(before, /The first costs this province .*\/h.* and 10 morale.*More of them cost only grain/);
+  assert.match(before, /the land loses .*\/h.* and morale/);
   const s = raised();
   assert.match(recruitSectionHtml(recruitInfo(W, ctx(s))), /Levies raised: this province loses/);
   assert.match(tipHtml(`output:${W}:gold`, ctx(s)), /Levies raised<\/dt><dd>−40%/);
@@ -45,7 +45,7 @@ test("the tab says what raising costs, before and after; tooltips show it too", 
 test("mustering companies show in the tab and in the outliner", () => {
   const s = raised();
   assert.match(recruitSectionHtml(recruitInfo(W, ctx(s))), /2 Levy Spearmen<\/strong><br><span class="muted">Mustering · 2 h left/);
-  assert.equal(outlinerInfo(ctx(s)).work[0].name, "Levies mustering");
+  assert.equal(outlinerInfo(ctx(s)).recruits[0].name, "Levies mustering");
   const done = engine.advanceTo(s, hours(2)).events.findLast((e) => e.type === "LeviesMustered");
   assert.match(noticeFor(done, { world, rules, realmId: "west" }).text, /^2 companies joined/);
 });

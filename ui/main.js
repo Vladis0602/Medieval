@@ -6,37 +6,44 @@ import { eachOf, mountTrouble } from "./trouble.js";
 import { pickLayout } from "./layout.js";
 import { knowArms } from "./parts/arms.js";
 import { iconSprite, shieldIcon } from "./parts/icons.js";
-import { createEngine, foodMaxDays, hasPort } from "../engine/index.js";
+import { createEngine, foodMaxDays, hasPort, seasonAt } from "../engine/index.js";
 import { mountMap } from "./map/mapView.js";
 import { crossingClock } from "./map/crossings.js";
 import { seenArmy } from "./map/armies.js";
 import { chooseGame, goToUrl } from "./chooseGame.js";
-import { coveredBy, sideways, WINDOW_PX, windowRoom } from "./room.js";
+import { coveredBy, sideways, windowPx, windowRoom } from "./room.js";
 import { mountFriendlyBots, mountFullMap, mountOverview } from "./debugTools.js";
 import { createArmyControl } from "./armyControl.js";
+import { goalPayload } from "./panels/fleet.js";
 import { mountHotkeys } from "./hotkeys.js";
 import { createSelection } from "./selection.js";
 import { createOrders } from "./orders.js";
 import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
+import { applyTextSize, mountTextSize } from "./textSize.js";
 import { gameUrl, newGameUrl, savedGameUrl } from "./setup.js";
 import { createSaver } from "./saves.js";
 import { createArmyGroups } from "./armyGroups.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { newWorks } from "./panels/works.js";
+import { groupMarch } from "./panels/armyGroup.js";
 import { wayInfo } from "./panels/crossing.js";
 import { mountMapModes } from "./panels/mapModePicker.js";
 import { mountSheet } from "./mobile/sheet.js";
 import { mountTabBar } from "./mobile/tabBar.js";
 import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
+import { mountAdvisor } from "./panels/advisor.js";
+import { mountGoals } from "./panels/goals.js";
+import { mountChronicle } from "./panels/chronicle.js";
 import { mountBattleReport } from "./panels/battleReport.js";
 import { mountHome } from "./pc/homePanel.js";
 import { mountMinimap } from "./pc/minimap.js";
 import { mountNotifications } from "./notifications/view.js";
 import { hexColor } from "./html.js";
 
+applyTextSize();
 const params = new URLSearchParams(location.search);
 
 const PLAYER_ID = "player_1";
@@ -66,9 +73,6 @@ function mountRealmButton(realm, onPress) {
   btn.addEventListener("click", onPress);
 }
 
-/** News entries in the overview. */
-const HOME_NEWS = 4;
-
 /** Start a single-player game: the player commands one realm, bots the others. */
 async function start() {
   const debug = params.get("debug") === "1";
@@ -96,9 +100,9 @@ async function start() {
     mapEl.parentElement.style.setProperty("--side", `${isMobile() ? Math.round(pad.left ?? 0) : 0}px`);
   };
   /** The parts that need each other, filled in below. The phone's tabs come last, once the windows they open exist. */
-  const page = { map: null, windows: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
+  const page = { map: null, windows: null, advisor: null, modes: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
   const selection = createSelection();
-  const orders = createOrders({ host, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
+  const orders = createOrders({ host, world, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
   const armies = createArmyControl({ page, world, engine, host, playerId: PLAYER_ID, realmId, selection, orders, isMobile });
   const { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, aim } = armies;
   const groups = createArmyGroups(host.gameId);
@@ -121,7 +125,9 @@ async function start() {
     }
     if (kind === "court") { openPage("court"); return; }
     if (kind === "captives") { openPage("court", "captives"); return; }
+    if (kind === "agents") { openPage("agents"); return; }
     if (kind === "trade") { openPage("trade"); return; }
+    if (kind === "works") { const [what, pick] = id.split(":"); selection.works = { ...newWorks(), kind: what, pick: pick ?? null }; openPage("works"); return; }
     if (kind === "diplomacy") { openPage("diplomacy"); return; }
     if (kind === "realm") { // one realm, unfolded
       Object.assign(selection, { realm: id, confirm: null });
@@ -138,16 +144,25 @@ async function start() {
   /** A button on a page of the realm that is no link. */
   const atCourt = (b) => pressRealm(b, { selection, orders, openPage, refresh: () => windows.refresh(), ctx });
 
-  /** Send what is selected to a target of the map. */
-  const command = (target) => {
-    if (selection.fleet) { // it keeps its task there
-      if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, to: target.place }, section: "army" });
+  const isTouch = () => document.body.dataset.input === "touch";
+  /** Through hostile land nobody marches without the player saying so: the bar asks first (D-275). */
+  const asks = (way) => Boolean(way?.ask);
+  /** Send what is selected to a target of the map; with Shift it is one more stop on the way. */
+  const command = (aimed, shift = false) => {
+    if (!aimed && !shift && (ownArmy() || selection.group.length) && selection.mode !== "retreat") { // open water, or land outside the map
+      orders.refuse("army", `An army can't stop there. ${isTouch() ? "Tap" : "Click"} a province or, to cross the sea, the coast where it should land.`);
       return;
     }
-    if (selection.group.length) { if (target) marchGroup(target); return; }
+    if ((shift || selection.adding) && (aimed?.province || aimed?.road) && selection.any() && !selection.fleet) { armies.addStop(aimed); return; }
+    const target = selection.onRoute(aimed);
+    if (selection.fleet) { // it keeps its task there
+      if (ownFleet() && target?.place) orders.give({ type: "MoveFleet", payload: { fleetId: selection.fleet, ...goalPayload(target) }, section: "army" });
+      return;
+    }
+    if (selection.group.length) { if (target && asks(groupMarch(selection.group, target, ctx(), selection))) aim(aimed); else if (target) marchGroup(target); return; }
     if (!ownArmy()) return;
     if (selection.mode === "retreat") { if (target) aim(target); return; }
-    if (target) { const way = wayInfo(selection.army, target, ctx()); orders.march(target, way?.sea ? way.type : null); } else orders.refuse("army", "No road there: with Shift you can only pick a point on a road.");
+    if (target) { const way = wayInfo(selection.army, target, ctx(), selection.by); if (asks(way)) aim(aimed); else orders.march(target, way?.sea ? way.type : null); }
   };
 
   /** @type {ReturnType<typeof mountMinimap>|null} */
@@ -156,11 +171,13 @@ async function start() {
     mapData, world, view: host.getState(), debug, playerRealm: realmId,
     buildingOrder: Object.keys(rules.data.buildings.buildings),
     isPort: (p) => hasPort(rules, p),
+    seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason),
     crossings: crossingClock(rules, world),
+    rules,
     foodMax: (p) => foodMaxDays(rules.buildings, p.fortLevel, p.buildings ?? {}),
     room: () => windowRoom(mapHeight),
-    openingPad: document.body.dataset.layout === "mobile" ? {} : { left: WINDOW_PX },
-    onHover: (id, army, sea) => { selection.hoveredSea = sea; selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
+    openingPad: document.body.dataset.layout === "mobile" ? {} : { left: windowPx() },
+    onHover: (id, army, sea, battle) => { selection.hoveredBattle = battle; selection.hoveredSea = sea; selection.hovered = id; selection.hoveredArmy = army; windows.refreshTooltip(); },
     onHold: (at) => windows.explain(at),
     onSelect: (id) => {
       selection.province = id;
@@ -171,16 +188,19 @@ async function start() {
       makeRoom();
       if (id) map.reveal(id);
     },
-    // While the bar waits for a target (or with Shift on a road) a click aims; else it selects.
-    onTap: ({ province, army, fleet, target, shift, x, y }) => {
+    // While the bar waits for a target a click sends the army there (D-296), a tap aims first, with Shift it sets a stop; else it selects.
+    onTap: ({ province, army, fleet, rider, battle, target, shift, x, y }) => {
       if (!shift && !selection.isAiming() && armies.doubleTapped(x, y, army)) return;
       if (army && shift && isOwn(army)) { toggleArmy(army); return; }
-      if ((ownArmy() || selection.group.length) && (selection.isAiming() || (shift && target?.road))) { if (target) aim(target); return; }
-      if (ownFleet() && selection.isAiming()) { if (target?.place) aim(target); return; }
+      if ((ownArmy() || selection.group.length) && (shift || (selection.adding && selection.isAiming())) && (target?.province || target?.road)) { armies.addStop(target); return; }
+      if ((ownArmy() || selection.group.length) && selection.isAiming()) { if (target && isTouch()) aim(target); else command(target); return; }
+      if (ownFleet() && selection.isAiming()) { if (target?.place && isTouch()) aim(target); else if (target?.place) command(target); return; }
       const lost = seenArmy(army) && host.getState().lastSeen?.[seenArmy(army)];
       if (lost) { map.select(lost.province); windows.showTab("troops"); return; } // an army out of sight: where it went
       if (army) { pickArmy(army); return; }
       if (fleet) { pickFleet(fleet); return; }
+      if (rider) { pickArmy(rider); return; } // a commander on his way: the army he rides to
+      if (battle && !selection.any()) { report.open(battle); return; }
       if (!province && selection.any()) deselectArmy(); // the sea clears both
       map.select(province);
     },
@@ -189,6 +209,9 @@ async function start() {
     onLasso: pickArmies,
     // Dragging a selected army (D-228): with a mouse letting go orders it, as a right-click does; on a touch screen it asks first.
     mayDrag: ({ army, fleet }) => (army ? Boolean(ownArmy()) || isOwn(army) : Boolean(fleet) && ownFleet()),
+    bending: () => armies.bending(),
+    onGrip: (grip) => { selection.grip = grip; windows.refreshTooltip(); },
+    onPull: (...a) => armies.pull(...a),
     onDrop: (target, touch) => { if (!target) windows.refresh(); else if (touch) aim(target); else command(target); },
     onView: (area) => minimap?.setView(area),
     onAim: (target) => { selection.aim = target; windows.refreshTooltip(); },
@@ -197,17 +220,19 @@ async function start() {
     world, engine, host, playerId: PLAYER_ID, realmId, debug, selection, orders, map, mapEl,
     actions: {
       onClose: () => map.select(null), onPick: goTo, onPickArmy: pickArmy, onGo: follow, onPress: atCourt,
+      onArmies: (ids) => page.modes?.follow(ids),
       onCourt: (open) => { if (open && selection.province) map.select(null); makeRoom(); },
-      onLists: () => page.tabBar.refresh(), numbersOf: groups.of,
+      onLists: () => page.tabBar.refresh(), onAsk: () => page.advisor.toggle(true), canAsk: () => page.advisor?.isUsable() ?? false, numbersOf: groups.of,
       onAction: ({ type, value }) => (type === "RaiseRealm" ? orders.raiseRealm(value) : orders.button(type, value)),
       bar: {
-        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether,
+        onDeselect: deselectArmy, onCommand: armies.command, onPick: pickArmy, onStep: follow, onProvince: goTo, onDrop: toggleArmy, onGroupMove: () => { if (selection.target) marchGroup(selection.target); }, onTogether: armies.switchTogether, onUndo: orders.undo,
         onCancel: () => { selection.setMode(null); orders.clearNotice("army"); windows.refresh(); },
-        onWay: (by) => { selection.by = by === "sea" ? "sea" : "land"; windows.refresh(); },
+        onDropStop: armies.dropStop, onAddStop: armies.switchAdding,
+        onWay: (by) => { selection.by = by || null; windows.refresh(); },
         onHold: (hold) => { selection.hold = hold; windows.refresh(); },
         onSplit: (unit, by, max) => { selection.splitBy(unit, by, max); windows.refresh(); },
         onAction: ({ type, value }) => orders.button(type, value),
-        onFleet: (what) => orders.button("Fleet", what.startsWith("go:") ? `${what}:${selection.target?.place}` : what),
+        onFleet: (what) => orders.button("Fleet", what.startsWith("go:") ? `${what}:${Object.values(goalPayload(selection.target)).join("|")}` : what),
       },
     },
   });
@@ -222,9 +247,9 @@ async function start() {
   covered.observe(mapEl);
   covered.observe(sheetEl);
 
-  const modes = mountMapModes({
+  const modes = page.modes = mountMapModes({
     el: document.getElementById("map-modes"), controls: /** @type {HTMLElement} */ (mapEl.querySelector(".map-controls")), map,
-    ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId }),
+    ctx: () => ({ world, rules: engine.rules, state: host.getState(), realmId, armies: selection.armies() }),
   });
   /** Save, then go to another address; only when `sure` also if that fails. False: not saved, still here. */
   const leave = async (next, sure) => {
@@ -236,9 +261,18 @@ async function start() {
   // Mounted before the other hotkeys: Esc closes the menu first.
   const victory = mountVictory({
     el: document.getElementById("victory-window"), btn: document.getElementById("btn-victory"),
-    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); }, onAgain: () => newGame(true),
+    ctx: () => ({ world, rules, state: host.getState(), realmId }), onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); }, onAgain: () => newGame(true), onChronicle: () => chronicle.toggle(true),
   });
-  const report = mountBattleReport({ el: document.getElementById("battle-report"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onShow: (place) => { if (isMobile()) notices.toggleLog(false); goTo(place); } });
+  const report = mountBattleReport({ el: document.getElementById("battle-report"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onShow: (place) => { if (isMobile()) notices.toggleLog(false); chronicle.close(); goTo(place); } });
+  const chronicle = mountChronicle({
+    el: document.getElementById("chronicle"), btn: document.getElementById("btn-chronicle"), ctx: () => ({ world, rules, state: host.getState(), realmId, goals: goals.isOn() }),
+    onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); }, onReport: report.open,
+  });
+  const advisor = mountAdvisor({
+    el: document.getElementById("advisor"), btn: document.getElementById("btn-advisor"), ctx, ask: host.advise, alerts: windows.alerts, hint: windows.hint, goals: () => goals.html(), onGo: follow,
+    onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); },
+  });
+  page.advisor = advisor;
   const menu = mountMenu({
     debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
@@ -248,11 +282,11 @@ async function start() {
       if (debug) next.delete("debug"); else next.set("debug", "1");
       return next;
     }, sure),
-    onOpen: () => { notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); },
+    onOpen: () => { notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); advisor.close(); },
   });
   // Away from the page the game waits: it would have to catch up on hours at once (D-165).
   document.addEventListener("visibilitychange", () => { if (document.hidden) host.pause(); });
-  const saver = createSaver({ host, onNews: menu.news });
+  const saver = createSaver({ host, onNews: menu.news, onUnsaved: (text) => notices.say(text) });
 
   const steward = mountSteward({
     menuEl: document.getElementById("menu-steward"), barEl: document.getElementById("steward-bar"), orders,
@@ -269,18 +303,21 @@ async function start() {
     bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
     ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
-    onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open,
+    onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open, onChronicle: () => chronicle.toggle(true),
   });
+  mountTextSize(document.getElementById("btn-text"));
+  const goals = mountGoals({ btn: document.getElementById("btn-goals"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onMet: (title) => notices.say(`Council goal met: ${title}`, "star") });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });
   const home = mountHome(document.getElementById("home-panel"), {
-    ctx, alerts: windows.alerts, news: () => notices.latest(HOME_NEWS),
-    onAlert: windows.nextAlert, onGo: follow, onProvince: goTo, onPage: openPage, onRanking: () => victory.toggle(true), onNews: () => notices.toggleLog(true), onReport: report.open,
+    busy: () => map.moving(),
+    ctx, alerts: windows.alerts, goals: () => goals.html({ title: "home-title" }),
+    onAlert: windows.nextAlert, onGo: follow, onPage: openPage, onRanking: () => victory.toggle(true), onAsk: () => advisor.toggle(true), canAsk: advisor.isUsable,
     onWorks: (kind) => { selection.works = { ...newWorks(), kind }; openPage("works"); },
   });
   if (debug) mountFriendlyBots(host);
   if (debug) mountFullMap(host, () => { notices.skip(); map.update(host.getState()); windows.refresh(); modes.refresh(); });
   page.tabBar = mountTabBar({
-    bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt,
+    bar: document.getElementById("tabbar"), sheetEl, view: () => windows.courtView(), onGo: follow, onPress: atCourt, goals: () => goals.html(),
     ctx,
     clearMap: () => { if (selection.any()) deselectArmy(); if (selection.province) map.select(null); },
     windows: { news: { el: document.getElementById("notice-log"), toggle: notices.toggleLog }, menu },
@@ -289,13 +326,13 @@ async function start() {
   mountSheet(panelEl, { canDrag, onClose: () => map.select(null) });
   mountSheet(sheetEl, { canDrag, onClose: () => page.tabBar.close() });
   mountSheet(document.getElementById("notice-log"), { canDrag, onClose: () => notices.toggleLog(false) });
-  mountHotkeys({ host, selection, armies, groups, map, windows, modes, notices, isMobile, openPage });
+  mountHotkeys({ ctx, follow, host, selection, orders, armies, groups, map, windows, modes, notices, chronicle, advisor, isMobile, openPage });
   mapEl.removeAttribute("aria-busy");
   windows.refresh();
   startClock({
     host, engine,
-    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), () => victory.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
-    onOver: () => { report.close(); victory.toggle(true); },
+    onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), goals.refresh, () => victory.refresh(), () => chronicle.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
+    onOver: () => { report.close(); chronicle.close(); advisor.close(); victory.toggle(true); },
     onTrouble: mountTrouble(),
   });
 }
@@ -305,6 +342,6 @@ applyLayout();
 window.addEventListener("resize", applyLayout);
 start().catch((err) => {
   document.getElementById("new-game").remove();
-  document.getElementById("map").textContent = `The game failed to start: ${err.message}`;
+  document.getElementById("map").textContent = `The game could not start (${err.message}). Check your connection and reload the page.`;
   console.error(err);
 });

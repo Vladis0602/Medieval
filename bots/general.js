@@ -4,10 +4,12 @@
 //      we win well enough, the capital and the besieged castles nearest to falling first; if no army
 //      can alone, but several can together, they meet first; if nobody can and the capital is near,
 //      fall back on it. A border or coastal fort is defended in the fort (D-222).
+//      Then guards: land we have just taken by force keeps some companies until it is calm (bots/guards.js, D-289).
 //   3. Forts: those who stand in one stay while it faces an enemy they can hold up. After a fight on a
 //      shore or a road abroad the winner goes on to the city.
 //   4. Leave: an army abroad goes home when the land wastes it, the harvest calls its levies, or
 //      Winter would catch it before it is done (bots/campaign.js, D-153).
+//      In the match's last Winter nobody goes home for the season, and only what can be done before the end is begun (D-331).
 //   5. Attack: an army of some size at home takes the province that gains most for the time it takes,
 //      with the companies that fight well on that land and no more than it feeds, if the season lets
 //      it finish and no pass has to be crossed in Winter: the rest stay behind as guards, or open a
@@ -22,7 +24,8 @@
 
 import { behind, sideOf } from "./ambition.js";
 import { leaderAgainst } from "./coalition.js";
-import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
+import { hasRoom, joined } from "../engine/armySize.js";
+import { alliesOf, pairKey, relationStatus, warsOf } from "../engine/diplomacy.js";
 import { battleOf, hostile } from "../engine/battles.js";
 import { forecastBattle } from "../engine/forecast.js";
 import { occupationStatus } from "../engine/capture.js";
@@ -32,26 +35,32 @@ import { seafarer } from "../engine/ashore.js";
 import { terrainMultiplier } from "../engine/combat.js";
 import { armyStarts, canEnter, nearestHome, planMove } from "../engine/movement.js";
 import { fortPoint, fortsOnWay } from "../engine/borderForts.js";
-import { heldShore } from "../engine/coasts.js";
+import { heldShore, portName } from "../engine/coasts.js";
 import { pointSide, samePoint } from "../engine/roads.js";
 import { armyLosses, armyProvince, supplyWeight } from "../engine/supply.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
-import { crossTo, hoursToTake, lossBetween, marchTo, nextSeason, seasonThen } from "./campaign.js";
+import { reachesFort, readyToLeave, trapOn, turnBack, turnShips, wayOut } from "./caution.js";
+import { crossTo, hoursToTake, inTime, lastSeason, lossBetween, marchTo, nextRest, nextSeason, resting, seasonThen, warSeason } from "./campaign.js";
 import { emptyPosts, holds, hoursToSite, postOf, unfit } from "./outposts.js";
+import { guards } from "./guards.js";
 import { feeds, quarters } from "./quarters.js";
-import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo } from "./intel.js";
+import { around, borderOf, isMinor, neighbours, ownArmies, power, powerGuess, seasonNow, sum, threatsTo, warOdds } from "./intel.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function general(bot) {
   const { rules, state } = bot;
   const armies = ownArmies(bot).filter((a) => !battleOf(state, a.id)).sort((a, b) => power(rules, b) - power(rules, a) || (a.id < b.id ? -1 : 1));
-  if (!armies.length) return [];
+  const ships = turnShips(bot);
+  if (!armies.length) return ships;
   const threats = threatsTo(bot).sort((a, b) => b.inside - a.inside || b.power - a.power);
-  const orders = { bot, out: [], busy: bot.busy };
+  const orders = { bot, out: ships, busy: bot.busy };
   for (const a of armies) if (a.move || a.wait || state.embarks[a.id]) orders.busy.add(a.id);
   for (const a of armies) if (a.raiding && !a.move && !a.road && state.provinces[a.location].owner === bot.realmId) order(orders, a, "StopPillage", { armyId: a.id }, "Back home: no more raiding");
-  merge(orders, armies);
+  orders.out.push(...turnBack(bot, armies));
+  const watch = guards(bot, armies);
+  merge(orders, armies, new Set(watch.map((g) => g.army.id)));
   defend(orders, armies, byNeed(bot, threats.filter((t) => t.inside || battleOf(state, t.id)?.fort)));
+  keepGuard(orders, watch);
   const posted = armies.filter((a) => a.road && !a.move && !stepOff(orders, a, armies));
   for (const a of armies) leave(orders, a);
   const home = armies.filter((a) => !a.move && !a.road && state.provinces[a.location].owner === bot.realmId);
@@ -59,6 +68,7 @@ export function general(bot) {
   man(orders, home);
   settle(orders, home);
   gather(orders, home, posted);
+  orders.out.push(...readyToLeave(bot, armies.filter((a) => !orders.busy.has(a.id))));
   return orders.out;
 }
 
@@ -80,6 +90,8 @@ function order({ bot, out, busy }, army, type, payload, why) {
 /** March, with an order to slip away home if a stronger enemy comes upon it abroad. */
 function march(orders, army, pid, why) {
   const { bot, out } = orders;
+  const way = planMove(bot.rules, bot.world, bot.state, army, bot.state.time, { province: pid });
+  if (way && trapOn(bot, army, [...way.path, pid])) return false; // it would walk into a battle it loses (D-272)
   if (!order(orders, army, "Move", { armyId: army.id, provinceId: pid }, why)) return false;
   if (bot.state.provinces[pid].owner === bot.realmId) return true;
   const home = nearestHome(bot.rules, bot.world, bot.state, army, armyStarts(bot.rules, bot.world, bot.state, army, bot.state.time));
@@ -105,7 +117,10 @@ function stepOff(orders, army, armies) {
     const site = postOf(bot, army);
     const more = site && !site.near && armies.some((a) => a !== army && a.location === army.location && !a.road && !a.move && !orders.busy.has(a.id));
     const why = !site ? "No enemy comes this way any more" : unfit(bot, army, site, true) ?? (more ? "others wait there to join us" : null);
-    return why !== null && march(orders, army, army.location, `Back to ${here}: ${why}`);
+    if (why === null) return false;
+    if (march(orders, army, army.location, `Back to ${here}: ${why}`)) return true;
+    const out = wayOut(bot, army); // the enemy would beat us in the city too: past it, or stay behind these walls
+    return out !== null && march(orders, army, out, `Away to ${nameOf(bot, out)}: ${why}`);
   }
   // Abroad: on to the city, if that is what we came for; else home.
   const f = forecastBattle(bot.rules, bot.world, state, army.id, { province: army.location });
@@ -123,7 +138,7 @@ function man(orders, home) {
   const idle = () => home.filter((a) => !orders.busy.has(a.id));
   if (!idle().length) return;
   for (const site of emptyPosts(bot)) {
-    const [best] = idle().filter((a) => !unfit(bot, a, site)).map((a) => ({ a, hours: hoursToSite(bot, a, site) })).filter((x) => x.hours <= maxHours).sort((x, y) => x.hours - y.hours);
+    const [best] = idle().filter((a) => !unfit(bot, a, site)).map((a) => ({ a, hours: hoursToSite(bot, a, site) })).filter((x) => x.hours <= maxHours && reachesFort(bot, x.a, site)).sort((x, y) => x.hours - y.hours);
     if (best) post(orders, best.a, site, `${bot.world.realms[site.enemy].name} ${site.near > 0 ? "is" : "could be"} coming this way: man the fort in ${nameOf(bot, site.pid)}`);
   }
 }
@@ -136,7 +151,7 @@ function holdFort(orders, armies, t) {
   const { bot } = orders;
   const { rules, world, state, realmId } = bot;
   const fight = t.landing ? null : battleOf(state, t.id);
-  const site = t.landing ? { pid: t.at, to: t.zone } : fight?.fort ? { pid: fight.fort.provinceId, to: fight.fort.to } : null;
+  const site = t.landing ? { pid: t.at, to: portName(world.provinces[t.at], t.zone) } : fight?.fort ? { pid: fight.fort.provinceId, to: fight.fort.to } : null;
   if (!site || state.provinces[site.pid]?.owner !== realmId || !fortPoint(state, site.pid, site.to)) return false;
   const { level } = state.provinces[site.pid].borderForts[site.to];
   const until = t.landing ? t.arriveAt : fight.fort.stormAt ?? state.time;
@@ -160,14 +175,27 @@ function holdFort(orders, armies, t) {
 }
 
 /** Armies standing in the same city become one: the strongest keeps its commander. */
-function merge(orders, armies) {
+function merge(orders, armies, onGuard) {
   const { state, realmId } = orders.bot;
-  const at = {};
+  const at = {}; // per city: the armies that stay, each with all that joins it now
   for (const a of armies) {
-    if (a.move || a.road || orders.busy.has(a.id)) continue; // a busy one may be gone: disbanded
-    const into = (at[a.location] ??= a);
+    if (a.move || a.road || orders.busy.has(a.id) || onGuard.has(a.id)) continue; // a busy one may be gone: disbanded
+    const hosts = (at[a.location] ??= []);
+    const host = hosts.find((h) => hasRoom(orders.bot.rules, h.all, a));
+    if (!host) { hosts.push({ into: a, all: a }); continue; } // the first one here, or the others are full (D-269)
     // A city that can't feed them all: some will leave.
-    if (into !== a && (state.provinces[a.location].owner !== realmId || feeds(orders.bot, a, a.location))) order(orders, a, "Merge", { armyId: a.id, intoArmyId: into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
+    if (state.provinces[a.location].owner === realmId && !feeds(orders.bot, a, a.location)) continue;
+    order(orders, a, "Merge", { armyId: a.id, intoArmyId: host.into.id }, `One army is stronger than two in ${nameOf(orders.bot, a.location)}`);
+    host.all = joined(host.all, a);
+  }
+}
+
+/** Those not needed against an enemy in our land watch over people who may revolt (D-289): the rest of a big army goes on. */
+function keepGuard(orders, watch) {
+  const { bot } = orders;
+  for (const { army, pid, units } of watch) {
+    if (units) order(orders, army, "Split", { armyId: army.id, units }, `${sum(units)} companies keep guard in ${nameOf(bot, pid)}: its people would revolt without them`);
+    else orders.busy.add(army.id);
   }
 }
 
@@ -184,11 +212,12 @@ function meet(orders, t, free) {
   const { state, realmId, world } = bot;
   const [lead, ...rest] = free.map((x) => x.a).filter((a) => !a.road && state.provinces[a.location].owner === realmId).sort((a, b) => power(bot.rules, b) - power(bot.rules, a));
   if (!rest.length) return false;
-  const units = {};
-  for (const a of [lead, ...rest]) for (const [u, n] of Object.entries(a.units)) units[u] = (units[u] ?? 0) + n;
-  const joint = { ...bot, state: { ...state, armies: { ...state.armies, [lead.id]: { ...lead, units } } } };
+  let all = joined({}, lead); // as many as fit into one army (D-269), the strongest first
+  const coming = rest.filter((a) => hasRoom(bot.rules, all, a) && (all = joined(all, a)));
+  if (!coming.length) return false;
+  const joint = { ...bot, state: { ...state, armies: { ...state.armies, [lead.id]: { ...lead, units: all.units } } } };
   if (!wins(joint, lead, t.at)) return false;
-  for (const a of rest) if (a.location !== lead.location) march(orders, a, lead.location, `Together we beat ${world.realms[t.owner].name} in ${nameOf(bot, t.at)}: meet in ${nameOf(bot, lead.location)}`);
+  for (const a of coming) if (a.location !== lead.location) march(orders, a, lead.location, `Together we beat ${world.realms[t.owner].name} in ${nameOf(bot, t.at)}: meet in ${nameOf(bot, lead.location)}`);
   orders.busy.add(lead.id);
   return true;
 }
@@ -229,13 +258,22 @@ function wins(bot, army, pid, f = forecastBattle(bot.rules, bot.world, bot.state
 /** The sea a crossing lands from. */
 const lastSea = (way) => way.sea.path.at(-1);
 
+/** Is an army that lands a match for the enemies we see next door, who can be there before its ships are (D-331)? Half the damage is made good by a smaller army. */
+function beatsNearby({ rules, world, state, realmId }, going, way, pid) {
+  const near = Object.values(state.armies).filter((a) => a.role === "field" && !isMinor(a.owner) && hostile(state, realmId, a.owner) && around(world, pid).includes(armyProvince(a, state.time)));
+  const order = way.sea.shore ? Math.sqrt(rules.sea.transport.ashoreDamage) : 1;
+  return power(rules, going) * order >= near.reduce((s, a) => s + power(rules, a), 0);
+}
+
 /** Can it take every manned border fort on its way (D-208), and the shore it lands on? */
 function passes(bot, going, way, pid) {
   const { rules, world, state } = bot;
   const view = { ...state, armies: { ...state.armies, [going.id]: going } };
+  if (trapOn({ ...bot, state: view }, going, [...(way.sea ? [] : way.path ?? []), pid])) return false;
   if (way.sea) { // somebody holds the shore: that battle comes first (D-222)
     const zone = lastSea(way);
-    if (!heldShore(state, bot.realmId, pid, zone)) return true;
+    if (!beatsNearby(bot, going, way, pid)) return false;
+    if (!heldShore(world, state, bot.realmId, pid, zone)) return true;
     const f = forecastBattle(rules, world, view, going.id, { province: pid, landing: way.sea.shore, sea: zone });
     return f?.winner === undefined || wins(bot, going, pid, f);
   }
@@ -256,9 +294,10 @@ function leave(orders, army) {
   const ourSiege = p.occupation?.realm === realmId;
   const robbing = army.raiding && (p.raid?.realm ?? realmId) === realmId; // also beside another realm's siege
   const useless = !hostile(state, realmId, p.owner) || (p.occupation && !ourSiege && !robbing);
-  const nearlyDone = ourSiege && p.food !== null && p.food <= G.nearlyStarvedDays;
+  const ends = ourSiege && lastSeason(bot) ? occupationStatus(rules, world, state, army.location)?.captureAt ?? Infinity : Infinity;
+  const nearlyDone = ourSiege && ((p.food !== null && p.food <= G.nearlyStarvedDays) || inTime(bot, (ends - state.time) / MS_PER_HOUR));
   const loss = armyLosses(rules, world, state, army, army.location, seasonNow(bot)).pctPerHour;
-  const harvest = sum(army.homes) > 0 && rules.data.bots.global.levies.onlyIfInvaded.includes(seasonNow(bot));
+  const harvest = sum(army.homes) > 0 && resting(bot, rules.data.bots.global.levies.onlyIfInvaded);
   if (robbing && p.raid && state.time - p.raid.since >= G.raidHours * MS_PER_HOUR) {
     const back = nearestHome(rules, world, state, army, armyStarts(rules, world, state, army, state.time));
     const why = `${nameOf(bot, army.location)} is robbed bare: bring the loot home`;
@@ -293,6 +332,7 @@ function winterComes(bot, army, home) {
   const back = marchTo(bot, army, home.dest);
   if (!back || winterAt - state.time > (back.hours + G.winterMarginHours) * MS_PER_HOUR) return false;
   const doneAt = occupationStatus(rules, world, state, army.location)?.captureAt ?? Infinity;
+  if (lastSeason(bot, winterAt) && inTime(bot, (doneAt - state.time) / MS_PER_HOUR)) return false; // there is no next year to go home for
   return doneAt > winterAt + G.winterMarginHours * MS_PER_HOUR && armyLosses(rules, world, state, army, army.location, "winter").pctPerHour > G.leaveLossPctPerHour;
 }
 
@@ -346,7 +386,7 @@ function attack(orders, home, armies, threats) {
     } else march(orders, army, best.pid, `${nameOf(bot, best.pid)} (${world.realms[state.provinces[best.pid].owner].name}) gains us most for the time: about ${Math.round(best.hours)} h to take it, best of ${plans.length} we are strong enough for`);
     taken.add(best.pid);
   }
-  if (idle && armies.every((a) => state.provinces[a.move?.dest ?? a.location].owner === realmId)) declare(orders, total);
+  if (idle && armies.every((a) => state.provinces[a.move?.dest ?? a.location].owner === realmId)) declare(orders, armies, total);
 }
 
 /** Hostile coasts that don't border on our land, looked at every few hours. */
@@ -372,7 +412,7 @@ function raid(orders, army, targets, overseas, known) {
       const force = party(bot, army, pid, wayTo);
       if (!force || sum(force.units) < G.minRaiders) return { perHour: 0 };
       const way = wayTo(bot, { ...army, units: force.units, raiding: true }, pid);
-      if (!way || way.winterPass || !passes(bot, { ...army, units: force.units }, way, pid) || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
+      if (!way || way.winterPass || !inTime(bot, way.hours + G.raidHours) || !passes(bot, { ...army, units: force.units }, way, pid) || (way.sea && (way.hours > G.landingMaxHours || bot.purse.left("gold") < way.sea.cost + G.landingKeepGold))) return { perHour: 0 };
       const order = way.sea?.shore ? sails.ashoreDamage : 1; // strength counts squared, damage once
       if (power(rules, force) * Math.sqrt(order) < G.margin * guardsOf(bot, pid)) return { perHour: 0 };
       const loot = prize - 2 * (way.sea?.cost ?? 0);
@@ -414,12 +454,13 @@ function party(bot, army, pid, wayTo = marchTo) {
   const way = wayTo(bot, army, pid);
   if (!way) return null;
   const { season } = seasonThen(bot, way.arriveAt);
-  const harvestAt = Math.min(...rules.data.bots.global.levies.onlyIfInvaded.map((s) => nextSeason(bot, s)));
+  const harvestAt = nextRest(bot, rules.data.bots.global.levies.onlyIfInvaded);
   const called = sum(army.homes) > 0 && way.arriveAt + hoursToTake(bot, pid) * MS_PER_HOUR > harvestAt;
   const worth = (u) => (rules.units[u].value * terrainMultiplier(rules, u, terrain)) / supplyWeight(rules.terrain, rules.units[u], terrain, season);
   const isLevy = (u) => rules.units[u].tags.includes("Levy");
   const stay = [];
-  const maxLoss = G.maxLossPctPerHour * (season === "winter" ? 1 - bot.weights.winterCaution : 1);
+  // In the last season nobody is saved for later: what counts is the loss of the whole campaign (appraise).
+  const maxLoss = lastSeason(bot, way.arriveAt) ? G.leaveLossPctPerHour : G.maxLossPctPerHour * (season === "winter" ? 1 - bot.weights.winterCaution : 1);
   const order = Object.keys(army.units).sort((a, b) => (isLevy(a) - isLevy(b)) || worth(b) - worth(a));
   const units = { ...army.units };
   const rest = {};
@@ -435,7 +476,7 @@ function party(bot, army, pid, wayTo = marchTo) {
   leaveOut(order.filter((u) => rules.units[u].tags.includes("Siege")), "engines are too slow");
   if (called) leaveOut(order.filter(isLevy), "the harvest would call the levies back");
   // Those who see far come along anywhere.
-  const poor = order.filter((u) => units[u] >= 1 && !rules.units[u].vision && terrainMultiplier(rules, u, terrain) < G.poorFit);
+  const poor = order.filter((u) => units[u] >= 1 && !rules.units[u].scout && terrainMultiplier(rules, u, terrain) < G.poorFit);
   if (sum(units) - poor.reduce((s, u) => s + Math.floor(units[u]), 0) >= G.minCompanies) leaveOut(poor, `they fight badly in ${rules.terrain.names?.[terrain] ?? terrain}`);
   const loss = () => armyLosses(rules, world, state, { ...army, units }, pid, season).pctPerHour;
   while (loss() > maxLoss) {
@@ -480,6 +521,7 @@ function appraise(bot, army, pid, nearPower, total, wayTo = marchTo) {
   if (seen?.winner !== undefined && !wins(bot, army, pid, seen)) return null;
   if (!passes(bot, going, way, pid)) return null;
   const hours = way.hours + hoursToTake(bot, pid);
+  if (!inTime(bot, hours)) return null;
   if (way.lossPct + lossBetween(bot, going, pid, way.arriveAt, state.time + hours * MS_PER_HOUR) > G.maxCampaignLossPct * (1 + weights.riskTolerance)) return null;
   const zeal = minor ? 0.5 + weights.expansionFocus : 0.5 + weights.aggression;
   return { pid, hours, rest: force.rest, stay: force.stay, sea: way.sea ?? null, score: (((world.provinces[pid].vp + G.landWorth) * zeal) / hours) * (way.sea ? G.landingWorth : 1) };
@@ -493,24 +535,36 @@ function attackPower(bot, strength, r) {
   return strength + helpShare * alliesOf(state, realmId).filter(near).reduce((s, x) => s + powerGuess(bot, x), 0);
 }
 
+/** Is there a province of a realm one of our armies could set out for at once, were we at war with it (D-337)? */
+function prey(bot, armies, r) {
+  const { rules, state, realmId } = bot;
+  const war = { ...bot, state: { ...state, relations: { ...state.relations, [pairKey(realmId, r)]: { status: "war", since: state.time, attacker: realmId } } } };
+  const threats = threatsTo(war);
+  if (threats.some((t) => t.inside)) return false;
+  const near = threats.reduce((s, t) => s + t.power, 0), total = armies.reduce((s, a) => s + power(rules, a), 0);
+  const ready = armies.filter((a) => !bot.busy.has(a.id) && sum(a.units) >= rules.data.bots.global.general.minCompanies);
+  return borderOf(war).some((pid) => state.provinces[pid].owner === r && canEnter(war.state, realmId, pid) && ready.some((a) => appraise(war, a, pid, near, total)));
+}
+
 /** Nothing to take: every few hours, think of war against a neighbour we are strong enough for, the one whose land and place in the ranking make it the best prize. */
-function declare(orders, strength) {
+function declare(orders, armies, strength) {
   const { bot } = orders;
   const { rules, world, state, realmId, weights } = bot;
   const W = rules.data.bots.global.war;
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return;
-  if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season)) || weights.aggression < W.minAggression) return;
-  if (Object.keys(state.realms).filter((r) => !isMinor(r) && atWar(state, realmId, r)).length >= W.maxWars) return;
+  if (!warSeason(bot) || weights.aggression < W.minAggression) return;
+  if (warsOf(state, realmId).length >= W.maxWars) return;
   // While one side is winning, the others are not our enemies: coalition.js decides on war with that one.
   if (weights.balanceOfPower >= rules.data.bots.global.balance.holdBackFrom && leaderAgainst(bot)) return;
   // Its allies will be called to its defence: they count too, if not in full.
   const guess = (r) => powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0);
-  const odds = W.odds - W.oddsPerAggression * weights.aggression;
+  const odds = warOdds(W, weights.aggression);
   const { share: ours } = sideOf(world, state, realmId);
   const prize = (r) => { const { share } = sideOf(world, state, r); return share > ours ? 1 + W.rival : 1; };
-  const [best] = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, times: attackPower(bot, strength, r) / Math.max(1, guess(r)) }))
+  const best = neighbours(bot).filter((r) => relationStatus(state, realmId, r) === "peace").map((r) => ({ r, times: attackPower(bot, strength, r) / Math.max(1, guess(r)) }))
     .filter((x) => x.times >= odds && bot.allowed("DeclareWar", { realmId: x.r }))
-    .sort((a, b) => Math.min(b.times, W.enoughOdds) * prize(b.r) - Math.min(a.times, W.enoughOdds) * prize(a.r) || b.times - a.times || (a.r < b.r ? -1 : 1));
+    .sort((a, b) => Math.min(b.times, W.enoughOdds) * prize(b.r) - Math.min(a.times, W.enoughOdds) * prize(a.r) || b.times - a.times || (a.r < b.r ? -1 : 1))
+    .find((x) => prey(bot, armies, x.r));
   if (!best) return;
   const catchUp = prize(best.r) > 1 ? ", and its side is ahead of ours" : behind(world, state, realmId) > 0 ? ", and we need its land to catch up" : ", and its land secures our lead";
   orders.out.push({ type: "DeclareWar", payload: { realmId: best.r }, why: `War on ${world.realms[best.r].name}${alliesOf(state, best.r).length ? ", even with its allies" : ""}: with those who would help us we are about ${best.times.toFixed(1)} times as strong${catchUp}` });

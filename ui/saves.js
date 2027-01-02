@@ -3,7 +3,7 @@
 
 import { esc, hexColor } from "./html.js";
 import { formatGameTime } from "./format.js";
-import { icon, shieldIcon } from "./parts/icons.js";
+import { shieldIcon } from "./parts/icons.js";
 
 /** An autosave every so often in real time, if anything has happened. */
 const AUTOSAVE_MS = 30_000;
@@ -17,7 +17,7 @@ const when = (ms) => new Date(ms).toLocaleString([], { dateStyle: "medium", time
 const mapName = (h, maps) => (maps.length > 1 ? maps.find((m) => m.id === h.mapId)?.name.split(" (")[0] : null);
 
 const rowHtml = (h, { levels, paces, maps }, sure) => {
-  const what = [h.over ? "Finished" : formatGameTime(h.time), mapName(h, maps), levels[h.difficulty]?.name, paces[h.pace]?.name, h.kind === "auto" ? "Autosave" : "Saved by you", when(h.savedAt)].filter(Boolean).join(" · ");
+  const what = [h.over ? "Finished" : formatGameTime(h.time), mapName(h, maps), levels[h.difficulty]?.name, paces[h.pace]?.name, h.years && (h.years === 1 ? "1 year" : `${h.years} years`), h.kind === "auto" ? "Autosave" : "Saved by you", when(h.savedAt)].filter(Boolean).join(" · ");
   return `<li class="ng-save"><button type="button" class="ng-realm" data-load="${esc(h.id)}"${hexColor(h.color) ? ` style="--realm: ${h.color}"` : ""}>${shieldIcon(h.color)}<span class="ng-name">${esc(h.realmName)}<span class="muted ng-when">${esc(what)}</span></span></button>`
     + `<button type="button" class="btn btn-secondary${sure ? " ng-sure" : ""}" data-remove="${esc(h.id)}" aria-label="${sure ? "Press again to delete" : "Delete"}: ${esc(h.realmName)}, ${esc(what)}">${sure ? "Sure?" : "Delete"}</button></li>`;
 };
@@ -39,26 +39,29 @@ export function savesHtml({ heads, levels, paces = {}, maps = [], all = false, s
 
 /**
  * Saves the running game: now and then, when the page is left or hidden, and when asked.
- * @param {{host: {save: (kind: "auto"|"manual") => Promise<any>, getState: () => any}, onNews: (text: string, bad: boolean) => void, page?: Document, every?: (fn: () => void, ms: number) => any}} o
+ * @param {{host: {save: (kind: "auto"|"manual") => Promise<any>, getState: () => any}, onNews: (text: string, bad: boolean) => void, onUnsaved?: (text: string) => void, page?: Document, every?: (fn: () => void, ms: number) => any}} o
  *   onNews: what to tell the player about it
+ *   onUnsaved: the game can't save itself any more; told once, until it can again
  */
-export function createSaver({ host, onNews, page = document, every = (fn, ms) => setInterval(fn, ms) }) {
-  let saved = null; // the view at the last save: a new one means something has happened
+export function createSaver({ host, onNews, onUnsaved = () => {}, page = document, every = (fn, ms) => setInterval(fn, ms) }) {
+  let saved = null; // the view at the last autosave: a new one means something has happened. A save by hand is another file.
+  let failing = false;
   /** @returns {Promise<boolean>} */
   const save = async (kind) => {
     const view = host.getState();
     try {
       const head = await host.save(kind);
-      saved = view;
+      if (kind === "auto") { saved = view; failing = false; }
       onNews(`${kind === "auto" ? "Autosaved" : "Saved"}: ${formatGameTime(head.time)}`, false);
       return true;
     } catch (err) {
       onNews(`Not saved: ${err.message}`, true);
+      if (kind === "auto" && !failing) { failing = true; onUnsaved(`Not saved: ${err.message}`); }
       return false;
     }
   };
   let writing = null;
-  /** @returns {Promise<boolean>} true if everything so far is saved */
+  /** @returns {Promise<boolean>} true if the autosave holds everything so far */
   const auto = () => (host.getState() === saved ? Promise.resolve(true) : (writing ??= save("auto").finally(() => { writing = null; })));
   every(auto, AUTOSAVE_MS);
   page.addEventListener("visibilitychange", () => { if (page.visibilityState === "hidden") auto(); });

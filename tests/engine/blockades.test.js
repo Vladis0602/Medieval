@@ -117,3 +117,12 @@ test("the view shows closed Ports of his own, his allies and the seas he sees", 
   assert.deepEqual(visibleState(rules, world, s, "p_west").portsSeen, [GW, WM], "Ports on the seas he sees");
   void [no, FM];
 });
+
+test("a siege on a coast is seen from the sea by who has news from those waters (D-334)", () => {
+  const s = setup();
+  s.provinces[GW].occupation = { realm: "east", since: 0, stance: "blockade" };
+  const seen = (p) => visibleState(rules, world, s, p);
+  assert.deepEqual([seen("p_west").sight[GW], seen("p_west").provinces[GW].occupation], ["none", { realm: "east", since: 0 }], "the town itself is too far away");
+  assert.equal(seen("p_west").provinces[GW].buildings, null);
+  assert.equal(seen("p_south").provinces[GW].occupation, null);
+});

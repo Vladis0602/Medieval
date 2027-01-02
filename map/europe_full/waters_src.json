@@ -1,0 +1,17 @@
+{
+ "notes": "Landmark lakes and rivers (D-254). lakes: name and a point in the lake; rivers: the name on the map, the names (or `rivernum`) Natural Earth gives its stretches, and its size (1 great, 2 middling). Modern reservoirs are left out: they were not there in the Middle Ages. Then run tools/import_waters.py.",
+ "lakes": [
+  ["Ladoga", 31.5, 60.8], ["Onega", 35.5, 61.7], ["Peipus", 27.5, 58.7], ["Lake Pskov", 28.0, 58.05], ["Ilmen", 31.3, 58.27], ["Beloye", 37.6, 60.18], ["Võrtsjärv", 26.04, 58.27],
+  ["Saimaa", 28.3, 61.4], ["Päijänne", 25.5, 61.6], ["Vänern", 13.3, 58.9], ["Vättern", 14.5, 58.3], ["Mälaren", 17.1, 59.45], ["Hjälmaren", 15.8, 59.23], ["Siljan", 14.8, 60.87], ["Storsjön", 14.3, 63.2], ["Mjøsa", 10.9, 60.7],
+  ["Lough Neagh", -6.42, 54.61], ["Lough Corrib", -9.2, 53.45], ["Lake Geneva", 6.5, 46.43], ["Neuchâtel", 6.85, 46.9], ["Lake Constance", 9.35, 47.63], ["Lake Garda", 10.65, 45.6], ["Lake Como", 9.27, 46.05], ["Lake Maggiore", 8.63, 45.95],
+  ["Balaton", 17.75, 46.85], ["Neusiedl", 16.77, 47.83], ["Skadar", 19.3, 42.18], ["Ohrid", 20.73, 41.03], ["Prespa", 21.02, 40.88], ["Lake Tuz", 33.4, 38.75], ["Lake Iznik", 29.53, 40.44]
+ ],
+ "rivers": [
+  ["Danube", ["Danube", "Donau", "Duna", "Dunaj", "Dunav", "Dunărea"], 1], ["Rhine", ["Rhine", "Rhin", "Rhein", "Waal", "Rijn", "Alpenrhein"], 1], ["Elbe", ["Elbe", "Labe"], 1], ["Oder", ["Oder", "Odra"], 1], ["Vistula", ["Vistula", "Wisła"], 1],
+  ["Dnieper", ["Dnipro", "Dnieper", "Dnepr", "Dnyapro"], 1], ["Dniester", ["Dniester"], 1], ["Don", ["Don"], 1], ["Volga", ["Volga"], 1], ["Oka", ["Oka"], 2], ["Loire", ["Loire"], 1], ["Seine", ["Seine"], 1], ["Rhône", ["Rhône"], 1], ["Garonne", ["Garonne", "Gironde"], 2],
+  ["Ebro", ["Ebro"], 1], ["Duero", ["Duero", "Douro"], 1], ["Tagus", ["Tajo", "Tejo"], 1], ["Guadiana", ["Guadiana"], 2], ["Guadalquivir", ["Guadalquivir"], 2], ["Po", ["Po"], 1], ["Tiber", ["Tevere", "Tiber"], 2], ["Adige", ["Adige"], 2],
+  ["Tisza", ["Tisa", 330, 363], 2], ["Sava", ["Sava"], 2], ["Drava", ["Drau", "Drava", "Dráva"], 2], ["Morava", ["Morava"], 2], ["Maritsa", ["Evros", "Maritsa"], 2], ["Prut", ["Prut"], 2], ["Main", ["Main"], 2], ["Inn", ["Inn"], 2], ["Vltava", ["Vltava"], 2],
+  ["Weser", ["Weser"], 2], ["Meuse", ["Maas", "Meuse"], 2], ["Warta", ["Warta"], 2], ["Bug", ["Bug"], 2], ["Neman", ["Neman", "Nemunas", "Nyoman"], 2], ["Daugava", ["Daugava", "Zapadnaya Dvina", "Dzvina"], 1], ["Pripyat", ["Pripyat", "Prypyat"], 2], ["Desna", ["Desna"], 2], ["Southern Bug", ["Southern Bug"], 2], ["Donets", ["Donets"], 2],
+  ["Neva", ["Neva"], 1], ["Volkhov", ["Volkhov"], 2], ["Svir", ["Svir"], 2], ["Thames", ["Thames"], 2], ["Severn", ["Severn"], 2], ["Shannon", ["Shannon"], 2], ["Dal", ["Dalälven"], 2], ["Göta", [359], 2], ["Glomma", ["Glomma"], 2]
+ ]
+}

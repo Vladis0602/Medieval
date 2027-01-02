@@ -16,7 +16,7 @@ const KINDS = { peace: "peace", alliance: "an alliance", trade: "a trade" };
 const WHY = {
   defensiveCallAnswered: "defending an ally", offensiveCallAnswered: "joining an ally's war", defensiveCallDeclined: "leaving an ally without help",
   separatePeace: "a separate peace", oathBroken: "breaking an oath", formerAllyAttacked: "attacking a former ally",
-  captiveReleased: "releasing a captive", contractKept: "keeping a contract",
+  captiveReleased: "releasing a captive", contractKept: "keeping a contract", spying: "a spy who was caught in peacetime",
 };
 
 export const DIPLOMACY_RULES = {

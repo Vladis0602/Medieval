@@ -29,7 +29,7 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
   const realms = world.realmIds.filter((id) => !world.realms[id].minor).map((id) => {
     const provs = world.provinceIds.filter((pid) => state.provinces[pid].owner === id);
     const inc = income[id] ?? {};
-    const up = upkeep[id] ?? { buildings: {}, forts: {}, armies: {}, fleets: {}, total: {} };
+    const up = upkeep[id] ?? { buildings: {}, forts: {}, armies: {}, fleets: {}, agents: {}, total: {} };
     return {
       id,
       name: world.realms[id].name,
@@ -48,7 +48,7 @@ export function realmOverview(world, engine, state, { detailRealm = null } = {})
         buildings: up.buildings[r] ?? 0,
         forts: up.forts[r] ?? 0,
         armies: up.armies[r] ?? 0,
-        fleets: up.fleets?.[r] ?? 0,
+        fleets: (up.fleets?.[r] ?? 0) + (up.agents?.[r] ?? 0), // counter-spies cost gold only (D-306)
         net: (inc[r] ?? 0) - (up.total[r] ?? 0),
       })),
       provinceList: provs

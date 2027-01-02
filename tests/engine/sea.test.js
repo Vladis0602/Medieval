@@ -82,7 +82,7 @@ test("a better Port and Trading Posts cut the loss, within the limit", () => {
   const plain = loss({ [WM]: 1, [IH]: 1 });
   near(loss({ [WM]: 1, [IH]: 2 }), plain * 0.75);
   near(loss({ [WM]: 2, [IH]: 2 }), plain * 0.75, "once");
-  near(loss({ [WM]: 1, [IH]: 2 }, { [WM]: 1 }), plain * 0.75 * 0.85);
+  near(loss({ [WM]: 1, [IH]: 2 }, { [WM]: 1 }), plain * 0.75 * 0.7);
   near(loss({ [WM]: 1, [IH]: 2 }, { [WM]: 2, [IH]: 9 }), plain * 0.75 * (1 - T.tradingPostMaxReduction));
 });
 

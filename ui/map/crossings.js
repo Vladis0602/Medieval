@@ -2,7 +2,7 @@
 // icon, and after its ships have reached the shore it walks up to the town. The engine only knows how long
 // boarding and landing take; where the army is meanwhile is worked out here, for the picture.
 
-import { boardingMs, heldShore, landingHours, planCrossing, MS_PER_HOUR } from "../../engine/index.js";
+import { boardingMs, coastHours, heldShore, landingHours, planCrossing, MS_PER_HOUR } from "../../engine/index.js";
 
 /**
  * @param {any} rules
@@ -25,7 +25,12 @@ export function crossingClock(rules, world) {
       return zone && { zone, share: Math.max(0, Math.min(1, 1 - (e.boardedAt - view.time) / boardingMs(rules, view))) };
     },
     /** How long the end of a voyage's last stretch takes on land, in ms; 0 if somebody holds the shore: then it goes no further. */
-    ashoreMs: (view, v) => (heldShore(view, v.owner, v.leg.to, v.leg.from) ? 0 : landingHours(rules, world, view, v.owner, v.leg.to) * MS_PER_HOUR),
+    ashoreMs(view, v) {
+      const { from, to, startedAt, arriveAt } = v.leg;
+      if (heldShore(world, view, v.owner, to, from)) return 0;
+      if (v.army.units) return landingHours(rules, world, view, v.army, to, from, startedAt) * MS_PER_HOUR;
+      return Math.max(0, arriveAt - startedAt - coastHours(rules, world, view, rules.sea.transport.speedKmh, from, to) * MS_PER_HOUR); // who marches there is hidden: what the sailing leaves
+    },
   };
 }
 

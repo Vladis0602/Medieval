@@ -1,4 +1,4 @@
-// Battles at sea (stage 2 of the naval layer, D-191): hostile fleets in the same zone fight, round by
+// Battles at sea (stage 2 of the naval layer, D-191): hostile fleets in the same zone, or that meet between two (D-301), fight, round by
 // round with the combat code of the land battles (engine/ships.js seaRules), unless both only
 // raid. Checked when a fleet arrives and every hour, so wars and new tasks count too.
 //
@@ -8,12 +8,13 @@
 //   Part of what a battle cost is sunk for good (sunkShare), the rest can be repaired.
 //   Luck: seed(gameSeed, "<battleId>/round_<n>"), as on land.
 
-import { battleResolvedPayload, createBattle, fightRound, reinforceSide } from "../combat.js";
+import { battleResolvedPayload, createBattle, fightRound, reinforceSide, setCommand } from "../combat.js";
 import { atWar } from "../diplomacy.js";
 import { fleetsIn, fleetSpeed, nearestPort, onSide, seaBattleOf, seaForecast, shipsOf, willFight } from "../fleets.js";
 import { seed } from "../rng.js";
 import { seasonAt } from "../seasons.js";
 import { watersAt } from "../ships.js";
+import { learn, veterans } from "../veterans.js";
 import { setSail } from "./fleets.js";
 
 const SIDES = ["a", "b"];
@@ -21,8 +22,8 @@ const foe = (k) => (k === "a" ? "b" : "a");
 const realmsOf = (fleets) => [...new Set(fleets.map((f) => f.owner))].sort();
 const members = (draft, battle, k) => battle.sides[k].fleets.map((id) => draft.fleets[id]).filter(Boolean);
 
-/** For events: who leads a side, who is on it, and with what. */
-const sideInfo = (draft, battle, k) => ({ realm: battle.sides[k].realm, realms: battle.sides[k].realms, fleets: [...battle.sides[k].fleets] });
+/** For events: who leads a side, who is on it, and with what. Copies: an event is frozen, and allies may still join the battle. */
+const sideInfo = (draft, battle, k) => ({ realm: battle.sides[k].realm, realms: [...battle.sides[k].realms], fleets: [...battle.sides[k].fleets] });
 
 /**
  * Fleets in a zone that must fight do so now.
@@ -49,11 +50,11 @@ function slipAway(draft, ctx, zone, fleets, hunters) {
   if (!fleets.every((f) => f.task === "raid")) return false;
   const fastest = Math.max(...hunters.map((f) => fleetSpeed(rules, f.ships)));
   if (!fleets.every((f) => fleetSpeed(rules, f.ships) > fastest)) return false;
-  if (seaForecast(rules, world, draft, zone, shipsOf(fleets), shipsOf(hunters)).winner === "a") return false;
+  if (seaForecast(rules, world, draft, zone, shipsOf(fleets), shipsOf(hunters), { own: veterans(rules.sea, fleets), enemy: veterans(rules.sea, hunters) }).winner === "a") return false;
   const ports = fleets.map((f) => nearestPort(rules, world, draft, f));
   if (ports.some((p) => !p)) return false;
   fleets.forEach((f, i) => {
-    setSail(draft, ctx, f, ports[i].path, true);
+    setSail(draft, ctx, f, ports[i].path, { retreat: true });
     ctx.emit("FleetSlippedAway", { realm: f.owner, fleetId: f.id, zoneId: zone, to: ports[i].place, by: hunters[0].owner });
   });
   return true;
@@ -64,7 +65,7 @@ function begin(draft, ctx, zone, realmA, sideA, realmB, sideB) {
   const season = seasonAt(rules.terrain, draft.time, world.scenario.startSeason);
   const id = ctx.nextId("seabattle");
   const side = (realm, fleets) => ({ realm, realms: realmsOf(fleets), fleets: fleets.map((f) => f.id) });
-  const setup = (fleets) => ({ units: shipsOf(fleets), martial: null });
+  const setup = (fleets) => ({ units: shipsOf(fleets), martial: null, veterans: veterans(rules.sea, fleets) });
   const battle = {
     id, zoneId: zone, startedAt: draft.time, sides: { a: side(realmA, sideA), b: side(realmB, sideB) },
     combat: createBattle(rules.sea, { attacker: setup(sideA), defender: setup(sideB), terrain: watersAt(world.seas.zones[zone], season) }), scheduleId: null,
@@ -84,6 +85,7 @@ function join(draft, ctx, fleet) {
     side.fleets.push(fleet.id);
     if (!side.realms.includes(fleet.owner)) side.realms.push(fleet.owner);
     battle.combat = reinforceSide(ctx.rules.sea, battle.combat, k, fleet.ships);
+    battle.combat = setCommand(ctx.rules.sea, battle.combat, k, { units: {}, veterans: veterans(ctx.rules.sea, members(draft, battle, k)) });
     return;
   }
 }
@@ -127,12 +129,13 @@ function end(draft, ctx, battle, winner, decided) {
     winnerRealm: winner ? battle.sides[winner].realm : null, decided,
   }));
   delete draft.seaBattles[battle.id];
+  if (decided) for (const k of SIDES) learn(ctx.rules.sea, battle.combat, k, winner, members(draft, battle, k));
   for (const k of SIDES) for (const f of members(draft, battle, k)) {
     for (const [ship, n] of Object.entries(f.ships)) if (n < ctx.rules.sea.combat.companyGoneBelow) { delete f.ships[ship]; delete f.lost[ship]; }
     const sunk = !Object.keys(f.ships).length;
     if (!sunk && (!decided || k === winner)) continue;
     const port = sunk ? null : nearestPort(ctx.rules, ctx.world, draft, f);
-    if (port) setSail(draft, ctx, f, port.path, true);
+    if (port) setSail(draft, ctx, f, port.path, { retreat: true });
     else sink(draft, ctx, f, battle.sides[foe(k)].realm);
   }
 }

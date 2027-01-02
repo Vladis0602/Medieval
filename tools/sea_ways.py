@@ -107,7 +107,7 @@ class Water:
             a = (slice(0, self.h - dr), slice(max(0, -dc), self.w - max(0, dc))); b = (slice(dr, self.h), slice(max(0, dc), self.w - max(0, -dc)))
             ok = wet[a] & wet[b]
             I.append(idx[a][ok]); J.append(idx[b][ok]); D.append((math.hypot(dr, dc) * cell * (self.cost / 2))[a][ok] + (math.hypot(dr, dc) * cell * (self.cost / 2))[b][ok])
-        self.graph = sparse.csr_matrix((np.concatenate(D), (np.concatenate(I), np.concatenate(J))), shape=(self.w * self.h,) * 2); self.trees = {}
+        self.graph = sparse.csr_matrix((np.concatenate(D), (np.concatenate(I), np.concatenate(J))), shape=(self.w * self.h,) * 2); self.trees = {}; self.cells = {}
         parts, _ = ndimage.label(~dry, structure=np.ones((3, 3))); self.open = parts == np.bincount(parts[~dry]).argmax()    # no lakes
 
     def rooms(self, cell):
@@ -121,6 +121,11 @@ class Water:
         return out
 
     def cell(self, p):
+        p = tuple(p)
+        if p not in self.cells: self.cells[p] = self._cell(p)
+        return self.cells[p]
+
+    def _cell(self, p):
         """The wet cell a point is let into the water by: over as little land as can be, and near."""
         c, r = int((p[0] - self.x0) / CELL), int((merc(p[1]) - self.v0) / CELL); best = None
         for i in range(-4, 5):
@@ -148,13 +153,27 @@ class Water:
         d = dist(a, b); n = max(1, int(d / 0.5))
         return any(i / n * d >= free and self.land.at(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) is not None for i in range(n + 1))
 
+    def tree(self, g):
+        """(how far every cell is from cell g over water, where the way there comes from)"""
+        from scipy.sparse.csgraph import dijkstra
+        if g not in self.trees: self.trees[g] = dijkstra(self.graph, directed=False, indices=g, return_predecessors=True)
+        return self.trees[g]
+
+    def far(self, sea, n):
+        """Km over water from the point of a sea to cell n; a km close to land counts more."""
+        return float(self.tree(self.cell(sea))[0][n])
+
+    def beside(self, p, reach=3):
+        """The open water next to a point of the shore, or None."""
+        c, r = int((p[0] - self.x0) / CELL), int((merc(p[1]) - self.v0) / CELL)
+        near = [(i * i + j * j, (r + i) * self.w + c + j) for i in range(-reach, reach + 1) for j in range(-reach, reach + 1) if 0 <= r + i < self.h and 0 <= c + j < self.w and self.open[r + i, c + j]]
+        return min(near)[1] if near else None
+
     def way(self, start, goal, port=False):
         """The points of the way from a place (a port or the point of a sea) to the point of a sea; None if there is none."""
-        from scipy.sparse.csgraph import dijkstra
         g = self.cell(goal); s = self.cell(start)
         if g is None or s is None: return None
-        if g not in self.trees: self.trees[g] = dijkstra(self.graph, directed=False, indices=g, return_predecessors=True)[1]
-        back, cells = self.trees[g], [s]
+        back, cells = self.tree(g)[1], [s]
         while cells[-1] != g:
             n = back[cells[-1]]
             if n < 0: return None

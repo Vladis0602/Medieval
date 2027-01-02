@@ -22,13 +22,17 @@
 //   old one, then id), and back when it retakes its scenario capital. A realm with no province
 //   left is eliminated.
 
-import { MS_PER_HOUR } from "./time.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
 import { isMinor } from "./world.js";
 import { againstOwner, battleOf, battleIn } from "./battles.js";
 import { garrisonOf } from "./garrisons.js";
-import { greatCircleKm } from "./morale.js";
+import { UNREST, conquestOf, greatCircleKm } from "./morale.js";
+import { retimeLandings } from "./orders/voyages.js";
 import { foodMaxDays } from "./forts.js";
 import { fortHp } from "./combat.js";
+import { wallHp } from "./forts.js";
+import { greatWorkEffect } from "./greatWorks.js";
+import { dropGreatWork } from "./orders/greatWorks.js";
 import { levelCost, noteRuin } from "./buildings.js";
 import { closeYards } from "./siegeworks.js";
 import { allied, leaveAlliance } from "./diplomacy.js";
@@ -231,14 +235,17 @@ function alliesIn(draft, occ) {
 export function changeHands(draft, ctx, p, to) {
   for (const j of [...p.construction, ...p.recruitment, ...p.slipway, ...p.muster]) if (j.scheduleId) ctx.cancel(j.scheduleId);
   const lost = { lostConstruction: p.construction.length, lostRecruitment: p.recruitment.length + p.slipway.length };
+  dropGreatWork(draft, ctx, p.owner, p.id);
   p.construction = [];
   p.recruitment = [];
   p.slipway = [];
   p.muster = [];
   p.garrisonDue = null;
+  p.conquest = null;
+  p.penalties = p.penalties.filter((x) => x.source !== UNREST); // stirred up against the old master
   p.levyPool = 0; // its people don't serve the new owner at once: the pool regrows (D-114)
   forgetHome(draft, p.id);
-  p.owner = to;
+  retimeLandings(draft, ctx, p.id, () => { p.owner = to; });
   return lost;
 }
 
@@ -247,12 +254,18 @@ function capture(draft, ctx, p, occ) {
   const C = ctx.rules.buildings.capture;
   const from = p.owner;
   const lost = changeHands(draft, ctx, p, occ.realm);
+  // Conquered people don't work for their new lord as they did for the old one (D-289).
+  const shock = conquestOf(ctx.rules, ctx.world, p.id, from, occ.realm);
+  if (shock) {
+    p.morale = Math.min(p.morale, shock.startsAt);
+    p.conquest = { moraleAdd: shock.moraleAdd, since: draft.time, until: draft.time + Math.round(shock.days * (1 + greatWorkEffect(ctx.rules, ctx.world, draft, occ.realm, "conquestDaysPct")) * MS_PER_DAY) };
+  }
   // A cruel conqueror is hated at once (D-130); the morale then heals like any other.
   const mine = occ.armies.map((id) => draft.armies[id]).filter((a) => a.owner === occ.realm);
   const hated = Math.min(0, ...mine.map((a) => armyEffects(ctx.rules, draft, a).occupiedMoraleAdd ?? 0));
   p.morale = Math.max(Math.min(p.morale, ctx.rules.data.economy.morale.min), p.morale + hated);
   if (p.fortLevel > 0) { // broken walls are patched up at once to a quarter of their strength (GDD §7)
-    const full = fortHp(ctx.rules, p.fortLevel, ctx.world.provinces[p.id].terrain);
+    const full = wallHp(ctx.rules, ctx.world, draft, p.id);
     p.fortHp = Math.max(p.fortHp, full * (ctx.rules.buildings.fortifications.afterCaptureByBreachHpPct / 100));
   }
   p.occupation = null;

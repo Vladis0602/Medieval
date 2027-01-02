@@ -5,6 +5,7 @@
 
 import { goFrom } from "./outliner.js";
 import { patchHtml } from "../dom/patch.js";
+import { keepStep } from "../parts/stepper.js";
 import { nextTab } from "../parts/window.js";
 import { provincePanelHtml, provinceTabs } from "./provinceInfo.js";
 
@@ -17,7 +18,7 @@ const DOUBLE_CLICK_MS = 300;
  * @param {object} opts
  * @param {() => void} opts.onClose             the close button
  * @param {(id: string) => void} opts.onPick     a neighbour in the Borders list
- * @param {(action: {type: "Build"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"RaiseLevies"|"BuildShip"|"CancelShip"|"RaiseRealm"|"CaptureChoice", value: string}) => void} [opts.onAction]
+ * @param {(action: {type: "Build"|"BuildGreatWork"|"CancelGreatWork"|"Demolish"|"CancelConstruction"|"Recruit"|"CancelRecruitment"|"RaiseLevies"|"BuildShip"|"CancelShip"|"RaiseRealm"|"CaptureChoice", value: string}) => void} [opts.onAction]
  *   a Build, Demolish or Cancel button in the Build section, or a Recruit or Cancel button in the Recruit section
  * @param {(kind: string, id: string) => void} [opts.onGo]  the owner's Diplomacy button
  * @param {(id: string) => void} [opts.onPickArmy]  Select on an army in the Troops tab
@@ -33,6 +34,8 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
   let wanted = "overview";
   let picked = null;
   let folds = {};
+  /** The port chosen for new ships in this province, or null. */
+  let port = null;
   let lastBuild = -Infinity;
 
   const toTop = () => { el.scrollTop = 0; const b = el.querySelector(".tab-body"); if (b) b.scrollTop = 0; };
@@ -60,11 +63,14 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b || !el.contains(b)) return;
     if (b.hasAttribute("data-close")) onClose();
+    else if (b.dataset.step) onGo(...b.dataset.step.split(":"));
     else if (b.dataset.tab) openTab(b.dataset.tab);
     else if (b.dataset.slot) pick(b.dataset.slot);
+    else if (b.dataset.port) { port = b.dataset.port; onView(); }
     else if (b.dataset.fold) { folds = { ...folds, [b.dataset.fold]: b.getAttribute("aria-expanded") !== "true" }; onView(); }
     else if (b.dataset.pickArmy) onPickArmy(b.dataset.pickArmy);
     else if (b.dataset.go) goFrom(b, onGo);
+    else if (b.dataset.spy) onAction({ type: "Agent", value: b.dataset.spy });
     else if (b.dataset.capture) onAction({ type: "CaptureChoice", value: b.dataset.capture });
     else if (b.hasAttribute("data-sally")) onAction({ type: "Sally", value: "" });
     else if (b.dataset.province) onPick(b.dataset.province);
@@ -73,6 +79,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
       lastBuild = e.timeStamp;
       if (!again) onAction({ type: "Build", value: b.dataset.build });
     }
+    else if (b.dataset.great) onAction({ type: b.dataset.great, value: "" });
     else if (b.dataset.demolish) onAction({ type: "Demolish", value: b.dataset.demolish });
     else if (b.dataset.cancel) onAction({ type: "CancelConstruction", value: b.dataset.cancel });
     else if (b.dataset.recruit) onAction({ type: "Recruit", value: b.dataset.recruit });
@@ -88,7 +95,7 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
     /** The tab to show for this province. */
     tabFor: (own) => (own || wanted === "troops" ? wanted : "overview"),
     /** The picked tile (only in the province it was picked in) and the open folds. */
-    view: (id) => ({ picked: id === shownId ? picked : null, folds: id === shownId ? folds : {} }),
+    view: (id) => ({ picked: id === shownId ? picked : null, folds: id === shownId ? folds : {}, port: id === shownId ? port : null }),
     /**
      * Show a province, or refresh it. A refresh changes only the texts and bars that differ
      * (ui/dom/patch.js), so clicks, focus and scroll survive while the game runs.
@@ -100,9 +107,9 @@ export function mountProvincePanel(el, { onClose, onPick, onAction = () => {}, o
       tabs = provinceTabs(info, parts.own);
       shownTab = parts.tab;
       const next = provincePanelHtml(info, { debug, ...parts });
-      if (info.id !== shownId) el.innerHTML = next; else if (next !== html) patchHtml(el, next);
+      if (info.id !== shownId) keepStep(el, () => { el.innerHTML = next; }); else if (next !== html) patchHtml(el, next);
       html = next;
-      if (info.id !== shownId) { shownId = info.id; picked = null; folds = {}; toTop(); }
+      if (info.id !== shownId) { shownId = info.id; picked = null; folds = {}; port = null; toTop(); }
       el.hidden = false;
     },
     hide() {

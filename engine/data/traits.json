@@ -119,8 +119,14 @@
     "cautious"
    ],
    "effects": {
-    "damagePct": 0.15,
-    "damageTakenPct": 0.15
+    "damagePct": 0.2,
+    "damageTakenPct": 0.1
+   }
+  },
+  "keen_eyed": {
+   "name": "Keen-eyed",
+   "effects": {
+    "sightPct": 0.3
    }
   },
   "just": {

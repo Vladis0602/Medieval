@@ -23,7 +23,8 @@
    "oathBroken": -30,
    "formerAllyAttacked": -15,
    "captiveReleased": 5,
-   "contractKept": 3
+   "contractKept": 3,
+   "spying": -3
   }
  },
  "descriptions": {

@@ -4,10 +4,9 @@
 // A behaviour of bots/index.js.
 
 import { crisisOf } from "../engine/deeds.js";
-import { atWar } from "../engine/diplomacy.js";
-import { realmIncome } from "../engine/economy.js";
-import { realmUpkeep } from "../engine/upkeep.js";
-import { isMinor, itsHour, tradePerHour } from "./intel.js";
+import { warsOf } from "../engine/diplomacy.js";
+import { itsHour, tradePerHour } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function treasurer(bot) {
@@ -19,17 +18,18 @@ export function treasurer(bot) {
 }
 
 /** @returns {[string, string]} the level, and why */
-function wanted({ rules, world, state, realmId }) {
+function wanted(bot) {
+  const { rules, world, state, realmId } = bot;
   const T = rules.data.bots.global.taxes;
   const { resources: { gold }, upkeepUnpaid } = state.realms[realmId];
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const morale = mine.reduce((s, pid) => s + state.provinces[pid].morale, 0) / mine.length;
-  const net = (realmIncome(rules, world, state)[realmId]?.gold ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total.gold ?? 0) + tradePerHour(state, realmId, "gold");
-  const poor = upkeepUnpaid || (net < 0 && gold / -net < T.poorHours);
+  const net = (incomeOf(bot).gold ?? 0) - (upkeepOf(bot)?.total.gold ?? 0) + tradePerHour(state, realmId, "gold");
+  const poor = (upkeepUnpaid && gold < 1) || (net < 0 && gold / -net < T.poorHours);
   const angry = morale < T.highFromMorale || crisisOf(state, realmId);
   if (poor) return angry ? ["normal", "we are short of gold, but the people would not bear more"] : ["high", "our gold is running out"];
   if (morale < T.lowBelowMorale) return ["low", "the people are close to revolt"];
   if (gold > T.richGold && net > 0) return ["low", "we have gold to spare"];
-  const war = world.realmIds.some((r) => !isMinor(r) && atWar(state, realmId, r));
+  const war = warsOf(state, realmId).length > 0;
   return war && !angry && gold < T.warGold ? ["high", "the war needs gold"] : ["normal", "nothing presses us"];
 }

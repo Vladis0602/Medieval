@@ -78,6 +78,36 @@ def km(a, b):
     return 2 * 6371 * math.asin(math.sqrt(h))
 
 
+def ring_area(ring):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) / 2
+
+
+def in_ring(x, y, ring):
+    odd = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax: odd = not odd
+    return odd
+
+
+def detached_parts(provinces):
+    """(province id, ring) of every part of a province, apart from its largest and the one with its seat,
+    that shares a border with another province. An island has only coast and is fine (D-264)."""
+    owners = {}
+    edges = lambda ring: (tuple(sorted((tuple(a), tuple(b)))) for a, b in zip(ring, ring[1:] + ring[:1]))
+    for p in provinces:
+        for ring in p.get("polygon") or []:
+            for e in edges(ring): owners.setdefault(e, set()).add(p["id"])
+    out = []
+    for p in provinces:
+        rings = p.get("polygon") or []
+        if len(rings) < 2: continue
+        largest = max(rings, key=lambda r: abs(ring_area(r)))
+        for ring in rings:
+            if ring is largest or in_ring(p["lon"], p["lat"], ring) or in_ring(*ring[0], largest): continue
+            if any(len(owners[e]) > 1 for e in edges(ring)): out.append((p["id"], ring))
+    return out
+
+
 def validate_map(m):
     """Checks static geography. Returns (errors, warnings)."""
     errors, warnings = [], []
@@ -115,6 +145,8 @@ def validate_map(m):
                 warnings.append(f"long link {p['id']} - {q['id']} ({km(p, q):.0f} km)")
     with_poly = sum(1 for p in prov if "polygon" in p)
     if 0 < with_poly < len(prov): errors.append(f"only {with_poly}/{len(prov)} provinces have polygons; run tools/build_shapes.py --write")
+    for pid, ring in detached_parts(prov):
+        errors.append(f"part of {pid} near {ring[0][1]}, {ring[0][0]} lies between other provinces; run tools/build_shapes.py --write (D-264)")
     if prov:
         near = {p["id"]: {n["id"] for n in p["neighbors"]} for p in prov}
         for pid in at_sea: near[pid].add("sea")          # armies reach islands on hired ships
@@ -127,12 +159,26 @@ def validate_map(m):
         if set(P) - seen: errors.append(f"map not connected: {sorted(set(P) - seen)}")
     errors += validate_seas(m)
     errors += validate_ways(m)
+    if m.get("id") and "ways" in m:
+        import fixed_routes
+        errors += fixed_routes.problems(m, fixed_routes.load(m["id"]))
     if "ways" in m:
         from untangle import crossings
         errors += [f"routes {a} and {b} cut through each other; run tools/build_shores.py {m['id']} --write (D-237)" for a, b in crossings(m)]
         from forks import FORK_OK, Net
+        errors += [f"{a[0]} {a[1]} and {b[0]} {b[1]} cut through each other at sea; run tools/build_shores.py {m['id']} --write (D-253)" for a, b in Net(m).sea_cuts()]
         errors += [f"{a[0]} {a[1]} and {b[0]} {b[1]} leave {place} too close to each other; run tools/build_shores.py {m['id']} --write (D-250)" for bad, place, a, b in Net(m).pairs() if bad > FORK_OK]
     return errors, warnings
+
+
+def in_lake(land, line, most=1.5):
+    """The lake a road runs through, or None: more than `most` km of it; to clip a bank is no matter (D-254)."""
+    wet = {}
+    for a, b in zip(line, line[1:]):
+        long = km({"lon": a[0], "lat": a[1]}, {"lon": b[0], "lat": b[1]}); n = max(1, math.ceil(long / 0.5))
+        for i in range(n):
+            if name := land.lake(a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n): wet[name] = wet.get(name, 0) + long / n
+    return next((name for name, d in wet.items() if d > most), None)
 
 
 def validate_ways(m):
@@ -153,10 +199,13 @@ def validate_ways(m):
                 out.append(f"road {key} is drawn over water" + redo)
             if n["link"] == "strait" and "seas" in m and j["wet"] * n["km"] > OPEN_WATER_KM:
                 out.append(f"strait {key}: {j['wet'] * n['km']:.0f} km of open water, more than {OPEN_WATER_KM}; hired ships cross that (D-236)")
+            if name := in_lake(land, line):
+                out.append(f"road {key} runs through {name} (D-254)" + redo)
             if j["astray"] > 0.04:
                 out.append(f"road {key} runs through a third province or crosses the border more than once" + redo)
             if abs(j["border"] - way.get("border", -1)) > 0.06:
                 out.append(f"road {key}: its border is not where the shapes have it" + redo)
+    out += [f"{p['id']}: the town lies in {l} (D-254)" for p in m["provinces"] if (l := land.lake(p["lon"], p["lat"]))]
     return out + [f"ways: {k} is no link; run tools/build_ways.py {m['id']} --write" for k in m["ways"] if k not in links]
 
 
@@ -202,7 +251,8 @@ def validate_shores(m):
     Maps without `shores` (test fixtures) are drawn straight from the town."""
     if "shores" not in m["seas"]:
         return []
-    from build_shores import INLET_KM, clear, shore_points, wet_km
+    from build_shores import INLET_KM, PORTS_KM, clear, shore_points, wet_km
+    from forks import dist
     from build_ways import Land
     land = Land(m); corners, _ = shore_points(m); shores = m["seas"]["shores"]; towns = {p["id"]: [p["lon"], p["lat"]] for p in m["provinces"]}; out = []; redo = f"; run tools/build_shores.py {m['id']} --write"
     pairs = {f"{pid}|{z['id']}": (pid, z) for z in m["seas"]["zones"] for pid in z["coasts"]}
@@ -217,6 +267,18 @@ def validate_shores(m):
             out.append(f"shore {key}: its line crosses land" + redo)
         if not s.get("km", 0) > 0 or wet_km(land, towns, key, s) > INLET_KM:
             out.append(f"shore {key}: its coast road is missing or leaves the province" + redo)
+    # A province by the sea has a way to it, and no more ports than it needs (D-253).
+    f = m["background"]["frame"]; edge = lambda v: min(abs(v[0] - f["lonMin"]), abs(v[0] - f["lonMax"]), abs(v[1] - f["latMin"]), abs(v[1] - f["latMax"])) < 0.01
+    on_sea = {pid for pid, _ in pairs.values()}
+    out += [f"{pid}: lies by the sea, but on no sea zone; add it to a zone's coasts and `coastal` to its features (D-253)" for pid, vs in corners.items() if pid not in on_sea and any(not edge(v) for v in vs)]
+    for pid in on_sea:
+        for k, s in shores.items():
+            line = [towns[pid], *s.get("land", []), s["at"]]
+            if k.split("|")[0] == pid and (name := in_lake(land, line)): out.append(f"coast road {k} runs through {name} (D-254)" + redo)
+        ports = sorted({tuple(s["at"]) for k, s in shores.items() if k.split("|")[0] == pid})
+        out += [f"{pid}: ports at {a} and {b} are less than {PORTS_KM} km apart: one is enough" + redo for i, a in enumerate(ports) for b in ports[i + 1:] if dist(a, b) < PORTS_KM - 1]
+        for k, s in shores.items():
+            if k.split("|")[0] == pid and any(o["at"] == s["at"] and (o["km"], o.get("land")) != (s["km"], s.get("land")) for j, o in shores.items() if j.split("|")[0] == pid): out.append(f"shore {k}: one port, but two roads to it" + redo)
     return out + [f"shores: {k} is no coast" + redo for k in shores if k not in pairs]
 
 
@@ -242,6 +304,8 @@ def validate_scenario(m, s):
     realms = {r["id"]: r for r in s["realms"]}
     tag = f"scenario {s.get('id')}"
     if s.get("mapId") != m["id"]: errors.append(f"{tag}: mapId {s.get('mapId')} != {m['id']}")
+    for rid in s.get("firstGame", []):
+        if not realms.get(rid, {}).get("playable"): errors.append(f"{tag}: firstGame names {rid}, which is no playable realm")
     sp = s.get("provinces", {})
     for pid in P:
         if pid not in sp: errors.append(f"{tag}: no owner for {pid}")
@@ -300,9 +364,12 @@ def validate_scenario(m, s):
         for x in al["members"]:
             if x not in realms: errors.append(f"{tag}: alliance with unknown realm {x}")
     pers = load_json(os.path.join(_HERE, "..", "engine", "data", "bot_personalities.json"))["personalities"]
+    work_kinds = load_json(os.path.join(_HERE, "..", "engine", "data", "great_works.json"))["kinds"]
     for r in s["realms"]:
         # Without one the realm takes the usual personality of its culture (D-159).
         if r.get("botPersonality") not in (None, "default", *pers): errors.append(f"{tag}: {r['id']} unknown botPersonality {r.get('botPersonality')}")
+        g = r.get("greatWork")
+        if g is not None and (g.get("kind") not in work_kinds or not g.get("name")): errors.append(f"{tag}: {r['id']} greatWork needs a known kind and a name")
     v = s.get("victory", {})
     if "alliance" not in v: errors.append(f"{tag}: victory.alliance rules missing")
     if not isinstance(v.get("matchYears"), int) or v["matchYears"] < 1: errors.append(f"{tag}: victory.matchYears must be a whole number ≥ 1")
@@ -492,9 +559,9 @@ def size_penalty(m, s, owned):
     return max(z["maxPenalty"], over * z["penaltyPerProvince"]) if over > 0 else 0
 
 
-def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="normal", owned=None):
+def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="normal", owned=None, wars=None, companies=None):
     """Morale target of a province (mirrors engine/morale.js moraleTarget): realm base morale +
-    culture + distance from the capital + buildings + raised levies + taxes + size of the realm, within min..max. Returns (target, parts)."""
+    culture + distance from the capital + buildings + raised levies + taxes + size of the realm + its wars + its companies on watch there (wars, companies: as at the start of the match, if not given), within min..max. Returns (target, parts)."""
     cfg = ECON["morale"]
     P = {p["id"]: p for p in m["provinces"]}
     p = P[pid]
@@ -513,6 +580,11 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="no
         base = s["defaults"]["startMorale"]
         culture = next(q["culture"] for q in m["provinces"] if s["provinces"][q["id"]]["owner"] == owner)
         dist = 0.0
+    if wars is None:
+        wars = sum(owner in (w["a"], w["b"]) for w in s.get("startingWars", []))
+    if companies is None:
+        start = realm.get("startArmy", s["defaults"]["startArmy"]) + realm.get("startArmyExtra", []) if realm and s["provinces"][pid].get("capital") and s["provinces"][pid]["owner"] == owner else []
+        companies = sum(u["count"] for u in start)
     parts = {
         "base": base,
         "culture": cfg["cultureMismatch"] if culture and p["culture"] != culture else 0,
@@ -522,6 +594,9 @@ def morale_target(m, s, pid, buildings=None, owner=None, levied=False, taxes="no
         "ruler": sum(TRAITS[t]["effects"].get("realmMoraleAdd", 0) for t in realm["ruler"].get("traits", [])) if realm else 0,
         "taxes": ECON["taxes"]["levels"][taxes]["morale"] if realm else 0,
         "size": size_penalty(m, s, owned if owned is not None else sum(st["owner"] == owner for st in s["provinces"].values())) if realm else 0,
+        "wars": max(cfg["war"]["maxPenalty"], wars * cfg["war"]["perWar"]) if realm else 0,
+        "army": min(cfg["army"]["max"], companies * cfg["army"]["perCompany"]) if realm else 0,
+        "conquest": 0,
     }
     return min(cfg["max"], max(cfg["min"], sum(parts.values()))), parts
 
@@ -558,7 +633,7 @@ def realm_profiles(m, s):
     for r in s["realms"]:
         ps = [p for p in prov if p["realm"] == r["id"]]
         n = len(ps)
-        rel = {res: (sum(production(p)[res] for p in ps) / n / avg[res]) if avg[res] else 1.0 for res in TRADE_RESOURCES}
+        rel = {res: (sum(production_raw(p)[res] for p in ps) / n / avg[res]) if avg[res] else 1.0 for res in TRADE_RESOURCES}
         terr, clim = defaultdict(int), defaultdict(int)
         for p in ps:
             terr[p["terrain"]] += 1; clim[climate(p)] += 1
@@ -682,7 +757,7 @@ def payback_hours(bid, level, p):
     """Hours for one level of an economy building to repay its cost in resource value (None if no direct return)."""
     eff = B["buildings"][bid]["effects"].get("productionPct", {})
     if not eff: return None
-    pr = production(p)
+    pr = production_raw(p)
     gain = sum(pr[r] * pct * VALUE[r] for r, pct in eff.items())
     return value_of(level_cost(bid, level, p)) / gain if gain > 0 else float("inf")
 
@@ -698,7 +773,7 @@ def realm_upkeep(m, s, realm_id):
     """Gold upkeep per hour at scenario start (forts + starting buildings) vs gold income."""
     prov = [p for p in merged_provinces(m, s) if p["realm"] == realm_id]
     forts = {f["level"]: f for f in B["fortifications"]["levels"]}
-    up = sum(forts[p["fortLevel"]]["upkeep"]["gold"] for p in prov if p["fortLevel"])
+    up = sum(forts[p["fortLevel"]]["upkeep"].get("gold", 0) for p in prov if p["fortLevel"])
     for bid, lvl in capital_buildings(s, realm_id).items():
         up += B["buildings"][bid].get("upkeep", {}).get("gold", 0) * lvl
     gold = sum(production(p)["gold"] for p in prov)

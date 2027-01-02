@@ -4,6 +4,11 @@
  "mapId": "europe_full",
  "name": "All Europe, 1200",
  "startSeason": "spring",
+ "firstGame": [
+  "hungary",
+  "england",
+  "byzantium"
+ ],
  "notes": "Rulers are historical. Ages are approximate for the year 1200. Traits and martial values are game design, not historical claims. Commander entries with generated=true are created by the engine with a culture-appropriate name.",
  "defaults": {
   "startResources": {
@@ -44,6 +49,7 @@
    "culture": "western",
    "color": "#2f4f9e",
    "playable": true,
+   "greatWork": {"kind": "cathedral", "name": "Notre-Dame", "text": "Building began in 1163 and was well under way in 1200."},
    "difficulty": "medium",
    "ruler": {
     "name": "Philip II Augustus",
@@ -92,6 +98,7 @@
    "culture": "central",
    "color": "#c9a227",
    "playable": true,
+   "greatWork": {"kind": "court", "name": "Imperial Castle", "text": "The Hohenstaufen built it up as a place for their courts and diets."},
    "difficulty": "medium",
    "ruler": {
     "name": "Philip of Swabia",
@@ -135,6 +142,7 @@
    "culture": "central",
    "color": "#8a5a2b",
    "playable": true,
+   "greatWork": {"kind": "court", "name": "Dankwarderode and the Lion", "text": "Henry the Lion's castle. The bronze lion before it stood for his right to judge."},
    "difficulty": "hard",
    "ruler": {
     "name": "Otto IV of Brunswick",
@@ -167,7 +175,7 @@
     "gold": 2400
    },
    "botPersonality": "aggressive_infantry",
-   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown, and so do the Hohenstaufens, your much larger neighbour. You start at peace, but don't expect it to last.",
+   "intro": "Few provinces, but rich trade along the Rhine. You claim the imperial crown, and so do the Hohenstaufens, your much larger neighbor. You start at peace, but don't expect it to last.",
    "designNotes": "Rich Rhineland trade, few provinces. Historical rival claimant to the imperial crown; starts at peace, with a deep grudge."
   },
   {
@@ -176,6 +184,7 @@
    "culture": "nordic",
    "color": "#b22a2a",
    "playable": true,
+   "greatWork": {"kind": "lodge", "name": "Roskilde Cathedral", "text": "One of the first great brick churches of the north, begun in the 1170s."},
    "difficulty": "easy",
    "ruler": {
     "name": "Canute VI",
@@ -215,6 +224,7 @@
    "culture": "central",
    "color": "#d6556b",
    "playable": true,
+   "greatWork": {"kind": "lodge", "name": "Wawel Cathedral", "text": "The second cathedral on the castle hill, from the 12th century."},
    "difficulty": "hard",
    "ruler": {
     "name": "Leszek the White",
@@ -249,8 +259,9 @@
    "id": "hungary",
    "name": "Kingdom of Hungary",
    "culture": "central",
-   "color": "#3d8b4f",
+   "color": "#1f5c35",
    "playable": true,
+   "greatWork": {"kind": "palace", "name": "Royal Palace", "text": "Rebuilt by Béla III, the king's father, in the late 12th century."},
    "difficulty": "easy",
    "ruler": {
     "name": "Emeric",
@@ -276,7 +287,7 @@
     "prov_slavonia": 60
    },
    "botPersonality": "horse_archer_raider",
-   "intro": "Large and wealthy, with the best land for horses, but little iron. Your brother Andrew holds Croatia and Dalmatia against you, and Galicia–Volhynia blocks the way east.",
+   "intro": "Large and wealthy, with the best land for horses, but little iron. Your brother Andrew rules Croatia as if he were king himself, and Galicia–Volhynia blocks the way east. Bosnia and Cumania are free to take.",
    "designNotes": "Large and wealthy, with the best horse land. King Emeric lost Croatia and Dalmatia to his brother Andrew in 1197."
   },
   {
@@ -285,6 +296,7 @@
    "culture": "italian",
    "color": "#0f8a8a",
    "playable": true,
+   "greatWork": {"kind": "arsenal", "name": "Arsenal", "text": "The state shipyard, by tradition founded in 1104."},
    "difficulty": "hard",
    "ruler": {
     "name": "Enrico Dandolo",
@@ -330,6 +342,7 @@
    "culture": "balkan",
    "color": "#6b8e23",
    "playable": true,
+   "greatWork": {"kind": "walls", "name": "Tsarevets", "text": "The fortress of the tsars on its hill above the river."},
    "difficulty": "hard",
    "ruler": {
     "name": "Kaloyan",
@@ -381,6 +394,7 @@
    "culture": "byzantine",
    "color": "#6a2c8a",
    "playable": true,
+   "greatWork": {"kind": "walls", "name": "Theodosian Walls", "text": "Eight hundred years old in 1200. The work is their full repair."},
    "difficulty": "easy",
    "ruler": {
     "name": "Alexios III Angelos",
@@ -427,6 +441,7 @@
    "culture": "british",
    "color": "#a8324a",
    "playable": true,
+   "greatWork": {"kind": "bridge", "name": "London Bridge", "text": "Begun in stone in 1176 and finished in 1209, under King John."},
    "difficulty": "easy",
    "ruler": {
     "name": "John",
@@ -466,6 +481,7 @@
    "culture": "iberian",
    "color": "#c98f1b",
    "playable": true,
+   "greatWork": {"kind": "hospital", "name": "Hospital del Rey", "text": "Founded by Alfonso VIII for the pilgrims to Santiago."},
    "difficulty": "hard",
    "ruler": {
     "name": "Alfonso VIII",
@@ -501,6 +517,7 @@
    "culture": "iberian",
    "color": "#d9683a",
    "playable": true,
+   "greatWork": {"kind": "palace", "name": "Aljafería", "text": "An 11th-century Moorish palace that became the seat of the kings of Aragon."},
    "difficulty": "medium",
    "ruler": {
     "name": "Peter II",
@@ -527,8 +544,9 @@
    "id": "portugal",
    "name": "Kingdom of Portugal",
    "culture": "iberian",
-   "color": "#2f7d5b",
+   "color": "#3f9a72",
    "playable": true,
+   "greatWork": {"kind": "lodge", "name": "Lisbon Cathedral", "text": "Begun after the city was taken in 1147."},
    "difficulty": "hard",
    "ruler": {
     "name": "Sancho I",
@@ -554,8 +572,9 @@
    "id": "almohads",
    "name": "Almohad Caliphate",
    "culture": "middle_eastern",
-   "color": "#4a6b2f",
+   "color": "#2a451a",
    "playable": true,
+   "greatWork": {"kind": "cathedral", "name": "Great Mosque and Giralda", "text": "The tower was finished in 1198, two years before the match begins."},
    "difficulty": "medium",
    "ruler": {
     "name": "Muhammad al-Nasir",
@@ -583,6 +602,7 @@
    "culture": "italian",
    "color": "#7a5230",
    "playable": true,
+   "greatWork": {"kind": "palace", "name": "Royal Palace and silk workshop", "text": "The palace workshop made the coronation mantle of Roger II in 1133–34."},
    "difficulty": "medium",
    "ruler": {
     "name": "Frederick II",
@@ -618,6 +638,7 @@
    "culture": "nordic",
    "color": "#3f7fb5",
    "playable": true,
+   "greatWork": {"kind": "lodge", "name": "Uppsala Cathedral", "text": "Begun later than 1200, with a master builder called from Paris."},
    "difficulty": "medium",
    "ruler": {
     "name": "Sverker II",
@@ -653,6 +674,7 @@
    "culture": "rus",
    "color": "#4b8f8c",
    "playable": true,
+   "greatWork": {"kind": "bridge", "name": "Great Bridge", "text": "A bridge over the Volkhov that joined the two halves of the town."},
    "difficulty": "medium",
    "ruler": {
     "name": "Mirosha Nezdinich",
@@ -680,6 +702,7 @@
    "culture": "rus",
    "color": "#8c4a6e",
    "playable": true,
+   "greatWork": {"kind": "walls", "name": "Golden Gate", "text": "The great gate of Yaroslav the Wise, from the 11th century."},
    "difficulty": "medium",
    "ruler": {
     "name": "Rurik Rostislavich",
@@ -698,7 +721,7 @@
    ],
    "moraleOverrides": {},
    "botPersonality": "balanced_castles",
-   "intro": "The old center of Rus. Galicia–Volhynia in the west and Chernigov in the north both want your throne. Only Pereyaslavl and the steppe are free to take.",
+   "intro": "The old center of Rus. Galicia–Volhynia in the west and Chernigov in the north both want your throne. Pereyaslavl, Minsk and the steppe are free to take.",
    "designNotes": "The old centre of Rus. Rich, central, and surrounded by rivals and the steppe."
   },
   {
@@ -707,6 +730,7 @@
    "culture": "rus",
    "color": "#5a5f9e",
    "playable": true,
+   "greatWork": {"kind": "cathedral", "name": "Dormition Cathedral", "text": "Built around 1160 and enlarged by Vsevolod after the fire of 1185."},
    "difficulty": "medium",
    "ruler": {
     "name": "Vsevolod the Big Nest",
@@ -734,6 +758,7 @@
    "culture": "british",
    "color": "#1f5f7a",
    "playable": true,
+   "greatWork": {"kind": "hospital", "name": "Holyrood Abbey", "text": "Founded by King David I in 1128."},
    "difficulty": "hard",
    "ruler": {
     "name": "William the Lion",
@@ -771,6 +796,7 @@
    "culture": "nordic",
    "color": "#7a8f3a",
    "playable": true,
+   "greatWork": {"kind": "arsenal", "name": "King's Boathouses", "text": "Long sheds on the shore for the king's warships."},
    "difficulty": "medium",
    "ruler": {
     "name": "Sverre",
@@ -809,8 +835,9 @@
    "id": "lombard_league",
    "name": "Lombard League",
    "culture": "italian",
-   "color": "#8a6fb0",
+   "color": "#6650ac",
    "playable": true,
+   "greatWork": {"kind": "bridge", "name": "Naviglio Grande", "text": "A canal to Milan, begun around 1177."},
    "difficulty": "hard",
    "ruler": {
     "name": "Giacomo Oldani",
@@ -842,6 +869,7 @@
    "culture": "italian",
    "color": "#c0392b",
    "playable": true,
+   "greatWork": {"kind": "arsenal", "name": "Lanterna", "text": "The harbour light. The first tower is usually dated to about 1128."},
    "difficulty": "hard",
    "ruler": {
     "name": "Rolandino Malapresa",
@@ -882,6 +910,7 @@
    "culture": "italian",
    "color": "#b84a8c",
    "playable": true,
+   "greatWork": {"kind": "hospital", "name": "Hospital of the Holy Spirit", "text": "Founded by Innocent III, the pope of this match, from 1198."},
    "difficulty": "hard",
    "ruler": {
     "name": "Innocent III",
@@ -917,6 +946,7 @@
    "culture": "rus",
    "color": "#c7792b",
    "playable": true,
+   "greatWork": {"kind": "cathedral", "name": "Dormition Cathedral", "text": "Built by Prince Mstislav around 1160."},
    "difficulty": "hard",
    "ruler": {
     "name": "Roman Mstislavich",
@@ -953,6 +983,7 @@
    "culture": "rus",
    "color": "#b0413e",
    "playable": true,
+   "greatWork": {"kind": "hospital", "name": "Yeletskyi Monastery", "text": "By tradition founded in 1060; its stone cathedral is from the 12th century."},
    "difficulty": "hard",
    "ruler": {
     "name": "Igor Svyatoslavich",
@@ -987,8 +1018,9 @@
    "id": "serbia",
    "name": "Grand Principality of Serbia",
    "culture": "balkan",
-   "color": "#d1495b",
+   "color": "#e0707e",
    "playable": true,
+   "greatWork": {"kind": "hospital", "name": "Studenica Monastery", "text": "Founded by Stefan's father Nemanja in the late 12th century."},
    "difficulty": "hard",
    "ruler": {
     "name": "Stefan Nemanjić",
@@ -1036,6 +1068,7 @@
    "culture": "balkan",
    "color": "#4a6fc4",
    "playable": true,
+   "greatWork": {"kind": "walls", "name": "Knin Fortress", "text": "Seat of the Croatian kings in the 11th century."},
    "difficulty": "hard",
    "ruler": {
     "name": "Duke Andrew",
@@ -1081,6 +1114,7 @@
    "culture": "iberian",
    "color": "#8e5fa8",
    "playable": true,
+   "greatWork": {"kind": "court", "name": "Hall of the Cortes", "text": "In 1188 Alfonso IX called an assembly here that included townsmen."},
    "difficulty": "hard",
    "ruler": {
     "name": "Alfonso IX",
@@ -1116,6 +1150,7 @@
    "culture": "central",
    "color": "#3f6f8f",
    "playable": true,
+   "greatWork": {"kind": "bridge", "name": "Judith Bridge", "text": "The first stone bridge in the land, finished around 1172 and named after a queen."},
    "difficulty": "hard",
    "ruler": {
     "name": "Ottokar I",
@@ -1271,7 +1306,7 @@
  "startingWars": [],
  "victory": {
   "type": "victory_points",
-  "matchYears": 1,
+  "matchYears": 2,
   "earlyWinShare": 0.5,
   "alliance": {
    "earlyWinShare": 0.6,
@@ -1368,7 +1403,7 @@
   },
   "prov_westphalia": {
    "owner": "welf",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_rhineland": {
    "owner": "welf",
@@ -1500,7 +1535,7 @@
   },
   "prov_sredets": {
    "owner": "bulgaria",
-   "fortLevel": 1
+   "fortLevel": 2
   },
   "prov_dristra": {
    "owner": "bulgaria",
@@ -1552,8 +1587,7 @@
   },
   "prov_normandy": {
    "owner": "england",
-   "fortLevel": 3,
-   "stronghold": true
+   "fortLevel": 3
   },
   "prov_lorraine": {
    "owner": "minor_lorraine",
@@ -2171,7 +2205,7 @@
   "Small regions are folded into neighbors: Picardy (into Artois), Utrecht (Holland), Hesse (Westphalia/Thuringia), Carniola (Carinthia), Lusatia (Meissen), Niš (Toplica), the Trevisan March (Verona).",
   "Straits (Øresund, the Channel at Dover, Messina, Bosporus and others) are links at −50% speed where the water is narrow. Waters wider than 50 km are crossed on hired ships.",
   "Ruler and commander ages are approximate for 1200. Traits and martial values are game design. Absalon (d. 1201) and Dandolo (d. 1205) will likely die early, which fits the history.",
-  "Balkan, Baltic, Steppe and Rus cultures have no unique units in v1 and use the core roster.",
+  "Balkan, Baltic and Steppe cultures have no unique units in v1 and use the core roster.",
   "Portugal, Navarre, the Italian cities, the Baltic peoples and the smaller Rus principalities are simplified.",
   "Frederick II was five years old in 1200; his regents command in his name.",
   "Provence was held by a branch of the house of Aragon. Leinster stands for the English lordship of Ireland.",
@@ -2253,7 +2287,7 @@
    {
     "a": "england",
     "b": "welf",
-    "value": 2,
+    "value": 1,
     "reason": "Otto IV was raised at the court of his uncle Richard I."
    },
    {

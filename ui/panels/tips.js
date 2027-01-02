@@ -3,7 +3,8 @@
 // data. tipHtml() picks the text for an element's data-tip ("unit:knights", "morale:prov_x").
 // Everything a player must know is also in the windows: tooltips only explain.
 
-import { coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
+import { greatWorkEffect } from "../../engine/index.js";
+import { warsOf, coastPlunder, PLUNDERED, harbourDues, lanesAt, baseProduction, buildingBonus, driftMorale, moraleTarget, taxLevel, outputFactor, provinceProductionNow, levyPenalty, isLevied, RESOURCES, seasonAt, seasonFactors, seasonInfo, provinceSupply } from "../../engine/index.js";
 import { FORT_ID } from "../../engine/forts.js";
 import { BORDER_FORT_ID } from "../../engine/borderForts.js";
 import { countText } from "../map/armies.js";
@@ -11,9 +12,10 @@ import { esc, label } from "../html.js";
 import { seasonText } from "../notifications/rules.js";
 import { dayPct, fmtSupply } from "./losses.js";
 import { roughHours } from "./routePreview.js";
+import { yardOf } from "./ships.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
-import { unitIcon } from "../parts/icons.js";
-import { signed } from "../format.js";
+import { icon, unitIcon } from "../parts/icons.js";
+import { plural, signed } from "../format.js";
 
 const percent = (share) => `${signed(share * 100)}%`;
 const rows = (list) => `<dl class="tip-rows">${list.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
@@ -32,6 +34,7 @@ function shipTipHtml(rules, id) {
   return `<strong>${esc(u.name)}</strong>${rows([
     ["Health", u.hp], u.melee && ["Boarding", u.melee], u.pierce && ["Shooting", u.pierce], ["Speed", `${u.speedKmh} km/h`],
     ...Object.entries(u.bonus).filter(([, v]) => v > 0).map(([tag, v]) => ["Bonus against", `${esc(name[tag] ?? label(tag))} ${signed(v)}`]),
+    ["Built in", esc(yardOf(rules, id))],
     ["Takes as a raider", `${Math.round(u.raidShare * 100)}% of a cargo, ${Math.round(u.raidShare * rules.sea.fleet.coastShare * 1000) / 10}% of a coast's output`],
   ])}${note([good && `Strong in ${good}.`, bad && `Weak in ${bad}.`].filter(Boolean).join("<br>"))}`;
 }
@@ -78,7 +81,7 @@ export function buildingTipHtml(rules, id, level = 0) {
   if (id === BORDER_FORT_ID) {
     const now = (l, text) => (l === level ? `<b>${text}</b>` : text);
     return `<strong>Border or coastal fort</strong>${rows(B.borderForts.levels.map((f, i) => [now(i + 1, `${i + 1} ${esc(f.name)}`), `defence ${percent(f.defenderBonus)}, holds attackers up ${f.stormHours} h (at Classic pace)`]))}${
-      note("Works only while your army, or an ally's, stands in it. Towards a sea it holds up those who land there. Then your province goes on building while the enemy is held up, and you see the land across the border, or the seas beyond. Empty, it does nothing. Taken by storm, it loses a level.")}`;
+      note(`Looks out ${rules.terrain.vision.fort} km over the border or the sea, also empty. It holds the enemy up only while your army, or an ally's, stands in it; towards a sea, those who land there. Your province goes on building meanwhile. Taken by storm, it loses a level.`)}`;
   }
   const b = B.buildings[id];
   if (!b) return "";
@@ -100,7 +103,7 @@ const DEEDS = { released: "Captive released", executed: "Captive executed", succ
 const deedRows = (state, owner) => (state.realms[owner]?.deeds ?? []).filter((d) => d.moraleAdd && d.until > state.time).map((d) => [DEEDS[d.deed] ?? label(d.deed), signed(d.moraleAdd)]);
 
 /** For what the fog of war hides (D-136). */
-const UNKNOWN_TIP = note("Unknown: it needs an army of yours in the province, or light cavalry next to it.");
+const UNKNOWN_TIP = note("Unknown: it needs an army of yours near the town, or an agent.");
 
 /** Why a province's morale is what it is, and where it is heading. */
 export function moraleTipHtml(pid, { world, engine, state }) {
@@ -111,8 +114,9 @@ export function moraleTipHtml(pid, { world, engine, state }) {
   const way = Math.abs(target - p.morale) < 0.5 ? "steady" : `${signed(perHour, 1)}/h`;
   return `<strong>Morale ${Math.round(p.morale)}%</strong> <span class="muted">${way}</span>${rows([
     [loyal ? "Loyal to this realm" : "Realm", signed(parts.base)], parts.culture && ["Foreign culture", signed(parts.culture)],
-    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.levies && ["Levies raised", signed(parts.levies)], parts.ruler && ["Just ruler", signed(parts.ruler)], ...deedRows(state, p.owner),
+    parts.distance && ["Far from the capital", signed(parts.distance)], parts.buildings && ["Buildings", signed(parts.buildings)], parts.works && [esc(world.realms[p.owner].greatWork.name), signed(parts.works)], parts.levies && ["Levies raised", signed(parts.levies)], parts.ruler && ["Just ruler", signed(parts.ruler)], ...deedRows(state, p.owner),
     parts.taxes && [`${taxLevel(engine.rules, state, p.owner).name} taxes`, signed(parts.taxes)], parts.size && ["Realm too large to rule", signed(parts.size)],
+    parts.wars && [`At war with ${plural(warsOf(state, p.owner).length, "realm", "realms")}`, signed(parts.wars)], parts.army && ["Army keeps order", signed(parts.army)], parts.conquest && ["Newly conquered", signed(parts.conquest)],
     ["<b>Heading for</b>", `<b>${Math.round(target)}%</b>`],
   ])}${note("Output rises and falls with morale.")}`;
 }
@@ -132,10 +136,12 @@ export function outputTipHtml(pid, resource, { world, engine, state }) {
   const plunder = PLUNDERED.includes(resource) ? coastPlunder(engine.rules, world, state, pid).share : 0;
   const taxes = resource === "gold" ? taxLevel(engine.rules, state, p.owner) : null;
   const dues = resource === "gold" ? harbourDues(engine.rules, world, state, pid) : 0;
+  const work = resource === "gold" ? greatWorkEffect(engine.rules, world, state, p.owner, "goldPct") : 0;
   const levies = isLevied(state, pid) ? levyPenalty(engine.rules, season)[resource] ?? 0 : 0;
   return `<strong>${esc(label(resource))} ${signed(now, 1)}/h</strong>${rows([
     ["Land", signed(base, 1)], bonus && ["Buildings", percent(bonus)], Math.abs(seasonal - 1) > 0.001 && [esc(label(season)), percent(seasonal - 1)],
     [`Morale ${Math.round(p.morale)}%`, `× ${(p.morale / 100).toFixed(2)}`], levies && ["Levies raised", percent(-levies)], taxes && taxes.gold !== 1 && [`${taxes.name} taxes`, percent(taxes.gold - 1)], damage < 1 && ["Raided or pillaged", percent(damage - 1)], plunder > 0 && ["Plundered from the sea", `−${Math.round(plunder * 1000) / 10}%`],
+    work && [esc(world.realms[p.owner].greatWork.name), percent(work)],
     dues && [`Harbour dues, ${lanesAt(engine.rules, world, state, pid).length} trade ${lanesAt(engine.rules, world, state, pid).length === 1 ? "lane" : "lanes"}`, signed(dues, 1)],
   ])}${note("Before upkeep.")}`;
 }
@@ -192,12 +198,14 @@ function fortTipHtml(pid, { engine, state }) {
  * An army on the map, as the army bar would describe it.
  * @param {NonNullable<ReturnType<typeof import("./army.js").armyInfo>>|null} a
  * @param {any} rules
+ * @param {any[]} [others]  armyInfo() of the armies on the same spot that it stands for (piles.js)
  */
-export function armyTipHtml(a, rules) {
+export function armyTipHtml(a, rules, others = []) {
   if (!a) return "";
-  return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span><br>${esc(a.status)}${
+  return `<strong>${esc(a.name)}</strong> <span class="muted">${esc(a.ownerName)}</span>${a.honours ? `<br>${icon("crown")} ${esc(a.honours)}` : ""}<br>${esc(a.status)}${
     a.rough ? note(`${a.rough}. Too far away to count its companies.`) : rows(a.units.map((u) => [`${unitIcon(rules, u.id)} ${esc(u.name)}`, countText(u.count)]))}${
-    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}`;
+    a.strength < 0.995 ? `<p class="tip-note">Strength ${Math.round(a.strength * 100)}%</p>` : ""}${a.losing ? `<p class="tip-note warn">${esc(a.losing)}</p>` : ""}${
+    others.length ? `<p class="tip-note">Also here, click to see them side by side:${others.map((o) => `<br>${esc(o.name)} · ${esc(o.rough || plural(o.companies, "company", "companies"))}`).join("")}</p>` : ""}`;
 }
 
 /**

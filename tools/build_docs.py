@@ -190,7 +190,7 @@ base = (14 + 10 * ch["plains"] - 1) * cm["plains"]
 for t in TER:
     d = (14 + 10 * ch[t] - 1) * cm[t]
     D.append(f"| {t} | {d:.1f} | {d / base * 100:.0f}% |")
-D += ["", "*Spearmen also cancel the charge entirely if they are ≥25% of the enemy army (§10), so on any terrain knights should never charge into massed spears.*", "",
+D += ["", "*Spearmen also take a part off the charge as big as their share of the enemy army (§10), so knights should never charge into massed spears.*", "",
       "### Winter attrition for a 20-unit army outside its territory (one week = 168 game hours)\n",
       "| Province | Climate | %/hour | ≈ HP lost over a winter week |", "|---|---|---|---|"]
 for pid in ["prov_great_plain", "prov_tyrol", "prov_prussia", "prov_scania", "prov_morea"]:
@@ -247,21 +247,28 @@ G += [f"| {u.replace('_', ' ')} | " + (", ".join(f"{B['buildings'][k]['name']} {
       for u, req in B["unitRequirements"].items() if u != "notes"]
 G += ["", f"*{B['recruitment']['notes']}*\n", "## 5. Fortifications\n",
       "| Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Free garrison | Food |", "|---|---|---|---|---|---|---|---|"]
-G += [f"| {f['level']} | {f['name']} | {_c(f['cost'])} | {f['buildHours']} h | {f['upkeep']['gold']:g} gold | +{int(f['defenderBonus']*100)}% | {f['garrisonLevies']} levies | {f['foodDays']} days |" for f in B["fortifications"]["levels"]]
+G += [f"| {f['level']} | {f['name']} | {_c(f['cost'])} | {f['buildHours']} h | {_c(f['upkeep'])} | +{int(f['defenderBonus']*100)}% | {f['garrisonLevies']} levies | {f['foodDays']} days |" for f in B["fortifications"]["levels"]]
 G += ["", f"Repair {B['fortifications']['repairPctPerHour']}% HP/hour when not besieged. Captured after a breach: fort keeps {B['fortifications']['afterCaptureByBreachHpPct']}% HP. {B['fortifications']['unpaidUpkeep']} Fort HP × terrain multiplier (terrain.json). Built one level at a time in the province's construction queue; cost and time × the terrain construction multiplier and slower in winter, as for other buildings (§2). Outside a siege the garrison's food refills by one day every {B['fortifications']['foodRefillHoursPerDay']} game hours; each Granary level adds {int(B['buildings']['granary']['effects']['fortFoodPct']*100)}% food.\n",
       "### Border forts (GDD §7, D-208)\n", "| Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |", "|---|---|---|---|---|---|---|",
-      *[f"| {i} | {f['name']} | {_c(f['cost'])} | {f['buildHours']} h | {f['upkeep']['gold']:g} gold | +{int(f['defenderBonus']*100)}% | {f['stormHours']} h |" for i, f in enumerate(B["borderForts"]["levels"], 1)], "",
-      "### Starting upkeep (forts + capital buildings) vs gold income\n", "| Realm | Upkeep/h | Gold/h | Share |", "|---|---|---|---|"]
+      *[f"| {i} | {f['name']} | {_c(f['cost'])} | {f['buildHours']} h | {_c(f['upkeep'])} | +{int(f['defenderBonus']*100)}% | {f['stormHours']} h |" for i, f in enumerate(B["borderForts"]["levels"], 1)], "",
+      "### Starting gold upkeep (forts + capital buildings) vs gold income\n", "| Realm | Upkeep/h | Gold/h | Share |", "|---|---|---|---|"]
 for r in _s["realms"]:
     up, gold = realm_upkeep(_m, _s, r["id"])
     G.append(f"| {r['name']} | {up:g} | {gold:g} | {up/gold:.0%} |")
 G += ["", "## 6. Capturing and raiding\n", "| On capture | Loot (share of building cost) | Building levels lost | Morale | Production penalty | Fort levels lost |", "|---|---|---|---|---|---|"]
 for k, o in B["capture"]["options"].items():
     G.append(f"| {k} | {int(o['lootPct']*100)}% | {o['buildingLevelsLost']} | {o['moraleChange']:+d} | −{int(o['productionPenaltyPct']*100)}% for {o['penaltyHours']} h | {o['fortLevelsLost']} |")
+mo = ECON["morale"]; cq = mo["conquest"]; rv = mo["revolt"]
+G += ["", f"**Conquered land (D-289):** morale falls to {cq['realm']['startsAt']}% at most, and {cq['realm']['moraleAdd']} weighs on its target, fading to nothing over {cq['realm']['days']} days (from independents: {cq['independent']['startsAt']}%, {cq['independent']['moraleAdd']}, {cq['independent']['days']} days). Meanwhile, below {rv['belowMorale']}% morale, it revolts with a chance of {int(rv['chancePerDay']*100)}% a day; {rv['guardCompanies']} companies of its owner in the city rule that out, fewer lower the chance. Not in land that was the taker's at the start of the match."]
 rd = B["raiding"]
 G += ["", f"**Raiding (Pillage order):** an army in an enemy province that is not besieging takes {int(rd['lootPctOfProductionPerHour']*100)}% of the province's production per hour as loot, cuts its production by {int(rd['provinceProductionPenaltyPct']*100)}% (lasting {rd['penaltyLastsHoursAfter']} h after the raid), lowers morale by {-rd['moraleChangePerStep']} every {rd['moraleStepHours']} h (no recovery while the penalty lasts), destroys one {'/'.join(rd['buildingCategories'])} building level every {rd['buildingLevelLostEveryHours']} h, and slows the raiding army by {int(rd['raiderSlowedPct']*100)}%. Raiding is a stance: a raiding army doesn't blockade, and a field army of the owner in the province stops the raid. Not in own or allied provinces.\n",
-      "## 7. Culture landmarks (v1.5)\n", "| Culture | Landmark | Cost | Time | Effect |", "|---|---|---|---|---|"]
-G += [f"| {c} | {l['name']} | {_c(l['cost'])} | {l['buildHours']} h | {l['effects']} |" for c, l in B["landmarks"].items() if c != "notes"]
+      "## 7. Great Works (D-310)\n"]
+GW = load_json("engine/data/great_works.json")
+G += [f"One per realm, in the city it starts with, in {GW['stages']} stages of {GW['stageHours']} h (Classic). A stage costs {GW['goldPerProvince']} gold and {GW['goodsPerProvince']} goods ({', '.join(GW['goods'])}, whatever there is most of) for every province of the realm, at least {GW['minProvinces']}. The benefit counts once all are finished and while the realm holds the city.\n",
+      "| Kind | Benefit | Realms (All Europe) |", "|---|---|---|"]
+_gs = json.load(open("map/europe_full/scenario-1200.json", encoding="utf-8"))
+for k, w in GW["kinds"].items():
+    G.append(f"| {w['name']} | {w['benefit']} | {'; '.join(r['name'] + ': ' + r['greatWork']['name'] for r in _gs['realms'] if r.get('greatWork', {}).get('kind') == k)} |")
 with open("docs/buildings-tables.md", "w", encoding="utf-8") as f: f.write("\n".join(G) + "\n")
 print("wrote docs/buildings-tables.md")
 

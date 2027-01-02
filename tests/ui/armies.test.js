@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, pairKey } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { armyMarkers, armyName, companies, linePath, MARKER, markerAt, routeLine, seatPoints, textOn } from "../../ui/map/armies.js";
+import { armyName } from "../../ui/annals.js";
+import { armyMarkers, companies, linePath, MARKER, markerAt, seatPoints, textOn } from "../../ui/map/armies.js";
 import { createMapModel } from "../../ui/map/mapSvg.js";
 import { armyInfo, armyBarHtml } from "../../ui/panels/army.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -54,12 +55,7 @@ test("a moving army is drawn along its link at the engine's fraction, and its ro
   assert.equal(m.moving, true);
   assert.ok(Math.abs(m.x - (seats[leg.a][0] + seats[leg.b][0]) / 2) < 1e-6);
   assert.ok(Math.abs(m.y - (seats[leg.a][1] + seats[leg.b][1]) / 2) < 1e-6);
-  const line = routeLine(seats, a, mid);
-  assert.deepEqual(line[0], [m.x, m.y]);
-  assert.deepEqual(line.slice(1), [seats[leg.b], ...a.move.path.map((p) => seats[p])]);
-  assert.equal(line.at(-1), seats[IH]);
   assert.equal(linePath([[0, 0], [1.25, 2]]), "M0.0 0.0L1.3 2.0");
-  assert.deepEqual(routeLine(seats, fresh().armies.army_1, 0), []);
 });
 
 test("hit-testing picks the nearest marker within the radius (shield centre above the seat)", () => {
@@ -75,6 +71,7 @@ test("hit-testing picks the nearest marker within the radius (shield centre abov
 test("names, counts and readable text colour", () => {
   assert.equal(armyName({ id: "army_12" }), "Army 12");
   assert.equal(companies({ units: { a: 2, b: 3 } }), 5);
+  assert.equal(companies({ units: { a: 1.8, b: 3 }, lost: { a: 2.2 } }), 7, "damaged companies count like whole ones, as in the army's cards");
   assert.equal(textOn("#c9a227"), "#2b2116");
   assert.equal(textOn("#2f4f9e"), "#ffffff");
 });

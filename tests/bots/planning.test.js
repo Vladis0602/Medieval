@@ -120,7 +120,7 @@ test("a castle that holds a pass into another realm is built one level higher", 
 test("a plunderer with nothing to take raids, goes home with the loot and stops there", () => {
   const start = (personality) => game({ personality, change: (s, east, west) => {
     Object.assign(east, { units: { men_at_arms: 1, light_cavalry: 3 }, homes: {} });
-    Object.assign(west, { units: { men_at_arms: 30 }, location: "prov_fenmoor" }); // too strong to go conquering beside it
+    Object.assign(west, { units: { men_at_arms: 30 }, location: "prov_fenmoor", road: { a: "prov_fenmoor", b: "prov_ironhold", f: 0.49 } }); // in sight, and too strong to go conquering beside it
   } });
   assert.ok(!start("balanced_castles").think(general).some((t) => t.type === "Pillage"));
   const g = start("raider");

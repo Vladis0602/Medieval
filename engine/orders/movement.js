@@ -21,8 +21,10 @@
 //   If the next province can no longer be entered when the army gets there, it stops.
 
 import { reject } from "./validate.js";
+import { VIA_FIELD, checkStops, closedTo } from "./stops.js";
+import { stopsAhead } from "../stops.js";
 import { straitClosed } from "../blockades.js";
-import { isSea, roadBetween } from "../coasts.js";
+import { isSea, portName, roadBetween } from "../coasts.js";
 import { canEnter, planDeparture, planMove, standingAt } from "../movement.js";
 import { battleOf } from "../battles.js";
 import { placeName } from "../fleets.js";
@@ -40,11 +42,12 @@ const MOVE_SCHEMA = {
   toward: { type: "id", optional: true },
   frac: { type: "number", min: 0, max: 1, optional: true },
   arriveAt: { type: "number", min: 0, optional: true },
+  via: VIA_FIELD,
 };
 const ARMY_SCHEMA = { armyId: { type: "id" } };
 
 /** The order's own field army, or a rejection. */
-function ownArmy(state, ctx, id) {
+export function ownArmy(state, ctx, id) {
   if (Object.hasOwn(state.voyages ?? {}, id)) return { error: reject("AtSea", "This army is at sea") };
   if (!Object.hasOwn(state.armies, id)) return { error: reject("UnknownArmy", `Unknown army "${id}"`) };
   const army = state.armies[id];
@@ -56,8 +59,8 @@ function ownArmy(state, ctx, id) {
 
 /** The order's target: a city, or a point on the road from provinceId toward a neighbour. */
 function targetOf(payload) {
-  const { provinceId, toward, frac } = payload;
-  return toward === undefined && frac === undefined ? { province: provinceId } : { province: provinceId, toward, frac };
+  const { provinceId, toward, frac, via } = payload;
+  return { province: provinceId, ...((toward !== undefined || frac !== undefined) && { toward, frac }), ...(via?.length && { via }) };
 }
 
 const provName = (ctx, pid) => placeName(ctx.world, pid);
@@ -68,7 +71,7 @@ function checkTarget(state, ctx, army, target) {
   if (target.toward === undefined && target.frac !== undefined) return reject("BadOrder", "frac needs toward");
   if (target.toward !== undefined || target.frac !== undefined) {
     if (target.frac === undefined) return reject("BadOrder", "toward needs frac");
-    if (!roadBetween(ctx.world, pid, target.toward)) {
+    if (!roadBetween(ctx.world, pid, target.toward) || portName(ctx.world.provinces[pid], target.toward) !== target.toward) {
       return reject("NoRoad", `No road from ${provName(ctx, pid)} to ${provName(ctx, target.toward)}`);
     }
     if (isSea(ctx.world, target.toward) && target.frac >= 0.5) return reject("AtSea", `The road from ${provName(ctx, pid)} ends at the shore`);
@@ -76,14 +79,12 @@ function checkTarget(state, ctx, army, target) {
     if (army.road && !army.move && samePoint(army.road, { a: pid, b: target.toward, f: target.frac })) {
       return reject("AlreadyThere", `${army.id} is already there`);
     }
-  } else if (!army.move && !army.road && pid === army.location) {
+  } else if (!army.move && !army.road && pid === army.location && !target.via) {
     return reject("AlreadyThere", `${army.id} is already in ${provName(ctx, pid)}`);
   }
   const dest = targetProvince(target);
-  if (!canEnter(state, army.owner, dest)) {
-    const owner = state.provinces[dest].owner;
-    return reject("CannotEnter", `You are at peace with ${ctx.world.realms[owner]?.name ?? owner}: your armies can't enter ${provName(ctx, dest)}`);
-  }
+  const problem = checkStops(state, ctx, army.owner, target.via) ?? closedTo(state, ctx, army.owner, dest);
+  if (problem) return problem;
   if (!planMove(ctx.rules, ctx.world, state, army, state.time, target)) {
     if (planMove(ctx.rules, ctx.world, { ...state, fleets: {} }, army, state.time, target)) return reject("StraitClosed", `Hostile ships close the strait on the way to ${provName(ctx, dest)}. Beat them at sea first`);
     return reject("NoRoute", `No way to ${provName(ctx, dest)}: every route crosses the land of a realm you are at peace with`);
@@ -237,6 +238,7 @@ function armyArrived(draft, item, ctx) {
   const here = leg.toFrac === 1 ? leg.b : leg.a;
   army.location = here;
   const move = army.move;
+  move.via = stopsAhead(move.via, leg.toFrac === 1 ? leg.a : leg.b, here);
   const final = !move.path.length && !move.point;
   ctx.emit("ArmyArrived", { realm: army.owner, armyId: army.id, provinceId: here, final });
   army.move = null; // standing in the city while contact is checked
@@ -302,17 +304,22 @@ function validateStopForced(state, order, ctx) {
   return army.forced ? null : reject("NotForced", `${army.id} is not on a forced march`);
 }
 
+/** An army that is faster or slower from now on: its march under way, or planned for later, is timed anew. */
+export function retimeMarch(draft, ctx, army) {
+  if (army.move) retimeLeg(draft, ctx, army);
+  else if (army.wait) {
+    const { target, arriveAt } = army.wait;
+    if (!waitToArrive(draft, ctx, army, target, arriveAt)) setOut(draft, ctx, army, target);
+  }
+}
+
 /** The army hurries from now on, or stops hurrying: a march under way, or planned for later, is timed anew. */
 function setForced(on) {
   return (draft, order, ctx) => {
     const army = draft.armies[order.payload.armyId];
     army.forced = on;
     ctx.emit("ArmyForcedMarch", { realm: army.owner, armyId: army.id, forced: on, provinceId: army.location });
-    if (army.move) retimeLeg(draft, ctx, army);
-    else if (army.wait) {
-      const { target, arriveAt } = army.wait;
-      if (!waitToArrive(draft, ctx, army, target, arriveAt)) setOut(draft, ctx, army, target);
-    }
+    retimeMarch(draft, ctx, army);
   };
 }
 

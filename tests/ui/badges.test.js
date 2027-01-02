@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RESOURCES } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { BADGE, buildingTiles, layoutBadges, RESOURCE_COLORS, rowOffset } from "../../ui/map/badges.js";
-import { builtRoadMarks, builtRoadPaths, createMapModel } from "../../ui/map/mapSvg.js";
+import { BADGE, buildingTiles, layoutBadges, RESOURCE_COLORS } from "../../ui/map/badges.js";
+import { builtRoadMarks, builtRoadWidths, builtRoadPaths, createMapModel } from "../../ui/map/mapSvg.js";
 import { buildingIconName, ICONS, resourceIconName } from "../../ui/parts/icons.js";
 import { rules, FIXTURE_MAPS } from "../helpers.js";
 
@@ -46,11 +46,6 @@ test("each kind can be switched off", () => {
   assert.deepEqual(layoutBadges(3, 200, { resources: true, buildings: false }), { coin: [0, 0], tiles: [] });
 });
 
-test("the row moves below a city that would be behind it", () => {
-  assert.equal(rowOffset(200, 13, 1, 60), BADGE.below);
-  assert.ok(rowOffset(5, 13, 1, 60) - BADGE.coin / 2 > 13);
-});
-
 test("every resource has a colour and a drawing, every building a drawing of its own", () => {
   for (const r of RESOURCES) { assert.ok(RESOURCE_COLORS[r], r); assert.equal(resourceIconName(r), r); }
   for (const b of order) { assert.ok(ICONS[buildingIconName(b)], b); assert.notEqual(buildingIconName(b), "build", b); }
@@ -68,4 +63,7 @@ test("a built road is bold half way to every neighbour by land, wider at level 2
   assert.equal(builtRoadPaths(model, (p) => (p === id ? 2 : 0))[2], one[1]);
   assert.equal(builtRoadPaths(model, (p) => (p === id ? 9 : 0))[2], one[1], "higher levels than drawn look like the highest");
   assert.equal(builtRoadMarks(model, () => 0), "");
+  const parts = (level) => [...builtRoadMarks(model, (p) => (p === id ? level : 0), 1).matchAll(/data-part="(\w+)"/g)].map((x) => x[1]);
+  assert.deepEqual([parts(1), parts(2)], [["edge"], ["edge", "bed"]], "a paved road has light between two lines (D-255)");
+  assert.ok(builtRoadWidths(2, 0.7).edge < builtRoadWidths(2, 2).edge, "thinner when the map is small");
 });

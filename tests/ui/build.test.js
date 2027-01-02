@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEngine, buildWorld, realmIncome, realmUpkeep, FORT_ID, hours } from "../../engine/index.js";
 import { loadMapFiles } from "../../host/loadGame.js";
-import { buildInfo, buildSectionHtml, hoursText } from "../../ui/panels/build.js";
+import { buildInfo, roadText, buildSectionHtml, hoursText, paybackText } from "../../ui/panels/build.js";
 import { realmEconomy, resourceBarHtml } from "../../ui/panels/resourceBar.js";
 import { seasonLine } from "../../ui/panels/topBar.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
@@ -30,13 +30,18 @@ test("options: only buildings allowed here, next level's cost, time, upkeep and 
   assert.ok(!ids.includes("farmland") && !ids.includes("mine") && !ids.includes("port"), "placement rules");
   assert.ok(ids.includes("lumber_camp"));
   const camp = b.options.find((o) => o.building === "lumber_camp");
-  assert.deepEqual([camp.level, camp.cost, camp.hours, camp.winter, camp.upkeep, camp.blocked], [1, { gold: 105, grain: 30 }, 6, false, 0, null]);
+  assert.deepEqual([camp.level, camp.cost, camp.hours, camp.winter, camp.upkeep, camp.blocked], [1, { gold: 105, grain: 30 }, 6, false, {}, null]);
   assert.ok(camp.payback > 0 && Number.isFinite(camp.payback));
-  assert.equal(b.options.find((o) => o.building === "church").payback, null, "no production bonus");
-  assert.ok(Math.abs(b.options.find((o) => o.building === "stables").upkeep - 0.5) < 1e-9);
+  assert.ok(Number.isFinite(b.options.find((o) => o.building === "church").payback), "a Church earns by the morale it adds (D-317)");
+  assert.equal(b.options.find((o) => o.building === "granary").payback, null, "earns nothing by itself");
+  assert.equal(hoursText(95.7), "4 d", "never 3 d 24 h");
+  const post = b.options.find((o) => o.building === "trading_post");
+  assert.ok(Number.isFinite(post.payback), "a Trading Post earns gold now (D-329)");
+  assert.equal(paybackText({ ...post, payback: Infinity, upkeep: { gold: 1 } }), "earns less than its upkeep");
+  assert.deepEqual(b.options.find((o) => o.building === "stables").upkeep, { gold: 0.2, timber: 0.3 });
   const fort = b.options.find((o) => o.building === FORT_ID);
   assert.deepEqual([fort.name, fort.level, fort.cost], [rules.fortLevels[1].name, 2, { gold: 150, timber: 150 }]);
-  assert.ok(Math.abs(fort.upkeep - 0.3) < 1e-9, "Motte-and-Bailey 0.5 − Palisade 0.2");
+  assert.ok(Math.abs(fort.upkeep.gold - 0.1) < 1e-9 && Math.abs(fort.upkeep.grain - 0.2) < 1e-9, "Motte-and-Bailey − Palisade");
   assert.deepEqual(b.slots, { used: 0, total: 4 });
   assert.equal(b.season, "spring");
 });
@@ -143,4 +148,11 @@ test("a reason that holds for the whole province is said once; full slots hide t
 
 test("building texts are one short sentence or two: the numbers are in the tooltip's rows", () => {
   for (const [id, b] of Object.entries(rules.data.buildings.buildings)) assert.ok(b.description.length <= 60, `${id}: ${b.description.length}`);
+});
+
+test("a road says what it does here: on plains only bad weather makes it worth it (D-319)", () => {
+  const T = rules.terrain;
+  assert.equal(roadText(T, { terrain: "plains", climate: "continental" }, 1), "Level 1 here: heavy infantry marches no faster in summer, 13% faster in winter.");
+  assert.match(roadText(T, { terrain: "hills", climate: "continental" }, 1), /17% faster in summer, 42% faster in winter/);
+  assert.match(roadText(T, { terrain: "mountains", climate: "northern" }, 1), /40% faster in summer, 8\.6 times as fast in winter/);
 });

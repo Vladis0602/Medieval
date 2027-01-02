@@ -50,6 +50,7 @@ Each step is finished, tested and tried by you before the next one starts. One f
 - **Done when:** the targets in that proposal are met.
 
 ### Step 2. A finish worth playing for (M, balance)
+*A newer proposal, made for two-year matches, is in `YEAR_TWO_PROPOSAL.md`; it advises against the countdown (2026-12-30).*
 1. **Crowning countdown (S).** From day 14 a side far enough ahead of the next starts a public countdown of 3 days. The others can break it by closing the gap. First record the gap between the first two sides on every day of the bot matches, then choose the lead; I expect about 10%, not 25%.
 2. **Early-win rule per scenario (S).** Shares that fit 30 realms, set in the scenario file.
 3. **Revolts (S).** Any province below 30% morale may rise. The code exists for succession crises. It brakes whoever conquers too fast.
@@ -58,7 +59,7 @@ Each step is finished, tested and tried by you before the next one starts. One f
 - **Done when:** 30–60% of bot matches end before day 28; the leader on day 14 wins at most 65%; no realm above twice its fair share.
 
 ### Step 3. A better first hour (M)
-1. **Council goals.** Two at a time after the hints end, such as "Take Holland within 6 days" for a small reward. They come from what the bots already work out for a realm.
+1. **Council goals.** Two at a time after the hints end, such as "Take Holland within 6 days" for a small reward. They come from what the bots already work out for a realm. *Built without a reward, two for every season (D-260).*
 2. **Advisor.** "What should I do?" shows the bot's own reasoning for your realm, and can be switched off.
 3. **Fewer clicks:** rally points, so new companies march to a chosen army by themselves.
 - Crusader Kings 3 reworked its tutorial around [short, interactive steps in a real campaign](https://gamedeveloper.com/design/deep-dive-refreshing-the-crusader-kings-iii-tutorial-mode-through-optimized-ux); we follow that idea.
@@ -85,10 +86,10 @@ Each step is finished, tested and tried by you before the next one starts. One f
 - **Done when:** at least a third of the wars between realms end with terms.
 
 ### Step 7. Stories (L)
-1. **Daily chronicle (S–M):** one illuminated page a day with conquests, the ranking and the biggest battle. It suits the manuscript style and changes no rules.
+1. **Daily chronicle (S–M, built 2026-12-28, D-257):** one illuminated page a day with conquests, the ranking and the biggest battle. It suits the manuscript style and changes no rules.
 2. **Rivalries (M):** rulers remember betrayals, ransoms and lost battles, and say so in their offers.
 3. **Event cards (L, planned as M15):** start with 20 good ones, not 100.
-4. **A last page for every match** with your story and a picture to share.
+4. **A last page for every match** with your story (built, D-257) and a picture to share (built, D-259).
 - **Done when:** you can retell a match the day after.
 
 ### Step 8. Reasons to come back, then other people (L)

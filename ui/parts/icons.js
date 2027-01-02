@@ -3,8 +3,13 @@
 // returns markup that points to it. Decorative by default: the text beside it carries the meaning.
 // Pass a label when an icon stands alone.
 
+import { workSymbols } from "./workPictures.js";
 import { armsIcon, armsSymbols } from "./arms.js";
+import { buildingPictureHtml, buildingSymbols } from "./buildingPictures.js";
+import { figureSymbols } from "./figures.js";
+import { peopleSymbols } from "./people.js";
 import { portraitHtml, portraitSymbols } from "./portraits.js";
+import { seasonSymbols } from "./seasonPictures.js";
 
 const F = `fill="currentColor" stroke="none"`;
 
@@ -94,11 +99,13 @@ export const ICONS = Object.freeze({
   chevron: `<path d="M8 4l8 8-8 8"/>`,
   up: `<path d="M12 21V4M5 11l7-7 7 7"/>`,
   plus: `<path d="M12 4v16M4 12h16"/>`,
+  cross: `<path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z" fill="currentColor"/>`,
   minus: `<path d="M4 12h16"/>`,
   lasso: `<path d="M12 4c5.500 0 9.500 2.500 9.500 6s-4 6-9.500 6-9.500-2.500-9.500-6 4-6 9.500-6z" stroke-dasharray="3.500 2.500"/><path d="M7 15.500c-2 1-2 4 .5 4s2 2 .5 3"/>`,
   fit: `<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>`,
   warning: `<path d="M12 3l10 18H2zM12 10v5"/><circle cx="12" cy="18" r="1.200" ${F}/>`,
   clock: `<circle cx="12" cy="12" r="9"/><path d="M12 6.500V12l4 2.500"/>`,
+  advisor: `<path d="M8.500 9a3.500 3.500 0 1 1 5.200 3.100c-1.200.7-1.700 1.400-1.700 2.900M12 18.500v.5"/>`,
   bell: `<path d="M5 17c2-2 1.500-5 2-8 .5-3 2.500-5 5-5s4.500 2 5 5c.5 3 0 6 2 8zM10 20.500c1 1 3 1 4 0"/>`,
 });
 
@@ -107,7 +114,7 @@ const ID = "icon-";
 /** The sprite with every drawing; put it on the page once, before anything uses icon(). */
 export function iconSprite() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
-    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}${portraitSymbols()}</defs></svg>`;
+    Object.entries(ICONS).map(([name, body]) => `<symbol id="${ID}${name}" viewBox="0 0 24 24">${body}</symbol>`).join("")}${armsSymbols()}${portraitSymbols()}${buildingSymbols()}${figureSymbols()}${peopleSymbols()}${seasonSymbols()}${workSymbols()}</defs></svg>`;
 }
 
 const attr = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -158,6 +165,9 @@ export function unitIcon(rules, id, opts) {
 export const unitPicture = (rules, id) => portraitHtml(id, rules.units[id]?.baseUnit) || unitIcon(rules, id, { cls: "icon-lg" });
 /** The same for a ship. */
 export const shipPicture = (rules, id) => portraitHtml(id, rules.sea.units[id]?.baseUnit) || icon("ship", { cls: "icon-lg" });
+
+/** A building's picture for tiles and lists (D-282), a fort as it looks at that level, or its icon if it has none. */
+export const buildingPicture = (id, level) => buildingPictureHtml(id, level) || buildingIcon(id, { cls: "icon-lg" });
 
 /** A realm's coat of arms with a rim in its colour (D-246), or a plain shield in the colour set around it. @param {string|null} [color] */
 export const shieldIcon = (color) => armsIcon(color) || icon("shield");

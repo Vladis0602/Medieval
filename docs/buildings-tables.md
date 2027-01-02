@@ -19,7 +19,7 @@ Each building type uses one slot at any level. Fortifications and Roads use no s
 
 Bonus slots: river +1, coastal +1, rich +1, capital +1.
 
-All Europe 1200 slot distribution: 3 slots × 11, 4 slots × 34, 5 slots × 80, 6 slots × 52, 7 slots × 17, 8 slots × 6, 9 slots × 3.
+All Europe 1200 slot distribution: 3 slots × 9, 4 slots × 33, 5 slots × 77, 6 slots × 56, 7 slots × 19, 8 slots × 6, 9 slots × 3.
 
 ## 2. Buildings
 
@@ -32,16 +32,16 @@ Level n costs level-1 cost × 1.6^(n−1) and takes build time × 1.4^(n−1). T
 | **Mine** | economy | 3 | 120 gold, 55 timber → 307 gold, 141 timber | 9 h → 17.6 h | — | terrain ≥ average for iron, or main resource | Ore pits, smelters and forges. |
 | **Horse Pastures** | economy | 3 | 330 gold, 75 grain, 60 timber → 845 gold, 192 grain, 154 timber | 9 h → 17.6 h | — | terrain ≥ average for horses, or main resource | Studs for horses, the scarcest resource. |
 | **Market Town** | economy | 3 | 105 gold, 45 timber → 269 gold, 115 timber | 12 h → 23.5 h | — | any | Market, fairs and tolls. |
-| **Trading Post** | trade | 2 | 135 gold, 60 timber → 216 gold, 96 timber | 9 h → 12.6 h | 0.3 gold | any | Trade routes through it, yours or an ally's, lose less. |
-| **Port** | trade | 2 | 150 gold, 120 timber → 240 gold, 192 timber | 12 h → 16.8 h | 0.3 gold | coastal only | Trades by sea and lets armies board ships. |
-| **Church / Monastery** | stability | 2 | 105 gold, 45 timber → 168 gold, 72 timber | 12 h → 16.8 h | — | any | Keeps the people calm, also in war. |
+| **Trading Post** | trade | 2 | 135 gold, 60 timber → 216 gold, 96 timber | 9 h → 12.6 h | — | any | Trade routes through it, yours or an ally's, lose less. |
+| **Port** | trade | 2 | 150 gold, 120 timber → 240 gold, 192 timber | 12 h → 16.8 h | 0.1 gold, 0.2 timber | coastal only | Trades by sea and lets armies board ships. |
+| **Church** | stability | 2 | 105 gold, 45 timber → 168 gold, 72 timber | 12 h → 16.8 h | — | any | Keeps the people calm, also in war. |
 | **Granary** | logistics | 2 | 75 gold, 60 timber → 120 gold, 96 timber | 9 h → 12.6 h | — | any | Food for sieges and winters. |
 | **Road** | logistics | 2 | 45 gold, 30 timber → 72 gold, 48 timber | 4.5 h → 6.3 h | — | any (no slot) | Armies march faster. Uses no slot. |
-| **Training Grounds** | military | 3 | 90 gold, 45 timber → 230 gold, 115 timber | 9 h → 17.6 h | 0.3 gold | any | Trains professional infantry. |
-| **Shipyard** | military | 2 | 180 gold, 210 timber → 288 gold, 336 timber | 15 h → 21 h | 0.5 gold | coastal only, beside a Port | Builds ships. Needs a Port. |
-| **Archery Range** | military | 2 | 75 gold, 60 timber → 120 gold, 96 timber | 9 h → 12.6 h | 0.3 gold | any | Trains archers and crossbowmen. |
-| **Stables** | military | 3 | 120 gold, 45 timber, 8 horses → 307 gold, 115 timber, 20 horses | 12 h → 23.5 h | 0.5 gold | any | Trains cavalry. |
-| **Siege Workshop** | military | 2 | 150 gold, 90 timber, 30 iron → 240 gold, 144 timber, 48 iron | 15 h → 21 h | 0.5 gold | any | Builds siege engines, here and at your sieges. |
+| **Training Grounds** | military | 3 | 90 gold, 45 timber → 230 gold, 115 timber | 9 h → 17.6 h | 0.1 gold, 0.2 timber | any | Trains professional infantry. |
+| **Shipyard** | military | 2 | 180 gold, 210 timber → 288 gold, 336 timber | 15 h → 21 h | 0.2 gold, 0.3 timber | coastal only, beside a Port | Builds ships. Needs a Port. |
+| **Archery Range** | military | 2 | 75 gold, 60 timber → 120 gold, 96 timber | 9 h → 12.6 h | 0.1 gold, 0.2 timber | any | Trains archers and crossbowmen. |
+| **Stables** | military | 3 | 120 gold, 45 timber, 8 horses → 307 gold, 115 timber, 20 horses | 12 h → 23.5 h | 0.2 gold, 0.3 timber | any | Trains cavalry. |
+| **Siege Workshop** | military | 2 | 150 gold, 90 timber, 30 iron → 240 gold, 144 timber, 48 iron | 15 h → 21 h | 0.2 gold, 0.3 timber | any | Builds siege engines, here and at your sieges. |
 
 ## 3. Payback of economy buildings (Europe 1200)
 
@@ -50,10 +50,10 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 | Building | Allowed in | L1 suited | L2 suited | L3 suited | L1 elsewhere (median) |
 |---|---|---|---|---|---|
 | Farmland | 89 provinces | 54 h | 86 h | 138 h | 113 h |
-| Lumber Camp | 122 provinces | 78 h | 124 h | 198 h | 310 h |
-| Mine | 91 provinces | 62 h | 99 h | 158 h | 268 h |
-| Horse Pastures | 81 provinces | 62 h | 99 h | 159 h | 372 h |
-| Market Town | 203 provinces | 80 h | 127 h | 203 h | 250 h |
+| Lumber Camp | 122 provinces | 97 h | 155 h | 248 h | 388 h |
+| Mine | 91 provinces | 88 h | 142 h | 226 h | 383 h |
+| Horse Pastures | 81 provinces | 97 h | 155 h | 248 h | 581 h |
+| Market Town | 203 provinces | 99 h | 159 h | 253 h | 312 h |
 
 ## 4. Units and the buildings they need
 
@@ -68,7 +68,7 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 | battering ram | Siege Workshop 1 |
 | trebuchet | Siege Workshop 2 |
 | chevaliers | Stables 2 |
-| longbowmen | Archery Range 2 |
+| longbowmen | Archery Range 1 |
 | schiltron spearmen | nothing (levy) |
 | genoese crossbowmen | Archery Range 2 |
 | jinetes | Stables 1 |
@@ -88,10 +88,10 @@ Game hours for one level to repay its cost in resource value. A match lasts ~672
 
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Free garrison | Food |
 |---|---|---|---|---|---|---|---|
-| 1 | Palisade | 60 gold, 90 timber | 6 h | 0.2 gold | +25% | 1 levies | 1 days |
-| 2 | Motte-and-Bailey | 150 gold, 150 timber | 12 h | 0.5 gold | +50% | 2 levies | 2 days |
-| 3 | Stone Keep | 375 gold, 90 timber, 60 iron | 24 h | 1.2 gold | +100% | 3 levies | 4 days |
-| 4 | Concentric Castle | 750 gold, 150 timber, 120 iron | 48 h | 3 gold | +150% | 4 levies | 6 days |
+| 1 | Palisade | 60 gold, 90 timber | 6 h | 0.1 gold, 0.1 grain | +25% | 1 levies | 1 days |
+| 2 | Motte-and-Bailey | 150 gold, 150 timber | 12 h | 0.2 gold, 0.3 grain | +50% | 2 levies | 2 days |
+| 3 | Stone Keep | 375 gold, 90 timber, 60 iron | 24 h | 0.5 gold, 0.7 grain | +100% | 3 levies | 4 days |
+| 4 | Concentric Castle | 750 gold, 150 timber, 120 iron | 48 h | 1.2 gold, 1.8 grain | +150% | 4 levies | 6 days |
 
 Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP. If the realm can't pay upkeep, forts lose 1% of their full HP per hour (unpaidDecayPctPerHour) and military buildings stop recruiting until a tick is paid in full. Fort HP × terrain multiplier (terrain.json). Built one level at a time in the province's construction queue; cost and time × the terrain construction multiplier and slower in winter, as for other buildings (§2). Outside a siege the garrison's food refills by one day every 6 game hours; each Granary level adds 50% food.
 
@@ -99,44 +99,44 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 
 | Lvl | Name | Cost | Time | Upkeep/h | Defender bonus | Holds attackers up |
 |---|---|---|---|---|---|---|
-| 1 | Watchtower | 45 gold, 60 timber | 5 h | 0.1 gold | +25% | 6 h |
-| 2 | Blockhouse | 105 gold, 120 timber | 10 h | 0.3 gold | +50% | 12 h |
-| 3 | Border Keep | 210 gold, 90 timber, 45 iron | 18 h | 0.6 gold | +75% | 24 h |
+| 1 | Watchtower | 45 gold, 60 timber | 5 h | 0.1 grain | +25% | 6 h |
+| 2 | Blockhouse | 105 gold, 120 timber | 10 h | 0.1 gold, 0.2 grain | +50% | 12 h |
+| 3 | Border Keep | 210 gold, 90 timber, 45 iron | 18 h | 0.2 gold, 0.4 grain | +75% | 24 h |
 
-### Starting upkeep (forts + capital buildings) vs gold income
+### Starting gold upkeep (forts + capital buildings) vs gold income
 
 | Realm | Upkeep/h | Gold/h | Share |
 |---|---|---|---|
-| Kingdom of France | 3.1 | 39.4 | 8% |
-| Holy Roman Empire (Hohenstaufen) | 4.8 | 38.8 | 12% |
-| Welf Germany (Otto IV) | 2.9 | 20.2 | 14% |
-| Kingdom of Denmark | 3.2 | 20 | 16% |
-| Duchy of Poland | 3.2 | 14.2 | 23% |
-| Kingdom of Hungary | 4.3 | 44.8 | 10% |
-| Republic of Venice | 3 | 23.4 | 13% |
-| Tsardom of Bulgaria | 3.2 | 15.4 | 21% |
-| Byzantine Empire | 9.3 | 84.8 | 11% |
-| Kingdom of England | 7.4 | 72.6 | 10% |
-| Kingdom of Castile | 4.2 | 16.2 | 26% |
-| Crown of Aragon | 3.2 | 36.2 | 9% |
-| Kingdom of Portugal | 3 | 26.8 | 11% |
-| Almohad Caliphate | 4.5 | 50.6 | 9% |
-| Kingdom of Sicily | 3.2 | 30.8 | 10% |
-| Kingdom of Sweden | 2.7 | 18.6 | 15% |
-| Novgorod Republic | 2.8 | 28.4 | 10% |
-| Principality of Kiev | 2.6 | 29.2 | 9% |
-| Grand Principality of Vladimir | 2.9 | 10.6 | 27% |
-| Kingdom of Scotland | 2.7 | 17.8 | 15% |
-| Kingdom of Norway | 3 | 20.6 | 15% |
-| Lombard League | 2.7 | 22 | 12% |
-| Republic of Genoa | 3.5 | 27.6 | 13% |
-| Papal States | 3 | 26.6 | 11% |
-| Galicia–Volhynia | 3 | 10.8 | 28% |
-| Principality of Chernigov | 2.4 | 8.8 | 27% |
-| Grand Principality of Serbia | 2.7 | 17.6 | 15% |
-| Duchy of Croatia and Dalmatia | 3 | 29.2 | 10% |
-| Kingdom of León | 2.7 | 13.8 | 20% |
-| Kingdom of Bohemia | 2.4 | 17.8 | 13% |
+| Kingdom of France | 1.3 | 31.5 | 4% |
+| Holy Roman Empire (Hohenstaufen) | 2 | 31 | 6% |
+| Welf Germany (Otto IV) | 1.3 | 21 | 6% |
+| Kingdom of Denmark | 1.3 | 16 | 8% |
+| Duchy of Poland | 1.3 | 11.4 | 11% |
+| Kingdom of Hungary | 1.8 | 35.8 | 5% |
+| Republic of Venice | 1.2 | 18.7 | 6% |
+| Tsardom of Bulgaria | 1.4 | 12.3 | 11% |
+| Byzantine Empire | 3.8 | 67.8 | 6% |
+| Kingdom of England | 3 | 59.7 | 5% |
+| Kingdom of Castile | 1.7 | 13 | 13% |
+| Crown of Aragon | 1.3 | 30.6 | 4% |
+| Kingdom of Portugal | 1.2 | 21.4 | 6% |
+| Almohad Caliphate | 1.8 | 40.5 | 4% |
+| Kingdom of Sicily | 1.3 | 24.6 | 5% |
+| Kingdom of Sweden | 1.1 | 18.1 | 6% |
+| Novgorod Republic | 1.1 | 22.7 | 5% |
+| Principality of Kiev | 1.1 | 23.4 | 5% |
+| Grand Principality of Vladimir | 1.2 | 8.5 | 14% |
+| Kingdom of Scotland | 1.1 | 14.2 | 8% |
+| Kingdom of Norway | 1.2 | 16.5 | 7% |
+| Lombard League | 1.1 | 20.8 | 5% |
+| Republic of Genoa | 1.4 | 22.1 | 6% |
+| Papal States | 1.2 | 21.3 | 6% |
+| Galicia–Volhynia | 1.2 | 8.6 | 14% |
+| Principality of Chernigov | 1 | 7 | 14% |
+| Grand Principality of Serbia | 1.1 | 14.1 | 8% |
+| Duchy of Croatia and Dalmatia | 1.2 | 23.4 | 5% |
+| Kingdom of León | 1.1 | 11 | 10% |
+| Kingdom of Bohemia | 1 | 14.2 | 7% |
 
 ## 6. Capturing and raiding
 
@@ -146,18 +146,21 @@ Repair 2% HP/hour when not besieged. Captured after a breach: fort keeps 25% HP.
 | pillage | 25% | 1 | -20 | −30% for 48 h | 0 |
 | raze | 40% | all | -40 | −50% for 72 h | 1 |
 
+**Conquered land (D-289):** morale falls to 25% at most, and -30 weighs on its target, fading to nothing over 7 days (from independents: 40%, -15, 4 days). Meanwhile, below 25% morale, it revolts with a chance of 35% a day; 3 companies of its owner in the city rule that out, fewer lower the chance. Not in land that was the taker's at the start of the match.
+
 **Raiding (Pillage order):** an army in an enemy province that is not besieging takes 50% of the province's production per hour as loot, cuts its production by 50% (lasting 24 h after the raid), lowers morale by 10 every 12 h (no recovery while the penalty lasts), destroys one economy building level every 12 h, and slows the raiding army by 20%. Raiding is a stance: a raiding army doesn't blockade, and a field army of the owner in the province stops the raid. Not in own or allied provinces.
 
-## 7. Culture landmarks (v1.5)
+## 7. Great Works (D-310)
 
-| Culture | Landmark | Cost | Time | Effect |
-|---|---|---|---|---|
-| western | Gothic Cathedral | 900 gold, 300 timber | 72 h | +10 morale in all provinces; Church effects ×1.5 |
-| central | Miners' Guild Hall | 750 gold, 225 timber, 75 iron | 60 h | +25% iron and gold in all hills/mountain provinces |
-| nordic | Leidang Harbour | 600 gold, 375 timber | 48 h | Levies muster in half the time; raiding loot +50% |
-| byzantine | Theodosian Walls | 1200 gold, 150 timber, 180 iron | 96 h | Capital fort HP ×1.5; garrison +4 levies |
-| italian | Arsenal | 900 gold, 450 timber | 72 h | Siege engines −30% cost; all trade routes −25% carriage loss |
-| iberian | Commandery of the Order | 750 gold, 120 iron | 60 h | Knights and Jinetes −20% cost; +10% damage when defending own territory |
-| british | Royal Exchequer | 900 gold, 150 timber | 60 h | +10% gold realm-wide; upkeep −20% |
-| rus | Kremlin | 600 gold, 600 timber | 60 h | Forts in forest provinces +25% HP; winter attrition in own land 0 |
-| middle_eastern | Caravanserai Network | 900 gold, 225 timber | 72 h | Trade routes travel 50% faster; +1 supply in all owned provinces |
+One per realm, in the city it starts with, in 3 stages of 24 h (Classic). A stage costs 22 gold and 300 goods (grain, timber, iron, whatever there is most of) for every province of the realm, at least 4. The benefit counts once all are finished and while the realm holds the city.
+
+| Kind | Benefit | Realms (All Europe) |
+|---|---|---|
+| Great Cathedral | +6 morale in every province | Kingdom of France: Notre-Dame; Almohad Caliphate: Great Mosque and Giralda; Grand Principality of Vladimir: Dormition Cathedral; Galicia–Volhynia: Dormition Cathedral |
+| Royal Palace | +10% gold from every province | Kingdom of Hungary: Royal Palace; Crown of Aragon: Aljafería; Kingdom of Sicily: Royal Palace and silk workshop |
+| Great Bridge | +7% gold and +1 supply in every province, armies march 15% faster in your own land | Kingdom of England: London Bridge; Novgorod Republic: Great Bridge; Lombard League: Naviglio Grande; Kingdom of Bohemia: Judith Bridge |
+| Great Walls | Castles and border forts cost 75% less upkeep, and castle walls are 22% stronger | Tsardom of Bulgaria: Tsarevets; Byzantine Empire: Theodosian Walls; Principality of Kiev: Golden Gate; Duchy of Croatia and Dalmatia: Knin Fortress |
+| Arsenal | Companies, siege engines and ships cost 30% less gold and are ready 35% sooner | Republic of Venice: Arsenal; Kingdom of Norway: King's Boathouses; Republic of Genoa: Lanterna |
+| Masters' Lodge | Buildings, forts and roads cost 45% less and are ready 45% sooner | Kingdom of Denmark: Roskilde Cathedral; Duchy of Poland: Wawel Cathedral; Kingdom of Portugal: Lisbon Cathedral; Kingdom of Sweden: Uppsala Cathedral |
+| Great Hospital | Damaged companies recover 75% faster, and armies cost 15% less gold | Kingdom of Castile: Hospital del Rey; Kingdom of Scotland: Holyrood Abbey; Papal States: Hospital of the Holy Spirit; Principality of Chernigov: Yeletskyi Monastery; Grand Principality of Serbia: Studenica Monastery |
+| High Court | +5 morale in every province, and conquered land calms down 75% sooner | Holy Roman Empire (Hohenstaufen): Imperial Castle; Welf Germany (Otto IV): Dankwarderode and the Lion; Kingdom of León: Hall of the Cortes |

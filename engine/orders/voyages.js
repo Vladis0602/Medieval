@@ -1,7 +1,7 @@
 // Armies cross the sea (stage 4 of the naval layer, D-198 to D-201). Rules and state: engine/voyages.js.
 //
-//   Embark {armyId, provinceId}        march to the Port from which it gets to that coast soonest, hire
-//     ships there and cross. Paid when it has boarded. Any march order, or Halt, before that calls it off.
+//   Embark {armyId, provinceId, via?}  march to the Port from which it gets to that coast soonest, hire
+//     ships there and cross. With stops (D-299) through them first; if the last one is a Port, from there. Paid when it has boarded. Any march order, or Halt, before that calls it off.
 //   RedirectVoyage {armyId, provinceId}  an army at sea lands somewhere else.
 // Boarded -> VoyageLeg from zone to zone -> the last leg includes the landing -> back in state.armies,
 // where it fights whoever stands in the city, or whoever holds the coast road to that sea (D-222): then it
@@ -17,16 +17,19 @@ import { heldShore, isSea } from "../coasts.js";
 import { atWar } from "../diplomacy.js";
 import { commanderFate } from "../captives.js";
 import { battleOf } from "../battles.js";
-import { fleetsIn, isZone, sailingTimes, seaBattleOf, coastHours } from "../fleets.js";
+import { fleetRoute, fleetsIn, isZone, sailingTimes, seaBattleOf, coastHours } from "../fleets.js";
 import { scaleHomes } from "../levies.js";
 import { canEnter } from "../movement.js";
 import { MS_PER_HOUR } from "../time.js";
 import { boardingMs, canBoard, escortFights, hunters, landingHours, nearestShore, openShore, passage, planCrossing, planVoyage, seaWay, sunkShare } from "../voyages.js";
 import { checkContact, dropSpentCompanies } from "./battles.js";
+import { setSail, watch } from "./fleets.js";
 import { depart, stopWaiting } from "./march.js";
+import { VIA_FIELD, checkStops } from "./stops.js";
 import { reject } from "./validate.js";
 
 const SCHEMA = { armyId: { type: "id" }, provinceId: { type: "id" } };
+const EMBARK_SCHEMA = { ...SCHEMA, via: VIA_FIELD };
 const nameOf = (ctx, pid) => ctx.world.provinces[pid]?.name ?? pid;
 
 function checkCoast(state, ctx, realm, pid) {
@@ -37,7 +40,7 @@ function checkCoast(state, ctx, realm, pid) {
 }
 
 function validateEmbark(state, order, ctx) {
-  const { armyId, provinceId: dest } = order.payload;
+  const { armyId, provinceId: dest, via } = order.payload;
   if (Object.hasOwn(state.voyages, armyId)) return reject("AtSea", "This army is at sea already");
   if (!Object.hasOwn(state.armies, armyId)) return reject("UnknownArmy", `Unknown army "${armyId}"`);
   const army = state.armies[armyId];
@@ -46,10 +49,10 @@ function validateEmbark(state, order, ctx) {
   if (army.role !== "field") return reject("NotFieldArmy", `${armyId} is a garrison`);
   if (battleOf(state, armyId)) return reject("InBattle", "This army is fighting a battle");
   if (army.move?.retreat) return reject("Retreating", "This army is retreating");
-  const problem = checkCoast(state, ctx, realm, dest);
+  const problem = checkCoast(state, ctx, realm, dest) ?? checkStops(state, ctx, realm, via);
   if (problem) return problem;
-  if (!army.move && !army.road && army.location === dest) return reject("AlreadyThere", `${armyId} is already in ${nameOf(ctx, dest)}`);
-  if (!planCrossing(ctx.rules, ctx.world, state, army, dest)) return reject("NoPort", `No open Port of yours or your allies' from which this army could sail to ${nameOf(ctx, dest)}`);
+  if (!army.move && !army.road && army.location === dest && !via?.length) return reject("AlreadyThere", `${armyId} is already in ${nameOf(ctx, dest)}`);
+  if (!planCrossing(ctx.rules, ctx.world, state, army, dest, { via })) return reject("NoPort", `No open Port of yours or your allies' from which this army could sail to ${nameOf(ctx, dest)}`);
   return tooPoor(state, ctx, army);
 }
 
@@ -59,12 +62,12 @@ function tooPoor(state, ctx, army) {
 }
 
 function applyEmbark(draft, order, ctx) {
-  const { armyId, provinceId: dest } = order.payload;
+  const { armyId, provinceId: dest, via } = order.payload;
   const army = draft.armies[armyId];
-  const plan = planCrossing(ctx.rules, ctx.world, draft, army, dest);
+  const plan = planCrossing(ctx.rules, ctx.world, draft, army, dest, { via });
   callOff(draft, ctx, armyId);
   stopWaiting(ctx, army);
-  if (plan.march) depart(draft, ctx, army, plan.march, { province: plan.port });
+  if (plan.march) depart(draft, ctx, army, plan.march, { province: plan.port, via: plan.stops });
   draft.embarks[armyId] = { port: plan.port, dest, boardedAt: null, scheduleId: null };
   ctx.emit("ArmyEmbarkOrdered", { realm: army.owner, armyId, provinceId: army.location, port: plan.port, dest, etaAt: Math.ceil(plan.arriveAt) });
   if (!plan.march) startBoarding(draft, ctx, army);
@@ -98,7 +101,7 @@ function armyBoarded(draft, item, ctx) {
   const army = draft.armies[armyId];
   if (!army || army.move || army.road || army.location !== e.port) return;
   const { rules, world } = ctx;
-  const way = canBoard(rules, world, draft, army.owner, e.port, true) && canEnter(draft, army.owner, e.dest) ? seaWay(rules, world, draft, army.owner, e.port, e.dest) : null;
+  const way = canBoard(rules, world, draft, army.owner, e.port, true) && canEnter(draft, army.owner, e.dest) ? seaWay(rules, world, draft, army, e.port, e.dest) : null;
   const cost = passage(rules, world, army);
   const why = battleOf(draft, armyId) ? "battle" : !way ? "closed" : tooPoor(draft, ctx, army) ? "gold" : null;
   if (why) { ctx.emit("ArmyEmbarkFailed", { realm: army.owner, armyId, provinceId: e.port, dest: e.dest, reason: why }); return; }
@@ -109,7 +112,7 @@ function armyBoarded(draft, item, ctx) {
   const v = { id: armyId, owner: army.owner, army, from: e.port, dest: e.dest, at: e.port, path: way.path, leg: null, retreat: false, scheduleId: null };
   draft.voyages[armyId] = v;
   sailOn(draft, ctx, v);
-  ctx.emit("ArmyEmbarked", { realm: v.owner, armyId, provinceId: v.from, dest: v.dest, cost, etaAt: Math.ceil(draft.time + (way.hours + landingHours(rules, world, draft, v.owner, v.dest)) * MS_PER_HOUR) });
+  ctx.emit("ArmyEmbarked", { realm: v.owner, armyId, provinceId: v.from, dest: v.dest, cost, etaAt: Math.ceil(draft.time + (way.hours + way.land) * MS_PER_HOUR) });
 }
 
 /** The next stretch: to the next zone with its escort, or onto the coast. */
@@ -119,11 +122,17 @@ function sailOn(draft, ctx, v) {
   const to = v.path.shift() ?? v.dest;
   const coast = isZone(world, to) ? (isZone(world, v.at) ? null : [to, v.at]) : [v.at, to];
   const sail = coast ? coastHours(rules, world, draft, speed, ...coast) : sailingTimes(rules, world, draft, v.owner, speed, v.at)[to].hours;
-  const hours = sail + (isZone(world, to) ? 0 : landingHours(rules, world, draft, v.owner, to));
+  const hours = sail + (isZone(world, to) ? 0 : landingHours(rules, world, draft, v.army, to, v.at));
   const leg = { from: v.at, to, startedAt: draft.time, arriveAt: Math.ceil(draft.time + hours * MS_PER_HOUR) };
   if (isZone(world, to) && !v.retreat) {
     for (const f of fleetsIn(draft, v.at).filter((x) => x.owner === v.owner && x.task === "escort" && !seaBattleOf(draft, x.id))) {
-      f.move = { path: [], leg: { ...leg }, retreat: false, escorting: true, scheduleId: ctx.schedule(leg.arriveAt, "FleetArrived", { fleetId: f.id }) }; // it gets there first
+      if (f.spot) { // it lies on a way of this sea, not beside the army: it follows at its own speed
+        const way = fleetRoute(rules, world, draft, f, to);
+        if (way) setSail(draft, ctx, f, way.path, { escorting: true });
+        continue;
+      }
+      f.move = { path: [], leg: { ...leg, stopAt: null }, stop: null, retreat: false, escorting: true, scheduleId: ctx.schedule(leg.arriveAt, "FleetArrived", { fleetId: f.id }) }; // it gets there first
+      watch(draft, ctx, f);
     }
   }
   v.leg = leg;
@@ -139,6 +148,25 @@ function voyageLeg(draft, item, ctx) {
   if (!isZone(ctx.world, to)) { land(draft, ctx, v); return; }
   v.at = to;
   if (!meetsHostiles(draft, ctx, v)) sailOn(draft, ctx, v);
+}
+
+/**
+ * A province changes hands while ships are on their last stretch to it: a landing timed for a friendly Port
+ * takes at least as long as one on an open shore now, through land that has become hostile, and the other way round (D-292). What is left of the walk to the
+ * city grows or shrinks with it, so nobody jumps on the map.
+ * @param {() => void} change  gives the province its new owner
+ */
+export function retimeLandings(draft, ctx, pid, change) {
+  const msFor = (v) => landingHours(ctx.rules, ctx.world, draft, v.army, pid, v.leg.from, v.leg.startedAt) * MS_PER_HOUR;
+  const coming = Object.values(draft.voyages).filter((v) => v.leg?.to === pid).map((v) => ({ v, was: msFor(v) }));
+  change();
+  for (const { v, was } of coming) {
+    const now = msFor(v), left = v.leg.arriveAt - draft.time;
+    if (now === was) continue;
+    ctx.cancel(v.scheduleId);
+    v.leg.arriveAt = Math.ceil(draft.time + (left > was ? left - was + now : (left * now) / was));
+    v.scheduleId = ctx.schedule(v.leg.arriveAt, "VoyageLeg", { armyId: v.id });
+  }
 }
 
 /** In a zone: does it have to wait for its escort's battle, or is it attacked? */
@@ -175,7 +203,7 @@ function attacked(draft, ctx, v, foes) {
 
 /** Sail to the nearest friendly coast; its id, or null if there is none. */
 function turnBack(draft, ctx, v) {
-  const shore = nearestShore(ctx.rules, ctx.world, draft, v.owner, v.at);
+  const shore = nearestShore(ctx.rules, ctx.world, draft, v.army, v.at);
   if (!shore) return null;
   Object.assign(v, { retreat: true, dest: shore.dest, path: shore.path });
   sailOn(draft, ctx, v);
@@ -192,7 +220,7 @@ export function takeOff(draft, ctx, army) {
   if (army.road && !beach) return false;
   let best = null;
   for (const z of beach ? [beach] : ctx.world.seas.ofProvince[pid] ?? []) {
-    const shore = nearestShore(ctx.rules, ctx.world, draft, army.owner, z, pid);
+    const shore = nearestShore(ctx.rules, ctx.world, draft, army, z, pid);
     if (shore && (!best || shore.hours < best.hours)) best = { ...shore, path: [z, ...shore.path] };
   }
   if (!best) return false;
@@ -217,7 +245,7 @@ function lost(draft, ctx, v, foe) {
 /** Ashore. If the land is closed to it by now, it sails to the nearest friendly coast. */
 function land(draft, ctx, v) {
   const { dest, army } = v;
-  const held = heldShore(draft, v.owner, dest, v.at);
+  const held = heldShore(ctx.world, draft, v.owner, dest, v.at);
   if (!canEnter(draft, v.owner, dest)) {
     const to = turnBack(draft, ctx, v);
     if (to) ctx.emit("VoyageDiverted", { realm: v.owner, armyId: v.id, provinceId: dest, to });
@@ -277,7 +305,7 @@ export function voyageTick(draft, ctx) {
 }
 
 export const VOYAGE_ORDERS = {
-  Embark: { schema: SCHEMA, validate: validateEmbark, apply: applyEmbark },
+  Embark: { schema: EMBARK_SCHEMA, validate: validateEmbark, apply: applyEmbark },
   RedirectVoyage: { schema: SCHEMA, validate: validateRedirect, apply: applyRedirect },
 };
 export const VOYAGE_SCHEDULED = { ArmyBoarded: armyBoarded, VoyageLeg: voyageLeg };

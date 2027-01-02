@@ -5,8 +5,12 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
+    "browser": "node --test \"tests/browser/*.browser.js\"",
     "headless": "node tools/headless.js",
     "seasons": "node tools/season_sim.js",
     "botgames": "node tools/bot_games.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

@@ -4,26 +4,29 @@
 // played out with the real combat code on the kinds of land where it expects to fight (D-153). The buildings it needs come first.
 // A behaviour of bots/index.js.
 
-import { atWar } from "../engine/diplomacy.js";
+import { realmCost } from "../engine/greatWorks.js";
+import { atWar, warsOf } from "../engine/diplomacy.js";
 import { simulateBattle } from "../engine/combat.js";
 import { provinceSlots, workCost } from "../engine/buildings.js";
-import { realmIncome } from "../engine/economy.js";
 import { usedSlots } from "../engine/orders/construction.js";
 import { missingBuilding, realmRoster, recruitCost, unitRequirement } from "../engine/recruitment.js";
-import { armyUpkeep, realmUpkeep } from "../engine/upkeep.js";
+import { armyUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY } from "../engine/time.js";
-import { borderOf, neighbours, ownArmies, sum, threatsTo, valueOf } from "./intel.js";
+import { borderOf, hungry, neighbours, ownArmies, sum, threatsTo, valueOf } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function barracks(bot) {
   const { rules, world, state, realmId, purse } = bot;
   const B = rules.data.bots.global.barracks;
   if (state.realms[realmId].upkeepUnpaid) return [];
-  const upkeep = realmUpkeep(rules, world, state)[realmId];
+  const upkeep = upkeepOf(bot);
   const training = {};
   for (const p of Object.values(state.provinces)) if (p.owner === realmId) for (const j of p.recruitment) training[j.unit] = (training[j.unit] ?? 0) + 1;
   const pays = (upkeep.armies.gold ?? 0) + (armyUpkeep(rules, { units: training }).gold ?? 0);
-  if (pays >= armyBudget(bot) * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
+  if (pays >= armyBudget(bot) * (incomeOf(bot).gold ?? 0)) return [];
+
+  if (hungry(bot, armyUpkeep(rules, { units: training }).grain)) return [];
 
   const army = { ...training };
   for (const a of ownArmies(bot)) for (const [u, n] of Object.entries(a.units)) army[u] = (army[u] ?? 0) + n;
@@ -31,7 +34,7 @@ export function barracks(bot) {
   if (!pick) return [];
   const { unit, why } = pick;
   const name = rules.units[unit].name;
-  const cost = recruitCost(rules.units, unit);
+  const cost = realmCost(rules, world, state, realmId, "force", recruitCost(rules.units, unit));
   const site = sites(bot).find((pid) => !missingBuilding(rules.buildings, unit, state.provinces[pid].buildings));
   if (!site) return outfit(bot, unit, name);
   if (state.provinces[site].recruitment.length >= B.queue) return [];
@@ -47,7 +50,7 @@ export function barracks(bot) {
 /** The share of its gold income the realm lets its army cost now. */
 function armyBudget({ rules, state, realmId, weights }) {
   const { shareBase, sharePerAggression, shareAtWar, rampDays } = rules.data.bots.global.barracks;
-  const war = Object.keys(state.realms).some((r) => atWar(state, realmId, r));
+  const war = warsOf(state, realmId).length > 0;
   return (shareBase + sharePerAggression * weights.aggression + (war ? shareAtWar : 0)) * Math.min(1, (state.time / MS_PER_DAY + 1) / rampDays);
 }
 
@@ -67,8 +70,8 @@ function trainable({ rules, world, realmId }, army) {
 /** One company that sees far, once there is an army to lead: the bot fights by what it knows. */
 function scoutNeeded(bot, army) {
   const { rules } = bot;
-  if (sum(army) < rules.data.bots.global.barracks.scoutFrom || Object.keys(army).some((u) => rules.units[u].vision && army[u] >= 0.5)) return null;
-  const unit = trainable(bot, army).filter((u) => rules.units[u].vision).sort((a, b) => rules.units[a].value - rules.units[b].value)[0];
+  if (sum(army) < rules.data.bots.global.barracks.scoutFrom || Object.keys(army).some((u) => rules.units[u].scout && army[u] >= 0.5)) return null;
+  const unit = trainable(bot, army).filter((u) => rules.units[u].scout).sort((a, b) => rules.units[a].value - rules.units[b].value)[0];
   return unit ? { unit, why: "no company of ours sees beyond where it stands" } : null;
 }
 
@@ -151,7 +154,7 @@ export function outfit({ rules, world, state, realmId, allowed, purse }, unit, n
     if (!roomFor(pid, need.building)) continue;
     if (state.provinces[pid].construction.some((j) => j.building === need.building)) return [];
     const level = (state.provinces[pid].buildings[need.building] ?? 0) + 1;
-    const cost = workCost(rules, world.provinces[pid], state.provinces[pid], need.building, level);
+    const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[pid], state.provinces[pid], need.building, level));
     if (!purse.covers(cost)) { purse.saveFor(cost); return []; }
     if (!allowed("Build", { provinceId: pid, building: need.building })) continue;
     purse.pay(cost);

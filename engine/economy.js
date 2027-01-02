@@ -12,6 +12,7 @@
 //   levy penalty:   gold and grain only, while the province has levies raised (engine/raised.js)
 
 import { taxGold } from "./taxes.js";
+import { greatWorkEffect } from "./greatWorks.js";
 import { coastPlunder } from "./seaRaids.js";
 import { harbourDues } from "./trade.js";
 import { MS_PER_HOUR } from "./time.js";
@@ -174,7 +175,7 @@ export function provinceProductionNow(rules, world, state, pid, { levied = isLev
   const out = provinceProduction(rules, world.provinces[pid], {
     season: seasonAt(rules.terrain, state.time, world.scenario.startSeason),
     buildings: p.buildings, morale: p.morale, levied, outputFactor: outputFactor(p, state.time, except),
-    taxes: taxGold(rules, state, p.owner),
+    taxes: taxGold(rules, state, p.owner) * (1 + greatWorkEffect(rules, world, state, p.owner, "goldPct")),
   });
   const lost = plundered ? coastPlunder(rules, world, state, pid).share : 0;
   if (lost) for (const r of PLUNDERED) out[r] *= 1 - lost;

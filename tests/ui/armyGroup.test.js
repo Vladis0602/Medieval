@@ -53,10 +53,12 @@ test("the selection is one army, or a group of at least two", () => {
 test("merging: only armies in the same place, into the one with a commander", () => {
   const s = three();
   s.armies.army_1.commanderId ??= "char_x";
-  assert.deepEqual(mergePlan(IDS, s), [{ into: "army_1", from: ["army_8"] }]);
+  assert.deepEqual(mergePlan(IDS, s, engine.rules), [{ into: "army_1", from: ["army_8"] }]);
   s.armies.army_1.commanderId = null;
-  assert.equal(mergePlan(IDS, s)[0].into, "army_8", "without one: the largest");
-  assert.deepEqual(mergePlan(["army_1", "army_9"], s), []);
+  assert.equal(mergePlan(IDS, s, engine.rules)[0].into, "army_8", "without one: the largest");
+  assert.deepEqual(mergePlan(["army_1", "army_9"], s, engine.rules), []);
+  s.armies.army_8.units = { knights: 20 };
+  assert.deepEqual(mergePlan(IDS, s, engine.rules), [], "too large together (D-269)");
 });
 
 test("a march of the group: arrivals in order, and those already there left out", () => {
@@ -88,7 +90,7 @@ test("the bar: every army, and commands that say why not", () => {
   assert.match(html, /data-command="halt" aria-disabled="true"/);
   const aimed = groupInfo(IDS, { province: GW }, ctx(three()));
   assert.match(groupBarHtml(aimed, { mode: "move" }), /data-group-move>[\s\S]*Move 2 armies/);
-  assert.match(groupBarHtml(g, { mode: "move" }), /Click where to march/);
+  assert.match(groupBarHtml(g, { mode: "move" }), /Click a province or a road/);
 });
 
 test("orders to several armies go one by one; a refusal is named and the rest goes on", async () => {
@@ -123,7 +125,7 @@ test("arriving together: the slowest leaves at once, the others get its arrival 
   const target = { province: "prov_ironhold" };
   const m = groupMarch(IDS, target, ctx(s), { together: true });
   assert.ok(m.together && m.last - m.first >= 1);
-  assert.match(groupTooltipHtml(m), /All arrive together in[\s\S]*is the slowest. The others wait/);
+  assert.match(groupTooltipHtml(m), /arrives Day \d+ · \d\d:\d\d, all together[\s\S]*is the slowest. The others wait/);
   const host = hostOf(s);
   const orders = createOrders({ host, playerId: "player_1", selection: createSelection(), onDone() {} });
   await orders.each(groupOrders(m, { provinceId: "prov_ironhold" }, s.time), (k) => `${k} went`, m.together);

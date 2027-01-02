@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medieval game sounds</title>
+<meta name="claude:search" content="A listening page with short medieval sounds for a strategy game: war horn, church bells, lute, hammer and drum. You play each one, set the volume, mark it keep or change and copy your verdict. Drawn as red sound waves on parchment. Also: sound board, audio test, game sound effects.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--paper:#f7edd3;--deep:#ecdcb6;--ink:#2f2012;--soft:#523c25;--seal:#96271a;--gold:#c9a227;--line:#bfa673}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Almendra,Georgia,serif;line-height:1.08;margin:0}
+header{background:var(--seal);color:#fff6dd;padding:clamp(24px,4vw,44px) max(5vw,16px)}
+header>div,main,footer>div{max-width:1080px;margin:auto}
+h1{font-size:clamp(34px,6vw,50px)}header p{margin:8px 0 18px;max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+button{font:600 15px/1.2 Inter,"Segoe UI",sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:#fffaea;color:var(--ink);cursor:pointer}
+button:hover{background:#fff}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:flex;gap:10px;align-items:center}input[type=range]{width:150px;height:44px;accent-color:var(--gold)}
+main{padding:8px max(5vw,16px) 40px}main{max-width:calc(1080px + 10vw)}
+.s{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1.1fr) auto;gap:6px 18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.p{width:56px;height:56px;padding:0;border-radius:50%;background:var(--seal);border:2px solid var(--gold);color:#fff6dd;display:grid;place-items:center}
+.p:hover{background:#b23322}.p svg{width:22px;height:22px;fill:currentColor}
+h2{font-size:25px}.s p{margin:2px 0 0;color:var(--soft);font-size:15px}
+mark{font:600 13px/1 Inter,"Segoe UI",sans-serif;padding:3px 7px;border-radius:4px;background:var(--gold);color:var(--ink);vertical-align:4px}
+canvas{width:100%;height:64px;display:block}
+.v{display:flex}.v button{border-radius:0;padding:0 13px}.v button:first-child{border-radius:6px 0 0 6px}.v button:last-child{border-radius:0 6px 6px 0;border-left:0}
+.v [aria-pressed=true]{background:var(--gold);border-color:#8a6d3b}
+footer{background:var(--deep);padding:28px max(5vw,16px) 40px}footer h2{margin-bottom:6px}footer p{margin:0 0 14px;max-width:66ch}
+#out{white-space:pre-wrap;margin:14px 0 0;padding:12px 14px;background:var(--paper);border-radius:6px}
+@media(max-width:760px){.s{grid-template-columns:56px minmax(0,1fr)}canvas,.v{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Sounds for Restless Crowns</h1>
+<p>Press a red button to listen. All of them are made in code, with no recordings, and none is in the game yet.</p>
+<div class="bar"><button id="all" type="button">Play them all</button><button id="stop" type="button">Stop</button><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="60"></label></div>
+</div></header>
+<main id="list"></main>
+<footer><div>
+<h2>Your verdict</h2>
+<p>Mark each sound above, then copy the list and paste it into our chat. Add what bothers you, such as “too loud” or “sounds like a synthesiser”.</p>
+<button id="copy" type="button">Copy my verdict</button> <span id="said" role="status"></span>
+<div id="out"></div>
+</div></footer>
+<script src="synth.js"></script>
+<script>
+{
+const S=[["attack","Your land is attacked","An alarm bell, struck fast, with a second one beneath"],["won","A battle is won","Horns climb to a bright chord"],["lost","A battle is lost","A horn sinks, with a slow drum"],["taken","You capture a province","A fanfare of horns with drums"],["fallen","You lose a province","One deep bell tolls twice"],["built","A building is finished","Three hammer blows, then a lute"],["offer","An offer or a call to arms","Hooves come nearer, then a soft horn at the gate"],["season","A new season begins","A recorder tune over a lute"],["order","You give an order","A short knock on wood"],["end","The match ends","Horns, drums and bells together"]];
+const $=i=>document.getElementById(i),{SR,render}=SOUND_TRIAL,PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>';
+let kept={};try{kept=JSON.parse(localStorage.getItem("rc.sounds")||"{}")}catch{}
+const NEW=["attack","taken","offer"];if(kept.round!==2){NEW.forEach(i=>delete kept[i]);kept.round=2}
+$("list").innerHTML=S.map(([id,t,d])=>`<section class="s" id="s-${id}"><button type="button" class="p" data-play="${id}" aria-label="Play: ${t}">${PLAY}</button><div><h2>${t}${NEW.includes(id)?" <mark>New</mark>":""}</h2><p>${d}</p></div><canvas data-id="${id}" aria-hidden="true"></canvas><div class="v" role="group" aria-label="Verdict: ${t}"><button type="button" data-v="${id}:keep">Keep</button><button type="button" data-v="${id}:change">Change</button></div></section>`).join("");
+const wave={};let ctx,gain,src=null,on=null,t0=0,queue=[];
+const samples=id=>wave[id]??=render(id);
+function draw(id,done=0){const c=document.querySelector(`canvas[data-id=${id}]`),o=wave[id];if(!o||!c.clientWidth)return;const r=devicePixelRatio||1,w=c.width=c.clientWidth*r,h=c.height=64*r,g=c.getContext("2d"),step=4*r,n=Math.floor(w/step);
+for(let i=0;i<n;i++){let m=0;const a=Math.floor(i*o.length/n),b=Math.floor((i+1)*o.length/n);for(let k=a;k<b;k+=3)m=Math.max(m,Math.abs(o[k]));const y=Math.max(2*r,m*h);g.fillStyle=i/n<done?"#c9a227":"#96271a";g.fillRect(i*step,(h-y)/2,2.5*r,y)}}
+function mark(id,playing){const b=document.querySelector(`[data-play=${id}]`);b.innerHTML=playing?STOP:PLAY;b.setAttribute("aria-label",(playing?"Stop: ":"Play: ")+S.find(s=>s[0]===id)[1])}
+function stop(){if(src){src.onended=null;try{src.stop()}catch{}src=null}if(on){const id=on;on=null;mark(id,false);draw(id)}}
+async function play(id){stop();ctx??=new (window.AudioContext||window.webkitAudioContext)();if(!gain){gain=ctx.createGain();gain.connect(ctx.destination);loud()}
+if(ctx.state!=="running"){try{await ctx.resume()}catch{}}
+const o=samples(id),buf=ctx.createBuffer(1,o.length,SR);buf.copyToChannel(o,0);src=ctx.createBufferSource();src.buffer=buf;src.connect(gain);src.onended=()=>{stop();if(queue.length)setTimeout(()=>queue.length&&play(queue.shift()),500)};src.start();on=id;t0=ctx.currentTime;mark(id,true);tick()}
+function tick(){if(!on)return;draw(on,(ctx.currentTime-t0)*SR/wave[on].length);requestAnimationFrame(tick)}
+function loud(){if(gain)gain.gain.value=($("vol").value/100)**1.6}
+const text=()=>S.map(([id,t])=>`${t}: ${kept[id]||"not marked"}`).join("\n");
+function verdicts(){document.querySelectorAll("[data-v]").forEach(b=>{const[i,v]=b.dataset.v.split(":");b.setAttribute("aria-pressed",kept[i]===v)});$("out").textContent=text()}
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+if(b.dataset.play){queue=[];b.dataset.play===on?stop():play(b.dataset.play)}
+else if(b.dataset.v){const[i,v]=b.dataset.v.split(":");kept[i]===v?delete kept[i]:kept[i]=v;try{localStorage.setItem("rc.sounds",JSON.stringify(kept))}catch{}verdicts()}
+else if(b.id==="all"){queue=S.map(s=>s[0]);play(queue.shift())}
+else if(b.id==="stop"){queue=[];stop()}
+else if(b.id==="copy"){try{await navigator.clipboard.writeText(text());$("said").textContent="Copied"}catch{$("said").textContent="Copying was blocked: select the text below"}}});
+$("vol").addEventListener("input",loud);verdicts();
+const todo=S.map(s=>s[0]);(function next(){const id=todo.shift();if(!id)return;samples(id);draw(id,0);setTimeout(next,20)})();
+const ro=new ResizeObserver(()=>S.forEach(s=>s[0]!==on&&draw(s[0])));ro.observe($("list"));
+}
+</script>
+</body>
+</html>

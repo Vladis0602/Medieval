@@ -8,18 +8,26 @@ export function eachOf(steps) {
   if (first) throw first;
 }
 
+/** The game doesn't answer: its worker may be gone without a word (D-319). */
+export class Silence extends Error {}
+
+/** How long an answer may take, in ms, before the player is told. */
+export const SILENCE_MS = 30_000;
+
 /** @param {Error} err @param {boolean} stopped  the game itself broke, not only its picture */
 export function troubleText(err, stopped) {
+  if (err instanceof Silence) return "The game hasn't answered for half a minute. If the clock stays still, reload the page and continue from the last autosave.";
   return stopped
     ? `The game has stopped because of an error. Reload the page and continue from your last save. (${err.message})`
     : `Part of the screen can't be drawn because of an error. The game goes on and is still saved. Reloading the page may help. (${err.message})`;
 }
 
-/** @returns {(err: Error, stopped: boolean) => void}  shows each kind of trouble once */
+/** @returns {(err: Error|null, stopped?: boolean) => void}  shows each kind of trouble once; null: the game answers again */
 export function mountTrouble(page = document) {
   let el = null;
   let shown = "";
-  return (err, stopped) => {
+  return (err, stopped = false) => {
+    if (!err) { if (shown === troubleText(new Silence(), false)) { el.hidden = true; shown = ""; } return; }
     const text = troubleText(err, stopped);
     if (text === shown) return;
     shown = text;

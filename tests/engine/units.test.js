@@ -28,14 +28,14 @@ test("unique units are changes from their base unit (delta, set, costMultiplier)
   assert.equal(ch.charge, kn.charge + 50);
   assert.equal(ch.meleeArmor, kn.meleeArmor - 10);
   assert.equal(ch.hp, kn.hp, "unchanged stats follow the base unit");
-  // Prices round half to even like the Python reference: 150 × 1.05 = 157.5 → 158.
-  assert.deepEqual(ch.cost, { gold: 1279, iron: 158, horses: 25 });
-  assert.equal(ch.value, 1850);
+  // Prices round half to even like the Python reference: 930 × 1.05 = 976.5 → 976.
+  assert.deepEqual(ch.cost, { gold: 976, iron: 246, horses: 38 });
+  assert.equal(ch.value, 1853);
   assert.deepEqual(rules.units.longbowmen.bonus, { Spear: 7, Heavy: 20 });
   assert.equal(rules.units.schiltron_spearmen.speed, 3);
   assert.deepEqual(rules.units.jinetes.tags, ["Cav", "Ranged"]);
   // Values from tools/combat_sim.py.
-  const expected = { cataphracts: 2203, jinetes: 876, naffatun: 623, almogavars: 640, teutonic_knights: 1935, druzhina: 1676 };
+  const expected = { cataphracts: 2201, jinetes: 877, naffatun: 621, almogavars: 639, teutonic_knights: 1942, druzhina: 1673 };
   for (const [id, v] of Object.entries(expected)) assert.equal(rules.units[id].value, v, id);
 });
 

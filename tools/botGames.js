@@ -2,6 +2,7 @@
 // local host's clock, and what matters for the balance is written down. tools/bot_games.js plays
 // many and writes the report; the tests play one. Dev tooling, not game code.
 
+import { greatWorkActive } from "../engine/index.js";
 import { allianceOf, createEngine, days, matchEnd, isMinor, MS_PER_DAY, provinceSlots, usedSlots, vpShares } from "../engine/index.js";
 import { createBots } from "../bots/index.js";
 import { createLocalHost } from "../host/localHost.js";
@@ -11,7 +12,7 @@ const SPEED = 5000;
 /** How often the state is looked at (game days). */
 const LOOK = 1;
 /** The days whose standings are kept. */
-const STANDINGS = [7, 14, 21];
+const STANDINGS = [7, 14, 21, 28, 35, 42, 49];
 
 const round = (n, d = 1) => Number(n.toFixed(d));
 
@@ -34,26 +35,34 @@ function countEvents(events, realmIds) {
   };
 }
 
+/** Every realm's Great Work (D-310): its kind, the day each stage was finished, and whether it counts at the end. */
+function greatWorksOf(rules, world, state, realmIds) {
+  const days = Object.fromEntries(realmIds.map((r) => [r, []]));
+  for (const e of state.events) if (e.type === "GreatWorkStageDone" || e.type === "GreatWorkCompleted") days[e.payload.realm].push(round(e.time / MS_PER_DAY, 1));
+  return Object.fromEntries(realmIds.map((r) => [r, { kind: world.realms[r].greatWork?.kind ?? "none", days: days[r], active: greatWorkActive(rules, world, state, r) }]));
+}
+
 /**
  * Play one match, every realm a bot, to its end.
  * @param {import("../engine/rules.js").Rules} rules
  * @param {import("../engine/world.js").World} world
  * @param {number} gameSeed
  * @param {string} [pace]  a pace of time.json (D-173)
+ * @param {number} [years]  length; default: the scenario's
  * @returns {any}  plain data, one entry of the report; `state` is the final state
  */
-export function playBotGame(rules, world, gameSeed, pace) {
+export function playBotGame(rules, world, gameSeed, pace, years) {
   const engine = createEngine(rules, { world });
   let real = 0;
-  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, pace, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
+  const host = createLocalHost({ engine, state: engine.createGame({ gameSeed, pace, years, players: [] }), speed: SPEED, now: () => real, bots: createBots(engine) });
   const realmIds = Object.keys(host.getState().realms).filter((r) => !isMinor(r));
   const startVp = vpShares(world, host.getState());
-  const last = matchEnd(rules, world) / MS_PER_DAY;
+  const last = matchEnd(rules, host.getState()) / MS_PER_DAY;
   const leaders = {};
   for (let d = LOOK; d <= last && !host.getState().result; d += LOOK) {
     real = days(d) / SPEED;
     const s = host.update();
-    if (STANDINGS.includes(d)) leaders[d] = leadingSide(world, s, realmIds);
+    if (STANDINGS.includes(d) && d < last) leaders[d] = leadingSide(world, s, realmIds);
   }
   const state = host.getState();
   if (!state.result) throw new Error(`seed ${gameSeed}: no winner after ${last} days`);
@@ -65,10 +74,15 @@ export function playBotGame(rules, world, gameSeed, pace) {
     alliances: Object.values(state.alliances).map((a) => Object.keys(a.members).sort()).sort((a, b) => (a.join() < b.join() ? -1 : 1)),
     leaders, final: leadingSide(world, state, realmIds), refused: Object.fromEntries(tally(host.refused.map((r) => `${r.type}: ${r.reason}`))), ...countEvents(state.events, realmIds),
     realms: Object.fromEntries(realmIds.map((r) => { const [used, all] = slots(r); return [r, { vpStart: round(startVp[r] * world.vpTotal, 0), vp: round(shares[r] * world.vpTotal, 0), provinces: owned(r).length, slotsUsed: all ? round(used / all, 2) : null, stocks: Object.fromEntries(Object.entries(state.realms[r].resources).map(([k, v]) => [k, Math.round(v)])) }]; })),
+    greatWorks: greatWorksOf(rules, world, state, realmIds),
     owners: world.provinceIds.map((pid) => state.provinces[pid].owner).join(),
     state,
   };
 }
+
+const finishedWorks = (g) => Object.values(g.greatWorks).filter((w) => w.days.length === 3);
+/** The median day the last stage was finished. */
+const worksDay = (games) => { const ends = games.flatMap(finishedWorks).map((w) => w.days[2]); return ends.length ? round(median(ends), 0) : "–"; };
 
 /** How often each value occurs, the most frequent first: [value, times][]. */
 function tally(values) {
@@ -121,10 +135,11 @@ export function botGamesReport(games, targets, world) {
     "## The course of a game", "", table(["", "Median (range)"], [
       ["Ends by", tally(games.map((g) => g.reason)).map(([k, n]) => `${k}: ${n}`).join(", ")],
       ["Last day", range((g) => g.day, 1)], ["Winner's share of all VP", range((g) => 100 * g.final.share, 1)],
-      ...STANDINGS.map((d) => [`Leader on day ${d} wins the game`, pct(games.filter((g) => g.leaders[d]?.realms.join() === g.winners.join()).length)]),
+      ...STANDINGS.filter((d) => games.some((g) => g.leaders[d])).map((d) => [`Leader on day ${d} wins the game`, pct(games.filter((g) => g.leaders[d]?.realms.join() === g.winners.join()).length)]),
       ["Provinces changing hands", range((g) => g.captures)], ["Of those, between realms", range((g) => g.betweenRealms)],
       ["Wars declared, calls to arms included", range((g) => g.wars)], ["Pairs making peace", range((g) => g.peace)], ["Battles", range((g) => g.battles)],
       ["Trades agreed", range((g) => g.trades)], ["Provinces revolting", range((g) => g.revolts)], ["Realms eliminated", range((g) => g.eliminated.length)],
+      ...(games[0].greatWorks ? [["Great Works finished", range((g) => finishedWorks(g).length)], ["Day a Great Work is finished", worksDay(games)]] : []),
     ]), "",
     "## How different the games are", "",
     `- Different sets of alliances at the end: ${tally(games.map((g) => JSON.stringify(g.alliances))).length} in ${games.length} games. The most frequent:`,

@@ -7,9 +7,12 @@
 // unpaid, its forts lose fortifications.unpaidDecayPctPerHour of their full HP per hour instead of
 // repairing (engine/forts.js), and its military buildings stop recruiting (Recruit, M5).
 
+import { greatWorkEffect } from "./greatWorks.js";
 import { allArmies } from "./voyages.js";
+import { guardUpkeep } from "./espionage.js";
 import { borderFortUpkeep } from "./borderForts.js";
-import { MS_PER_HOUR } from "./time.js";
+import { packHorsesPerDay } from "./pack.js";
+import { MS_PER_DAY, MS_PER_HOUR } from "./time.js";
 
 /** Add `mult` × every entry of `src` into `into`. */
 function addInto(into, src, mult = 1) {
@@ -47,9 +50,9 @@ export function fortUpkeep(buildingsData, level) {
 
 /**
  * Upkeep per hour of an army: professional companies value × professionalPctOfValuePerHour, split
- * goldShare / grainShare; levy companies levyGrainPerHour each. A fort's free levy garrison costs nothing.
+ * goldShare / grainShare; levy companies levyGrainPerHour each; the pack horses it takes along (D-298). A fort's free levy garrison costs nothing.
  * @param {import("./rules.js").Rules} rules
- * @param {{units: Record<string, number>, role?: string}} army
+ * @param {{units: Record<string, number>, role?: string, pack?: boolean}} army
  * @returns {Record<string, number>}
  */
 export function armyUpkeep(rules, army) {
@@ -67,6 +70,7 @@ export function armyUpkeep(rules, army) {
   if (perHour > 0) out.gold = perHour * up.goldShare;
   const grain = perHour * up.grainShare + levies * up.levyGrainPerHour;
   if (grain > 0) out.grain = grain;
+  if (army.pack) out.horses = packHorsesPerDay(rules, army.units) / (MS_PER_DAY / MS_PER_HOUR);
   return out;
 }
 
@@ -83,27 +87,35 @@ export function fleetUpkeep(rules, fleet) {
  * @param {import("./rules.js").Rules} rules
  * @param {import("./world.js").World} world
  * @param {import("./state.js").GameState} state
- * @returns {Record<string, {buildings: Record<string, number>, forts: Record<string, number>, armies: Record<string, number>, fleets: Record<string, number>, total: Record<string, number>}>}
+ * @returns {Record<string, {buildings: Record<string, number>, forts: Record<string, number>, armies: Record<string, number>, fleets: Record<string, number>, agents: Record<string, number>, total: Record<string, number>}>}
  */
 export function realmUpkeep(rules, world, state) {
   /** @type {ReturnType<typeof realmUpkeep>} */
   const out = {};
   for (const realmId of world.realmIds) {
-    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, fleets: {}, total: {} };
+    if (!world.realms[realmId].minor && (!state.viewer || realmId === state.viewer)) out[realmId] = { buildings: {}, forts: {}, armies: {}, fleets: {}, agents: {}, total: {} };
   }
+  /** What a realm's Great Work leaves of an upkeep (D-310). */
+  const share = (realmId, effect) => 1 + greatWorkEffect(rules, world, state, realmId, effect);
   for (const pid of world.provinceIds) {
     const p = state.provinces[pid];
     const r = out[p.owner];
     if (!r) continue; // minors
     for (const [bid, lvl] of Object.entries(p.buildings)) addInto(r.buildings, buildingUpkeep(rules.buildings, bid, lvl));
-    addInto(r.forts, fortUpkeep(rules.buildings, p.fortLevel));
-    addInto(r.forts, borderFortUpkeep(rules.buildings, p));
+    const forts = share(p.owner, "fortUpkeepPct");
+    addInto(r.forts, fortUpkeep(rules.buildings, p.fortLevel), forts);
+    addInto(r.forts, borderFortUpkeep(rules.buildings, p), forts);
   }
   for (const army of allArmies(state)) {
     if (out[army.owner]) addInto(out[army.owner].armies, armyUpkeep(rules, army));
   }
+  for (const [id, r] of Object.entries(out)) if (r.armies.gold) r.armies.gold *= share(id, "armyGoldPct");
   for (const f of Object.values(state.fleets ?? {})) if (out[f.owner]) addInto(out[f.owner].fleets, fleetUpkeep(rules, f));
-  for (const r of Object.values(out)) for (const part of [r.buildings, r.forts, r.armies, r.fleets]) addInto(r.total, part);
+  for (const [id, r] of Object.entries(out)) {
+    const guards = guardUpkeep(rules, state, id); // counter-spies (D-306)
+    if (guards) r.agents.gold = guards;
+  }
+  for (const r of Object.values(out)) for (const part of [r.buildings, r.forts, r.armies, r.fleets, r.agents]) addInto(r.total, part);
   return out;
 }
 

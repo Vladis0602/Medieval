@@ -41,7 +41,7 @@ test("damaged companies still count as companies; strength shows what is left", 
 
 test("a battle gets a marker over its province; its armies are drawn as fighting", () => {
   let s = battleState();
-  assert.deepEqual(battleMarkers(seats, s), [{ id: "battle_1", provinceId: GW, x: seats[GW][0], y: seats[GW][1] }]);
+  assert.deepEqual(battleMarkers(seats, s), [{ id: "battle_1", provinceId: GW, road: false, x: seats[GW][0], y: seats[GW][1] }]);
   const ms = armyMarkers(seats, s, s.time);
   assert.deepEqual(ms.filter((m) => m.fighting).map((m) => m.id), ["army_1", "army_2"]);
   // After the battle: no marker; the loser is drawn as retreating.

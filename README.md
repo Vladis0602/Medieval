@@ -2,7 +2,7 @@
 
 A medieval real-time grand strategy game in the browser. Rule a realm of the year 1200: build up provinces, call levies, march and besiege, trade and fight at sea, and win the year alone or with allies, against bots. PC first, phones supported. No install and no account; games are saved in your browser.
 
-**Status:** version 1 is feature-complete and being playtested. Two maps: the original one (9 realms) and All Europe (19). What is left: `docs/V1_PROPOSAL.md`.
+**Status:** version 1 is feature-complete and being playtested. Main map: All Europe (203 provinces, 30 realms); also a smaller Europe (9 realms) and a first random map. What is left: `docs/V1_PROPOSAL.md`.
 
 **Play / dev tools:** [Game (dev build)](https://vladis0602.github.io/Medieval/) · [Balance simulator](https://vladis0602.github.io/Medieval/tools/simulator.html) · [Headless test](https://vladis0602.github.io/Medieval/tools/headless.html)
 
@@ -15,7 +15,7 @@ A medieval real-time grand strategy game in the browser. Rule a realm of the yea
 | `docs/MILESTONES.md` | Build plan, M0 → M16 |
 | `docs/DECISIONS.md` | Decisions log (🟡 = proposed, ⏸ = deferred) |
 | `docs/V1_PROPOSAL.md` | What version 1 still needs, and what comes after it |
-| `docs/maps/europe/1200.md` | Map & scenario overview + preview (generated) |
+| `docs/maps/europe_full/1200.md` | Map & scenario overview + preview (generated) |
 | `docs/terrain-tables.md` | Terrain, climate & weather reference (generated) |
 | `docs/buildings-tables.md` | Buildings reference with payback numbers (generated) |
 | `docs/units-tables.md` | Units: stats, balance results, matchup matrix, military economy (generated) |

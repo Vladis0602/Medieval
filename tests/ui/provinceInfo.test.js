@@ -1,6 +1,5 @@
 // Province panel: the facts gathered from world + rules + visible state, and the panel HTML.
 // Uses the 5-province test map.
-import { landPictureHtml } from "../../ui/parts/pictures.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame } from "../../host/loadGame.js";
@@ -85,9 +84,7 @@ test("panel HTML escapes names and ignores colours that aren't #rrggbb", () => {
   const p = provinceInfo("prov_greenwood", ctx);
   const evil = { ...p, name: `<img src=x onerror="alert(1)">`, owner: { ...p.owner, name: "A & B", color: "red;background:url(x)" } };
   const html = provincePanelHtml(evil);
-  const picture = landPictureHtml(p); // the only image that belongs here
-  assert.ok(picture && html.includes(picture));
-  assert.ok(!html.replace(picture, "").includes("<img"));
+  assert.ok(!html.includes("<img"), "no picture above the numbers either (D-288)");
   assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
   assert.match(html, /A &amp; B/);
   assert.ok(!html.includes("url(x)"));
@@ -150,4 +147,13 @@ test("every province's Overview has the same sections, known or not", () => {
   const heads = (html) => [...html.matchAll(/<h3>([A-Z][a-z]+)|data-(?:tip|fold)="(supply|fort|neighbours)/g)].map((m) => m[1] ?? m[2]).filter((x) => ["Output", "supply", "Buildings", "neighbours"].includes(x));
   const seen = world.provinceIds.map((pid) => heads(provincePanelHtml(provinceInfo(pid, { ...ctx, realmId: "west" }))).join());
   assert.deepEqual([...new Set(seen)], ["Output,supply,Buildings,neighbours"]);
+});
+
+test("from the province to the player's army there, never to someone else's or a garrison (D-288)", () => {
+  const p = provinceInfo("prov_westmarch", { ...ctx, realmId: "west" });
+  const army = p.armies.find((a) => a.mine);
+  assert.ok(army);
+  assert.match(provincePanelHtml(p), new RegExp(`window-tools[\\s\\S]*data-pick-army="${army.id}"`));
+  const other = provinceInfo("prov_westmarch", { ...ctx, realmId: "east" });
+  assert.doesNotMatch(provincePanelHtml(other), /data-pick-army/);
 });

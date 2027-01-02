@@ -15,7 +15,8 @@
 //             the walls (D-125). It is over at once, so the siege goes on without a pause.
 // Pure functions: the ticks, the orders and the forecast (engine/forecast.js) all use these.
 
-import { createBattle, fightRound, fortDamagePerHour, fortHp } from "./combat.js";
+import { createBattle, fightRound, fortDamagePerHour } from "./combat.js";
+import { wallHp } from "./forts.js";
 import { sideOf } from "./battles.js";
 import { bestEffect } from "./characters.js";
 import { allied } from "./diplomacy.js";
@@ -90,7 +91,7 @@ export function siegeStatus(rules, world, state, pid) {
   const breached = p.fortHp <= 0;
   return {
     realm: o.realm, realms: realmsOf(force), stance: o.stance, armies, garrison: garrison.id, fortLevel: p.fortLevel,
-    hp: p.fortHp, fullHp: fortHp(rules, p.fortLevel, terrain), breached, perHour, speed: blockadeSpeed(rules, world, state, force, pid),
+    hp: p.fortHp, fullHp: wallHp(rules, world, state, pid), breached, perHour, speed: blockadeSpeed(rules, world, state, force, pid),
     breachAt: o.stance === "bombard" && !breached && perHour > 0 ? state.time + (p.fortHp / perHour) * MS_PER_HOUR : null,
   };
 }

@@ -7,6 +7,8 @@ beside it says which shapes it was drawn for; validate_map.py refuses an outdate
 Heights: Terrain Tiles (Mapzen/Tilezen, on AWS), downloaded once into a cache folder outside the
 repo. The sources to credit are in ui/assets/maps/CREDITS.md.
 
+A made-up map (`madeUp` in map.json, D-281) has no real heights: they follow the terrain of its provinces.
+
 Needs numpy, scipy and Pillow (dev only). Run it after every change to the shapes of a map:
   python3 tools/build_land.py europe_full --write
 """
@@ -60,6 +62,23 @@ def heights(frame, lons, lats):
     return ndimage.map_coordinates(grid, [gy, gx], order=1, mode="nearest").clip(0)
 
 
+def made_up_heights(m, at, w, h):
+    """Heights for a made-up land: ridges in the mountains, soft hills, flat plains; blurred over the borders."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
+    metres = {"mountains": 1900, "hills": 620, "forest": 260, "steppe": 170, "plains": 110, "marsh": 20}   # looks only
+    base = Image.new("F", (w, h)); pen = ImageDraw.Draw(base)
+    for p in m["provinces"]:
+        for ring in p["polygon"]: pen.polygon([at(*q) for q in ring], fill=metres[p["terrain"]])
+    rough = ndimage.gaussian_filter(np.asarray(base), 14)
+    rng = np.random.default_rng(int(hashlib.sha256(m["id"].encode()).hexdigest()[:8], 16)); ridge = np.zeros((h, w))
+    for cell, k in ((64, .5), (32, .3), (16, .15), (8, .08)):      # ridges: noise folded at zero
+        n = ndimage.zoom(rng.standard_normal((h // cell + 4, w // cell + 4)), cell, order=3)[:h, :w]
+        ridge += k * (1 - np.abs(n) / 1.2).clip(0)
+    return rough * (.35 + 1.1 * ridge)
+
+
 def draw(m):
     import numpy as np
     from PIL import Image, ImageDraw
@@ -77,7 +96,7 @@ def draw(m):
 
     lons = frame["lonMin"] + (np.arange(w) + .5) / (kx * s * PX_PER_UNIT)
     lats = frame["latMax"] - (np.arange(h) + .5) / (s * PX_PER_UNIT)
-    z = ndimage.gaussian_filter(heights(frame, lons, lats), 1)
+    z = ndimage.gaussian_filter(made_up_heights(m, at, w, h) if m.get("madeUp") else heights(frame, lons, lats), 1)
     metres = 111320 / (s * PX_PER_UNIT)  # per pixel
     def lit(z, steep):  # light from the upper left, 0 on flat land
         gy, gx = np.gradient(z * steep / metres)

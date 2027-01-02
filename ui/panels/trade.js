@@ -5,8 +5,10 @@
 import { alliesOf, dealFairness, fairPrice, fairValues, realmProfile, tradeRoute } from "../../engine/index.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
+import { amountsHtml, goodIconsHtml } from "../parts/goods.js";
+import { infoHtml } from "../parts/info.js";
 import { icon, resourceIcon, realmShield } from "../parts/icons.js";
-import { dealText, fairnessHtml, goodsText, waitingHtml, waitingInfo } from "./offers.js";
+import { dealHtml, fairnessHtml, goodsText, number, waitingHtml, waitingInfo } from "./offers.js";
 import { listed, shortRealmName } from "../format.js";
 import { refusal } from "./refusal.js";
 import { roughHours } from "./routePreview.js";
@@ -130,9 +132,11 @@ function sideHtml(side, t, title, note) {
 }
 
 function routeHtml(t) {
-  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}: goods go from capital to capital, through your own and allied land, or by sea from Port to Port. Independent harbours nobody besieges let goods through for a toll.</p>`;
+  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}${infoHtml("Goods go from capital to capital, through your own and allied land, or by sea from Port to Port. Independent harbours nobody besieges let goods through for a toll.")}</p>`;
   const lost = Math.round(t.route.loss * 1000) / 10;
-  return `<p class="trade-way">${icon(t.route.sea.length ? "anchor" : "road")} <strong>${Math.round(t.route.km)} km, ${roughHours(t.route.hours)}</strong>${lost ? ` · ${lost}% is lost on the way` : ""}<small class="muted">${esc(t.route.text)}</small></p>${t.route.harbours.length ? `<p class="muted">${esc(listed(t.route.harbours.map((h) => h.name)))} ${t.route.harbours.length === 1 ? "is" : "are"} independent and ${t.route.harbours.length === 1 ? "takes" : "take"} a toll: ${Math.round(t.route.toll * 100)}% of the goods, counted in the loss. Your own or an ally's Port would save it.</p>` : ""}`;
+  const one = t.route.harbours.length === 1;
+  const toll = t.route.harbours.length ? ` ${listed(t.route.harbours.map((h) => h.name))} ${one ? "is" : "are"} independent and ${one ? "takes" : "take"} a toll of ${Math.round(t.route.toll * 100)}%, counted in the loss. Your own or an ally's Port would save it.` : "";
+  return `<p class="trade-way">${icon(t.route.sea.length ? "anchor" : "road")} ${roughHours(t.route.hours)}, ${Math.round(t.route.km)} km${lost ? ` · <strong>${lost}% lost</strong>` : ""}${infoHtml(`${t.route.text}.${toll}`)}</p>`;
 }
 
 /** What each side has in the end. */
@@ -142,19 +146,19 @@ function outcomeHtml(t) {
   const kept = 1 - t.route.loss;
   const total = days ? days * 24 : 1;
   const times = (goods, k) => Object.fromEntries(Object.entries(goods).map(([r, n]) => [r, t.contract ? n * k : Math.round(n * k)]));
-  const get = Object.keys(deal.get).length ? `, you get ${goodsText(times(deal.get, total * kept))}` : "";
-  const each = days ? ` Goods leave every ${t.shipmentHours} hours: ${goodsText(times(deal.give, t.shipmentHours))} each time.${days >= t.longDays && get ? ` Kept to the end, it earns you both ${t.trust} trust.` : ""}` : "";
-  return `<p>${days ? `Over ${days} ${days === 1 ? "day" : "days"}, after losses` : "After losses"}: ${esc(t.partner)} gets ${esc(goodsText(times(deal.give, total * kept)))}${esc(get)}.${esc(each)}</p>`;
+  const back = Object.keys(deal.get).length > 0;
+  const each = days ? `Goods leave every ${t.shipmentHours} hours: ${goodsText(times(deal.give, t.shipmentHours))} each time.${days >= t.longDays && back ? ` Kept to the end, it earns you both ${t.trust} trust.` : ""}` : "";
+  const sum = (goods) => amountsHtml(times(goods, total * kept), number);
+  return `<p class="outcome"><span class="muted">${days ? `In ${days} ${days === 1 ? "day" : "days"}` : "On arrival"}</span> They get ${sum(deal.give)}${back ? ` · You get ${sum(deal.get)}` : ""}${infoHtml(`After what is lost on the way. ${each}`.trim())}</p>`;
 }
 
 function builderHtml(t, v) {
   const x = t.table;
   const partners = t.allies.length > 1 ? `<div class="acts" role="group" aria-label="Partner">${t.allies.map((a) => press(`to:${a.id}`, `${realmShield(a.color)}${esc(a.short)}`, { on: a.id === x.to })).join("")}</div>` : "";
-  const hints = [t.needs.length && `lacks ${listed(t.needs)}`, t.plenty.length && `has plenty of ${listed(t.plenty)}`].filter(Boolean).join(" and ");
   const days = t.contract ? `<div class="amount">${press("days:-1", icon("minus"), { off: x.days <= 1, name: "One day less" })}<strong>${x.days} ${x.days === 1 ? "day" : "days"}</strong>${press("days:1", icon("plus"), { off: x.days >= t.maxDays, name: "One day more" })}</div>` : "";
   const why = v.tradeNotice || (t.route ? t.blocked : "");
-  const have = `you have ${goodsText({ [x.give]: Math.floor(t.stock[x.give] ?? 0) })}`;
-  return `<section><h3>New trade <span class="muted">with ${esc(t.partner)}</span></h3>${partners}${hints ? `<p class="muted">${esc(t.partner)} ${esc(hints)}.</p>` : ""}${routeHtml(t)}
+  const have = `of ${goodsText({ [x.give]: Math.floor(t.stock[x.give] ?? 0) })}`;
+  return `<section><h3>New trade${partners ? "" : ` <span class="muted">with ${esc(t.partner)}</span>`}</h3>${partners}<p class="needs"><span class="muted">They lack</span> ${goodIconsHtml(t.needs)} <span class="muted">Plenty of</span> ${goodIconsHtml(t.plenty)}</p>${routeHtml(t)}
 <div class="acts" role="group" aria-label="Kind of trade">${press("kind:once", "One delivery", { on: !t.contract })}${press("kind:contract", "Contract", { on: t.contract })}</div>${days}
 ${sideHtml("give", t, "You give", esc(have))}${sideHtml("get", t, "You get", x.get ? `fair: ${esc(goodsText({ [x.get]: x.fair }))}` : "a gift needs no answer")}
 <div class="deal"><p>${fairnessHtml(x.fairness)}</p>${x.get && x.getN !== x.fair ? press("fair", "Fair price") : ""}</div>${outcomeHtml(t)}${why ? `<p class="blocked">${esc(why)}</p>` : ""}
@@ -163,16 +167,16 @@ ${sideHtml("give", t, "You give", esc(have))}${sideHtml("get", t, "You get", x.g
 
 function contractsHtml(t) {
   const rows = t.contracts.map((c) => {
-    const state = c.suspended ? `<span class="blocked">Suspended: no open route, because of lost land, a siege or a blockade. It goes on when there is one.</span>`
-      : c.short ? `<span class="blocked">The last shipment was missed: not enough goods.</span>`
-        : c.next === null ? "" : `<span class="muted">Next goods for you in ${roughHours(c.next)}.</span>`;
-    return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${Math.round(c.days * 10) / 10} days to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${esc(dealText({ give: c.give, get: c.get, days: null }))} per hour.</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;
+    const state = c.suspended ? `<span class="blocked">Suspended: no open route${infoHtml("Lost land, a siege or a blockade is in the way. It goes on when there is a route again.")}</span>`
+      : c.short ? `<span class="blocked">Last shipment missed: not enough goods</span>`
+        : c.next === null ? "" : `<span class="muted">Next goods arrive in ${roughHours(c.next)}</span>`;
+    return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${roughHours(c.days * 24)} to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${dealHtml({ give: c.give, get: c.get, days: 0 }, "/h")}</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;
   });
   return rows.length ? `<section><h3>Contracts</h3><ul class="plain">${rows.join("")}</ul></section>` : "";
 }
 
 function shipmentsHtml(t) {
-  const rows = t.shipments.map((s) => `<li data-key="${esc(s.id)}">${esc(goodsText(Object.fromEntries(Object.entries(s.goods).map(([r, n]) => [r, Math.round(n)]))))} ${s.incoming ? "from" : "to"} ${esc(s.realm)} <span class="muted">in ${roughHours(s.hours)}</span>${s.raided ? ` <span class="blocked">Raiders took part of it.</span>` : ""}</li>`);
+  const rows = t.shipments.map((s) => `<li data-key="${esc(s.id)}">${amountsHtml(s.goods, (n) => number(Math.round(n)))} ${s.incoming ? "from" : "to"} ${esc(s.realm)} <span class="muted">in ${roughHours(s.hours)}</span>${s.raided ? ` <span class="blocked">Raiders took part of it.</span>` : ""}</li>`);
   return rows.length ? `<section><h3>On the way</h3><ul class="plain members">${rows.join("")}</ul></section>` : "";
 }
 

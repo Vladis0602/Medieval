@@ -9,8 +9,9 @@ import { EFFECTS } from "./characters.js";
 import { borderFortName } from "../parts/borderForts.js";
 import { roughHours } from "./routePreview.js";
 import { fortLevelDef } from "../../engine/forts.js";
-import { forecastBattle, battlesIn, companiesOf } from "../../engine/index.js";
-import { percent } from "../format.js";
+import { armyAnywhere, forecastBattle, battlesIn, companiesOf } from "../../engine/index.js";
+import { percent, plural } from "../format.js";
+import { companies, headCounts, wholeCompanies } from "../map/armies.js";
 
 /**
  * forecastBattle, remembered while nothing it reads has changed: the panel and the tooltip are
@@ -45,9 +46,9 @@ const times = (x) => `×${x.toFixed(2)}`;
 /**
  * The words of a forecast, or null when there is none.
  * @param {import("../../engine/forecast.js").Forecast|null} f
- * @param {{world: any, rules: any, raiding?: boolean}} ctx
+ * @param {{world: any, rules: any, state?: any, raiding?: boolean}} ctx  state: to count the companies as the army bar does, damaged ones included
  */
-export function forecastInfo(f, { world, rules, raiding = false }) {
+export function forecastInfo(f, { world, rules, state = null, raiding = false }) {
   if (!f) return null;
   const realm = (id) => world.realms[id]?.name ?? id;
   const unit = (id) => rules.units[id]?.name ?? label(id);
@@ -63,7 +64,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     return {
       kind: "unknown", outcome: "none", warnings,
       headline: seen.length ? "Battle: their strength is unknown" : "You don't know who waits there",
-      lines: [...(seen.length ? [`${seen.join(", ")}.`] : []), "Scout it for a forecast: move light cavalry next to it."],
+      lines: [...(seen.length ? [`${seen.join(", ")}.`] : []), "Scout it for a forecast: bring light cavalry within sight of it."],
     };
   }
   if (f.kind === "walls") {
@@ -71,7 +72,7 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
     return {
       kind: "walls", outcome: "none", warnings,
       headline: "No battle: the garrison stays behind its walls",
-      lines: [f.walls.companies === null ? `${realm(f.walls.realm)}: ${fort}, garrison unknown until you scout it.` : `${realm(f.walls.realm)}: ${num(f.walls.companies)} ${f.walls.companies === 1 ? "company" : "companies"} in the ${fort}.`,
+      lines: [f.walls.companies === null ? `${realm(f.walls.realm)}: ${fort}, garrison unknown until you scout it.` : `${realm(f.walls.realm)}: ${plural(wholeCompanies(f.walls.companies), "company", "companies")} in the ${fort}.`,
         raiding ? "Your army is raiding: it won't blockade." : "Your army will besiege it: starve it out, bombard it or storm it."],
     };
   }
@@ -91,9 +92,9 @@ export function forecastInfo(f, { world, rules, raiding = false }) {
       : won ? `You win in about ${time}` : `You lose in about ${time}`;
   const sideLine = (key, who) => {
     const s = f[key];
-    const start = companiesOf(s.start);
-    const lost = start - companiesOf(s.end);
-    return `${who} ${s.realms.map(realm).join(" and ")}: ${num(start)} ${start === 1 ? "company" : "companies"}, lose ${num(lost)}, ${percent(s.strengthEnd)} strength left`;
+    const armies = s.armies.map((id) => state && armyAnywhere(state, id)), known = armies.every((a) => a?.units);
+    const count = Math.max(headCounts(s.start), known ? armies.reduce((n, a) => n + companies(a), 0) : 0);
+    return `${who} ${s.realms.map(realm).join(" and ")}: ${plural(count, "company", "companies")}, ${percent(s.strengthEnd)} strength left`;
   };
   const losses = (key) => Object.entries(f[key].start)
     .map(([id, n]) => ({ id, lost: n - (f[key].end[id] ?? 0) }))
@@ -148,7 +149,7 @@ function modifierTexts(f, { mine, unit, rules }) {
     else if (m.kind === "terrainUnit") out.push({ w: strength(m.value), text: `${twin ? "" : `${your} `}${unit(m.unit)} fight at ${times(m.value)} in ${where(m.text)}${twin ? " (both sides)" : ""}` });
     else if (m.kind === "terrainDefense") out.push({ w: 10, text: `${own(m.side) ? "You defend" : "They defend"} in ${where(m.text)}${m.river ? " behind a river" : ""}: ${Math.round((1 - 1 / m.value) * 100)}% less damage taken` });
     else if (m.kind === "landing") out.push({ w: 9.8, text: `Just off the ships: ${own(m.side) ? "you deal" : "they deal"} ${percent(1 - m.value)} less damage` });
-    else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round` : `${your} cavalry can't charge in ${where(m.text)}` });
+    else if (m.kind === "charge") out.push({ w: m.value > 0 ? 0.5 : 0.3, text: m.value > 0 ? `${your} cavalry charge hits in the first round${m.left < 0.995 ? `; spearmen take ${percent(1 - m.left)} off it` : ""}` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "chargeNegated") out.push({ w: 0.4, text: m.value > 0 ? `${own(m.side) ? "Their" : "Your"} spears stop ${own(m.side) ? "your" : "their"} cavalry charge` : `${your} cavalry can't charge in ${where(m.text)}` });
     else if (m.kind === "screened") out.push({ w: 0.15, text: twin ? `Both sides' ${twinBack()} shelter behind their lines` : `${your} ${backLine(rules, f[m.side].start)} shelter behind ${own(m.side) ? "your" : "their"} line` });
     else if (m.kind === "exposed") out.push({ w: 0.35, text: twin ? `Both sides' ${twinBack()} are exposed in melee` : `${your} ${backLine(rules, f[m.side].start)} are exposed in melee (too few melee troops)` });

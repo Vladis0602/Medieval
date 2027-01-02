@@ -4,17 +4,20 @@
 // goods pass, hunts hostile fleets it can beat, blockades hostile Ports, or raids hostile coasts and where hostile goods pass or probably do, whichever is worth more; it goes home to repair, and
 // when there is peace. A behaviour of bots/index.js.
 
+import { buildersBusy, realmCost } from "../engine/greatWorks.js";
 import { allied, alliesOf, atWar } from "../engine/diplomacy.js";
 import { greatCircleKm } from "../engine/morale.js";
 import { hulls } from "../engine/blockades.js";
 import { workCost } from "../engine/buildings.js";
-import { realmIncome } from "../engine/economy.js";
-import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
+import { fleetsIn, fleetSpeed, isZone, nearestPort, placeName, portLain, sailingTimes, seaBattleOf, seaForecast, shipCount, shipsOf } from "../engine/fleets.js";
+import { sameSpot } from "../engine/lanes.js";
+import { veterans } from "../engine/veterans.js";
 import { hasPort, missingForShip, shipCost, shipRoster } from "../engine/ships.js";
 import { fleetUpkeep } from "../engine/upkeep.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { isMinor } from "./intel.js";
 import { voyageZone } from "../engine/voyages.js";
+import { incomeOf } from "./ledger.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function admiral(bot) {
@@ -98,7 +101,7 @@ function shipwrights(bot, mine, ports, reach, share, plunder) {
   const pays = [...mine, ...coming].reduce((s, f) => s + fleetUpkeep(rules, f).gold, 0);
   const use = plunder || Object.keys(tradeIn(bot)).length || state.cargoes.length || hostile(bot).length;
   if (!use && shipCount(shipsOf(mine)) >= A.idleShips) return []; // nothing to plunder, take, guard or fight
-  if (coming.length || pays >= share * (realmIncome(rules, world, state)[realmId]?.gold ?? 0)) return [];
+  if (coming.length || pays >= share * (incomeOf(bot).gold ?? 0)) return [];
   const yard = (pid) => state.provinces[pid].buildings.shipyard ?? 0;
   const [site] = [...ports].sort((a, b) => yard(b) - yard(a) || (reach[b] ? reach[b].hours : 0) - (reach[a] ? reach[a].hours : 0) || (a < b ? -1 : 1));
   const p = state.provinces[site];
@@ -107,12 +110,12 @@ function shipwrights(bot, mine, ports, reach, share, plunder) {
   const lacks = missingForShip(rules, ship, p);
   if (lacks) {
     const payload = { provinceId: site, building: lacks.building };
-    const cost = workCost(rules, world.provinces[site], p, lacks.building, (p.buildings[lacks.building] ?? 0) + 1);
-    if (p.construction.length || !purse.covers(cost, A.keepGold) || !allowed("Build", payload)) return [];
+    const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[site], p, lacks.building, (p.buildings[lacks.building] ?? 0) + 1));
+    if (buildersBusy(world, state, site) || !purse.covers(cost, A.keepGold) || !allowed("Build", payload)) return [];
     purse.pay(cost);
     return [{ type: "Build", payload, why: `${rules.buildings.buildings[lacks.building].name} in ${world.provinces[site].name}: we want a ${rules.sea.units[ship].name}, ${why}` }];
   }
-  const cost = shipCost(rules, ship);
+  const cost = realmCost(rules, world, state, realmId, "force", shipCost(rules, ship));
   const payload = { provinceId: site, ship };
   if (!purse.covers(cost, A.keepGold) || !allowed("BuildShip", payload)) return [];
   purse.pay(cost);
@@ -153,7 +156,7 @@ function command(bot, mine, targets) {
   const taken = new Set();
   for (const f of mine) {
     if (f.move || joined.has(f.id) || seaBattleOf(state, f.id)) continue;
-    const mate = mine.find((x) => x.id !== f.id && !x.move && x.at === f.at && !joined.has(x.id) && !seaBattleOf(state, x.id));
+    const mate = mine.find((x) => x.id !== f.id && sameSpot(x, f) && portLain(world, x) === portLain(world, f) && !joined.has(x.id) && !seaBattleOf(state, x.id));
     if (mate) {
       joined.add(f.id).add(mate.id);
       give("MergeFleets", { fleetId: mate.id, intoFleetId: f.id }, "One strong fleet is better than two weak ones");
@@ -186,7 +189,7 @@ function command(bot, mine, targets) {
 /** An own army that boards, marches to its Port or is at sea near enough to go with: {id, place}, or null. */
 function escortFor({ rules, world, state, realmId }, f, taken) {
   const { escortHours } = rules.data.bots.global.admiral;
-  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at);
+  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at, f.move ? null : portLain(world, f));
   const trips = [...Object.entries(state.embarks).map(([id, e]) => ({ id, place: e.port })),
     ...Object.values(state.voyages).filter((v) => v.owner === realmId && !v.retreat).map((v) => ({ id: v.id, place: voyageZone(world, v, state.time) }))];
   return trips.filter((t) => !taken.has(t.id) && times[t.place]?.hours <= escortHours).sort((a, b) => times[a.place].hours - times[b.place].hours || (a.id < b.id ? -1 : 1))[0] ?? null;
@@ -196,7 +199,7 @@ function escortFor({ rules, world, state, realmId }, f, taken) {
 function bestPlan(bot, f, { coasts, lanes }, taken) {
   const { rules, world, state, realmId, weights } = bot;
   const A = rules.data.bots.global.admiral;
-  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at);
+  const times = sailingTimes(rules, world, state, realmId, fleetSpeed(rules, f.ships), f.at, f.move ? null : portLain(world, f));
   const trade = tradeIn(bot);
   const cargo = {};
   for (const c of state.cargoes) if (atWar(state, realmId, c.from) || atWar(state, realmId, c.to)) cargo[c.zone] = (cargo[c.zone] ?? 0) + 1;
@@ -216,8 +219,8 @@ function bestPlan(bot, f, { coasts, lanes }, taken) {
   const plans = [];
   for (const zone of Object.keys(world.seas.zones)) {
     if (!times[zone]) continue;
-    const foes = shipsOf(fleetsIn(state, zone).filter((x) => atWar(state, realmId, x.owner)));
-    if (shipCount(foes) && seaForecast(rules, world, state, zone, f.ships, foes).winner !== "a") continue;
+    const there = fleetsIn(state, zone).filter((x) => atWar(state, realmId, x.owner)), foes = shipsOf(there);
+    if (shipCount(foes) && seaForecast(rules, world, state, zone, f.ships, foes, { own: veterans(rules.sea, [f]), enemy: veterans(rules.sea, there) }).winner !== "a") continue;
     const far = times[zone].hours / A.hoursPerPoint;
     const { name } = world.seas.zones[zone];
     const guard = (trade[zone] ?? 0) * A.guardTrade + (raided.has(zone) || (shipCount(foes) && trade[zone]) ? A.guardRaided : 0) + (shipCount(foes) ? A.hunt + closed(zone) * A.relief : 0) + (prey[zone] ?? 0) * A.intercept;

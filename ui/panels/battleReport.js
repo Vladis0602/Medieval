@@ -3,15 +3,16 @@
 // battle of a saved game. Battles on land, storms, sallies and battles at sea share it.
 
 import { battlefield } from "../../engine/combat.js";
+import { annals } from "../annals.js";
 import { patchHtml } from "../dom/patch.js";
 import { esc, hexColor, label, NO_COLOR } from "../html.js";
-import { formatGameTime, listed, percent, plural, shortRealmName } from "../format.js";
+import { formatGameTime, listed, percent, plural, shortRealmName, withArticle } from "../format.js";
 import { icon, realmShield, shipPicture, unitPicture } from "../parts/icons.js";
 import { sceneHtml } from "../parts/pictures.js";
+import { placeOf } from "../map/battlefields.js";
 import { unitCardsHtml } from "../parts/unitCard.js";
 import { windowHead } from "../parts/window.js";
 import { noticeFor } from "../notifications/rules.js";
-import { fmtSupply } from "./losses.js";
 
 const SIDES = /** @type {const} */ ([["a", "attacker"], ["b", "defender"]]);
 const FATES = { CommanderCaptured: "captured", CommanderKilled: "killed", CommanderEscaped: "escaped" };
@@ -48,7 +49,7 @@ function fatesOf(events, at, { world }) {
   const out = [];
   for (let i = at + 1; i < events.length && events[i].time === events[at].time && !events[i].payload.battleId; i++) {
     const { type, payload: p } = events[i];
-    if (FATES[type]) out.push(`${p.name}${p.role === "ruler" ? ", ruler" : ""} of ${world.realms[p.realm]?.name ?? p.realm}: ${FATES[type]}`);
+    if (FATES[type]) out.push(`${p.name}${p.role === "ruler" ? ", ruler" : ""} of ${withArticle(shortRealmName(world.realms[p.realm]?.name ?? p.realm))}: ${FATES[type]}`);
   }
   return out;
 }
@@ -72,7 +73,7 @@ const sceneOf = (e) => (e.type === "SeaBattleResolved" ? "sea" : e.type === "Sal
 /**
  * @param {string} id  the event's id
  * @param {{world: any, rules: any, state: any, realmId: string}} ctx  state: what the player may see
- * @returns {null | {title: string, scene: ReturnType<typeof sceneOf>, time: number, place: string|null, rounds: number, ground: string[], fates: string[],
+ * @returns {null | {title: string, scene: ReturnType<typeof sceneOf>, time: number, place: string|null, rounds: number, ground: string[], fates: string[], others: {id: string, text: string}[],
  *   sides: ReturnType<typeof sideInfo>[], course: number[][]}}  null: no such battle, or not the player's
  */
 export function battleReport(id, ctx) {
@@ -85,6 +86,7 @@ export function battleReport(id, ctx) {
   const rounds = e.payload.rounds ?? [];
   return {
     title: notice.title, scene: sceneOf(e), time: e.time, place: notice.provinceId, rounds: rounds.length, ground: groundOf(e, ctx), fates: fatesOf(ctx.state.events, at, ctx),
+    others: battlesThere(id, ctx).filter((b) => b.id !== id).map((b) => ({ id: b.id, text: [b.name, dayOf(b.time), RESULT(b)].filter(Boolean).join(" · ") })),
     sides, course: sides.map((s) => [1, ...rounds.map((r) => r.hpShare[s.key])]),
   };
 }
@@ -110,19 +112,36 @@ ${ticks.map((i) => `<text x="${x(i).toFixed(1)}" y="${height - 5}" text-anchor="
 const sideHtml = (s, kind) => `<section class="report-side${s.outcome === "won" ? " has-won" : ""}" data-side="${s.key}">
 <h3>${s.colors.map((c) => realmShield(c)).join("")}${esc(s.names)}</h3>
 <p class="muted">${s.role} · <strong>${s.outcome}</strong></p>
-<p>${fmtSupply(s.left)} of ${plural(Number(fmtSupply(s.start)), kind.one, kind.many)} left</p>
+${s.left ? `<p>${percent(s.left / s.start)} strength left</p>` : ""}
 ${unitCardsHtml(s.cards, kind.tip, kind.title)}</section>`;
 
 /** @param {NonNullable<ReturnType<typeof battleReport>>} r @param {boolean} [sea] */
 export function battleReportHtml(r, sea = false) {
-  const kind = sea ? { tip: "ship", one: "ship", many: "ships", title: "Ships" } : { tip: "unit", one: "company", many: "companies", title: "Companies" };
+  const kind = sea ? { tip: "ship", title: "Ships" } : { tip: "unit", title: "Companies" };
   return `${windowHead({ titleId: "report-title", title: r.title, closeLabel: "Close the report" })}
 ${sceneHtml(r.scene)}
 <p class="muted">${[formatGameTime(r.time), plural(r.rounds, "round", "rounds"), ...r.ground].map(esc).join(" · ")}</p>
 <div class="report-sides">${r.sides.map((s) => sideHtml(s, kind)).join("")}</div>
 ${r.fates.length ? `<section><h3>Commanders</h3><ul class="plain">${r.fates.map((f) => `<li>${icon("crown")} ${esc(f)}</li>`).join("")}</ul></section>` : ""}
 ${courseHtml(r)}
+${r.others.length ? `<section><h3>Also fought here</h3><div class="btn-row">${r.others.map((b) => `<button type="button" class="btn btn-secondary" data-battle="${esc(b.id)}">${icon("swords")} ${esc(b.text)}</button>`).join("")}</div></section>` : ""}
 ${r.place ? `<div class="btn-row"><button type="button" class="btn btn-secondary" data-show="${esc(r.place)}">${icon("flag")} Show on the map</button></div>` : ""}`;
+}
+
+const RESULT = (b) => (b.won === null ? "" : b.won ? "won" : "lost");
+const dayOf = (time) => formatGameTime(time).split(" · ")[0];
+
+/** All named battles where this one was fought, the latest first. */
+function battlesThere(id, { world, state, realmId }) {
+  const { battles } = annals({ world, state }, realmId), b = battles.find((x) => x.id === id);
+  return b ? battles.filter((x) => placeOf(x) === placeOf(b)).reverse() : [];
+}
+
+/** The tooltip of a battlefield on the map. @param {{world: any, state: any}} ctx */
+export function battlefieldTipHtml(id, ctx) {
+  const list = battlesThere(id, { ...ctx, realmId: undefined });
+  if (!list.length) return "";
+  return `${list.map((b) => `<strong>${esc(b.name)}</strong> <span class="muted">${[dayOf(b.time), RESULT(b)].filter(Boolean).join(", ")}</span>`).join("<br>")}<p class="tip-note">Click: the report</p>`;
 }
 
 /**
@@ -139,15 +158,14 @@ export function mountBattleReport({ el, ctx, onShow }) {
   el.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b?.hasAttribute("data-close")) close();
+    else if (b?.dataset.battle) open(b.dataset.battle);
     else if (b?.dataset.show) { close(); onShow(b.dataset.show); }
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !el.hidden) { e.stopImmediatePropagation(); close(); }
   }, { capture: true });
-  return {
-    close,
-    /** @param {string} id  the battle's event */
-    open(id) {
+  /** @param {string} id  the battle's event */
+  function open(id) {
       const c = ctx(), r = battleReport(id, c);
       if (!r) return;
       if (el.hidden) back = document.activeElement;
@@ -155,6 +173,6 @@ export function mountBattleReport({ el, ctx, onShow }) {
       el.hidden = false;
       el.focus();
       el.scrollTop = 0;
-    },
-  };
+  }
+  return { close, open };
 }

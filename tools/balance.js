@@ -41,13 +41,13 @@ function randomSource(seedValue, rngKind) {
  * One equal-cost battle: A attacks, B defends.
  * @returns {{eff: number, rounds: number, lostA: number, lostB: number, winner: string|null}}
  */
-export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, martial = [5, 5], seed = null, budget, rng = "python", traits = [[], []], borderFort = 0 } = {}) {
+export function battle(rules, targets, a, b, { terrain = "plains", fort = 0, martial = [5, 5], seed = null, budget, rng = "python", traits = [[], []], borderFort = 0, ranks = [{}, {}] } = {}) {
   const total = budget ?? targets.budget;
   const defends = battleEffects(rules, traits[1], true); // on its own land
   if (borderFort) defends.effects.borderFortBonus = borderFortDef(rules.buildings, borderFort).defenderBonus;
   const result = simulateBattle(rules, {
-    attacker: { units: makeArmy(rules, a, total), martial: martial[0], ...battleEffects(rules, traits[0], false) },
-    defender: { units: makeArmy(rules, b, total), martial: martial[1], ...defends },
+    attacker: { units: makeArmy(rules, a, total), martial: martial[0], ...battleEffects(rules, traits[0], false), veterans: ranks[0] },
+    defender: { units: makeArmy(rules, b, total), martial: martial[1], ...defends, veterans: ranks[1] },
     terrain,
     fortLevel: fort,
   }, { randomForRound: randomSource(seed, rng) });
@@ -107,6 +107,12 @@ function runOther(rules, targets, o, mb, opts) {
     case "commander": {
       const v = mb(o.units, o.units, { martial: [o.martialA, o.martialB] }).eff;
       return { value: v, ok: o.min <= v && v <= o.max };
+    }
+    case "veteran": {
+      const detail = {};
+      for (const [k, r] of Object.entries(o.ranks)) detail[k] = mb(o.units, o.units, { ranks: [Object.fromEntries(Object.keys(o.units).map((u) => [u, r])), {}] }).eff;
+      const v = Object.values(detail);
+      return { ...o, value: median(v), detail, ok: v.every((x) => within(x, o.min, o.max)) };
     }
     case "trait": {
       const det = {};

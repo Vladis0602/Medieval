@@ -1,12 +1,16 @@
 // map.html (D-221): the maps as a game starts with them, to zoom and look at. The game's own drawing and data, but
 // no clock, no bots and no save: only the state of the first moment, which never changes.
+// Armies and fleets are left out: they only cover the land (the user, D-283).
+// "Edit routes" (D-278) redraws the lines between the places by hand: tools/routes/routeEditor.js.
 
-import { hasPort, placeName } from "../engine/index.js";
-import { createGame, loadMapList } from "../host/loadGame.js";
+import { hasPort, placeName, seasonAt } from "../engine/index.js";
+import { createGame, loadMapList, loadRivers } from "../host/loadGame.js";
 import { esc, label } from "../ui/html.js";
+import { keepRivers } from "../ui/map/crossRivers.js";
 import { mountMap } from "../ui/map/mapView.js";
 import { knowArms } from "../ui/parts/arms.js";
 import { icon, iconSprite, realmShield } from "../ui/parts/icons.js";
+import { createRouteEditor } from "./routes/routeEditor.js";
 
 const $ = (id) => /** @type {any} */ (document.getElementById(id));
 const CLOSE = 5; // how far a found province is zoomed in at least
@@ -27,19 +31,38 @@ function cardHtml(pid, { world, state, rules }) {
 /** Show a map; `key` is "mapId/scenarioId". */
 async function open(key) {
   const mine = ++turn, [mapId, scenarioId] = key.split("/");
-  const { engine: { rules }, world, mapData, state } = await createGame(mapId, scenarioId, 1);
+  const [{ engine: { rules }, world, mapData, state }, rivers] = await Promise.all([createGame(mapId, scenarioId, 1), loadRivers(mapId)]);
+  keepRivers(mapData, rivers);
   if (mine !== turn) return;
   knowArms(world.scenario.realms);
+  shown?.editor?.stop();
   shown?.map.destroy();
   $("card").hidden = true;
   $("find").value = "";
   const select = (pid) => {
-    $("card").hidden = !pid;
+    $("card").hidden = !pid || Boolean(shown?.editor?.active());
     if (pid) $("card").innerHTML = cardHtml(pid, { world, state, rules });
   };
-  const map = mountMap($("map"), { mapData, world, view: state, buildingOrder: Object.keys(rules.data.buildings.buildings), isPort: (p) => hasPort(rules, p), onSelect: select, onTap: ({ province }) => shown?.map.select(province ?? null) });
-  shown = { map, byName: new Map(mapData.provinces.map((p) => [p.name.toLowerCase(), p.id])) };
+  const land = { ...state, armies: {}, fleets: {} };
+  /** Put a map on the page; `data` may have redrawn routes, `camera` keeps the view. */
+  const mount = (data, camera = null) => {
+    const map = mountMap($("map"), { mapData: data, world, view: land, buildingOrder: Object.keys(rules.data.buildings.buildings), isPort: (p) => hasPort(rules, p), seasonOf: (v) => seasonAt(rules.terrain, v.time, world.scenario.startSeason), onSelect: select, onView: () => shown?.editor?.follow(), onTap: (tap) => (shown?.editor?.active() ? shown.editor.tap(tap) : shown?.map.select(tap.province ?? null)) });
+    if (camera) map.setCamera(camera);
+    return map;
+  };
+  /** Draw the map anew with the routes as they are edited now. */
+  const redraw = () => { const camera = shown.map.camera(); shown.map.destroy(); shown.map = mount(shown.editor.mapData(), camera); };
+  const editor = await editorFor(mapData, redraw);
+  if (mine !== turn) return;
+  shown = { map: mount(editor?.edited() ? editor.mapData() : mapData), editor, byName: new Map(mapData.provinces.map((p) => [p.name.toLowerCase(), p.id])) };
   $("names").innerHTML = mapData.provinces.map((p) => p.name).sort().map((n) => `<option value="${esc(n)}">`).join("");
+}
+
+/** The route editor of a map; null for one whose routes are drawn elsewhere: a cut-out has no routes_src.json. */
+async function editorFor(mapData, redraw) {
+  const own = await fetch(`map/${mapData.id}/routes_src.json`).then((r) => r.ok && r.json()).catch(() => null);
+  $("edit").hidden = !own;
+  return own ? createRouteEditor({ container: $("map"), card: $("routes"), mapData, map: () => shown.map, onDone: () => { $("edit").setAttribute("aria-pressed", "false"); redraw(); } }) : null;
 }
 
 /** Look for the province that is typed: its whole name, or on Enter the first that begins with it. */
@@ -58,6 +81,13 @@ document.body.insertAdjacentHTML("afterbegin", iconSprite());
 $("find").addEventListener("input", () => find());
 $("find").addEventListener("keydown", (e) => { if (e.key === "Enter") find(true); });
 $("card").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) shown.map.select(null); });
+$("edit").addEventListener("click", () => {
+  const { editor, map } = shown;
+  if (editor.active()) { editor.finish(); return; }
+  map.select(null);
+  $("edit").setAttribute("aria-pressed", "true");
+  editor.start();
+});
 $("map-pick").addEventListener("change", (e) => open(e.target.value).catch(fail));
 loadMapList().then((maps) => {
   $("map-pick").innerHTML = maps.flatMap((m) => m.scenarios.map((s) => `<option value="${esc(m.id)}/${esc(s.id)}">${esc(s.name)}</option>`)).join("");

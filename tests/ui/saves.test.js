@@ -25,9 +25,9 @@ test("nothing saved, nothing shown; else the last unfinished game is one press a
 });
 
 function saver(save) {
-  const o = { view: {}, news: [], tick: null, hide: null, calls: [] };
+  const o = { view: {}, news: [], tick: null, hide: null, calls: [], unsaved: [] };
   const page = { visibilityState: "visible", addEventListener: (_n, f) => { o.hide = () => { page.visibilityState = "hidden"; f(); }; } };
-  o.it = createSaver({ host: { getState: () => o.view, save: async (k) => { o.calls.push(k); return save(k); } }, onNews: (...n) => o.news.push(n), page: /** @type {any} */ (page), every: (f) => { o.tick = f; } });
+  o.it = createSaver({ host: { getState: () => o.view, save: async (k) => { o.calls.push(k); return save(k); } }, onNews: (...n) => o.news.push(n), onUnsaved: (t) => o.unsaved.push(t), page: /** @type {any} */ (page), every: (f) => { o.tick = f; } });
   return o;
 }
 
@@ -45,12 +45,22 @@ test("it saves now and then and when the page is hidden, but only if something h
   assert.deepEqual(o.calls.at(-1), "manual");
 });
 
+test("after a save by hand the autosave still catches up: what loads it must not go back in time", async () => {
+  const o = saver(async () => ({ time: days(1) }));
+  await o.it.auto();
+  o.view = {};
+  await o.it.manual();
+  assert.equal(await o.it.auto(), true);
+  assert.deepEqual(o.calls, ["auto", "manual", "auto"]);
+});
+
 test("a failed save says so and is tried again", async () => {
   const o = saver(async () => { throw new Error("full"); });
   assert.equal(await o.it.auto(), false);
   assert.deepEqual(o.news, [["Not saved: full", true]]);
   await o.tick();
   assert.equal(o.calls.length, 2);
+  assert.deepEqual(o.unsaved, ["Not saved: full"], "told on the screen once, not every half minute");
 });
 
 test("addresses: a save's leads to that save alone", () => {

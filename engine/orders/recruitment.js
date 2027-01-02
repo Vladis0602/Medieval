@@ -10,11 +10,11 @@
 // A finished company joins one of its realm's field armies standing in the province (the first
 // by creation), or forms a new army there.
 
+import { realmCost, realmHours } from "../greatWorks.js";
 import { allArmies } from "../voyages.js";
 import { ownProvince, reject } from "./validate.js";
 import { rosterProblem, missingBuilding, unitRequirement, recruitHours, recruitCost } from "../recruitment.js";
-import { battleOf } from "../battles.js";
-import { newArmy } from "../state.js";
+import { takeIn } from "../armySize.js";
 import { MS_PER_HOUR } from "../time.js";
 import { trainingHeld } from "../realmorders.js";
 import { checkContact } from "./battles.js";
@@ -53,7 +53,7 @@ function validateRecruit(state, order, ctx) {
   if (prov.recruitment.length >= R.activePerProvince + R.queuePerProvince) {
     return reject("QueueFull", `${pid} already has ${prov.recruitment.length} companies queued (1 in training + ${R.queuePerProvince} waiting)`);
   }
-  const cost = recruitCost(units, unit);
+  const cost = realmCost(ctx.rules, ctx.world, state, realmId, "force", recruitCost(units, unit));
   const res = state.realms[realmId].resources;
   const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
   return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${name}`) : null;
@@ -73,7 +73,7 @@ function startNext(draft, ctx, pid) {
   const job = prov.recruitment[0];
   if (!job || job.startedAt !== null || trainingHeld(ctx.rules, ctx.world, draft, prov.owner, job.unit)) return;
   job.startedAt = draft.time;
-  job.finishAt = draft.time + recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings) * MS_PER_HOUR;
+  job.finishAt = draft.time + Math.round(realmHours(ctx.rules, ctx.world, draft, prov.owner, "force", recruitHours(ctx.rules.units, ctx.rules.buildings, job.unit, prov.buildings)) * MS_PER_HOUR);
   job.scheduleId = ctx.schedule(job.finishAt, "RecruitDone", { provinceId: pid, jobId: job.id });
   ctx.emit("RecruitmentStarted", { realm: prov.owner, provinceId: pid, jobId: job.id, unit: job.unit, finishAt: job.finishAt });
 }
@@ -86,7 +86,7 @@ export function resumeTraining(draft, ctx, realmId) {
 function applyRecruit(draft, order, ctx) {
   const { provinceId: pid, unit } = order.payload;
   const prov = draft.provinces[pid];
-  const cost = recruitCost(ctx.rules.units, unit);
+  const cost = realmCost(ctx.rules, ctx.world, draft, prov.owner, "force", recruitCost(ctx.rules.units, unit));
   const res = draft.realms[prov.owner].resources;
   for (const [r, v] of Object.entries(cost)) res[r] = (res[r] ?? 0) - v;
   const job = { id: ctx.nextId("rec"), unit, paid: cost, startedAt: null, finishAt: null, scheduleId: null };
@@ -119,15 +119,6 @@ function applyCancel(draft, order, ctx) {
   startNext(draft, ctx, pid);
 }
 
-/**
- * The army a new company joins: the realm's first field army standing (not moving) in the
- * province and not fighting. A company finished during a battle forms its own army, which then
- * joins the battle as a reinforcement (D-096).
- */
-export function joinableArmy(draft, owner, pid) {
-  return Object.values(draft.armies).find((a) => a.owner === owner && a.location === pid && a.role === "field" && !a.move && !a.road && !battleOf(draft, a.id)) ?? null;
-}
-
 /** Scheduled end of training: the company joins an army (or forms one); start the next. */
 function recruitDone(draft, item, ctx) {
   const { provinceId: pid, jobId } = item.payload;
@@ -135,13 +126,7 @@ function recruitDone(draft, item, ctx) {
   const job = prov.recruitment[0];
   if (!job || job.id !== jobId) return; // cancelled: nothing to finish
   prov.recruitment.shift();
-  let army = joinableArmy(draft, prov.owner, pid);
-  if (army) army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
-  else {
-    const id = ctx.nextId("army");
-    army = newArmy(id, prov.owner, pid, { [job.unit]: 1 });
-    draft.armies[id] = army;
-  }
+  const army = takeIn(draft, ctx, prov.owner, pid, { [job.unit]: 1 });
   ctx.emit("UnitRecruited", { realm: prov.owner, provinceId: pid, jobId, unit: job.unit, armyId: army.id });
   checkContact(draft, ctx, { province: pid }, army.id);
   startNext(draft, ctx, pid);

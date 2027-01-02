@@ -32,6 +32,11 @@ test("commands that can't be used stay pressable and say why", () => {
   assert.doesNotMatch(html, / disabled/);
 });
 
+test("from the army to the province it is in (D-288)", () => {
+  const a = armyInfo("army_1", null, ctx(fresh()));
+  assert.match(armyBarHtml(a), new RegExp(`data-province="${a.province.id}" aria-label="Open `));
+});
+
 test("a marching army must halt before it splits or merges", () => {
   const s = engine.applyOrder(pair(), order("player_1", "Move", { armyId: "army_1", provinceId: GW }), 0).state;
   const a = armyInfo("army_1", null, ctx(s));
@@ -67,6 +72,11 @@ test("merging: the other army joins the selected one", () => {
   const a = armyInfo("army_1", null, ctx(s));
   assert.deepEqual(a.together.map((b) => b.id), ["army_8"]);
   assert.match(armyBarHtml(a, { mode: "merge" }), /data-merge="army_8"/);
+  const full = pair();
+  full.armies.army_8.units = { knights: 20 };
+  const f = armyInfo("army_1", null, ctx(full));
+  assert.match(f.blocked.merge, /at most 20 companies/);
+  assert.match(armyBarHtml(f, { mode: "merge" }), /data-merge="army_8" disabled>.*too large together/);
   const o = orderFor("Merge", "army_8", { province: null, army: "army_1" });
   const r = engine.applyOrder(s, order("player_1", o.type, o.payload), 0);
   assert.equal(r.ok, true, r.reason);
@@ -91,6 +101,25 @@ test("the province is the target; holding the road is a choice, short of the bor
 
 test("someone else's army: what is seen, no commands", () => {
   const html = armyBarHtml(armyInfo("army_2", null, ctx(fresh())), { mode: "move" });
-  assert.match(html, /class="plain unit-cards"/);
+  assert.match(html, /class="plain unit-cards roster"/);
   assert.doesNotMatch(html, /data-command|data-army-cancel/);
+});
+
+test("the roster: a card for every company, the commander first (D-262)", () => {
+  const s = fresh(), a = s.armies.army_1;
+  a.units = { levy_spearmen: 2.4, knights: 2 };
+  a.lost = { levy_spearmen: 0.6 };
+  const lord = Object.values(s.characters).find((c) => c.id === a.commanderId) ?? Object.values(s.characters)[0];
+  a.commanderId = lord.id;
+  const cards = (html) => [...html.matchAll(/<li class="(unit-card[^"]*)"[^>]*?(?:data-tip="([^"]*)"[^>]*)?>/g)].map((m) => m[2] ?? m[1]);
+  const info = armyInfo("army_1", null, ctx(s)), html = armyBarHtml(info);
+  assert.deepEqual(cards(html), ["unit-card is-single is-commander", ...Array(3).fill("unit:levy_spearmen"), ...Array(2).fill("unit:knights")]);
+  assert.equal(html.match(/unit-count">80%/g).length, 3, "companies of a kind share their losses");
+  assert.doesNotMatch(html, /×\d/);
+  assert.match(html, /class="card-cover" data-command="commander"/);
+  a.commanderId = null;
+  const without = armyBarHtml(armyInfo("army_1", null, ctx(s)));
+  assert.match(without, /is-commander is-empty" data-hint="No commander: −10% damage\. Click to choose one\."[\s\S]*data-command="commander"/, "an empty place to fill (D-342)");
+  assert.match(html, /data-tip="unit:knights"[\s\S]*?<span class="sr-only">Knights<\/span>/, "the name is for screen readers and the tooltip");
+  assert.doesNotMatch(html, /unit-name/);
 });

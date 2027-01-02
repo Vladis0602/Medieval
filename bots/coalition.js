@@ -9,8 +9,8 @@
 import { alliesOf, atWar, relationStatus } from "../engine/diplomacy.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { vpShares } from "../engine/victory.js";
-import { seasonThen } from "./campaign.js";
-import { isMinor, neighbours, powerGuess, threatsTo } from "./intel.js";
+import { warSeason } from "./campaign.js";
+import { isMinor, neighbours, powerGuess, threatsTo, warOdds } from "./intel.js";
 
 /**
  * The side that is winning, unless it is the bot's own: its realms and its share of all VP.
@@ -39,7 +39,7 @@ export function coalition(bot) {
   if (state.time < W.fromDay * MS_PER_DAY || Math.floor(state.time / MS_PER_HOUR) % W.everyHours !== 0) return [];
   const leader = leaderAgainst(bot);
   if (!leader || state.realms[realmId].upkeepUnpaid || threatsTo(bot).some((t) => t.inside)) return [];
-  if ([state.time, state.time + W.daysAhead * MS_PER_DAY].some((t) => W.notIn.includes(seasonThen(bot, t).season))) return [];
+  if (!warSeason(bot)) return [];
   const drive = Math.min(1, weights.aggression + B.war * weights.balanceOfPower);
   const majors = world.realmIds.filter((r) => !isMinor(r) && state.realms[r].status === "active");
   const wars = majors.filter((r) => atWar(state, realmId, r));
@@ -49,6 +49,6 @@ export function coalition(bot) {
   const strength = powerGuess(bot, realmId) + W.allyShare * beside.reduce((s, r) => s + powerGuess(bot, r), 0);
   const [target] = neighbours(bot).filter((r) => leader.realms.includes(r) && relationStatus(state, realmId, r) === "peace")
     .map((r) => ({ r, power: powerGuess(bot, r) + W.allyShare * alliesOf(state, r).reduce((s, x) => s + powerGuess(bot, x), 0) })).sort((a, b) => a.power - b.power || (a.r < b.r ? -1 : 1));
-  if (!target || strength < (W.odds - W.oddsPerAggression * drive) * target.power || !allowed("DeclareWar", { realmId: target.r })) return [];
+  if (!target || strength < warOdds(W, drive) * target.power || !allowed("DeclareWar", { realmId: target.r })) return [];
   return [{ type: "DeclareWar", payload: { realmId: target.r }, why: `War on ${world.realms[target.r].name} before it is too late: we must stop ${leaderText(world, leader)}` }];
 }

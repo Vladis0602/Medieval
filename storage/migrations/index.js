@@ -31,6 +31,14 @@ import { v25ToV26 } from "./v25_to_v26.js";
 import { v26ToV27 } from "./v26_to_v27.js";
 import { v27ToV28 } from "./v27_to_v28.js";
 import { v28ToV29 } from "./v28_to_v29.js";
+import { v29ToV30 } from "./v29_to_v30.js";
+import { v30ToV31 } from "./v30_to_v31.js";
+import { v31ToV32 } from "./v31_to_v32.js";
+import { v32ToV33 } from "./v32_to_v33.js";
+import { v33ToV34 } from "./v33_to_v34.js";
+import { v34ToV35 } from "./v34_to_v35.js";
+import { v35ToV36 } from "./v35_to_v36.js";
+import { v36ToV37 } from "./v36_to_v37.js";
 
 /** @type {Record<number, (state: any) => any>} */
 export const MIGRATIONS = {
@@ -62,6 +70,14 @@ export const MIGRATIONS = {
   26: v26ToV27,
   27: v27ToV28,
   28: v28ToV29,
+  29: v29ToV30,
+  30: v30ToV31,
+  31: v31ToV32,
+  32: v32ToV33,
+  33: v33ToV34,
+  34: v34ToV35,
+  35: v35ToV36,
+  36: v36ToV37,
 };
 
 /**
@@ -71,8 +87,8 @@ export const MIGRATIONS = {
  */
 export function migrate(state) {
   const from = state?.schemaVersion;
-  if (!Number.isInteger(from) || from < 1) throw new Error(`migrate: state has no valid schemaVersion (${from})`);
-  if (from > SCHEMA_VERSION) throw new Error(`migrate: save version ${from} is newer than this game (${SCHEMA_VERSION})`);
+  if (!Number.isInteger(from) || from < 1) throw new Error("this save is damaged");
+  if (from > SCHEMA_VERSION) throw new Error("this save is newer than this game: reload the page to get the newest version");
   let s = structuredClone(state);
   while (s.schemaVersion < SCHEMA_VERSION) {
     const step = MIGRATIONS[s.schemaVersion];

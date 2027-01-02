@@ -106,6 +106,8 @@ def cut(big, spec, map_id):
     off = {}
     for name, rings in [*((p["id"].removeprefix("prov_"), p["polygon"]) for p in big["provinces"] if p["id"] not in ids), *big["background"]["offMap"].items()]:
         if inside := clip(rings, frame): off[name] = inside
+    near = lambda pts: any(frame["lonMin"] <= x <= frame["lonMax"] and frame["latMin"] <= y <= frame["latMax"] for x, y in pts)
+    rivers = [{**r, "lines": lines} for r in big["waters"]["rivers"] if (lines := [l for l in r["lines"] if near(l)])]
     both = lambda k: all(x in ids or x in keep for x in k.split("|"))
     return {
         "schemaVersion": big["schemaVersion"], "id": map_id, "name": spec["name"],
@@ -114,6 +116,7 @@ def cut(big, spec, map_id):
         "seas": {**seas, "zones": zones, "links": [l for l in seas["links"] if l["a"] in keep and l["b"] in keep] + spec.get("links", []), "shores": {k: v for k, v in seas["shores"].items() if both(k)}},
         "provinces": provinces,
         "background": {"notes": "Land outside this map, shown for context; everything else is sea.", "frame": frame, "offMap": off},
+        "waters": {"lakes": [l for l in big["waters"]["lakes"] if near(l["ring"])], "rivers": rivers},
         "ways": {k: v for k, v in big["ways"].items() if both(k)},
     }
 

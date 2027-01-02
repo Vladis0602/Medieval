@@ -7,7 +7,7 @@
 <line x1="123" y1="404" x2="135" y2="347" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="147" y1="310" x2="188" y2="323" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="147" y1="310" x2="171" y2="426" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="147" y1="310" x2="188" y2="286" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="147" y1="310" x2="188" y2="286" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="147" y1="310" x2="135" y2="347" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="171" y1="426" x2="188" y2="323" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="171" y1="426" x2="198" y2="466" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -167,14 +167,14 @@
 <line x1="798" y1="692" x2="697" y2="733" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="748" y1="673" x2="697" y2="733" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="748" y1="673" x2="746" y2="633" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="697" y1="733" x2="638" y2="714" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="697" y1="733" x2="639" y2="714" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="697" y1="733" x2="683" y2="773" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="697" y1="733" x2="679" y2="702" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="638" y1="714" x2="600" y2="706" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="638" y1="714" x2="643" y2="793" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="638" y1="714" x2="683" y2="773" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="638" y1="714" x2="679" y2="702" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="638" y1="714" x2="628" y2="655" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="639" y1="714" x2="600" y2="706" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="639" y1="714" x2="643" y2="793" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="639" y1="714" x2="683" y2="773" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="639" y1="714" x2="679" y2="702" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="639" y1="714" x2="628" y2="655" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="600" y1="706" x2="643" y2="793" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="600" y1="706" x2="601" y2="675" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="600" y1="706" x2="628" y2="655" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -243,7 +243,7 @@
 <circle cx="382" cy="273" r="8" fill="#c9a227" stroke="#2b2116" stroke-width="1"/>
 <text x="394" y="277" text-anchor="start" font-size="13" fill="#2b2116">Magdeburg ▪</text>
 <circle cx="270" cy="280" r="8" fill="#8a5a2b" stroke="#2b2116" stroke-width="1"/>
-<text x="282" y="284" text-anchor="start" font-size="13" fill="#2b2116">Westphalia ▪</text>
+<text x="282" y="284" text-anchor="start" font-size="13" fill="#2b2116">Westphalia ▪▪</text>
 <circle cx="251" cy="321" r="8" fill="#8a5a2b" stroke="#2b2116" stroke-width="1"/>
 <text x="263" y="325" text-anchor="start" font-size="13" fill="#2b2116">Rhineland ▪▪</text>
 <circle cx="188" cy="323" r="8" fill="#8a5a2b" stroke="#2b2116" stroke-width="1"/>
@@ -270,23 +270,23 @@
 <text x="619" y="260" text-anchor="start" font-size="13" fill="#2b2116">Masovia ▪</text>
 <circle cx="567" cy="246" r="8" fill="#d6556b" stroke="#2b2116" stroke-width="1"/>
 <text x="555" y="250" text-anchor="end" font-size="13" fill="#2b2116">Kuyavia ▪</text>
-<circle cx="580" cy="447" r="11" fill="#3d8b4f" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="580" cy="447" r="11" fill="#1f5c35" stroke="#2b2116" stroke-width="2.5"/>
 <text x="594" y="455" text-anchor="start" font-size="13" fill="#2b2116">Esztergom ▪▪▪</text>
-<circle cx="571" cy="471" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="571" cy="471" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="583" y="475" text-anchor="start" font-size="13" fill="#2b2116">Transdanubia ▪▪</text>
-<circle cx="535" cy="432" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="535" cy="432" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="535" y="454" text-anchor="middle" font-size="13" fill="#2b2116">Pozsony ▪▪</text>
-<circle cx="562" cy="426" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="562" cy="426" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="562" y="414" text-anchor="middle" font-size="13" fill="#2b2116">Nyitra ▪</text>
-<circle cx="652" cy="418" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="652" cy="418" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="664" y="422" text-anchor="start" font-size="13" fill="#2b2116">Upper Hungary ▪</text>
-<circle cx="626" cy="495" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="626" cy="495" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="638" y="499" text-anchor="start" font-size="13" fill="#2b2116">Great Plain ▪</text>
-<circle cx="715" cy="516" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="715" cy="516" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="727" y="520" text-anchor="start" font-size="13" fill="#2b2116">Transylvania ▪▪</text>
-<circle cx="594" cy="543" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="594" cy="543" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="606" y="547" text-anchor="start" font-size="13" fill="#2b2116">Bács-Syrmia ▪</text>
-<circle cx="503" cy="526" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="503" cy="526" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="515" y="530" text-anchor="start" font-size="13" fill="#2b2116">Slavonia ▪</text>
 <circle cx="509" cy="597" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="509" y="621" text-anchor="middle" font-size="13" fill="#2b2116">Croatia ▪▪▪</text>
@@ -303,7 +303,7 @@
 <circle cx="696" cy="599" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
 <text x="708" y="603" text-anchor="start" font-size="13" fill="#2b2116">Vidin ▪▪</text>
 <circle cx="708" cy="651" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
-<text x="720" y="655" text-anchor="start" font-size="13" fill="#2b2116">Sredets ▪</text>
+<text x="720" y="655" text-anchor="start" font-size="13" fill="#2b2116">Sredets ▪▪</text>
 <circle cx="818" cy="594" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
 <text x="830" y="598" text-anchor="start" font-size="13" fill="#2b2116">Dobruja ▪</text>
 <circle cx="866" cy="718" r="11" fill="#6a2c8a" stroke="#2b2116" stroke-width="2.5"/>
@@ -314,8 +314,8 @@
 <text x="760" y="677" text-anchor="start" font-size="13" fill="#2b2116">Philippopolis ▪▪</text>
 <circle cx="697" cy="733" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="709" y="737" text-anchor="start" font-size="13" fill="#2b2116">Thessalonica ▪▪▪</text>
-<circle cx="638" cy="714" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
-<text x="650" y="718" text-anchor="start" font-size="13" fill="#2b2116">Ohrid ▪</text>
+<circle cx="639" cy="714" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
+<text x="651" y="718" text-anchor="start" font-size="13" fill="#2b2116">Ohrid ▪</text>
 <circle cx="600" cy="706" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="588" y="710" text-anchor="end" font-size="13" fill="#2b2116">Dyrrhachium ▪▪</text>
 <circle cx="643" cy="793" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
@@ -388,7 +388,7 @@
 <circle cx="38" cy="862" r="7" fill="#8a5a2b"/><text x="52" y="866" font-size="14">Welf Germany (Otto IV)</text>
 <circle cx="38" cy="884" r="7" fill="#b22a2a"/><text x="52" y="888" font-size="14">Kingdom of Denmark</text>
 <circle cx="38" cy="906" r="7" fill="#d6556b"/><text x="52" y="910" font-size="14">Duchy of Poland</text>
-<circle cx="38" cy="928" r="7" fill="#3d8b4f"/><text x="52" y="932" font-size="14">Kingdom of Hungary</text>
+<circle cx="38" cy="928" r="7" fill="#1f5c35"/><text x="52" y="932" font-size="14">Kingdom of Hungary</text>
 <circle cx="38" cy="950" r="7" fill="#0f8a8a"/><text x="52" y="954" font-size="14">Republic of Venice</text>
 <circle cx="38" cy="972" r="7" fill="#6b8e23"/><text x="52" y="976" font-size="14">Tsardom of Bulgaria</text>
 <circle cx="38" cy="994" r="7" fill="#6a2c8a"/><text x="52" y="998" font-size="14">Byzantine Empire</text>

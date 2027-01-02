@@ -9,7 +9,7 @@
 <line x1="309" y1="538" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="357" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="327" y1="465" x2="344" y2="555" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="327" y1="465" x2="356" y2="446" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="327" y1="465" x2="356" y2="446" stroke="#8b7a5e" stroke-width="1.6" stroke-dasharray="8 6"/>
 <line x1="327" y1="465" x2="318" y2="493" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="357" y2="475" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="344" y1="555" x2="364" y2="585" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -177,14 +177,14 @@
 <line x1="798" y1="760" x2="725" y2="792" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="761" y1="745" x2="725" y2="792" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="761" y1="745" x2="760" y2="714" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="725" y1="792" x2="682" y2="777" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="725" y1="792" x2="683" y2="777" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="725" y1="792" x2="714" y2="823" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="725" y1="792" x2="712" y2="768" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="682" y1="777" x2="654" y2="771" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="682" y1="777" x2="685" y2="838" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="682" y1="777" x2="714" y2="823" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="682" y1="777" x2="712" y2="768" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="682" y1="777" x2="675" y2="731" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="683" y1="777" x2="654" y2="771" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="683" y1="777" x2="685" y2="838" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="683" y1="777" x2="714" y2="823" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="683" y1="777" x2="712" y2="768" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="683" y1="777" x2="675" y2="731" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="654" y1="771" x2="685" y2="838" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="654" y1="771" x2="655" y2="747" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="654" y1="771" x2="675" y2="731" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -376,12 +376,12 @@
 <line x1="766" y1="351" x2="843" y2="335" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="766" y1="351" x2="714" y2="326" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="766" y1="351" x2="740" y2="437" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="898" y1="246" x2="1029" y2="196" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="898" y1="246" x2="992" y2="249" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="898" y1="246" x2="920" y2="196" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="898" y1="246" x2="845" y2="270" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="898" y1="246" x2="972" y2="298" stroke="#8b7a5e" stroke-width="1.6"/>
-<line x1="898" y1="246" x2="855" y2="212" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="893" y1="238" x2="1029" y2="196" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="893" y1="238" x2="992" y2="249" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="893" y1="238" x2="920" y2="196" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="893" y1="238" x2="845" y2="270" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="893" y1="238" x2="972" y2="298" stroke="#8b7a5e" stroke-width="1.6"/>
+<line x1="893" y1="238" x2="855" y2="212" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="845" y1="270" x2="843" y2="335" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="845" y1="270" x2="916" y2="357" stroke="#8b7a5e" stroke-width="1.6"/>
 <line x1="845" y1="270" x2="972" y2="298" stroke="#8b7a5e" stroke-width="1.6"/>
@@ -493,7 +493,7 @@
 <circle cx="497" cy="436" r="8" fill="#c9a227" stroke="#2b2116" stroke-width="1"/>
 <text x="509" y="440" text-anchor="start" font-size="13" fill="#2b2116">Magdeburg ▪</text>
 <circle cx="416" cy="442" r="8" fill="#8a5a2b" stroke="#2b2116" stroke-width="1"/>
-<text x="428" y="446" text-anchor="start" font-size="13" fill="#2b2116">Westphalia ▪</text>
+<text x="428" y="446" text-anchor="start" font-size="13" fill="#2b2116">Westphalia ▪▪</text>
 <circle cx="402" cy="473" r="8" fill="#8a5a2b" stroke="#2b2116" stroke-width="1"/>
 <text x="414" y="477" text-anchor="start" font-size="13" fill="#2b2116">Rhineland ▪▪</text>
 <circle cx="357" cy="475" r="8" fill="#8a5a2b" stroke="#2b2116" stroke-width="1"/>
@@ -520,23 +520,23 @@
 <text x="671" y="427" text-anchor="start" font-size="13" fill="#2b2116">Masovia ▪</text>
 <circle cx="630" cy="416" r="8" fill="#d6556b" stroke="#2b2116" stroke-width="1"/>
 <text x="618" y="420" text-anchor="end" font-size="13" fill="#2b2116">Kuyavia ▪</text>
-<circle cx="640" cy="571" r="11" fill="#3d8b4f" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="640" cy="571" r="11" fill="#1f5c35" stroke="#2b2116" stroke-width="2.5"/>
 <text x="654" y="579" text-anchor="start" font-size="13" fill="#2b2116">Esztergom ▪▪▪</text>
-<circle cx="633" cy="589" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="633" cy="589" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="645" y="593" text-anchor="start" font-size="13" fill="#2b2116">Transdanubia ▪▪</text>
-<circle cx="607" cy="559" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="607" cy="559" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="607" y="581" text-anchor="middle" font-size="13" fill="#2b2116">Pozsony ▪▪</text>
-<circle cx="627" cy="555" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="627" cy="555" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="627" y="543" text-anchor="middle" font-size="13" fill="#2b2116">Nyitra ▪</text>
-<circle cx="692" cy="548" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="692" cy="548" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="704" y="552" text-anchor="start" font-size="13" fill="#2b2116">Upper Hungary ▪</text>
-<circle cx="674" cy="607" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="674" cy="607" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="686" y="611" text-anchor="start" font-size="13" fill="#2b2116">Great Plain ▪</text>
-<circle cx="738" cy="624" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="738" cy="624" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="750" y="628" text-anchor="start" font-size="13" fill="#2b2116">Transylvania ▪▪</text>
-<circle cx="650" cy="645" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="650" cy="645" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="662" y="649" text-anchor="start" font-size="13" fill="#2b2116">Bács-Syrmia ▪</text>
-<circle cx="584" cy="632" r="8" fill="#3d8b4f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="584" cy="632" r="8" fill="#1f5c35" stroke="#2b2116" stroke-width="1"/>
 <text x="596" y="636" text-anchor="start" font-size="13" fill="#2b2116">Slavonia ▪</text>
 <circle cx="589" cy="687" r="11" fill="#4a6fc4" stroke="#2b2116" stroke-width="2.5"/>
 <text x="589" y="711" text-anchor="middle" font-size="13" fill="#2b2116">Croatia ▪▪▪</text>
@@ -553,7 +553,7 @@
 <circle cx="724" cy="688" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
 <text x="736" y="692" text-anchor="start" font-size="13" fill="#2b2116">Vidin ▪▪</text>
 <circle cx="732" cy="728" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
-<text x="744" y="732" text-anchor="start" font-size="13" fill="#2b2116">Sredets ▪</text>
+<text x="744" y="732" text-anchor="start" font-size="13" fill="#2b2116">Sredets ▪▪</text>
 <circle cx="812" cy="684" r="8" fill="#6b8e23" stroke="#2b2116" stroke-width="1"/>
 <text x="824" y="688" text-anchor="start" font-size="13" fill="#2b2116">Dobruja ▪</text>
 <circle cx="847" cy="780" r="11" fill="#6a2c8a" stroke="#2b2116" stroke-width="2.5"/>
@@ -564,8 +564,8 @@
 <text x="773" y="749" text-anchor="start" font-size="13" fill="#2b2116">Philippopolis ▪▪</text>
 <circle cx="725" cy="792" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="737" y="796" text-anchor="start" font-size="13" fill="#2b2116">Thessalonica ▪▪▪</text>
-<circle cx="682" cy="777" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
-<text x="694" y="781" text-anchor="start" font-size="13" fill="#2b2116">Ohrid ▪</text>
+<circle cx="683" cy="777" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
+<text x="695" y="781" text-anchor="start" font-size="13" fill="#2b2116">Ohrid ▪</text>
 <circle cx="654" cy="771" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
 <text x="642" y="775" text-anchor="end" font-size="13" fill="#2b2116">Dyrrhachium ▪▪</text>
 <circle cx="685" cy="838" r="8" fill="#6a2c8a" stroke="#2b2116" stroke-width="1"/>
@@ -594,13 +594,13 @@
 <text x="773" y="533" text-anchor="start" font-size="13" fill="#2b2116">Galicia ▪▪</text>
 <circle cx="797" cy="645" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="809" y="649" text-anchor="start" font-size="13" fill="#2b2116">Cumania</text>
-<circle cx="675" cy="715" r="11" fill="#d1495b" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="675" cy="715" r="11" fill="#e0707e" stroke="#2b2116" stroke-width="2.5"/>
 <text x="687" y="719" text-anchor="start" font-size="13" fill="#2b2116">Serbia ▪▪▪</text>
 <circle cx="629" cy="688" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="641" y="692" text-anchor="start" font-size="13" fill="#2b2116">Bosnia ▪</text>
-<circle cx="484" cy="643" r="8" fill="#8a6fb0" stroke="#2b2116" stroke-width="1"/>
+<circle cx="484" cy="643" r="8" fill="#6650ac" stroke="#2b2116" stroke-width="1"/>
 <text x="472" y="633" text-anchor="end" font-size="13" fill="#2b2116">Verona ▪▪</text>
-<circle cx="447" cy="643" r="11" fill="#8a6fb0" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="447" cy="643" r="11" fill="#6650ac" stroke="#2b2116" stroke-width="2.5"/>
 <text x="435" y="647" text-anchor="end" font-size="13" fill="#2b2116">Lombardy ▪▪▪</text>
 <circle cx="260" cy="456" r="11" fill="#a8324a" stroke="#2b2116" stroke-width="2.5"/>
 <text x="272" y="460" text-anchor="start" font-size="13" fill="#2b2116">Home Counties ▪▪▪</text>
@@ -654,9 +654,9 @@
 <text x="108" y="732" text-anchor="start" font-size="13" fill="#2b2116">Galicia (Santiago) ▪</text>
 <circle cx="149" cy="731" r="11" fill="#8e5fa8" stroke="#2b2116" stroke-width="2.5"/>
 <text x="161" y="735" text-anchor="start" font-size="13" fill="#2b2116">León ▪▪▪</text>
-<circle cx="98" cy="799" r="8" fill="#2f7d5b" stroke="#2b2116" stroke-width="1"/>
+<circle cx="98" cy="799" r="8" fill="#3f9a72" stroke="#2b2116" stroke-width="1"/>
 <text x="110" y="803" text-anchor="start" font-size="13" fill="#2b2116">Coimbra ▪▪</text>
-<circle cx="80" cy="846" r="11" fill="#2f7d5b" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="80" cy="846" r="11" fill="#3f9a72" stroke="#2b2116" stroke-width="2.5"/>
 <text x="92" y="850" text-anchor="start" font-size="13" fill="#2b2116">Lisbon ▪▪▪</text>
 <circle cx="187" cy="744" r="11" fill="#c98f1b" stroke="#2b2116" stroke-width="2.5"/>
 <text x="199" y="748" text-anchor="start" font-size="13" fill="#2b2116">Old Castile ▪▪▪</text>
@@ -668,7 +668,7 @@
 <text x="213" y="720" text-anchor="start" font-size="13" fill="#2b2116">Biscay ▪▪</text>
 <circle cx="230" cy="728" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="242" y="732" text-anchor="start" font-size="13" fill="#2b2116">Navarre ▪▪</text>
-<circle cx="129" cy="846" r="8" fill="#4a6b2f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="129" cy="846" r="8" fill="#2a451a" stroke="#2b2116" stroke-width="1"/>
 <text x="141" y="850" text-anchor="start" font-size="13" fill="#2b2116">Extremadura ▪▪</text>
 <circle cx="244" cy="765" r="11" fill="#d9683a" stroke="#2b2116" stroke-width="2.5"/>
 <text x="256" y="769" text-anchor="start" font-size="13" fill="#2b2116">Aragon ▪▪▪</text>
@@ -676,25 +676,25 @@
 <text x="312" y="766" text-anchor="start" font-size="13" fill="#2b2116">Catalonia ▪▪</text>
 <circle cx="244" cy="799" r="8" fill="#d9683a" stroke="#2b2116" stroke-width="1"/>
 <text x="256" y="803" text-anchor="start" font-size="13" fill="#2b2116">Teruel ▪</text>
-<circle cx="250" cy="833" r="8" fill="#4a6b2f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="250" cy="833" r="8" fill="#2a451a" stroke="#2b2116" stroke-width="1"/>
 <text x="262" y="837" text-anchor="start" font-size="13" fill="#2b2116">Valencia ▪▪</text>
-<circle cx="234" cy="873" r="8" fill="#4a6b2f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="234" cy="873" r="8" fill="#2a451a" stroke="#2b2116" stroke-width="1"/>
 <text x="246" y="877" text-anchor="start" font-size="13" fill="#2b2116">Murcia ▪</text>
-<circle cx="143" cy="895" r="11" fill="#4a6b2f" stroke="#2b2116" stroke-width="2.5"/>
+<circle cx="143" cy="895" r="11" fill="#2a451a" stroke="#2b2116" stroke-width="2.5"/>
 <text x="155" y="899" text-anchor="start" font-size="13" fill="#2b2116">Seville ▪▪▪</text>
-<circle cx="169" cy="870" r="8" fill="#4a6b2f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="169" cy="870" r="8" fill="#2a451a" stroke="#2b2116" stroke-width="1"/>
 <text x="181" y="874" text-anchor="start" font-size="13" fill="#2b2116">Córdoba ▪▪</text>
-<circle cx="193" cy="901" r="8" fill="#4a6b2f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="193" cy="901" r="8" fill="#2a451a" stroke="#2b2116" stroke-width="1"/>
 <text x="205" y="905" text-anchor="start" font-size="13" fill="#2b2116">Granada ▪▪</text>
-<circle cx="96" cy="892" r="8" fill="#4a6b2f" stroke="#2b2116" stroke-width="1"/>
+<circle cx="96" cy="892" r="8" fill="#2a451a" stroke="#2b2116" stroke-width="1"/>
 <text x="108" y="896" text-anchor="start" font-size="13" fill="#2b2116">Algarve ▪▪</text>
 <circle cx="321" cy="823" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="333" y="827" text-anchor="start" font-size="13" fill="#2b2116">Balearics ▪▪</text>
-<circle cx="419" cy="660" r="8" fill="#8a6fb0" stroke="#2b2116" stroke-width="1"/>
+<circle cx="419" cy="660" r="8" fill="#6650ac" stroke="#2b2116" stroke-width="1"/>
 <text x="431" y="664" text-anchor="start" font-size="13" fill="#2b2116">Piedmont ▪</text>
 <circle cx="442" cy="675" r="11" fill="#c0392b" stroke="#2b2116" stroke-width="2.5"/>
 <text x="454" y="679" text-anchor="start" font-size="13" fill="#2b2116">Genoa ▪▪▪</text>
-<circle cx="492" cy="674" r="8" fill="#8a6fb0" stroke="#2b2116" stroke-width="1"/>
+<circle cx="492" cy="674" r="8" fill="#6650ac" stroke="#2b2116" stroke-width="1"/>
 <text x="504" y="678" text-anchor="start" font-size="13" fill="#2b2116">Romagna ▪</text>
 <circle cx="488" cy="703" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="500" y="707" text-anchor="start" font-size="13" fill="#2b2116">Tuscany ▪▪</text>
@@ -750,8 +750,8 @@
 <text x="778" y="355" text-anchor="start" font-size="13" fill="#2b2116">Lithuania ▪</text>
 <circle cx="714" cy="326" r="8" fill="#9a9a9a" stroke="#2b2116" stroke-width="1"/>
 <text x="726" y="330" text-anchor="start" font-size="13" fill="#2b2116">Samogitia</text>
-<circle cx="898" cy="246" r="11" fill="#4b8f8c" stroke="#2b2116" stroke-width="2.5"/>
-<text x="910" y="250" text-anchor="start" font-size="13" fill="#2b2116">Novgorod ▪▪▪</text>
+<circle cx="893" cy="238" r="11" fill="#4b8f8c" stroke="#2b2116" stroke-width="2.5"/>
+<text x="905" y="242" text-anchor="start" font-size="13" fill="#2b2116">Novgorod ▪▪▪</text>
 <circle cx="845" cy="270" r="8" fill="#4b8f8c" stroke="#2b2116" stroke-width="1"/>
 <text x="857" y="274" text-anchor="start" font-size="13" fill="#2b2116">Pskov ▪▪</text>
 <circle cx="920" cy="196" r="8" fill="#4b8f8c" stroke="#2b2116" stroke-width="1"/>
@@ -810,9 +810,9 @@
 <text x="855" y="465" text-anchor="start" font-size="13" fill="#2b2116">Ovruch ▪</text>
 <circle cx="879" cy="516" r="8" fill="#8c4a6e" stroke="#2b2116" stroke-width="1"/>
 <text x="891" y="520" text-anchor="start" font-size="13" fill="#2b2116">Torchesk ▪</text>
-<circle cx="92" cy="764" r="8" fill="#2f7d5b" stroke="#2b2116" stroke-width="1"/>
+<circle cx="92" cy="764" r="8" fill="#3f9a72" stroke="#2b2116" stroke-width="1"/>
 <text x="104" y="768" text-anchor="start" font-size="13" fill="#2b2116">Minho ▪</text>
-<circle cx="102" cy="855" r="8" fill="#2f7d5b" stroke="#2b2116" stroke-width="1"/>
+<circle cx="102" cy="855" r="8" fill="#3f9a72" stroke="#2b2116" stroke-width="1"/>
 <text x="114" y="859" text-anchor="start" font-size="13" fill="#2b2116">Évora ▪▪</text>
 <circle cx="556" cy="655" r="8" fill="#0f8a8a" stroke="#2b2116" stroke-width="1"/>
 <text x="568" y="659" text-anchor="start" font-size="13" fill="#2b2116">Quarnero ▪</text>
@@ -844,11 +844,11 @@
 <text x="733" y="513" text-anchor="start" font-size="13" fill="#2b2116">Peremyshl ▪▪</text>
 <circle cx="933" cy="440" r="8" fill="#b0413e" stroke="#2b2116" stroke-width="1"/>
 <text x="945" y="444" text-anchor="start" font-size="13" fill="#2b2116">Novgorod-Seversky ▪</text>
-<circle cx="655" cy="747" r="8" fill="#d1495b" stroke="#2b2116" stroke-width="1"/>
+<circle cx="655" cy="747" r="8" fill="#e0707e" stroke="#2b2116" stroke-width="1"/>
 <text x="667" y="751" text-anchor="start" font-size="13" fill="#2b2116">Zeta ▪▪</text>
-<circle cx="694" cy="714" r="8" fill="#d1495b" stroke="#2b2116" stroke-width="1"/>
+<circle cx="694" cy="714" r="8" fill="#e0707e" stroke="#2b2116" stroke-width="1"/>
 <text x="706" y="718" text-anchor="start" font-size="13" fill="#2b2116">Toplica ▪</text>
-<circle cx="675" cy="731" r="8" fill="#d1495b" stroke="#2b2116" stroke-width="1"/>
+<circle cx="675" cy="731" r="8" fill="#e0707e" stroke="#2b2116" stroke-width="1"/>
 <text x="687" y="735" text-anchor="start" font-size="13" fill="#2b2116">Hvosno ▪</text>
 <circle cx="595" cy="702" r="8" fill="#4a6fc4" stroke="#2b2116" stroke-width="1"/>
 <text x="607" y="706" text-anchor="start" font-size="13" fill="#2b2116">Split ▪▪</text>
@@ -868,15 +868,15 @@
 <circle cx="38" cy="400" r="7" fill="#8a5a2b"/><text x="52" y="404" font-size="14">Welf Germany (Otto IV)</text>
 <circle cx="38" cy="422" r="7" fill="#b22a2a"/><text x="52" y="426" font-size="14">Kingdom of Denmark</text>
 <circle cx="38" cy="444" r="7" fill="#d6556b"/><text x="52" y="448" font-size="14">Duchy of Poland</text>
-<circle cx="38" cy="466" r="7" fill="#3d8b4f"/><text x="52" y="470" font-size="14">Kingdom of Hungary</text>
+<circle cx="38" cy="466" r="7" fill="#1f5c35"/><text x="52" y="470" font-size="14">Kingdom of Hungary</text>
 <circle cx="38" cy="488" r="7" fill="#0f8a8a"/><text x="52" y="492" font-size="14">Republic of Venice</text>
 <circle cx="38" cy="510" r="7" fill="#6b8e23"/><text x="52" y="514" font-size="14">Tsardom of Bulgaria</text>
 <circle cx="38" cy="532" r="7" fill="#6a2c8a"/><text x="52" y="536" font-size="14">Byzantine Empire</text>
 <circle cx="38" cy="554" r="7" fill="#a8324a"/><text x="52" y="558" font-size="14">Kingdom of England</text>
 <circle cx="38" cy="576" r="7" fill="#c98f1b"/><text x="52" y="580" font-size="14">Kingdom of Castile</text>
 <circle cx="38" cy="598" r="7" fill="#d9683a"/><text x="52" y="602" font-size="14">Crown of Aragon</text>
-<circle cx="38" cy="620" r="7" fill="#2f7d5b"/><text x="52" y="624" font-size="14">Kingdom of Portugal</text>
-<circle cx="38" cy="642" r="7" fill="#4a6b2f"/><text x="52" y="646" font-size="14">Almohad Caliphate</text>
+<circle cx="38" cy="620" r="7" fill="#3f9a72"/><text x="52" y="624" font-size="14">Kingdom of Portugal</text>
+<circle cx="38" cy="642" r="7" fill="#2a451a"/><text x="52" y="646" font-size="14">Almohad Caliphate</text>
 <circle cx="38" cy="664" r="7" fill="#7a5230"/><text x="52" y="668" font-size="14">Kingdom of Sicily</text>
 <circle cx="38" cy="686" r="7" fill="#3f7fb5"/><text x="52" y="690" font-size="14">Kingdom of Sweden</text>
 <circle cx="38" cy="708" r="7" fill="#4b8f8c"/><text x="52" y="712" font-size="14">Novgorod Republic</text>
@@ -884,12 +884,12 @@
 <circle cx="38" cy="752" r="7" fill="#5a5f9e"/><text x="52" y="756" font-size="14">Grand Principality of Vladimir</text>
 <circle cx="38" cy="774" r="7" fill="#1f5f7a"/><text x="52" y="778" font-size="14">Kingdom of Scotland</text>
 <circle cx="38" cy="796" r="7" fill="#7a8f3a"/><text x="52" y="800" font-size="14">Kingdom of Norway</text>
-<circle cx="38" cy="818" r="7" fill="#8a6fb0"/><text x="52" y="822" font-size="14">Lombard League</text>
+<circle cx="38" cy="818" r="7" fill="#6650ac"/><text x="52" y="822" font-size="14">Lombard League</text>
 <circle cx="38" cy="840" r="7" fill="#c0392b"/><text x="52" y="844" font-size="14">Republic of Genoa</text>
 <circle cx="38" cy="862" r="7" fill="#b84a8c"/><text x="52" y="866" font-size="14">Papal States</text>
 <circle cx="38" cy="884" r="7" fill="#c7792b"/><text x="52" y="888" font-size="14">Galicia–Volhynia</text>
 <circle cx="38" cy="906" r="7" fill="#b0413e"/><text x="52" y="910" font-size="14">Principality of Chernigov</text>
-<circle cx="38" cy="928" r="7" fill="#d1495b"/><text x="52" y="932" font-size="14">Grand Principality of Serbia</text>
+<circle cx="38" cy="928" r="7" fill="#e0707e"/><text x="52" y="932" font-size="14">Grand Principality of Serbia</text>
 <circle cx="38" cy="950" r="7" fill="#4a6fc4"/><text x="52" y="954" font-size="14">Duchy of Croatia and Dalmatia</text>
 <circle cx="38" cy="972" r="7" fill="#8e5fa8"/><text x="52" y="976" font-size="14">Kingdom of León</text>
 <circle cx="38" cy="994" r="7" fill="#3f6f8f"/><text x="52" y="998" font-size="14">Kingdom of Bohemia</text>

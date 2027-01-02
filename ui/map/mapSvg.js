@@ -11,6 +11,7 @@ import { layoutLabels } from "./labels.js";
 import { coastLinks, roadLinks } from "./roads.js";
 import { createWays } from "./ways.js";
 import { seaMarks, seaNameMarks } from "./seaLanes.js";
+import { waterMarks } from "./waters.js";
 import { esc, hexColor } from "../html.js";
 
 /** Parchment palette (docs/wireframes/). Visual only: no game numbers live here. */
@@ -24,10 +25,12 @@ export const PALETTE = Object.freeze({
   neutral: "#b9ae95", // minors and realms without a colour
   fog: "#332a20", // over provinces out of sight (D-211)
   fogShare: 0.46,
+  seaFogShare: 0.34, // lighter at sea, so that its routes and names stay readable (D-336)
   tintShare: 0.68, // how much of the realm colour shows over the parchment
   select: "#c9a227",
   hover: "#fffaf0",
-  builtRoad: "#17110a", // roads built in a province (D-207)
+  builtRoad: "#54381c", // the edges of roads built in a province (D-207, D-255)…
+  roadBed: "#f0dfb8", // …and the way between them
   star: "#f2c230", // capitals
 });
 
@@ -44,11 +47,12 @@ export const SCREEN = Object.freeze({
   coast: 1.2,
   coastShade: 5,
   hover: 2.5,
-  fogEdge: 7,
   select: 3,
   frame: 2,
-  road: 1.6, // ways between seats (D-097): where armies march and can stop
-  builtRoad: [0, 3.6, 5.6], // roads built in a province (D-169, D-207), by level
+  road: 1.8, // ways between seats (D-097): where armies march and can stop
+  // roads built in a province (D-169, D-207), by level: their width in map units, so they shrink as the map does,
+  // within these px, and the share of it that is the light way between two edges of ink (D-255)
+  builtRoad: [null, { width: 1.5, min: 1.8, max: 2.5, bed: 0 }, { width: 2.4, min: 2.4, max: 4.6, bed: 0.52 }],
   capitalRadius: 8, // the points of a capital's star
   seatRadius: 2.6,
   labelHalo: 2.6,
@@ -152,10 +156,7 @@ function defs(model, ppu) {
   // The shapes carry the non-scaling stroke: the hover and selection outlines <use> them, and
   // vector-effect is not inherited through <use>.
   const shapes = model.provinces.map((p) => `<path id="shape-${esc(p.id)}" d="${ringsPath(p.polygon, model.proj)}" vector-effect="non-scaling-stroke"/>`);
-  const h = PATTERN_SIZE;
-  const hatch = `<pattern id="fog-hatch" class="terrain-pattern" patternUnits="userSpaceOnUse" width="${h}" height="${h}" patternTransform="${patternTransform(terrainTile(ppu))}"><path d="M0 ${h}L${h} 0M${-h / 4} ${h / 4}L${h / 4} ${-h / 4}M${h * 0.75} ${h * 1.25}L${h * 1.25} ${h * 0.75}M0 ${h / 2}L${h / 2} 0M${h / 2} ${h}L${h} ${h / 2}" stroke="#11141a" stroke-width="2.2" stroke-opacity="0.34"/></pattern>`;
-  return `<defs>${hatch}
-${shapes.join("\n")}</defs>`;
+  return `<defs>${shapes.join("\n")}</defs>`;
 }
 
 const u = (v) => v.toFixed(2);
@@ -211,10 +212,19 @@ export function builtRoadPaths(model, levelOf) {
   return d;
 }
 
-/** Markup of the built roads: one bold black line, cut off square at the border. */
-export function builtRoadMarks(model, levelOf) {
-  const lines = builtRoadPaths(model, levelOf).map((d, level) => ({ d, level })).filter((l) => l.d);
-  return lines.map((l) => `<path class="built-road" data-level="${l.level}" d="${l.d}" stroke="${PALETTE.builtRoad}" stroke-width="${SCREEN.builtRoad[l.level]}" vector-effect="non-scaling-stroke"/>`).join("");
+/** The width of a built road on screen (px), and of the light way in its middle. */
+export function builtRoadWidths(level, ppu) {
+  const { width, min, max, bed } = SCREEN.builtRoad[level], px = Math.min(max, Math.max(min, width * ppu));
+  return { edge: px, bed: px * bed };
+}
+
+/** Markup of the built roads as an old map draws them (D-255): a firm brown line, and a paved road as two lines with light between. */
+export function builtRoadMarks(model, levelOf, ppu = DEFAULT_PPU) {
+  return builtRoadPaths(model, levelOf).map((d, level) => {
+    if (!d) return "";
+    const px = builtRoadWidths(level, ppu), line = (part, color) => (px[part] ? `<path class="built-road" data-level="${level}" data-part="${part}" d="${d}" stroke="${color}" stroke-width="${px[part].toFixed(2)}" vector-effect="non-scaling-stroke"/>` : "");
+    return line("edge", PALETTE.builtRoad) + line("bed", PALETTE.roadBed);
+  }).join("");
 }
 
 /**
@@ -223,27 +233,11 @@ export function builtRoadMarks(model, levelOf) {
  * @param {number} ppu
  */
 export function realmNameMarks(names, ppu) {
-  return names.map(({ lines, px, x, y }) => {
+  return names.map(({ lines, px, x, y, angle }) => {
     const size = px / ppu;
     const rows = lines.map((l, i) => `<tspan x="${x.toFixed(1)}" y="${(y + size * (0.35 + (i - (lines.length - 1) / 2) * 1.05)).toFixed(1)}">${esc(l)}</tspan>`).join("");
-    return `<text font-size="${u(size)}" stroke-width="${u((SCREEN.labelHalo + 1) / ppu)}">${rows}</text>`;
+    return `<text font-size="${u(size)}" stroke-width="${u((SCREEN.labelHalo + 1) / ppu)}"${angle ? ` transform="rotate(${angle} ${x.toFixed(1)} ${y.toFixed(1)})"` : ""}>${rows}</text>`;
   }).join("");
-}
-
-/**
- * The fog of war over the provinces out of sight (D-211): dark, hatched, and with a heavy edge where sight ends.
- * @param {ReturnType<typeof createMapModel>} model
- * @param {(provinceId: string) => boolean} isDark
- * @param {boolean} [thin]  only the hatching and the edge: in the map modes whose colours carry a meaning
- */
-export function fogMarks(model, isDark, thin = false) {
-  const dark = model.provinces.filter((p) => isDark(p.id));
-  if (!dark.length) return "";
-  const d = dark.map((p) => ringsPath(p.polygon, model.proj)).join("");
-  const edge = linesPath(model.borders.filter(({ a, b }) => b !== null && !b.startsWith("offmap:") && isDark(a) !== isDark(b)).flatMap((x) => x.lines), model.proj);
-  return (thin ? "" : `<path d="${d}" fill="${PALETTE.fog}" fill-opacity="${PALETTE.fogShare}"/>`)
-    + `<path d="${d}" fill="url(#fog-hatch)"/>`
-    + `<path d="${edge}" fill="none" stroke="#11141a" stroke-opacity="0.5" stroke-width="${SCREEN.fogEdge}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
 }
 
 /** A five-pointed star with points 1 from its centre at (0, 0). */
@@ -305,21 +299,26 @@ ${defs(model, ppu)}
 <path class="coast-shade" d="${coast}" fill="none" stroke="${PALETTE.seaShade}" stroke-width="${SCREEN.coastShade}" stroke-opacity="0.45" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 <g class="sea" pointer-events="none">${seaMarks(model, ppu)}</g>
 <g class="provinces" fill-rule="evenodd">${provinces.join("\n")}</g>
+<g class="season" pointer-events="none"></g>
 <g class="edges" pointer-events="none"></g>
 <image class="land" href="ui/assets/maps/${encodeURIComponent(model.mapData.id)}/land.webp" width="${proj.width}" height="${proj.height}" preserveAspectRatio="none" pointer-events="none"/>
+<g class="waters" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${waterMarks(model, PALETTE.sea)}</g>
 <g class="terrain" color="${PALETTE.ink}" pointer-events="none" stroke-linecap="round" stroke-linejoin="round"></g>
-<g class="fog" fill-rule="evenodd" pointer-events="none"></g>
 <g fill="none" stroke="${PALETTE.ink}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" vector-effect="non-scaling-stroke">
 <path class="internal-borders" d="${borders.internal}" stroke-width="${SCREEN.internalBorder}" stroke-opacity="0.5" stroke-dasharray="3 2.5" vector-effect="non-scaling-stroke"/>
 <path class="coast" d="${coast}" stroke-width="${SCREEN.coast}" vector-effect="non-scaling-stroke"/>
 <path class="realm-borders" d="${borders.realm}" stroke="${PALETTE.realmLine}" stroke-width="${SCREEN.realmBorder}" vector-effect="non-scaling-stroke"/>
 </g>
-<g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.42" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
+<g class="roads" fill="none" stroke="${PALETTE.ink}" stroke-opacity="0.58" stroke-width="${SCREEN.road}" stroke-linecap="round" pointer-events="none">${roadMarks(model)}</g>
 <g class="built-roads" fill="none" stroke-linecap="butt" stroke-linejoin="round" pointer-events="none"></g>
+<g class="bridges" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="border-forts" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
 <g class="trade-ways" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
+<g class="water-names" fill="#2f5d62" text-anchor="middle" font-style="italic" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="1" stroke-opacity="0.55" paint-order="stroke" stroke-linejoin="round" visibility="hidden"></g>
 <g class="sea-labels" pointer-events="none">${seaNameMarks(model, ppu)}</g>
 <g class="ports" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>
+<g class="towns" stroke-linejoin="round" pointer-events="none"></g>
+<g class="battlefields" stroke-linecap="round" pointer-events="none"></g>
 <g class="seats" pointer-events="none">${seatMarks(model, capitals, ppu)}</g>
 <g class="labels" fill="${PALETTE.ink}" text-anchor="middle" pointer-events="none" stroke="${PALETTE.parchment}" stroke-width="${u(SCREEN.labelHalo / ppu)}" stroke-opacity="0.85" paint-order="stroke" stroke-linejoin="round">${labelMarks(model, debug, ppu)}</g>
 <g class="badges" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g>

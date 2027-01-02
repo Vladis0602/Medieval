@@ -2,12 +2,14 @@
 // dealt with; what already happened is in the News. Pressing one goes through its cases in turn.
 // alertsInfo() and alertsHtml() are pure.
 
+import { buildersBusy } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
-import { esc } from "../html.js";
+import { esc, label } from "../html.js";
 import { icon } from "../parts/icons.js";
-import { armyName } from "../map/armies.js";
+import { armyName } from "../annals.js";
 import { armyStatus } from "./army.js";
-import { crisisInfo } from "./succession.js";
+import { realmEconomy } from "./resourceBar.js";
+import { unrestInfo } from "./succession.js";
 import { captivesInfo, captiveWaits } from "./captives.js";
 import { buildInfo, isPoor } from "./build.js";
 import { isHungry, lossesNow } from "./losses.js";
@@ -34,6 +36,7 @@ const PER_TURN = 3;
  */
 export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const { world, state, playerId } = ctx;
+  if (state.result) return []; // nothing can be done any more
   const realmId = state.players[playerId].realmId;
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
   const place = (kind) => (pid) => ({ kind, id: pid, name: world.provinces[pid]?.name ?? pid });
@@ -42,20 +45,20 @@ export function alertsInfo(ctx, buildable = (pid) => canBuild(pid, ctx)) {
   const hungry = Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field" && isHungry(lossesNow(a, ctx)));
   const waiting = waitingInfo(ctx);
   const cut = Object.values(state.trades).filter((t) => t.suspended !== null);
-  const starving = state.realms[realmId].upkeepUnpaid;
+  const missing = mine.length && state.realms[realmId].upkeepUnpaid ? realmEconomy(world, ctx.engine.rules, state, realmId).filter((r) => r.upkeep > 0 && r.stock < 1) : [];
   return [
     { id: "attacked", glyph: "swords", urgent: true, title: "Your land is under attack", cases: mine.filter((pid) => threatTo(pid, realmId, state)).map(place("overview")) },
     { id: "landing", glyph: "anchor", urgent: true, title: "Hostile armies at sea off your coast", cases: landingThreats(ctx).map((t) => ({ kind: "look", id: t.zone, name: `${t.name} in the ${world.seas.zones[t.zone].name}` })) },
     { id: "calls", glyph: "bell", urgent: true, title: "Calls to arms: an ally waits for your answer", cases: waiting.calls.filter((c) => c.incoming).map((c) => ({ kind: "diplomacy", id: c.id, name: c.from })) },
-    { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: starving ? [{ kind: "resources", id: "gold", name: "" }] : [] },
+    { id: "unpaid", glyph: "gold", urgent: true, title: "Upkeep unpaid: forts decay and recruiting stops", cases: missing.map((r) => ({ kind: "resources", id: r.id, name: label(r.id) })) },
     { id: "choice", glyph: "flag", urgent: true, title: "Captured: occupy, pillage or raze", cases: choice.map(place("overview")) },
-    { id: "revolt", glyph: "warning", urgent: true, title: "Provinces that may revolt in the succession crisis", cases: (crisisInfo(ctx)?.atRisk ?? []).map((r) => place("overview")(r.id)) },
+    { id: "revolt", glyph: "warning", urgent: true, title: "Provinces that may revolt: send an army into the city", cases: unrestInfo(ctx).map((r) => place("overview")(r.id)) },
     { id: "captives", glyph: "crown", urgent: false, title: "Captives: a ransom to pay or a decision to make", cases: captivesInfo(ctx).filter(captiveWaits).map((c) => ({ kind: "captives", id: c.id, name: c.name })) },
     { id: "offers", glyph: "hand", urgent: false, title: "Offers waiting for your answer", cases: waiting.offers.filter((o) => o.incoming).map((o) => ({ kind: "diplomacy", id: o.id, name: o.name })) },
     { id: "cut", glyph: "scales", urgent: false, title: "Trade contracts suspended: no open route", cases: cut.map((t) => ({ kind: "trade", id: t.id, name: world.realms[t.from === realmId ? t.to : t.from]?.name ?? "" })) },
-    { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies: they lose strength", cases: hungry.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
-    { id: "idle", glyph: "halt", urgent: false, title: "Idle armies", cases: idle.map((a) => ({ kind: "army", id: a.id, name: armyName(a) })) },
-    { id: "build", glyph: "build", urgent: false, title: "Provinces where you could build", cases: mine.filter((pid) => !state.provinces[pid].construction.length && buildable(pid)).map(place("build")) },
+    { id: "hungry", glyph: "granary", urgent: false, title: "Armies short of supplies: they lose strength", cases: hungry.map((a) => ({ kind: "army", id: a.id, name: armyName(a, ctx) })) },
+    { id: "idle", glyph: "halt", urgent: false, title: "Idle armies", cases: idle.map((a) => ({ kind: "army", id: a.id, name: armyName(a, ctx) })) },
+    { id: "build", glyph: "build", urgent: false, title: "Provinces where you could build", cases: mine.filter((pid) => !buildersBusy(world, state, pid) && buildable(pid)).map(place("build")) },
   ].filter((a) => a.cases.length);
 }
 
@@ -65,13 +68,13 @@ function canBuild(pid, ctx) {
   return Boolean(b?.options.some((o) => !o.blocked && !isPoor(o, b.poorInvestmentHours)));
 }
 
-/** @param {Alert[]} list */
-export function alertsHtml(list) {
+/** @param {Alert[]} list @param {boolean} [advisor]  with the button that asks the advisor (D-258) */
+export function alertsHtml(list, advisor = false) {
   return list.map((a) => {
     const n = a.cases.length;
     const names = a.cases.map((c) => c.name).filter(Boolean).join(", ");
     return `<button type="button" class="alert${a.urgent ? " urgent" : ""}" data-alert="${a.id}" data-tip="alert:${a.id}" aria-label="${esc(`${a.title}${names ? `: ${names}` : ""}`)}">${icon(a.glyph)}${n > 1 ? `<span class="alert-count">${n}</span>` : ""}</button>`;
-  }).join("");
+  }).join("") + (advisor ? `<button type="button" class="alert ask" data-ask data-hint="What should I do now? (I)" aria-label="What should I do now?">${icon("advisor")}</button>` : "");
 }
 
 /** The tooltip of one alert. */
@@ -83,9 +86,9 @@ export function alertTipHtml(a) {
 
 /**
  * @param {HTMLElement} el
- * @param {{ctx: () => any, onGo: (kind: string, id: string) => void}} o
+ * @param {{ctx: () => any, onGo: (kind: string, id: string) => void, onAsk?: () => void, canAsk?: () => boolean}} o
  */
-export function mountAlerts(el, { ctx, onGo }) {
+export function mountAlerts(el, { ctx, onGo, onAsk = () => {}, canAsk = () => false }) {
   /** @type {Alert[]} */
   let list = [];
   let html = "";
@@ -115,6 +118,7 @@ export function mountAlerts(el, { ctx, onGo }) {
     return true;
   }
   el.addEventListener("click", (e) => {
+    if (/** @type {HTMLElement} */ (e.target).closest("[data-ask]")) { onAsk(); return; }
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-alert]");
     if (b) next(/** @type {HTMLElement} */ (b).dataset.alert);
   });
@@ -126,7 +130,7 @@ export function mountAlerts(el, { ctx, onGo }) {
       const c = ctx();
       lookAtSome(c);
       list = alertsInfo(c, (pid) => buildable.get(pid));
-      const h = alertsHtml(list);
+      const h = alertsHtml(list, canAsk());
       if (h !== html) { patchHtml(el, h); html = h; }
     },
     tip: (id) => alertTipHtml(list.find((a) => a.id === id)),

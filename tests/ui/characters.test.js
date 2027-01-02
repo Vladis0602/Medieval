@@ -17,6 +17,6 @@ test("every trait and every one of its effects has words", () => {
 test("a character: name, role, age, martial and traits, names escaped", () => {
   const html = characterHtml(characterInfo(rules, { id: "char_1", name: "A <b>", role: "commander", age: 40, martial: 7, traits: ["cavalry_master"] }));
   assert.match(html, /A &lt;b&gt;/);
-  assert.match(html, /Commander · 40 years · martial 7/);
-  assert.match(html, /Cavalry Master<\/span> <span class="muted">\+15% cavalry damage/);
+  assert.match(html, /<span class="muted">40<\/span>[\s\S]*Martial <\/span>7</);
+  assert.match(html, /data-hint="\+15% cavalry damage[^"]*">[\s\S]*Cavalry Master<span class="sr-only">: \+15% cavalry damage/);
 });

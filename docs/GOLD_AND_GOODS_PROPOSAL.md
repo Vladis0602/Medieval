@@ -2,6 +2,8 @@
 
 2026-12-28. **A proposal; nothing in the game has changed.** It answers the point in the SWOT analysis that gold is always short while the other goods pile up.
 
+**Steps A, B and C were built on 2026-12-28 (D-252).** No province had to change its resource: a slightly smaller cut for horses and an equal cut for the gold of rivers, coasts and trade hubs was enough. Step D waits.
+
 ## 1. What the matches show
 
 What all realms together earned and spent, two whole bot matches at Swift pace on All Europe (seeds 21 and 22):

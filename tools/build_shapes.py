@@ -191,6 +191,112 @@ for region in [int(v) for v in np.unique(label) if v != -1]:
         around = label[rim]; around = around[(around != -1) & (around != region)]
         if around.size: label[piece] = np.bincount(around - around.min()).argmax() + around.min()
 
+# 2c. no part of a province lies inside or between others (D-264). The body of a province is its largest
+# piece, and the one with its seat (Rügen: the coast and the island). Any other piece on land shared with a neighbour joins that
+# neighbour, however real the exclave was (Treviño, Ademuz, the Asian shore of Constantinople). An island
+# that only brushes the next coast stays, and gets water between. Last, an inland part that hangs on
+# its province by a thin neck and lies mostly between others joins the neighbour it touches most,
+# unless it keeps two provinces apart that are no neighbours (Cumania at the Iron Gates).
+ISLAND_TOUCH = 0.15              # up to this share of its outline on foreign land, a piece is an island
+NECK_KM, NECK_FOREIGN, NECK_SEA = 25, 0.5, 0.35
+KM_PX = dy * 111.2
+seat_at = {i: (int((fr["latMax"] - p["lat"]) / dy), int((p["lon"] - fr["lonMin"]) / dx)) for i, p in enumerate(P)}
+joined = []
+
+
+def window(region, pad=8):
+    """The region's bounding window, a little wider, as slices."""
+    rows, cols = np.nonzero((label == region).any(axis=1))[0], np.nonzero((label == region).any(axis=0))[0]
+    return (slice(max(0, rows[0] - pad), rows[-1] + 1 + pad), slice(max(0, cols[0] - pad), cols[-1] + 1 + pad))
+
+
+def body_of(comps, region, win):
+    """The numbers of the largest piece and of the one that holds the seat."""
+    body = {int(np.argmax(np.bincount(comps.ravel())[1:])) + 1}
+    if region in seat_at:
+        r, c = seat_at[region]
+        body.add(int(comps[r - win[0].start, c - win[1].start]))
+    return body
+
+
+def most_touched(around):
+    vals, counts = np.unique(around, return_counts=True)
+    return int(vals[np.argmax(counts)])
+
+
+def give(win, piece, region, to):
+    r, c = np.nonzero(piece)
+    where = (round(float(lats[win[0].start + int(r.mean())]), 2), round(float(lons[win[1].start + int(c.mean())]), 2))
+    joined.append((region, to, round(piece.sum() * KM_PX ** 2), where))
+    label[win][piece] = to
+
+
+def detached_pieces():
+    """(size, region, window, piece) of every piece apart from its body with foreign land beside it, largest first."""
+    out = []
+    for region in [int(v) for v in np.unique(label) if v != -1]:
+        win = window(region, 2)
+        comps, n = ndimage.label(label[win] == region)
+        body = body_of(comps, region, win) if n > 1 else ()
+        for k in range(1, n + 1) if n > 1 else ():
+            piece = comps == k
+            if k not in body and (label[win][ndimage.binary_dilation(piece) & ~piece] != -1).any():
+                out.append((int(piece.sum()), region, win, piece))
+    return sorted(out, key=lambda x: -x[0])
+
+
+def hanging_piece(region):
+    """An inland part of a province on a thin neck, mostly between others: (window, piece), or None."""
+    win = window(region)
+    L = label[win]; own = L == region
+    for R in range(2, round(NECK_KM / KM_PX / 2) + 1):
+        y, x = np.ogrid[-R:R + 1, -R:R + 1]; disc = y * y + x * x <= R * R
+        comps, n = ndimage.label(ndimage.binary_erosion(own | (L == -1), disc) & own)
+        if n < 2: continue
+        body = body_of(comps, region, win)
+        for k in range(1, n + 1):
+            piece = ndimage.binary_dilation(comps == k, disc) & own
+            r, c = seat_at[region]
+            if k in body or piece.sum() * KM_PX ** 2 < 150 or piece[r - win[0].start, c - win[1].start]: continue
+            around = L[ndimage.binary_dilation(piece) & ~piece]
+            neck = (around == region).sum() * KM_PX
+            foreign = ((around != region) & (around != -1)).sum() / max(1, (around != -1).sum())
+            if neck <= NECK_KM and foreign >= NECK_FOREIGN and (around == -1).mean() < NECK_SEA: return win, piece
+    return None
+
+
+def clear_detached():
+    for _ in range(20):
+        pieces, changed = detached_pieces(), set()
+        if not pieces: return
+        for _, region, win, piece in pieces:
+            rim = ndimage.binary_dilation(piece) & ~piece
+            around = label[win][rim]; land_beside = around[around != -1]
+            if changed & {region, *land_beside.tolist()}: continue  # look again in the next round
+            if land_beside.size > ISLAND_TOUCH * around.size:
+                to = most_touched(land_beside)
+                give(win, piece, region, to); changed |= {region, to}; continue
+            foreign = rim & (label[win] != -1)  # an island: water where it brushes the coast
+            label[win][piece & ndimage.binary_dilation(foreign, np.ones((3, 3)))] = -1
+            changed.add(region)
+    raise SystemExit("build_shapes: the detached pieces don't settle")
+
+
+clear_detached()
+for i in range(len(P)):
+    found = hanging_piece(i)
+    if found:
+        win, piece = found
+        around = label[win][ndimage.binary_dilation(piece) & ~piece]
+        to = most_touched(around[(around != i) & (around != -1)])
+        linked = {n["id"] for n in P[to]["neighbors"]} if to >= 0 else set()
+        if to < 0 or all(v in (to, i) or P[v]["id"] in linked for v in np.unique(around[around >= 0]).tolist()): give(win, piece, i, to)
+clear_detached()
+land = label != -1
+region_name = lambda v: P[v]["name"] if v >= 0 else "off-map " + void_names[-v - 2]
+print(f"parts of provinces that joined a neighbour: {len(joined)}")
+for a, b, km2, at in joined: print(f"  {region_name(a)} → {region_name(b)}: {km2} km² at {at}")
+
 if UNITS_JSON:
     lname = lambda v: P[v]["id"] if v >= 0 else ("sea" if v == -1 else "offmap:" + void_names[-v - 2])
     json.dump([{"code": c, "name": REG["regions"][c]["name"], "country": REG["regions"][c]["country"],

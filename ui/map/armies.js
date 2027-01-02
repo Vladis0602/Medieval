@@ -12,6 +12,10 @@ import { legFraction, canonPoint } from "../../engine/roads.js";
 import { pointXY } from "./roads.js";
 import { createWays, marchLine } from "./ways.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
+import { TOWNS_PPU } from "./towns.js";
+
+/** Figurines take the place of the shields from this zoom on (px per map unit). */
+export const FIGURES_PPU = TOWNS_PPU;
 
 /** Marker sizes in screen px; the shield keeps its size at every zoom. */
 export const MARKER = {
@@ -27,6 +31,17 @@ export const MARKER = {
   hitTouch: 22,
 };
 
+/**
+ * How armies are drawn at a zoom (`ppu`: px per map unit): shields from afar, figurines once the towns are drawn
+ * (D-284), which grow a little as the map comes closer. All in px.
+ * @returns {{figures: boolean, scale: number, height: number, spacing: number}}
+ */
+export function armyLook(ppu) {
+  if (ppu < FIGURES_PPU) return { figures: false, scale: 1, height: MARKER.height, spacing: MARKER.spacing };
+  const scale = Math.min(1, 0.68 + (ppu - FIGURES_PPU) * 0.13);
+  return { figures: true, scale, height: 46 * scale, spacing: 46 * scale };
+}
+
 /** Seat points of every province, built once per map. */
 export function seatPoints(model) {
   return Object.fromEntries(model.mapData.provinces.map((p) => [p.id, model.proj.toXY(p.lon, p.lat)]));
@@ -38,12 +53,17 @@ export function seatPoints(model) {
  */
 export const wholeCompanies = (n) => Math.ceil(n - 1e-6);
 
+/** How many companies or ships of a kind there are, whatever their strength: `lost` is what they can still win back. Everything on screen counts them like this. */
+export const headCount = (n, lost = 0) => Math.max(wholeCompanies(n), wholeCompanies(n + lost));
+/** All of them. @param {Record<string, number>|null|undefined} units @param {Record<string, number>} [lost] */
+export const headCounts = (units, lost = {}) => Object.entries(units ?? {}).reduce((s, [u, n]) => s + (n > 0 ? headCount(n, lost?.[u]) : 0), 0);
+
 /** Companies in an army, damaged ones included; null when it is too far away to count (M9). */
-export const companies = (army) => army.units === null ? null : Object.values(army.units).reduce((s, n) => s + wholeCompanies(n), 0);
+export const companies = (army) => (army.units === null ? null : headCounts(army.units, army.lost));
 
 /** An army's strength as a share of full strength (1 = undamaged), counting all it can win back where that is known (D-179). */
 export function strength(army) {
-  const whole = Object.entries(army.units).reduce((s, [u, n]) => s + Math.max(wholeCompanies(n), wholeCompanies(n + (army.lost?.[u] ?? 0))), 0);
+  const whole = headCounts(army.units, army.lost);
   return whole ? Object.values(army.units).reduce((s, n) => s + n, 0) / whole : 0;
 }
 
@@ -51,9 +71,8 @@ export function strength(army) {
 const SIZE_DOTS = { small: "•", medium: "••", large: "•••" };
 export const shieldText = (army) => (army.units === null ? SIZE_DOTS[army.size] ?? "?" : String(companies(army)));
 
-/** "×3", or "×3 (64%)" for damaged companies. */
-export function countText(n) {
-  const whole = wholeCompanies(n);
+/** "×3", or "×3 (64%)" for damaged companies: 64% of the strength of three full ones. */
+export function countText(n, whole = wholeCompanies(n)) {
   const share = whole ? n / whole : 0;
   return share >= 0.995 ? `×${whole}` : `×${whole} (${Math.round(share * 100)}%)`;
 }
@@ -70,14 +89,14 @@ function fightingArmies(view) {
  * on a road (and its army markers).
  * @param {Record<string, [number, number]>} seats
  * @param {{battles?: Record<string, any>}} view
- * @returns {{id: string, provinceId: string, x: number, y: number}[]}
+ * @returns {{id: string, provinceId: string, road: boolean, x: number, y: number}[]}
  */
 export function battleMarkers(seats, view, ways = createWays(seats)) {
   const out = [];
   for (const id of Object.keys(view.battles ?? {}).sort()) {
     const b = view.battles[id];
     const at = b.road ? pointXY(ways, b.road) : seats[b.provinceId];
-    if (at) out.push({ id, provinceId: b.provinceId, x: at[0], y: at[1] });
+    if (at) out.push({ id, provinceId: b.provinceId, road: Boolean(b.road), x: at[0], y: at[1] });
   }
   return out;
 }
@@ -137,14 +156,10 @@ export function crackPath() {
   return "M0.8 -7L-1.2 -2.6L1.4 -0.4L-0.8 6";
 }
 
-/** "army_7" → "Army 7" (armies have no names until commanders name them, M8). */
-export function armyName(army) {
-  const n = /_(\d+)$/.exec(army.id)?.[1];
-  return n ? `Army ${n}` : army.id;
-}
-
 /** Marker ids of armies out of sight start with this. */
 const SEEN = "seen:";
+/** The army behind a marker: on land, just landed (still a voyage, D-291) or last seen. */
+export const armyShown = (view, id) => view.armies?.[id] ?? view.voyages?.[id]?.army ?? view.lastSeen?.[seenArmy(id)];
 /** The army a marker of that kind stands for, or null for an army in sight. */
 export const seenArmy = (id) => (id?.startsWith(SEEN) ? id.slice(SEEN.length) : null);
 
@@ -158,10 +173,12 @@ export const ageText = (ms) => { const h = Math.floor(ms / MS_PER_HOUR); return 
  * Armies lost from sight (view.lastSeen, D-137) stand where they were last seen, with `age`.
  * @param {{armies: Record<string, any>, lastSeen?: Record<string, any>}} view
  * @param {number} time  game ms
- * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
- *   x, y in map units; dx, dy = offset in screen px
+ * @param {number} [lift]  px armies in a town stand higher, so that the town under them shows (towns.js)
+ * @param {number} [spacing]  px between armies side by side
+ * @returns {{id: string, owner: string, age: string|null, x: number, y: number, dx: number, dy: number, onWay: boolean, spot?: string, size?: string, moving: boolean, count: number|null, text: string, fighting: boolean, retreating: boolean}[]}
+ *   x, y in map units; dx, dy = offset in screen px; spot: the town or road point it stands at; onWay: on a road, not in a town
  */
-export function armyMarkers(seats, view, time, ways = createWays(seats)) {
+export function armyMarkers(seats, view, time, ways = createWays(seats), lift = 0, spacing = MARKER.spacing) {
   const out = [];
   const capitals = new Set(Object.values(view.realms ?? {}).map((r) => r.capital));
   const standing = new Map();
@@ -179,40 +196,23 @@ export function armyMarkers(seats, view, time, ways = createWays(seats)) {
       const { leg } = a.move;
       const at = ways.at(leg.a, leg.b, legFraction(leg, a.at ?? time));
       if (!at) continue;
-      out.push({ id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: 0, moving: true, count, text, fighting, retreating });
+      out.push({ id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: 0, onWay: true, moving: true, count, size: a.size, text, fighting, retreating });
       continue;
     }
     const road = a.road ? canonPoint(a.road) : null;
     const at = road ? pointXY(ways, road) : seats[a.location];
     if (!at) continue;
-    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: !road && capitals.has(a.location) ? -MARKER.capitalLift : 0, moving: false, count, text, fighting, retreating };
+    const m = { id, owner: a.owner, age, x: at[0], y: at[1], dx: 0, dy: road ? 0 : -Math.max(lift, capitals.has(a.location) ? MARKER.capitalLift : 0), onWay: Boolean(road), moving: false, count, size: a.size, text, fighting, retreating };
     out.push(m);
     const key = road ? `${road.a}|${road.b}|${road.f.toFixed(6)}` : a.location;
+    m.spot = key;
     if (!standing.has(key)) standing.set(key, []);
     standing.get(key).push(m);
   }
   for (const group of standing.values()) {
-    group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * MARKER.spacing; });
+    group.forEach((m, i) => { m.dx = (i - (group.length - 1) / 2) * spacing; });
   }
   return out;
-}
-
-/**
- * Route line of a moving army in map units: its current position, the end of the leg it is on
- * (a city, or a road point it will halt at), every province still on its path, then the road
- * point at the end if it marches to one.
- * @param {Record<string, [number, number]>} seats
- * @param {any} army
- * @param {number} time
- * @returns {[number, number][]}
- */
-export function routeLine(seats, army, time, ways = createWays(seats)) {
-  if (!army.move?.leg) return [];
-  const { leg, path } = army.move;
-  const f = legFraction(leg, time);
-  const city = leg.toFrac === 1 ? leg.b : leg.toFrac === 0 ? leg.a : null;
-  if (!city) return ways.part(leg.a, leg.b, f, leg.toFrac); // it halts on this road
-  return marchLine(ways, seats, { road: { a: leg.a, b: leg.b, f } }, [city, ...path], army.move.point);
 }
 
 /**
@@ -236,7 +236,7 @@ export function linePath(points) {
 
 /**
  * The marker under a screen point, or null: the nearest centre within the hit radius.
- * @param {{id: string, x: number, y: number, dx: number, dy?: number}[]} markers
+ * @param {{id: string, x: number, y: number, dx: number, dy?: number, height?: number, hidden?: boolean}[]} markers  height: px, if not a shield's
  * @param {(x: number, y: number) => [number, number]} toScreen  map units → box px
  * @param {number} sx
  * @param {number} sy
@@ -246,17 +246,19 @@ export function markerAt(markers, toScreen, sx, sy, radius) {
   let best = null;
   let bestD = radius;
   for (const m of markers) {
+    if (m.hidden) continue; // another one stands for it (piles.js)
     const [x, y] = markerCentre(m, toScreen);
-    const d = Math.hypot(x - sx, y - sy);
+    const taller = Math.max(0, ((m.height ?? 0) - MARKER.height) / 2); // a figurine is caught by its head and feet too
+    const d = Math.hypot(x - sx, Math.max(0, Math.abs(y - sy) - taller));
     if (d <= bestD) { best = m.id; bestD = d; }
   }
   return best;
 }
 
-/** The middle of a marker's shield on screen, in box px. */
+/** The middle of a marker on screen, in box px. */
 export function markerCentre(m, toScreen) {
   const [x, y] = toScreen(m.x, m.y);
-  return /** @type {[number, number]} */ ([x + m.dx, y + (m.dy ?? 0) - MARKER.height / 2]);
+  return /** @type {[number, number]} */ ([x + m.dx, y + (m.dy ?? 0) - (m.height ?? MARKER.height) / 2]);
 }
 
 /** Ink or white text on a realm colour, whichever reads better. */

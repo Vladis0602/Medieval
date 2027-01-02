@@ -58,6 +58,26 @@ export function checkSeas(rules, map, byId, err) {
 /** How long a province's coast roads are, by sea zone (tools/build_shores.py). */
 export const coastOf = (seas, pid) => Object.fromEntries((seas?.zones ?? []).filter((z) => z.coasts.includes(pid) && seas.shores?.[`${pid}|${z.id}`]?.km > 0).map((z) => [z.id, seas.shores[`${pid}|${z.id}`].km]));
 
+/**
+ * The ports of a province by sea zone: routes that meet its land at one place start at one port, named by the first of
+ * its seas (D-253). {zone: that zone}
+ */
+export function portsOf(seas, pid) {
+  const first = {}, out = {};
+  for (const z of seas?.zones ?? []) {
+    const at = z.coasts?.includes(pid) && seas.shores?.[`${pid}|${z.id}`]?.at;
+    if (at) out[z.id] = first[at.join()] ??= z.id;
+  }
+  return out;
+}
+
+/** The port of a province nearest to its city by the coast road (D-291): new ships lie there. Null without shores. */
+export function homePortOf(seas, pid) {
+  const coast = coastOf(seas, pid), ports = portsOf(seas, pid);
+  const best = Object.keys(ports).sort((a, b) => (coast[a] ?? Infinity) - (coast[b] ?? Infinity) || (a < b ? -1 : 1))[0];
+  return best ? ports[best] : null;
+}
+
 /** A lane's length: along its via points, unless it says how much it counts. */
 function laneKm(link, zones) {
   if (link.km !== undefined) return link.km;

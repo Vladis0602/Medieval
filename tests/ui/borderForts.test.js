@@ -12,7 +12,7 @@ import { battleInfo } from "../../ui/panels/battle.js";
 import { buildingTipHtml } from "../../ui/panels/tips.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { buildPayload } from "../../ui/parts/borderForts.js";
-import { fortMarks, fortMarksSvg, fortNear } from "../../ui/map/borderForts.js";
+import { FORT_MARK, fortMarks, fortMarksSvg, fortNear, placeForts } from "../../ui/map/borderForts.js";
 import { rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -44,7 +44,7 @@ test("the Build tab has a tile for every border by land, enemies first, with its
   const html = buildSectionHtml(b, "", { picked: `${BORDER_FORT_ID}:${FAR}` });
   assert.match(html, new RegExp(`data-build="${BORDER_FORT_ID}:${FAR}"`));
   assert.match(html, /Blockhouse towards .*Manned by/s);
-  assert.match(buildSectionHtml(buildInfo(HOME, ctx(setup({ crew: null }))), "", { picked: `${BORDER_FORT_ID}:${FAR}` }), /Empty: it does nothing/);
+  assert.match(buildSectionHtml(buildInfo(HOME, ctx(setup({ crew: null }))), "", { picked: `${BORDER_FORT_ID}:${FAR}` }), /Empty: it looks out, but holds nobody up/);
   assert.deepEqual(buildPayload(HOME, `${BORDER_FORT_ID}:${FAR}`), { provinceId: HOME, building: BORDER_FORT_ID, toward: FAR });
   assert.deepEqual(buildPayload(HOME, "farmland"), { provinceId: HOME, building: "farmland" });
 });
@@ -97,5 +97,31 @@ test("the battle for it: when the first round is, and the notices of both sides"
 });
 
 test("the tooltip tells what each level does", () => {
-  assert.match(buildingTipHtml(rules, BORDER_FORT_ID, 1), /<b>1 Watchtower<\/b>.*defence \+25%, holds attackers up 6 h.*Empty, it does nothing/s);
+  assert.match(buildingTipHtml(rules, BORDER_FORT_ID, 1), /<b>1 Watchtower<\/b>.*defence \+25%, holds attackers up 6 h.*Looks out 120 km over the border or the sea, also empty/s);
+});
+
+test("two forts facing each other, and a fort and a port icon, don't touch (D-340)", () => {
+  const ways = { at: (a, b, f) => [(a === HOME ? f : 1 - f) * 100, 50] }, [m] = fortMarks(setup(), ways);
+  const other = { ...m, id: "other", point: { a: FAR, b: HOME, f: F }, x: 100 - m.x };
+  const own = (pid) => (x) => (pid === HOME ? x < 50 : x > 50);
+  for (const ppu of [1, 1.5, 2, 4]) {
+    const [a, b] = placeForts([m, other], ways, own, ppu);
+    assert.ok((b.x - a.x) * ppu >= 20 - 1e-9 || Math.abs(b.y - a.y) * ppu >= 20 - 1e-9, `${ppu}: ${a.x},${a.y} and ${b.x},${b.y}`);
+    const port = { x: 50, y: 50 }, [c] = placeForts([m], ways, () => () => true, ppu, [port]);
+    assert.ok(Math.hypot(c.x - port.x, c.y - port.y) * ppu >= 19, `${ppu}: clear of the port`);
+  }
+});
+
+test("the drawing stands on its own province's land, as near to the border as it fits (D-265)", () => {
+  const ways = { at: (a, b, f) => [f * 100, 10] }, [m] = fortMarks(setup(), ways), border = 50;
+  const own = () => (x) => x < border;
+  for (const ppu of [1, 2, 4, 8]) {
+    const [p] = placeForts([m], ways, own, ppu), edge = p.x + FORT_MARK.size / 2 / ppu;
+    if (p.x * ppu > 40) assert.ok(edge <= border && (p.x === m.x || edge > border - 1.1), `${ppu}: ${edge}`);
+    assert.deepEqual(p.point, m.point, "an army still goes to the fort itself");
+  }
+  const [none] = placeForts([m], ways, () => () => false, 2);
+  assert.equal(none.x, m.x, "nowhere fits: at the fort");
+  const drawings = new Set([1, 2, 3].map((level) => fortMarksSvg([{ ...m, level }], 2)));
+  assert.equal(drawings.size, 3);
 });

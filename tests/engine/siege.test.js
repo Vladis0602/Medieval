@@ -291,6 +291,17 @@ const build = { armyId: "army_2", unit: "battering_ram" };
 const SITE = rules.terrain.siegeOnSite;
 const ramMs = hours(rules.units.battering_ram.buildHours * SITE.buildTimeMultiplier[TERRAIN]);
 
+test("an engine that a full army has no room for forms an army beside it (D-269)", () => {
+  let s = ok(yard({ men_at_arms: rules.data.units.armies.maxCompanies }), "east", "BuildEngine", build);
+  s = engine.advanceTo(s, s.time + ramMs);
+  assert.equal(s.armies.army_2.units.battering_ram, undefined);
+  const { armyId } = eventsOf(s, "EngineBuilt")[0].payload;
+  const beside = s.armies[armyId];
+  assert.deepEqual([Object.keys(beside.units), beside.location, beside.owner], [["battering_ram"], WM, "east"]);
+  assert.ok(beside.units.battering_ram > 0.99);
+  assert.ok(siegeStatus(rules, world, s, WM).armies.includes(armyId), "it takes part in the siege");
+});
+
 test("a ram built on site costs timber and time by terrain, joins the army, and can bombard", () => {
   let s = yard({ men_at_arms: 3 });
   const before = { ...s.realms.east.resources };
@@ -308,7 +319,7 @@ test("a ram built on site costs timber and time by terrain, joins the army, and 
   ok(s, "east", "SiegeStance", { armyId: "army_2", stance: "bombard" });
 });
 
-test("building on site is refused without a siege, know-how, a crew, room, money or paid upkeep", () => {
+test("building on site is refused without a siege, know-how, room, money or paid upkeep", () => {
   const s = yard({ men_at_arms: 3 });
   no(s, "NotSiegeEngine", "east", "BuildEngine", { armyId: "army_2", unit: "knights" });
   no(s, "NotSiegeEngine", "east", "BuildEngine", { armyId: "army_2", unit: "constructor" });
@@ -316,8 +327,7 @@ test("building on site is refused without a siege, know-how, a crew, room, money
   no(yard({ men_at_arms: 3 }, 0), "BuildingRequired", "east", "BuildEngine", build);
   no(yard({ men_at_arms: 3 }, 1), "BuildingRequired", "east", "BuildEngine", { armyId: "army_2", unit: "trebuchet" });
   ok(yard({ men_at_arms: 3 }, 2), "east", "BuildEngine", { armyId: "army_2", unit: "trebuchet" });
-  no(yard({ men_at_arms: 1, levy_spearmen: 5 }), "NoEngineers", "east", "BuildEngine", build);
-  ok(yard({ huscarls: 2 }), "east", "BuildEngine", build); // in place of Men-at-Arms
+  ok(yard({ levy_spearmen: 5 }), "east", "BuildEngine", build); // any army can, without a commander too (D-339)
   no(yard({ men_at_arms: 3 }, 2, (x) => { x.realms.east.resources.timber = 100; }), "NotEnoughResources", "east", "BuildEngine", build);
   const unpaid = structuredClone(s);
   unpaid.realms.east.upkeepUnpaid = true;
@@ -328,7 +338,7 @@ test("building on site is refused without a siege, know-how, a crew, room, money
   no(engine.createGame({ gameSeed: 3, players: [{ id: "p_east", realmId: "east" }] }), "NotBesieging", "east", "BuildEngine", build);
 });
 
-test("a commander is crew enough, and a Siege Engineer builds faster", () => {
+test("a Siege Engineer builds faster, another commander doesn't", () => {
   const led = (traits) => yard({ levy_spearmen: 5 }, 2, (x) => {
     x.characters.char_test = { id: "char_test", realmId: "east", role: "commander", name: "T", martial: 5, traits, status: "active", armyId: "army_2" };
     x.armies.army_2.commanderId = "char_test";

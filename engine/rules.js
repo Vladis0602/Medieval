@@ -38,6 +38,8 @@ export const RULE_FILES = Object.freeze({
   names: "names.json",
   diplomacy: "diplomacy.json",
   difficulty: "difficulty.json",
+  espionage: "espionage.json",
+  greatWorks: "great_works.json",
 });
 
 function positive(value, what) {
@@ -58,6 +60,7 @@ function deepFreeze(obj) {
 function buildTime(t) {
   const speeds = t.gameSpeeds ?? {};
   for (const k of ["defaultPace", "newGamePace"]) if (!Object.hasOwn(t.paces ?? {}, t[k])) throw new Error(`rules: time.json ${k} is not one of its paces`);
+  for (const [id, l] of Object.entries(t.lengths ?? {})) if (!l.name || !l.text || !(Number.isInteger(l.years) && l.years >= 1)) throw new Error(`rules: time.json length ${id} is incomplete`);
   for (const [id, p] of Object.entries(t.paces)) {
     if (!p.name || !p.text) throw new Error(`rules: time.json pace ${id} is incomplete`);
     positive(p.marchSpeed, `time.paces.${id}.marchSpeed`);
@@ -77,7 +80,7 @@ function buildTime(t) {
 }
 
 function checkCombat(c) {
-  for (const k of ["combatScale", "retreatAtHpShare", "spearChargeNegationShare", "noCommanderPenalty",
+  for (const k of ["combatScale", "retreatAtHpShare", "spearChargeStopShare", "noCommanderPenalty",
     "martialPctPerPointFromFive", "fortWallMultiplier2", "minHit", "maxRounds", "companyGoneBelow"]) {
     if (typeof c?.[k] !== "number") throw new Error(`rules: units.json combat.${k} is missing`);
   }
@@ -129,10 +132,37 @@ function checkBots(b) {
 }
 
 /** Taxes and the size a realm can rule with ease. */
-function checkRealm({ taxes: X, morale: { size: S } }) {
+function checkRealm({ taxes: X, morale: { size: S, war: W, army: A, conquest: C, revolt: R } }) {
   if (!Object.hasOwn(X?.levels ?? {}, X?.default) || !(X.changeHours >= 0)) throw new Error("rules: economy.json taxes is missing or bad");
   for (const [id, l] of Object.entries(X.levels)) if (!l.name || !(l.gold > 0) || !Number.isFinite(l.morale)) throw new Error(`rules: economy.json taxes.${id} is incomplete`);
   if (!(S?.fairShares > 0) || !(S.penaltyPerProvince <= 0) || !(S.maxPenalty <= 0)) throw new Error("rules: economy.json morale.size is missing or bad");
+  if (!(W?.perWar <= 0) || !(W.maxPenalty <= 0)) throw new Error("rules: economy.json morale.war is missing or bad");
+  if (!(A?.perCompany >= 0) || !(A.max >= 0)) throw new Error("rules: economy.json morale.army is missing or bad");
+  for (const k of ["realm", "independent"]) if (!(C?.[k]?.startsAt >= 0) || !(C[k].moraleAdd <= 0) || !(C[k].days > 0)) throw new Error(`rules: economy.json morale.conquest.${k} is missing or bad`);
+  if (!(R?.belowMorale >= 0) || !(R.chancePerDay >= 0 && R.chancePerDay <= 1) || !(R.guardCompanies > 0)) throw new Error("rules: economy.json morale.revolt is missing or bad");
+}
+
+function checkEspionage(e) {
+  for (const k of ["agents", "replaceHours", "againHours"]) positive(e[k], `espionage.${k}`);
+  if (!(e.minPct >= 0 && e.minPct < e.maxPct && e.maxPct <= 100)) throw new Error("rules: espionage.json minPct and maxPct are bad");
+  for (const [id, m] of Object.entries(e.missions)) {
+    if (!m.name || !m.text || !["province", "army", "realm"].includes(m.target) || !(m.gold > 0) || !(m.hours > 0) || !Number.isFinite(m.works) || !Number.isFinite(m.seen) || !(m.sightHours >= 0)) throw new Error(`rules: espionage.json mission ${id} is incomplete`);
+    if (m.against && (m.target !== "province" || !m.against.length || m.against.some((x) => !["enemy", "independent"].includes(x)) || !(m.moraleAdd < 0 && m.holdHours >= 0) && !(m.levels > 0) && !(m.foodPct > 0 && m.foodPct <= 1))) throw new Error(`rules: espionage.json mission ${id} does no harm, or to nobody`);
+  }
+  for (const id of ["guards", "capital", "fortLevel", "army", "unrest", "culture", "again"]) if (!Number.isFinite(e.odds?.[id]?.works) || !Number.isFinite(e.odds[id].seen) || !e.odds[id].text) throw new Error(`rules: espionage.json odds.${id} is missing or bad`);
+  if (!(e.guards?.goldPerHour >= 0) || !(e.guards.max >= 0)) throw new Error("rules: espionage.json guards is missing or bad");
+}
+
+const WORK_EFFECTS = ["moraleAdd", "goldPct", "supplyAdd", "marchHomePct", "fortUpkeepPct", "fortStrengthPct", "forceGoldPct", "forceTimePct", "buildCostPct", "buildTimePct", "recoveryPct", "armyGoldPct", "conquestDaysPct"];
+
+function checkGreatWorks(g, resources) {
+  for (const k of ["stages", "goldPerProvince", "goodsPerProvince", "minProvinces", "stageHours"]) positive(g[k], `great_works.${k}`);
+  if (!g.goods?.length || g.goods.some((r) => r === "gold" || !Object.hasOwn(resources, r))) throw new Error("rules: great_works.json goods is missing or bad");
+  if (!Object.hasOwn(g.kinds ?? {}, g.defaultKind)) throw new Error("rules: great_works.json defaultKind is not one of its kinds");
+  for (const [id, k] of Object.entries(g.kinds)) {
+    if (!k.name || !k.benefit || Object.entries(k.effects ?? {}).length === 0) throw new Error(`rules: great_works.json ${id} is incomplete`);
+    for (const [e, v] of Object.entries(k.effects)) if (!WORK_EFFECTS.includes(e) || !Number.isFinite(v) || v <= -1) throw new Error(`rules: great_works.json ${id}.${e} is unknown or bad`);
+  }
 }
 
 function checkDifficulty(d) {
@@ -140,6 +170,16 @@ function checkDifficulty(d) {
   for (const [id, l] of Object.entries(d.levels)) {
     if (!l.name || !(l.startResourcesPct > 0) || !Number.isFinite(l.startMoraleAdd)) throw new Error(`rules: difficulty.json ${id} is incomplete`);
   }
+}
+
+/** How far towns, forts and ships see, and what hides an army (D-334). */
+function checkVision(V) {
+  for (const k of ["town", "fort", "ships", "shore", "countShare", "lastSeenDays", "fallBackBefore"]) positive(V?.[k], `terrain.vision.${k}`);
+  for (const k of ["highGround", "cover"]) {
+    positive(V[k]?.factor, `terrain.vision.${k}.factor`);
+    if (!Array.isArray(V[k].terrains)) throw new Error(`rules: terrain.vision.${k}.terrains is missing`);
+  }
+  if (!(V.perFortLevel >= 0) || !V.armySizes?.length) throw new Error("rules: terrain.json vision is missing or bad");
 }
 
 export function buildRules(data) {
@@ -153,12 +193,17 @@ export function buildRules(data) {
   positive(raw.terrain.movement?.enemyLand, "terrain.movement.enemyLand");
   positive(raw.terrain.forcedMarch?.speed, "terrain.forcedMarch.speed");
   positive(raw.terrain.forcedMarch.lossPctPerHour, "terrain.forcedMarch.lossPctPerHour");
+  for (const k of ["speed", "supplyShare", "horsesPerCompanyPerDay"]) positive(raw.terrain.packHorses?.[k], `terrain.packHorses.${k}`);
+  checkVision(raw.terrain.vision);
   checkRealm(raw.economy);
   checkCharacters(raw);
   checkDiplomacy(raw.diplomacy);
   checkBots(raw.bots);
   checkDifficulty(raw.difficulty);
+  checkEspionage(raw.espionage);
+  checkGreatWorks(raw.greatWorks, raw.economy.resourceValue);
   const units = resolveUnits(raw.units, raw.terrain, raw.economy);
+  for (const [id, u] of Object.entries(units)) positive(u.sight, `units.${id}.sight`);
   const gu = raw.buildings.fortifications?.garrisonUnit;
   if (!units[gu]) throw new Error(`rules: buildings.json fortifications.garrisonUnit "${gu}" is not a unit`);
   const L = raw.economy.levies;

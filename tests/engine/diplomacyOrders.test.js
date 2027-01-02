@@ -77,7 +77,6 @@ test("war: armies marching toward each other on a road meet there", () => {
   s = structuredClone(s);
   army(s, "north").location = WM; // a guest whose way home leads the other way
   s = ok(s, "north", "Move", { armyId: army(s, "north").id, provinceId: FM });
-  s = later(s, 2);
   s = ok(s, "west", "DeclareWar", { realmId: "north" });
   assert.equal(s.scheduled.filter((x) => x.type === "RoadMeet").length, 1, "one meeting for the pair");
   s = later(s, 90);
@@ -102,6 +101,15 @@ test("peace: offered, accepted, then a truce that nobody can break for 72 hours"
   no(s, "Truce", "west", "DeclareWar", { realmId: "north" });
   no(engine.advanceTo(s, hours(72) - 1), "Truce", "north", "DeclareWar", { realmId: "west" });
   ok(engine.advanceTo(s, hours(72)), "north", "DeclareWar", { realmId: "west" });
+});
+
+test("an offer between two realms who meet in the same alliance another way is gone", () => {
+  let s = ok(fresh(), "east", "ProposeAlliance", { realmId: "west" });
+  s = pact(s, "north", "east");
+  assert.equal(Object.values(s.proposals).length, 1, "still open: they are not allies yet");
+  s = pact(s, "north", "west");
+  assert.deepEqual(s.proposals, {});
+  assert.deepEqual(of(later(s, D.proposalHours), "ProposalClosed"), [], "and it doesn't lapse later either");
 });
 
 test("offers lapse, are refused or taken back", () => {

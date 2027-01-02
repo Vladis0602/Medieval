@@ -3,23 +3,26 @@
 //   Storm    if the forecast (the real combat code) says the assault costs no more than waiting would.
 //   Bombard  as soon as the siege has an engine: the garrison starves on all the same.
 //   Engines  built on site while each saves enough hours, if the breach makes the assault worth it.
+// Against a strong castle the price of the first engine is saved on the way there (bots/siegeTrain.js, D-338).
 // It owns a Siege Workshop once it is at war or besieges a strong castle: engines need the know-how.
 // As the besieged it sallies out when that costs the besiegers more than the garrison, or breaks them,
 // and for a last blow when the castle is about to fall.
 // Relief is a matter for the field armies (general.js). A behaviour of bots/index.js.
 
-import { atWar } from "../engine/diplomacy.js";
+import { realmCost, realmHours } from "../engine/greatWorks.js";
+import { warsOf } from "../engine/diplomacy.js";
 import { battleIn } from "../engine/battles.js";
 import { occupationStatus } from "../engine/capture.js";
-import { realmIncome } from "../engine/economy.js";
 import { forecastAssault, forecastSally } from "../engine/forecast.js";
 import { siegeStatus, engineDamagePerHour } from "../engine/siege.js";
-import { siteCost, siteCrew, siteEngines, siteHours, missingKnowHow, worksOf } from "../engine/siegeworks.js";
+import { siteCost, siteEngineer, siteEngines, siteHours, missingKnowHow, worksOf } from "../engine/siegeworks.js";
 import { armyLosses } from "../engine/supply.js";
-import { realmUpkeep } from "../engine/upkeep.js";
 import { MS_PER_HOUR } from "../engine/time.js";
 import { outfit } from "./barracks.js";
-import { isMinor, seasonNow } from "./intel.js";
+import { relieved } from "./caution.js";
+import { seasonNow } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
+import { fillChest, reserve } from "./siegeTrain.js";
 
 /** @param {import("./index.js").Bot} bot @returns {import("./index.js").Thought[]} */
 export function sieges(bot) {
@@ -34,6 +37,7 @@ export function sieges(bot) {
     else if (siege.armies.some((id) => state.armies[id].owner === realmId && state.armies[id].units)) mine.push({ pid, siege });
   }
   for (const s of mine) out.push(...besiege(bot, s.pid, s.siege));
+  fillChest(bot);
   return [...out, ...workshop(bot, mine)];
 }
 
@@ -77,32 +81,33 @@ function verdict({ rules, weights }, forecast, hours, loss) {
 /** Order one more engine if it shortens the siege by minSavedHours, and the breach opens the way for an assault. */
 function engines(bot, pid, siege, armies, wait) {
   const { rules, world, state, realmId, allowed, purse } = bot;
-  const { minSavedHours, keepGold } = rules.data.bots.global.sieges;
+  const { minSavedHours } = rules.data.bots.global.sieges;
+  const keepGold = reserve(bot, pid);
   if (siege.breached || !(siege.hp > 0)) return [];
   const { terrain } = world.provinces[pid];
-  const { ok, engineer } = siteCrew(rules, state, armies);
-  if (!ok) return [];
+  const engineer = siteEngineer(state, armies);
   const p = state.provinces[pid];
   const breached = { ...state, provinces: { ...state.provinces, [pid]: { ...p, fortHp: 0 } } };
   if (!verdict(bot, forecastAssault(rules, world, breached, armies[0].id), wait.hours, wait.loss).good) return [];
   const rate = (unit) => engineDamagePerHour(rules, { [unit]: 1 }, siege.fortLevel, terrain);
+  const hoursFor = (unit) => realmHours(rules, world, state, realmId, "force", siteHours(rules, unit, terrain, engineer));
   const jobs = worksOf(p, realmId);
   let ready = 0;
   const coming = jobs.map((j) => {
-    ready = (j.finishAt === null ? ready + siteHours(rules, j.unit, terrain, engineer) : Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR));
+    ready = (j.finishAt === null ? ready + hoursFor(j.unit) : Math.max(0, (j.finishAt - state.time) / MS_PER_HOUR));
     return { at: ready, rate: rate(j.unit) };
   });
   const before = Math.min(wait.hours, breachHours(siege.hp, siege.perHour, coming));
   const options = siteEngines(rules.units, world.realms[realmId].culture).filter((u) => !missingKnowHow(rules, state, realmId, u)).map((unit) => {
-    const at = ready + siteHours(rules, unit, terrain, engineer);
+    const at = ready + hoursFor(unit);
     const saved = before - breachHours(siege.hp, siege.perHour, [...coming, { at, rate: rate(unit) }]);
-    return { unit, saved, cost: siteCost(rules, unit, terrain) };
+    return { unit, saved, cost: realmCost(rules, world, state, realmId, "force", siteCost(rules, unit, terrain)) };
   }).filter((x) => x.saved >= minSavedHours).sort((a, b) => b.saved / b.cost.gold - a.saved / a.cost.gold);
   for (const { unit, saved, cost } of options) {
     const payload = { armyId: armies[0].id, unit };
     if (!purse.covers(cost, keepGold)) {
       // Worth saving for, if the gold comes in while the engine still helps: nobody else gets to spend it.
-      const income = (realmIncome(rules, world, state)[realmId]?.gold ?? 0) - (realmUpkeep(rules, world, state)[realmId]?.total.gold ?? 0);
+      const income = (incomeOf(bot).gold ?? 0) - (upkeepOf(bot)?.total.gold ?? 0);
       const others = Object.fromEntries(Object.entries(cost).filter(([r]) => r !== "gold"));
       if (purse.covers(others) && income > 0 && (cost.gold + keepGold - purse.left("gold")) / income <= saved - minSavedHours) { purse.pay(cost); return []; }
       continue;
@@ -135,7 +140,7 @@ function sally(bot, pid) {
   const f = forecastSally(rules, world, state, pid);
   if (!f) return [];
   const falls = (occupationStatus(rules, world, state, pid).captureAt - state.time) / MS_PER_HOUR;
-  const help = Object.values(state.armies).some((a) => a.owner === realmId && a.move?.dest === pid);
+  const help = relieved(bot, pid);
   if (falls <= S.lastStandHours && !help) return [{ type: "Sally", payload: { provinceId: pid }, why: `${world.provinces[pid].name} falls within ${Math.ceil(falls)} h and no help is coming: a last blow` }];
   if (!(f.besiegersBroke || (f.attacker.strengthEnd >= S.sallyMinLeft && f.defender.lostValue >= f.attacker.lostValue * (S.sallyGain - S.sallyGainPerRisk * weights.riskTolerance)))) return [];
   return [{ type: "Sally", payload: { provinceId: pid }, why: f.besiegersBroke ? `The garrison of ${world.provinces[pid].name} can break the siege` : `The garrison of ${world.provinces[pid].name} hurts the besiegers more than they hurt it` }];
@@ -145,7 +150,7 @@ function sally(bot, pid) {
 function workshop(bot, mine) {
   const { rules, world, state, realmId } = bot;
   const { workshopFromFort } = rules.data.bots.global.sieges;
-  const war = Object.keys(state.realms).some((r) => !isMinor(r) && atWar(state, realmId, r));
+  const war = warsOf(state, realmId).length > 0;
   if (state.realms[realmId].upkeepUnpaid || !(war || mine.some((s) => s.siege.fortLevel >= workshopFromFort))) return [];
   const list = siteEngines(rules.units, world.realms[realmId].culture);
   if (list.some((u) => !missingKnowHow(rules, state, realmId, u))) return [];

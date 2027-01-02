@@ -14,6 +14,7 @@
 
 import { MS_PER_HOUR } from "./time.js";
 import { fortHp } from "./combat.js";
+import { greatWorkEffect } from "./greatWorks.js";
 import { battleIn } from "./battles.js";
 import { garrisonOf, newGarrisonDue, recoverGarrison } from "./garrisons.js";
 import { enemyArmyIn } from "./orders/construction.js";
@@ -89,13 +90,20 @@ export function foodMaxDays(buildingsData, level, buildings) {
  * @param {any} prov   the province state (changed)
  * @param {string} terrainId
  * @param {number} level
+ * @param {number} [stronger]  what Great Walls make of it (D-310)
  */
-export function raiseFort(rules, prov, terrainId, level) {
+export function raiseFort(rules, prov, terrainId, level, stronger = 1) {
   const B = rules.buildings;
-  prov.fortHp += fortHp(rules, level, terrainId) - fortHp(rules, prov.fortLevel, terrainId);
+  prov.fortHp += (fortHp(rules, level, terrainId) - fortHp(rules, prov.fortLevel, terrainId)) * stronger;
   prov.food += foodMaxDays(B, level, prov.buildings) - foodMaxDays(B, prov.fortLevel, prov.buildings);
   prov.fortLevel = level;
 }
+
+/** How much stronger a realm's castle walls are than their stone: 1, or more with Great Walls (D-310). */
+export const wallStrength = (rules, world, state, realmId) => 1 + greatWorkEffect(rules, world, state, realmId, "fortStrengthPct");
+
+/** Full strength of the walls of a province's castle under its present owner. */
+export const wallHp = (rules, world, state, pid) => fortHp(rules, state.provinces[pid].fortLevel, world.provinces[pid].terrain) * wallStrength(rules, world, state, state.provinces[pid].owner);
 
 /**
  * Economy-tick system: wall repair or unpaid decay, and food refill (none while a hostile army
@@ -119,8 +127,9 @@ export function fortTick(draft, ctx) {
     p.food = Math.min(foodMax, p.food + tickHours / F.foodRefillHoursPerDay);
     if (!unpaid) recoverGarrison(draft, { rules, world }, pid, tickHours, garrisonOf(draft, pid, p.owner, here) ? here : undefined); // one that came just now isn't in `here`
     if (p.fortLevel <= 0) continue;
-    const full = fortHp(rules, p.fortLevel, world.provinces[pid].terrain);
+    const full = wallHp(rules, world, draft, pid);
     if (unpaid) p.fortHp = Math.max(0, p.fortHp - full * (F.unpaidDecayPctPerHour / 100) * tickHours);
+    else if (p.fortHp > full) p.fortHp = full; // the realm's Great Walls are lost
     else if (p.fortHp < full) p.fortHp = Math.min(full, p.fortHp + full * (F.repairPctPerHour / 100) * tickHours);
   }
 }

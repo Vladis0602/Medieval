@@ -4,16 +4,19 @@
 //   CancelEngine {armyId, jobId}  drop one of the realm's own jobs, with a refund
 // A finished engine joins the army that ordered it, or another of its realm's in the siege.
 
+import { realmCost, realmHours } from "../greatWorks.js";
 import { reject } from "./validate.js";
 import { siegeOf } from "./siege.js";
+import { hasRoom } from "../armySize.js";
+import { newArmy } from "../state.js";
 import { battleIn } from "../battles.js";
 import { siegeStatus } from "../siege.js";
-import { siteEngines, siteCost, siteMs, siteCrew, missingKnowHow, worksOf, dropJob, closeYards } from "../siegeworks.js";
+import { siteEngines, siteCost, siteMs, siteEngineer, missingKnowHow, worksOf, dropJob, closeYards } from "../siegeworks.js";
 
 const ownArmies = (state, siege, realm) => siege.armies.map((id) => state.armies[id]).filter((a) => a.owner === realm);
 
 function validateBuild(state, order, ctx) {
-  const { siege, error } = siegeOf(state, order, ctx);
+  const { error } = siegeOf(state, order, ctx);
   if (error) return error;
   const { rules, world } = ctx;
   const { armyId, unit } = order.payload;
@@ -24,12 +27,11 @@ function validateBuild(state, order, ctx) {
   const missing = missingKnowHow(rules, state, realm, unit);
   if (missing) return reject("BuildingRequired", `Needs ${rules.buildings.buildings[missing.building].name} ${missing.level} in any of your provinces`);
   const S = rules.terrain.siegeOnSite;
-  if (!siteCrew(rules, state, ownArmies(state, siege, realm)).ok) return reject("NoEngineers", `Needs a commander or ${S.crewCompanies} companies of ${rules.units[S.crewUnit].name} at the siege`);
   if (state.realms[realm].upkeepUnpaid) return reject("RecruitingStopped", "Building has stopped: your realm can't pay its upkeep");
   if (worksOf(state.provinces[pid], realm).length >= S.activePerSiege + S.queuePerSiege) {
     return reject("QueueFull", `Already ${S.activePerSiege + S.queuePerSiege} engines ordered here`);
   }
-  const cost = siteCost(rules, unit, world.provinces[pid].terrain);
+  const cost = realmCost(rules, world, state, realm, "force", siteCost(rules, unit, world.provinces[pid].terrain));
   const res = state.realms[realm].resources;
   const short = Object.keys(cost).filter((r) => (res[r] ?? 0) < cost[r]);
   return short.length ? reject("NotEnoughResources", `Not enough ${short.join(", ")} for ${name}`) : null;
@@ -41,9 +43,9 @@ function startNext(draft, ctx, pid, realm) {
   if (!siege) return;
   for (const job of worksOf(draft.provinces[pid], realm).slice(0, ctx.rules.terrain.siegeOnSite.activePerSiege)) {
     if (job.startedAt !== null) continue;
-    const { engineer } = siteCrew(ctx.rules, draft, ownArmies(draft, siege, realm));
+    const engineer = siteEngineer(draft, ownArmies(draft, siege, realm));
     job.startedAt = draft.time;
-    job.finishAt = draft.time + siteMs(ctx.rules, job.unit, ctx.world.provinces[pid].terrain, engineer);
+    job.finishAt = draft.time + Math.round(realmHours(ctx.rules, ctx.world, draft, realm, "force", siteMs(ctx.rules, job.unit, ctx.world.provinces[pid].terrain, engineer)));
     job.scheduleId = ctx.schedule(job.finishAt, "EngineDone", { provinceId: pid, jobId: job.id });
     ctx.emit("EngineStarted", { realm, provinceId: pid, jobId: job.id, unit: job.unit, finishAt: job.finishAt });
   }
@@ -52,7 +54,7 @@ function startNext(draft, ctx, pid, realm) {
 function applyBuild(draft, order, ctx) {
   const { armyId, unit } = order.payload;
   const { location: pid, owner: realm } = draft.armies[armyId];
-  const cost = siteCost(ctx.rules, unit, ctx.world.provinces[pid].terrain);
+  const cost = realmCost(ctx.rules, ctx.world, draft, realm, "force", siteCost(ctx.rules, unit, ctx.world.provinces[pid].terrain));
   const res = draft.realms[realm].resources;
   for (const [r, v] of Object.entries(cost)) res[r] = (res[r] ?? 0) - v;
   const job = { id: ctx.nextId("eng"), realm, armyId, unit, paid: cost, startedAt: null, finishAt: null, scheduleId: null };
@@ -77,6 +79,15 @@ function applyCancel(draft, order, ctx) {
   startNext(draft, ctx, pid, realm);
 }
 
+/** The army that takes the engine: the one that ordered it, another at the siege with room, or a new one there. */
+function roomFor(draft, ctx, armies, job) {
+  const first = armies.find((a) => a.id === job.armyId) ?? armies[0];
+  const found = [first, ...armies].find((a) => hasRoom(ctx.rules, a, { units: { [job.unit]: 1 } }));
+  if (found) return found;
+  const id = ctx.nextId("army");
+  return (draft.armies[id] = { ...newArmy(id, first.owner, first.location), siegeOrder: first.siegeOrder });
+}
+
 /** Scheduled end of the work: the engine joins an army. During a battle there it waits a round. */
 function engineDone(draft, item, ctx) {
   const { provinceId: pid, jobId } = item.payload;
@@ -91,7 +102,7 @@ function engineDone(draft, item, ctx) {
   const siege = siegeStatus(ctx.rules, ctx.world, draft, pid);
   const armies = siege ? ownArmies(draft, siege, job.realm) : [];
   if (!armies.length) { closeYards(draft, ctx, prov, (r) => !siege || r === job.realm); return; } // left since the last tick
-  const army = armies.find((a) => a.id === job.armyId) ?? armies[0];
+  const army = roomFor(draft, ctx, armies, job);
   prov.occupation.works = prov.occupation.works.filter((j) => j.id !== jobId);
   army.units[job.unit] = (army.units[job.unit] ?? 0) + 1;
   ctx.emit("EngineBuilt", { realm: job.realm, provinceId: pid, jobId, unit: job.unit, armyId: army.id });

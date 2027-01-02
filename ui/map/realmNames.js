@@ -1,145 +1,188 @@
-// Realm names over their lands when the map is zoomed out (M5.5, U8, D-110). Pure: no DOM.
+// Realm names over their lands when the map is zoomed out (M5.5, U8, D-110). A name lies inside its realm's
+// borders, as large as fits, turned where the land is long and narrow (D-255). Pure: no DOM.
 import { shortRealmName } from "../format.js";
 import { MARKER } from "./armies.js";
+import { CELL, createLandGrid, SEA } from "./landGrid.js";
 
 /** On-screen size range (px) of a realm's name. */
-export const REALM_NAME_PX = Object.freeze({ min: 12, max: 30 });
-/** Average glyph width as a share of the font size (Georgia bold). */
-const GLYPH_WIDTH = 0.6;
-/** The piece of land with the capital counts this many times its size. */
-const CAPITAL_WEIGHT = 2;
-/** A name may use this share of the width of its land. */
-const FIT_SHARE = 0.9;
+export const REALM_NAME_PX = Object.freeze({ min: 9, max: 46 });
+/** The player's own realm is named at this size at least, even where it needs more room than its land has. */
+const OWN_MIN = 11;
+/** Average glyph width as a share of the font size (Almendra bold), and the height of a line. */
+const GLYPH_WIDTH = 0.52, LINE = 1.05;
+/** The turns tried (degrees), and how much smaller than level a name turned upright may count. */
+const TURNS = [0, -15, 15, -30, 30, -45, 45, -60, 60, -75, 75, -90], TURN_COST = 0.35;
+/** How much of a name may lie on other land, and on water: across a strait, over a bay. Water counts less than land. */
+const MOST_FOREIGN = 0.05, MOST_WATER = 0.4, WATER_COST = 0.7;
+/** Middles tried: a grid over the realm of about so many points, but no finer than this step (map units). Sizes tried:
+ *  up to this one (map units), and how exactly. */
+const POINTS = 260, STEP = 9, LARGEST = 90, EXACT = 1.1;
+/** Places kept for each realm: at least this share of the largest, and so many in every square of the map (its side in
+ *  map units), so that there is one off the shields at every zoom. */
+const KEEP_SHARE = 0.35, KEEP = 3, SQUARE = 24;
+
+/** One line, and every way to break the name into two. */
+function wordings(name) {
+  const words = name.split(" ");
+  return [[name], ...words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")])];
+}
+const wide = (lines) => Math.max(...lines.map((l) => l.length)) * GLYPH_WIDTH;
+
+/** What a realm sees on the map: @typedef {{columns: number, rows: number, kinds: Uint8Array}} Ground  each cell 2 its own land, 1 water, 0 anything else */
+const kindAt = ({ columns, rows, kinds }, x, y) => {
+  const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+  return c < 0 || r < 0 || c >= columns || r >= rows ? 0 : kinds[r * columns + c];
+};
+
+/** How a name of a size lies: the share on water, or -1 when too much of it is not on the realm's own land. */
+function lies(ground, x, y, w, h, cos, sin) {
+  const across = Math.max(4, Math.min(14, Math.ceil(w / CELL / 1.3))), down = Math.max(2, Math.min(4, Math.ceil(h / CELL / 1.3))), all = (across + 1) * (down + 1);
+  const mostForeign = all * MOST_FOREIGN, mostWater = all * MOST_WATER;
+  let foreign = 0, water = 0;
+  for (let i = 0; i <= across; i++) {
+    const side = i & 1 ? across - (i >> 1) : i >> 1, u = (side / across - 0.5) * w; // from both ends inwards: they are the first to stick out
+    for (let j = 0; j <= down; j++) {
+      const v = (j / down - 0.5) * h, k = kindAt(ground, x + u * cos - v * sin, y + u * sin + v * cos);
+      if (k === 0) { if (++foreign > mostForeign) return -1; } else if (k === 1 && ++water > mostWater) return -1;
+    }
+  }
+  return water / all;
+}
 
 /**
- * Where each major realm's name goes: the middle of its largest piece of land, and how wide that is. Straits part
- * the pieces, or a name would lie in the sea between them; the capital's piece wins unless it is far smaller (D-224).
- * @param {{labels: Record<string, {at: number[], width: number}>, proj: {toXY: (lon: number, lat: number) => [number, number]}, mapData: any}} model
+ * The places where a name fits, best first.
+ * @param {string} name
+ * @param {Ground} ground
+ * @param {[number, number, number, number]} box  around the realm's land
+ * @returns {{x: number, y: number, angle: number, lines: string[], size: number, worth: number}[]}  size: of the font, in map units
+ */
+export function namePlaces(name, ground, [x0, y0, x1, y1]) {
+  const found = [], step = Math.max(STEP, Math.sqrt(((x1 - x0) * (y1 - y0)) / POINTS));
+  let best = 0;
+  for (const angle of TURNS) {
+    const cos = Math.cos((angle * Math.PI) / 180), sin = Math.sin((angle * Math.PI) / 180), level = 1 - (TURN_COST * Math.abs(angle)) / 90;
+    for (const lines of wordings(name)) {
+      const w = wide(lines), h = lines.length * LINE;
+      const fits = (x, y, size) => lies(ground, x, y, w * size, h * size, cos, sin);
+      for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+        if (kindAt(ground, x, y) === 0) continue;
+        let low = Math.max(4, (best * KEEP_SHARE) / level), water = fits(x, y, low), high = LARGEST;
+        if (water < 0) continue;
+        while (high / low > EXACT) {
+          const mid = Math.sqrt(high * low), wet = fits(x, y, mid);
+          if (wet < 0) high = mid; else { low = mid; water = wet; }
+        }
+        const worth = low * level * (1 - WATER_COST * water);
+        best = Math.max(best, worth);
+        if (worth >= best * KEEP_SHARE) found.push({ x, y, angle, lines, size: low, worth });
+      }
+    }
+  }
+  const kept = new Map();
+  return found.filter((p) => p.worth >= best * KEEP_SHARE).sort((a, b) => b.worth - a.worth).filter((p) => {
+    const square = `${Math.floor(p.x / SQUARE)}|${Math.floor(p.y / SQUARE)}`, n = kept.get(square) ?? 0;
+    kept.set(square, n + 1);
+    return n < KEEP;
+  });
+}
+
+/** By map data (the start screen and the match draw the same one): its grid, and the places found for each realm with the land it had, so only a realm that won or lost land is worked out anew. */
+const known = new WeakMap();
+const memoryOf = (model) => { const { mapData } = model; if (!known.has(mapData)) known.set(mapData, { grid: createLandGrid(model), places: new Map() }); return known.get(mapData); };
+
+/**
+ * Where each major realm's name can go, whatever the zoom.
+ * @param {ReturnType<typeof import("./mapSvg.js").createMapModel>} model
  * @param {any} world
  * @param {(pid: string) => string|undefined} ownerOf
- * @param {(realm: string) => string|null|undefined} [capitalOf]  its army marker stands there: the name keeps clear of it
- * @returns {{realm: string, name: string, x: number, y: number, width: number, capital: [number, number]|null}[]}
+ * @param {(realm: string) => string|null|undefined} [capitalOf]  its star stands there: the name keeps clear of it
+ * @returns {{realm: string, name: string, capital: [number, number]|null, places: ReturnType<typeof namePlaces>}[]}
  */
 export function realmNameSpots(model, world, ownerOf, capitalOf = () => null) {
-  const spot = Object.fromEntries(Object.entries(model.labels).map(([id, l]) => [id, { at: model.proj.toXY(l.at[0], l.at[1]), w: l.width }]));
-  const seen = new Set();
-  const best = new Map();
-  const strait = (n) => n.link === "strait";
-  for (const id of Object.keys(spot)) {
-    const owner = ownerOf(id);
-    if (seen.has(id) || !owner || !world.realms[owner] || world.realms[owner].minor) continue;
-    const piece = [];
-    const queue = [id];
-    seen.add(id);
-    while (queue.length) {
-      const p = queue.pop();
-      piece.push(p);
-      for (const n of world.provinces[p].neighbors) if (!strait(n) && !seen.has(n.id) && spot[n.id] && ownerOf(n.id) === owner) { seen.add(n.id); queue.push(n.id); }
+  const { grid, places } = memoryOf(model), lands = new Map();
+  model.provinces.forEach((p, i) => {
+    const owner = ownerOf(p.id);
+    if (!owner || !world.realms[owner] || world.realms[owner].minor) return;
+    if (!lands.has(owner)) lands.set(owner, { own: new Set(), box: [Infinity, Infinity, -Infinity, -Infinity] });
+    const { own, box } = lands.get(owner);
+    own.add(i);
+    for (const [lon, lat] of p.polygon.flat()) {
+      const [x, y] = model.proj.toXY(lon, lat);
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
     }
-    const area = piece.reduce((s, p) => s + spot[p].w ** 2, 0);
-    const weight = area * (piece.includes(capitalOf(owner)) ? CAPITAL_WEIGHT : 1);
-    if (weight > (best.get(owner)?.weight ?? 0)) best.set(owner, { area, weight, piece });
-  }
-  return [...best].map(([realm, { area, piece }]) => {
-    const mid = (i) => piece.reduce((s, p) => s + spot[p].at[i] * spot[p].w ** 2, 0) / area;
-    const x0 = Math.min(...piece.map((p) => spot[p].at[0] - spot[p].w / 2)), x1 = Math.max(...piece.map((p) => spot[p].at[0] + spot[p].w / 2));
-    return { realm, name: shortRealmName(world.realms[realm].name), x: mid(0), y: mid(1), width: x1 - x0, capital: spot[capitalOf(realm)] ? model.proj.toXY(world.provinces[capitalOf(realm)].lon, world.provinces[capitalOf(realm)].lat) : null };
+  });
+  return [...lands].map(([realm, { own, box }]) => {
+    const name = shortRealmName(world.realms[realm].name), seat = world.provinces[capitalOf(realm)];
+    const key = `${name}|${[...own]}`;
+    if (places.get(realm)?.key !== key) {
+      const kinds = Uint8Array.from(grid.cells, (c) => (own.has(c) ? 2 : c === SEA ? 1 : 0));
+      places.set(realm, { key, found: namePlaces(name, { ...grid, kinds }, box) });
+    }
+    return { realm, name, capital: seat ? model.proj.toXY(seat.lon, seat.lat) : null, places: places.get(realm).found };
+  });
+}
+
+/** Room on screen (px): half the width of a shield, and half that of a capital's star. */
+const SHIELD_SIDE = MARKER.width / 2 + 2, STAR_ROOM = 9;
+/** A name hidden more than this is left out: the shield over it tells whose land it is. */
+const MOST_HIDDEN = 0.15;
+/** What a name loses for each share of it that is hidden, against one of the same size in the clear. */
+const HIDDEN_COST = 4;
+
+/** Do two boxes on the map touch? Each is [x0, y0, x1, y1]. */
+export const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+/** The area two boxes share. */
+const shared = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+
+/** The boxes a name covers: a row of squares, also when it is turned. */
+export function boxesOf({ x, y, angle, lines }, size) {
+  const w = wide(lines) * size, h = lines.length * LINE * size, n = Math.max(1, Math.round(w / h)), side = w / n;
+  const cos = Math.cos((angle * Math.PI) / 180), sin = Math.sin((angle * Math.PI) / 180);
+  const a = Math.abs(cos) * side + Math.abs(sin) * h, b = Math.abs(sin) * side + Math.abs(cos) * h, trim = angle % 90 ? 0.8 : 1; // the corners of turned squares are empty
+  return Array.from({ length: n }, (_, i) => {
+    const d = ((i + 0.5) / n - 0.5) * w, cx = x + d * cos, cy = y + d * sin;
+    return [cx - (a * trim) / 2, cy - (b * trim) / 2, cx + (a * trim) / 2, cy + (b * trim) / 2];
   });
 }
 
 /**
- * Lines and size of a name at a zoom: one line, or two when that is clearly bigger.
- * @param {string} name
- * @param {number} width  map units
- * @param {number} ppu    screen px per map unit
- * @returns {{lines: string[], px: number, visible: boolean}}
- */
-export function layoutRealmName(name, width, ppu) {
-  const room = width * ppu * FIT_SHARE;
-  const size = (lines) => Math.min(REALM_NAME_PX.max, room / (Math.max(...lines.map((l) => l.length)) * GLYPH_WIDTH));
-  const words = name.split(" ");
-  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
-  const two = splits.sort((a, b) => size(b) - size(a))[0];
-  const lines = two && size(two) > size([name]) * 1.25 && size([name]) < REALM_NAME_PX.max * 0.6 ? two : [name];
-  return { lines, px: Math.max(REALM_NAME_PX.min, size(lines)), visible: size(lines) >= REALM_NAME_PX.min * 0.8 };
-}
-
-/** Room a capital takes on screen: half the width of the shield on it, its top above the city, the star below (px). */
-const MARKER_ROOM = { side: MARKER.width / 2 + 2, above: MARKER.height + MARKER.capitalLift + 2, below: 8 };
-
-/**
- * The y of a name (map units), moved under the capital's city when the marker there would cover it.
- * @param {{x: number, y: number, capital?: [number, number]|null}} spot
- * @param {string[]} lines
- * @param {number} px   font size on screen
- * @param {number} ppu  screen px per map unit
- */
-export function clearOfCapital({ x, y, capital }, lines, px, ppu) {
-  if (!capital) return y;
-  const halfWidth = Math.max(...lines.map((l) => l.length)) * GLYPH_WIDTH * px / 2, halfHeight = lines.length * px * 0.55;
-  const dx = Math.abs(capital[0] - x) * ppu, dy = (y - capital[1]) * ppu; // dy > 0: the name is below the city
-  if (dx > halfWidth + MARKER_ROOM.side || dy > halfHeight + MARKER_ROOM.below || dy < -halfHeight - MARKER_ROOM.above) return y;
-  return capital[1] + (halfHeight + MARKER_ROOM.below) / ppu;
-}
-
-/** Do two boxes on the map touch? Each is [x0, y0, x1, y1]. */
-export const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-
-/** How far a name may move: half the width of its land and this much (map units). Farther off it would seem to belong to another realm. */
-const LEEWAY = 38;
-/** Steps a name may move from its land's middle, in its own width and height, each at three sizes: near first, and rather smaller than far. */
-const STEPS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((dx) => [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].flatMap((dy) => [0, 1, 2].map((size) => ({ dx, dy, size, cost: Math.hypot(dx * 2, dy) + size * 0.4 }))))
-  .sort((a, b) => a.cost - b.cost);
-/** Half the room of a capital's star (px). */
-const STAR_ROOM = 9;
-/** What it costs a name to be wholly hidden by shields and stars, in steps: a small corner is better than a long way off. */
-const HIDDEN_COST = 15;
-/** A name hidden more than this is left out: the shield over it tells whose land it is. */
-const MOST_HIDDEN = 0.15;
-
-/**
- * Lay out all names at a zoom so that none lies on another (D-224): the largest lands first; a name in the way moves
- * a little or gets smaller. Shields lie over the names: a name takes the place that hides least
- * of it, and is left out when it would be mostly hidden (D-246). A name too wide for its land is still shown, small, if there is room next to it.
+ * The names at a zoom: each at its best place, none on another (the player's first, then the largest), and clear of
+ * the shields, which lie over them (D-246). A realm whose name could not be read inside its borders goes without.
  * @param {ReturnType<typeof realmNameSpots>} spots
  * @param {number} ppu  screen px per map unit
  * @param {{width: number, height: number}} [frame]  the map: names stay inside
- * @param {{shields?: [number, number][], first?: string|null}} [o]  shields: the tips of the shields in sight; first: the player's realm, placed before the others
- * @returns {{realm: string, lines: string[], px: number, x: number, y: number, box: number[]}[]}  x, y and box in map units
+ * @param {{shields?: [number, number][], first?: string|null}} [o]  shields: the tips of the shields in sight; first: the player's realm
+ * @returns {{realm: string, lines: string[], px: number, x: number, y: number, angle: number, boxes: number[][]}[]}  x, y and boxes in map units
  */
 export function placeRealmNames(spots, ppu, frame, { shields = [], first = null } = {}) {
   const marks = [
-    ...shields.map(([x, y]) => [x - MARKER_ROOM.side / ppu, y - (MARKER.height + 2) / ppu, x + MARKER_ROOM.side / ppu, y]),
+    ...shields.map(([x, y]) => [x - SHIELD_SIDE / ppu, y - (MARKER.height + 2) / ppu, x + SHIELD_SIDE / ppu, y]),
     ...spots.filter((s) => s.capital).map(({ capital: [x, y] }) => [x - STAR_ROOM / ppu, y - STAR_ROOM / ppu, x + STAR_ROOM / ppu, y + STAR_ROOM / ppu]),
   ];
-  const placed = [];
-  for (const s of [...spots].sort((a, b) => Number(b.realm === first) - Number(a.realm === first) || b.width - a.width || (a.realm < b.realm ? -1 : 1))) {
-    const own = layoutRealmName(s.name, s.width, ppu);
-    const sizes = own.visible ? [own.px, Math.max(REALM_NAME_PX.min, own.px * 0.75), REALM_NAME_PX.min] : [REALM_NAME_PX.min];
-    const found = bestPlace(s, own.lines, sizes, ppu, frame, placed.map((p) => p.box), marks);
-    if (found) placed.push({ realm: s.realm, lines: own.lines, ...found });
+  const worth = (s) => s.places[0]?.worth ?? 0, placed = [];
+  const order = spots.filter((s) => s.places.length).sort((a, b) => Number(b.realm === first) - Number(a.realm === first) || worth(b) - worth(a) || (a.realm < b.realm ? -1 : 1));
+  for (const s of order) {
+    const taken = placed.flatMap((p) => p.boxes), found = bestPlace(s.places, s.realm === first ? OWN_MIN : REALM_NAME_PX.min, s.realm === first, ppu, frame, taken, marks);
+    if (found) placed.push({ realm: s.realm, ...found });
   }
   return placed;
 }
 
-/** The area two boxes share. */
-const shared = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-
-/** The best size and place: on no other name, near, large and little hidden by shields and stars. Null when there is no room. */
-function bestPlace(spot, lines, sizes, ppu, frame, taken, marks) {
-  let best = null, least = Infinity;
-  for (const { dx, dy, size, cost } of STEPS) {
-    if (cost >= least) break; // the steps only get dearer
-    const px = sizes[size];
-    if (!px) continue;
-    const w = Math.max(...lines.map((l) => l.length)) * GLYPH_WIDTH * px / ppu, h = lines.length * px * 1.05 / ppu;
-    const x = spot.x + dx * w, y = clearOfCapital(spot, lines, px, ppu) + dy * h;
-    if (Math.hypot(x - spot.x, y - spot.y) > spot.width / 2 + LEEWAY) continue;
-    const box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-    if (frame && (box[0] < 0 || box[1] < 0 || box[2] > frame.width || box[3] > frame.height)) continue;
-    if (taken.some((b) => overlap(b, box))) continue;
-    const hidden = marks.reduce((s, b) => s + shared(b, box), 0) / (w * h), total = cost + HIDDEN_COST * hidden;
-    if (hidden <= MOST_HIDDEN && total < least) { least = total; best = { px, x, y, box }; }
+/** The place that counts most at this zoom, whole or a little smaller; null when there is none. */
+function bestPlace(places, min, always, ppu, frame, taken, marks) {
+  let best = null, most = 0;
+  for (const p of places) for (const share of [1, 0.75]) {
+    const fit = Math.min(REALM_NAME_PX.max, p.size * ppu) * share;
+    if (fit < min && !(always && share === 1)) continue;
+    const px = Math.max(min, fit), value = px * (p.worth / p.size);
+    if (value <= most) continue;
+    const boxes = boxesOf(p, px / ppu);
+    if (frame && boxes.some((b) => b[0] < 0 || b[1] < 0 || b[2] > frame.width || b[3] > frame.height)) continue;
+    if (boxes.some((b) => taken.some((t) => overlap(t, b)))) continue;
+    const area = boxes.reduce((sum, b) => sum + shared(b, b), 0), hidden = boxes.reduce((sum, b) => sum + marks.reduce((t, m) => t + shared(m, b), 0), 0) / area;
+    if (hidden > MOST_HIDDEN || value * (1 - HIDDEN_COST * hidden) <= most) continue;
+    most = value * (1 - HIDDEN_COST * hidden);
+    best = { lines: p.lines, px, x: p.x, y: p.y, angle: p.angle, boxes };
   }
   return best;
 }

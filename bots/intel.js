@@ -7,6 +7,8 @@ import { MS_PER_HOUR } from "../engine/time.js";
 import { armyProvince } from "../engine/supply.js";
 import { isMinor } from "../engine/world.js";
 import { companiesOf as sum } from "../engine/units.js";
+import { resting } from "./campaign.js";
+import { harvestIn, incomeOf, upkeepOf } from "./ledger.js";
 
 export { isMinor, sum };
 
@@ -32,6 +34,23 @@ export function tradePerHour(state, realmId, r) {
   }
   return sum;
 }
+
+/**
+ * Would the grain in store run out within the barracks' grainHours, at the worse of today's harvest and the
+ * one by then? Grain bought from allies doesn't count: it may be cut off.
+ * @param {number} [more]  grain an hour that new soldiers or walls would eat
+ */
+export function hungry(bot, more = 0) {
+  const { rules, state, realmId } = bot;
+  const { grainHours } = rules.data.bots.global.barracks;
+  const grown = Math.min(incomeOf(bot).grain ?? 0, harvestIn(bot, grainHours));
+  const eaten = (upkeepOf(bot)?.total.grain ?? 0) + more;
+  const net = grown + Math.min(0, tradePerHour(state, realmId, "grain")) - eaten;
+  return state.realms[realmId].resources.grain < -net * grainHours;
+}
+
+/** How many times stronger than the enemy a bot must be to declare war: the bolder, the less, but never the weaker side (D-305). */
+export const warOdds = (W, aggression) => Math.max(W.minOdds, W.odds - W.oddsPerAggression * aggression);
 
 /** Provinces next to one, and itself. */
 export const around = (world, pid) => [pid, ...world.provinces[pid].neighbors.map((n) => n.id)];
@@ -93,7 +112,7 @@ export function powerGuess(bot, realmId) {
   return Math.max((own / Math.max(1, land(bot.realmId))) * land(realmId), Object.values(state.armies).filter((a) => a.owner === realmId && a.role === "field").reduce((s, a) => s + power(rules, a), 0));
 }
 
-/** Is the realm at war with a neighbour in a season for campaigns? Then it calls up levies for its own attacks too. */
+/** Is the realm at war with a neighbour in a season for campaigns (the match's last season is one, D-331)? Then it calls up levies for its own attacks too. */
 export function campaigning(bot) {
-  return !bot.rules.data.bots.global.levies.onlyIfInvaded.includes(seasonNow(bot)) && neighbours(bot).some((r) => atWar(bot.state, bot.realmId, r));
+  return !resting(bot, bot.rules.data.bots.global.levies.onlyIfInvaded) && neighbours(bot).some((r) => atWar(bot.state, bot.realmId, r));
 }

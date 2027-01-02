@@ -4,12 +4,16 @@
  "economy": {
   "upkeep": {
    "professionalPctOfValuePerHour": 0.003,
-   "goldShare": 0.7,
-   "grainShare": 0.3,
+   "goldShare": 0.45,
+   "grainShare": 0.55,
    "levyGrainPerHour": 1.0,
-   "notes": "Professionals: 0.3% of cost value per game hour (half their price per 7-day season), paid 70% gold / 30% grain. Levies cost only grain plus the production penalty while raised (GDD §12)."
+   "notes": "Professionals: 0.3% of cost value per game hour (half their price per 7-day season), paid 45% gold / 55% grain (D-252). Levies cost only grain plus the production penalty while raised (GDD §12)."
   },
   "levyBalanceValueNotes": "Levies are not bought. balanceValue is used only to compare equal-cost armies in the simulator, set from reference-game ratios (a levy spear ≈ 0.6 × heavy infantry)."
+ },
+ "armies": {
+  "maxCompanies": 20,
+  "notes": "The most companies one army can have; its commander is extra (D-269). A damaged company takes up a whole place."
  },
  "combat": {
   "combatScale": 2.573,
@@ -17,9 +21,15 @@
   "maxRounds": 60,
   "companyGoneBelow": 0.01,
   "battleNotes": "M5 battles (D-096): one round per time.json combatRoundMinutes; a battle that reaches maxRounds without a retreat ends and the attacker falls back. After a battle, a unit type with less than companyGoneBelow of a company left in an army is gone.",
-  "spearChargeNegationShare": 0.25,
+  "spearChargeStopShare": 1.0,
   "noCommanderPenalty": 0.1,
   "martialPctPerPointFromFive": 0.052,
+  "experience": {
+    "notes": "D-302. A battle gives every company still there `won` or `fought` points, less if the enemy was worth under fullAtEnemyShare of its own side; a sally `sally` of that. ranks: from so many points. Per rank it deals damagePctPerRank more and takes 1/(1 + defencePctPerRank) of the damage. Fleets the same.",
+    "won": 2, "fought": 1, "sally": 0.5, "fullAtEnemyShare": 0.5,
+    "ranks": [{ "name": "Bronze", "xp": 2 }, { "name": "Silver", "xp": 5 }, { "name": "Gold", "xp": 9 }],
+    "damagePctPerRank": 0.05, "defencePctPerRank": 0.03
+  },
   "randomRange": [
    0.9,
    1.1
@@ -64,6 +74,7 @@
     "Cav": 70
    },
    "charge": 0,
+   "sight": 80,
    "speed": 4,
    "musterHours": 2,
    "balanceValue": 540
@@ -86,6 +97,7 @@
     "Spear": 7
    },
    "charge": 0,
+   "sight": 80,
    "speed": 4,
    "musterHours": 2,
    "balanceValue": 585
@@ -107,11 +119,12 @@
     "Fort": 40
    },
    "charge": 0,
+   "sight": 80,
    "speed": 3.5,
    "buildHours": 6,
    "cost": {
-    "gold": 630,
-    "iron": 90,
+    "gold": 480,
+    "iron": 165,
     "grain": 90
    },
    "manpower": 100
@@ -133,12 +146,13 @@
     "Heavy": 40
    },
    "charge": 0,
+   "sight": 80,
    "speed": 3.5,
    "buildHours": 5,
    "cost": {
-    "gold": 546,
-    "timber": 90,
-    "iron": 72,
+    "gold": 420,
+    "timber": 140,
+    "iron": 110,
     "grain": 36
    },
    "manpower": 100
@@ -159,15 +173,16 @@
     "Siege": 80
    },
    "charge": 0,
+   "sight": 150,
    "speed": 8,
    "buildHours": 4,
    "cost": {
-    "gold": 486,
-    "grain": 150,
-    "horses": 12
+    "gold": 390,
+    "grain": 186,
+    "horses": 18
    },
    "manpower": 50,
-   "vision": 1
+   "scout": true
   },
   "knights": {
    "name": "Knights",
@@ -183,12 +198,13 @@
    "pierceArmor": 60,
    "bonus": {},
    "charge": 51,
+   "sight": 110,
    "speed": 6,
    "buildHours": 10,
    "cost": {
-    "gold": 1218,
-    "iron": 150,
-    "horses": 24
+    "gold": 930,
+    "iron": 234,
+    "horses": 36
    },
    "manpower": 50
   },
@@ -207,6 +223,7 @@
     "Fort": 330
    },
    "charge": 0,
+   "sight": 40,
    "speed": 2,
    "buildHours": 6,
    "cost": {
@@ -231,6 +248,7 @@
     "Fort": 750
    },
    "charge": 0,
+   "sight": 40,
    "speed": 1.5,
    "buildHours": 12,
    "cost": {
@@ -262,7 +280,7 @@
      "Heavy": 20
     }
    },
-   "why": "Heavier arrows that punish armour; needs Archery Range 2. +12% over levy bowmen at equal count"
+   "why": "Heavier arrows that punish armour; needs Archery Range 1. +12% over levy bowmen at equal count"
   },
   "schiltron_spearmen": {
    "culture": "british",

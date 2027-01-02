@@ -7,6 +7,7 @@
 //             With every place taken, a Training Grounds is raised to the level that gives one more.
 // The ruler stays home: his death would start a succession crisis. A behaviour of bots/index.js.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { captivesFrom, captivesHeldBy, defaultRansom } from "../engine/captives.js";
 import { commanderSlots, lordProvince, realmCharacters, rideTo } from "../engine/commanders.js";
 import { battleOf } from "../engine/battles.js";
@@ -108,7 +109,7 @@ function raiseSlot({ rules, world, state, realmId, allowed, purse }, where) {
       const level = p.owner === realmId ? p.buildings[id] ?? 0 : 0;
       if (level < 1 || level >= at) continue;
       if (p.construction.some((j) => j.building === id)) return [];
-      plans.push({ pid, id, name: def.name, level: level + 1, cost: workCost(rules, world.provinces[pid], p, id, level + 1) });
+      plans.push({ pid, id, name: def.name, level: level + 1, cost: realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[pid], p, id, level + 1)) });
     }
   }
   const best = plans.sort((a, b) => b.level - a.level).find((x) => purse.covers(x.cost, keepGold) && allowed("Build", { provinceId: x.pid, building: x.id }));

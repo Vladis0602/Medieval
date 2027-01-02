@@ -6,7 +6,7 @@ import { seasonAt } from "../seasons.js";
 import { battleOf } from "../battles.js";
 import { scaleHomes } from "../levies.js";
 import { noteLost } from "../recovery.js";
-import { armyLosses, armyProvince, supplyUse } from "../supply.js";
+import { armyLosses, armyProvince, armySupplyUse } from "../supply.js";
 import { destroyArmy, dropSpentCompanies } from "./battles.js";
 
 /**
@@ -25,7 +25,7 @@ export function supplyTick(draft, ctx) {
   const used = {};
   for (const { army, pid } of field) {
     const uses = (used[pid] ??= {});
-    uses[army.owner] = (uses[army.owner] ?? 0) + supplyUse(rules, army.units, world.provinces[pid].terrain, season);
+    uses[army.owner] = (uses[army.owner] ?? 0) + armySupplyUse(rules, army, world.provinces[pid].terrain, season);
   }
   for (const { army, pid } of field) {
     const loss = armyLosses(rules, world, draft, army, pid, season, used[pid]);

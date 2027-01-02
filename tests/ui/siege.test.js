@@ -35,7 +35,7 @@ test("the army bar shows the siege; Bombard says what it needs", () => {
   const o = orderFor("SiegeStance", "bombard", { province: null, army: "army_2" });
   s = engine.applyOrder(s, order("p_east", o.type, o.payload), s.time).state;
   assert.match(armyBarHtml(armyInfo("army_2", null, ctx(s))), /breached about Day/);
-  assert.match(captureSectionHtml(captureInfo(WM, ctx(s))), /Walls at 100%, breached about/);
+  assert.match(captureSectionHtml(captureInfo(WM, ctx(s))), /Walls breached about/);
 });
 
 test("the assault card shows the forecast, and its button gives an order the engine takes", () => {
@@ -80,11 +80,11 @@ test("a joint siege: the ally's bar names the leader and leaves it the stance; t
   s.armies.army_70 = { ...structuredClone(s.armies.army_2), id: "army_70", owner: "north", units: { battering_ram: 2 } };
   const c = (playerId) => ({ world: w, engine: createEngine(rules, { world: w }), state: s, playerId });
   const helper = armyBarHtml(armyInfo("army_70", null, c("p_north")));
-  assert.match(helper, /leads this siege: it picks the stance and gets the province/);
+  assert.match(helper, /leads this siege[\s\S]*The leader picks the stance and gets the province/);
   assert.match(button(helper, "bombard"), /disabled/);
   assert.match(helper, /data-command="assault"/);
   const lead = armyBarHtml(armyInfo("army_2", null, c("p_east")));
-  assert.match(lead, /Together with Northern Realm\. You lead/);
+  assert.match(lead, /With Northern Realm\. You lead/);
   assert.doesNotMatch(button(lead, "bombard"), /disabled/);
   assert.match(captureSectionHtml(captureInfo(WM, c("p_east"))), / with Northern Realm/);
 });
@@ -140,7 +140,7 @@ test("the besieged owner sees the sally with its forecast; the besieger doesn't;
   assert.match(west(r.state), /recovering from its last sally: ready in 12 h/);
   assert.match(west(r.state), /data-sally disabled/);
   const e = r.state.events.find((x) => x.type === "SallyFought");
-  assert.match(noticeFor(e, { world, rules, realmId: "west" }).text, /Your garrison lost \d\.\d companies, the besiegers/);
+  assert.match(noticeFor(e, { world, rules, realmId: "west" }).text, /Your garrison lost \d+% of its strength, the besiegers/);
   assert.equal(noticeFor(e, { world, rules, realmId: "east" }).pause, true);
 });
 
@@ -156,8 +156,8 @@ test("the Orders card and the march card set what the army does at a fort", () =
   assert.equal(r.ok, true);
   const after = armyBarHtml(armyInfo("army_2", null, ctx(r.state)), { mode: "orders" });
   assert.equal(pressed(after), "assault");
-  assert.match(after, /at least 70% of your strength left/);
-  assert.match(armyBarHtml(armyInfo("army_2", null, ctx(r.state))), /Standing order: storm forts when it would win/);
+  assert.match(after, /you win with 70% strength left/);
+  assert.match(armyBarHtml(armyInfo("army_2", null, ctx(r.state))), /Storms forts when it would win/);
   const standing = { provinceId: WM, realm: "east", owner: "west", stance: "bombard" };
   assert.equal(noticeFor({ type: "SiegeStanceSet", payload: standing }, { world, rules, realmId: "east" }), null);
   assert.match(noticeFor({ type: "SiegeStanceSet", payload: { ...standing, standing: true } }, { world, rules, realmId: "east" }).text, /as ordered/);

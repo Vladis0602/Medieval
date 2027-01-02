@@ -8,15 +8,15 @@
 // (realmProfile).
 // A behaviour of bots/index.js.
 
+import { realmCost } from "../engine/greatWorks.js";
 import { alliesOf } from "../engine/diplomacy.js";
 import { placementOk, workCost } from "../engine/buildings.js";
-import { realmIncome } from "../engine/economy.js";
 import { realmProfile } from "../engine/profile.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../engine/time.js";
 import { matchEnd } from "../engine/victory.js";
 import { dealFairness, fairPrice, fairValues, tradeRoute } from "../engine/trade.js";
-import { realmUpkeep } from "../engine/upkeep.js";
 import { itsHour, tradePerHour } from "./intel.js";
+import { incomeOf, upkeepOf } from "./ledger.js";
 
 const round = (x, digits) => Number(x.toFixed(digits));
 const goodsText = (goods) => Object.entries(goods).map(([r, n]) => `${round(n, 1)} ${r}`).join(" and ") || "nothing";
@@ -50,11 +50,12 @@ function setAside({ rules, state, realmId, purse }) {
  *   cover: the stock (and `more`), after horizonHours of contracts and losses, ÷ the stock wanted. net: per hour, contracts included.
  *   spare: what it could send per hour for some days and still keep what it wants.
  */
-function supplies({ rules, world, state, realmId }) {
+function supplies(bot) {
+  const { rules, state, realmId } = bot;
   const { target, horizonHours } = rules.data.bots.global.trade;
   const have = state.realms[realmId].resources;
-  const income = realmIncome(rules, world, state)[realmId] ?? {};
-  const upkeep = realmUpkeep(rules, world, state)[realmId]?.total ?? {};
+  const income = incomeOf(bot);
+  const upkeep = upkeepOf(bot)?.total ?? {};
   const { resources } = rules.data.economy.trade;
   const trade = Object.fromEntries(resources.map((r) => [r, tradePerHour(state, realmId, r)]));
   const net = Object.fromEntries(resources.map((r) => [r, (income[r] ?? 0) - (upkeep[r] ?? 0) + trade[r]]));
@@ -87,7 +88,7 @@ function cancel({ rules, world, state, realmId, allowed }, mine, stock) {
 function tooFar({ rules, world, state, realmId }, ally) {
   const route = tradeRoute(rules, world, state, realmId, ally);
   const ms = (route?.hours ?? 0) * MS_PER_HOUR;
-  return ms > rules.data.bots.global.trade.maxRouteDays * MS_PER_DAY || state.time + ms > matchEnd(rules, world);
+  return ms > rules.data.bots.global.trade.maxRouteDays * MS_PER_DAY || state.time + ms > matchEnd(rules, state);
 }
 
 // ---- Offers to us
@@ -200,7 +201,7 @@ function harbour(bot) {
     const [best] = mine.map((pid) => ({ pid, route: way(ally, [...ready, pid]) })).filter((x) => x.route && (!now || x.route.harbours.length < now.harbours.length) && allowed("Build", { provinceId: x.pid, building: port }))
       .sort((a, b) => a.route.harbours.length - b.route.harbours.length || a.route.hours - b.route.hours || (a.pid < b.pid ? -1 : 1));
     if (!best) continue;
-    const cost = workCost(rules, world.provinces[best.pid], state.provinces[best.pid], port, 1);
+    const cost = realmCost(rules, world, state, realmId, "build", workCost(rules, world.provinces[best.pid], state.provinces[best.pid], port, 1));
     if (!purse.covers(cost)) continue;
     purse.pay(cost);
     return [{ type: "Build", payload: { provinceId: best.pid, building: port }, why: `${B.buildings[port].name} in ${world.provinces[best.pid].name}: ${now ? `it saves the toll on goods for ${world.realms[ally].name}` : `our goods reach ${world.realms[ally].name} only by sea`}` }];

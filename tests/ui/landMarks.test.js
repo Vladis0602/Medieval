@@ -17,11 +17,13 @@ const eu = createMapModel((await loadMapFiles("europe_full", "1200")).map);
 const points = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
 const inside = (m, id, [x, y]) => pointInRings(m.provinces.find((p) => p.id === id).polygon, ...m.proj.toLonLat(x, y));
 
-test("each terrain has its drawings, always in the same places; plains have none", () => {
+test("each terrain has its drawings, always in the same places; plains only their sheaves, shown in autumn", () => {
   const marks = landMarks(eu);
   const again = landMarks(eu);
   for (const p of eu.provinces) {
-    assert.equal(marks(p.id) !== null, p.terrain !== "plains", p.id);
+    const kinds = Object.entries(marks(p.id) ?? {}).filter(([, d]) => d).map(([k]) => k);
+    assert.ok(marks(p.id), p.id);
+    if (kinds.length) assert.equal(kinds.every((k) => k === "sheaf" || k === "cord"), p.terrain === "plains", p.id); // the smallest have no room for any
     assert.deepEqual(again(p.id), marks(p.id));
   }
   assert.match(marks("prov_serbia").shade, /^M/);
@@ -69,4 +71,16 @@ test("the quick inside test agrees with the plain one", () => {
 
 test("both maps have their land picture", () => {
   for (const id of ["europe", "europe_full"]) assert.ok(existsSync(`ui/assets/maps/${id}/land.webp`), id);
+});
+
+test("the colour along a lagoon lies on the land around it, not on its water (D-264)", () => {
+  const square = (x, y, r, turn) => { const q = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]; return turn ? q.reverse() : q; };
+  for (const [outer, inner] of [[false, false], [false, true], [true, false], [true, true]]) {
+    const land = square(10, 50, 2, outer), lagoon = square(10, 50, 0.8, inner);
+    const m = createMapModel({ id: "x", provinces: [{ id: "p", name: "P", lat: 51.5, lon: 10, terrain: "plains", features: [], neighbors: [], polygon: [land, lagoon] }] });
+    const water = lagoon.map(([lon, lat]) => m.proj.toXY(lon, lat)), xs = water.map((q) => q[0]), ys = water.map((q) => q[1]);
+    const deep = ([x, y]) => x > Math.min(...xs) + 0.2 && x < Math.max(...xs) - 0.2 && y > Math.min(...ys) + 0.2 && y < Math.max(...ys) - 0.2;
+    const band = createRealmEdges(m).of(() => "r", () => true).get("r").flatMap(points);
+    assert.ok(band.length > 16 && !band.some(deep), `${outer} ${inner}`);
+  }
 });

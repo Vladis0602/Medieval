@@ -88,6 +88,14 @@ test("armies in one city merge, small ones march to the biggest", () => {
     s.armies.army_x = { ...structuredClone(east), id: "army_x", units: { men_at_arms: 1 }, homes: {}, commanderId: null, location };
   };
   assert.deepEqual(think(general, game({ change: second("prov_ironhold") }))[0].type, "Merge");
+  const crowd = think(general, game({ change: (s, east) => {
+    second("prov_fenmoor")(s, east);
+    Object.assign(east, { units: { men_at_arms: 18 }, location: "prov_fenmoor" }); // abroad: at home the city would have to feed them
+    s.armies.army_x.units = { men_at_arms: 3 };
+    s.armies.army_y = { ...structuredClone(s.armies.army_x), id: "army_y", units: { men_at_arms: 2 } };
+    s.armies.army_z = { ...structuredClone(s.armies.army_x), id: "army_z", units: { men_at_arms: 1 } };
+  } })).filter((t) => t.type === "Merge").map((t) => [t.payload.armyId, t.payload.intoArmyId]);
+  assert.deepEqual(crowd, [["army_y", "army_2"], ["army_z", "army_x"]], "only what fits (D-269)");
   const join = think(general, game({ change: second("prov_highcrag") })).filter((t) => t.payload.armyId === "army_x");
   assert.deepEqual(moves(join), ["prov_ironhold"]);
 });
@@ -104,8 +112,9 @@ test("an army abroad goes home when hunger wastes it, but not a day before the c
 });
 
 test("with nothing in reach it declares war on a weaker neighbour, by aggression, never in Winter", () => {
-  const rich = (s, east) => {
+  const rich = (s, east, west) => {
     peace(s);
+    west.location = "prov_greenwood";
     Object.assign(s.provinces.prov_fenmoor, { owner: "east" });
     for (const [id, a] of Object.entries(s.armies)) if (a.location === "prov_fenmoor") delete s.armies[id];
     Object.assign(s.provinces.prov_westmarch, { owner: "east" });
@@ -116,17 +125,44 @@ test("with nothing in reach it declares war on a weaker neighbour, by aggression
   assert.match(war(days(3))[0].why, /^War on .* times as strong/);
   assert.deepEqual(war(days(1)), [], "too early");
   assert.deepEqual(war(days(21)), [], "winter");
+  // Strong enough, but no army could set out for a province there: no war that takes nothing (D-337).
+  const apart = (s, east, west) => {
+    rich(s, east, west);
+    east.units = { men_at_arms: 3 };
+    for (let i = 0; i < 4; i++) s.armies[`army_part${i}`] = { ...structuredClone(east), id: `army_part${i}`, commanderId: null };
+  };
+  assert.deepEqual(think(general, game({ time: days(3), change: apart })).filter((t) => t.type === "DeclareWar"), [], "nobody to send");
 });
 
 test("it trains the best addition to its army, within a share of its income, and scouts first", () => {
   const noScout = (s, e) => { s.provinces.prov_ironhold.buildings = { training_grounds: 3, archery_range: 2, stables: 1 }; e.units = { men_at_arms: 6 }; };
   const [scout] = think(barracks, game({ time: days(7), change: (s, e) => { noScout(s, e); e.units = { levy_spearmen: 7 }; } }));
-  assert.ok(rules.units[scout.payload.unit].vision, scout.why);
+  assert.ok(rules.units[scout.payload.unit].scout, scout.why);
   assert.match(scout.why, /sees beyond/);
   const [t] = think(barracks, game({ time: days(7), change: (s, e) => { noScout(s, e); e.units = { levy_spearmen: 3 }; } }));
   assert.equal(t.type, "Recruit");
   assert.match(t.why, /best addition to our army/);
   assert.deepEqual(think(barracks, game({ time: days(7), change: (s, e) => { noScout(s, e); e.units = { men_at_arms: 40 }; } })), [], "the army costs enough");
+});
+
+test("nobody is trained whom the grain in store can't feed, and grain promised by an ally doesn't count", () => {
+  const eats = (grain, trades = {}) => think(barracks, game({ time: days(7), change: (s, e) => {
+    s.provinces.prov_ironhold.buildings = { training_grounds: 3, archery_range: 2, stables: 1 };
+    e.units = { levy_spearmen: 30 };
+    s.realms.east.resources.grain = grain;
+    s.trades = trades;
+  } }));
+  assert.equal(eats(50_000)[0].type, "Recruit");
+  assert.deepEqual(eats(1000), []);
+  const promised = { t: { id: "t", from: "west", to: "east", give: { grain: 500 }, get: { gold: 1 }, suspended: null, route: { loss: 0 } } };
+  assert.deepEqual(eats(1000, promised), []);
+});
+
+test("a realm that can't feed a garrison builds no walls, except next to an enemy", () => {
+  const food = (grain, calm) => think(castles, game({ time: days(7), change: (s, e) => { if (calm) peace(s); e.units = { levy_spearmen: 60 }; s.realms.east.resources.grain = grain; } }));
+  assert.equal(food(50_000, true)[0]?.type, "Build");
+  assert.deepEqual(food(100, true), []);
+  assert.equal(food(100, false)[0]?.type, "Build");
 });
 
 test("a unit without the building gets the building; the price is kept from the other behaviours", () => {

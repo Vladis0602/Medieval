@@ -8,7 +8,7 @@
 // this file checks what the engine relies on to run safely.
 
 import { pairKey } from "./diplomacy.js";
-import { buildSeas, coastOf, checkSeas } from "./sea.js";
+import { buildSeas, coastOf, checkSeas, homePortOf, portsOf } from "./sea.js";
 import { isId } from "./state.js";
 import { climateZone } from "./terrain.js";
 
@@ -40,6 +40,8 @@ export const isMinor = (ownerId) => ownerId.startsWith(MINOR_PREFIX);
  * @property {number} lon
  * @property {Neighbor[]} neighbors
  * @property {Record<string, number>} coast  sea zone → km of its coast road (engine/coasts.js); empty inland and on maps without shores
+ * @property {Record<string, string>} ports  sea zone → the zone its port is named by: one port can serve several seas (D-253)
+ * @property {string|null} homePort  the port nearest to the city, by the zone that names it; null without one (D-291)
  * @property {boolean} capital     a realm's capital in the scenario (VP stay with the province)
  * @property {boolean} stronghold  listed as a stronghold in the scenario
  * @property {number} vp           victory points for holding it (fixed by the scenario)
@@ -98,6 +100,7 @@ function vocabulary(rules) {
     links: new Set(keysOf(t.seasons.linkMovement)),
     climates: new Set(t.climate.zones.map((z) => z.id)),
     buildings: rules.data.buildings.buildings,
+    workKinds: rules.data.greatWorks.kinds,
     units: rules.units,
     traits: rules.data.traits.traits,
     maxTraits: rules.data.traits.maxPerCharacter,
@@ -224,6 +227,8 @@ function checkRealms(s, voc, err) {
     checkUnits(r.startArmy ?? [], voc, `${tag} startArmy`, err); // in place of the scenario's default
     checkUnits(r.startArmyExtra ?? [], voc, `${tag} startArmyExtra`, err);
     checkStartBuildings(r.startBuildings?.capital, voc, `${tag} startBuildings`, err);
+    const g = r.greatWork;
+    if (g !== undefined && (!Object.hasOwn(voc.workKinds, g?.kind) || typeof g.name !== "string" || !g.name || !["string", "undefined"].includes(typeof g.text))) err(`${tag}: greatWork needs a known kind and a name`);
   }
   return realms;
 }
@@ -337,13 +342,21 @@ function provinceVp(s, pid) {
   return pts.province + (st.capital ? pts.capital : 0) + (st.stronghold ? pts.stronghold : 0);
 }
 
-function realmInfo(s, byId) {
+/** What a realm can build as its Great Work, and where (D-310): its own from the scenario, else the default kind. */
+function greatWorkOf({ kinds, defaultKind }, s, r) {
+  const provinceId = Object.keys(s.provinces).find((pid) => s.provinces[pid].owner === r.id && s.provinces[pid].capital);
+  const kind = r.greatWork?.kind ?? defaultKind;
+  return { provinceId, kind, name: r.greatWork?.name ?? kinds[kind].name, text: r.greatWork?.text ?? "" };
+}
+
+function realmInfo(rules, s, byId) {
   const realms = {};
   for (const r of s.realms) {
     realms[r.id] = {
       id: r.id, name: r.name, minor: false, culture: r.culture ?? null, color: r.color ?? null,
       playable: r.playable === true, botPersonality: r.botPersonality ?? null, difficulty: r.difficulty ?? null,
       baseMorale: r.startMorale ?? s.defaults.startMorale,
+      greatWork: greatWorkOf(rules.data.greatWorks, s, r),
       moraleOverrides: { ...r.moraleOverrides },
     };
   }
@@ -399,18 +412,22 @@ export function buildWorld(rules, mapData, scenarioData) {
       culture: p.culture, lat: p.lat, lon: p.lon,
       neighbors: p.neighbors.map((n) => ({ id: n.id, link: n.link, km: n.km })),
       coast: coastOf(mapData.seas, p.id),
+      ports: portsOf(mapData.seas, p.id),
+      homePort: homePortOf(mapData.seas, p.id),
       capital: s.provinces[p.id].capital === true,
       stronghold: s.provinces[p.id].stronghold === true,
       vp: provinceVp(s, p.id),
     };
   }
-  const realms = realmInfo(s, provinces);
+  const realms = realmInfo(rules, s, provinces);
   return deepFreeze({
     mapId: mapData.id,
     scenarioId: s.id,
     provinceIds: mapData.provinces.map((p) => p.id),
     provinces,
     seas: buildSeas(mapData.seas),
+    // The lines on the map, for where things are (engine/places.js, D-334).
+    lines: structuredClone({ land: [...mapData.provinces.map((p) => ({ id: p.id, rings: p.polygon ?? [] })), ...Object.values(mapData.background?.offMap ?? {}).map((rings) => ({ id: null, rings }))], ways: mapData.ways ?? {}, shores: mapData.seas?.shores ?? {}, lanes: (mapData.seas?.links ?? []).map(({ a, b, via }) => ({ a, b, via: via ?? [] })) }),
     realmIds: Object.keys(realms),
     realms: {
       ...realms,

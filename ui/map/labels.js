@@ -6,6 +6,8 @@
 export const LABEL_PX = Object.freeze({ min: 12, max: 19 });
 /** Average glyph width as a share of the font size (Almendra, mixed case). */
 const GLYPH_WIDTH = 0.44;
+/** Rough width of a name (px) at a font size (px). */
+export const textWidth = (name, font) => name.length * GLYPH_WIDTH * font;
 /** A name may use this share of its province's width. */
 const FIT_SHARE = 0.95;
 
@@ -19,7 +21,7 @@ export function layoutLabels(labels, ppu) {
   for (const [id, { name, width }] of Object.entries(labels)) {
     const widthPx = width * ppu;
     const fontPx = Math.min(LABEL_PX.max, Math.max(LABEL_PX.min, widthPx / 7.5));
-    const textPx = name.length * GLYPH_WIDTH * fontPx;
+    const textPx = textWidth(name, fontPx);
     out[id] = { visible: textPx <= widthPx * FIT_SHARE, fontUnits: fontPx / ppu };
   }
   return out;

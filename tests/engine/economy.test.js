@@ -129,7 +129,7 @@ test("the economy tick pays each major realm its provinces' production; minors b
   for (const id of ["east", "west"]) {
     for (const r of RESOURCES) {
       const net = income[id][r] - (upkeep[id].total[r] ?? 0);
-      assert.ok(near(s1.realms[id].resources[r] - (s0.realms[id].resources[r] ?? 0), net, 1e-12), `${id} ${r}`);
+      assert.ok(near(s1.realms[id].resources[r], (s0.realms[id].resources[r] ?? 0) + net, 1e-12), `${id} ${r}`);
     }
   }
   assert.deepEqual(s1.realms.minor_fenmoor.resources, s0.realms.minor_fenmoor.resources);

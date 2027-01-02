@@ -51,7 +51,7 @@
 .scene { display: block; width: auto; max-width: 100%; height: 210px; margin: 6px auto 12px; object-fit: contain; border: 1px solid var(--bronze); box-shadow: 0 2px 8px rgb(60 35 10 / 0.35); }
 body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
 
-/* Portraits of troops and ships (ui/parts/portraits.js, D-248): ink and flat colour. */
+/* Portraits of troops and ships (D-248) and pictures of buildings (D-282), ui/parts/ink.js: ink and flat colour. */
 :root {
   --art-ink: #2b1d10; --art-sky: #dfe3cc; --art-hill: #a89a58; --art-sea: #6f9aa3; --art-skin: #e8c39a;
   --art-cloth: #c9b074; --art-light: #f3e2b4; --art-wood: #cdb27c; --art-bark: #8a5d37; --art-hide: #a87b4d;
@@ -59,16 +59,132 @@ body[data-layout="mobile"] .scene { height: auto; max-height: 170px; }
   --art-green: #647b45; --art-bay: #96653f; --art-white: #f1e8d2;
 }
 .portrait { display: block; flex: none; width: 100%; aspect-ratio: 60 / 46; border-bottom: 1px solid var(--art-ink); }
-.unit-card { height: 102px; padding: 0; }
+.unit-card { height: 6.4rem; padding: 0; }
 /* The count lies on the lower edge of the picture, where it hides no face. */
 .unit-card .unit-count { order: 0; position: relative; height: 17px; margin-top: -17px; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
 .unit-card .unit-name { margin-top: 0; padding: 0 2px; height: 2.55em; }
 .unit-card > .icon-lg { margin: 14px 0 8px; }
+/* The roster: pictures alone, the names are in the tooltips (D-342). */
+.unit-card.is-single { height: auto; min-height: 3.5rem; padding-bottom: 5px; }
+.unit-card.is-single .portrait { border-bottom: 0; }
+.unit-card .recovering { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 16px; height: 16px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
+.unit-card .recovering .icon { width: 10px; height: 10px; stroke-width: 0; }
+/* Experience (D-302): a chevron for each rank. */
+.chevrons { position: absolute; top: 2px; left: 2px; width: 16px; line-height: 0; }
+.chevrons path { fill: none; stroke: var(--rank); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.chevrons svg { width: 16px; overflow: visible; filter: drop-shadow(0 0 1px #2b1d0e) drop-shadow(0 0 1px #2b1d0e); }
+.rank-1 { --rank: #d08a4e; }
+.rank-2 { --rank: #dfe3e8; }
+.rank-3 { --rank: #f3c63f; }
+/* Passing strength on. */
+.unit-cards.roster { user-select: none; }
+.unit-card[data-company] { cursor: grab; }
+body:has(> .card-ghost) .map-tooltip { visibility: hidden; }
+.unit-card.is-giving { outline: 2px solid var(--gold); outline-offset: -1px; }
+.unit-card.can-take { box-shadow: 0 0 0 2px var(--good); }
+.unit-card.is-over { background: var(--parchment-hover); box-shadow: 0 0 0 4px var(--good); }
+.card-ghost { position: fixed; left: 0; top: 0; z-index: 999; list-style: none; pointer-events: none; opacity: 0.85; }
+.unit-card.is-commander { border: 2px solid var(--gold); background: var(--parchment-light); }
+.unit-card.is-empty { justify-content: center; border-style: dashed; color: var(--bad); font-size: var(--size-s); }
+.unit-card.is-empty > .icon { width: 24px; height: 24px; }
+.unit-card.is-commander .unit-count { display: flex; align-items: center; gap: 2px; }
+.unit-card.is-commander .unit-count .icon { width: 11px; height: 11px; }
+.unit-card.is-commander:has(.card-cover:hover) { background: var(--parchment-hover); }
+
+/* Faces, seasons and arms beside the words (D-285). */
+:is(.courtier, .captive, .lord-option) > .portrait { width: 58px; align-self: flex-start; border: 1px solid var(--art-ink); border-radius: 4px; }
+.lord-option > .portrait + .build-text { flex: 1; }
+.courtier { display: grid; grid-template-columns: 58px 1fr; gap: 2px 10px; }
+.courtier > :is(.link, .blocked) { grid-column: 2; justify-self: start; max-width: none; text-align: left; }
+.notice-icon.has-arms { position: relative; width: 26px; }
+.notice-icon.has-arms .icon.icon.arms { width: 24px; height: 28px; }
+.notice-icon.has-arms > .icon.icon.icon { position: absolute; right: -5px; bottom: -3px; width: 15px; height: 15px; padding: 2px; color: #fff4d8; background: var(--ink-soft); border-radius: 50%; }
+.urgent .notice-icon.has-arms > .icon.icon.icon, .out-row.danger .notice-icon.has-arms > .icon.icon.icon { background: var(--bad); }
+:is(.toast, .notice, .out-row) .portrait { width: 40px; align-self: flex-start; border: 1px solid var(--art-ink); border-radius: 4px; }
+.home-season { display: flex; align-items: center; padding: 2px 0 2px 12px; }
+.home-season > .portrait { width: 46px; border: 1px solid var(--art-ink); border-radius: 4px; }
+.advice-sign { display: grid; flex: none; place-items: center; width: 64px; }
+.advice-sign > .portrait { border: 1px solid var(--art-ink); border-radius: 4px; }
+.advice-sign > .icon { width: 28px; height: 28px; color: var(--seal); }
+.advice-sign .icon.icon.arms { width: 38px; height: 44px; }
+
+/* Armies are shields from afar and figurines near by (D-284); one fades into the other. */
+.armies:not(.is-near) .as-figure, .armies.is-near .army:not(.at-sea) > .as-shield { display: none; }
+/* Only while they change over (unitLayer.js) are both drawn. */
+.armies.is-changing .army:not(.at-sea) > :is(.as-shield, .as-figure) { display: inline; animation: army-in 180ms ease-out both; }
+.armies.is-changing:not(.is-near) .as-figure, .armies.is-changing.is-near .army:not(.at-sea) > .as-shield { animation-name: army-out; }
+/* On a road or at sea the route shows through its foot, and a red dot marks the exact point (D-341). */
+.army:not(.on-way) > .spot, .fleet:not(.on-way) > .spot { display: none; }
+.on-way .base { opacity: .35; }
+.on-way .body { mask: url(#feet); }
+.on-way .tag { transform: translateY(-9px); }
+.on-way:not(.at-sea) > .as-shield { transform: translateY(-5px); }
+@keyframes army-in { from { opacity: 0; } }
+@keyframes army-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .armies.is-changing .army > :is(.as-shield, .as-figure) { animation-duration: 1ms; } }
+
+/* Little bridges where roads cross rivers (ui/map/bridges.js, D-262). */
+.bridges .deck { fill: #dcc796; stroke: none; }
+.bridges .joints { fill: none; stroke: #4a3622; stroke-opacity: 0.45; stroke-width: 0.8; }
+.bridges .walls { fill: none; stroke: #4a3622; stroke-width: 1.3; }
+
 .tile:has(> .portrait) { justify-content: flex-start; padding: 0 0 5px; overflow: hidden; }
 .tile > .portrait { border-radius: 5px 5px 0 0; }
 .tile > .portrait ~ .tile-level { top: 0; right: 0; padding: 1px 5px; color: #fff4d8; background: var(--seal); border-radius: 0 0 0 4px; }
-.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0 1px; font-size: 0.66rem; letter-spacing: -0.02em; }
-.tile.is-new > .portrait { opacity: 0.55; }
-.build-option > .portrait { width: 64px; border: 1px solid var(--art-ink); border-radius: 4px; }
-body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: 0.6rem; letter-spacing: -0.03em; }
+.tile > .portrait ~ .tile-name { display: flex; align-items: center; flex: 1; padding: 0; font-size: var(--size-2xs); letter-spacing: -0.06em; }
+.tile:is(.is-new, .is-empty, .is-blocked) > .portrait { opacity: 0.55; }
+.tile > .portrait ~ .tile-up { top: 2px; left: 2px; display: grid; place-items: center; width: 17px; height: 17px; color: #fff4d8; background: var(--good); border: 1px solid #fff4d8; border-radius: 50%; }
+.tile > .portrait ~ .tile-up .icon { width: 11px; height: 11px; }
+.mini-tile:has(> .portrait) { overflow: hidden; border-color: var(--art-ink); }
+.mini-tile > .portrait { height: 100%; aspect-ratio: auto; border: 0; }
+.mini-tile > .portrait ~ .tile-level { top: auto; bottom: 0; right: 0; min-width: 13px; padding: 0 3px; line-height: 1.25; text-align: center; color: #fff4d8; background: var(--seal); border-radius: 4px 0 0 0; }
+.build-option > .portrait { width: 54px; border: 1px solid var(--art-ink); border-radius: 4px; }
+body[data-layout="mobile"] .tab-body .tile > .portrait ~ .tile-name { font-size: var(--size-2xs); letter-spacing: -0.045em; }
 body[data-layout="mobile"] .tab-body .tile:has(> .portrait) { padding-block: 0 5px; }
+
+/* The chronicle (D-257): a written page with a painted first letter. */
+.chronicle-text, .chronicle-other { font-size: var(--size-l); line-height: 1.55; }
+.chronicle-text { margin: 10px 0; }
+.chronicle-text::first-letter { float: left; margin: 4px 9px 0 0; padding: 5px 9px 3px; font: var(--size-2xl)/1 var(--font-head); color: #fff3d6; background: var(--seal); border: 2px solid var(--gold); border-radius: 3px; }
+.chronicle-other { margin: 0; }
+.chronicle-standing { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--bronze); }
+.chronicle-turn { position: sticky; bottom: -13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px -12px -13px; padding: 8px 12px 9px; background: var(--parchment-light); box-shadow: 0 2px 0 var(--parchment-light), 0 3px 0 var(--bronze), 0 6px 0 var(--parchment-light); }
+.chronicle-turn .btn { min-width: 112px; min-height: 44px; }
+.icon.back { transform: scaleX(-1); }
+.log-chronicle { min-height: 44px; margin: 0 0 8px; }
+body[data-layout="mobile"] .log-chronicle { margin: 8px 14px; }
+
+/* The advisor (D-258): a few pieces of advice, each with the way there. */
+.advice { padding: 0; }
+.advice li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--border-soft); }
+.advice li > div { flex: 1; min-width: 0; }
+.advice strong { font: var(--size-l) var(--font-head); }
+.advice p { margin: 2px 0 0; }
+.advice .btn { flex: none; min-height: 44px; }
+.advice-note { margin: 12px 0 0; }
+.btn.home-ask { width: calc(100% - 20px); min-height: 34px; margin: 8px 10px 4px; }
+.alert.ask { color: #fff3d6; background: var(--seal); border-color: var(--gold); }
+
+/* The reign as a picture (D-259). */
+.reign-shot { display: block; width: auto; max-width: 100%; height: auto; max-height: 52vh; margin: 8px auto 12px; }
+.chronicle-keep { min-height: 44px; margin-top: 10px; }
+.chronicle a.btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+
+/* The council's goals (D-260): what is met, and what is too late, stays until the season ends. */
+.goal .muted { white-space: normal; }
+.goal.is-met .icon { color: var(--good); }
+.goal.is-missed { opacity: 0.65; }
+.goal.is-missed strong { text-decoration: line-through; }
+.realm-sheet .goals { margin-bottom: 10px; }
+.realm-sheet .goals h3 { margin: 0; padding: 12px 14px 4px; font-size: var(--size-l); }
+.advisor .goals { margin-top: 14px; }
+.advisor .goal .out-row { min-height: 48px; }
+
+/* Great Works (D-310) */
+.great-work .portrait, .great-line .portrait { width: 84px; align-self: flex-start; }
+.works .great-work { margin: 12px 0; }
+.great-work .good { color: var(--good); }
+.work-stages { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+.work-stages i { width: 9px; height: 9px; border: 1px solid var(--art-ink); border-radius: 50%; }
+.work-stages i.is-done { background: var(--art-gold); }
+.work-stages i.is-now { background: linear-gradient(90deg, var(--art-gold) 50%, transparent 50%); }

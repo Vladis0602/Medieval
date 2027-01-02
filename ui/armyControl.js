@@ -2,7 +2,9 @@
 // and the hotkeys share. The parts of the page it moves (map, windows, tabs) are in `page`.
 
 import { armyAnywhere, voyageZone } from "../engine/index.js";
-import { armyInfo } from "./panels/army.js";
+import { armyInfo, marchGoal } from "./panels/army.js";
+import { wayInfo } from "./panels/crossing.js";
+import { bentStops } from "./map/bends.js";
 import { fleetInfo } from "./panels/fleet.js";
 import { groupBlocked, groupInfo, groupMarch, groupOrders } from "./panels/armyGroup.js";
 import { isDoubleTap } from "./map/gestures.js";
@@ -121,11 +123,48 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
     else if (id === "force") {
       const on = !g.forced;
       orders.each(g.armies.filter((a) => !a.fighting && a.forced !== on).map((a) => ({ type: on ? "ForceMarch" : "StopForceMarch", payload: { armyId: a.id } })), () => (on ? "They will hurry." : "They go at their usual pace."));
+    } else if (id === "pack") {
+      const on = !g.pack;
+      orders.each(g.armies.filter((a) => !a.fighting && a.pack !== on).map((a) => ({ type: on ? "PackHorses" : "StopPackHorses", payload: { armyId: a.id } })), () => (on ? "Pack horses carry their food now." : "The pack horses have gone home."));
     } else if (id === "halt") orders.each(g.armies.filter((a) => a.moving).map((a) => ({ type: "Halt", payload: { armyId: a.id } })), (n) => (n === 1 ? "One army has halted." : `${n} armies have halted.`));
     else orders.each(g.merges.flatMap((m) => m.from.map((armyId) => ({ type: "Merge", payload: { armyId, intoArmyId: m.into } }))), () => "The armies have joined.");
   };
+  /** Shift + click (D-275): the way of the selected armies goes through there, and ends there until the next one. */
+  const addStop = (target) => {
+    if (!selection.isRouting() && selection.armies().every((id) => host.getState().voyages[id])) { orders.refuse("army", "Ships sail straight to a coast: only the way to the ships can have stops."); return; }
+    selection.addStop(target);
+    orders.clearNotice("army");
+    page.windows.refresh();
+    page.makeRoom();
+  };
+  /** Its way as it can be bent (D-299): where it goes, and the stops on it. Null: there is none, or it is not his to change. */
+  const wayNow = () => {
+    if (selection.isAiming()) return selection.mode === "move" && selection.target && !selection.target.place ? { by: selection.by, via: [], ...selection.target } : null;
+    const a = ownArmy(), m = a?.move, ships = host.getState().embarks[a?.id];
+    if (!m || m.retreat) return null;
+    const goal = marchGoal(a);
+    return { by: ships ? "sea" : "land", via: m.via ?? [], ...(ships ? { province: ships.dest } : goal.toward === undefined ? { province: goal.province } : { road: { a: goal.province, b: goal.toward, f: goal.frac } }) };
+  };
+  /** Which way on the map can be taken hold of: the one being planned, or the one under way. @returns {"plan"|"way"|null} */
+  const bending = () => (selection.isAiming() ? (wayNow() ? "plan" : null) : selection.army && !selection.fleet ? "way" : null);
+  /** The way is pulled to a target, or let go there (`done`); without a target nothing changes, or with `remove` the stop is taken away. */
+  const pull = (grip, target, done = false, remove = false) => {
+    const { by, ...way } = wayNow() ?? {};
+    const change = way.via && grip.index <= way.via.length && (target || remove) ? { ...way, via: bentStops(way.via, grip, target?.road ?? target?.province ?? null) } : null;
+    selection.pulled = done || !change ? null : { ...change, by };
+    if (!done || !change) { page.windows.refreshTooltip(); return; }
+    orders.clearNotice("army");
+    if (selection.isAiming()) { selection.target = change; page.windows.refresh(); return; }
+    const plan = wayInfo(selection.army, change, ctx(), by);
+    if (plan?.blocked) orders.refuse("army", `${plan.blocked}.`);
+    else if (plan?.ask) { selection.setMode("move"); Object.assign(selection, { target: change, by }); page.windows.refresh(); page.makeRoom(); }
+    else if (plan) orders.march(change, plan.sea ? plan.type : null);
+  };
+  const switchAdding = () => { selection.adding = !selection.adding; page.windows.refresh(); };
+  const dropStop = () => { selection.dropStop(); orders.clearNotice("army"); page.windows.refresh(); };
   /** Point the selected army at a target: the bar asks to confirm it. On a road (D-249) it stops at that point, and one army is offered the town too. */
   const aim = (target) => {
+    if (selection.isRouting() || (selection.adding && selection.mode === "move")) { addStop(target); return; }
     const town = target.road && target.near;
     if (town && (selection.mode === "retreat" || !selection.group.length)) selection.aimAt({ province: town }, target.road);
     else selection.aimAt(target);
@@ -144,6 +183,7 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
     if (id === "halt") orders.button("Halt", "");
     else if (id === "raid") orders.button(info.raiding ? "StopPillage" : "Pillage", "");
     else if (id === "force") orders.button(info.forced ? "StopForceMarch" : "ForceMarch", "");
+    else if (id === "pack") orders.button(info.pack ? "StopPackHorses" : "PackHorses", "");
     else if (id === "merge" && info.together.length === 1) orders.button("Merge", info.together[0].id);
     else { selection.setMode(selection.mode === id ? null : id); page.windows.refresh(); }
   };
@@ -160,5 +200,5 @@ export function createArmyControl({ page, world, engine, host, playerId, realmId
   };
   const command = (id) => (selection.fleet ? fleetCommand(id) : selection.group.length ? groupCommand(id) : armyCommand(id));
 
-  return { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, switchTogether, doubleTapped, aim, command };
+  return { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, switchTogether, doubleTapped, aim, addStop, dropStop, switchAdding, bending, pull, command };
 }

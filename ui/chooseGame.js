@@ -1,10 +1,18 @@
 // Which game the page plays: from its address, from a save, or from the new-game screen.
 
-import { loadMapList, loadWorld, openingView } from "../host/loadGame.js";
+import { loadMapList, loadRivers, loadWorld as loadRules, openingView } from "../host/loadGame.js";
 import { openGame } from "../host/gameHost.js";
 import { createSaves } from "../storage/saves.js";
-import { askNewGame } from "./newGame.js";
+import { keepRivers } from "./map/crossRivers.js";
+import { askNewGame, yearsOf } from "./newGame.js";
 import { askedFor, completeSetup, lastSetup, pickScenario, playableRealms, rememberSetup } from "./setup.js";
+
+/** The rules, the world and the map, with its rivers ready to draw. @param {string} mapId @param {string} scenarioId */
+async function loadWorld(mapId, scenarioId) {
+  const [loaded, rivers] = await Promise.all([loadRules(mapId, scenarioId), loadRivers(mapId)]);
+  keepRivers(loaded.mapData, rivers);
+  return loaded;
+}
 
 /** ?seed=123 for reproducible games (number or text); without it every new game gets one of its own (D-161). */
 function seedFromUrl(params) {
@@ -14,7 +22,7 @@ function seedFromUrl(params) {
 }
 
 /**
- * The game to play, started: from the address (?realm=<id>, with ?map, ?scenario, ?difficulty and
+ * The game to play, started: from the address (?realm=<id>, with ?map, ?scenario, ?difficulty, ?length and
  * ?speed if wanted, or ?load=<id of a save>), or from the new-game screen. The game itself runs in
  * a Web Worker (D-157).
  * @param {URLSearchParams} params
@@ -31,7 +39,7 @@ export async function chooseGame(params, playerId, debug) {
   };
   const begin = async ({ loaded, setup, game = openGame(setup) }) => ({
     loaded, setup,
-    host: await game.start({ gameSeed: seedFromUrl(params), realmId: setup.realmId, playerId, debug, difficulty: setup.difficulty, pace: setup.pace, speed: loaded.rules.time.gameSpeeds[setup.speed] }),
+    host: await game.start({ gameSeed: seedFromUrl(params), realmId: setup.realmId, playerId, debug, difficulty: setup.difficulty, pace: setup.pace, years: yearsOf(loaded.rules, loaded.world, setup), speed: loaded.rules.time.gameSpeeds[setup.speed] }),
   });
   const heads = await saves.list().catch(() => []); // where nothing can be kept there is nothing to list
   let note = "";

@@ -2,7 +2,7 @@
 // sea, raids on trade, repairs and what others see. The world is tests/fixtures/seaWorld.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coastPlunder, provinceProductionNow, realmIncome, PLUNDERED, fleetRoute, fleetSpeed, fleetUpkeep, realmUpkeep, seaForecast, shipCount, shipRoster, sailingTimes, visibleState, buildWorld } from "../../engine/index.js";
+import { coastPlunder, provinceProductionNow, realmIncome, PLUNDERED, fleetRoute, fleetSpeed, fleetUpkeep, realmUpkeep, seaForecast, shipCount, shipRoster, sailingTimes, visibleState, buildWorld, moraleTarget } from "../../engine/index.js";
 import { rules } from "../helpers.js";
 import { WM, GW, FM, IH, HC, W, E, setup, fleet, ok, no, later, of, world, engine, map, scenario } from "../fixtures/seaWorld.js";
 
@@ -177,6 +177,22 @@ test("allies who are at war with the enemy fight along", () => {
   assert.deepEqual(side.realms, ["north", "west"]);
 });
 
+test("an ally may join in the same step in which the battle began, and the report of its start stays as it was", () => {
+  let s = setup({ allies: ["west", "north"], wars: [["west", "east"], ["north", "east"]] });
+  fleet(s, "west", W, { cog: 4 });
+  fleet(s, "east", W, { war_galley: 4 });
+  const late = fleet(s, "north", GW, { cog: 1 });
+  s = ok(s, "north", "MoveFleet", { fleetId: late, to: W });
+  const { leg, scheduleId } = s.fleets[late].move;
+  leg.arriveAt = s.scheduled.find((x) => x.id === scheduleId).at = 2 * H; // while the battle is on
+  s = later(s, 3); // one jump: the start and the joining in one step (D-318)
+  const [start] = of(s, "SeaBattleStarted");
+  const side = [start.attacker, start.defender].find((x) => x.realm === "west");
+  assert.deepEqual(side.realms, ["west"]);
+  const [b] = [...Object.values(s.seaBattles).map((x) => Object.values(x.sides)), ...of(s, "SeaBattleResolved").map((x) => [x.attacker, x.defender])];
+  assert.deepEqual(b.find((x) => x.realm === "west").realms, ["west", "north"]);
+});
+
 test("peace ends a battle at sea without a winner", () => {
   let s = setup({ wars: [["west", "east"]] });
   const a = fleet(s, "west", W, { cog: 2 });
@@ -221,6 +237,15 @@ test("raiders take their share of a hostile cargo once, keep half, and both side
   const without = later(trading({ raider: 2 }, "guard").s, 5);
   near(s.realms.north.resources.grain - without.realms.north.resources.grain, taken * F.raidKept, "the raider's stock");
   assert.equal(of(without, "GoodsRaided").length, 0, "a guard takes nothing");
+});
+
+test("states share what is on its way and what is scheduled: a raid and an arrival leave the earlier state alone (D-271)", () => {
+  const { s: s0 } = trading({ raider: 2 });
+  const before = JSON.stringify(s0), freeze = (x) => { if (x && typeof x === "object") { Object.freeze(x); Object.values(x).forEach(freeze); } };
+  freeze(s0); // anything that changed a shared record would throw
+  const s1 = later(s0, 1), s2 = later(s1, 100);
+  assert.ok(of(later(s0, 5), "GoodsRaided").length && !Object.hasOwn(s2.shipments, Object.keys(s0.shipments)[0]));
+  assert.equal(JSON.stringify(s0), before);
 });
 
 test("a large raiding fleet takes no more than the limit, and peace protects a cargo", () => {
@@ -280,20 +305,37 @@ test("ships cost upkeep, and the Port's owner pays for his own only", () => {
   assert.deepEqual(r.east.fleets, {});
 });
 
-test("fog at sea: hostile fleets are seen from the coast and from ships, never their plans", () => {
+test("fog at sea: fleets are seen from near shores and from ships, never their plans (D-336)", () => {
   const s = setup();
   const near_ = fleet(s, "north", W, { cog: 1 });
   const far = fleet(s, "east", E, { raider: 1 }, "raid");
   const port = fleet(s, "east", IH, { raider: 1 });
   const seen = () => Object.keys(visibleState(rules, world, s, "p_west").fleets).sort();
-  assert.deepEqual(seen(), [near_]);
+  assert.deepEqual(seen(), [], "its middle is 230 km from the shore of Westmarch");
+  const look = fleet(s, "west", W, { cog: 1 });
+  assert.deepEqual(seen(), [near_, look].sort());
+  const far_ = { ...rules, terrain: { ...rules.terrain, vision: { ...rules.terrain.vision, shore: 230 } } };
+  const { [look]: scout, ...rest } = s.fleets;
+  s.fleets = rest;
+  assert.deepEqual([rules, far_].map((r) => Boolean(visibleState(r, world, s, "p_west").fleets[near_])), [false, true], "by distance from the shore");
+  s.fleets[look] = scout;
   const mine = fleet(s, "west", E, { cog: 1 });
-  assert.deepEqual(seen(), [near_, far, mine].sort(), "ships see their zone, not the harbours on it");
+  assert.deepEqual(seen(), [near_, look, far, mine].sort(), "ships see their zone, not the harbours on it");
   s.provinces[IH].slipway = [{ id: "ship_1", ship: "cog" }];
   const v = visibleState(rules, world, s, "p_west");
   assert.equal(v.provinces[IH].slipway, null);
   assert.ok(!v.fleets[port]);
   assert.deepEqual(visibleState(rules, world, s, "p_south").fleets, {}, "no coast, no ships, nothing seen");
+});
+
+test("a hostile fleet that closes a Port, plunders the coast or bars a strait is always seen (D-336)", () => {
+  const s = setup({ wars: [["west", "north"]] });
+  const id = fleet(s, "north", W, { cog: 3 });
+  const seen = (task, player = "p_west") => { s.fleets[id].task = task; return Boolean(visibleState(rules, world, s, player).fleets[id]); };
+  assert.deepEqual([seen("raid"), seen("blockade"), seen("escort"), seen("guard")], [true, Boolean(s.provinces[WM].buildings.port), false, false]);
+  assert.equal(seen("raid", "p_south"), false, "no business of theirs");
+  s.relations = {};
+  assert.equal(seen("raid"), false, "nor at peace");
 });
 
 test("the forecast is the real combat code without luck", () => {
@@ -316,7 +358,7 @@ test("fleets are deterministic, and catching up in one go gives the same as smal
 
 // ---- Plundering coasts (D-206)
 
-const raidOf = (ships, wars = [["north", "east"]], task = "raid") => { const s = setup({ wars }); return { s, id: fleet(s, "north", E, ships, task) }; };
+const raidOf = (ships, wars = [["north", "east"]], task = "raid") => { const s = setup({ wars }); for (const pid of world.provinceIds) s.provinces[pid].morale = moraleTarget(rules, world, s, pid).target; return { s, id: fleet(s, "north", E, ships, task) }; };
 
 test("raiders take half their share of what a hostile coast produces; the owner loses it, they keep half", () => {
   const { s } = raidOf({ raider: 2 });

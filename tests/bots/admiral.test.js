@@ -100,6 +100,6 @@ test("it sees an own army across, and catches a hostile one at sea", () => {
   s.embarks.army_x = { port: WM, dest: IH, boardedAt: null, scheduleId: null };
   assert.deepEqual(orders(s).find((t) => t.payload.fleetId === id).payload, { fleetId: id, task: "escort" });
   s.embarks = {};
-  s.voyages.army_e = { id: "army_e", owner: "east", army: { id: "army_e", owner: "east", role: "field", units: { knights: 4 }, location: IH, move: null, lost: {}, homes: {} }, from: IH, dest: WM, at: W, path: [], leg: null, retreat: false, scheduleId: null };
+  s.voyages.army_e = { id: "army_e", owner: "east", army: { id: "army_e", owner: "east", role: "field", units: { knights: 4 }, location: IH, move: null, lost: {}, homes: {} }, from: IH, dest: WM, at: W, path: [], leg: { from: W, to: WM, startedAt: s.time - 95 * 3.6e6, arriveAt: s.time + 5 * 3.6e6 }, retreat: false, scheduleId: null };
   assert.deepEqual(orders(s).find((t) => t.payload.fleetId === id).payload, { fleetId: id, to: W, task: "guard" });
 });

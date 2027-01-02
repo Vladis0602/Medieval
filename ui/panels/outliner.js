@@ -1,25 +1,38 @@
 // The outliner (M5.5, U6, D-109): the player's wars, armies, work in progress and provinces in one
 // list, each a click away. outlinerInfo() gathers the facts, outlinerHtml() words them, both pure.
-// On a PC it floats at the right of the map; on a phone the Realm and Armies tabs show its sections.
+// On a PC it floats at the right of the map, with a switch between armies and provinces (D-288); on a phone the Realm and Armies tabs show its sections.
 
+import { greatWorkState } from "../../engine/index.js";
 import { patchHtml } from "../dom/patch.js";
-import { allArmies, atWar, occupationStatus, worksOf } from "../../engine/index.js";
+import { warsOf, occupationStatus, worksOf } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { FORT_ID, fortLevelDef } from "../../engine/forts.js";
 import { borderFortName } from "../parts/borderForts.js";
+import { ownArmies, ownProvinces } from "../parts/stepper.js";
 import { esc, label } from "../html.js";
 import { buildingIcon, icon, realmShield, unitIcon } from "../parts/icons.js";
-import { armyName, companies } from "../map/armies.js";
+import { armyName } from "../annals.js";
+import { companies } from "../map/armies.js";
 import { armyStatus } from "./army.js";
 import { fleetStatus, isIdleFleet } from "./fleet.js";
 import { fleetName, shipsIn } from "../map/fleets.js";
-import { crisisInfo, crisisRows } from "./succession.js";
+import { crisisInfo, crisisRows, unrestInfo, unrestRows } from "./succession.js";
 import { dayPct, isHungry, lossesNow } from "./losses.js";
 import { roughHours } from "./routePreview.js";
+import { safeStorage } from "../browserStorage.js";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 /** What the list can be cut to, in this order. */
-const SECTIONS = ["crisis", "wars", "armies", "fleets", "work", "provinces"];
+const SECTIONS = ["crisis", "unrest", "wars", "armies", "fleets", "recruits", "work", "provinces"];
+/** The two halves of the list on a PC (D-288). A crisis shows in both. */
+export const LISTS = {
+  armies: { name: "Armies", sections: ["crisis", "unrest", "wars", "armies", "fleets", "recruits"] },
+  provinces: { name: "Provinces", sections: ["crisis", "unrest", "work", "provinces"] },
+};
+
+/** The switch between them, with how many there are. @param {ReturnType<typeof outlinerInfo>} o @param {string} list */
+export const switchHtml = (o, list) => `<div class="out-switch" role="group" aria-label="What to list">${Object.entries(LISTS).map(([id, l]) =>
+  `<button type="button" data-list="${id}" aria-pressed="${id === list}" data-hint="Switch between armies and provinces (E)">${icon(id === "armies" ? "flag" : "castle")}${l.name} <span class="muted">${o[id].length}</span></button>`).join("")}</div>`;
 
 /**
  * @param {{world: any, engine: any, state: any, playerId: string}} ctx
@@ -29,28 +42,30 @@ export function outlinerInfo(ctx) {
   const realmId = state.players[playerId].realmId;
   const name = (pid) => world.provinces[pid]?.name ?? pid;
   const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId);
-  const wars = world.realmIds.filter((r) => r !== realmId && atWar(state, realmId, r) && mine.length)
+  const wars = (mine.length ? warsOf(state, realmId) : [])
     .map((r) => warInfo(r, realmId, mine, ctx));
-  const armies = allArmies(state).filter((a) => a.owner === realmId && a.role === "field").map((a) => {
+  const armies = ownArmies(state, realmId).map((a) => {
     const s = armyStatus(a, ctx);
     const atSea = Boolean(state.voyages?.[a.id]);
     const loss = atSea ? null : lossesNow(a, ctx);
-    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a), companies: companies(a), idle: !atSea && isIdle(a, s, state), fighting: s.fighting, moving: atSea || Boolean(a.move), raiding: Boolean(a.raiding),
+    return { losing: loss?.pctPerHour > 0 ? dayPct(loss.pctPerHour) : "", hungry: isHungry(loss), id: a.id, name: armyName(a, ctx), companies: companies(a), idle: !atSea && isIdle(a, s, state), fighting: s.fighting, moving: atSea || Boolean(a.move), raiding: Boolean(a.raiding),
       note: s.etaAt === null || a.wait ? s.text : `${s.text.replace(/^Marching to /, "To ")} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
   const fleets = Object.values(state.fleets ?? {}).filter((f) => f.owner === realmId).map((f) => {
     const s = fleetStatus(f, ctx);
-    return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
+    return { id: f.id, name: fleetName(f.id), ships: shipsIn(f.ships, f.lost), idle: isIdleFleet(f, ctx), fighting: s.fighting, moving: Boolean(f.move), raiding: f.task === "raid", note: s.etaAt === null ? s.text : `${s.text} · ${roughHours((s.etaAt - state.time) / MS_PER_HOUR)}` };
   });
-  const work = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state)].sort((a, b) => a.hours - b.hours);
+  const jobs = [...mine.flatMap((pid) => jobsIn(pid, name(pid), engine.rules, state)), ...worksOfRealm(realmId, name, engine.rules, state), ...greatWorkJob(realmId, ctx)].sort((a, b) => a.hours - b.hours);
+  // What is built belongs to the provinces, who is raised to the armies (D-292).
+  const work = jobs.filter((j) => j.kind === "build"), recruits = jobs.filter((j) => j.kind !== "build");
   const capital = state.realms[realmId].capital;
-  const provinces = mine.map((pid) => {
+  const provinces = ownProvinces(ctx, realmId).map((pid) => {
     const p = state.provinces[pid];
-    const jobs = work.filter((w) => w.province === pid).length;
+    const works = work.filter((w) => w.province === pid).length;
     const threat = threatTo(pid, realmId, state);
-    return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs, threat };
-  }).sort((a, b) => Number(b.capital) - Number(a.capital) || a.name.localeCompare(b.name));
-  return { crisis: crisisInfo(ctx), wars, armies, fleets, work, provinces };
+    return { id: pid, name: name(pid), capital: pid === capital, morale: p.morale, jobs: works, threat };
+  });
+  return { crisis: crisisInfo(ctx), unrest: unrestInfo(ctx).filter((r) => r.cause === "conquest"), wars, armies, fleets, recruits, work, provinces };
 }
 
 /** An army that waits for orders at home: not marching, fighting, raiding or holding anything. */
@@ -86,6 +101,14 @@ function worksOfRealm(realmId, name, rules, state) {
   }));
 }
 
+/** The stage of the Great Work under way, if any (D-310). */
+function greatWorkJob(realmId, { world, state }) {
+  const { job } = greatWorkState(state, realmId);
+  if (!job) return [];
+  const { provinceId, name } = world.realms[realmId].greatWork;
+  return [{ ...progressOf(job, state.time), id: job.id, kind: "build", go: `build:${provinceId}`, name: `${name}, stage ${job.stage}`, glyph: icon("build"), province: provinceId, provinceName: world.provinces[provinceId].name }];
+}
+
 /** How far a job is: waiting ones have no end yet. */
 function progressOf(j, now) {
   const active = j.startedAt !== null;
@@ -112,12 +135,17 @@ const row = (go, glyph, title, note, { cls = "", extra = "", end = "" } = {}) =>
 /** The number groups an army is in (D-184). */
 const numbersHtml = (numbers = []) => numbers.map((n) => `<span class="army-number" aria-label="Group ${esc(n)}">${esc(n)}</span>`).join("");
 
+/** Something under way: what, where, how long still. */
+const jobRow = (w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
+  { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" });
+
 const BUILDERS = {
   wars: {
     title: "Wars", empty: "At peace with every realm.",
     rows: (o) => o.wars.map((w) => row(w.province ? `province:${w.province}` : "", realmShield(w.color), esc(w.name), esc(w.note), { cls: w.danger ? "danger" : "", extra: ` data-war="${esc(w.realm)}"` })),
   },
   crisis: { title: "Succession crisis", hideEmpty: true, count: (o) => o.crisis?.atRisk.length, rows: (o) => (o.crisis ? crisisRows(o.crisis) : []) },
+  unrest: { title: "Unrest", hideEmpty: true, rows: (o) => unrestRows(o.unrest ?? []) },
   armies: {
     title: "Armies", empty: "No field armies. Recruit companies in a province.",
     rows: (o, v) => o.armies.map((a) => row(`army:${a.id}`, icon(a.fighting ? "swords" : a.raiding ? "flame" : a.moving ? "move" : "flag"), `${numbersHtml(v.numbers?.(a.id))}${esc(a.name)} · ${a.companies}`, `${a.idle ? "Idle " : ""}${esc(a.idle ? a.note.replace(/^In /, "in ") : a.note)}${a.losing ? `<br><span class="warn">${a.hungry ? "Short of supplies" : "Harsh weather"}: loses ${a.losing} a day</span>` : ""}`,
@@ -127,11 +155,8 @@ const BUILDERS = {
     title: "Fleets", hideEmpty: true, empty: "",
     rows: (o, v) => o.fleets.map((f) => row(`fleet:${f.id}`, icon(f.fighting ? "swords" : "ship"), `${esc(f.name)} · ${f.ships}`, `${f.idle ? "Idle " : ""}${esc(f.idle ? f.note.replace(/^In /, "in ") : f.note)}`, { cls: f.fighting ? "danger" : "", extra: ` aria-pressed="${f.id === v.fleet}"` })),
   },
-  work: {
-    title: "In progress", empty: "Nothing is being built or recruited.",
-    rows: (o) => o.work.map((w) => row(w.go, w.glyph, esc(w.name), `${esc(w.provinceName)} · ${w.active ? roughHours(w.hours) : "waiting"}`,
-      { extra: ` data-job="${esc(w.id)}"`, end: w.active ? `<span class="meter build"><span style="width:${(w.progress * 100).toFixed(0)}%"></span></span>` : "" })),
-  },
+  recruits: { title: "Recruiting", empty: "Nobody is being recruited.", rows: (o) => o.recruits.map(jobRow) },
+  work: { title: "In progress", empty: "Nothing is being built.", rows: (o) => o.work.map(jobRow) },
   provinces: {
     title: "Provinces", empty: "You hold no land.",
     rows: (o, v) => o.provinces.map((p) => row(`province:${p.id}`, icon(p.capital ? "crown" : "castle"), esc(p.name),
@@ -174,14 +199,21 @@ const KEY = "medieval.outliner";
  * @param {{ctx: () => any, view: () => {army: string|null, province: string|null}, onGo: (kind: string, id: string) => void, startOpen: boolean, storage?: Storage|null}} o
  */
 export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeStorage() }) {
-  let prefs = { open: startOpen, folds: {} };
+  let prefs = { open: startOpen, folds: {}, list: "armies" };
   try { prefs = { ...prefs, ...JSON.parse(storage?.getItem(KEY) ?? "{}") }; } catch { /* unreadable: start afresh */ }
+  if (!Object.hasOwn(LISTS, prefs.list)) prefs.list = "armies";
   let html = "";
   const keep = (next) => { prefs = { ...prefs, ...next }; storage?.setItem(KEY, JSON.stringify(prefs)); refresh(); };
+  /** The open half. Its provinces are unfolded: they are what the switch is for. */
+  function listsHtml() {
+    const o = outlinerInfo(ctx());
+    return `${switchHtml(o, prefs.list)}<div class="out-body">${outlinerHtml(o, { ...view(), sections: LISTS[prefs.list].sections, folds: { provinces: true, ...prefs.folds } })}</div>`;
+  }
+  const flip = (list) => { keep({ open: true, list }); const b = el.querySelector(".out-body"); if (b) b.scrollTop = 0; };
   function refresh() {
     if (document.body.dataset.layout === "mobile") return; // its lists are in the tabs (ui/mobile/tabBar.js)
     const next = `<h2 class="out-title"><button type="button" class="out-head" data-outliner aria-expanded="${prefs.open}" data-hint="Show or hide the list (G)">${icon("crown")}Your realm${icon("chevron", { cls: "chev" })}</button></h2>${
-      prefs.open ? `<div class="out-body">${outlinerHtml(outlinerInfo(ctx()), { ...view(), folds: prefs.folds })}</div>` : ""}`;
+      prefs.open ? listsHtml() : ""}`;
     if (next === html) return;
     html = next;
     patchHtml(el, next);
@@ -190,11 +222,14 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
     if (b.hasAttribute("data-outliner")) keep({ open: !prefs.open });
+    else if (b.dataset.list) flip(b.dataset.list);
     else if (b.dataset.section) keep({ folds: { ...prefs.folds, [b.dataset.section]: b.getAttribute("aria-expanded") !== "true" } });
     else goFrom(b, onGo);
   });
   return {
     refresh, toggle: () => keep({ open: !prefs.open }),
+    /** The other half: armies or provinces. */
+    flip: () => flip(prefs.list === "armies" ? "provinces" : "armies"),
   };
 }
 
@@ -202,8 +237,4 @@ export function mountOutliner(el, { ctx, view, onGo, startOpen, storage = safeSt
 export function goFrom(button, onGo) {
   const [kind, id] = (button.dataset.go ?? "").split(":");
   if (id) onGo(kind, id);
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }

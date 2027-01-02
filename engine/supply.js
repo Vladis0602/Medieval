@@ -19,6 +19,8 @@ import { severity, scaledPenalty } from "./economy.js";
 import { armyEffects } from "./characters.js";
 import { allied } from "./diplomacy.js";
 import { forcedLoss } from "./forced.js";
+import { greatWorkEffect } from "./greatWorks.js";
+import { packSupply } from "./pack.js";
 import { legFraction, pointSide } from "./roads.js";
 import { seasonAt } from "./seasons.js";
 import { MS_PER_DAY } from "./time.js";
@@ -43,15 +45,16 @@ export function forageShare(T, foraged = 0) {
  * @param {Record<string, number>} buildings  building id → level
  * @param {boolean} own  the armies' realm owns the province
  * @param {number} [foraged]  how long they have lived off it (game ms); only counts outside own land
+ * @param {number} [more]  companies its owner's Great Work feeds there (D-310)
  */
-export function supplyParts(rules, geo, season, buildings, own, foraged = 0) {
+export function supplyParts(rules, geo, season, buildings, own, foraged = 0, more = 0) {
   const T = rules.terrain;
   let built = 0;
   for (const [id, level] of Object.entries(buildings ?? {})) built += (rules.buildings.buildings[id]?.effects?.supplyAdd ?? 0) * level;
   return {
     terrain: T.supply.base[geo.terrain],
     river: geo.features?.includes("river") ? T.supply.riverAdd : 0,
-    buildings: built,
+    buildings: built + more,
     season: scaledPenalty(T.seasons.supply[season], severity(T, geo.climate, season)),
     owner: own ? 1 : T.supply.hostileMultiplier,
     forage: own ? 1 : forageShare(T, foraged),
@@ -59,8 +62,8 @@ export function supplyParts(rules, geo, season, buildings, own, foraged = 0) {
 }
 
 /** How many companies a province feeds per realm (supplyParts put together). */
-export function supplyLimit(rules, geo, season, buildings, own, foraged = 0) {
-  const p = supplyParts(rules, geo, season, buildings, own, foraged);
+export function supplyLimit(rules, geo, season, buildings, own, foraged = 0, more = 0) {
+  const p = supplyParts(rules, geo, season, buildings, own, foraged, more);
   return (p.terrain + p.river + p.buildings) * p.season * p.owner * p.forage;
 }
 
@@ -78,6 +81,9 @@ export function supplyUse(rules, units, terrain, season) {
   for (const [id, n] of Object.entries(units)) if (rules.units[id]) sum += n * supplyWeight(rules.terrain, rules.units[id], terrain, season);
   return sum;
 }
+
+/** Supply slots an army uses: less with pack horses (D-298). */
+export const armySupplyUse = (rules, army, terrain, season) => supplyUse(rules, army.units, terrain, season) * packSupply(rules, army);
 
 /**
  * % HP per game hour a unit class loses to weather outside its own territory (maplib.attrition);
@@ -113,11 +119,11 @@ export function armiesByProvince(state) {
 }
 
 /** Supply each realm's field armies in a province use now: {realm: slots}. Armies seen only roughly don't count. */
-function usesAt(rules, world, state, pid, season, except = null) {
+function usesAt(rules, world, state, pid, season, except = null, among = Object.values(state.armies)) {
   const uses = {};
-  for (const a of Object.values(state.armies)) {
+  for (const a of among) {
     if (a.id === except || a.role !== "field" || !a.units || armyProvince(a, state.time) !== pid) continue;
-    uses[a.owner] = (uses[a.owner] ?? 0) + supplyUse(rules, a.units, world.provinces[pid].terrain, season);
+    uses[a.owner] = (uses[a.owner] ?? 0) + armySupplyUse(rules, a, world.provinces[pid].terrain, season);
   }
   return uses;
 }
@@ -128,10 +134,10 @@ function usesAt(rules, world, state, pid, season, except = null) {
  * @param {Record<string, number>} uses  usesAt
  * @returns {{limit: number, taken: number, guest: boolean}}  taken: what the host and other guests take of it
  */
-function realmLimit(rules, geo, season, state, pid, realmId, uses) {
+function realmLimit(rules, world, geo, season, state, pid, realmId, uses) {
   const { owner, buildings, foraged } = state.provinces[pid];
   const guest = allied(state, owner, realmId);
-  const all = supplyLimit(rules, geo, season, buildings, owner === realmId || guest, foraged[realmId]);
+  const all = supplyLimit(rules, geo, season, buildings, owner === realmId || guest, foraged[realmId], owner === realmId || guest ? greatWorkEffect(rules, world, state, owner, "supplyAdd") : 0);
   if (!guest) return { limit: all, taken: 0, guest };
   const left = Math.max(0, all - (uses[owner] ?? 0));
   const mine = uses[realmId] ?? 0;
@@ -149,19 +155,20 @@ function realmLimit(rules, geo, season, state, pid, realmId, uses) {
  * @param {string} pid
  * @param {string} season
  * @param {Record<string, number>} [uses]  supply each realm uses there; default: this army plus all others there now
+ * @param {any[]} [among]  the armies of the province, if known already
  * @returns {{limit: number, used: number, over: number, overPct: number, forcedPct: number, byUnit: Record<string, number>, pctPerHour: number}}
  *   byUnit: % per hour per unit type; pctPerHour: the average over the army's companies
  */
-export function armyLosses(rules, world, state, army, pid, season, uses) {
+export function armyLosses(rules, world, state, army, pid, season, uses, among) {
   const geo = world.provinces[pid];
   const own = state.provinces[pid].owner === army.owner;
   const fx = armyEffects(rules, state, army);
   if (!uses) {
-    uses = usesAt(rules, world, state, pid, season, army.id);
-    uses[army.owner] = (uses[army.owner] ?? 0) + supplyUse(rules, army.units, geo.terrain, season);
+    uses = usesAt(rules, world, state, pid, season, army.id, among);
+    uses[army.owner] = (uses[army.owner] ?? 0) + armySupplyUse(rules, army, geo.terrain, season);
   }
   const used = uses[army.owner];
-  const share = realmLimit(rules, geo, season, state, pid, army.owner, uses);
+  const share = realmLimit(rules, world, geo, season, state, pid, army.owner, uses);
   const limit = share.limit * (1 + (fx.supplyLimitPct ?? 0));
   const weather = share.guest ? rules.terrain.supply.allied.weatherMultiplier : 1;
   const hardy = 1 + (fx.attritionPct ?? 0);
@@ -195,11 +202,11 @@ export function provinceSupply(rules, world, state, pid, realmId, army = null) {
   const own = owner === realmId;
   const uses = usesAt(rules, world, state, pid, season);
   const used = uses[realmId] ?? 0;
-  const share = realmLimit(rules, geo, season, state, pid, realmId, uses);
+  const share = realmLimit(rules, world, geo, season, state, pid, realmId, uses);
   const { guest, taken } = share;
   const weather = rules.terrain.unitClasses.order.map((c) => weatherAttrition(rules.terrain, geo, season, c.class, own) * (guest ? rules.terrain.supply.allied.weatherMultiplier : 1));
   const eaten = foraged[realmId] ?? 0;
-  const parts = supplyParts(rules, geo, season, buildings, own || guest, eaten);
+  const parts = supplyParts(rules, geo, season, buildings, own || guest, eaten, own || guest ? greatWorkEffect(rules, world, state, owner, "supplyAdd") : 0);
   const limit = share.limit * (1 + (army ? armyEffects(rules, state, army).supplyLimitPct ?? 0 : 0));
   return { own, guest, taken, season, limit, used, over: Math.max(0, used - limit), parts, fedMs: own || guest || used === 0 || used > limit ? null : fedFor(rules.terrain, used / (limit / parts.forage), eaten),
     weatherMin: Math.min(...weather), weatherMax: Math.max(...weather) };

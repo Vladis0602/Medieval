@@ -1,7 +1,7 @@
 // Spreading the windows' refreshing over frames (M5.5, D-113).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createChores } from "../../ui/chores.js";
+import { createChores, PATIENCE_MS } from "../../ui/chores.js";
 
 function setup() {
   const log = [];
@@ -31,4 +31,21 @@ test("when the game stops, everything catches up once", () => {
   env.timer.fn();
   assert.deepEqual(log, ["a", "b"]);
   assert.equal(env.timer, null);
+});
+
+test("while the map is moving the windows wait, but not for ever, and catch up when it stops", () => {
+  const log = [], env = { t: 0, timer: null, busy: true };
+  const chores = createChores([{ every: 100, run: () => log.push("a") }], { busy: () => env.busy, now: () => env.t, later: (fn, ms) => { env.timer = { fn, at: env.t + ms }; return env.timer; }, cancel: () => { env.timer = null; } });
+  chores.all();
+  log.length = 0;
+  for (env.t = 16; env.t < PATIENCE_MS; env.t += 16) chores.tick();
+  assert.deepEqual(log, []);
+  env.t = PATIENCE_MS + 100;
+  chores.tick();
+  assert.deepEqual(log, ["a"]);
+  env.timer.fn();
+  assert.deepEqual(log, ["a"], "still moving: it waits on");
+  env.busy = false;
+  env.timer.fn();
+  assert.deepEqual(log, ["a", "a"]);
 });

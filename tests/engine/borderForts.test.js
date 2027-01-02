@@ -1,12 +1,12 @@
 // Border forts (GDD §7, D-208) on the tiny test map: building them towards a neighbour by land, a manned one
-// that helps its defenders, holds attackers up and sees across the border, an empty one that does nothing,
+// that helps its defenders, holds attackers up and sees across the border, an empty one that only looks out,
 // what a storm costs it, and beaten armies that stop at it. West owns Westmarch and Greenwood, east Ironhold
 // and Highcrag; the scenario starts them at war.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createEngine, buildWorld, hours, days, forecastBattle, visibleState, enemyArmyIn, fortPoint, fortAt, mannedBy, heldAtFort, fortsOnWay,
-  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
+  fortBorders, borderFortCost, borderFortUpkeep, realmUpkeep, hostile, planMove, stormHours, armySight, provinceSight, BORDER_FORT_ID, MS_PER_HOUR,
 } from "../../engine/index.js";
 import { applyCaptureOption } from "../../engine/capture.js";
 import { loadMapFiles } from "../../host/loadGame.js";
@@ -56,7 +56,7 @@ test("built level by level towards a neighbour by land, without a slot, up to le
   assert.equal(code(s, "west", "Build", build), "MaxLevel");
   assert.equal(code(s, "west", "CancelConstruction", { provinceId: HOME, jobId: s.provinces[HOME].construction[1].id }), "LaterLevelQueued");
   s = engine.advanceTo(s, days(6));
-  assert.deepEqual(s.provinces[HOME].borderForts, { [FAR]: { level: 3, f: 0.4 } });
+  assert.deepEqual(s.provinces[HOME].borderForts, { [FAR]: { level: 3, f: B.borderForts.position } });
   assert.deepEqual(eventsOf(s, "BuildingCompleted").filter((e) => e.payload.building === BORDER_FORT_ID).map((e) => [e.payload.level, e.payload.toward]), [[1, FAR], [2, FAR], [3, FAR]]);
   assert.equal(code(s, "west", "Demolish", { provinceId: HOME, building: BORDER_FORT_ID }), "CannotDemolishFort");
 });
@@ -67,10 +67,16 @@ test("its upkeep is paid with the forts", () => {
   assert.deepEqual(borderFortUpkeep(B, { borderForts: {} }), {});
 });
 
-test("empty it does nothing: the enemy marches past, unseen and unhindered", () => {
+test("empty it holds nobody up, but it looks out (D-340)", () => {
   const arrive = (level) => { const s = until(ok(setup({ level, armies: [foe()] }), "east", "Move", { armyId: "foe", provinceId: HOME }), "ArmyArrived"); return [s.time, s.armies.foe.location, eventsOf(s, "BattleStarted").length]; };
   assert.deepEqual(arrive(3), arrive(0));
-  assert.equal(provinceSight(rules, world, setup({ level: 3 }), "west")[FAR], "rough");
+  const eye = (s, realm) => engine.visibleState(s, PLAYER[realm]).eyes.find((e) => e.kind === "fort");
+  const high = rules.terrain.vision.highGround, factor = high.terrains.includes(world.provinces[HOME].terrain) ? high.factor : 1;
+  assert.equal(eye(setup({ level: 1 }), "west").km, rules.terrain.vision.fort * factor);
+  assert.equal(eye(setup({ level: 1 }), "east"), undefined, "only for its owner's side");
+  // An army on the road, out of sight of the town but near the fort.
+  const near = (level) => { const s = setup({ level, armies: [{ ...foe(), road: { a: HOME, b: FAR, f: 0.7 } }] }); return engine.visibleState(s, "p_west").armies.foe !== undefined; };
+  assert.deepEqual([near(0), near(1)], [false, true]);
 });
 
 test("manned: the attacker is held up for hours before the fighting begins, and the defenders lose less", () => {
@@ -130,18 +136,16 @@ test("taken by storm it loses a level, the first one for good; razing clears the
   assert.deepEqual(s.provinces[HOME].borderForts, {});
 });
 
-test("a manned fort sees the province across the border in full", () => {
-  const s = setup({ level: 1, armies: [guard(), foe()] });
-  assert.equal(provinceSight(rules, world, s, "west")[FAR], "full");
-  assert.deepEqual(visibleState(rules, world, s, "p_west").armies.foe.units, { men_at_arms: 4 });
-  const beside = setup({ armies: [guard(), foe()] });
-  assert.equal(provinceSight(rules, world, beside, "west")[FAR], "rough", "the road alone doesn't");
+test("an army in a fort sees further than its soldiers do alone", () => {
+  const sight = (level) => { const s = setup({ level, armies: [guard(), foe()] }); return armySight(rules, world, s, s.armies.guard).km; };
+  const high = rules.terrain.vision.highGround, factor = high.terrains.includes(world.provinces[HOME].terrain) ? high.factor : 1;
+  assert.deepEqual([sight(0), sight(1)], [rules.units.men_at_arms.sight * factor, rules.terrain.vision.fort * factor]);
 });
 
 test("points, crews and what bars a march", () => {
   const s = setup({ level: 2, armies: [guard(), foe()] });
   assert.deepEqual(fortPoint(s, HOME, FAR), AT_FORT);
-  assert.deepEqual(fortAt(s, { a: FAR, b: HOME, f: 0.6 }), { provinceId: HOME, to: FAR, level: 2 });
+  assert.deepEqual(fortAt(s, { a: FAR, b: HOME, f: 1 - B.borderForts.position }), { provinceId: HOME, to: FAR, level: 2 });
   assert.equal(fortAt(s, { a: HOME, b: FAR, f: 0.5 }), null);
   assert.deepEqual(mannedBy(s, HOME, FAR).map((a) => a.id), ["guard"]);
   const against = (a, b) => hostile(s, a, b);

@@ -8,6 +8,7 @@
 //            everything; cancelling the active one refunds construction.cancelRefund (75%).
 //   Demolish: takes construction.demolishHours, no refund; the building and its slot are freed
 //            when it finishes.
+// A stage of the realm's Great Work takes the place of the active job: all wait until it ends (D-311).
 // A slot is reserved as soon as a new building type is queued. Winter slows work exactly across
 // season changes (engine/buildings.js finishTime). New jobs are refused while an enemy army is in
 // the province; the siege and pillage blocks, and pausing work already under way, come with
@@ -15,13 +16,14 @@
 // no slot, no placement rule, and they can't be demolished (engine/forts.js, D-089). Border forts
 // (building BORDER_FORT_ID, with the neighbour they face in `toward`) go the same way (engine/borderForts.js, D-208).
 
+import { greatWorkUnderWay, realmCost, realmHours } from "../greatWorks.js";
 import { armyProvince } from "../supply.js";
 import { ownProvince, reject } from "./validate.js";
 import { atWar } from "../diplomacy.js";
 import { slotExempt, provinceSlots, placementOk, isRepair, workCost, levelHours, winterTimeMultiplier, finishTime } from "../buildings.js";
 import { fillGarrison } from "../garrisons.js";
 import { paceOf } from "../pace.js";
-import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort } from "../forts.js";
+import { FORT_ID, maxFortLevel, fortLevelDef, fortLevelCost, fortLevelHours, raiseFort, wallStrength } from "../forts.js";
 import { BORDER_FORT_ID, borderFortCost, borderFortDef, borderFortHours, fortSites, heldAtFort } from "../borderForts.js";
 import { recentlyRaided } from "../raids.js";
 
@@ -40,8 +42,9 @@ export function enemyArmyIn(state, pid, owner, among = Object.values(state.armie
 /** Checks shared by every new job: queue space and no enemy army. */
 function newJobAllowed(state, ctx, prov) {
   const c = ctx.rules.buildings.construction;
-  if (prov.construction.length >= c.activePerProvince + c.queuePerProvince) {
-    return reject("QueueFull", `${prov.id} already has ${prov.construction.length} constructions (1 active + ${c.queuePerProvince} waiting)`);
+  const active = greatWorkUnderWay(ctx.world, state, prov.id) ? 0 : c.activePerProvince;
+  if (prov.construction.length >= active + c.queuePerProvince) {
+    return reject("QueueFull", `${prov.id} already has ${prov.construction.length} constructions (${active} active + ${c.queuePerProvince} waiting)`);
   }
   if (enemyArmyIn(state, prov.id, prov.owner)) return reject("ConstructionBlocked", `An enemy army is in ${prov.id}`);
   if (recentlyRaided(prov, ctx.time)) return reject("ConstructionBlocked", `${prov.id} was raided in the last ${ctx.rules.buildings.raiding.penaltyLastsHoursAfter} h`);
@@ -54,8 +57,10 @@ export function nextLevel(prov, bid, toward = null) {
   return built + prov.construction.filter((j) => j.kind === "build" && j.building === bid && j.toward === toward).length + 1;
 }
 
-/** Cost of a level of a building or fort in a province. */
-function jobCost(rules, bid, level, geo, prov) {
+/** Cost of a level of a building or fort in a province, for its owner. */
+const jobCost = (ctx, state, bid, level, prov) => realmCost(ctx.rules, ctx.world, state, prov.owner, "build", plainCost(ctx.rules, bid, level, ctx.world.provinces[prov.id], prov));
+
+function plainCost(rules, bid, level, geo, prov) {
   if (bid === BORDER_FORT_ID) return borderFortCost(rules.buildings, rules.terrain, level, geo);
   return bid === FORT_ID ? fortLevelCost(rules.buildings, rules.terrain, level, geo) : workCost(rules, geo, prov, bid, level);
 }
@@ -74,7 +79,7 @@ function validateFort(state, ctx, prov) {
   const level = nextLevel(prov, FORT_ID);
   const max = maxFortLevel(ctx.rules.buildings);
   if (level > max) return reject("MaxLevel", `The fort is already at or queued to level ${max}`);
-  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, jobCost(ctx.rules, FORT_ID, level, ctx.world.provinces[prov.id], prov), fortLevelDef(ctx.rules.buildings, level).name);
+  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, jobCost(ctx, state, FORT_ID, level, prov), fortLevelDef(ctx.rules.buildings, level).name);
 }
 
 /** Checks for the next level of the border fort towards a neighbour. */
@@ -85,7 +90,7 @@ function validateBorderFort(state, ctx, prov, toward) {
   const level = nextLevel(prov, BORDER_FORT_ID, toward);
   const max = B.borderForts.levels.length;
   if (level > max) return reject("MaxLevel", `The border fort is already at or queued to level ${max}`);
-  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, borderFortCost(B, ctx.rules.terrain, level, geo), borderFortDef(B, level).name);
+  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, jobCost(ctx, state, BORDER_FORT_ID, level, prov), borderFortDef(B, level).name);
 }
 
 /** NotEnoughResources if the owner can't pay `cost`. */
@@ -117,21 +122,21 @@ function validateBuild(state, order, ctx) {
   const isNewType = level === 1 && !slotExempt(B, bid);
   const slots = provinceSlots(B, geo, state.realms[prov.owner]?.capital === pid);
   if (isNewType && usedSlots(B, prov) >= slots) return reject("NoFreeSlot", `All ${slots} building slots of ${pid} are taken`);
-  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, workCost(ctx.rules, geo, prov, bid, level), `${def.name} ${level}`);
+  return newJobAllowed(state, ctx, prov) ?? affordable(state, prov, jobCost(ctx, state, bid, level, prov), `${def.name} ${level}`);
 }
 
-/** Start the first job of the province's list (if any): set its times and schedule its end. */
-function startNext(draft, ctx, pid) {
+/** Start the first job of the province's list (if any, and if no Great Work keeps the builders): set its times and schedule its end. */
+export function startNext(draft, ctx, pid) {
   const prov = draft.provinces[pid];
   const job = prov.construction[0];
-  if (!job || job.startedAt !== null) return;
+  if (!job || job.startedAt !== null || greatWorkUnderWay(ctx.world, draft, pid)) return;
   const B = ctx.rules.buildings;
   const T = ctx.rules.terrain;
   const geo = ctx.world.provinces[pid];
   const hrs = job.kind === "demolish" ? B.construction.demolishHours
     : job.building === BORDER_FORT_ID ? borderFortHours(B, T, job.level, geo)
     : job.building === FORT_ID ? fortLevelHours(B, T, job.level, geo) : levelHours(B, T, job.building, job.level, geo) * (job.repair ? B.construction.repair.timePct : 1);
-  const pace = job.kind === "build" ? paceOf(ctx.rules, draft).buildTime : 1;
+  const pace = job.kind === "build" ? realmHours(ctx.rules, ctx.world, draft, prov.owner, "build", paceOf(ctx.rules, draft).buildTime) : 1;
   const winter = job.kind === "build" ? winterTimeMultiplier(B, T, geo.climate) : 1;
   job.startedAt = draft.time;
   job.finishAt = finishTime(T, draft.time, hrs * pace, winter, ctx.world.scenario.startSeason);
@@ -147,7 +152,7 @@ function applyBuild(draft, order, ctx) {
   const { provinceId: pid, building: bid, toward = null } = order.payload;
   const prov = draft.provinces[pid];
   const level = nextLevel(prov, bid, toward);
-  const cost = jobCost(ctx.rules, bid, level, ctx.world.provinces[pid], prov);
+  const cost = jobCost(ctx, draft, bid, level, prov);
   const res = draft.realms[prov.owner].resources;
   for (const [r, v] of Object.entries(cost)) res[r] -= v;
   const job = newJob(ctx, "build", bid, level, cost, { repair: Object.hasOwn(ctx.rules.buildings.buildings, bid) && isRepair(prov, bid, level), toward });
@@ -218,7 +223,7 @@ function constructionDone(draft, item, ctx) {
   if (!job || job.id !== jobId) return; // cancelled or moved: nothing to finish
   prov.construction.shift();
   if (job.kind === "build" && job.building === FORT_ID) {
-    raiseFort(ctx.rules, prov, ctx.world.provinces[pid].terrain, job.level);
+    raiseFort(ctx.rules, prov, ctx.world.provinces[pid].terrain, job.level, wallStrength(ctx.rules, ctx.world, draft, prov.owner));
     ctx.emit("BuildingCompleted", { realm: prov.owner, provinceId: pid, jobId, building: FORT_ID, level: job.level });
     fillGarrison(draft, ctx, pid);
   } else if (job.kind === "build" && job.building === BORDER_FORT_ID) {

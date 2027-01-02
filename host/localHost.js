@@ -74,9 +74,10 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
       current = engine.advanceTo(current, at);
       if (current.result) break;
       const before = current;
-      for (const [i, { type, payload, why }] of bots.think(before, playerId).entries()) {
-        const order = { orderId: `bot_${at}_${i}`, playerId, issuedAt: at, type, payload };
-        const r = take(order);
+      const thoughtsNow = bots.think(before, playerId);
+      const orders = thoughtsNow.map(({ type, payload }, i) => ({ orderId: `bot_${at}_${i}`, playerId, issuedAt: at, type, payload }));
+      for (const [i, r] of take(orders).entries()) {
+        const { type, payload, why } = thoughtsNow[i], order = orders[i];
         // Overtaken by the bot's own orders just before it (a war declared, a commander sent off): dropped.
         if (!r.ok && !engine.checkOrder(before, order)) continue;
         if (!r.ok) refused.push({ time: at, playerId, type, reason: r.reason });
@@ -110,12 +111,12 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
     if (list.length > THOUGHTS_KEPT) list.shift();
   }
 
-  /** Give the engine an order, and remember it if it was accepted. */
-  function take(order) {
-    const result = engine.applyOrder(current, order, current.time);
-    current = result.state;
-    if (result.ok) journal.push({ time: current.time, order: structuredClone(order) });
-    return result;
+  /** Give the engine orders, one after the other, and remember those that were accepted. */
+  function take(orders) {
+    const { state: after, results } = engine.applyOrders(current, orders, current.time);
+    current = after;
+    for (const [i, r] of results.entries()) if (r.ok) journal.push({ time: current.time, order: structuredClone(orders[i]) });
+    return results;
   }
 
   return {
@@ -138,7 +139,8 @@ export function createLocalHost({ engine, state, speed, paused = false, bots, no
      */
     submit(order) {
       update();
-      return take(order);
+      const [result] = take([order]);
+      return { state: current, ...result };
     },
 
     /** Build an order envelope with a fresh local id, issued now. */

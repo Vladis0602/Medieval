@@ -3,15 +3,16 @@
 // cost, manpower, training time and upkeep. Whether an order would be accepted, and why not,
 // comes from engine.checkOrder. PC side panel and mobile bottom sheet share this content.
 
+import { infoHtml } from "../parts/info.js";
 import { icon, resourceIcon, unitIcon, unitPicture } from "../parts/icons.js";
 import { costHtml, shortText, upkeepText } from "../parts/cost.js";
 import { foldHtml } from "../parts/window.js";
-import { realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement } from "../../engine/index.js";
+import { realmCost, realmHours, realmRoster, recruitCost, recruitHours, armyUpkeep, levyCost, levyStatus, readyLevies, seasonAt, trainingHeld, unitRequirement, placementOk } from "../../engine/index.js";
 import { MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { hoursText } from "./build.js";
 import { shipOptionHtml, shipsInfo } from "./ships.js";
-import { plural } from "../format.js";
+import { listed, plural } from "../format.js";
 
 /** Short, player-facing text for an engine rejection. */
 function blockedText(rej, cost, resources) {
@@ -40,11 +41,11 @@ export function recruitOptions(id, { world, engine, state, playerId }) {
   const check = (payload) => engine.checkOrder(state, { orderId: "ui_check", playerId, issuedAt: state.time, type: "Recruit", payload });
   return realmRoster(rules.units, world.realms[realmId].culture).map((unit) => {
     const u = rules.units[unit];
-    const cost = recruitCost(rules.units, unit);
+    const cost = realmCost(rules, world, state, realmId, "force", recruitCost(rules.units, unit));
     const rej = check({ provinceId: id, unit });
     return {
       unit, name: u.name, cost, icon: unitPicture(rules, unit),
-      hours: recruitHours(rules.units, rules.buildings, unit, prov.buildings),
+      hours: realmHours(rules, world, state, realmId, "force", recruitHours(rules.units, rules.buildings, unit, prov.buildings)),
       upkeep: armyUpkeep(rules, { units: { [unit]: 1 } }),
       unique: Boolean(u.culture),
       code: rej?.code ?? null,
@@ -53,6 +54,44 @@ export function recruitOptions(id, { world, engine, state, playerId }) {
       locked: Boolean(rej) && LOCKED.has(rej.code),
     };
   });
+}
+
+/**
+ * What the realm must build before it can train the companies it can't train anywhere yet, cheapest way first:
+ * the province that lacks the fewest levels counts, of equals the capital. Units that need the same stand together.
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ * @returns {{building: string, text: string, units: {id: string, name: string}[], missing: number}[]}  building, pid: what to build first, and where
+ */
+export function soldierNeeds({ world, engine: { rules }, state, playerId }) {
+  const { realmId } = state.players[playerId], { capital } = state.realms[realmId];
+  const mine = world.provinceIds.filter((pid) => state.provinces[pid].owner === realmId).sort((a, b) => Number(b === capital) - Number(a === capital));
+  const byNeed = new Map();
+  for (const unit of realmRoster(rules.units, world.realms[realmId].culture)) {
+    const { needs, capitalOnly } = unitRequirement(rules.buildings, unit);
+    const lacks = mine.filter((pid) => !capitalOnly || pid === capital).map((pid) => {
+      const have = state.provinces[pid].buildings;
+      const open = Object.entries(needs).filter(([b, level]) => (have[b] ?? 0) < level);
+      const possible = open.every(([b]) => placementOk(rules.buildings, rules.terrain, b, world.provinces[pid]));
+      return { pid, open, missing: !possible ? Infinity : open.reduce((n, [b, level]) => n + level - (have[b] ?? 0), 0) };
+    });
+    if (!lacks.length || lacks.some((x) => !x.missing)) continue;
+    const best = lacks.reduce((a, b) => (b.missing < a.missing ? b : a));
+    if (best.missing === Infinity) continue;
+    const text = listed(best.open.map(([b, level]) => `${rules.buildings.buildings[b].name} ${level}`)) + (capitalOnly ? " in your capital" : "");
+    if (!byNeed.has(text)) byNeed.set(text, { pid: best.pid, building: best.open[0][0], text, units: [], missing: best.missing });
+    byNeed.get(text).units.push({ id: unit, name: rules.units[unit].name });
+  }
+  return [...byNeed.values()].sort((a, b) => a.missing - b.missing);
+}
+
+/**
+ * The levies one own province can raise, as rows for the realm's list.
+ * @param {string} id
+ * @param {{world: any, engine: any, state: any, playerId: string}} ctx
+ */
+export function levyOptions(id, ctx) {
+  const l = levyInfo(id, ctx);
+  return l.options.map((o) => ({ ...o, code: o.blocked ? "Levies" : null, ready: l.ready, grain: l.grain, cost: l.cost, harvest: l.harvest }));
 }
 
 /**
@@ -129,9 +168,9 @@ ${o.icon}<span class="tile-name">${esc(o.name)}</span>${mark ? `<span class="til
 const lostText = (lost) => Object.entries(lost).map(([r, v]) => `<span class="nowrap">${resourceIcon(r)}<span class="sr-only">${esc(label(r))} </span>${v.toFixed(1)}/h</span>`).join(" ") || "nothing";
 
 /** What raising costs the province, before and while levies are raised (D-115). */
-function levyCostHtml(l) {
+export function levyCostHtml(l, { info = true } = {}) {
   const cost = `${lostText(l.cost.lost)} and ${Math.abs(l.cost.morale)} morale${l.harvest ? ", double at harvest" : ""}`;
-  return `<p class="${l.cost.active ? "blocked" : "muted"}" id="levy-cost">${l.cost.active ? `Levies raised: this province loses ${cost}.` : `The first one costs this province ${cost}. More cost only grain.`}</p>`;
+  return `<p class="${l.cost.active ? "blocked" : "muted"}"${info ? ` id="levy-cost"` : ""}>${l.cost.active ? `Levies raised: this province loses ${cost}` : `The first costs this province ${cost}${info ? infoHtml("More of them cost only grain.") : ""}`}</p>`;
 }
 
 /** A picked levy: the buttons that raise it, what that costs, and the whole realm at once. */
@@ -139,7 +178,7 @@ function levyDetailHtml(o, l, folds) {
   const button = (n, text) => `<button type="button" class="btn${n === 1 ? " btn-secondary" : ""}" data-raise="${esc(o.unit)}" data-count="${n}"${o.blocked ? " disabled" : ""} aria-label="Raise ${n} ${esc(o.name)}">${text}</button>`;
   const r = l.realm;
   const realm = r.total > 0 ? foldHtml("realm-levies", `Whole realm (${plural(r.total, "company", "companies")} ready)`, folds["realm-levies"] ?? false,
-    `<div class="raise-realm"><p class="muted">Raises them all as ${esc(r.name)} in ${plural(r.provinces.length, "province", "provinces")}, for ${resourceIcon("grain")}<span class="sr-only">Grain </span>${Math.round(r.total * l.grain)}/h. The provinces also lose ${lostText(r.lost)} and morale.</p>
+    `<div class="raise-realm"><p class="muted">${esc(r.name)}, ${plural(r.provinces.length, "province", "provinces")}: ${resourceIcon("grain")}<span class="sr-only">Grain </span>${Math.round(r.total * l.grain)}/h, and the land loses ${lostText(r.lost)} and morale</p>
 <button type="button" class="btn" data-raise-realm="${esc(r.unit)}">Raise all ${r.total}</button></div>`) : "";
   return `<ul class="plain cards build-list"><li class="build-option${o.blocked ? " is-blocked" : ""}" data-tip="unit:${esc(o.unit)}">${o.icon}<div class="build-text"><strong>${esc(o.name)}</strong>
 <br><span class="muted">Free · ${hoursText(o.hours)} · upkeep ${resourceIcon("grain")}<span class="sr-only">Grain </span>${l.grain}/h</span>${o.blocked ? `<br><span class="blocked">${esc(o.blocked)}</span>` : ""}</div>
@@ -163,7 +202,7 @@ function queueHtml(r) {
   const at = (q) => (q.active ? `${Math.floor(q.progress * 100)}% · ${hoursText(q.hoursLeft)} left${bar(q.progress)}`
     : q.held ? `<span class="warn">Waits for your standing order: upkeep would be ${Number.isFinite(q.held.pct) ? `${Math.round(q.held.pct)}%` : "more than all"} of your gold, above ${q.held.maxPct}%</span>` : "waiting");
   const training = r.queue.map((q) => row("", q.icon, q.name, at(q), cancel("recruit", q)));
-  const ships = (r.ships?.queue ?? []).map((q) => row("", icon("ship", { cls: "icon-lg" }), q.name, at(q), cancel("ship", q)));
+  const ships = (r.ships?.queue ?? []).map((q) => row("", icon("ship", { cls: "icon-lg" }), q.name, `${q.port ? `For the Port on the ${esc(q.port)} · ` : ""}${at(q)}`, cancel("ship", q)));
   const all = [...muster, ...training, ...ships];
   return all.length ? `<h3>In progress${r.queue.length ? ` <span class="muted">${r.queue.length} of ${r.max} companies</span>` : ""}</h3><ul class="plain cards build-list">${all.join("")}</ul>` : "";
 }
@@ -177,21 +216,21 @@ function openTile(r, picked) {
 /**
  * The Recruit tab's HTML: every unit as a tile, the picked one with its price below. Buttons carry
  * data-slot (pick a tile), data-recruit, data-cancel-recruit, data-raise (with data-count),
- * data-raise-realm, data-ship, data-cancel-ship or data-fold.
+ * data-raise-realm, data-ship ("raider" or "raider:<port>"), data-port, data-cancel-ship or data-fold.
  * @param {NonNullable<ReturnType<typeof recruitInfo>>} r
  * @param {string} [notice]  the last recruit order's problem, if any
- * @param {{picked?: string|null, folds?: Record<string, boolean>}} [view]
+ * @param {{picked?: string|null, folds?: Record<string, boolean>, port?: string|null}} [view]
  */
-export function recruitSectionHtml(r, notice = "", { picked = null, folds = {} } = {}) {
+export function recruitSectionHtml(r, notice = "", { picked = null, folds = {}, port = null } = {}) {
   const l = r.levies, open = openTile(r, picked);
   const tiles = (list, more = () => ({})) => `<div class="tiles">${list.map((o) => unitTileHtml(o, open?.unit, more(o))).join("")}</div>`;
   const next = l.paused === "enemy" ? "an enemy army is here: no new ones" : l.nextDays === null ? "" : l.paused === "manpower" ? "no manpower for new ones" : `next in ${hoursText(l.nextDays * 24)}`;
   const levies = [`${l.ready} of ${Math.floor(l.limit + 1e-9)} ready`, l.raised >= 0.05 && `${Number(l.raised.toFixed(1))} raised`, next].filter(Boolean).join(" · ");
-  const detail = !open ? "" : l.options.includes(open) ? levyDetailHtml(open, l, folds) : r.options.includes(open) ? optionHtml(open, r.stock) : shipOptionHtml(open, r.ships.stock);
+  const detail = !open ? "" : l.options.includes(open) ? levyDetailHtml(open, l, folds) : r.options.includes(open) ? optionHtml(open, r.stock) : shipOptionHtml(open, r.ships.stock, r.ships.ports, port);
   return `<section class="build" id="recruit-section">${notice ? `<p class="blocked" role="alert">${esc(notice)}</p>` : ""}
 ${queueHtml(r)}
-<h3>Companies</h3>${tiles(r.options)}
 <h3 id="levies">Levies <span class="muted">${levies}</span></h3>${tiles(l.options, (o) => ({ mark: o.blocked ? "" : String(l.ready) }))}
+<h3>Companies</h3>${tiles(r.options)}
 ${r.ships ? `<h3 id="ships">Ships</h3>${tiles(r.ships.options, () => ({ kind: "ship" }))}` : ""}
 <div id="recruit-detail">${detail}</div>
 </section>`;

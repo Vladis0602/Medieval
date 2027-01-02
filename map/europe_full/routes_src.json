@@ -1,0 +1,7 @@
+{
+ "schemaVersion": 1,
+ "notes": "Routes the user drew by hand in the route editor (map.html, D-278). The map tools leave them as they are. Change them with python3 tools/apply_routes.py.",
+ "roads": {},
+ "lanes": {},
+ "shores": {}
+}

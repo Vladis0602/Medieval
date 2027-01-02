@@ -2,6 +2,8 @@
 // selects them again. An aid of the interface, not game state: kept in the browser, for the last
 // game played. Pure but for the injected storage.
 
+import { safeStorage } from "./browserStorage.js";
+
 const KEY = "medieval.armyGroups";
 
 /**
@@ -37,8 +39,4 @@ export function createArmyGroups(gameId, storage = safeStorage()) {
     /** The numbers an army has. @param {string} id @returns {string[]} */
     of: (id) => Object.keys(groups).filter((n) => groups[n].includes(id)),
   };
-}
-
-function safeStorage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
 }

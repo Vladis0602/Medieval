@@ -103,3 +103,36 @@ test("number groups: kept for this game only, without armies that are gone", () 
   box.set("medieval.armyGroups", "{broken");
   assert.deepEqual(createArmyGroups("game_1", storage).of("army_1"), []);
 });
+
+test("companies nobody can train yet: what to build is said once, with a way there (D-316)", () => {
+  const s = fresh();
+  for (const p of Object.values(s.provinces)) if (p.owner === "west") p.buildings = {};
+  const page = html(s, { kind: "recruit" });
+  assert.match(page, /Build first, for better soldiers/);
+  const { needs, tiles } = info(s, { kind: "recruit" });
+  assert.ok(needs.length && needs.every((n) => n.units.length), "every need is for somebody");
+  assert.equal(new Set(needs.map((n) => n.text)).size, needs.length);
+  const [first] = needs, one = html(s, { kind: "recruit", pick: first.units[0].id });
+  assert.equal(one.match(/data-works="need:/g).length, 1);
+  assert.match(one, new RegExp(`data-works="build:${first.pid}:${first.building}"`));
+  assert.doesNotMatch(one, /class="blocked">Needs /, "the provinces' reasons stay folded");
+  const selection = { works: newWorks() };
+  pressWorks(/** @type {any} */ ({ dataset: { works: `need:${first.building}` }, getAttribute: () => null }), { selection, orders: { clearNotice() {} }, refresh() {} });
+  assert.deepEqual([selection.works.kind, selection.works.pick], ["build", first.building]);
+  for (const p of Object.values(s.provinces)) if (p.owner === "west") p.buildings = Object.fromEntries(Object.keys(rules.buildings.buildings).map((b) => [b, 3]));
+  assert.deepEqual(info(s, { kind: "recruit" }).needs, []);
+  assert.ok(tiles[0].levy);
+});
+
+test("levies of the whole realm can be raised from the page (D-316)", () => {
+  const s = fresh(), given = [];
+  const t = info(s, { kind: "recruit" }).tiles.find((x) => x.levy && x.ready);
+  const r = t.rows.find((x) => !x.blocked);
+  assert.match(html(s, { kind: "recruit", pick: t.id }), new RegExp(`data-works="raise:${r.pid}:${t.id}:1"`));
+  const selection = { works: newWorks() };
+  const press = () => pressWorks(/** @type {any} */ ({ dataset: { works: `raise:${r.pid}:${t.id}:1` }, getAttribute: () => null }), { selection, orders: { give: (o) => given.push(o), clearNotice() {} }, refresh() {}, now: () => 9e6 });
+  press();
+  press();
+  assert.equal(given.length, 1, "a double click raises once");
+  assert.equal(engine.checkOrder(s, order("player_1", given[0].type, given[0].payload)), null);
+});

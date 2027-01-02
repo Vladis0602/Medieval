@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMapModel } from "../../ui/map/mapSvg.js";
-import { blockadeMarkers, fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
+import { FLEET, blockadeMarkers, fleetLine, fleetMarkers, restOfLine, seaBattleMarkers, seaChart } from "../../ui/map/fleets.js";
 import { fleetBarHtml, fleetInfo, seaTipHtml, voyageTipHtml } from "../../ui/panels/fleet.js";
 import { captureAlert, captureInfo, captureSectionHtml } from "../../ui/panels/capture.js";
 import { provinceInfo, provincePanelHtml } from "../../ui/panels/provinceInfo.js";
@@ -10,7 +10,9 @@ import { recruitInfo, recruitSectionHtml } from "../../ui/panels/recruit.js";
 import { newWorks, worksHtml, worksInfo } from "../../ui/panels/works.js";
 import { outlinerHtml, outlinerInfo } from "../../ui/panels/outliner.js";
 import { tipHtml } from "../../ui/panels/tips.js";
+import { shipOptions } from "../../ui/panels/ships.js";
 import { orderFor } from "../../ui/orders.js";
+import { undoOrders } from "../../ui/undo.js";
 import { noticeFor } from "../../ui/notifications/rules.js";
 import { createSelection } from "../../ui/selection.js";
 import { rules } from "../helpers.js";
@@ -70,6 +72,7 @@ test("the bar: ships, task, and a voyage with its forecast", () => {
 test("another realm's fleet has no buttons", () => {
   const s = war();
   const id = fleet(s, "east", W, { cog: 1 });
+  fleet(s, "west", W, { cog: 1 }); // a lookout (D-336)
   assert.doesNotMatch(fleetBarHtml(fleetInfo(id, null, ctx(see(s)))), /data-fleet=|data-command=/);
 });
 
@@ -82,6 +85,7 @@ test("the buttons make the engine's orders", () => {
   assert.deepEqual(orderFor("Fleet", "split", sel), { type: "SplitFleet", payload: { fleetId: "fleet_1", ships: { cog: 1 } }, section: "army" });
   assert.equal(orderFor("Fleet", "disband", sel).type, "DisbandFleet");
   assert.deepEqual(orderFor("BuildShip", "cog", sel).payload, { provinceId: WM, ship: "cog" });
+  assert.deepEqual(orderFor("BuildShip", `cog:${W}`, sel).payload, { provinceId: WM, ship: "cog", port: W });
   const selection = createSelection();
   selection.pickFleet("fleet_1");
   assert.ok(selection.any() && !selection.armies().length);
@@ -101,7 +105,7 @@ test("ships are built from the Recruit tab and the Build page, and show in the l
   const page = worksInfo(ctx(view), works);
   assert.ok(page.tiles.length >= 3);
   assert.match(worksHtml(page, { works }), new RegExp(`data-works="ship:${WM}:cog"`));
-  assert.ok(outlinerInfo(ctx(view)).work.some((w) => w.name === "Raider"));
+  assert.ok(outlinerInfo(ctx(view)).recruits.some((w) => w.name === "Raider"));
   assert.doesNotMatch(outlinerHtml(outlinerInfo(ctx(view))), /out-fleets/);
   fleet(s, "west", WM, { cog: 2 });
   assert.match(outlinerHtml(outlinerInfo(ctx(see(s)))), /data-go="fleet:/);
@@ -159,10 +163,53 @@ test("plundered coasts show in the fleet bar, the province, its output and the o
   assert.match(fleetBarHtml(mine), /Plunders the coast of Ironhold/);
   const theirs = { world, engine, state: engine.visibleState(s, "p_east"), playerId: "p_east" };
   const c = captureInfo(IH, theirs);
-  assert.match(captureSectionHtml(c), /plunders this coast[\s\S]*Ships take 10%[\s\S]*on guard/);
+  assert.match(captureSectionHtml(c), /plunders this coast[\s\S]*They take 10% of its output[\s\S]*on guard/);
   assert.match(captureAlert(c), /^Plundered from the sea by /);
   assert.match(tipHtml(`output:${IH}:gold`, theirs), /Plundered from the sea<\/dt><dd>−10%/);
   assert.doesNotMatch(tipHtml(`output:${IH}:manpower`, theirs), /Plundered/);
   s.fleets[id].at = WM;
   assert.match(fleetBarHtml(fleetInfo(id, E, ctx(see(s))), { mode: "move" }), /Raid: plunders Ironhold/);
+});
+
+test("a ship names the Shipyard it is built in, also where the Port is still missing (D-263)", () => {
+  const s = setup(), blocked = (ship) => shipOptions(WM, ctx(s)).find((o) => o.ship === ship).blocked;
+  s.provinces[WM].buildings = {};
+  assert.equal(blocked("cog"), "Needs Shipyard 1, and a Port before it");
+  s.provinces[WM].buildings = { port: 1 };
+  assert.equal(blocked("cog"), "Needs Shipyard 1");
+  s.provinces[WM].buildings = { port: 1, shipyard: 1 };
+  assert.equal(blocked("war_galley"), "Needs Shipyard 2");
+  s.provinces[WM].buildings = { shipyard: 2 };
+  assert.equal(blocked("cog"), "Needs Shipyard 1, and a Port before it", "the Port was destroyed");
+  assert.match(tipHtml("ship:war_galley", ctx(s)), /Built in<\/dt><dd>Shipyard 2/);
+});
+
+test("a fleet on the way between two seas (D-301): marker, line, name, order and undo", () => {
+  const line = (a, b) => ({ W: { E: [[0, 0], [10, 0]], T: [[0, 0], [0, 10]] }, E: { W: [[10, 0], [0, 0]] }, T: { W: [[0, 10], [0, 0]] } })[a][b];
+  const sea = { zones: { W: [0, 0], E: [10, 0] }, zoneOf: { T: ["W"] }, sail: line, at: (id) => ({ W: [0, 0], E: [10, 0], T: [0, 10] })[id], home: () => "W", shore: () => null };
+  const near = (got, want) => assert.deepEqual(got.map((p) => p.map((v) => Math.round(v * 1e6) / 1e6)), want);
+  const lies = { id: "fleet_1", owner: "x", at: "W", spot: { to: "E", f: 0.4 }, move: null, ships: { cog: 1 }, lost: {}, task: "guard" };
+  const [m] = fleetMarkers(sea, { fleets: { fleet_1: lies }, time: 0 });
+  assert.deepEqual([m.x, m.y, m.dx, m.dy, m.onWay], [4, 0, 0, -FLEET.overWay, true], "above its point, which the dot marks (D-341)");
+  near(fleetLine(sea, lies, 0, { path: [], back: false, stop: { at: "W", to: "E", f: 0.1 } }), [[4, 0], [1, 0]]);
+  near(fleetLine(sea, lies, 0, { path: ["W", "T"], back: false, stop: null }), [[4, 0], [0, 0], [0, 10]]);
+  near(fleetLine(sea, lies, 0, { path: ["W"], back: false, stop: { at: "W", to: "T", f: 0.5 } }), [[4, 0], [0, 0], [0, 5]]);
+  const sails = { ...lies, spot: null, move: { path: [], stop: { at: "E", to: "W", f: 0.2 }, leg: { from: "W", to: "E", startedAt: 0, arriveAt: 100, stopAt: 80 } } };
+  near(fleetLine(sea, sails, 50), [[5, 0], [8, 0]]);
+  near(fleetLine(sea, sails, 50, { path: [], back: true, stop: { at: "W", to: "E", f: 0.2 } }), [[5, 0], [2, 0]]);
+  assert.deepEqual(orderFor("Fleet", `go:guard:${W}|${E}|0.25`, { province: null, army: null, fleet: "fleet_1" }).payload, { fleetId: "fleet_1", to: W, toward: E, frac: 0.25, task: "guard" });
+  const undo = undoOrders(["fleet_1"], { fleets: { fleet_1: lies } }, { fleets: { fleet_1: { ...sails, at: "W" } }, time: 50 });
+  assert.deepEqual(undo, [{ type: "MoveFleet", payload: { fleetId: "fleet_1", to: "W", toward: "E", frac: 0.4 } }]);
+  assert.deepEqual(undoOrders(["fleet_1"], { fleets: { fleet_1: lies } }, { fleets: { fleet_1: lies } }), []);
+});
+
+test("the bar of a fleet under way to a point of a way says where and when (D-301)", () => {
+  let s = setup();
+  const id = fleet(s, "west", W, { war_galley: 2 });
+  s = ok(s, "west", "MoveFleet", { fleetId: id, to: W, toward: E, frac: 0.3 });
+  const info = fleetInfo(id, { place: E, lane: { at: E, to: W, f: 0.2 } }, ctx(see(s)));
+  assert.match(info.status, /^Sailing to the .+, towards the .+ · arrives Day/);
+  assert.match(info.order.the, /, towards the /);
+  assert.ok(info.order.hours > 0 && !info.order.blocked);
+  assert.match(fleetBarHtml(info, {}), /arrives Day/);
 });

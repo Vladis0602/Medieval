@@ -6,7 +6,7 @@
 // Who wins (M10, GDD §20, D-144; numbers in the scenario's `victory`), checked every economy tick:
 //   1. an alliance with alliance.earlyWinShare of all VP, each member holding alliance.memberMinShare;
 //   2. a realm that holds earlyWinShare alone;
-//   3. when matchYears are over, the alliance or realm with the most VP.
+//   3. when the years of the match are over (state.years, chosen at the start, D-308), the alliance or realm with the most VP.
 // In 1 and 3 an alliance counts once it is alliance.minAgeDays old, and only its members who have
 // been in it that long: nobody joins the leader at the last minute. Then state.result is set, and
 // the match stands still: nothing more happens and no order is accepted (engine/engine.js).
@@ -21,7 +21,8 @@ import { MS_PER_DAY } from "./time.js";
  */
 export function realmVp(world, state) {
   /** @type {Record<string, number>} */
-  const out = Object.fromEntries(world.realmIds.map((id) => [id, 0]));
+  const out = {};
+  for (const id of world.realmIds) out[id] = 0;
   for (const pid of world.provinceIds) {
     const owner = state.provinces[pid].owner;
     out[owner] = (out[owner] ?? 0) + world.provinces[pid].vp;
@@ -94,8 +95,8 @@ export function sideRanking(world, state) {
 /** VP needed for a share of the total. */
 export const vpNeeded = (world, share) => Math.ceil(share * world.vpTotal - 1e-9);
 
-/** Game ms at which the match ends at the latest. */
-export const matchEnd = (rules, world) => world.scenario.victory.matchYears * rules.terrain.seasons.order.length * rules.terrain.seasons.lengthDays * MS_PER_DAY;
+/** Game ms at which the match ends at the latest. @param {import("./rules.js").Rules} rules @param {{years: number}} state */
+export const matchEnd = (rules, state) => state.years * rules.terrain.seasons.order.length * rules.terrain.seasons.lengthDays * MS_PER_DAY;
 
 /** @returns {{reason: "alliance"|"solo"|"yearEnd", allianceId: string|null, winners: string[]}|null} */
 function findWinner(rules, world, state) {
@@ -107,7 +108,7 @@ function findWinner(rules, world, state) {
   if (together) return { reason: "alliance", allianceId: together.allianceId, winners: together.realms };
   const [first] = realmRanking(world, state);
   if (first && first.vp >= vpNeeded(world, V.earlyWinShare)) return { reason: "solo", allianceId: null, winners: [first.realmId] };
-  if (state.time < matchEnd(rules, world) || !sides.length) return null;
+  if (state.time < matchEnd(rules, state) || !sides.length) return null;
   const equal = sides.filter((x) => byStrength(x, sides[0]) === 0);
   return { reason: "yearEnd", allianceId: equal.length === 1 ? sides[0].allianceId : null, winners: equal.flatMap((x) => x.realms) };
 }

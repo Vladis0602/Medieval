@@ -261,6 +261,7 @@ function applyAcceptAlliance(draft, order, ctx) {
   const alliance = allianceOf(draft, o.from) ?? allianceOf(draft, o.to);
   if (!alliance) foundAlliance(draft, [o.from, o.to], "agreed");
   else joinAlliance(draft, alliance.id, Object.hasOwn(alliance.members, o.from) ? o.to : o.from);
+  for (const other of Object.values(draft.proposals)) if (other.kind === "alliance" && allied(draft, other.from, other.to)) dropOffer(draft, ctx, other); // they are allies now, through a third
 }
 
 function validateLeave(state, order, ctx) {

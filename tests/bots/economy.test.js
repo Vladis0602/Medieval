@@ -17,15 +17,17 @@ const G = rules.data.bots.global;
 const AT = { spring: 0, autumn: days(14), winter: days(21) };
 
 /**
- * East is a bot and holds Fenmoor. West's army stands in Westmarch, just across the border and in
- * plain sight ("near"); in Greenwood the forest hides it ("away"); Ironhold is east's own land.
+ * East is a bot and holds Fenmoor. West's army stands in Westmarch, just across the border on the road
+ * to Fenmoor and in sight of its walls ("near"); in Greenwood it is out of sight ("away"); Ironhold is east's own land.
  */
+const ROAD = { prov_westmarch: { a: "prov_westmarch", b: "prov_fenmoor", f: 0.49 } };
+const stand = (army, at) => Object.assign(army, { location: at, road: ROAD[at] ?? null });
 function game({ season = "spring", enemyAt = "prov_greenwood", change = () => {} } = {}) {
   const s = structuredClone(engine.advanceTo(engine.createGame({ gameSeed: 7, players: [{ id: "p", realmId: "west" }] }), AT[season]));
   Object.assign(s.realms.east.resources, { gold: 3000, grain: 3000, timber: 1000, iron: 500, horses: 50 });
   Object.assign(s.provinces.prov_fenmoor, { owner: "east", levyPool: 3 });
   for (const [id, a] of Object.entries(s.armies)) if (a.location === "prov_fenmoor") delete s.armies[id];
-  Object.values(s.armies).find((a) => a.owner === "west" && a.role === "field").location = enemyAt;
+  stand(Object.values(s.armies).find((a) => a.owner === "west" && a.role === "field"), enemyAt);
   change(s);
   return s;
 }
@@ -49,6 +51,19 @@ test("it builds one thing at a time per think: the one that repays soonest, with
   assert.match(t.why, /repays its cost in about \d+ h/);
   const next = obey(game(), [t]);
   assert.notEqual(think(builder, next)[0]?.payload.provinceId, t.payload.provinceId, "never two works in one province");
+});
+
+test("with Market Town and Church built, it builds a Trading Post if the land is rich enough, and never a Port (D-330)", async () => {
+  const { rules: r, world } = await loadWorld("europe_full", "1200");
+  const e = createEngine(r, { world });
+  const B = r.buildings.buildings;
+  const s = structuredClone(e.createGame({ gameSeed: 1, players: [] }));
+  for (const realm of Object.values(s.realms)) for (const g of Object.keys(realm.resources)) realm.resources[g] = 20000;
+  for (const p of Object.values(s.provinces)) for (const id of ["market_town", "church"]) p.buildings[id] = B[id].maxLevel;
+  const bots = createBots(e, { behaviours: [builder] });
+  const built = bots.ids(s).flatMap((id) => bots.think(s, id)).map((t) => t.payload.building);
+  assert.ok(built.includes("trading_post"), `built: ${built}`);
+  assert.ok(!built.includes("port"));
 });
 
 test("it keeps a reserve, and a warlike bot a larger one", () => {
@@ -105,7 +120,7 @@ test("levies go home once a day when it is calm, and at harvest even with an ene
   const later = (day, enemyAt) => {
     const x = structuredClone(s);
     if (enemyAt === "prov_greenwood") peace(x);
-    Object.values(x.armies).find((a) => a.owner === "west" && a.role === "field").location = enemyAt;
+    stand(Object.values(x.armies).find((a) => a.owner === "west" && a.role === "field"), enemyAt);
     return structuredClone(engine.advanceTo(x, day));
   };
   assert.deepEqual(think(levies, later(hours(12), "prov_greenwood")), [], "not at noon");

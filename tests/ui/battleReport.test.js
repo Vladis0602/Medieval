@@ -6,7 +6,6 @@ import { loadMapFiles } from "../../host/loadGame.js";
 import { battleReport, battleReportHtml } from "../../ui/panels/battleReport.js";
 import { collectNotices } from "../../ui/notifications/rules.js";
 import { logHtml } from "../../ui/notifications/view.js";
-import { homeHtml } from "../../ui/pc/homePanel.js";
 import { noNewGarrisons as rules, FIXTURE_MAPS, order } from "../helpers.js";
 
 const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
@@ -55,12 +54,11 @@ test("the cards hold what the event says: what came, and what was left", () => {
   assert.match(html, /role="img" aria-label="Strength after \d+ rounds: /);
 });
 
-test("the news and the overview open it; a battle of others, or no battle, has none", () => {
+test("the news open it; a battle of others, or no battle, has none", () => {
   const { notices } = collectNotices(view(done).state, 0, view(done));
   const n = notices.find((x) => x.id === event.id);
   assert.equal(n.report, event.id);
   assert.match(logHtml({ items: [n], unread: 0 }, { autoPause: true }), new RegExp(`data-report="${event.id}"[\\s\\S]*Battle report`));
-  assert.match(homeHtml({ day: 1, days: 28, race: [] }, { alerts: [], news: [n], open: true }), new RegExp(`data-news="report:${event.id}"`));
   assert.equal(notices.filter((x) => x.report).length, 1, "only battles");
   assert.equal(battleReport(event.id, { ...view(done), realmId: "nobody" }), null);
   assert.equal(battleReport("evt_none", view(done)), null);
@@ -75,7 +73,7 @@ const withEvents = (...events) => ({ ...view(done), state: { ...view(done).state
 test("commanders: only what was told right after this battle", () => {
   const fate = (type, name, time = event.time) => ({ id: `evt_${name}`, type, time, payload: { realm: "east", characterId: "c", name, role: "commander", provinceId: GW, by: "west" } });
   const r = battleReport(event.id, withEvents(event, fate("CommanderCaptured", "Sir <Odo>"), fate("CommanderKilled", "Later", event.time + 1)));
-  assert.deepEqual(r.fates, [`Sir <Odo> of ${world.realms.east.name}: captured`]);
+  assert.deepEqual(r.fates, ["Sir <Odo> of East: captured"]);
   assert.match(battleReportHtml(r), /Sir &lt;Odo&gt;/);
 });
 
@@ -94,5 +92,5 @@ test("a storm, a sally, a draw and a battle at sea", () => {
   const r = battleReport(sea.id, withEvents(sea));
   assert.deepEqual(r.sides.map((s) => s.outcome), ["won", "destroyed"]);
   assert.match(battleReportHtml(r, true), new RegExp(`is-gone" data-tip="ship:${ship}"`));
-  assert.match(battleReportHtml(r, true), /2.5 of 3 ships left/);
+  assert.match(battleReportHtml(r, true), /83% strength left/);
 });

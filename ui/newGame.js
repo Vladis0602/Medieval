@@ -1,5 +1,5 @@
 // The new-game screen (M12, D-163): pick the scenario, a realm on the map or in the list, the
-// difficulty and the speed. It covers the page until Start is pressed; the game doesn't exist yet.
+// difficulty, the length and the speed. It covers the page until Start is pressed; the game doesn't exist yet.
 
 import { hasPort, seafarer } from "../engine/index.js";
 import { matchEnd } from "../engine/victory.js";
@@ -11,6 +11,7 @@ import { MIN_ZOOM } from "./map/camera.js";
 import { provinceFill } from "./map/mapSvg.js";
 import { mountMap } from "./map/mapView.js";
 import { knowArms } from "./parts/arms.js";
+import { goodsHtml } from "./parts/goods.js";
 import { icon, shieldIcon } from "./parts/icons.js";
 import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
@@ -37,14 +38,22 @@ export function realmChoices(rules, world) {
     const profile = realmProfile(rules, world, view, r.id);
     return {
       id: r.id, name: r.name, color: r.color ?? null, playable: world.realms[r.id].playable, rating: RATINGS[r.difficulty] ?? "",
-      intro: r.intro ?? "", ruler: r.ruler ?? null,
+      first: firstRank(world, r.id) < Infinity, intro: r.intro ?? "", ruler: r.ruler ?? null,
       provinces: own.length, vp: own.reduce((n, pid) => n + world.provinces[pid].vp, 0), vpTotal: world.vpTotal,
       special: seafarer(rules, world, r.id)?.text ?? "",
       enemies: wars.flatMap((w) => (w.a === r.id ? [name(w.b)] : w.b === r.id ? [name(w.a)] : [])),
       lacks: profile?.deficits ?? [], plenty: profile?.surpluses ?? [],
     };
-  }).sort((a, b) => Number(b.playable) - Number(a.playable));
+  }).sort((a, b) => Number(b.playable) - Number(a.playable) || byFirst(world, a.id, b.id));
 }
+
+/** Where a realm stands among those the scenario names as good for a first game. */
+const firstRank = (world, id) => { const i = (world.scenario.firstGame ?? []).indexOf(id); return i < 0 ? Infinity : i; };
+
+const byFirst = (world, a, b) => { const [x, y] = [firstRank(world, a), firstRank(world, b)]; return x === y ? 0 : x - y; }; // Infinity − Infinity is no number
+
+/** What the game is, for someone who has never seen it. */
+const aboutText = (years) => `Rule a realm of the Middle Ages for ${years === 1 ? "a year" : `${["", "", "two", "three"][years] ?? years} years`}. Conquer, trade and make allies: the realm or alliance with the most victory points wins.`;
 
 /** What a level of difficulty.json does, in plain words. */
 export function difficultyText({ startResourcesPct: pct, startMoraleAdd: morale }) {
@@ -53,12 +62,14 @@ export function difficultyText({ startResourcesPct: pct, startMoraleAdd: morale 
   return parts.length ? `You start with ${parts.join(" and ")}; the others start as usual.` : "You start as the scenario sets it.";
 }
 
+/** The years a game set up like this lasts. */
+export const yearsOf = (rules, world, { length }) => rules.data.time.lengths[length]?.years ?? world.scenario.victory.matchYears;
+
 /** Real hours a whole game takes at a speed, to the nearest half. */
-const realHours = (rules, world, speed) => Math.round((2 * matchEnd(rules, world)) / MS_PER_HOUR / rules.time.gameSpeeds[speed]) / 2;
+const realHours = (rules, years, speed) => Math.round((2 * matchEnd(rules, { years })) / MS_PER_HOUR / rules.time.gameSpeeds[speed]) / 2;
 
 const list = (items) => (items.length ? esc(items.join(", ")) : "—");
 /** Goods, each with its icon. */
-const goods = (ids) => (ids.length ? ids.map((id) => `<span class="ng-good">${icon(id)}${esc(id)}</span>`).join(" ") : "—");
 
 function detailsHtml(r) {
   const s = r.ruler;
@@ -66,8 +77,8 @@ function detailsHtml(r) {
 ${s ? `<dt>Ruler</dt><dd>${esc(s.name)}, ${s.age} · martial ${s.martial}</dd>` : ""}
 <dt>Provinces</dt><dd>${r.provinces}, with ${r.vp} of ${r.vpTotal} victory points</dd>
 <dt>At war with</dt><dd>${r.enemies.length ? list(r.enemies) : "nobody"}</dd>
-<dt>Lacks</dt><dd>${goods(r.lacks)}</dd>
-<dt>Plenty of</dt><dd>${goods(r.plenty)}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
+<dt>Lacks</dt><dd>${goodsHtml(r.lacks, "—")}</dd>
+<dt>Plenty of</dt><dd>${goodsHtml(r.plenty, "—")}</dd></dl>${r.special ? `<p>${icon("ship")} ${esc(r.special)}</p>` : ""}</div>`;
 }
 
 function realmHtml(r, chosen) {
@@ -93,12 +104,14 @@ const scenariosHtml = (maps, setup) => {
  */
 export function newGameHtml({ rules, world, maps, setup, realms, note = "", saves = "" }) {
   const { levels } = rules.data.difficulty;
-  const { paces } = rules.data.time;
-  const hours = realHours(rules, world, setup.speed);
-  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div>${scenariosHtml(maps, setup)}</header>
-<div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2><ul>${realms.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul></section></div>
+  const { paces, lengths } = rules.data.time;
+  const hours = realHours(rules, yearsOf(rules, world, setup), setup.speed);
+  const firsts = realms.filter((r) => r.first), rows = (list) => `<ul>${list.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul>`;
+  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div><p class="ng-about">${esc(aboutText(yearsOf(rules, world, setup)))}</p>${scenariosHtml(maps, setup)}</header>
+<div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2>${firsts.length ? `<h3>Good for a first game</h3>${rows(firsts)}<h3>All other realms</h3>` : ""}${rows(realms.filter((r) => !r.first))}</section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
+${segments("length", "Length", Object.entries(lengths).map(([id, l]) => ({ id, name: l.name })), setup.length, lengths[setup.length]?.text ?? `${yearsOf(rules, world, setup)} years, as the scenario has it.`)}
 ${segments("speed", "Speed", START_SPEEDS, setup.speed, `About ${hours === 1 ? "an hour" : `${hours} hours`} a game. You can change it later.`)}
 <div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
 }
@@ -136,9 +149,17 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
   const list = { all: false, sure: null, busy: false };
   const draw = () => {
     patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
-    preview.show(setup.realmId);
+    preview?.show(setup.realmId);
   };
-  const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); draw(); };
+  const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = null; mapEl.innerHTML = ""; draw(); drawMap(); };
+  /** The map takes longer than all the rest: it comes once the choices are on the screen (D-324). */
+  const drawMap = () => {
+    cancel();
+    let timer = 0;
+    const frame = requestAnimationFrame(() => { timer = setTimeout(() => { preview = mountPreview(mapEl, loaded, opening(loaded), pickOnMap); preview.show(setup.realmId); }); });
+    cancel = () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  };
+  let cancel = () => {};
   const choose = (change) => { note = ""; list.sure = null; setup = { ...setup, ...change }; draw(); };
   const pickOnMap = (realmId) => {
     if (!realms.some((r) => r.id === realmId && r.playable)) return;
@@ -161,7 +182,8 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
   body.addEventListener("change", (e) => { const s = /** @type {HTMLSelectElement} */ (e.target); if (s.matches("[data-scenario]")) change(s.value); });
   /** Uncover the page: the game's map uses the same shape ids, so this one goes. */
   const close = () => {
-    preview.destroy();
+    cancel();
+    preview?.destroy();
     el.hidden = true;
     el.innerHTML = "";
     for (const x of behind) x.inert = false;
@@ -187,9 +209,10 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
     body.addEventListener("click", (e) => {
       const b = /** @type {HTMLElement} */ (e.target).closest("button");
       if (!b) return;
-      if (b.dataset.realm) { choose({ realmId: b.dataset.realm }); preview.find(b.dataset.realm); }
+      if (b.dataset.realm) { choose({ realmId: b.dataset.realm }); preview?.find(b.dataset.realm); }
       else if (b.dataset.difficulty) choose({ difficulty: b.dataset.difficulty });
       else if (b.dataset.pace) choose({ pace: b.dataset.pace });
+      else if (b.dataset.length) choose({ length: b.dataset.length });
       else if (b.dataset.speed) choose({ speed: b.dataset.speed });
       else if (b.hasAttribute("data-start")) {
         if (list.busy) return;

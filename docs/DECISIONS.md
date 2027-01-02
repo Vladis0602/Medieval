@@ -2149,7 +2149,7 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **In play:** armies still march from town to town in the same time. Sailing times follow the lane lengths: Kattegat to the Danish Straits 15% longer, Ionian to Aegean 13%, Cretan to Aegean 7%, Channel to Biscay 6% shorter, the rest within 5%. Coast roads: Sicily's to the Ionian 31 km instead of 124, Bithynia's to the Black Sea 30 instead of 101, Scania's to the Kattegat 22 instead of 59, Vestland's to the Norwegian Sea 59 instead of 18.
 
 ### Proposals waiting for the user (2026-12-28)
-- `docs/GOLD_AND_GOODS_PROPOSAL.md`: realms spend 111% of their gold income, but 34% of their grain, 30% of their timber, 12% of their iron and 2% of their horses. Upkeep and prices partly in goods, tried on copies.
+- `docs/GOLD_AND_GOODS_PROPOSAL.md`: steps A to C are built (D-252). Step D (feasts, mercenaries) waits.
 - `docs/COMPETITIVENESS_PLAN.md`: steps after the SWOT analysis, from the ending of a match to spies, stories and multiplayer.
 
 ### D-251 · 🟡 · Full bot matches of 2026-12-28 on All Europe
@@ -2161,3 +2161,735 @@ Chosen by the user from three sketches of the same screen (`docs/wireframes/art-
 - **New routes:** 12 matches, no refused orders, as many wars, battles and conquests as before. England wins 7 of 12; too few matches to blame the routes.
 - **Not changed:** the balance. The user decides.
 
+### D-252 · 🟡 · Goods matter as much as gold; England and the Welfs a little weaker
+The user approved steps A to C of `docs/GOLD_AND_GOODS_PROPOSAL.md` and the correction of D-251 (2026-12-28).
+- **Why:** bots spent 111% of their gold income, but 34% of their grain, 30% of their timber and 12% of their iron. Gold decided everything.
+- **Upkeep (A):** professional armies pay 45% gold and 55% grain (was 70 and 30), forts 40% gold and 60% grain, buildings 40% gold and 60% timber. Fleets as before. The level numbers are rounded to 0.1.
+- **Prices (B):** the four field professionals cost 20 to 24% less gold and more iron, timber, grain or horses. Their value is the same, so the simulator's 40 targets still hold.
+- **Yield (C):** gold and timber 20% less, iron 30%, horses 36%; also the gold of rivers, coasts and trade hubs 20%, or it would have counted for more than before. Grain and manpower are unchanged. With horses at 0.32 no realm lacks more than it may, so no province changed its resource.
+- **Bots:** an army may cost a fifth less of the gold income (its food costs more now); nobody is trained, and no fort raised away from an enemy, while the grain in store would not last 10 days at the harvest of the poorer season ahead (soldiers bought on the autumn harvest starved in Winter); grain promised by allies doesn't count, because the contract can end; a realm that eats more than it grows doesn't spend its last grain on buildings. A building may take 225 h to repay (was 200) and a raid bring a fifth less, as everything yields less. High taxes are a cure for missing gold only, not for missing grain.
+- **Screens:** building and fort upkeep shows every good; the alert and the message about unpaid upkeep name what is missing; the tax hint comes only when gold runs out.
+- **England and the Welfs (All Europe only):** their friendship is +1 (was +2), and Normandy is no longer a stronghold, so England starts with 19 points (was 21). All other realms outside Byzantium have only their capital as a stronghold.
+- **Kept out:** step D (feasts, mercenaries), so horses still have little use.
+- **Measured:** share of income spent in two Swift matches (before the last change to the bots' food check): gold 111%, grain 62% (was 34), timber 54% (30), iron 34% (12), horses 5% (2). Twelve Swift matches: no refused orders, 3 of 5 targets; England wins 5 of 12, five realms never win. Too few matches to judge; the full runs follow overnight.
+- **Known:** Novgorod, which has little farmland, can still run out of grain while its gold piles up, unless it finds an ally who sells.
+
+### D-253 · ✅ · Every province by the sea has a way to it; one port can serve several seas (2026-12-28)
+- **Asked by the user:** provinces with a coast but no sea route (Dalarna, Tavastia) and pairs of ports next to each other (Finland, Estonia). Both are rules for every map now.
+- **By the sea means a port:** 13 provinces became coastal: Saxony, Westphalia, Brabant, Verona, Romagna, Midlands, Navarre, Teruel, Västergötland, Dalarna, Tavastia, Dnieper Steppe, Don Steppe (four of them on the smaller map). Like every coast they yield a little more gold and grain and have one more building slot. Vladimir and Beloozero only touch the edge of the map. The validator refuses a province with a shore on its mainland and no sea.
+- **New sea:** the Sea of Azov, joined to the northern Black Sea through the strait of Kerch.
+- **One port, several seas:** `tools/build_shores.py` weighs a second port against the way round to the sea, and never puts two of one province less than 60 km apart. 32 coastal provinces are on more than one sea; 16 of them have two ports, on coasts that face different ways (Jutland, Brittany, Calabria), the others one, whose sea route forks. The validator checks the distance.
+- **Nothing crosses at sea:** where two routes have to meet, the one joins the other for a stretch and leaves it again (`Net.weave` in `tools/forks.py`). The validator refuses a crossing. A ship may still pass a road on the water: over a strait, or at a river mouth (the road from Flanders to Holland and Antwerp's route).
+- **In play:** a shared port has one coast road and one coastal fort, named by the first of its seas (`ports` in the world, `portName`, `portSeas`). Whoever holds it meets enemies who land there from any of those seas, and a manned fort sees the seas next to all of them. A blockade still closes one sea at a time.
+- **Saves:** still load. A coastal fort that stood on a second road next to the first stays, but can't be raised further.
+- **Bot check** (12 Swift matches, before D-254): no refused orders, 3 of 5 targets met. France won 4 (2.7 times its fair share); Poland, Byzantium, Sicily, Novgorod, Norway and the Papal States never. No balance change: the full run decides.
+
+### D-254 · ✅ · Landmark lakes and rivers; roads go round the lakes (2026-12-28)
+- **Asked by the user:** more flavour, such as Lake Balaton and the Danube, and no road through a lake.
+- **What:** 31 lakes and 50 rivers of All Europe, listed in `map/europe_full/waters_src.json`, taken from Natural Earth (public domain) by `tools/import_waters.py` into `waters` in `map.json`. The smaller map gets its part of them. Modern reservoirs are left out.
+- **Roads:** for `build_ways.py` a lake is water, so roads lead round it: 33 roads and 6 coast roads used to cross one. The validator refuses a road with more than 1.5 km in a lake, and a town in one. Rivers don't bend roads: there are bridges.
+- **Two towns moved to where they are:** Novgorod stood in Lake Ilmen (28 km north now), Ohrid just in its lake (5 km). Their roads are up to 10% longer or 16% shorter: Novgorod to Tver 319 km (was 291), to Ingria 144 (was 172).
+- **Only drawn:** the rules don't know lakes and rivers. The `river` feature of a province, which counts in play, stays as it was and need not match a drawn river.
+- **Speed:** names along a river slow every redraw even while hidden (48 → 43 frames per second up close on an emulated phone), so only the names in view are on the page, and rivers are cut into pieces (`inView.js`): 46 again.
+- **Measured** (12 Swift matches, moved towns and new roads): no refused orders, 3 of 5 targets; France won 4 of 12 (2.79 times its fair share), nine realms never. Too few to act on.
+- **On the map:** `ui/map/waters.js`; names from a zoom of 1.9 px per map unit on; mountains and trees keep off the water.
+
+### D-255 · ✅ · Realm names fill their land; calmer roads and fog (2026-12-28)
+- **Realm names** lie inside their realm's borders, as large as fits, and turn where the land is long and narrow (12 directions, up to upright). A name may cross water between two parts of a realm. A turned name has to be clearly larger to win over a level one. `ui/map/realmNames.js` looks for the places on a coarse grid (`landGrid.js`) once for each shape a realm takes; the zoom picks the one that is largest and clear of the shields. A name that can't be read inside its borders is left out, except the player's own. Replaces the rules of D-224 and D-246 that let names hang over the neighbours.
+- **Built roads** look like those of an old map: level 1 a firm brown line, level 2 two brown lines with light between them. They get thinner when the map is zoomed out (were 3.6 and 5.6 px of black at every zoom).
+- **Roads and fog:** the thin roads are a little darker (58% ink, was 42%; 1.8 px, was 1.6), the edge of the fog a little lighter and narrower (38%, was 50%; 5.5 px, was 7).
+
+### D-256 · ✅ · The map remembers: battlefields, named armies, growing towns, seasons (2026-12-28)
+- **Asked by the user:** package A of the flavour ideas. It changes no rule, number or bot.
+- **Worked out, not stored:** everything comes from the player's view and its event log (`ui/annals.js`), so there is no new save version, and saved matches have it too.
+- **Battlefields** (`ui/map/battlefields.js`): crossed swords where the player's own battles on land with 6 companies or more were fought, one mark for each place. Pointing at it tells the battles there, a click or tap opens the report, and the report leads to earlier battles at the same place. Not for battles at sea.
+- **Named armies:** the player's armies are called after the town they were raised in: "Army of Paris", "2nd Army of Paris". A split army takes the place of the one it came from; a number set free is given again. The army's bar and tooltip name the battles it won ("Victor at Flanders and Upper Lorraine"); an army that joins another brings its honours. Of foreign armies only a number is shown, because more isn't known.
+- **Towns** (`ui/map/towns.js`): drawn in four sizes by building levels plus twice the fort's level, with the fort as fence, wall, towers and keep, and a spire for a church. Of towns out of sight only the fort is known, so they look smaller. From afar the dots stay.
+- **Seasons** (`ui/map/seasonLook.js`): snow in winter in the north and centre and on all mountains, white trees; sheaves on the plains and brown woods in autumn; some snow left on the heights in spring. A tint of gold over the fields was tried and dropped: it made blue and red realms grey and brown.
+- **Speed:** dragging up close on an emulated phone 40 frames per second (was 41-42), 39-40 in winter, 41-42 in autumn.
+
+### D-257 — The chronicle: the match as a book, one page a day
+- **Date:** 2026-12-28
+- **Decision:** a window tells the match day by day, and one more page looks back on the whole reign once the match is over or the realm has fallen (steps 7.1 and part of 7.4 of `docs/COMPETITIVENESS_PLAN.md`). It opens from the menu, the news, the overview, the victory window and with K; it never opens by itself.
+- **What a page holds:** the player's battles (from 6 companies by name, with their reports), land won and lost, his wars and alliances, rulers and commanders, what was built and raised; apart from that the public news of the other realms; and where he stands against the day before. The last page: first conquest, greatest battle, most honoured army, most stubborn enemy, final place.
+- **How:** `ui/chronicle.js` works it out from the event log as the player sees it, so nothing is stored, old saves have it, and the fog of war holds. A province that changes hands and returns within a day, and battles of one name on one day, are told once.
+- **Why:** a match leaves a story behind instead of a list of messages. No rule, number or bot changed.
+- **Open:** sharing the last page as a picture is not built.
+
+### D-258 — The advisor: what a bot would do in your place
+- **Date:** 2026-12-28
+- **Decision:** a button "What should I do now?" (key I, the overview on PC, a round button beside the alerts elsewhere) names up to three things to do, each with its reason and "Show me", which goes there. It gives no orders. The menu switches it off.
+- **How:** `advise()` of the player host asks the usual bot logic, with the personality of the player's realm, what it would order now. It gets the player's view like every bot, so it can't tell what he can't see. It runs in the worker and only when asked. `ui/advice.js` turns orders and reasons into plain words, adds the pressing alerts, and shows one of a kind (siege, march, alliance, building, …) before a second one. This is X5 of the design document.
+- **Why:** new players don't know where to begin, and the bots already know what is sensible. No second set of rules to keep up, and it gets better with every improvement of the bots.
+- **Limits:** its advice is as good as the bots. Small steps (standing orders, ending a raid) stay unsaid. A new kind of bot order needs a line in `ORDERS`.
+
+### D-259 — The reign as a picture to keep or send
+- **Date:** 2026-12-28
+- **Decision:** the last page of the chronicle has "Make a picture of this reign": an upright picture (1080 x 1350, PNG) with the realm's arms, the painting of victory or defeat, the story of the reign and three numbers. The player sees it first, then saves it, or sends it where the device can pass on files.
+- **How:** drawn on a canvas in the page (`ui/panels/reignPicture.js`), with the colours and letters of `ui/theme.css`; what stands on it is pure (`ui/reignCard.js`). No library, no server: the picture never leaves the device by itself. It names the game but no address and nothing about the player.
+- **Why:** a match ends with something worth showing, and it costs nothing to run.
+
+### D-260 — Council goals: two aims for every season, without a reward
+- **Date:** 2026-12-28
+- **Decision:** at the start of each season the council sets one goal about land and one at home, to be met before the season ends (step 3.1 of `docs/COMPETITIVENESS_PLAN.md`). They stand in the overview on PC, at the top of the Realm tab on a phone and in the advisor's window; a press goes where the goal can be met. A met goal is announced once. The chronicle tells which were set and met. The menu switches them off.
+- **Land, the first that fits:** win back a lost province; take the weakest independent neighbour; take a province from an enemy at war; find an ally; take independent land across the sea; one more province from anyone; lose none. The same free province is asked for only once.
+- **At home:** in the first season a number of buildings, then companies, a Port, a fort or a trade, each kind once before any comes again.
+- **No reward:** a reward changes the balance. The plan's "small reward" waits for a balance package.
+- **How:** `ui/goals.js` works them out from the scenario and the event log as the player sees it. Nothing is stored, saved games have them too, and a goal once set can't change. The amounts stand at the top of that file, not in `engine/data`, because no rule uses them.
+- **Checked:** in three All Europe bot matches every realm got goals that fit it. Bots don't know of them; in the first season they met every goal at home and 37 of 90 about land, later clearly fewer. A person who aims for them should do better; how hard they are for one is untested.
+
+### D-261 — Nothing written on the map lies on something else
+- **Date:** 2026-12-28
+- **Decision (the user's rule):** a province's name never lies on a town or castle. Names of rivers and lakes give way to both, and small lakes have no name. The order is: towns, province names, resource coins with the fort and building tiles, names of the waters.
+- **How:** `ui/map/placeNames.js` works out, for each zoom, a spot for every name on its own land: its usual one if free, else the nearest. Room is kept for the largest town, so a name doesn't move when a town grows. Names keep off ports and off the garrisons of capitals where they can. The coins and tiles look for room around the name; if all of them don't fit, the coin stands alone. `ui/map/waters.js` takes the straightest free stretch of a river, or leaves the name out.
+- **Lakes:** a lake below about 430 km² is never named (14 of 31 on All Europe), a larger one once it is as long on the map as its name. Water names appear at a slightly closer zoom than before (2.2 instead of 1.9 px per map unit), when they can be read.
+- **Tested:** `tests/ui/placeNames.test.js` checks both maps at ten zooms, so a new province or town that causes an overlap fails the tests if no spot is found.
+- **Cost:** a zoom step takes about 0.1 s longer on a phone slowed down four times; dragging is unchanged. The names of the waters are written 0.16 s after a zoom.
+- **Not covered:** marching armies, and the marks of battlefields, may still lie over names: they come and go.
+
+### D-262 — Bridges, a morale map mode, and a card for every company
+- **Date:** 2026-12-28
+- **Morale map mode:** a seventh mode with five fixed steps from red (below 25%) to green (70% and more), and grey where the player can't see. For finding where a Church helps. "Church / Monastery" is now just "Church" (the id was `church` already).
+- **Bridges:** `ui/map/bridges.js` finds where the roads and coast roads cross the drawn rivers (335 places on All Europe, 164 on the smaller map). From 2.8 px per map unit up each gets a small bridge of a fixed size on screen. Order of precedence, continuing D-261: towns, province names, coins, tiles and forts, then bridges, then names of waters. A bridge without room is left out and appears further in, where the map is roomier. Where a road only runs along a river there is none. They are placed together with the water names, 0.16 s after a zoom, and only those in view are on the page.
+- **Roster:** the army and fleet bars show one card per company or ship instead of "×4", the commander first, with a portrait in the drawn style of D-248 (a ruler wears a crown; the coat has the realm's colour). His card opens the choice of commander. The Troops tab and battle reports still count by kind: they show many armies in little room.
+- **Strength:** the state knows how much is left of all companies of a kind together, not of each. So companies of a kind show the same share. Experience for single companies (planned by the user) needs a change of the state and a migration.
+- **Not decided: a hard limit of 20 companies.** The design document had a soft limit that was never built. In six saved states of bot matches 2 of 743 armies have more than 20 companies (the largest 27). A limit is an engine rule (merging, mustering, recruiting, siege engines, bots), so it waits for the user's word after the full matches of 2026-12-28.
+- **Cost:** on an emulated phone slowed down four times, dragging close up runs at 47 frames per second instead of 48 to 49; a zoom step takes about 0.01 s longer.
+
+### D-263 · Longbowmen from a level 1 Archery Range; ships name their Shipyard (2026-12-28)
+- **Asked by the user:** levy archers at Archery Range 1, because level 2 is prohibitive and every realm raises too many Levy Spearmen; and ships should ask for a Shipyard, not for "Port 1".
+- **Longbowmen** (England, Scotland) needed level 2 and now need level 1. Levy Bowmen already needed only level 1, so nothing changes for the other realms. No stat or price changed; all 40 combat targets pass.
+- **Why there are so many spearmen:** a province without an Archery Range can raise nothing else, and at the end of three bot matches 95 of 601 realm provinces had one. The change above does not touch that. Open: more ranges built by the bots, or another requirement.
+- **Ships:** the rule was right (Raider and Cog need Shipyard 1, War Galley Shipyard 2, and a Shipyard needs a Port). Only the text was wrong: it named the first building missing, the Port. It now reads "Needs Shipyard 1, and a Port before it", and the ship's tooltip has a line "Built in".
+
+### D-264 · No part of a province inside another (2026-12-28)
+- **Asked by the user**, as a rule of the game's design, also where the exclave was real: part of Old Castile lay in Biscay (Treviño), of Valencia between Teruel and Cuenca (Ademuz), of Constantinople in Bithynia.
+- **Rule**, in `tools/build_shapes.py`: a province is its largest piece and the one with its seat. Any other piece with more than 15% of its outline on foreign land joins the neighbour it touches most; below that it is an island and gets water between (Funen). An inland part on a neck of at most 25 km that lies mostly between others joins its neighbour too, unless it keeps two provinces apart that are no neighbours (Cumania at the Iron Gates). `validate_map.py` refuses a map that breaks the first part.
+- **Changed on All Europe:** 16 detached pieces and 6 on a neck (Westphalia, Bács-Syrmia, Latium, Podolia, Ryazan, Torchesk), besides pieces of the land off the map: Gallipoli is Thrace's, Rhodes wholly Crete's, and a hole of 16,000 km² between Rostov and Vladimir is Rostov's. The smaller map follows as a cut-out.
+- **Flanders–Holland is a strait now:** Zeeland's southern shore is Flanders', so the Scheldt lies between. Marches there are slower and there is no border fort on it. Moray got West Dunbartonshire from Fife, so that its road to Lothian stays on land. No other link, resource or start changed.
+- **Lagoons:** the strong colour along a realm's borders (D-245) lay on the water of lagoons, because the shore of a lagoon turns the other way round than a coast. That was the red patch in Pomerania (the lagoon of Szczecin). It lies on the land now, on every map.
+
+### D-265 · A green cross on recovering companies; border forts as drawings (2026-12-28)
+- **Asked by the user.** A company or ship that is winning strength back shows a green cross in the upper right corner of its card; the upper left stays free for experience (D-262). The rules are those of D-179; levies show it only while a province of theirs has men left.
+- **Border forts** were a dark square with a number. Now each level has its drawing: a watchtower, a blockhouse behind stakes, a stone keep. It has a fixed size on screen, so from afar it would reach across the border: it moves back along its road until it lies wholly in the province that built it. The fort itself, where an army stands, stays where it was.
+- **Measured** for D-263 to D-265 together: 12 Swift matches, no refused order, 3 of 5 targets (France 5 wins, 3.26 times its fair share; 7 realms never won). Dragging on an emulated phone: 50 to 51 frames a second, as before.
+
+### D-266 · PC first, the phone kept working (2026-12-28)
+- **Decided by the user:** new features are designed for the PC. The mobile layout stays and must allow everything needed to play, in a simple form; extras and fine detail may be PC only.
+- **Checks:** the phone once per larger package instead of with every change, and no polish for phones alone unless something is broken.
+- **Why:** the large map and the unit cards need a large screen. The mobile layout is built and cheap to keep, and useful for quick looks if matches are ever played online over days.
+- It changes nothing in the engine or for the bot matches, which run without an interface.
+
+### D-267 · Small corrections to news, chronicle and battle marks (2026-12-28)
+- **Armies of provinces without a town** (Cumania, Prussia, Ingria have "—" in the map data) are called after the province; the news said "Army of — arrived". The province window leaves the dash out too.
+- **Chronicle:** more than two alliances among other realms on one day are told in one sentence; the player's own always in full.
+- **Battle marks** come last: they take a spot beside the town or road clear of names, towns, ports, coins and forts. Marching armies may still cover names, since names would jump about otherwise.
+- The limit of 20 companies per army is D-269.
+
+### D-268 · The supply map mode follows the selected army (2026-12-28)
+- With one or more own field armies selected, the supply mode colours each province by the strength they would lose a day there now: none, under 5%, 5 to 15%, more. Without a selection it shows the companies a province feeds, as before.
+- It calls the engine's `armyLosses`, the same as the army bar, so both always agree. Counted: hunger, weather, allies' land, own armies already there, the commander (of a single army). Not counted: losses of a forced march, enemies on the way, the season on arrival.
+- The colours only cover what the player can see: buildings and armies in the fog are not known.
+
+### D-269 · An army holds at most 20 companies (2026-12-28)
+- **The rule** (the user's): at most `armies.maxCompanies` = 20 (units.json), the commander extra, for players and bots. Built before the night's matches instead of after them, with the user's consent, so that they measure it.
+- **Counted at full strength:** a damaged company takes up a whole place, as its card in the army bar does; otherwise a recovering army could grow past the limit.
+- **Merge** is refused if both don't fit. **Recruits, levies and siege engines** are never refused: those that don't fit form a new army beside it, so nobody pays for a company in vain. Levies of one muster stay together. **Split** always works.
+- **Larger armies** of older saves keep their companies and recover, but take in no more. No state changed, so no migration.
+- **Bots** merge only what fits, and count only that when they plan to meet. Engine: `engine/armySize.js`.
+- **Measured** (12 Swift matches): no refused orders, 3 of 5 targets, France 3.26× and the same seven realms without a win as in the check before (D-264).
+- A battle has no such limit: several armies fight side by side. Garrisons have their own size.
+
+### D-270 · Supplies where an army is going (2026-12-28)
+- The march preview already told the losses in each province on the way, in the season of arrival (D-117). Two things were missing and are told now: **by ship** what the army loses where it lands, and for **every way** that a season begins within 3 days of arrival which costs at least 1% strength a day more ("Winter begins about 2 days after it arrives").
+- Interface only (`lossesThere` in `ui/panels/losses.js`); the numbers are the engine's.
+
+### D-271 · ✅ · Matches take a fifth less time to compute (2026-12-28)
+Goes on from D-243, again measured first. The rules, the bots' decisions and every result stay the same.
+- **What cost most:** copying the state (524 times per game day, 193 of them for single bot orders) and clearing the copies away, about a quarter of the time; every behaviour of a bot working out its realm's income and upkeep again.
+- **Changes:** `engine.applyOrders` gives several orders at one moment and copies once (`applyOrder` is the same with one); states share what is scheduled and what is on its way in a trade, so such a record is **replaced, never changed** (a raid at sea makes a new one); income and upkeep are worked out once per view (`bots/ledger.js`); recovery looks armies up by province.
+- **Tried and dropped:** more memory for short-lived objects (`--max-semi-space-size`): no gain.
+- **Checked:** the state after every game day is identical over two whole Swift matches on All Europe, 14 days on the smaller map, and two days going on from a late state. Whole matches took 222 and 196 s against 278 and 239 s, four side by side.
+- **What is left** is spread thin: no single part above a tenth. The next real gain would be more processor cores.
+
+### D-272 · Bots don't walk into lost battles (2026-12-28)
+From the user's playthrough: bots left their fort and attacked a much larger army, and were wiped out.
+- **Cause:** a field army in a city fights in the open, beside its garrison (GDD §10, D-097). Bots marched into such cities, or stayed there, without asking whether they would win.
+- **Now** (`bots/caution.js`, with the real battle forecast and only what the bot sees): no march into or through a city where the army would lose; armies on their way there turn off; armies at home get the standing order "retreat if stronger"; no march to a border fort the enemy reaches first; no last sally while a relief army is coming.
+- **Not changed:** that a garrison joins a relief battle in its city. That is a rule for everyone, not a choice of the bot.
+- **Measured** on three saved All Europe matches, five days each: sides that lost clearly outnumbered (under 70% of the enemy's strength) fell from 76 of 202 to 55 of 156, and without garrisons being stormed, which have no choice, from about 60 to 40. The rest: enemies hidden from the bot or arriving later, landings from the sea, armies caught while fleeing.
+
+### D-273 · Only allies and enemies in a realm's land (2026-12-28)
+From the playthrough: a Castilian army marched through England without war or alliance.
+- **Two gaps:** an army stayed for days in a province that a third realm had just taken; and the "way home" after a peace could lead across any realm's land.
+- **Now:** every tick, armies in closed land are sent home. The way home uses the land they are in and land open to them, else ships; another realm's land only if nothing else leads home, without stopping. Beaten armies flee to a province without an enemy army first.
+- **Left over:** an army with no way home by land or sea stays where it is (one case in three days of a late match).
+
+### D-274 · Calmer map, riders, landings (2026-12-28)
+- **Button** above the map modes (key X; on a phone the switches in the map modes window): buildings and old battlefields off or on, kept in the browser.
+- **Riding commanders** are drawn on the way to their army. The road is worked out from the event he set out with; nothing new in the state.
+- **An army that has landed** loses its ship on the map as soon as it walks from the shore to the town. This was only a drawing mistake.
+- "Change commander" is written in full.
+
+### D-275 · Marches avoid hostile land, and own ways with Shift (2026-12-28)
+From the playthrough: Home Counties to Normandy led through enemy Artois.
+- `findRoute` goes through the land of a realm at war only if the target is there or no other way exists (`hostile`), also if the detour is longer. The same rule holds for bots.
+- **Screen:** a hostile way gives way to a ship; without one, a right-click opens the card instead of marching at once.
+- **Own way:** `Move` and `Redirect` take `via`, up to 20 cities in order, each checked like a target. Shift + click sets them. Shift no longer picks roads: since D-249 a plain click does that. Ways by land only; PC only (D-266).
+- **Saves:** `via` is an optional part of a waiting army's target; older saves simply have none, so no new schema version.
+
+
+### D-276 · 🟡 · Full bot matches of 2026-12-29 on All Europe
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe and 12 Swift on the smaller map, with the version of commit 4d16872: goods and prices (D-252), the new ports, borders and the army limit, but **before** the playthrough fixes (D-272 to D-275). The report is `docs/maps/europe_full/1200-bots.md` (Classic).
+- **Targets:** no refused orders. Classic meets all 5. Swift meets 4: the Empire wins 27 of 100, 2.1 times its fair share (limit 2). Every realm wins sometimes at both paces.
+- **Against D-251:** England 30 → 19 of 100 at Swift; the Welfs 32 → 19 at Classic. France has 23 (Swift) and 26 (Classic, 1.93 times): high, but within the limit. The 3.3 times of an earlier check came from only 12 matches.
+- **Weakest:** at Swift, Bulgaria is wiped out in 21 of 100 (11 in D-251), the Welfs in 12, Portugal in 9 (8). Bulgaria's land goes mostly to Byzantium, the Welfs' to France and the Empire, Portugal's to León and the Almohads. Nobody is wiped out at Classic.
+- **The ending:** every match runs to day 28. The side that leads on day 21 wins 86 (Swift, 96 in D-251) and 93 (Classic, 94) of 100.
+- **Goods:** share of its income a realm spends, 2 Swift matches: gold 109%, grain 62%, timber 54%, iron 34%, horses 4%.
+- **Smaller map:** 4 of 5. Bulgaria won none of 12, the Welfs were wiped out in 8. Left alone (D-238).
+- **The playthrough fixes** (12 Swift matches, commit 43c623c, against the same 12 seeds before): no refused orders, battles 102 → 66 (median), conquests between realms 18 → 13, wars 14 → 15. 3 of 5 targets, as usual with 12 matches: too few to judge who wins. The full runs above do not cover these fixes, so they are due again before the merge.
+- **Not changed:** the balance. The user decides.
+
+### D-277 · 🟡 · Sredets starts with a stronger fort
+- **Why:** Bulgaria was wiped out in 21 of 100 Swift matches (D-276), its land going mostly to Byzantium. Sredets had only a level 1 fort and borders two Byzantine provinces, Philippopolis and Thessalonica.
+- **Decision (the user, 2026-12-29):** Sredets starts with fort level 2 instead of 1. Nothing else changes; the Empire, barely over its limit at Swift, is left alone.
+- **Both maps:** the smaller 1200 map gets it too, because its starting land must agree with All Europe (D-239).
+- **Next:** the full matches on the night of 29 December cover this and the playthrough fixes (D-272 to D-275).
+
+### D-278: Routes can be redrawn by hand (2026-12-29)
+- **Asked by the user:** to redraw roads and sea routes on the map himself. Until now the tools drew every line, and a line changed by hand would have been lost with the next rebuild.
+- **Editor:** "Edit routes" in `map.html`, on All Europe (the smaller map is cut out of it, D-239). Bends are dragged, added and removed, ports move along their shore. Routes that share a stretch move together unless that is switched off. A line that breaks a rule turns red and says why: over water or land, too close to land, cutting through or running beside another route, ports less than 60 km apart. The rules are those of the Python tools; a test compares both.
+- **Nothing is saved on the page for others:** "Copy changes" gives a short text. `tools/apply_routes.py` checks it once more, refuses it if a rule is broken, and draws only these routes anew. Unfinished edits stay in the browser.
+- **Kept for good:** `map/<id>/routes_src.json` holds the lines drawn by hand. `build_ways.py`, `build_shores.py`, `untangle.py` and `forks.py` leave them alone; the validator refuses a map that strays from them. Checked with a full rebuild with a road, a lane and the shores of Flanders fixed: they stayed, and no other route moved.
+- **Balance:** roads count by their distance in the data, and lanes and coast roads keep their length when only bends move. **Only a port that moves** gets a coast road of another length, and with it another marching time to the shore.
+
+### D-279: Random maps, round 1: paper maps (2026-12-29)
+- **Decision (the user):** fully random maps, built in the four rounds of `docs/RANDOM_MAPS_PLAN.md`. Round 1 makes paper maps only: land, provinces, starting places, resources, terrain and how fair it all is. Nothing of it is in the game.
+- **Where:** `tools/random_map/`, plain JavaScript modules without files, clock or `Math.random()`, so that a later "New random map" button can use them in the browser. Randomness goes through `engine/rng.js`; only `+ - * /` and square roots, so a seed gives the same map everywhere. All sizes and limits are in `recipe.json`.
+- **Method:** land from smooth noise (one land, an inner sea, or two lands with a strait); 75 towns spread evenly, borders by the cheapest way with a natural wobble; ten groups of five provinces improved step by step; each resource missing for two realms and doubled for two, terrain and resources improved until the rule of GDD §18a holds. The yields are the engine's own (`baseProduction`), and the test checks the result with `realmProfile`.
+- **Limits beyond the plan:** at most 5 independent provinces in one piece, and at most 2 that lie wholly inside one realm. Without them some realms had a whole empty corner or a free province to themselves. A realm is always one piece of land; a strait doesn't hold it together.
+- **Result:** of 300 maps 105 keep every limit. Rejected mostly for geography (coast, border, land in pieces); the resources fail in 3 of 300. The page shows the four of each kind whose terrain suits the land best.
+- **Not measured yet:** no bot has played these maps. Rivers will add grain and gold, so the resources have to be dealt again with them in round 2.
+
+### D-280: Random maps: no free corners, no snakes (2026-12-29)
+- **The user on the first twelve maps:** independent provinces gather at the edges, where one realm takes them without a rival, and some realms are long and thin with enemies on both sides. Maps 5 and 12 looked the fairest.
+- **Measured on those twelve:** one realm had up to 6 independent provinces it alone reached first, others none; its share of the independent land went from 0.8 to 6. On every map 5 to 10 of the 10 realms had fewer than 6 borders between their own provinces (a chain of five has 4). Maps 5 and 12 had few such free provinces, but as many thin realms as the others.
+- **New limits** (`fair` in `recipe.json`): at most 4 independent provinces in one group (was 5), at most 1 on the map in a group that only one realm touches; per realm at most 2 it reaches first, at most 1 of them with no other realm one step behind, and a share between 1.5 and 3.5. Realms: at least 6 inner borders, 3 own provinces beside the capital, and the border with rivals at most twice the inner borders.
+- **The search** got two more moves (a realm settles elsewhere, a realm takes a province over from its neighbour), more steps and more freedom at the start; with the old one only 1 of 40 maps kept the new limits. Resources are dealt only on maps whose places are fair.
+- **Result:** 29 of 260 maps keep every limit; the page shows twelve of them as maps 13 to 24 (`node tools/random_map/make_paper_maps.js --maps 260 --name 13`), so that they are not mistaken for the first set.
+- **Kept:** independent provinces still lie mostly along the coast. That is fine as long as two realms can reach them; pushing them inland would take the rivals away from each other.
+
+### D-281: The first finished random map: map 14 (2026-12-29)
+- **The user** chose map 14 (seed 81) for round 2 of `docs/RANDOM_MAPS_PLAN.md`: one map to play in the test copy, to judge whether a made-up land looks as good as Europe. It is `map/random_14/`, marked "(trial)", with the scenario `equal`. Rounds 3 and 4 are not decided.
+- **How:** `node tools/random_map/make_map.js --number 81 --id random_14 --name "Random map 14 (trial)"`, about half a minute. New pure modules make rivers and lakes (`rivers.js`), ragged coasts and borders (`shapes.js`), seas and lanes (`seas.js`), names, rulers and the scenario (`finish.js`, `names.json`). Then the Python tools for Europe draw roads, ports, coast roads and the land picture, and the validator checks it by the same rules.
+- **On the equator:** the map's made-up degrees lie round 0, so lengths are true with no change to the game; every province has `climate: continental`, so weather is the same for all.
+- **Rivers change the yields,** so the resources are dealt once more after them, starting from the paper map and changing as little as possible: 7 of 75 provinces differ from the sketch, and all limits still hold.
+- **`madeUp` in map.json:** `build_land.py` makes the heights from the terrain instead of loading real ones. The heights are for looks only.
+- **Alike for all:** forts, treasury, army, buildings, age, martial and traits of the people. Different by culture: names and unique units. Nine cultures have units of their own, so one comes twice. Coats of arms for `random_a` to `random_j` are made up.
+- **No rule, unit, price or bot was changed for it.**
+- **Bot check** (12 Swift matches): no refused orders, 5 of 5 targets. Every realm won at least once, from 2 of 12 (Kestshire, Granheim) to 7 of 12 (Al-Nasifa); fair would be about 3 to 4. No realm was wiped out. Twelve matches are too few to call it fair or unfair.
+
+### D-282: Pictures of the buildings (2026-12-29)
+
+- **Date:** 2026-12-29
+- **Decision:** Every building has a small picture in the style of the troops' portraits (D-248): 15 buildings, border and coastal forts at each of their three levels, and the province's fort at each of its four levels. `ui/parts/buildingPictures.js` holds them; what they share with the portraits is in `ui/parts/ink.js`.
+- **Where:** the tiles and lists of the *Build* tab, the realm's *Build* window and the buildings in a province's overview. The ship tiles of that window show the ships' portraits. Small lists, tooltips and the marks on the map keep the icons, which are easier to tell apart at that size.
+- **Why:** the user asked for them. Our own drawings need no licence and no download, and painted pictures can replace them in one place.
+- A building without a picture shows its icon, so new data needs no drawing. Rules, numbers and bots are unchanged.
+- **Speed (measured):** with 13 pictures in an open *Build* tab at the fastest speed, on a processor slowed down four times, the page ran at 20 frames per second with the pictures shown and with them hidden (medians of 5 runs each, switched within one page). The pictures are drawn once in the page's sprite and never on the map; keep it so.
+
+### D-283: No armies on the map page (2026-12-29)
+
+- **Decision:** `map.html` and its online copy show no armies and no fleets, on the user's request. The page is for checking the land, and the shields covered towns, names and roads. The game itself is unchanged.
+
+### D-284: Armies as figurines when zoomed in (2026-12-29)
+
+- **Decision:** from the zoom where the towns are drawn, an army is a figurine on a base in its realm's colour, with its coat of arms and the number of its companies. Further out it stays a shield, and the one fades into the other. The user's idea; the study is in `docs/ARMY_FIGURINES_RESEARCH.md`.
+- **Which figure:** the commander on horseback; without one, the unit with the most companies (of two with as many, the better trained). An army too far away to make out is a hooded man. Nine figures; a unit finds its own by its tags, so a new unit needs no drawing.
+- **At sea** an army keeps its ship. Selected, fighting, retreating and last-seen armies are marked as before, now on the base.
+- **Where:** `ui/parts/figures.js` (drawings and choice), `armyLook()` in `ui/map/armies.js` (zoom, size, room between armies), `ui/map/unitLayer.js`. Armies side by side stand wider apart, and a click on the head or the feet counts too.
+- **Size:** made about 15% smaller the same day, on the user's request, so that crowded places are easier to read; the number of companies kept its size.
+- **Speed (processor slowed four times):** the first version kept both drawings of every army on the page and cost about 15% while a match ran and 25% while zooming. Now the hidden one is taken out (`display: none`) except during the fade. Measured against the version before: running 39.5 frames per second against 41.5 (four runs each), dragging 40 against 40.5 and zooming 18 against 16.5 (two runs each). Keep it so. No unit, price, bot or rule changed.
+
+### D-285: More pictures and icons in the windows (2026-12-29)
+
+- **Decision:** after a review of all windows, on the user's request:
+  1. **Faces** of rulers, commanders and captives at court, in the choice of a commander and on the commander's card (`ui/parts/people.js`): four beards and four colours of hair, chosen by the lord's id, so he keeps his face; from 52 on the hair is grey. A captive sits behind bars.
+  2. **News** shows the coat of arms of the other realm, with the old icon in its corner (`otherRealm()` in `ui/notifications/rules.js`).
+  3. **The advisor** shows the building, unit, ship or realm he speaks of.
+  4. **Traits** have an icon beside their name.
+  5. **Trade and Diplomacy** list what realms lack and have plenty of as icon and word, as the new-game screen does (`ui/parts/goods.js`).
+  6. **Seasons** have a small picture in the overview and in the news.
+- Words stay beside every picture. Map marks, the top bar, tooltips and short lists keep their icons.
+- All faces are men's, as all rulers and the names of commanders in the data are. If a woman joins them, she needs her own drawing.
+- Each drawing is in the page's sprite once. Rules, numbers and bots are unchanged.
+
+### D-286: Armies on the same spot share one mark (2026-12-29)
+
+- **Decision (the user's):** field armies of one realm that would mostly cover each other on screen (nearer than 70% of a mark's height, `ui/map/piles.js`) are drawn as one figurine or shield with "+1" for the others. The largest stands for them, so none behind it is larger; the number on it is its own companies, not the sum. The tooltip names the others with their companies.
+- **It opens with a click:** while one of the armies is selected, they stand side by side and each can be clicked. It closes when none is selected.
+- **Not put together:** armies of different realms, allies included; armies that fight or flee with those that don't; armies at sea, on their way to a ship, or only remembered.
+- Zooming in opens a pile by itself once its armies are far enough apart. The loop and double click still catch every army in a pile.
+- **Limit:** armies of different realms that are close to each other can still overlap.
+
+### D-287: Fewer words in the windows (2026-12-29)
+
+- **Asked for by the user:** review all windows for less text, with tooltips where they fit. The review, with words before and after: `docs/reviews/text-review-2026-12-29.md`.
+- **Decision:** a window shows what is the case and what can be done. Explanations of rules sit behind a small "i" (`infoHtml` in `ui/parts/info.js`) or in the tooltip of the thing itself; both open on hover, keyboard focus and tap. Warnings, prices and reasons for a refusal stay visible.
+- Traits and martial skill are chips with their effect as tooltip; goods are icons in Trade and Diplomacy; realms take one line; the News are grouped by day; the ranking of single realms and the list of keys are folded.
+- **Reason:** the same rules were printed every time a window opened, and some facts stood there twice.
+- Interface only: rules, numbers and bots are unchanged.
+
+### D-288 — Tighter panels, a switch between armies and provinces, no paintings in the province window (2026-12-29)
+
+The user's requests after the text review (D-287). Interface only, no rules or numbers.
+
+- **Overview at the left:** keeps the pages of the realm, the ranking, the season, what needs attention, the advisor's button and the council's goals. "Latest news" and the chronicle's line are gone: the news have their own window (N), and the chronicle opens from there, from the menu or with K.
+- **Armies and provinces:** "Your realm" at the right has a switch between two halves, also on the key **E**. Armies: wars, armies, fleets. Provinces: work in progress, provinces. A succession crisis shows in both. The choice is remembered. Besides, a flag in the province window selects the player's army standing there, and a castle in the army bar opens the province the army is in, on phones too.
+- **Province window:** the painting of the land is gone (D-247 for this window only); the land icons stay. Paintings remain in the chronicle, the battle reports and the victory screen.
+- **Tighter:** five tiles in a row in Recruit, Build and the realm's Build page, smaller margins, rows and headings. Build and Recruit are a little higher than the other two tabs. In Recruit the picked unit with its price and button stays at the bottom while the tiles scroll. On phones everything to tap keeps at least 44 px.
+
+### D-289 · 🟡 · War, order and conquest weigh on morale; conquered land may revolt
+Asked for by the user after taking Scotland too quickly as England. Numbers in `economy.json` `morale` (`war`, `army`, `conquest`, `revolt`), rules in `engine/morale.js`, `capture.js`, `revolts.js`.
+
+- **Research.** Supremacy 1914 and Call of War set a conquered province to 25% morale and let it rebel below about 30%; every war lowers the highest morale a realm can reach, and enough troops in the city bring the chance of a revolt to zero. Europa Universalis IV: new land carries separatism that decays evenly, and an army standing there lowers unrest. Total War: conquest costs public order for some turns, and an army in the city gives up to about 20 back. Civilization VI: occupied cities lose loyalty, a garrison offsets it, war weariness fades in peace. Crusader Kings III: new land starts with low control, so it pays little and rebels sooner. No source gives a figure for "per war" that fits a match of 28 days: −5 is the user's.
+- **Each war with a realm that still stands: −5 in every province, at most −20.** The limit keeps a realm attacked by a whole alliance playable. Wars with independents and fallen realms don't count.
+- **Armies keep order: +1 per company, at most +20,** in the city or in a fort of the province. Garrisons and marching armies don't count, and neither do levies raised in that very province: they are its own people, and counting them would cancel the morale cost of raising them.
+- **Conquest:** morale falls to 25% at most, and −30 weighs on the target, fading evenly over 7 days. From independents 40%, −15, 4 days, because taking them is the normal opening of a match. Land that was the taker's at the start is freed: no penalty. This also ends conquered land being happier than the old land: only the choices Pillage and Raze lowered morale before.
+- **Revolts in conquered land:** while the penalty lasts, once a day below 25% morale the chance is 35%. Three companies in the city make it 0, one or two lower it. The province becomes independent with its garrison (as in D-132). Not during a siege, never the capital.
+- **Fallen realms** are no longer listed as enemies. For the bots too: `warsOf` counts living enemies only. Before, one war with a realm that had fallen could keep a bot from ever declaring another (`maxWars` is 1), and bots offered fallen realms peace. The war itself stays on record, because a fallen realm's last armies may still win land back.
+- **Bots** leave the three cheapest companies in restless land and go on with the rest; a small army waits (`bots/guards.js`).
+- **On screen:** a section *Unrest* in "Your realm" and in the province window with the chance and the time, a warning at the top, and lines for wars, army and conquest in the morale tooltip.
+- **Saves:** schema 30, `conquest` on every province; land taken before is at rest.
+- **Measured** (12 Swift matches, the same seeds before and after): no refused orders, 2.3 revolts a match, 12 instead of 20 provinces taken from other realms, 62 instead of 100 battles (compared with matches from before the playthrough fixes; against the version just before it, 12 instead of 15 and 62 instead of 67: most of the change came from the bots' caution, D-272), 0.1 instead of 0.3 realms wiped out. France still wins most often (4 of 12). Twelve matches are too few to judge the balance.
+
+### D-290 · 🟡 · Buttons say everything they do
+- No button ends in "…" any more: Leave the alliance, Vote to expel, Declare war, Storm the fort, Build engines, Choose where to retreat, Execute, Send the picture. Those that need a second step still ask first. "Loading…" and the like stay: they say that something is going on.
+- The sections Armies and Provinces in "Your realm" fold again; since D-288 they were held open although their arrow said otherwise.
+- `docs/HORSES_PROPOSAL.md`: why horses pile up, and three steps against it. Nothing of it is built.
+
+### D-291 · 🟡 · A fleet lies in one of a province's ports
+Reported by the user: a Raider built in the Home Counties jumped from the port on the Narrow Seas to the one on the Channel when it got its orders.
+- **Cause:** a fleet only knew its province. 15 provinces of All Europe have two ports; the picture showed the first, and the ship left from whichever the next sea needed.
+- **Rule:** a new ship always lies in the port nearest to the city (by the coast road). A fleet that comes in lies in the port it came by, and leaves by the seas of that port: from the Home Counties' eastern port to the Channel it sails through the Narrow Seas. Fleets in different ports of a province can't merge. `fleet.port` (schema 30, with D-289); a fleet of an older save counts as lying in the port nearest to the city.
+- **Later, perhaps:** a choice of port when building a ship (the user's idea).
+- **The hooded figure** (an army too far away to make out) stood for one's own army while it walked from the shore to the city: it still counted as being at sea. It has its own figure now. An ally's army that boards no longer leaves such a figure behind either.
+
+### D-292 · 2026-12-29 · Relief that lands in a fallen province lands slowly; recruiting has its own list
+
+- **Seen by the user:** shortly after they took a province, an enemy relief army landed at its port and rushed to the city. It was no forced march. The landing (4 h in a friendly Port, 12 h on an open shore) was timed when the ships began their last stretch, so an army still at sea when the province fell kept the quick landing of a friendly Port.
+- **Rule:** when a province changes hands, the landings under way there are timed anew. Still at sea: the whole landing as under the new owner. Already ashore: the rest of the way grows or shrinks in proportion, so the figure doesn't jump (`retimeLandings`).
+- **Not changed:** a landing has a fixed time, however long the road from the port is. In a friendly Port (4 h) that is about 10 km/h on a typical coast road of 42 km, against 4 km/h for infantry. Walking it at the army's own speed would take about 15 h instead: a change of balance, left to the user.
+- **Your realm:** the armies' half has a list "Recruiting" (companies, levies, ships, siege engines), also when it is empty; "In progress" in the provinces' half lists only what is built. The number behind a province counts what is built too. On a phone: the Armies and the Realm tab.
+
+### D-293 · 2026-12-29 · Warnings, names in the ranking and army names are never cut off
+
+- **Why:** the user wants no text that ends in dots (D-290). In the overview at the left, warnings ("Provinces that may revolt: send an ar…") and alliances in the ranking still did.
+- **Now:** they take a second line. A warning names the first three places or armies and how many more there are; its tooltip has all of them. The same for lists of armies. Names in the heads of windows still end in dots if they don't fit.
+
+### D-294 · 2026-12-29 · The port of a new ship can be chosen; unrest says how many guards are missing
+
+- **Port (the user's idea, D-291):** `BuildShip` takes an optional `port`. In a province with two ports the Recruit tab asks which one, by the seas it serves; the one nearest to the city is preset. The choice stays with the ship on the slipway, and it joins a fleet that lies in that port. Bots use the preset port. The job on the slipway has the field only when a port was named, so old saves need no change.
+- **Unrest:** every restless province says what is missing, for example "2 more companies in the city prevent it", in the list of the realm and in its window. The number comes from the engine (`revoltRisk().missing`).
+
+### D-295 · 2026-12-29 · The realm's page for ships asks for the port too
+
+- **Why:** asked by the user after D-294. Every province with two ports has the same choice in its row; the choice stays while the page is open, also when another ship is picked.
+
+---
+
+### D-296 · 2026-12-29 · One gesture gives a march, and its way can be read
+
+- **Why:** the user found the Move button and the pathing clunky. Steps 1 and 2 of `docs/MOVEMENT_PROPOSAL.md`; screen only, no rule, bot or balance change.
+- **One click after Move gives the order** on PC. The question stays on touch screens, and where the way leads through hostile land though neither the army nor its target is in it (D-275); an attack on an enemy province, also a deeper one, goes at once, with its way drawn in red. While the bar waits it is one line, with Quickest, By land and By ship.
+- **Undo** (button or Z, 10 seconds): sends the army or fleet back to what it did before, with ordinary orders. It is not a rewind: an army that has walked for an hour walks back for an hour, and one whose ships are already paid for doesn't get the gold back.
+- **A road is meant only within 5 px of the mouse** (9 before); everywhere else the province.
+- **The way:** solid line with a rim and an arrowhead, gold while planning, the realm's colour with a light rim under way (it was lost on the realm's own land), red through hostile land, dashed at sea. At its end the time of arrival, and a mark for each new day. The boxes with the times lie over the armies. The ways of the other own armies are thin; hostile armies in sight show a short arrow.
+- **Speed:** dragging the map on the emulated phone is as fast as before (47 to 50 frames per second, 48 to 49 before).
+- **Also:** a selected army that marches to its ships or boards them shows the voyage before it and when it lands; several armies on the way to one place show when the last arrives. With *By ship* chosen a click near a road means the province, and where no ship can go the bar says why; before, the army went by land.
+- **While aiming:** a click on open water or land outside the map says that no army can stop there, and where to click; the tooltip moves to another side of the mouse when it would cover the time of arrival; hint boxes are hidden until the order is given.
+- **Arrival is told the same way everywhere:** "15 h · arrives Day 15 · 15:02", for armies, ships, fleets and groups. The tip for a landing on an open shore showed raw code instead of the fighting strength.
+- **Laptop screens** (1200 to 1399 px wide): the army bar lies between the overview and the list of the realm, over neither; the realm's name in the top bar takes two lines and is left out below 1340 px instead of being cut.
+
+### D-297 (2026-12-29): After a landing an army walks up to the city at its own speed
+- **Decision** (the user: "Yes, let armies walk from friendly Ports at normal speed"): landing takes the walk up the coast road at the army's own marching speed, at least 4 h in a friendly Port and 12 h on an open shore. Before, every army was in the city after exactly those hours, however long the road and whatever it carried, which looked like a rush on the map.
+- **How long it is now** on All Europe, Classic pace, half of all landings below the first and nine in ten below the second number: infantry 20 and 50 h in a friendly Port, 29 and 72 h on hostile land; cavalry 12 and 38 h; with a Trebuchet 55 and 172 h. That is what the same road costs an army that marches on it.
+- **An open shore is never quicker** than a friendly Port: its 12 h stay as the least, and hostile land slows the march as everywhere.
+- **Two ports:** an army takes the one that brings it into the city soonest, sailing and walking together.
+- **Seafarers** (D-203) keep half price, boarding on any coast, the better order after landing and the loot. Their quicker landing is left only where the city lies within about 12 h of the water: nearly nowhere for infantry, sometimes for cavalry.
+- **Boarding stays at 6 h.** An army that meets a held shore (D-222) still needs the whole time before it stands there.
+- **Code:** `landingHours` (engine/voyages.js) takes the army and the sea it comes from; the season counts when the last stretch begins, so nobody jumps on the map when the season turns.
+
+### D-298 (2026-12-29): Pack horses for armies
+- **Decision** (the user: "Yes, build pack horses after tonight's results"): step 1 of docs/HORSES_PROPOSAL.md. A switch on every army: ×1.15 speed, a quarter less supply from the land, for 1 horse per company a day.
+- **Rules:** `army.pack`, orders `PackHorses` and `StopPackHorses` (not in battle or at sea). It lasts until switched off. When a realm can't pay for an hour of all its pack horses, all its armies lose them at once (`PackHorsesSpent`), before the upkeep is paid: no soldier is unpaid because of horses. They count as upkeep, so the top bar and the realm overview show them. An army at sea keeps and pays for them.
+- **Speed and supply** go through `armyLinkHours` and `armySupplyUse`, so marches, landings (D-297), forecasts, the supply map mode and the bots' plans all count them.
+- **Bots** (bots/packs.js): for armies on the march, in others' land or short of food, while the horses in store beyond 60 last four days for all who have some; none at rest at home. The advisor can suggest it.
+- **Interface:** a switch beside the forced march in the bar of an army and of a group. Other realms can't see it unless they see the army's companies.
+- **Saves:** schema v31, older armies have none.
+
+### D-299 (2026-12-29): The way of an army can be bent with the mouse
+- **Decision** (the user: "Yes, build both after tonight's work, starting with path bending"): step 3 of docs/MOVEMENT_PROPOSAL.md. Pull the line over a town or a road: a stop with a numbered flag. Drag the flag to move it, click it to remove it, Esc lets go. "Add stop" does what Shift + click does, for the mouse and for fingers.
+- **An army under way** gets the new way at once (Undo takes it back); if it would now lead through hostile land, the bar asks first. On a touch screen only a way being planned can be pulled, so that moving the map never sends an army elsewhere.
+- **Rules:** a stop is a town or a point on a road, `{a, b, f}` (engine/stops.js). At a road point the army goes along that whole road, from whichever end is quicker, through no hostile land if it can. It doesn't halt or turn round there: only the last point is where it stops. No stops on the roads down to the shore.
+- **By ship:** `Embark` takes stops too. If the last one is a Port open to the army it boards there, else in the best Port after the stops. With stops the way goes by land unless the last one is the Port it would sail from, or the player chooses *By ship*. Armies at sea can't have stops.
+- **Saves:** schema v32: `army.move.via`, the stops still ahead. Bots set none.
+
+### D-300 (2026-12-29): An army's number counts its companies, whatever their strength
+- **Decision** (the user: a figurine showed 4 where the army bar showed 6 companies): every count on the screen, on the map, in lists and in the bars, for armies and fleets, is the number of cards (`headCounts` in ui/map/armies.js): what stands plus what it can still win back. The strength is said beside it in %.
+- Another realm's damaged army is still counted by the strength you see: what it can win back isn't known. The rules (battles, supply, upkeep, the limit of 20) are unchanged.
+
+### D-301 (2026-12-29): Fleets stop and meet between two seas
+- **Decision** (the user: navies "should be able to move to any point of the sea route"): step 4 of docs/MOVEMENT_PROPOSAL.md. `MoveFleet` takes `toward` and `frac`: a point of the way from the sea `to` to the sea or coast next to it. On the map: click right on a sea route (5 px); elsewhere on water the sea is meant, as before.
+- **A point belongs to the nearer sea** (`fleet.at`), so guarding, raiding, blockades, sight and battles need no rule of their own and have no gap. `fleet.spot` says where on the way it lies. Off a coast it belongs to that sea, also off a foreign one.
+- **Meeting:** hostile fleets side by side on the same way stop and fight there; before, they sailed through each other. The same rules decide as in a sea: two raiders pass, a raider may slip away (then the hunter sails on), one that flees is let go. Others of both sides in that sea join in.
+- **Bots** still sail from sea to sea; they meet and are met like anyone.
+- **Left out:** stops on the way for fleets (as armies have, D-299), and armies on hired ships stopping between two seas.
+- **Saves:** schema v33.
+- **Found on the way:** since `3ed0269` the bar of a fleet under way failed to draw (a missing import). Fixed, with a test.
+
+### D-302 (2026-12-29): Companies have their own strength and experience
+- **Decision** (the user: experience with bronze, silver and gold chevrons for land and naval units, and passing strength on by dragging one card onto another, both like Total War): `engine/veterans.js`.
+- **State:** the rules go on counting a kind of company together (`units`, `lost`). `army.men` / `fleet.men` = `{unit: [{id, hp, xp}]}` only says how that strength is spread, and exists once there was a battle or strength was passed on. `cardsOf` fits it to the numbers whenever they changed elsewhere, so it never adds or takes strength. Schema v34.
+- **Experience:** 2 points for a battle won, 1 for one that isn't, × min(1, enemy's worth ÷ half of the own side's), so that hunting tiny armies teaches little; a sally counts half. Bronze 2, silver 5, gold 9. Per rank +5% damage and damage taken ÷ 1.03.
+- **In combat** a side's `veterans` is the average rank of each kind of company, mirrored in `combat_sim.py`, with a veteran battle in the parity fixture and a new target V1 (equal armies, one all bronze, silver or gold: 1.05 to 1.5). Without veterans every battle is as before. Forecasts, on land and at sea, count experience.
+- **`PassStrength {armyId or fleetId, unit, from, to}`:** fills the taker; experience is averaged by the men who change over.
+- **Bots** gain experience and use it in their forecasts, but don't pass strength on.
+
+### D-303 · 🟡 · Full bot matches of 2026-12-30 on All Europe
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe and 12 Swift on the smaller map, with commit 3ed0269: everything since D-276 (the playthrough fixes, Sredets' fort, the war and morale rules of D-289), but **before** the walk from the Port (D-297), pack horses (D-298), fleets on the way (D-301) and experience (D-302). The report is `docs/maps/europe_full/1200-bots.md` (Classic).
+- **Targets:** no refused orders. Classic meets all 5 (France highest, 26 of 100, 1.88 times its fair share). Swift meets 4: the Empire wins 29 of 100, 2.21 times (limit 2; 27 in D-276). Every realm wins sometimes at both paces.
+- **Weak realms:** at Swift, Bulgaria is wiped out in 0 of 100 (21 in D-276), the Welfs in 3 (14 with the same script), Portugal in 1 (10). Nobody at Classic.
+- **Calmer:** Swift, median per match: battles 103 → 60, conquests between realms 22 → 12, wars 14 → 14, revolts 0 → 2. Classic: battles 36 → 29, conquests between realms 5 → 4. Most of it was already there in the 12 matches after the playthrough fixes (102 → 66 and 18 → 13, D-276), so the bots' caution (D-272) is the likelier main cause, more than the morale rules. Not proven: the two were never measured apart in 100 matches.
+- **The ending:** every match runs to day 28. The side that leads on day 7, 14 and 21 wins 62, 76 and 89 of 100 at Swift (55, 67, 86 in D-276), 76, 85 and 89 at Classic (75, 83, 93).
+- **Smaller map:** 5 of 5 in 12 matches; the Welfs were wiped out in 6. Left alone (D-238).
+- **Not changed:** the balance. The user decides.
+- **Check of the night's changes** (12 Swift matches with commit 8e917b7: D-297 to D-302, same seeds, against this night's version): no refused orders, battles 60 → 57 and conquests between realms 10 → 14 (medians), wars 13 → 15, revolts 3 → 2, horses left at the end 916 → 731 per realm. 3 of 5 targets, as usual with 12 matches. Aragon and Portugal were wiped out once each. The full runs do not cover these changes; they are due again before the merge.
+- **Experience in 3 of those matches (D-302), at the end:** of 938 to 990 companies 45 to 57 were bronze, 0 to 12 silver, none gold. Few, because bots fight about 60 battles a match and don't pass strength on.
+
+### D-304 (2026-12-30): The design document is checked against the game, once a day
+- **Decision** (the user: "review Game Design document and update if necessary… once a day automatically"): the whole document was compared with the data and the code. Its rules were mostly right; the opening, map, realms, screens and roadmap still described the small first map.
+- **Corrected numbers:** fort prices, the gold of rivers, coasts and rich cities, building slots, payback times, castles and victory points of both maps, alliance sizes. Rus realms do have a unique unit (a scenario note said they don't).
+- **Test:** `tests/tools/gameDesign.test.js` compares the prices, map sizes, morale and experience numbers in the document with the data.
+- **Daily:** a scheduled task compares the day's commits and decisions with the document in the evening, before the bot matches of the night, and changes only the document.
+
+### D-305 (2026-12-30): Bots declare war more readily
+- **Decision** (the user: "make the bots bolder"): matches had become calm since the bots avoid lost battles (D-272, D-303). `war.odds` 2.0 → 1.7 and `war.maxWars` 1 → 2: a bot starts a war with a smaller lead in strength, and may start a second one. How it fights stays: no worse battle than before is accepted.
+- **Tried,** 12 Swift matches each on the same seeds, means per match:
+
+| | Before | **A: readier for war** | B: accepts worse battles | C: both |
+|---|---|---|---|---|
+| Provinces taken from other realms | 14 | **24** | 15 | 23 |
+| Battles | 59 | **79** | 65 | 79 |
+| Wars | 15 | **25** | 15 | 30 |
+| Realms wiped out, in 12 matches | 2 | **2** | 3 | 3 |
+
+- **Lower limit added after the trials:** with 1.7 the boldest bots would have attacked a side just as strong as they are (a test found it). `war.minOdds` 1.1: never without a lead of a tenth, however bold.
+- **Why A:** B changes little and C adds wars without adding conquests. No refused orders in any. 12 matches are too few to judge who wins: the full runs of the night do.
+
+### D-306 (2026-12-30): Espionage, first the part that only informs
+- **Decision** (the user: "I'd like to start working on Espionage game mechanic"): scout, shadow, survey and counter-spies as designed in the SWOT analysis (GDD §12a). No mission does damage yet. Schema v35: `state.espionage`, only the own entry is in a player's view.
+- **Two agents for every realm,** large or small: confirmed by the user (2026-12-30).
+- **Taken as proposed, for the user to change:** no sabotage against realms at peace, and the victim always learns of damage (both for the second part).
+- **Secrecy:** an event names every realm that gets it, so the victim's event is separate and comes only when the agent was seen. A refused shadow order reads the same whether the army is hidden or doesn't exist, and a failed one doesn't say where it is.
+- **Bots** scout enemy border provinces, follow armies they can't count and guard their capital, only in war. They don't use surveys: they would make nothing of them yet.
+- **Counter-spies are upkeep** (`agents` in `realmUpkeep`), so unpaid upkeep stops them like everything else.
+
+### D-307 (2026-12-30): Sabotage, the second part of espionage
+- **Decision** (the user: "start the second part of espionage meanwhile"): unrest, arson and spoiled stores, with the prices and chances of the SWOT analysis (GDD §12a). Missions with `against` in `espionage.json` do harm; they go only against enemies, spoiled stores also against independents. Unrest and arson leave independents out: they earn nothing with either and would only be gold wasted.
+- **The victim** gets `Sabotaged` without the sender's name; `AgentCaught` names him, only if the agent was seen.
+- **Arson** needs to see the building, and a refusal reads the same whether it doesn't stand there or isn't known. Not one that is being worked on, nor one another building there needs, so nothing is left standing that couldn't be built.
+- **Unrest** is kept among the province's `penalties` (source `unrest`, no cut in output), so saves needed no new version. It ends when the province changes hands.
+- **Being on guard:** the penalty for a second mission within 72 h counts sabotage apart from scouting, or the scout that arson needs would spoil it. An agent who was seen puts them on guard against both.
+- **Bots** sabotage only in war, after everything a scout or shadow could do, with their own limits (`spymaster.sabotage`).
+
+### D-308 (2026-12-30): A match lasts two years, and you choose the length
+- **Decision** (the user: "I was thinking that a 28-day match is too quick", "The story ends too early", "Yes, build the match length choice with 2 years as standard"): *Short* one year, *Standard* two, *Long* three, on the new-game screen (`lengths` in `time.json`). The clock stays as it is, so a match takes twice as long in real time.
+- **Measured before:** four matches of two years and two of three. Battles 63 in the first year, 95 in the second, 94 in the third; the side ahead after year 1 won 2 of 6, while the leader on day 21 won 89 of 100 one-year matches.
+- **How:** `state.years` (schema v36), set at the start; `matchEnd(rules, state)` is the only place that turns it into time. Older saves keep their one year. A scenario's `matchYears` is its standard and is now 2 in all three; the screen starts on the length with those years.
+- **Known, not solved:** Winter is quiet (2 to 6 battles in a year's last week), so every match ends on a quiet week; hardly anything is built after year 1 (slots used 66%, then 68% and 71%). A stronger finish and something new for the second year are the next questions.
+- **Bot matches** follow the scenario's two years (`--years` for others). A full run takes about twice as long.
+- **Found while checking:** a save made after the first revolt of a match was refused ("the map has changed"), because the save check didn't know the rebels, who join a match only then. Fixed in `checkFits`; such saves load again.
+
+### D-309 (2026-12-30): Rivers cross roads squarely
+- **Problem** (the user): bridges looked as if they lay along their river. Counted on All Europe: 119 of 334 bridges met it at less than 45 degrees over the length of a bridge, 23 at less than 20.
+- **Decision:** moving the bridge along the road doesn't help where road and river run side by side for a long way, so the **river** gives way: near such a crossing it is drawn with a small bend straight over the road. Where it wove over one road again and again, only the crossing it needs stays. Not the road: roads are shared at forks, armies walk on them, and their course is checked map data.
+- **How:** `ui/map/crossRivers.js`, worked out from the map when it is opened, so it follows redrawn routes and works for every map. A bend keeps 5 map units from towns, on land and out of lakes; side rivers follow the river they flow into. A bridge needs at least 40 degrees now (about 17 before).
+- **Result:** under 40 degrees only crossings hidden beneath a town are left, and at most 2% elsewhere (tested on all three maps). About 295 bridges instead of 334, because needless crossings went. Opening the map takes about 0.3 s longer on the development machine.
+- Only drawing: rules, distances and bots don't know the rivers' courses.
+### D-310 (2026-12-30): A Great Work for every realm
+- **Decision** (the user, from `docs/YEAR_TWO_PROPOSAL.md` step 3 and the list in `docs/wireframes/great-works/`): each realm can build one Great Work, in three stages, in its home city. Eight kinds of benefit, spread over thirty realms of All Europe and the nine of the smaller map. The rules are in GDD §7, the numbers in `engine/data/great_works.json`, which work is whose in the scenarios (`realms[].greatWork`).
+- **Price per province, goods in any mix:** a fixed amount of timber or iron shut out many realms in the matches measured. With 15 gold and 200 goods per province, 103 of 120 realms could have paid for all three stages within the first year.
+- **No bonus to a good** (most realms have more than they use) and no victory points (the total on the map stays the same).
+- **Same for all on random maps:** a realm without its own in the scenario builds the usual kind.
+- **State:** `greatWorks[realm] = {stage, job}`, schema v37. Pure reads in `engine/greatWorks.js`; costs and times of a realm go through `realmCost` and `realmHours`, in the engine, the bots and the windows alike.
+- **Bots** (`bots/greatWork.js`): from day 5, when gold for their soldiers and grain for upkeep stay behind, and only if the work is finished well before the end.
+- **Comparing the kinds:** `npm run botgames -- --deal-works` deals the kinds anew among the realms in every match, with a dummy that gives nothing and realms that build none, and holds each realm against its own average (`tools/greatWorksCheck.js`). Balancing waits for its results.
+- The drafts of culture landmarks in `buildings.json` are gone; this replaces them.
+- **Short check** (12 Swift matches of two years): no refused order; 342 of 360 works finished, half of them by day 11, the earliest day possible for bots; every realm finished in at least 9 of 12. So the price keeps nobody out, but it is also no choice: whether it is too low is a question for the results of the full matches.
+
+### D-311 (2026-12-30): A Great Work keeps the builders of its city busy
+- **Why:** the user described the price of a Great Work as goods missing for armies and a city whose building queue stands still. Until now a stage went up beside everything else. When a typical realm should finish was left to me.
+- **Decision:** a stage takes the place of the active construction in its city. It begins only when nothing is being built there (`BuildersBusy`), and what is ordered meanwhile waits, up to 3 as always, and starts when the stage ends or is given up. Three stages are 72 h at Classic, as long as four to six first levels of other buildings.
+- **No fixed day to aim at:** it depends on a realm's wars and stores. The price stays until the full matches and the comparison of the kinds are in.
+- Engine: `greatWorkUnderWay` and `buildersBusy` in `engine/greatWorks.js`; bots don't start buildings in that city either. No change to the state; in a save with both under way, both are finished.
+- **Short check** (12 Swift matches of two years): no refused order; 346 of 360 works finished (342 before the change), the median on day 12.7 instead of 11.1, 238 instead of 286 by day 14. So blocking the builders slows bots down a little, but nearly every realm still finishes in the first year.
+
+### D-312 (2026-12-30): Arrows between provinces and between armies
+- **Decision** (the user): two arrows in the head of the province window and of the army bar go to the one before and after; the fleet bar has them too. They go round the player's own, in the order of the list at the right, and the map follows. The open tab stays, so Build or Recruit can be gone through province by province.
+- **Keys:** comma and full stop for armies and fleets, with Shift for provinces (by the key's place on the keyboard).
+- No arrows on what isn't the player's, on a group of armies, or with only one of a kind. Below the province's name, realm and city now have the whole width, so nothing of them is cut off.
+- `ui/parts/stepper.js`.
+
+### D-313 (2026-12-31): Full bot matches of two years, and the Great Works compared
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe, 60 Swift with the works dealt anew (`--deal-works`), 12 Swift on the smaller map, with commit 1c5f3b1: bolder bots (D-305), espionage (D-306, D-307), two years (D-308), Great Works (D-310, D-311). The report is `docs/maps/europe_full/1200-bots.md` (Classic). D-303 measured one-year matches, so totals per match can't be compared with it directly.
+- **Targets:** 5 of 5 at both paces, no refused orders. Highest: the Empire at Swift (24 of 100, 1.92 times its fair share; limit 2), Kiev at Classic (24, 1.87 times). Every realm wins at least 4 times at both.
+- **Livelier:** Swift, mean per match: battles 151, conquests between realms 57, wars 37, revolts 7. Classic: 52, 19, 27, 2.
+- **The ending:** the side that leads on day 7, 14, 21, 28, 35, 42 and 49 wins 42, 45, 49, 51, 67, 80 and 94 of 100 at Swift, 56, 63, 72, 71, 71, 84 and 94 at Classic. Every match runs to day 56.
+- **Weak realms:** at Swift the Welfs are wiped out in 25 of 100 matches (their land then mostly with France and the Empire), Bulgaria in 17 (Byzantium, Serbia), Aragon and Galicia-Volhynia in 10. At Classic: Bulgaria in 3, the Welfs in 1. The report's "Realms eliminated" counts every fall, and a realm can come back and fall again; the numbers here count matches.
+- **Great Works:** finished by 2,869 of 3,000 realms at Swift (median day 12.7, 97% of these in the first year) and 2,999 at Classic (day 8.6). Galicia-Volhynia (80), the Welfs (85) and Bulgaria (86) finish least often at Swift.
+- **The kinds compared** (180 realms each, victory points at the end against the dummy, one standard error 0.6 to 0.7): from -0.7 (court) to +0.3 (cathedral); none is proven. All real works together against no work: +0.2 ± 0.5 victory points, +0.1 ± 0.2 provinces. Two differences in wins (walls, lodge) pass two standard errors, about what chance gives among so many comparisons. So no kind is clearly too strong or too weak, and as a whole they have no effect that 60 matches can show. Effects below about one victory point could be missed.
+- **Agents** in 4 Swift matches: 103 to 247 missions, mostly scouting. The most sabotages against one realm in a match: 3, 4, 3 and 8 (Sweden; goal: at most 6).
+- **Smaller map:** 3 of 5 in 12 matches, France wins 11, Bulgaria none. Left alone (D-238).
+- **Not changed:** the balance. The user decides.
+
+### D-314 (2026-12-31): Great Works give and cost half as much again; Westphalia's fort
+- **Why:** in D-313 nearly every realm finished its Great Work, and having one changed nothing that could be measured. The user wants a real choice: worthwhile, but paid for with armies and buildings.
+- **Decision** (the user): benefits and price rise by about half. A stage costs 22 gold and 300 goods per province (15 and 200). Cathedral +6 morale (4), palace +10% gold (7), bridge +7% gold and 15% faster marches (5, 10; the +1 supply stays, it can't be split), walls 75% less upkeep and 22% stronger (50, 15), arsenal 30% less gold and 35% sooner (20, 25), lodge 45% cheaper and sooner (30), hospital 75% faster recovery and 15% less gold (50, 10), court +5 morale and conquered land calm 75% sooner (3, 50).
+- **Westphalia starts with fort level 2** instead of 1, on both maps (D-239): the Welfs were wiped out in 25 of 100 Swift matches, their land mostly going to France and the Empire. Bulgaria is left as it is.
+- Running matches: the new numbers count at once for works already built; forts stay as they are.
+- **Next:** the comparison of the kinds again in the night of 31 December, 60 Swift matches.
+- **Short check** (12 Swift matches, against the same seeds in D-313): no refused order; 328 of 360 works finished (346), median day 13.8 (12.7), 53% of these by day 14 (69%). The Welfs were wiped out in 3 of 12 (2), Bulgaria in 5 (3): too few matches to tell whether Westphalia's fort helps. 3 of 5 targets, as usual with 12 matches.
+
+- **Comparison of the kinds** (60 Swift matches, dealt works, seeds 1001 to 1060, commit 862dffb, so without D-329; the same seeds as in D-313):
+  - Finished by 1,532 of 1,800 realms (1,541 before), median day 14.0 (13.0), 51% of these by day 14 (70%). The higher price delays the work a little, but still hardly anybody goes without.
+  - Against the dummy every kind is within -0.4 to +0.7 victory points (one standard error 0.6), all real works together +0.1 ± 0.5; against no work -0.3 ± 0.5 victory points and -0.1 ± 0.2 provinces. One of many comparisons (fewer wins with the cathedral, -6.5 ± 3.2 points of 100) just passes two standard errors, about what chance gives. So half as much again made no difference these matches can show, and no kind stands out.
+  - Wiped out at least once: the Welfs in 22 of 60 matches (19 before), Bulgaria in 10 (18), León in 11 (9), Croatia in 9 (9). Westphalia's fort doesn't visibly help the Welfs; Bulgaria's change is within about two standard errors and nothing of its own was changed.
+  - France is on the winning side in 23 of 60 (21 before), 3 times its fair share, with works dealt at random. The full Swift run of D-313 had nobody above 1.92 times.
+  - **One refused order**, in seed 1005 (twice the same): a bot accepted a trade whose sender no longer had the goods. The refusal is right, and a bot can't see it coming, because an ally's stock is secret. No crash.
+  - **Not changed:** the balance. The user decides.
+
+### D-315 (2026-12-31): An alliance offer between allies disappears; what the new-player review fixed
+- **Why:** in the new-player review (`docs/reviews/new-player-2026-12-31.md`) accepting one realm brought in its ally, whose own open offer stayed: it could be neither accepted nor ignored.
+- **Decision:** when an alliance is joined or founded, every open alliance offer between two realms who are allies now is dropped without an event, as peace offers already were after a peace.
+- **With it:** a save by hand no longer counts as an autosave, so what loads the autosave doesn't go back in time; the advisor and the hint don't tell an army to move on that marches already or starves out a fort.
+- The other findings wait for the user's choice.
+- **Short check** (12 Swift matches, against the same seeds in D-314): all 12 played out exactly as before, no refused order. Among bots such an offer changes nothing.
+
+### D-316 (2026-12-31): Five findings of the new-player review built
+- **Why:** the user chose findings 1 to 4 and 7 of `docs/reviews/new-player-2026-12-31.md`. Interface and texts only: no rule, balance or bot changes, so no bot matches.
+- **Start screen:** one sentence on what the game is and how it is won. A scenario file may name realms for beginners in `firstGame`; they stand on top under "Good for a first game", and the first is chosen for someone without an earlier choice. All Europe names Hungary, England and Byzantium: rated Easier, and hardly ever wiped out in the full bot matches (Denmark, also Easier, fell more often). A scenario without the list looks as before. The validator checks that they are playable.
+- **Recruit page of the realm:** the levies stand first and can be raised there. For companies no province can train, "Build first, for better soldiers" names each missing building once, in the province that lacks the least, with the order beside it.
+- **Unused gold:** the advisor speaks up when gold grows and is above both 1.25 times the scenario's starting gold and 48 hours of income, and names what to buy: a company, the building one needs, or goods from an ally.
+- **An offer of alliance** says who else is in it and whom they fight.
+- **News:** alliances among others get no card over the map unless a neighbour joins, founds or leaves one, or an ally or enemy of the player is in it. They stay in the News.
+- **Left for later:** finding 5, the four guides that speak at once, until the user has seen how these feel.
+
+### D-317 (2026-12-31): Payback and taxes are shown with the morale they move
+- **Why:** findings 1 and 3 of `docs/reviews/player-decisions-2026-12-31.md`. Morale multiplies everything a province makes, but the build menu left it out (Market Town about three times too long, no payback for a Church) and the tax buttons showed the gold of the first hour only.
+- **How:** `engine/outlook.js`, pure reads. `buildingGain` is what a level brings per hour at the morale target, upkeep taken off; `settledIncome` is a realm's income at a tax level once morale has settled. Both use the engine's own production and morale rules.
+- **Shown:** the payback in the build menu and on the realm's Build page; a building that never earns its upkeep says so; a Port shows no payback. The tax buttons show gold, the other goods against normal taxes, and morale, all once settled.
+- **Unchanged:** `paybackHours` stays the plain figure that `maplib.py` mirrors and the generated tables use. Rules and bots don't read the new figures, so no bot matches.
+- **Next:** findings 2, 4 and 5 (Knights, Trading Post, Reckless) after the results of the night's matches, by the user's decision.
+
+### D-318 (2026-12-31): Reliability review: two crashes at sea, tabs, sleep and saves
+- **Why:** `docs/reviews/reliability-2026-12-31.md`. The user asked for a review of what can break the game; small, clear mistakes are fixed at once.
+- **Events own their data.** `emit` freezes a payload, so it must not share an object with the state that may still change. `SeaBattleStarted` shared the list of realms on a side; an ally joining in the same step crashed the match. All other shared objects (`paid`, `give`, `get`, `road`) never change after they are made.
+- **Whole milliseconds:** a fleet turned about after setting out from a point of a way (D-301) got a fractional arrival time and crashed `scheduleEvent`; it is rounded up now. Armies and voyages already were.
+- **One tab per autosave.** Each page remembers the autosave it last wrote or started from (`follow`, `storage/saves.js`) and never writes over one written since by another tab. Saves by hand are not affected.
+- **The match clock never jumps:** `host/wakefulClock.js` counts at most 5 seconds between two looks at the real clock. Single-player only, in the host.
+- **An autosave that fails** is told on the screen once; damaged and newer saves are refused in plain words.
+- **No balance change**, so no bot matches: only steps that used to crash go differently.
+
+### D-319 (2026-12-31): Look and consistency review, and two small jobs
+- **Why:** `docs/reviews/look-consistency-2026-12-31.md`, asked for by the user, with the leftovers of the reliability and player decisions reviews. Small, clear mistakes are fixed at once; the rest waits for the user's choice.
+- **Realm names in the news** are the short ones with an article where needed (`withArticle(shortRealmName())`), as in the chronicle. Windows about one realm keep the full name.
+- **The realm's number of armies** counts those at sea (`allArmies`). **Supply** is the granary icon everywhere. **Levies before companies** on both recruiting pages.
+- **A road says what it does in its province** (`roadText`): how much faster heavy infantry marches there in summer and in winter, from the engine's `speedIn`. The review's "does nothing on plains" was wrong: it helps there by 6 to 24% in winter and a little in spring and autumn, never in summer.
+- **A game that doesn't answer** for 30 seconds (a worker that died without a word) is told on the screen, and the message goes when it answers again. Sleep doesn't count (`wakefulClock`).
+- **A page that can't start** says to check the connection and reload.
+- **No rule, bot or balance change**, so no bot matches.
+
+### D-320 (2026-12-31): Findings 1 to 7 of the look and consistency review built
+- **Companies are counted, strength is a percentage.** The forecast counts companies like the army bar (`companies`, damaged ones included, if the player can see them). The battle report no longer adds up strength as "6 of 6.3 companies": a finished battle records only the strength of each kind, so it shows the cards and the strength left. A sally tells the losses in percent too.
+- **Peace in a war shared with allies:** the main button is the offer for all allies; the one that costs trust comes second and plain.
+- **Recruit** is the name of the button on the realm's Build page (was Companies), as in the overview.
+- **Digits in headings** come from the text font: Almendra's 1 looks like an I (`unicode-range` in `theme.css`).
+- **A finished Great Work** is one line at the end of the Build pages (`finishedLineHtml`).
+- **Icons:** the martial skill is a helmet, Recruit a spear and shield; crossed swords are left for war, battles and the trait Brave. The advisor uses the icons of the orders it names.
+- **Map colours** of terrain and resources moved apart, checked for red- and green-blind players too: forest and hills, and timber and horses, had been almost the same to red-blind ones (difference 4, now 12 and 15).
+- **No rule, bot or balance change**, so no bot matches.
+
+### D-321 (2026-12-31): The last four findings of the new-player review built
+- **One voice (5):** the hint card is hidden while the advisor is open, and the hint of the moment leads the advisor's list. What a bot would say on the same subject is left out, so the two can't disagree; only where the hint is general ("Build something") and the advisor names a building and a place, his words lead. An attack or unpaid upkeep still comes first. "Needs your attention" and the council goals stay as they are: they are lists, not advice.
+- **Hints step back (6):** one that isn't followed for a day of the game makes room for the next and comes again after three days (`SHOWN_DAYS`, `REST_DAYS` in `hints.js`). It is remembered for the visit only. Calling up levies is explained only in a war.
+- **Faster speeds (8):** a hint names them once, when an army marches and something is being built; it is learned by using one.
+- **Intros (10):** Hungary's no longer has the king's brother holding land "against you", because All Europe starts in peace. Kiev's says that Minsk is free to take as well. The smaller map keeps its text: it starts with wars.
+- **Texts and hints only:** no rule, bot or balance change, so no bot matches.
+
+### D-322 (2026-12-31): Accessibility review; the keyboard frame is dark
+- `docs/reviews/accessibility-2026-12-31.md` measures text, contrast, colours and keyboard against WCAG 2.2 AA.
+- **Fixed at once:** the frame of the focused button is `--ink` instead of `--gold` (13.5:1 instead of 2.1:1 on parchment), and message cards don't slide in when the system asks for less motion.
+- The other findings wait for the user's choice.
+
+### D-323 (2026-12-31): Findings 1 to 7 of the accessibility review built
+- **Keyboard:** with the window of the realm or of a province open, Tab goes into it and through its buttons (`hotkeys.js`). With none open it still goes to the next idle army. Shift + Tab outside a window still goes from province to province where one can build.
+- **Large text:** a switch in the menu (`ui/textSize.js`, kept in the browser) sets the root font to 118%. The windows, the list of the realm, the army bar and the unit cards are measured in rem now (`--window-w`, `--list-w` in `theme.css`), so they grow with it, and with a larger font set in the browser. `room.js` works out the same widths for the map.
+- **Windows at the left are 392 px wide instead of 372,** so that the names under the pictures fit at 11 px (they were 9.8).
+- **Map modes:** Supply with an army and Morale run from red to blue, not to green.
+- **Realm colours:** Hungary and the Almohads darker, Portugal and Serbia lighter, the Lombard League bluer. Neighbors that differed by 2 to 10 for red- or green-blind players now differ by at least 13. The coat of arms belongs to the colour in the scenario, so a save listed on the start screen from before shows a plain shield for these realms.
+- **Tax levels** that can't be chosen yet keep dark numbers in a dashed frame. **The hint card** gets narrower beside the list of the realm.
+- **No rule, bot or balance change**, so no bot matches.
+- **Speed:** the size of the font is read once and kept (`remPx`): the map asks for the width of the windows at every frame of a drag.
+
+### D-324 (2026-12-31): Speed review: a quicker start; the windows wait while the map moves
+- **Rivers ready made:** `tools/build_rivers.js` works out the bent rivers (D-309) and keeps them in `map/<id>/rivers.json`, with a key made from the whole `map.json`. The page uses them only while the key fits, else it works them out as before (the route editor does so while routes are edited). A test refuses an outdated file. They are not in `map.json`, because the rules and the Python tools don't need them.
+- **The start screen comes before its map** (`newGame.js`): the choices are drawn first, the map right after. The places of the realm names are kept by map data, so they needn't be found twice.
+- **Measured** (All Europe, second visit, two runs each): start screen on a weak computer (processor slowed 4 times) painted after 1.4 to 1.8 s instead of about 5.3 s, its map after 3.8 to 5.0 s; the match after 4.2 to 4.5 s instead of 5.2 to 5.9 s. Without the slowdown the start screen comes after about 0.4 s.
+- **While the map is dragged or zoomed the windows wait** (`chores.js` `busy`): only what has waited for 1.5 s is refreshed, and everything catches up when it stands still. Dragging an army doesn't count: its forecast stays live. The gain is small: 60 instead of 163 ms of their work in a drag of 4 s (weak computer, one run), and no difference in the frame rate. Most of the script work then is drawing the armies on the map.
+- **Tried and dropped: the redraw after a zoom spread over several frames.** The pause stayed the same (about 0.25 s on the weak computer, before and after) and single steps got longer: most of it is the browser painting the map, which every step sets off anew. The test machine paints without a graphics card; on the user's PC zooming is smooth, so this is closed.
+- No rule, bot or balance change, so no bot matches.
+
+### D-325 (2026-12-31): Seven text sizes, and one copy of the interface's small helpers
+- **Decision** (points 3 and 4 of the second code review): text in the windows uses only `--size-2xs` to `--size-2xl` of `theme.css`; 2xs (names on small tiles, counters) and 2xl (the title) are new. 51 places had one of 22 sizes of their own; each took the nearest. A test refuses new ones. Left out: the ranking's chart and the "i" in its circle, which are drawings with their own scale.
+- **Helpers:** `safeStorage` (8 copies, one under another name) is in `ui/browserStorage.js`; two copies of `signed` and three ways to write a list now use `format.js`, so lists read "France, Poland and Venice" everywhere.
+- **Checked:** 12 screens on PC and 4 on an emulated phone, before and after: nothing is cut off that wasn't before.
+
+### D-326 (2026-12-31): The rarely seen windows, looked at and put right
+- **Looked at** on PC with matches played by bots: a siege from both sides, a battle in progress, a captured province, captives held and an own lord held for ransom, peace, alliance and trade offers, a call to arms, victory, defeat, a fallen realm, two battle reports; victory also on an emulated phone. No errors.
+- **Put right:** (1) a battle report wrote "×1.7/3", now "×3 (57%)" like the army bar: three companies at 57% strength; (2) the "Upkeep unpaid" sign lay over the head of open windows and stayed after the match and for a fallen realm; (3) after the end the overview still asked for actions and announced the next season, and the clock said "Day 57" of 56; (4) the number of waiting offers broke the row of tabs in two; (5) who holds a captured lord stands before the ransom.
+
+### D-327 (2026-12-31): A test that plays in a real browser
+- **Decision** (point 1 of the second code review, approved by the user): `tests/browser/play.browser.js` starts a match, opens every window, builds, raises levies, marches, saves and loads on a PC, and opens the main sheets on an emulated phone. Any error on the page or missing file fails it. It is a job of its own in CI, beside the other checks.
+- **Dependency:** Playwright, exact version in `package.json`, for this test only. `npm test` and the game need no packages.
+- **Why:** 13 files of the interface were never loaded by a test, and a button that lies under a window looks fine to the others.
+
+### D-328 (2026-12-31): Sounds are tried on a page of their own first
+- **Trial, not in the game:** `docs/wireframes/sounds/` plays sounds for eight occasions (ten sounds: battles and provinces have one for good and one for bad news), made in code by `synth.js` (horn, bells, lute, recorder, drum, hammer). No recordings, no licences, no package. The user listens and marks what to keep.
+- **Checked by measuring only:** pitch within 2 cents, no clipping, no clicks from cut-off notes, loudness by occasion. How they sound is the user's call. Sound stays out of scope for v1 until the user decides otherwise.
+- **First verdict (2027-01-01):** seven kept as they are: battle won, battle lost, province lost, building finished, new season, order, end of the match. Three made anew and waiting for a verdict: under attack is an alarm bell instead of a war horn, a captured province is a horn fanfare instead of bells, an offer is a messenger's hooves and a soft horn, because the lute was marked "sound like a message on a phone" (read as what was wrong with it).
+- **Second verdict (2027-01-01):** all ten kept. They are still not in the game: the user decides that separately.
+
+### D-329 (2026-12-31): Spears weaken a charge by their share; a Trading Post worth building; Reckless does something
+- **Why:** findings 2, 4 and 5 of `docs/reviews/player-decisions-2026-12-31.md`, approved by the user.
+- **Charge:** enemy spearmen take a part off it as big as their share of the units (`spearChargeStopShare` 1.0 in `units.json`), instead of cancelling it whole from a quarter of spears on. Value destroyed for value lost of Knights against an army with 35% spears: 0.57 (was 0.51), with 20%: 0.68 (0.59); against none 0.90 and against spears alone 0.37, as before. The gain is small: Knights stay a poor choice against spears. The forecast says how much the spearmen take off.
+- **Trading Post:** +20% gold per level (was 5%), no upkeep (was 0.1 gold and 0.2 timber), 30% less carriage loss per level (was 15%, the limit of 60% stays). It pays back in about 205 h in the best eighth of the provinces and 515 h in the middle one (Market Town: 76 and 113 h), so it is a second gold building for rich provinces.
+- **Reckless:** +20% damage dealt, +10% taken (was 15% each, which cancelled out): 1.15 times as good a trade, close to Brave (1.12).
+- **Checked:** all 41 combat targets and the season, siege and commander targets hold, none was changed. See the next points for the bot matches.
+- **Bot matches** (12 Swift, seeds 1 to 12, against the same seeds in D-314): no refused order, no crash, 3 of 5 targets, as usual with 12. France wins 4, seven realms never win. Battles 151 (153), conquests between realms 58 (65), realms wiped out per match 1.8 (2.3).
+- **Bots don't use either change.** In three of these matches not one Trading Post stands at the end, and two Knights in all. The Trading Post has a plain reason: bots build only the categories `economy`, `stability` and `logistics` (`bot_personalities.json`, `builder`), and it is in `trade`, so they never could, whatever its numbers. The review's "not one in 603 provinces" therefore said nothing about its worth; its other argument, upkeep that eats the gain, holds. Letting bots build it changes the balance: left to the user.
+
+### D-330 (2027-01-01): Bots may build Trading Posts
+- **Why:** D-329 made the Trading Post worth building, but bots could never build it: its category was missing in `builder.categories` (`bot_personalities.json`). Approved by the user.
+- **Decision:** the category `trade` is added. The usual rule decides where: only if it repays its cost within `maxPaybackHours` (225 h), which at the start holds in 23 of the 163 provinces realms own.
+- **Ports stay as they were,** though they are in the same category: the builder's payback for one is 1,300 h at best, because it doesn't count harbour dues. They come from `bots/merchant.js`, as before. Four matches with Ports left out of the category gave the same recorded figures as with it.
+- **Tried before** (4 Swift matches, same seeds, with and without): 42 of about 200 provinces had a Trading Post at the end (0 before), 14 of them level 2; 23 Ports in both; slots used 73% (70%).
+- **Side effect:** the advisor and the steward think like the bots, so they may name or build Trading Posts for the player too.
+- **Short check** (12 Swift matches, seeds 1 to 12, commit 224d36d, against the same seeds in D-329): no crash, no refused order, 3 of 5 targets, as usual with 12. Means per match: battles 149 (151), conquests between realms 57 (58), realms wiped out 2.0 (1.8). France is on the winning side in 1 (4), Bohemia most often (4), six realms never win (7). The Welfs are wiped out in 3 of 12, Bulgaria in 5. Too few matches to judge who wins: the full run in the night of 1 January does.
+
+### D-331 (2027-01-01): Bots look ahead, and the last Winter is the end
+- **Why:** findings 2 and 3 of `docs/reviews/bots-as-opponents-2027-01-01.md`, approved by the user. In open battles between realms the side that arrived lost 380 of 574, and in the match's last Winter bots rested for a Spring that never comes.
+- **Causes, looked up battle by battle** (4 Swift matches, 172 lost battles): in about 50 the enemy was seen coming the other way on the same road, but bots only ever looked at towns; 58 were landings; in 9 the danger on the way to a border fort was known, but such armies were left out when others turn back.
+- **Decision, foresight** (`bots/caution.js`, `bots/general.js`): an enemy coming the other way on the road an army is on or takes first counts like one in the next town. Armies on their way to a fort turn back too. Abroad, without own land next door, they make for the nearest own province. A landing must be a match for the enemies seen next door as well, and ships turn back (`RedirectVoyage`) if the coast is lost meanwhile.
+- **Decision, the last season** (`lastSeason`, `resting`, `nextRest`, `inTime`, `warSeason` in `bots/campaign.js`): it is no season of rest. Bots may declare war until `war.daysAhead` before the end, call levies for a war and keep them, stay at a siege that ends in time, and take the losses that they would otherwise spare their men for. In every season they begin only what can be finished before the match ends. Earlier Winters are as before.
+- **No new number.** Tried and dropped: a landing must match half (or 30%) of what the realm *may* have, unseen. At 50% landings against realms all but stopped (47 orders a match, then 4) and conquests between realms fell from 61 to 46; at 30% landings still lost 13 of 16.
+- **Measured** (same 4 seeds, before and after, means per match): lost by the arriving side 43 and 38; marches to take land lose 5 of 25 open battles (12 of 31); conquests between realms 61 and 66. In the last week: open battles 2.8 and 10.2, sieges begun 1.5 and 9, conquests between realms 0.8 and 8, wars declared 0 and 1.
+- **Still open:** landings go on losing most of their open battles (44 of 55), because nobody sees what waits behind a coast. They stay as they are: about three in ten took their target in the review.
+- **Short check** (12 Swift matches, seeds 1 to 12, commit 8c2b7cf, against the same seeds in D-330; medians per match): no crash, no refused order, 3 of 5 targets, as usual with 12. Provinces changing hands between realms 66 (59), battles 142 (147), wars declared 44 (39), realms wiped out 3 (2). The Almohads are on the winning side in 5 (1), the Empire in 4 (0), France in 3 (1), Hungary in 1 (3); nine realms never win (6). Who wins has shifted; whether that lasts only the full run in the night of 1 January can tell. This change is meant to be in it.
+
+### D-332 (2027-01-01): Realms with little honour sometimes betray an ally
+- **Why:** finding 4 of `docs/reviews/bots-as-opponents-2027-01-01.md`: the design says so (§18), but no bot ever left an alliance. Approved by the user.
+- **Decision** (`betray` in `bots/diplomat.js`, numbers in `bot_personalities.json` `betrayal`): once a day a bot with honor of at most 0.5 looks for an ally whose enemies are at least 1.3 times as strong as it. One roll per such ally in 7 days, with a chance of 0.25 × (1 − honor). It gives the usual notice of 24 hours, and pays with trust and morale where that breaks its oath.
+- **Limits:** not in the first 7 days, nor within 4 days of joining, nor while its own side leads, nor when fewer than 4 days would be left after notice and truce. It takes none of those it left as an ally for 14 days.
+- **Only real bots do it:** the steward and the advisor use the same code, but never betray in a player's name.
+- **Tried:** twice the chance gave 19 betrayals in 4 matches, up to three by one realm. Too many for "sometimes".
+- **Who, in 1200 on All Europe:** Venice, Genoa, Sicily, Novgorod, Denmark, Norway and Sweden.
+- **Measured** (4 Swift matches, seeds 1 to 4): 12 betrayals, 3 a match, one of them breaking an oath. Battles and conquests in all about as before.
+- **Short check** (12 Swift matches, seeds 1 to 12, against the same seeds in D-331; medians per match): no crash, no refused order, 3 of 5 targets, as usual with 12. Provinces changing hands between realms 66 (66), battles 134 (142), wars declared 46 (44), realms wiped out 2 (3). France is on the winning side in 6 (3), the Almohads in 1 (5): who wins swings too much to judge by 12 matches; the full run will tell.
+
+### D-333 (2027-01-01): Line of sight, proposed
+- `docs/SIGHT_PROPOSAL.md`, after a playtest note of the user: sight in kilometres for every army, fleet, town and fort in place of whole provinces, and turning away from a stronger enemy in sight. **Not decided, nothing built.**
+
+### D-334 (2027-01-01): Line of sight in kilometres
+- **Why:** the user's playtest note: as Sicily one saw as far as Romagna. Sight went by whole provinces, and a castle in the mountains added one more. Approved as in `docs/SIGHT_PROPOSAL.md`, with circles on the map and the distances proposed there.
+- **Decision:** every town, army, fleet and manned fort sees a distance as the crow flies (GDD §5a). Inner half: counted; beyond: small, medium or large. Light cavalry counts as far as it sees. High ground sees a quarter further; forest, marsh and mountains hide an army from half the distance. Own and allied land stays open.
+- **Towns:** what is inside one shows only to an army in its province from which the town lies in the counting circle, or to an agent. Before, an army anywhere in the province was enough.
+- **At sea** (replaced the same day by D-336): in home waters (zones on own or allied coasts) every ship is still seen. Ports lie 194 km from the middle of their sea (median), so by distance alone a coast would no longer see who blockades it. Elsewhere fleets see 150 km.
+- **Code:** `engine/vision.js`; `engine/places.js` finds where things stand on the same lines the map draws (`engine/ways.js`, moved there from the UI). `visibleState` hands out the circles (`eyes`). The state is unchanged: no migration.
+- **Sieges on a coast** are seen from the sea, in the waters a realm has news from. Trade goes through independent harbours unless they are besieged; not knowing, bots and players would offer trades the engine refuses (found in 12 matches).
+- **On the map:** `ui/map/fogLayer.js`, a canvas between the base map and the armies, so the base map isn't redrawn while circles move with marching armies.
+- **New trait** Keen-eyed: his army sees 30% further.
+- **The small map in the corner** still darkens whole provinces.
+
+### D-335 (2027-01-01): Armies turn away before a much stronger enemy arrives
+- **Decision:** the order "Retreat to … if a stronger army attacks" is also carried out when such an enemy is seen coming: the hostile armies heading for the army's town, or towards it on its road, together at least 1.5 times as strong (`vision.fallBackBefore`, by unit value) as the army and whoever would fight beside it: friends in that town or there before the enemy, and its garrison. Checked every hour. Off until the player gives the order; bots give it themselves.
+- **Fair:** it counts only what the realm sees. An army seen from afar is taken for the smallest of its size, so it may stay too long, never leave for nothing.
+- **An ordinary march,** not a retreat after a battle: it can be caught. It takes neither the road the enemy comes on nor one to or through a town where another enemy in sight is or arrives next, and stays if there is no other. In a border fort it stays too; the forecast on contact decides there.
+- **Checked:** 12 Swift matches on All Europe with the last version of this rule (no crash, 2 refused trades). Armies turn away for a stronger enemy 98 times a match, and only 4 of those within 6 hours of the last time (290 and 118 before friends and garrisons counted). Conquests between realms 77 a match (73 before).
+
+### D-336 (2027-01-01): Line of sight at sea
+- **Why:** the user saw port icons half grey: the fog covered land only. Asked for sight at sea like on land, with a distance for shores. Approved: 100 km.
+- **Decision:** ships are seen within 100 km of any shore of a realm or its allies (`vision.shore`), measured from the whole shore, and within the circles of fleets and towns. No more "every ship in home waters".
+- **Why 100:** as far as a town without a castle. At the start a realm's shores see the middle of 41% of its own seas, where fleets wait (75 km: 28%, 150 km: 62%, which is as far as a ship sees).
+- **Always seen:** hostile ships that close one's Port, plunder one's coast or bar a strait of one's land (`harmsCoast`). Without it one would suffer without knowing from whom, and marches over a strait would be refused without a reason.
+- **Unchanged:** the news of a sea (`seaSeen`: closed Ports, passing goods, sieges on its coasts) still comes from every sea one's land touches or one's ships are in. `seaWatched` lists the seas whose middle lies in sight.
+- **On the map:** the sea is dark and hatched, lighter than land so that routes and names stay readable, with a light band along the shores. A port icon is dark or light as a whole, as the sea there is.
+- **Speed:** marching armies redraw the fog as fast as before (15 to 18 ms in a browser without graphics card); after a move of the map 42 ms (30 before).
+- **Checked:** 12 Swift matches on All Europe against the same seeds without it: no crash, 2 refused trades (as before). Landings 165 a match (175), sea battles 11.4 (10.5), fleets sunk 1.4 (1.6), raids on goods 317 (339), conquests between realms 71 (77), realms wiped out 2.1 (2.2). The Welfs fell in 4 matches (4), France was on the winning side in 4 (4). Nothing in it stands out; 12 matches show no small differences.
+
+### D-337 (2027-01-01): Fewer peace offers, no war without a target, and word of which allies will come
+- **Why:** findings 5, 6 and 9 of `docs/reviews/bots-as-opponents-2027-01-01.md`. The user approved these three.
+- **Peace offers:** after a refusal a bot waits `peace.againAfterDays` (2) as before; each further refusal by the same realm doubles that (2, 4, 8 days). It starts anew when a province changes hands between the two sides. How readily bots accept is unchanged: that is balance.
+- **War:** a bot declares war only if one of its armies could set out at once for a province of that realm, judged like any attack (`appraise`), as if the war had begun. It takes the best prize of those. War against a side that is winning (coalition.js) is left as it was: there the aim is to stop it, not to take land.
+- **Allies:** the Diplomacy page says beside "Call to arms" whether a bot ally will probably come, may come or will probably stay out, and why. The rule itself is unchanged. It moved to `bots/calls.js`, and the player host works the forecast out from the player's view (`callForecasts`, sent with the view like `lastSeen`), so it can be wrong where the ally knows more (its empty coffers, its own sight). Within `calls.unsure` (0.1) of the line it says "may or may not". A second formula beside the real one would drift away from it, and the UI itself never loads bot code (tested).
+- **Checked:** 12 Swift matches on All Europe against the same seeds before (D-336): no crash, 1 refused trade (2).
+  - Forecast: of 174 calls where it was sure, the ally did as told in 171. Of 85 "may or may not", 24 came.
+  - Wars declared by bots: 17.2 a match (20.9). Those that took nothing: 33% (40%), and those without even a siege: 9% (16%). Conquests between realms 67 a match (71), peace made 14.5 (18).
+  - Peace offers: 139 a match (170), pairs with eight or more 5.6 (8.7). Repeats after the shortest wait with no land taken in between fell from 772 to 342. It is less than hoped, because in most wars land keeps changing hands, and that starts the wait anew.
+
+### D-338 (2027-01-01): Bots save for an engine on the way to a strong castle
+- **Why:** finding 7 of `docs/reviews/bots-as-opponents-2027-01-01.md`: hardly any siege engines. Approved for castles of level 3 and 4; small ones fall soon enough to hunger or a storm.
+- **Measured first** (4 matches): at the start of a siege against another realm's strong castle only 16% had the price of a ram and the 200 gold bots keep back, after about 20 hours of marching in which they could have saved it. 31% had neither a commander nor two Men-at-Arms, without whom no engine could be built.
+- **Decision** (`bots/siegeTrain.js`, `sieges.trainFromFort`): while an army marches to such a castle, the price of the first engine is put aside, so that nobody else in the realm spends it. There, nothing is kept back as long as income covers upkeep.
+- **Saving alone did nothing** (36 rams ordered in 4 matches, 37 before): the crew was missing. Training Men-at-Arms for it and sending commanders there first gave 65. D-339 then removed the need for a crew, and this workaround with it.
+- **Left alone:** trebuchets: bots raise the Siege Workshop only to the level of the ram.
+- **Why engines stay rare:** most sieges of strong castles are broken off within 10 to 15 hours, because a stronger army comes to relieve them or the besiegers are needed at home. A ram alone takes longer than that to breach a Stone Keep.
+
+### D-339 (2027-01-01): Any army at a siege can build engines
+- **Why:** the user asked why a commander or two Men-at-Arms were needed (D-039, D-124). No reason was ever written down. The know-how is the Siege Workshop, and the rule was the biggest obstacle for bots and one more thing for players to remember.
+- **Decision:** the requirement is gone, for players and bots (`siegeOnSite.crewUnit` and `crewCompanies` removed). The Siege Workshop, price, time and queue stay as they were. A commander with the Siege Engineer trait still builds 40% faster.
+- **Checked:** 12 Swift matches on All Europe with D-338 and D-339 against the same seeds before (D-337): no crash, 2 refused trades (1).
+  - Rams ordered 16.8 a match (8.8), finished 12.4 (6.8). Castles of level 3 or 4 taken with engines 4.1 (2.7) of 19.1 taken in all (17.3).
+  - Conquests between realms 69 a match (67), realms wiped out 1.9 (2.3).
+  - The Welfs fell in 5 matches (5) and lost 50 provinces in all (52), 2 of them to besiegers with engines (2). France was on the winning side in 2 (2).
+
+### D-340 (2027-01-01): Border and coastal forts closer to the border, and lookouts even when empty
+- **Why:** the user found them too far from the border to see much beyond it, and empty forts not worth their price. They asked for both, and that forts facing each other and port icons don't overlap.
+- **Place:** at 46% of the marching time between two towns instead of 40% (`borderForts.position`; the border is at 50%). On All Europe the median distance to the border falls from 19 km to 7. On a coast road that is the point where armies sent to a port stand anyway.
+- **Saves:** a fort that stands keeps its old place, because armies may stand in it or be on their way there. New ones get the new place.
+- **Sight:** a fort sees 120 km (`vision.fort`, more on high ground) for its owner and his allies, also with nobody in it. Everything else still needs an army in it: holding the enemy up, defence, and news of the seas beyond.
+- **Drawing:** it stays on its own province's land and clear of port icons and other forts; where the road is too short for that, it steps beside the road. An army still goes to the point on the road. Checked with every possible fort built at once (1,011) at normal zoom: no two forts facing each other and no fort and port icon touch (57 of 443 pairs and 109 forts before). Zoomed far out a few still do.
+- **Bots** still build forts only where an army is at hand to man them.
+- **Checked** with 12 Swift matches against the 12 before it: no crash, 1 refused order (2 before), and nothing shifted beyond chance: provinces taken from realms 54 per match (52 before), realms wiped out 22 in all (23), the Welfs in 5 (7), Bulgaria in 6 (6). Twelve matches can't show small differences.
+
+### D-341 (2027-01-01): A red dot marks the exact point of an army on its way; the fog without lines
+- **The dot:** the user found that the figurine hides the route. An army on a road now fades towards its feet, its base is pale, its arms and number stand a little higher, and a red dot with a pale rim marks the exact point. Ships under way, fleets and hired ones, float a little above their route with the same dot on it. In towns and ports nothing changes. Marks seen from afar (shields) have the dot too.
+- **The fog:** the user found the slanted lines over dark land and sea needless now that circles of light show what is seen. They are gone from the normal map. In the coloured map modes (morale, supply, income …) the lines stay: there the fog has no shade, because a darker colour would read as another value, so the lines are the only sign of what is out of sight.
+
+### D-342 (2027-01-01): A lower army panel
+- **Why:** the user found the army panel too tall, with much empty space at the top, unit names that say little, and sentences on losses and recovery that an icon could tell.
+- **What changed:** on a PC the panel of an army of four is 192 px high instead of 310. One head line with name, size and what it does. Unit cards are pictures alone; the name is in the tooltip, as are all the unit's numbers. The line of the commander is gone: his card stands first as before, or an empty place with the penalty for having none; a click on either chooses. Pack horses and the forced march take one line, the commands have their words beside the icons.
+- **Signs in the head** tell the rest in their tooltips: what it loses a day (red), recovery (green, with the days, or struck through when it can't recover), just off the ships, how long the land feeds it, raiding, its orders at forts and for a retreat, and honours. The number of a warning stays in plain sight, as D-287 asks. Cancelling a retreat order is under Orders.
+- Fleets have the same cards. The phone keeps its taller buttons; its cards and signs are the same.
+
+### D-343 (2027-01-02): Full bot matches with line of sight, calmer diplomacy and siege engines
+- **What was measured:** 100 Swift and 100 Classic matches on All Europe, 12 Swift on the smaller map, with commit faeca82 (D-314, D-329 to D-339). Not in it: the forts closer to the border (D-340, a rule, checked with 12 matches). The report is `docs/maps/europe_full/1200-bots.md` (Classic). Compared with D-313.
+- **Targets:** 3 of 5 at both paces (5 of 5 before), no crash. Two are missed narrowly: France is on the winning side in 27 of 100 at Swift (2.05 times its fair share, limit 2), the Empire in 26 at Classic (2.07 times). And bots gave 66 orders at Swift and 15 at Classic that were refused.
+- **The refused orders** are trades nearly without exception: "no open route". Played again in four matches (27 refusals): each time the route ran through the harbour of Navarre, which was under siege where the bot couldn't see it. Harmless, but the offer is made again every day, and a player would meet the same refusal without the reason.
+- **Course:** Swift, mean per match: battles 147 (151), conquests between realms 69 (57), wars 40 (37), revolts 7 (7). Classic: 57 (52), 23 (19), 25 (27), 2 (2). The side that leads on day 28 wins 51 of 100 at Swift, 64 at Classic.
+- **France and the Empire:** the pair is strong, not France alone. At Swift they end as allies in 40 matches and win 18 of these; in the other 60 France wins 9 and the Empire 8, about a fair share (13%). At Classic: 10 of 34 together, 13 and 16 of 66 apart. They like each other by 2 in the scenario (`affinities`), the strongest liking France has.
+- **The Welfs** are wiped out in 35 of 100 at Swift (25 before) and 12 at Classic (1). Their land goes mostly to France and the Empire at Swift, to England at Classic. At Swift they fall in 22 of the 40 matches where France and the Empire end as allies, in 13 of the other 60. Westphalia's fort (D-314) didn't save them.
+- **Others:** Bulgaria falls in 23 at Swift (17) and 6 at Classic (3), mostly to Byzantium. The Almohads win least, 5 at Swift and 2 at Classic, but fall only once in 200 matches and keep their size: they are safe and join weak sides.
+- **The strongest side** holds more than 12, 14 and 16% of all victory points on day 28 in 92, 53 and 8 of 100 matches at Swift, in 86, 24 and 0 at Classic (for finding 1 of the bot review).
+- **Smaller map:** no crash, no refused order; France wins 9 of 12 (11), Bulgaria none. Left alone (D-238).
+- **Not changed:** the balance. The user decides.

@@ -41,8 +41,8 @@ test("current states pass through; unknown versions are refused", () => {
   const s = engine.createState(testSetup);
   assert.deepEqual(migrate(s), s);
   assert.throws(() => migrate({ ...s, schemaVersion: SCHEMA_VERSION + 1 }), /newer than this game/);
-  assert.throws(() => migrate({ ...s, schemaVersion: 0 }), /no valid schemaVersion/);
-  assert.throws(() => migrate({}), /no valid schemaVersion/);
+  assert.throws(() => migrate({ ...s, schemaVersion: 0 }), /damaged/);
+  assert.throws(() => migrate({}), /damaged/);
 });
 
 test("v2 → v3 gives every province an empty construction list and food stock, and realms upkeepUnpaid", async () => {
@@ -52,7 +52,7 @@ test("v2 → v3 gives every province an empty construction list and food stock, 
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const world = buildWorld(rules, files.map, files.scenario);
   const eng = createEngine(rules, { world });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v2 = structuredClone(fresh);
   v2.schemaVersion = 2;
   for (const p of Object.values(v2.provinces)) { delete p.construction; delete p.food; delete p.recruitment; }
@@ -70,7 +70,7 @@ test("v3 → v4 gives every province an empty recruitment list and every army mo
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v3 = structuredClone(fresh);
   v3.schemaVersion = 3;
   for (const p of Object.values(v3.provinces)) delete p.recruitment;
@@ -85,7 +85,7 @@ test("v4 → v5 adds an empty battle list and road: null on every army", async (
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v4 = structuredClone(fresh);
   v4.schemaVersion = 4;
   delete v4.battles;
@@ -100,7 +100,7 @@ test("v5 → v6 gives every province occupation: null, no penalties and no captu
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v5 = structuredClone(fresh);
   v5.schemaVersion = 5;
   for (const p of Object.values(v5.provinces)) { delete p.occupation; delete p.penalties; delete p.captureChoice; }
@@ -114,7 +114,7 @@ test("v6 → v7 gives every army raiding: false and every province raid: null", 
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v6 = structuredClone(fresh);
   v6.schemaVersion = 6;
   for (const p of Object.values(v6.provinces)) delete p.raid;
@@ -129,7 +129,7 @@ test("v7 → v8 gives every army standing: null (no standing order)", async () =
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v7 = structuredClone(fresh);
   v7.schemaVersion = 7;
   for (const a of Object.values(v7.armies)) delete a.standing;
@@ -143,7 +143,7 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
   const { FIXTURE_MAPS } = await import("../helpers.js");
   const files = await loadMapFiles("tiny", "duel", FIXTURE_MAPS);
   const eng = createEngine(rules, { world: buildWorld(rules, files.map, files.scenario) });
-  const fresh = emptyPools(eng.createGame({ gameSeed: 3 }));
+  const fresh = emptyPools(eng.createGame({ gameSeed: 3, years: 1 }));
   const v8 = structuredClone(fresh);
   v8.schemaVersion = 8;
   for (const p of Object.values(v8.provinces)) { delete p.levyPool; delete p.muster; delete p.foraged; }
@@ -156,9 +156,15 @@ test("v8 → v9 gives every province an empty levy pool and muster list, and eve
 
 test("v9 → v10 gives every province foraged: {}", () => {
   const v9 = { ...engine.createState(testSetup), schemaVersion: 9, provinces: { prov_a: { id: "prov_a", morale: 50 } } };
-  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, borderForts: {}, construction: [], slipway: [] });
+  assert.deepEqual(migrate(v9).provinces.prov_a, { id: "prov_a", morale: 50, foraged: {}, ruins: {}, garrisonDue: null, borderForts: {}, construction: [], slipway: [], conquest: null });
   assert.ok(!("foraged" in v9.provinces.prov_a), "input unchanged");
 });
+test("v29 → v30: land taken before is at rest (D-289)", () => {
+  const v29 = { schemaVersion: 29, provinces: { a: { id: "a", morale: 50 } }, fleets: { f: { id: "f", at: "a" } } };
+  assert.deepEqual(MIGRATIONS[29](v29), { schemaVersion: 30, provinces: { a: { id: "a", morale: 50, conquest: null } }, fleets: { f: { id: "f", at: "a", port: null } } });
+  assert.ok(!("conquest" in v29.provinces.a));
+});
+
 test("v10 → v11: sieges go on as blockades, battles are not assaults", () => {
   const occupation = { realm: "east", since: 0, holdSince: null, starving: { units: { levy_spearmen: 3 }, lost: 0.2 } };
   const v10 = { ...engine.createState(testSetup), schemaVersion: 10, provinces: { prov_a: { id: "prov_a", occupation }, prov_b: { id: "prov_b", occupation: null } }, battles: { battle_1: { id: "battle_1" } } };
@@ -173,7 +179,7 @@ test("v11 → v12: a siege under way has no engines being built and no sally yet
   const v11 = { ...engine.createState(testSetup), schemaVersion: 11, armies: { army_1: { id: "army_1" } }, provinces: { prov_a: { id: "prov_a", occupation: { realm: "east" } }, prov_b: { id: "prov_b", occupation: null } } };
   const s = migrate(v11);
   assert.deepEqual(s.provinces.prov_a.occupation, { realm: "east", works: [], salliedAt: null });
-  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null, forced: false, lost: {} });
+  assert.deepEqual(s.armies.army_1, { id: "army_1", siegeOrder: "blockade", wait: null, forced: false, lost: {}, pack: false });
   assert.equal(s.provinces.prov_b.occupation, null);
   assert.ok(!("works" in v11.provinces.prov_a.occupation), "input unchanged");
 });
@@ -323,4 +329,12 @@ test("v28 → v29: Croatia's shore on the 1200 map lies on the Lower Adriatic (D
   assert.deepEqual(Object.keys(s.blockades), ["prov_zara"]);
   assert.deepEqual(v28, kept, "the old state is untouched");
   assert.deepEqual(MIGRATIONS[28]({ schemaVersion: 28, mapId: "tiny" }), { schemaVersion: 29, mapId: "tiny" }, "other maps only change their number");
+});
+
+test("v35 → v36: older matches had one year (D-308)", () => {
+  assert.deepEqual(MIGRATIONS[35]({ schemaVersion: 35, pace: "swift" }), { schemaVersion: 36, pace: "swift", years: 1 });
+});
+
+test("v36 → v37: nobody had begun a Great Work (D-310)", () => {
+  assert.deepEqual(MIGRATIONS[36]({ schemaVersion: 36, years: 2 }), { schemaVersion: 37, years: 2, greatWorks: {} });
 });

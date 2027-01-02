@@ -4,7 +4,7 @@
 //
 // The windows know a realm by its colour, so knowArms() remembers whose colour is whose. Pure markup: no DOM.
 
-const GOLD = "#e3b341", SILVER = "#f5edd8", RED = "#b3261e", BLUE = "#2a4d9c", BLACK = "#241c16", PURPLE = "#7a3f8c";
+const GOLD = "#e3b341", SILVER = "#f5edd8", RED = "#b3261e", BLUE = "#2a4d9c", BLACK = "#241c16", PURPLE = "#7a3f8c", GREEN = "#2f6f42", ORANGE = "#d1702f", TEAL = "#157a78", BROWN = "#75491f", ROSE = "#b23f78", SLATE = "#4f5b68";
 
 /** The shield all arms are drawn on, 100 wide and 118 high. */
 const SHIELD = "M0 0H100V53C100 100 70 112 50 118C30 112 0 100 0 53Z";
@@ -87,6 +87,17 @@ const ARMS = {
   serbia: field(RED) + put("twoHeads", SILVER, 3, 9, 94),
   croatia: field(SILVER) + chequy(RED, 5, 6),
   bohemia: field(RED) + put("rampant", SILVER, 3, 10, 92) + put("crown", GOLD, 26, 0, 22) + `<path fill="none" stroke="${SILVER}" stroke-width="4" stroke-linecap="round" d="M76 66C94 72 96 54 91 44"/>`,
+  // The realms of random maps (D-281), a to j as in their colours: made up, plain fields with one emblem.
+  random_a: field(BLUE) + area(SILVER, "M0 78L50 34L100 78V100L50 56L0 100Z") + put("crown", GOLD, 33, 4, 34),
+  random_b: field(GOLD) + area(BLACK, "M0 0H50V59H0ZM50 59H100V118H50Z") + put("castle", GOLD, 5, 10, 38) + put("castle", GOLD, 52, 64, 34),
+  random_c: field(SILVER) + area(RED, "M0 0H100V44H0Z") + put("eagle", SILVER, 28, 0, 44) + put("heart", RED, 32, 58, 36),
+  random_d: field(GREEN) + area(SILVER, "M-6 14L14-6L106 96L86 116Z") + put("lily", GOLD, 58, 6, 36) + put("lily", GOLD, 8, 56, 36),
+  random_e: field(PURPLE) + put("rampant", SILVER, 6, 12, 88),
+  random_f: field(ORANGE) + area(BLACK, "M40 0H60V118H40Z") + put("key", BLACK, -8, 14, 60) + put("key", BLACK, 48, 14, 60),
+  random_g: field(TEAL) + area(SILVER, "M0 64Q12 54 25 64T50 64T75 64T100 64V76Q88 86 75 76T50 76T25 76T0 76ZM0 90Q12 80 25 90T50 90T75 90T100 90V101Q88 111 75 101T50 101T25 101T0 101Z") + put("castle", GOLD, 27, 6, 46),
+  random_h: field(SILVER) + area(BROWN, "M0 0H50V118H0Z") + put("eagle", GOLD, 0, 26, 50) + put("rampant", BROWN, 50, 28, 46),
+  random_i: field(ROSE) + cross(SILVER, 16) + [[6, 6], [62, 6], [6, 62], [62, 62]].map(([x, y]) => put("crown", GOLD, x, y, 30)).join(""),
+  random_j: field(SLATE) + area(GOLD, "M0 0H100V30H0Z") + put("passant", SILVER, 8, 46, 84) + [16, 42, 68].map((x) => put("lily", SLATE, x, 4, 20)).join(""),
 };
 /** Ids of the realms that have arms. */
 export const ARMS_IDS = Object.keys(ARMS);
@@ -110,4 +121,11 @@ export function knowArms(realms) {
 export function armsIcon(color) {
   const id = byColor.get(color?.toLowerCase());
   return id ? `<svg class="icon arms" viewBox="-9 -9 118 136" aria-hidden="true"><path d="${SHIELD}" class="arms-rim"/><use href="#arms-${id}"/></svg>` : "";
+}
+
+/** A realm's shield as a picture of its own, for a canvas: 354 x 408, its arms or a plain shield in its colour. @param {string} realmId @param {string|null} color */
+export function armsPicture(realmId, color) {
+  const rim = /^#[0-9a-fA-F]{6}$/.test(color ?? "") ? color : BLACK;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="354" height="408" viewBox="-9 -9 118 136"><defs>${armsSymbols()}</defs><path d="${SHIELD}" fill="${rim}" stroke="${rim}" stroke-width="14" stroke-linejoin="round"/>${hasArms(realmId) ? `<use href="#arms-${realmId}"/>` : ""}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

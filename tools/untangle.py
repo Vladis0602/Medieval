@@ -43,23 +43,22 @@ def cuts(a, b):
     return sorted(out)
 
 
-def ferry(m, L, straits, a, b):
-    """Is it only a ship that passes a crossing on the water? One strait, two ways: that may be (D-250)."""
-    if b in straits: a, b = b, a
-    if a not in straits or "sea_" not in b: return False
+def ferry(m, L, a, b):
+    """Is it only a ship that passes a road on the water: over a strait, or where a road crosses the mouth of a river? That may be (D-250, D-253)."""
+    if "sea_" in a: a, b = b, a
+    if "sea_" in a or "sea_" not in b: return False
     k = shore_index(m, b); return all(j >= k for _, _, j, _ in cuts(L[a], L[b]))
 
 
 def crossings(m):
     """The pairs of routes that cut through each other."""
-    straits = {p["id"] + "|" + n["id"] for p in m["provinces"] for n in p.get("neighbors", []) if n["link"] == "strait"}
     L = lines_of(m); keys = sorted(L)
     box = {k: (min(x for x, _ in L[k]), min(y for _, y in L[k]), max(x for x, _ in L[k]), max(y for _, y in L[k])) for k in keys}
     out = []
     for i, a in enumerate(keys):
         for b in keys[i + 1:]:
             A, B = box[a], box[b]
-            if A[0] <= B[2] and B[0] <= A[2] and A[1] <= B[3] and B[1] <= A[3] and cuts(L[a], L[b]) and not ferry(m, L, straits, a, b):
+            if A[0] <= B[2] and B[0] <= A[2] and A[1] <= B[3] and B[1] <= A[3] and cuts(L[a], L[b]) and not ferry(m, L, a, b):
                 out.append((a, b))
     return out
 
@@ -117,9 +116,12 @@ def follow(m, a, b):
     return True
 
 
-def at_sea(m, land, a, b):
+def at_sea(m, land, a, b, fixed=frozenset()):
     """Two sea routes that cut on the water: from one town they swap ports, to one sea they join before it. False if neither helps."""
+    if a in fixed: a, b = b, a
+    if a in fixed: return False              # b may only get a point where a joins it
     S = m["seas"]["shores"]; (pa, za), (pb, zb) = a.split("|"), b.split("|")
+    if pa == pb and b in fixed: return False
     if pa == pb:            # each goes on from the last place where they cut as the other began
         was = S[a], S[b]
         for _ in range(8):
@@ -143,8 +145,9 @@ def length(land, line):
     return sum(math.hypot((q[0] - p[0]) * land.kx, q[1] - p[1]) for p, q in zip(line, line[1:]))
 
 
-def untangle(m, land=None):
-    """Fork every pair that can be; returns the pairs still crossing. land: a Land, with its `water` (sea_ways.py) if that is known."""
+def untangle(m, land=None, fixed=frozenset()):
+    """Fork every pair that can be; returns the pairs still crossing. land: a Land, with its `water` (sea_ways.py) if that is known.
+    fixed: the keys of routes drawn by hand; they stay, others go round them (fixed_routes.py)."""
     from build_ways import Land, judge
     land = land or Land(m); km = {p["id"] + "|" + n["id"]: n["km"] for p in m["provinces"] for n in p["neighbors"]}; strait = {p["id"] + "|" + n["id"] for p in m["provinces"] for n in p["neighbors"] if n["link"] == "strait"}
     touched = set(); hopeless = set()
@@ -154,8 +157,8 @@ def untangle(m, land=None):
             L = lines_of(m); first, second = (a, b) if length(land, L[a]) >= length(land, L[b]) else (b, a)
             if "sea_" in first and "sea_" not in second: first, second = second, first    # rather the road than the port
             for x, y in ((first, second), (second, first)):
-                if follow(m, x, y): touched |= {x, y}; done = True; break
-            if not done and "sea_" in a and "sea_" in b and at_sea(m, land, a, b): touched |= {a, b}; done = True
+                if x not in fixed and follow(m, x, y): touched |= {x, y}; done = True; break
+            if not done and "sea_" in a and "sea_" in b and at_sea(m, land, a, b, fixed): touched |= {a, b}; done = True
             if done:
                 hopeless = {p for p in hopeless if not {a, b} & set(p)}; break
             hopeless.add((a, b))
