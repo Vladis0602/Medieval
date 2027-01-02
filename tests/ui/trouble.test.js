@@ -12,7 +12,7 @@ test("one part that fails doesn't keep the others from being drawn", () => {
 });
 
 test("the message says whether the game goes on", () => {
-  assert.match(troubleText(new Error("x"), true), /has stopped[\s\S]*last save[\s\S]*\(x\)/);
+  assert.match(troubleText(new Error("x"), true), /has stopped[\s\S]*last save[\s\S]*\(x; version \d/);
   assert.match(troubleText(new Error("x"), false), /goes on/);
 });
 

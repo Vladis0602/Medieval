@@ -2,22 +2,28 @@
 // ?debug=1. Its content is in index.html; this opens and closes it.
 
 import { onHotkey } from "./keys.js";
+import { openWhatsNew } from "./panels/whatsNew.js";
+import { VERSION } from "./releases.js";
 
 /** The running game couldn't be saved and would be lost: the button asks once more. */
 const SURE = "This game can't be saved and will be lost. Press again to go on";
 
 /**
- * @param {{debug: boolean, playing: string, onSave: () => void, onNewGame: (sure: boolean) => Promise<boolean>, onDebug: (sure: boolean) => Promise<boolean>, onOpen: () => void}} o
+ * @param {{debug: boolean, playing: string, onSave: () => void, onSaveFile: () => void, onNewGame: (sure: boolean) => Promise<boolean>, onDebug: (sure: boolean) => Promise<boolean>, onOpen: () => void}} o
  *   playing: the realm and difficulty; onNewGame, onDebug (turn the debug tools on or off): leave this
  *   page once the game is saved, or when sure; false if it isn't saved; onOpen: close whatever shares its place
  * @returns {{el: HTMLElement, toggle: (show?: boolean) => void, news: (text: string, bad: boolean) => void, close: () => void}}
  */
-export function mountMenu({ debug, playing, onSave, onNewGame, onDebug, onOpen }) {
+export function mountMenu({ debug, playing, onSave, onSaveFile, onNewGame, onDebug, onOpen }) {
   const el = document.getElementById("menu");
   const btn = document.getElementById("btn-menu");
   document.getElementById("menu-playing").textContent = playing;
   const newsEl = document.getElementById("save-news");
   document.getElementById("btn-save").addEventListener("click", onSave);
+  document.getElementById("btn-save-file").addEventListener("click", onSaveFile);
+  const newsBtn = document.getElementById("btn-whats-new");
+  newsBtn.querySelector(".muted").textContent = VERSION;
+  newsBtn.addEventListener("click", () => openWhatsNew(() => newsBtn.focus()));
   /** A button that leaves the running game; it asks again only if the game would be lost. */
   const leaving = (btn, leave) => {
     const text = btn.querySelector("span");

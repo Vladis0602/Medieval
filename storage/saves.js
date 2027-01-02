@@ -63,6 +63,19 @@ export function createSaves({ store = openStore, now = () => Date.now() } = {}) 
       if (about.kind === "auto") for (const old of (await list()).filter((h) => h.kind === "auto").slice(AUTOSAVES_KEPT)) await s.remove(old.id);
       return head;
     },
+    /** A save just as it is kept, for a file. */
+    async raw(id) {
+      const found = await (await open()).get(id);
+      if (!found) throw new Error("this save no longer exists");
+      return found;
+    },
+    /** Keep a save that came from a file, as a match of its own: it never writes over one that is here. @returns {Promise<SaveHead>} */
+    async adopt({ head, game }) {
+      const savedAt = stamp(), gameId = savedAt.toString(36);
+      const own = { ...head, kind: "manual", gameId, savedAt, id: `save_${gameId}_${gameId}` };
+      await (await open()).put(own, game);
+      return own;
+    },
     /** A save, its state brought up to this version of the game. @returns {Promise<{head: SaveHead, game: SavedGame}>} */
     async read(id) {
       const found = await (await open()).get(id);

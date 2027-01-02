@@ -210,6 +210,12 @@ body[data-layout="mobile"] .overview-table th[scope="row"] .link-btn { text-alig
   box-shadow: var(--shadow);
 }
 .victory-window[hidden] { display: none; }
+.whats-new { box-sizing: border-box; width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 12px; overflow: auto; color: var(--ink); background: var(--parchment); border: 2px solid var(--bronze); border-radius: var(--radius); font-size: var(--size-m); line-height: 1.45; }
+.whats-new::backdrop { background: rgb(30 22 12 / 55%); }
+.whats-new h3 { margin: 14px 0 0; font-size: var(--size-l); }
+.whats-new p { margin: 2px 0 6px; }
+.whats-new ul { margin: 0; padding-left: 20px; }
+.whats-new li { margin: 6px 0; }
 .victory-window h3 { margin: 16px 0 6px; font-size: var(--size-l); }
 .victory-window.is-over .window-head h2 { font-size: var(--size-xl); }
 .victory-window .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -996,6 +1002,9 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-realm .icon { width: 22px; height: 22px; fill: var(--realm, #888); stroke: var(--ink); }
 .ng-realm .badge { font-weight: 400; white-space: nowrap; }
 .ng-name { flex: 1; min-width: 0; }
+.ng-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ng-links .btn { flex: 1; white-space: nowrap; }
+.ng-fresh { color: #2b2116; background: var(--gold); }
 .ng-saves { padding-bottom: 8px; }
 .ng-continue { width: 100%; min-height: 48px; margin-bottom: 6px; font-size: var(--size-m); white-space: normal; }
 .ng-save { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-soft); }
@@ -1020,7 +1029,8 @@ body[data-layout="mobile"] .court .link { min-height: var(--tap); }
 .ng-segments .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .ng-segments .btn[aria-pressed="true"] { color: #2b2116; background: var(--gold); border-color: var(--bronze); }
 .ng-go { grid-column: 1 / -1; }
-.ng-go p { margin: 0; }
+.ng-go p { margin: 0; overflow-wrap: anywhere; }
+.ng-good { color: var(--good); }
 .ng-start { width: 100%; min-height: 48px; margin-top: 8px; font-size: var(--size-m); white-space: normal; }
 body[data-layout="mobile"] .new-game { grid-template: 21dvh minmax(0, 1fr) / minmax(0, 1fr); }
 body[data-layout="mobile"] .ng-body { border-left: 0; border-top: 2px solid var(--bronze); }

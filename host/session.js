@@ -49,6 +49,11 @@ export function createSession({ load = loadWorld, now = wakefulClock(), saves = 
       const game = host.toSave();
       return saves.write({ ...match, kind, time: game.state.time, over: Boolean(game.state.result) }, game);
     },
+    /** The game as it is now, for a file: unlike save it needs no store of the browser. */
+    record() {
+      const game = host.toSave();
+      return { head: { ...match, kind: "manual", time: game.state.time, over: Boolean(game.state.result) }, game };
+    },
     frame() { host.update(); },
     submit(order) { const { ok, ref, code, reason } = host.submit(order); return { ok, ref, code, reason }; },
     advise: () => host.advise(),

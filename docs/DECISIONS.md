@@ -2914,3 +2914,16 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **The reason:** a refusal, the Trade page and a suspended contract name what is in the way for now: towns under siege, and Ports closed by ships (`routeHindrance`, `engine/trade.js`). Where there would be no way even without them, the rule is told as before.
 - **No change** to the state, saves or balance numbers.
 - **Checked** with 12 Swift matches on All Europe: no crash, and no trade refused for want of a route (2 in the same seeds of the last full run, 18 in an earlier check). One order was refused: a partner no longer had the goods. Trades agreed: 91 a match (85). Everything else differs no more than 12 matches do by chance.
+
+### D-347 (2027-01-02): What the game is for
+- **Decided by the user:** a hobby that may earn something back over time. A reasonable monthly income isn't expected. If a few hundred euros a month come in, the game may grow (scenarios, perhaps paid packs, multiplayer).
+- **No cash grab from the beginning.** This goes beyond "no pay-to-win" (GDD §23.6).
+- **Still a proposal, not decided:** the price, the free web demo, when packs may be sold and the income marks for expanding (`docs/RELEASE_PLAN.md` §3).
+
+### D-348 (2027-01-02): Version number, "What's new" and saves as files
+- **Approved by the user:** the first package for players from outside. Rules, bots and balance are untouched, and the state has no new shape.
+- **Version:** `ui/releases.js` lists the versions, newest first, with a few sentences for players; the first entry is the version that runs. It starts at 0.9.0: 0.x are test versions, 1.0.0 is the release. It shows in the menu, on the start screen, in the message when something breaks, and is written into save files. Add an entry whenever a new version goes public.
+- **"What's new"** is a browser dialog (`ui/panels/whatsNew.js`), because it opens over the start screen and the match alike. The start screen marks it "New" until it is opened, but not for someone without saves.
+- **Save files** (`storage/saveFile.js`): JSON packed with gzip (48 battles: 2.2 MB of text, a file of 0.3 MB), ending in `.crowns`. The menu writes the running match, also where the browser can't keep saves; the start screen writes any save and loads files. A loaded file becomes a match of its own and never writes over a save.
+- **A file is never trusted:** its size is limited, also unpacked; text that could be HTML is refused; what the list shows is worked out from the state. Old files go through the same migrations as saves.
+- **Known and accepted:** someone who unpacks a file can read what the fog hides, and change a match. That harms nobody in single-player. Multiplayer must never accept such a file.
