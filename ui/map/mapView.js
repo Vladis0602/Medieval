@@ -15,32 +15,29 @@
 
 import { lanePoint } from "../../engine/lanes.js";
 import { seaChart } from "./fleets.js";
-import { buildMapSvg, buildOverlaySvg, createMapModel, patternTransform, provinceFill, realmNameMarks, SCREEN, seatMarks, seatRadii, starTransform, terrainTile } from "./mapSvg.js";
+import { buildMapSvg, buildOverlaySvg, createMapModel } from "./mapSvg.js";
 import { createMapCamera } from "./mapCamera.js";
 import { createShowPlace } from "./showPlace.js";
 import { createFogLayer } from "./fogLayer.js";
 import { createGestures } from "./gestures.js";
-import { namePlaces, placeNames } from "./placeNames.js";
-import { placeRealmNames, realmNameSpots } from "./realmNames.js";
+import { namePlaces } from "./placeNames.js";
 import { icon } from "../parts/icons.js";
 import { createBadgeLayer } from "./badgeLayer.js";
 import { LONG_PRESS_MS } from "../parts/tooltip.js";
 import { coastLinks, shorePoint, roadLinks } from "./roads.js";
 import { extend, inside, lassoShape } from "./lasso.js";
-import { clearSeaNames, hideSeaNames, SEA_NAMES_PPU, SEA_SCREEN } from "./seaLanes.js";
 import { createInView } from "./inView.js";
-import { PORT_MARK } from "./ports.js";
 import { TAP_SLOP_PX } from "./gestures.js";
 import { annals } from "../annals.js";
-import { TOWN_STAR, TOWNS_PPU } from "./towns.js";
-import { armyMarkers, linePath, markerCentre, seatPoints } from "./armies.js";
-import { WATER_NAMES_PPU, waterNameSize } from "./waters.js";
-import { FORT_MARK } from "./borderForts.js";
+import { linePath, markerCentre, seatPoints } from "./armies.js";
 import { createKeyPan } from "./keyPan.js";
 import { createPicker } from "./pick.js";
+import { createProvinceColours } from "./provinceColours.js";
 import { createRiders } from "./riders.js";
+import { createSeatDots } from "./seatDots.js";
 import { createUnitLayer } from "./unitLayer.js";
 import { createWorksLayer } from "./worksLayer.js";
+import { createZoomDetail } from "./zoomDetail.js";
 
 /** Zoom step of the + / − buttons and keys. */
 const ZOOM_STEP = 1.5;
@@ -59,14 +56,6 @@ function zoomControls() {
 <button type="button" class="btn btn-secondary btn-icon" data-zoom="fit" data-hint="Whole map (Home)" aria-label="Show the whole map">${icon("fit")}</button>`;
   return box;
 }
-
-/** Realms are named instead of provinces while most of the map is in view: up to this zoom (1 = the
- *  whole map), or this many screen px per map unit. Roads show from ROADS_PPU, or for a selected army (D-110). */
-const REALM_NAMES_ZOOM = 1.4;
-const REALM_NAMES_PPU = 0.5;
-const ROADS_PPU = 0.9;
-/** While the game runs, a map mode's colours are worked out this often (real time). */
-const FILLS_MS = 1000;
 
 /** @typedef {{province?: string, road?: {a: string, b: string, f: number}}} Target  where an army can be sent */
 
@@ -110,154 +99,32 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   const fog = createFogLayer({ model, world, rules, ports: () => works?.ports() ?? [] });
   svg.after(fog.el);
   const layers = [svg, fog.el, overlay];
-  const uses = new Map([...svg.querySelectorAll("use.province")].map((el) => [el.dataset.province, el]));
-  const labelEls = [...svg.querySelectorAll("text[data-label]")];
-  const labelGroup = svg.querySelector("g.labels");
-  const realmNames = svg.querySelector("g.realm-names"), waterNames = svg.querySelector("g.water-names");
-  const roads = svg.querySelector("g.roads");
-  const seaNames = svg.querySelector("g.sea-names");
-  const badgeGroup = /** @type {SVGGElement} */ (svg.querySelector("g.badges"));
-  const patterns = [...svg.querySelectorAll(".terrain-pattern")];
-  const seatEls = {};
-  const findSeats = () => {
-    seatEls.capital = [...svg.querySelectorAll("path.capital")];
-    seatEls.seat = [...svg.querySelectorAll("circle.seat")];
-  };
-  findSeats();
-  const capitalKey = (v) => Object.values(v.realms ?? {}).map((r) => r.capital).filter(Boolean).sort().join(",");
-  let capitals = capitalKey(view);
   const hoverMark = overlay.querySelector(".hover-mark");
   const selectMark = overlay.querySelector(".select-mark");
   const chart = seaChart(model);
   const seats = seatPoints(model);
   const { ways: roadWays } = model;
   const places = namePlaces(model, chart);
-  const badges = createBadgeLayer(badgeGroup, { world, places, order: buildingOrder, nameRows: debug ? 2 : 1 });
+  const badges = createBadgeLayer(/** @type {SVGGElement} */ (svg.querySelector("g.badges")), { world, places, order: buildingOrder, nameRows: debug ? 2 : 1 });
   works = createWorksLayer(svg, { model, chart, seats, battlesOf: (v) => annals({ world, state: v }, playerRealm).battles, playerRealm, isPort });
-  /** What was built: roads, forts, ports, and the badges with them. */
-  function drawWorks(v) {
-    const changed = works.update(v);
-    if (!changed) return;
-    badges.setView(v);
-    if (camera.ppu() && badgeGroup.style.display !== "none") drawBadges(camera.ppu());
-  }
   const mapSize = { width: model.proj.width, height: model.proj.height };
-  let owners = Object.fromEntries(model.provinces.map((p) => [p.id, view.provinces[p.id]?.owner]));
-  const inView = createInView(svg, model, (id) => owners[id], world);
+  const colours = createProvinceColours(svg, { model, world, view, fog });
+  const inView = createInView(svg, model, colours.owner, world);
+  const dots = createSeatDots(svg, { model, view });
   let hovered = null;
   let selected = null;
-  let tile = null; // terrain tile in map units (mapSvg.js terrainTile)
   const camera = createMapCamera({ container, layers, mapSize, room, onView, draw });
   /** What depends on the camera, drawn for a new one. */
   function draw({ area, ppu, zoomed, width, height }) {
     badges.setArea(area);
     works.setArea(area);
-    if (zoomed) rescale(ppu);
+    if (zoomed) { detail.rescale(ppu); units.draw(ppu); }
     inView.draw(area, ppu);
-    if (!zoomed && badgeGroup.style.display !== "none") { drawBadges(ppu); works.draw(ppu); } // after a drag: other provinces are in view
+    if (!zoomed) detail.drawMoved(ppu);
     fog.setArea(area, width, height); // last: it asks which ports are drawn
   }
 
-  /** Resize markers and labels for a new zoom; pick the terrain tile size. */
-  function rescale(ppu) {
-    const r = seatRadii(ppu);
-    const towns = ppu >= TOWNS_PPU, [dx, dy] = towns ? TOWN_STAR.map((v) => v / ppu) : [0, 0]; // drawn towns take the place of the dots
-    svg.classList.toggle("has-towns", towns);
-    if (!towns) for (const el of seatEls.seat) el.setAttribute("r", r.seat.toFixed(2));
-    for (const el of seatEls.capital) el.setAttribute("transform", starTransform(Number(el.dataset.x) + dx, Number(el.dataset.y) + dy, r.capital * (towns ? 0.8 : 1)));
-    setTerrainTile(terrainTile(ppu, tile, camera.gesturing()));
-    labelGroup.setAttribute("stroke-width", (SCREEN.labelHalo / ppu).toFixed(2));
-    seaNames?.setAttribute("font-size", (SEA_SCREEN.nameSize / ppu).toFixed(2));
-    seaNames?.setAttribute("stroke-width", (SEA_SCREEN.halo / ppu).toFixed(2));
-    nameProvinces(ppu);
-    showDetail(ppu);
-    units.draw(ppu);
-  }
-
-  /** The province names, each on free ground (placeNames.js). */
-  function nameProvinces(ppu) {
-    placed = placeNames(places, ppu, new Set(capitals.split(",")));
-    badges.setNames(placed);
-    for (const el of labelEls) {
-      const n = placed.names.get(el.dataset.label);
-      if (!n) continue;
-      el.setAttribute("font-size", (n.font / ppu).toFixed(2));
-      el.setAttribute("transform", `translate(${(n.x / ppu - Number(el.getAttribute("x"))).toFixed(2)} ${(n.y / ppu - Number(el.getAttribute("y"))).toFixed(2)})`);
-    }
-    inView.setNames(new Set(placed.names.keys()));
-  }
-  /** @type {null|ReturnType<typeof placeNames>} */
-  let placed = null;
-  /** The coins and tiles the names of the waters were last placed around. */
-  let clearFor = null;
-  /** The coins and tiles, and then the names of the waters around them. */
-  function drawBadges(ppu) {
-    badges.draw(ppu);
-    const spots = badges.spots();
-    if (!spots) return;
-    const covered = [...spots.values()].map((s) => s.box), r = FORT_MARK.size / 2 + 2;
-    const forts = works.forts().map((m) => [m.x * ppu - r, m.y * ppu - r, m.x * ppu + r, m.y * ppu + r]);
-    const boxes = () => [...placed.towns.values(), ...placed.ports, ...[...placed.names.values()].map((n) => n.box), ...covered, ...forts];
-    works.placeFields(boxes);
-    if (spots === clearFor) return;
-    clearFor = spots;
-    inView.clearWaters(() => boxes().map((b) => b.map((v) => v / ppu)), ppu);
-  }
-
-  // ---- Detail by zoom, and map modes (D-110) ----
-  let nameSpots = null;
-  const show = (el, on) => { const v = on ? "visible" : "hidden"; if (el.getAttribute("visibility") !== v) el.setAttribute("visibility", v); };
-  function showDetail(ppu = camera.ppu()) {
-    const far = camera.now().zoom < REALM_NAMES_ZOOM || ppu < REALM_NAMES_PPU;
-    show(roads, ppu >= ROADS_PPU || chosen.size > 0);
-    show(realmNames, far);
-    show(waterNames, ppu >= WATER_NAMES_PPU);
-    if (ppu >= WATER_NAMES_PPU) {
-      waterNames.setAttribute("font-size", waterNameSize(ppu).toFixed(2));
-      waterNames.setAttribute("stroke-width", (2.6 / ppu).toFixed(2));
-    }
-    if (seaNames) show(seaNames, ppu >= SEA_NAMES_PPU);
-    works.draw(ppu, !far);
-    clearSeaNames(seaNames, works.ports(), PORT_MARK.radius, ppu); // no icons, no moves, when far out
-    if ((badgeGroup.style.display === "none") !== far) badgeGroup.style.display = far ? "none" : "";
-    if (!far) drawBadges(ppu);
-    // Names carry their own visibility, so the group is taken out as a whole.
-    if ((labelGroup.style.display === "none") !== far) labelGroup.style.display = far ? "none" : "";
-    if (!far) { hideSeaNames(seaNames, [], ppu); return; }
-    nameSpots ??= realmNameSpots(model, world, (id) => owners[id], (r) => armyView.realms?.[r]?.capital);
-    const shields = armyMarkers(seats, armyView, armyView.time, roadWays).filter((m) => !m.moving).map((m) => [m.x + m.dx / ppu, m.y + m.dy / ppu]);
-    const names = placeRealmNames(nameSpots, ppu, model.proj, { shields, first: playerRealm });
-    realmNames.innerHTML = realmNameMarks(names, ppu);
-    hideSeaNames(seaNames, names.flatMap((n) => n.boxes), ppu);
-  }
-
-  /** @type {null|((state: any) => Record<string, string>)} the map mode's colours; null = realms */
-  let fillsFor = null;
-  let fillsAt = -Infinity;
-  function paint(state) {
-    fillsAt = performance.now();
-    const fills = fillsFor?.(state);
-    for (const [id, el] of uses) {
-      const next = fills?.[id] ?? provinceFill(world, state.provinces[id]?.owner);
-      if (el.getAttribute("fill") !== next) el.setAttribute("fill", next);
-    }
-  }
-  /** Colour the provinces another way, or by realm with null. */
-  function setFills(fn) {
-    fillsFor = fn;
-    svg.querySelector("g.edges").style.display = fn ? "none" : ""; // the realms' own colours
-    svg.querySelector("g.season").style.display = fn ? "none" : ""; // nothing that changes what a colour means
-    paint(armyView);
-    fog.setThin(Boolean(fn));
-  }
-
-  /** Terrain marks are fixed to the land; only a new tile size rewrites the patterns. */
-  function setTerrainTile(next) {
-    if (next === tile) return;
-    tile = next;
-    for (const el of patterns) el.setAttribute("patternTransform", patternTransform(tile));
-  }
-
+  const detail = createZoomDetail(svg, { model, world, seats, places, badges, works, inView, dots, camera, owner: colours.owner, state: () => armyView, armyChosen: () => chosen.size > 0, playerRealm });
   const showPlace = createShowPlace({ camera, model, chart, seats, mapSize });
   const pick = createPicker({
     container, model, chart, mapSize, boxSize: camera.boxSize, links: [...roadLinks(mapData), ...coastLinks(mapData)], camera: camera.now,
@@ -327,7 +194,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
     chosen = new Set(ids);
     units.proposeVoyage(null);
     if (!ids.length) setAim(null);
-    show(roads, camera.ppu() >= ROADS_PPU || ids.length > 0);
+    detail.showRoads();
     units.mark({ armies: chosen, fleet });
     fog.mark(fleet ? [fleet] : chosen);
   }
@@ -614,7 +481,7 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   window.addEventListener("keyup", onShift);
   window.addEventListener("blur", onBlur);
 
-  drawWorks(view);
+  detail.drawWorks(view);
   inView.setSeason(seasonOf(view));
   fog.update(view);
   camera.jump(showPlace.opening(view, playerRealm, openingPad));
@@ -626,29 +493,17 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   function update(next) {
     armyView = next;
     units.update(next);
-    drawWorks(next);
+    detail.drawWorks(next);
     inView.setSeason(seasonOf(next));
     fog.update(next);
-    let changed = false;
-    for (const p of model.provinces) {
-      const owner = next.provinces[p.id]?.owner;
-      if (owner === owners[p.id]) continue;
-      owners = { ...owners, [p.id]: owner };
-      changed = true;
-    }
-    if (changed || (fillsFor && performance.now() - fillsAt > FILLS_MS)) paint(next);
-    const caps = capitalKey(next);
-    if (caps !== capitals) { // a capital moved (D-098): rare, so the seat dots are simply redrawn
-      capitals = caps;
-      const g = svg.querySelector("g.seats");
-      g.innerHTML = seatMarks(model, new Set(caps.split(",").filter(Boolean)), camera.ppu() ?? 1);
-      findSeats();
-      rescale(camera.ppu() ?? 1);
+    const changed = colours.update(next);
+    if (dots.update(next, camera.ppu() ?? 1)) {
+      detail.rescale(camera.ppu() ?? 1);
+      units.draw(camera.ppu() ?? 1);
       inView.drawProvinces();
     }
     if (!changed) return;
-    nameSpots = null;
-    showDetail();
+    detail.ownersChanged();
     inView.drawBorders();
   }
 
@@ -665,8 +520,8 @@ export function mountMap(container, { mapData, world, view, rules = null, debug 
   return {
     svg, overlay, model, update, select,
     /** Switch the resource coins, building tiles or old battlefields on or off. @param {{resources?: boolean, buildings?: boolean, battles?: boolean}} next */
-    setBadges(next) { badges.setShown(next); works.setFields(next.battles ?? true); drawBadges(camera.ppu()); },
-    othersAt: units.othersAt, selectArmies, selectFleet, setVoyage: units.proposeVoyage, setTold: units.tell, armiesInView, setAiming, setFills, setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
+    setBadges(next) { badges.setShown(next); works.setFields(next.battles ?? true); detail.drawBadges(camera.ppu()); },
+    othersAt: units.othersAt, selectArmies, selectFleet, setVoyage: units.proposeVoyage, setTold: units.tell, armiesInView, setAiming, setFills: (fn) => colours.setFills(fn, armyView), setRoutePreview: units.propose, provinceAtClient: pick.province, armyAtClient: pick.army, aimAt, destroy,
     /** Stop dragging an army, waiting for a loop, or drawing one. @returns {boolean} was it? */
     cancelLasso() { if (carry?.on) { endCarry(); return true; } const on = lassoArmed || Boolean(stroke); if (stroke) endStroke(true); armLasso(false); return on; },
     selected: () => selected,
