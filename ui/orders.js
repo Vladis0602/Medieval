@@ -125,10 +125,10 @@ function doneText(type, payload, ctx) {
 }
 
 /**
- * @param {{host: any, world: any, playerId: string, selection: ReturnType<typeof import("./selection.js").createSelection>, onDone: () => void, onNewArmy?: (id: string) => void}} o
- *   onDone: refresh the screen after an order, accepted or not; onNewArmy: an army was split off
+ * @param {{host: any, world: any, playerId: string, selection: ReturnType<typeof import("./selection.js").createSelection>, onDone: () => void, onNewArmy?: (id: string) => void, onGiven?: () => void}} o
+ *   onDone: refresh the screen after an order, accepted or not; onNewArmy: an army was split off; onGiven: the engine took an order
  */
-export function createOrders({ host, world, playerId, selection, onDone, onNewArmy = () => {} }) {
+export function createOrders({ host, world, playerId, selection, onDone, onNewArmy = () => {}, onGiven = () => {} }) {
   let notice = { section: "", text: "" };
   let done = "";
   let timer = 0;
@@ -144,6 +144,7 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
     const before = host.getState();
     const result = await host.submit(host.makeOrder(playerId, type, payload));
     notice = { section, text: result.ok ? "" : result.reason };
+    if (result.ok) onGiven();
     if (section === "army") {
       if (result.ok && !KEEPS_CARD.has(type)) selection.setMode(null);
       const made = result.ok && type === "Split" && result.state.events.findLast((e) => e.type === "ArmySplit");
@@ -166,6 +167,7 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
       const results = await Promise.all(ready.map((p) => host.submit(host.makeOrder(playerId, "RaiseLevies", { provinceId: p.id, units: { [unit]: readyLevies(p) } }))));
       const refused = results.findLast((r) => !r.ok && r.code !== "EnemyPresent"); // besieged provinces are left out
       notice = { section: "recruit", text: refused?.reason ?? "" };
+      if (results.some((r) => r.ok)) onGiven();
       onDone();
     },
     /** March the selected army to {province} or {road}: Redirect if it is already moving. By ship: `type`. */
@@ -193,6 +195,7 @@ export function createOrders({ host, world, playerId, selection, onDone, onNewAr
       const refused = results.flatMap((r, i) => (r.ok ? [] : [`${armyName({ id: list[i].payload.armyId }, { world, state: host.getState() })}: ${r.reason}`]));
       const n = results.length - refused.length;
       notice = { section: "army", text: refused.join(". ") };
+      if (n) onGiven();
       if (n && !list.every((o) => KEEPS_CARD.has(o.type))) selection.setMode(null);
       const gone = list.filter((o, i) => results[i].ok && MARCHES.has(o.type)).map((o) => o.payload.armyId);
       say(n ? doneAll(n) : "", n && gone.length ? { ids: gone, before } : null);

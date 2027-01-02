@@ -21,6 +21,7 @@ import { createOrders } from "./orders.js";
 import { mountWindows } from "./windows.js";
 import { startClock } from "./clock.js";
 import { mountMenu } from "./menu.js";
+import { createSounds, mountSounds } from "./sound/player.js";
 import { applyTextSize, mountTextSize } from "./textSize.js";
 import { gameUrl, newGameUrl, savedGameUrl } from "./setup.js";
 import { createSaver } from "./saves.js";
@@ -102,7 +103,8 @@ async function start() {
   /** The parts that need each other, filled in below. The phone's tabs come last, once the windows they open exist. */
   const page = { map: null, windows: null, advisor: null, modes: null, tabBar: { refresh() {}, close() {}, openPage(_page, _section) {} }, makeRoom };
   const selection = createSelection();
-  const orders = createOrders({ host, world, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id) });
+  const sounds = createSounds();
+  const orders = createOrders({ host, world, playerId: PLAYER_ID, selection, onDone: () => windows.refresh(), onNewArmy: (id) => armies.pickArmy(id), onGiven: () => sounds.play("order") });
   const armies = createArmyControl({ page, world, engine, host, playerId: PLAYER_ID, realmId, selection, orders, isMobile });
   const { ownArmy, ownFleet, isOwn, pickArmy, pickArmies, pickFleet, toggleArmy, deselectArmy, whereIs, marchGroup, aim } = armies;
   const groups = createArmyGroups(host.gameId);
@@ -303,8 +305,9 @@ async function start() {
     bells: /** @type {HTMLButtonElement[]} */ ([document.getElementById("btn-news"), document.querySelector('[data-nav="news"]')]),
     pauseBtn: /** @type {HTMLButtonElement} */ (document.getElementById("btn-autopause")),
     ctx: { world, rules: engine.rules, realmId }, host, loaded: resumed,
-    onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open, onChronicle: () => chronicle.toggle(true),
+    onOpen: goTo, onGo: (page) => openPage(page), onReport: report.open, onChronicle: () => chronicle.toggle(true), onSounds: sounds.playOne,
   });
+  mountSounds({ btn: document.getElementById("btn-sound"), row: document.getElementById("menu-volume"), sounds });
   mountTextSize(document.getElementById("btn-text"));
   const goals = mountGoals({ btn: document.getElementById("btn-goals"), ctx: () => ({ world, rules, state: host.getState(), realmId }), onMet: (title) => notices.say(`Council goal met: ${title}`, "star") });
   minimap = mountMinimap(document.getElementById("minimap"), { map, world, realmId, getState: host.getState });

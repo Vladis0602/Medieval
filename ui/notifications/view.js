@@ -110,10 +110,11 @@ export function bellLabel(unread) {
  * @param {(page: string) => void} [o.onGo]  open a page of the realm ("diplomacy")
  * @param {(eventId: string) => void} [o.onReport]  open the report of a battle
  * @param {() => void} [o.onChronicle]  open the chronicle
+ * @param {(ids: string[]) => void} [o.onSounds]  what the new notices sound like
  * @param {boolean} [o.loaded]  a saved game goes on: its past fills the log, already read
  * @param {Storage|null} [o.storage]
  */
-export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onReport = () => {}, onChronicle = () => {}, onOpenLog = () => {}, loaded = false, storage = safeStorage() }) {
+export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, onOpen, onGo = () => {}, onReport = () => {}, onChronicle = () => {}, onOpenLog = () => {}, onSounds = () => {}, loaded = false, storage = safeStorage() }) {
   let cursor = (host.getState().events ?? []).length; // don't replay what happened before the page opened
   let store = { ...(loaded ? addToLog({ items: [], unread: 0 }, collectNotices(host.getState(), 0, ctx).notices) : { items: [] }), unread: 0 };
   let autoPause = storage?.getItem(AUTO_PAUSE_KEY) !== "0";
@@ -199,6 +200,7 @@ export function mountNotifications({ mapEl, logEl, bells, pauseBtn, ctx, host, o
       if (!out.notices.length) return;
       let paused = false;
       if (autoPause && !host.isPaused() && out.notices.some((n) => n.pause)) { host.pause(); paused = true; }
+      onSounds(out.notices.flatMap((n) => n.sound ?? []));
       const shown = pickToasts(out.notices);
       const pausedBy = paused ? shown.find((n) => n.pause) : null;
       for (const n of [...shown].reverse()) showToast(n, n === pausedBy);
