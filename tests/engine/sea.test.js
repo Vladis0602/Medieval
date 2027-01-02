@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createEngine, buildWorld, days, greatCircleKm, harbourDues, hours, lanesAt, realmIncome, tradeRoute, visibleState } from "../../engine/index.js";
+import { createEngine, buildWorld, days, greatCircleKm, harbourDues, hours, hindranceText, lanesAt, realmIncome, routeHindrance, tradeRoute, visibleState } from "../../engine/index.js";
 import { routeOpen } from "../../engine/trade.js";
 import { loadMapFiles } from "../../host/loadGame.js";
 import { rules, FIXTURE_MAPS, order, ally } from "../helpers.js";
@@ -102,6 +102,35 @@ test("a lane may count more or less than its length", () => {
   const r = route(setup({ [WM]: 1, [IH]: 1 }, "west", "east"), "west", "east", w);
   near(r.km, out(WM, W) + 5000 + out(E, IH));
   assert.equal(r.loss, T.carriageLossCap);
+});
+
+test("a harbour besieged out of sight: the view knows it takes no goods, not who besieges it, and the refusal says why (D-346)", () => {
+  const s = setup({ [IH]: 1 }, "west", "east");
+  s.provinces[FM].occupation = { realm: "south", holdSince: null };
+  const view = visibleState(rules, world, s, "p_west");
+  assert.deepEqual(view.harboursShut, [FM]);
+  const far = { ...view, provinces: { ...view.provinces, [FM]: { ...view.provinces[FM], occupation: null } } }; // as from a distance
+  assert.equal(route(far, "west", "east"), null, "no offer that would be refused");
+  assert.ok(route({ ...far, harboursShut: [] }, "west", "east"), "without the news it seemed open");
+  assert.deepEqual(routeHindrance(rules, world, far, "west", "east"), { sieges: [FM], ports: [] });
+  const r = engine.applyOrder(s, order("p_west", "ProposeTrade", { realmId: "east", give: { gold: 100 } }), s.time);
+  assert.deepEqual([r.ok, r.code], [false, "NoRoute"]);
+  assert.match(r.reason, new RegExp(`: ${world.provinces[FM].name} is under siege$`));
+  s.provinces[FM].occupation = null;
+  assert.deepEqual(visibleState(rules, world, s, "p_west").harboursShut, []);
+  assert.deepEqual(routeHindrance(rules, world, s, "west", "east"), { sieges: [], ports: [] });
+});
+
+test("what is in the way: a Port closed by ships, or nothing that passes by itself (D-346)", () => {
+  const s = shut(setup({ [WM]: 1, [IH]: 1 }, "west", "east"));
+  s.blockades = { [IH]: { zones: [E], by: "south", since: 0 } };
+  const h = routeHindrance(rules, world, s, "west", "east");
+  assert.ok([...h.sieges, ...h.ports].length > 0);
+  assert.equal(hindranceText(world, { sieges: [], ports: [IH] }), `${world.provinces[IH].name} has its Port closed by ships`);
+  assert.equal(hindranceText(world, { sieges: [WM, FM], ports: [] }), `${world.provinces[WM].name} and ${world.provinces[FM].name} are under siege`);
+  const bare = setup({}, "west", "east");
+  bare.provinces[FM].owner = "south";
+  assert.equal(hindranceText(world, routeHindrance(rules, world, bare, "west", "east")), "", "no way at all: the rule is told instead");
 });
 
 test("an independent harbour lets goods from land to sea for a toll, but is no road and closes when besieged", () => {

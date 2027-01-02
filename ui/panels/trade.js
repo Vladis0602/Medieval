@@ -2,7 +2,7 @@
 // and the route, the contracts, and goods on their way. tradeInfo() and tradeHtml() are pure; what
 // the player is choosing is selection.trade. ui/panels/realmPages.js follows the buttons.
 
-import { alliesOf, dealFairness, fairPrice, fairValues, realmProfile, tradeRoute } from "../../engine/index.js";
+import { alliesOf, dealFairness, fairPrice, fairValues, hindranceText, realmProfile, routeHindrance, tradeRoute } from "../../engine/index.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../../engine/time.js";
 import { esc, label } from "../html.js";
 import { amountsHtml, goodIconsHtml } from "../parts/goods.js";
@@ -87,6 +87,8 @@ export function tradeInfo(ctx, draft) {
   const theirs = table && realmProfile(rules, world, state, table.to);
   const until = (at) => Math.max(0, (at - state.time) / MS_PER_HOUR);
   const mine = (x) => (x.from === me ? { realm: name(x.to), give: x.give, get: x.get } : { realm: name(x.from), give: x.get, get: x.give });
+  /** What is in the way to an ally for now, in words. */
+  const hindered = (other) => hindranceText(world, routeHindrance(rules, world, state, me, other));
   const shipments = Object.values(state.shipments).sort((a, b) => a.arriveAt - b.arriveAt);
   return {
     allies: alliesOf(state, me).map((id) => ({ id, name: name(id), short: shortRealmName(name(id)), color: world.realms[id].color })), table, contract: draft.contract,
@@ -94,10 +96,11 @@ export function tradeInfo(ctx, draft) {
     stock: state.realms[me].resources, resources: T.resources, shipmentHours: T.shipmentHours, maxDays: T.maxContractDays, longDays: T.longContractDays,
     trust: rules.data.diplomacy.trust.changes.contractKept,
     route: route && { ...route, text: routeText(world, route), harbours: route.harbours.map((id) => ({ id, name: place(id) })) },
+    hindered: table && !route ? hindered(table.to) : "",
     blocked: table ? refusal("ProposeTrade", table.payload, ctx)?.reason ?? "" : "",
     waiting: waitingInfo(ctx),
     contracts: Object.values(state.trades).map((t) => ({
-      ...mine(t), id: t.id, days: (t.left * T.shipmentHours * MS_PER_HOUR) / MS_PER_DAY, suspended: t.suspended !== null, short: t.short,
+      ...mine(t), id: t.id, days: (t.left * T.shipmentHours * MS_PER_HOUR) / MS_PER_DAY, suspended: t.suspended !== null, hindered: t.suspended === null ? "" : hindered(t.from === me ? t.to : t.from), short: t.short,
       next: shipments.find((s) => s.tradeId === t.id && s.to === me)?.arriveAt ?? null, missed: Object.values(t.missed).reduce((a, b) => a + b, 0),
     })).map((t) => ({ ...t, next: t.next === null ? null : until(t.next) })),
     shipments: shipments.filter((s) => !s.tradeId).map((s) => ({ id: s.id, incoming: s.to === me, realm: name(s.to === me ? s.from : s.to), goods: s.goods, hours: until(s.arriveAt), raided: Boolean(s.raided?.length) })),
@@ -132,7 +135,7 @@ function sideHtml(side, t, title, note) {
 }
 
 function routeHtml(t) {
-  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}${infoHtml("Goods go from capital to capital, through your own and allied land, or by sea from Port to Port. Independent harbours nobody besieges let goods through for a toll.")}</p>`;
+  if (!t.route) return `<p class="blocked">No open route to ${esc(t.partner)}${t.hindered ? `: ${esc(t.hindered)}` : ""}${infoHtml("Goods go from capital to capital, through your own and allied land, or by sea from Port to Port. Independent harbours nobody besieges let goods through for a toll.")}</p>`;
   const lost = Math.round(t.route.loss * 1000) / 10;
   const one = t.route.harbours.length === 1;
   const toll = t.route.harbours.length ? ` ${listed(t.route.harbours.map((h) => h.name))} ${one ? "is" : "are"} independent and ${one ? "takes" : "take"} a toll of ${Math.round(t.route.toll * 100)}%, counted in the loss. Your own or an ally's Port would save it.` : "";
@@ -167,7 +170,7 @@ ${sideHtml("give", t, "You give", esc(have))}${sideHtml("get", t, "You get", x.g
 
 function contractsHtml(t) {
   const rows = t.contracts.map((c) => {
-    const state = c.suspended ? `<span class="blocked">Suspended: no open route${infoHtml("Lost land, a siege or a blockade is in the way. It goes on when there is a route again.")}</span>`
+    const state = c.suspended ? `<span class="blocked">Suspended: no open route${c.hindered ? `: ${esc(c.hindered)}` : ""}${infoHtml("Lost land, a siege or a blockade is in the way. It goes on when there is a route again.")}</span>`
       : c.short ? `<span class="blocked">Last shipment missed: not enough goods</span>`
         : c.next === null ? "" : `<span class="muted">Next goods arrive in ${roughHours(c.next)}</span>`;
     return `<li class="waiting" data-key="${esc(c.id)}">${icon("scales")}<div><strong>${esc(c.realm)}</strong> <span class="muted">${roughHours(c.days * 24)} to go${c.missed ? `, ${c.missed} missed` : ""}</span><p>${dealHtml({ give: c.give, get: c.get, days: 0 }, "/h")}</p>${state ? `<p>${state}</p>` : ""}<div class="acts">${press(`CancelTrade:${c.id}`, "End contract")}</div></div></li>`;

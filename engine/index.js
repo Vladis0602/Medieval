@@ -57,7 +57,7 @@ export { heldBySteward } from "./orders/steward.js";
 export { createGame } from "./game.js";
 export { updateLastSeen } from "./sightings.js";
 export { vpHistory, realmRecord } from "./record.js";
-export { tradeRoute, fairValues, fairPrice, dealFairness, harbourDues, lanesAt } from "./trade.js";
+export { tradeRoute, routeHindrance, hindranceText, fairValues, fairPrice, dealFairness, harbourDues, lanesAt } from "./trade.js";
 export { trustToward, affinity } from "./trust.js";
 export { landProfile, realmProfile } from "./profile.js";
 export { agentsOf, burnable, espionageOf, guardPosts, mayTarget, missionOdds, revealed } from "./espionage.js";

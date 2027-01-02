@@ -781,7 +781,7 @@ Europe 1200 examples:
 - **Routes:**
   - A **land route** runs through own and allied provinces (straits allowed).
   - A **sea route** runs from **Port** to **Port** through the map's **sea zones** and the lanes between them (D-185). Two Ports on the same sea: straight distance × 1.3. On Europe a slow lane round Spain (counted as 2,400 km) joins the northern and southern seas, for goods only.
-  - **Independent harbours:** an independent coastal province lets goods change between land and sea for a **toll of 10%** of them, unless somebody besieges it. Goods can't cross its land (D-186).
+  - **Independent harbours:** an independent coastal province lets goods change between land and sea for a **toll of 10%** of them, unless somebody besieges it. Goods can't cross its land (D-186). Merchants bring every realm word of a harbour that takes no goods, near or far, but not of who besieges it (D-346).
   - The engine picks the quickest valid route from capital to capital, but pays a toll only when there is no way without; it may mix land and sea (D-142).
 - **Delivery:**
   - Travel time = km ÷ 8 km/h on land (caravans), ÷ 12 km/h at sea (ships).

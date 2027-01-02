@@ -178,6 +178,19 @@ test("the same goods never go both ways, amounts stay above zero, and a gift ask
   assert.match(trade(p.state, p.selection.trade), /On the way[\s\S]*\d+<span class="sr-only"> gold<\/span><\/span> to Northern/);
 });
 
+test("the Trade page names what is in the way: a town under siege (D-346)", () => {
+  const p = presser(game("west", "north"));
+  p.press({ trade: "kind:contract" });
+  p.press({ trade: "send" });
+  const s = structuredClone(send(p.state, "north", "AcceptTrade", { proposalId: Object.keys(p.state.proposals)[0] }));
+  const capital = s.realms.north.capital, name = world.provinces[capital].name;
+  s.provinces[capital].occupation = { realm: "south", since: s.time, holdSince: null };
+  Object.values(s.trades)[0].suspended = s.time;
+  const html = trade(s, p.selection.trade);
+  assert.match(html, new RegExp(`No open route to [^<:]+: ${name} is under siege`));
+  assert.match(html, new RegExp(`Suspended: no open route: ${name} is under siege`));
+});
+
 test("contracts: days, what is running, suspended when the route is cut, and ending one", () => {
   const p = presser(game("west", "north"));
   p.press({ trade: "kind:contract" });
