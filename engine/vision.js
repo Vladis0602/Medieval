@@ -25,6 +25,7 @@ import { canMan, fortAt, fortPoint } from "./borderForts.js";
 import { cargoZone } from "./seaRaids.js";
 import { hasPort } from "./ships.js";
 import { armyProvince } from "./supply.js";
+import { harboursShut } from "./trade.js";
 import { companiesOf } from "./units.js";
 
 /** @typedef {"own"|"full"|"rough"|"none"} Sight */
@@ -340,6 +341,8 @@ export function visibleState(rules, world, state, playerId) {
     seaWatched: Object.keys(world.seas.zones).filter((z) => atSea(world.seas.zones[z])).sort(),
     // From the sea it shows which towns have a Port, and which are besieged: trade needs to know (D-334).
     portsSeen: [...coasts].filter((pid) => hasPort(rules, state.provinces[pid])).sort(),
+    // Merchants bring word of independent harbours that take no goods now, near or far (D-346).
+    harboursShut: harboursShut(world, state),
     cargoes,
     fleets,
     voyages,

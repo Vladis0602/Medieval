@@ -84,11 +84,14 @@ export function openToTrade(state, realm, pid) {
   return (p.owner === realm || allied(state, realm, p.owner)) && !p.occupation;
 }
 
-/** An independent town on the coast that takes foreign goods through its harbour. */
+/** An independent town on the coast that takes foreign goods through its harbour; `harboursShut`: a player's view, where he may not see the siege. */
 const harbourOpen = (state, pid) => {
   const { owner, occupation } = state.provinces[pid];
-  return isMinor(owner) && owner !== REBELS && !occupation;
+  return isMinor(owner) && owner !== REBELS && !occupation && !state.harboursShut?.includes(pid);
 };
+
+/** The independent harbours a siege closes: merchants carry that news to every realm, though not who besieges them (D-346). */
+export const harboursShut = (world, state) => Object.keys(world.seas.ofProvince).filter((pid) => state.provinces[pid].occupation && isMinor(state.provinces[pid].owner)).sort();
 
 /** Level × an effect, over a province's buildings. */
 function effectAt(rules, state, pid, effect, levels = (n) => n) {
@@ -221,6 +224,38 @@ function describe(rules, state, best, goal) {
   route.loss = 1 - left;
   route.toll = route.harbours.length ? 1 - carriage - left : 0;
   return route;
+}
+
+/**
+ * What closes the way between two allies for now: the towns under siege and the Ports closed by ships on the
+ * route they would have without. Empty when there is a route, or none even then.
+ * @param {import("./rules.js").Rules} rules
+ * @param {import("./world.js").World} world
+ * @param {any} state  or a member's view
+ * @param {string} from
+ * @param {string} to
+ * @returns {{sieges: string[], ports: string[]}}
+ */
+export function routeHindrance(rules, world, state, from, to) {
+  const none = { sieges: [], ports: [] };
+  if (!allied(state, from, to) || tradeRoute(rules, world, state, from, to)) return none;
+  const provinces = Object.fromEntries(Object.entries(state.provinces).map(([pid, p]) => [pid, p.occupation ? { ...p, occupation: null } : p]));
+  const route = tradeRoute(rules, world, { ...state, provinces, blockades: {}, harboursShut: [] }, from, to);
+  if (!route) return none;
+  const ends = route.sea.flatMap(([a, b], i) => [[a, route.lanes[i][0]], [b, route.lanes[i].at(-1)]]);
+  return {
+    sieges: route.path.filter((pid) => state.provinces[pid].occupation || state.harboursShut?.includes(pid)),
+    ports: [...new Set(ends.filter(([pid, zone]) => portClosed(state, pid, zone)).map(([pid]) => pid))],
+  };
+}
+
+/** The same in words, or "": "Navarre is under siege". @param {import("./world.js").World} world @param {{sieges: string[], ports: string[]}} hindrance */
+export function hindranceText(world, { sieges, ports }) {
+  const say = (pids, one, many) => {
+    const names = pids.map((pid) => world.provinces[pid].name);
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} ${many}` : names.length ? `${names[0]} ${one}` : "";
+  };
+  return [say(sieges, "is under siege", "are under siege"), say(ports, "has its Port closed by ships", "have their Ports closed by ships")].filter(Boolean).join("; ");
 }
 
 /** Is a route found earlier still open? It may no longer be the best. */

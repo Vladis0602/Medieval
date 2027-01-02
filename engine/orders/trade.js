@@ -16,7 +16,7 @@
 
 import { allied } from "../diplomacy.js";
 import { MS_PER_HOUR } from "../time.js";
-import { routeOpen, tradeRoute } from "../trade.js";
+import { hindranceText, routeHindrance, routeOpen, tradeRoute } from "../trade.js";
 import { changeTrust } from "../trust.js";
 import { NO_OFFER, dropOffer, nameOf, offer, offerTo, otherRealm } from "./diplomacy.js";
 import { reject } from "./validate.js";
@@ -40,7 +40,10 @@ function checkDeal(state, ctx, from, to, { give, get, days }) {
   if (days && Object.values(state.trades).filter((t) => [t.from, t.to].includes(from) && [t.from, t.to].includes(to)).length >= T(ctx).maxContractsPerPair) {
     return reject("TooManyContracts", `You have ${T(ctx).maxContractsPerPair} contracts with ${nameOf(ctx, other)} already`);
   }
-  if (!tradeRoute(ctx.rules, ctx.world, state, from, to)) return reject("NoRoute", `No open route to ${nameOf(ctx, other)}: it must run through your own and allied land, or by sea from Port to Port`);
+  if (!tradeRoute(ctx.rules, ctx.world, state, from, to)) {
+    const why = hindranceText(ctx.world, routeHindrance(ctx.rules, ctx.world, state, from, to));
+    return reject("NoRoute", `No open route to ${nameOf(ctx, other)}: ${why || "it must run through your own and allied land, or by sea from Port to Port"}`);
+  }
   for (const [realm, goods] of [[from, give], [to, get]]) {
     // What an ally has in store is his secret until the deal needs it.
     if (realm !== ctx.player.realmId && ctx.order.type !== "AcceptTrade") continue;
