@@ -20,7 +20,7 @@ Importance: **A** = needed before strangers play · **B** = needed before a comm
 | | Gap | State today | |
 |---|---|---|---|
 | 1 | **Outside players** | None on record. The three full playtest matches of milestone M12 are still unticked | A |
-| 2 | **A way to send feedback** | No button, address or form in the game | A |
+| 2 | **A way to send feedback** | A window that puts the text together and copies it, since 2027-01-02 (D-349). Still missing: an email address for the game | A |
 | 3 | **Proof that it is fun** | No measure of how far players get or whether they return | A |
 | 4 | **The ending** | The last winter is the quietest week of a match (match rhythm review, finding 1) | B |
 | 5 | **Reasons to play again** | 30 realms and random maps, but no challenges, achievements or unlocks. The first idea is in GDD 23.5 | B |

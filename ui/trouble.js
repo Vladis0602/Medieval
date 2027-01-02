@@ -24,8 +24,9 @@ export function troubleText(err, stopped) {
     : `Part of the screen can't be drawn because of an error. The game goes on and is still saved. Reloading the page may help. (${err.message}; version ${VERSION})`;
 }
 
-/** @returns {(err: Error|null, stopped?: boolean) => void}  shows each kind of trouble once; null: the game answers again */
-export function mountTrouble(page = document) {
+/** @param {{page?: any, onReport?: (text: string) => void}} [o]  onReport: the player wants to tell us about it
+ * @returns {(err: Error|null, stopped?: boolean) => void}  shows each kind of trouble once; null: the game answers again */
+export function mountTrouble({ page = document, onReport = () => {} } = {}) {
   let el = null;
   let shown = "";
   return (err, stopped = false) => {
@@ -43,7 +44,7 @@ export function mountTrouble(page = document) {
     const p = page.createElement("p");
     p.textContent = text;
     const button = (label, cls, press) => { const b = page.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", press); return b; };
-    el.replaceChildren(p, button("Reload", "btn", () => page.defaultView.location.reload()), button("Close", "btn btn-secondary", () => { el.hidden = true; }));
+    el.replaceChildren(p, button("Reload", "btn", () => page.defaultView.location.reload()), button("Send feedback", "btn btn-secondary", () => onReport(text)), button("Close", "btn btn-secondary", () => { el.hidden = true; }));
     el.hidden = false;
   };
 }

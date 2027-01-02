@@ -7,6 +7,12 @@
 /** @type {readonly Release[]} */
 export const RELEASES = Object.freeze([
   {
+    version: "0.9.1", date: "2027-01-02", title: "Tell us what you think",
+    points: [
+      "Send feedback, in the menu: write what you like, dislike or don't understand, and copy it together with the facts of your match. The game itself sends nothing.",
+    ],
+  },
+  {
     version: "0.9.0", date: "2027-01-02", title: "The first numbered test version",
     points: [
       "Save a match to a file and load it on another computer, or keep it as a copy: in the menu, and on the start screen.",

@@ -139,7 +139,7 @@ test("PC: build, raise levies, march, save and load", () => play("orders", PC, a
   await page.locator("#outliner", { hasText: "To Transdanubia" }).waitFor();
 }));
 
-test("PC: a match goes into a file and comes back from it; what's new opens", () => play("files", PC, async (page) => {
+test("PC: a match goes into a file and comes back from it; what's new and feedback open", () => play("files", { ...PC, permissions: ["clipboard-read", "clipboard-write"] }, async (page) => {
   await startMatch(page);
   const day = await page.textContent("#clock-time");
   await page.click("#btn-menu");
@@ -150,6 +150,16 @@ test("PC: a match goes into a file and comes back from it; what's new opens", ()
   await page.waitForSelector("dialog.whats-new[open]");
   await page.keyboard.press("Escape");
   await page.waitForSelector("dialog.whats-new", { state: "detached" });
+
+  await page.click("#btn-feedback");
+  await page.fill("#feedback-words", "The <ram> is slow.");
+  await page.waitForSelector("#btn-pause[aria-pressed=true]");
+  await page.click("[data-copy]");
+  await page.locator(".feedback-news", { hasText: "Copied" }).waitFor();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(copied, /The <ram> is slow\.[\s\S]*Version \d[\s\S]*Kingdom of Hungary[\s\S]*Day 1[\s\S]*Screen: pc/);
+  await page.click(".feedback [data-close]");
+  await page.waitForSelector("dialog", { state: "detached" });
 
   // Another computer: no saves, only the file.
   await page.goto("about:blank");

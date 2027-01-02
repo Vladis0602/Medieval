@@ -9,18 +9,20 @@ import { VERSION } from "./releases.js";
 const SURE = "This game can't be saved and will be lost. Press again to go on";
 
 /**
- * @param {{debug: boolean, playing: string, onSave: () => void, onSaveFile: () => void, onNewGame: (sure: boolean) => Promise<boolean>, onDebug: (sure: boolean) => Promise<boolean>, onOpen: () => void}} o
+ * @param {{debug: boolean, playing: string, onSave: () => void, onSaveFile: () => void, onFeedback: (onClose: () => void) => void, onNewGame: (sure: boolean) => Promise<boolean>, onDebug: (sure: boolean) => Promise<boolean>, onOpen: () => void}} o
  *   playing: the realm and difficulty; onNewGame, onDebug (turn the debug tools on or off): leave this
  *   page once the game is saved, or when sure; false if it isn't saved; onOpen: close whatever shares its place
  * @returns {{el: HTMLElement, toggle: (show?: boolean) => void, news: (text: string, bad: boolean) => void, close: () => void}}
  */
-export function mountMenu({ debug, playing, onSave, onSaveFile, onNewGame, onDebug, onOpen }) {
+export function mountMenu({ debug, playing, onSave, onSaveFile, onFeedback, onNewGame, onDebug, onOpen }) {
   const el = document.getElementById("menu");
   const btn = document.getElementById("btn-menu");
   document.getElementById("menu-playing").textContent = playing;
   const newsEl = document.getElementById("save-news");
   document.getElementById("btn-save").addEventListener("click", onSave);
   document.getElementById("btn-save-file").addEventListener("click", onSaveFile);
+  const feedbackBtn = document.getElementById("btn-feedback");
+  feedbackBtn.addEventListener("click", () => onFeedback(() => feedbackBtn.focus()));
   const newsBtn = document.getElementById("btn-whats-new");
   newsBtn.querySelector(".muted").textContent = VERSION;
   newsBtn.addEventListener("click", () => openWhatsNew(() => newsBtn.focus()));

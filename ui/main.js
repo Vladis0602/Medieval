@@ -38,6 +38,8 @@ import { mountSteward } from "./panels/steward.js";
 import { mountVictory } from "./panels/victory.js";
 import { mountAdvisor } from "./panels/advisor.js";
 import { mountGoals } from "./panels/goals.js";
+import { feedbackFacts } from "./feedback.js";
+import { openFeedback } from "./panels/feedback.js";
 import { mountChronicle } from "./panels/chronicle.js";
 import { mountBattleReport } from "./panels/battleReport.js";
 import { mountHome } from "./pc/homePanel.js";
@@ -276,9 +278,22 @@ async function start() {
     onOpen: () => { menu.close(); notices.toggleLog(false); page.tabBar.close(); victory.toggle(false); report.close(); chronicle.close(); },
   });
   page.advisor = advisor;
+  /** The feedback window; the match waits while the player writes. */
+  const tellUs = ({ error = "", onClose = () => {} }) => {
+    const ran = !host.isPaused(), { layout, input } = document.body.dataset;
+    if (ran) host.pause();
+    openFeedback({
+      facts: feedbackFacts({
+        world, rules, state: host.getState(), realmId, difficulty, speed: host.getSpeed(), error,
+        screen: `${layout} · ${input} · ${window.innerWidth} × ${window.innerHeight}${document.documentElement.dataset.text === "large" ? " · large text" : ""}`, browser: navigator.userAgent,
+      }),
+      onClose: () => { if (ran && !document.hidden) host.resume(); onClose(); },
+    });
+  };
   const menu = mountMenu({
     debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
+    onFeedback: (onClose) => tellUs({ onClose }),
     onSaveFile: () => host.record().then((save) => keepAsFile(save)).then((name) => menu.news(`Your browser saves it as ${name}`, false), (err) => menu.news(`Not saved: ${err.message}`, true)),
     // The debug tools need a new page: with this game, or if it can't be saved, a new one as the same realm.
     onDebug: (sure) => leave((saved) => {
@@ -338,7 +353,7 @@ async function start() {
     host, engine,
     onState: (s) => eachOf([() => map.update(s), () => windows.tick(), () => overview?.refresh(), () => notices.refresh(), goals.refresh, () => victory.refresh(), () => chronicle.refresh(), () => steward.refresh(), () => minimap.refresh(), home.refresh]),
     onOver: () => { report.close(); chronicle.close(); advisor.close(); victory.toggle(true); },
-    onTrouble: mountTrouble(),
+    onTrouble: mountTrouble({ onReport: (error) => tellUs({ error }) }),
   });
 }
 
