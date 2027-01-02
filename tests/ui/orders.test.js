@@ -99,3 +99,13 @@ test("selection: aiming keeps the retreat mode, picking companies stays within b
   s.splitBy("knights", -9, 3);
   assert.deepEqual(s.split, {});
 });
+
+test("an order the engine took is told once (the knock, D-344), a refused one isn't", async () => {
+  for (const [ok, times] of [[true, 1], [false, 0]]) {
+    let given = 0;
+    const host = { getState: () => ({ armies: {} }), makeOrder: (p, type, payload) => ({ type, payload }), submit: () => (ok ? { ok, state: { events: [] } } : { ok, reason: "No" }) };
+    const orders = createOrders({ host, world: {}, playerId: "p", selection: Object.assign(createSelection(), sel), onDone: () => {}, onGiven: () => { given += 1; } });
+    await orders.button("Build", "farmland");
+    assert.equal(given, times);
+  }
+});

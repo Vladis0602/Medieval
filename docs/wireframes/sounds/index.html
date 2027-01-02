@@ -35,7 +35,7 @@ footer{background:var(--deep);padding:28px max(5vw,16px) 40px}footer h2{margin-b
 <body>
 <header><div>
 <h1>Sounds for Restless Crowns</h1>
-<p>Press a red button to listen. All of them are made in code, with no recordings, and none is in the game yet.</p>
+<p>Press a red button to listen. All of them are made in code, with no recordings, and the game plays them too.</p>
 <div class="bar"><button id="all" type="button">Play them all</button><button id="stop" type="button">Stop</button><label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="60"></label></div>
 </div></header>
 <main id="list"></main>
@@ -45,11 +45,11 @@ footer{background:var(--deep);padding:28px max(5vw,16px) 40px}footer h2{margin-b
 <button id="copy" type="button">Copy my verdict</button> <span id="said" role="status"></span>
 <div id="out"></div>
 </div></footer>
-<script src="synth.js"></script>
-<script>
+<script type="module">
+import { SAMPLE_RATE as SR, render } from "../../../ui/sound/synth.js";
 {
 const S=[["attack","Your land is attacked","An alarm bell, struck fast, with a second one beneath"],["won","A battle is won","Horns climb to a bright chord"],["lost","A battle is lost","A horn sinks, with a slow drum"],["taken","You capture a province","A fanfare of horns with drums"],["fallen","You lose a province","One deep bell tolls twice"],["built","A building is finished","Three hammer blows, then a lute"],["offer","An offer or a call to arms","Hooves come nearer, then a soft horn at the gate"],["season","A new season begins","A recorder tune over a lute"],["order","You give an order","A short knock on wood"],["end","The match ends","Horns, drums and bells together"]];
-const $=i=>document.getElementById(i),{SR,render}=SOUND_TRIAL,PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>';
+const $=i=>document.getElementById(i),PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>';
 let kept={};try{kept=JSON.parse(localStorage.getItem("rc.sounds")||"{}")}catch{}
 const NEW=["attack","taken","offer"];if(kept.round!==2){NEW.forEach(i=>delete kept[i]);kept.round=2}
 $("list").innerHTML=S.map(([id,t,d])=>`<section class="s" id="s-${id}"><button type="button" class="p" data-play="${id}" aria-label="Play: ${t}">${PLAY}</button><div><h2>${t}${NEW.includes(id)?" <mark>New</mark>":""}</h2><p>${d}</p></div><canvas data-id="${id}" aria-hidden="true"></canvas><div class="v" role="group" aria-label="Verdict: ${t}"><button type="button" data-v="${id}:keep">Keep</button><button type="button" data-v="${id}:change">Change</button></div></section>`).join("");

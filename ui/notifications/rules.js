@@ -18,6 +18,8 @@ import { fleetName } from "../map/fleets.js";
 import { label } from "../html.js";
 import { percent, plural, shortRealmName, withArticle } from "../format.js";
 import { DIPLOMACY_RULES } from "./diplomacyRules.js";
+import { seaSide, sideOfRealm } from "./sides.js";
+import { soundFor } from "./sounds.js";
 
 /**
  * @typedef {object} Notice
@@ -33,6 +35,7 @@ import { DIPLOMACY_RULES } from "./diplomacyRules.js";
  * @property {string|null} provinceId  where clicking takes you
  * @property {string} [report]   the event of a battle that has a report (ui/panels/battleReport.js)
  * @property {boolean} [quiet]  only for the News, without a card over the map
+ * @property {string} [sound]   what it sounds like (ui/sound/synth.js), if it is the player's own affair
  * @property {string} [go]       or the page of the realm it opens ("diplomacy", "trade")
  */
 
@@ -85,10 +88,6 @@ const harmText = (p, n) => ({
   arson: () => `The ${n.building(p.building)} ${p.level ? `is down to level ${p.level}` : "is gone"}. Repairs cost less than building anew.`,
   spoil: () => `Half the food is gone: the castle's stores last ${fmtDays(p.food)} days now.`,
 })[p.mission]();
-/** The side a realm fights on, leading it or beside an ally (D-141), or undefined. */
-const sideOfRealm = (p, me) => ["attacker", "defender"].find((k) => p[k].realm === me || p[k].allies?.includes(me));
-/** The side of a sea battle a realm is on, or undefined. */
-const seaSide = (p, me) => ["attacker", "defender"].find((k) => p[k].realms.includes(me));
 /** "the road near X" for road battles, else the province. */
 const placeOf = (n, p) => (p.road ? `on the road near ${n.prov(p.provinceId)}` : `at ${n.prov(p.provinceId)}`);
 
@@ -138,7 +137,8 @@ export function noticeFor(e, ctx) {
   for (const k of ["title", "text"]) if (out[k]) out[k] = out[k].replace(/(^|[.!?] )the /g, "$1The ");
   const other = otherRealm(e.payload, ctx);
   const report = FOUGHT.has(e.type) && e.payload.start ? { report: e.id } : {};
-  return { id: e.id, time: e.time, pause: false, provinceId: e.payload.provinceId ?? null, ...report, ...(other ? { realm: other } : {}), ...(isFarAlliance(e, ctx) ? { quiet: true } : {}), ...out };
+  const sound = soundFor(e, ctx.realmId);
+  return { id: e.id, time: e.time, pause: false, ...(sound ? { sound } : {}), provinceId: e.payload.provinceId ?? null, ...report, ...(other ? { realm: other } : {}), ...(isFarAlliance(e, ctx) ? { quiet: true } : {}), ...out };
 }
 
 const urgent = (icon, title, text, extra = {}) => ({ level: "urgent", icon, title, text, ...extra });

@@ -139,6 +139,30 @@ test("PC: build, raise levies, march, save and load", () => play("orders", PC, a
   await page.locator("#outliner", { hasText: "To Transdanubia" }).waitFor();
 }));
 
+test("PC: sounds are made after the first click, play, and can be switched off", () => play("sounds", PC, async (page) => {
+  // Every sound that starts is noted; the browser of the test has no loudspeaker.
+  await page.addInitScript(() => {
+    globalThis.played = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { globalThis.played.push(this.buffer.duration); return start.apply(this, a); };
+  });
+  const made = page.waitForEvent("worker", (w) => w.url().endsWith("sound/worker.js"));
+  await startMatch(page);
+  const worker = await made;
+  if (page.workers().includes(worker)) await worker.waitForEvent("close");
+  await page.locator("#outliner [data-go^='army:']").first().click();
+  await page.waitForSelector("#army-bar [data-command=move]");
+  await page.mouse.click(...await spotOf(page, "Transdanubia"), { button: "right" });
+  await page.waitForFunction(() => globalThis.played.some((d) => d < 1)); // the knock for an order
+  await page.click("#btn-menu");
+  await page.waitForSelector("#menu-volume", { state: "visible" });
+  await page.locator("#menu-volume input").fill("80");
+  await page.waitForFunction(() => globalThis.played.length === 2);
+  await page.click("#btn-sound");
+  await page.waitForSelector("#menu-volume", { state: "hidden" });
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem("medieval.sound"), localStorage.getItem("medieval.volume")]), ["0", "80"]);
+}));
+
 test("phone: a match starts and the main sheets open", () => play("phone", devices["Pixel 7"], async (page) => {
   await startMatch(page);
   for (const [tab, sheet] of [["Realm", "#realm-sheet"], ["News", "#notice-log"], ["Menu", "#menu"]]) {

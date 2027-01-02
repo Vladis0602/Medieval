@@ -472,6 +472,8 @@ body:has(.victory-window:not([hidden])) .unpaid { display: none; } /* not over t
 .switch { cursor: pointer; }
 .switch::after { content: "Off"; flex: none; padding: 4px 12px; border: 1px solid var(--border); border-radius: 14px; font-size: var(--size-s); color: var(--ink-soft); }
 .switch[aria-pressed="true"]::after { content: "On"; font-weight: 600; color: #2b2116; background: var(--gold); border-color: var(--gold); }
+.menu-volume[hidden] { display: none; }
+.menu-volume input { flex: 1; max-width: 12rem; min-height: 44px; accent-color: var(--bronze); cursor: pointer; }
 .menu-tools { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .menu-tools .btn { text-decoration: none; }
 .menu-tools .btn[aria-pressed="true"] { background: var(--gold); }

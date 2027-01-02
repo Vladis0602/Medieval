@@ -2893,3 +2893,11 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **The strongest side** holds more than 12, 14 and 16% of all victory points on day 28 in 92, 53 and 8 of 100 matches at Swift, in 86, 24 and 0 at Classic (for finding 1 of the bot review).
 - **Smaller map:** no crash, no refused order; France wins 9 of 12 (11), Bulgaria none. Left alone (D-238).
 - **Not changed:** the balance. The user decides.
+
+### D-344 (2027-01-02): Sounds in the game
+- **Decision:** the ten sounds of D-328 are in the game, approved by the user. They are made in code (`ui/sound/synth.js`), no recordings and no package. Music stays out.
+- **What is heard:** only the player's own affairs: an attack on his land, army or fleet (battle, siege, raid, landing, a declaration of war), a battle won or lost, a province taken or lost, a building or a stage of the Great Work finished, an offer or a call to arms, a new season, an order the engine accepted, and the end of the match. The list is in `ui/notifications/sounds.js`.
+- **Never alone:** a sound hangs on a notice that is on screen too. Whoever plays without sound misses nothing.
+- **No noise storms:** one sound at a time. Of several things at once the most pressing sounds: the end of the match, then an attack, then losses, then good news. A more pressing one breaks in, the others are dropped, not put off. The same sound rests 8 seconds, the knock for an order 3.
+- **Switch and volume** in the menu, kept in the browser: on and medium at the start. Browsers allow sound only after the first click or key on the page. With the sounds off nothing is made.
+- **Speed:** working out all ten takes one to two seconds, so a worker does it after that first click (`ui/sound/worker.js`). Where no worker may run the page does it itself, one sound after the other. Until then, or where a browser has no sound, the game is silent.
