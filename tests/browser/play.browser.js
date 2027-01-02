@@ -139,6 +139,37 @@ test("PC: build, raise levies, march, save and load", () => play("orders", PC, a
   await page.locator("#outliner", { hasText: "To Transdanubia" }).waitFor();
 }));
 
+test("PC: a match goes into a file and comes back from it; what's new opens", () => play("files", PC, async (page) => {
+  await startMatch(page);
+  const day = await page.textContent("#clock-time");
+  await page.click("#btn-menu");
+  const [kept] = await Promise.all([page.waitForEvent("download"), page.click("#btn-save-file")]);
+  assert.match(kept.suggestedFilename(), /^restless-crowns-hungary-day-\d+\.crowns$/);
+  const path = await kept.path();
+  await page.click("#btn-whats-new");
+  await page.waitForSelector("dialog.whats-new[open]");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog.whats-new", { state: "detached" });
+
+  // Another computer: no saves, only the file.
+  await page.goto("about:blank");
+  await page.goto(`${home}ui/theme.css`);
+  await page.evaluate(() => new Promise((done) => { const r = indexedDB.deleteDatabase("medieval"); r.onsuccess = r.onerror = r.onblocked = done; }));
+  await page.goto(home);
+  await page.waitForSelector("[data-from-file]");
+  assert.equal(await page.locator("[data-load]").count(), 0);
+  const pick = async (file) => { const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-from-file]")]); await chooser.setFiles(file); };
+  await pick({ name: "x.crowns", mimeType: "text/plain", buffer: Buffer.from("not a save") });
+  await page.locator(".ng-go [role=status]", { hasText: "isn't a saved game" }).waitFor();
+  await pick(path);
+  await page.locator(".ng-go [role=status]", { hasText: "Loaded from the file" }).waitFor();
+  const [again] = await Promise.all([page.waitForEvent("download"), page.locator("[data-file]").first().click()]);
+  assert.match(again.suggestedFilename(), /hungary/);
+  await page.locator("[data-load]").first().click();
+  await loaded(page);
+  assert.equal(await page.textContent("#clock-time"), day);
+}));
+
 test("PC: sounds are made after the first click, play, and can be switched off", () => play("sounds", PC, async (page) => {
   // Every sound that starts is noted; the browser of the test has no loudspeaker.
   await page.addInitScript(() => {

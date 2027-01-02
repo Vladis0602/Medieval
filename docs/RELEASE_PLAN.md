@@ -32,7 +32,7 @@ Importance: **A** = needed before strangers play · **B** = needed before a comm
 | 7 | **Firefox, Safari, real phones** | Never tested; the automatic test uses Chromium only. Milestone M12 still lists it | A |
 | 8 | **Saves out of the browser** | No export or import. Clearing the browser loses them, and Safari may delete a site's storage after seven days of use without a visit | A |
 | 9 | **Error reports** | The player is told of an error; we never hear of it | A |
-| 10 | **Version number, "What's new"** | None. A bug report can't say which version it is about | A |
+| 10 | **Version number, "What's new"** | Done on 2027-01-02, with saves as files (D-348) | A |
 | 11 | **Offline, installable** | No web app manifest, service worker or even a tab icon | B |
 | 12 | **Settings of a PC game** | No full-screen button, no choice of keys, no credits page | B |
 | 13 | **Other languages** | English only, with the text inside the code: very roughly 1,500 pieces and 12,000 words in `/ui`, plus 280 refusal reasons in the engine | B |

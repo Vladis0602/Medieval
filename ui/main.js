@@ -25,6 +25,7 @@ import { createSounds, mountSounds } from "./sound/player.js";
 import { applyTextSize, mountTextSize } from "./textSize.js";
 import { gameUrl, newGameUrl, savedGameUrl } from "./setup.js";
 import { createSaver } from "./saves.js";
+import { keepAsFile } from "./saveFiles.js";
 import { createArmyGroups } from "./armyGroups.js";
 import { pressRealm } from "./panels/realmPages.js";
 import { newWorks } from "./panels/works.js";
@@ -278,6 +279,7 @@ async function start() {
   const menu = mountMenu({
     debug, playing: `${world.realms[realmId].name} · ${rules.data.difficulty.levels[difficulty].name} · ${rules.data.time.paces[pace].name} pace`, onNewGame: newGame,
     onSave: () => { navigator.storage?.persist?.(); saver.manual(); }, // ask the browser to keep it for good
+    onSaveFile: () => host.record().then((save) => keepAsFile(save)).then((name) => menu.news(`Your browser saves it as ${name}`, false), (err) => menu.news(`Not saved: ${err.message}`, true)),
     // The debug tools need a new page: with this game, or if it can't be saved, a new one as the same realm.
     onDebug: (sure) => leave((saved) => {
       const next = saved ? savedGameUrl(params, `auto_${host.gameId}`) : gameUrl(params, setup);

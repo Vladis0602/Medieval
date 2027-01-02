@@ -13,6 +13,8 @@ import { mountMap } from "./map/mapView.js";
 import { knowArms } from "./parts/arms.js";
 import { goodsHtml } from "./parts/goods.js";
 import { icon, shieldIcon } from "./parts/icons.js";
+import { hasNews, openWhatsNew } from "./panels/whatsNew.js";
+import { VERSION } from "./releases.js";
 import { savesHtml } from "./saves.js";
 import { completeSetup, START_SPEEDS } from "./setup.js";
 
@@ -100,20 +102,21 @@ const scenariosHtml = (maps, setup) => {
 
 /**
  * Everything but the map.
- * @param {{rules: any, world: any, maps: any[], setup: import("./setup.js").Setup, realms: ReturnType<typeof realmChoices>, note?: string, saves?: string}} o  saves: savesHtml()
+ * @param {{rules: any, world: any, maps: any[], setup: import("./setup.js").Setup, realms: ReturnType<typeof realmChoices>, note?: string, saves?: string, news?: boolean, good?: boolean}} o  saves: savesHtml(); news: this version is new to the player; good: the note is no refusal
  */
-export function newGameHtml({ rules, world, maps, setup, realms, note = "", saves = "" }) {
+export function newGameHtml({ rules, world, maps, setup, realms, note = "", saves = "", news = false, good = false }) {
   const { levels } = rules.data.difficulty;
   const { paces, lengths } = rules.data.time;
   const hours = realHours(rules, yearsOf(rules, world, setup), setup.speed);
   const firsts = realms.filter((r) => r.first), rows = (list) => `<ul>${list.map((r) => realmHtml(r, r.id === setup.realmId)).join("")}</ul>`;
-  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div><p class="ng-about">${esc(aboutText(yearsOf(rules, world, setup)))}</p>${scenariosHtml(maps, setup)}</header>
+  return `<header class="ng-head"><div class="ng-title"><p class="ng-brand">Restless Crowns</p><h1 id="new-game-title">New game</h1></div><p class="ng-about">${esc(aboutText(yearsOf(rules, world, setup)))}</p>${scenariosHtml(maps, setup)}
+<div class="ng-links"><button type="button" class="btn btn-secondary" data-news>What's new in ${esc(VERSION)}${news ? ` <span class="badge ng-fresh">New</span>` : ""}</button><button type="button" class="btn btn-secondary" data-from-file>Load a save file</button></div></header>
 <div class="ng-realms">${saves}<section aria-labelledby="ng-realms-title"><h2 id="ng-realms-title">Choose your realm</h2>${firsts.length ? `<h3>Good for a first game</h3>${rows(firsts)}<h3>All other realms</h3>` : ""}${rows(realms.filter((r) => !r.first))}</section></div>
 <footer class="ng-foot">${segments("difficulty", "Difficulty", Object.entries(levels).map(([id, l]) => ({ id, name: l.name })), setup.difficulty, difficultyText(levels[setup.difficulty]))}
 ${segments("pace", "Pace", Object.entries(paces).map(([id, p]) => ({ id, name: p.name })), setup.pace, paces[setup.pace].text)}
 ${segments("length", "Length", Object.entries(lengths).map(([id, l]) => ({ id, name: l.name })), setup.length, lengths[setup.length]?.text ?? `${yearsOf(rules, world, setup)} years, as the scenario has it.`)}
 ${segments("speed", "Speed", START_SPEEDS, setup.speed, `About ${hours === 1 ? "an hour" : `${hours} hours`} a game. You can change it later.`)}
-<div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="blocked" role="status">${esc(note)}</p></div></footer>`;
+<div class="ng-go"><button type="button" class="btn ng-start" data-start>Start as ${esc(realms.find((r) => r.id === setup.realmId).name)}</button><p class="${good ? "ng-good" : "blocked"}" role="status">${esc(note)}</p></div></footer>`;
 }
 
 /**
@@ -135,7 +138,7 @@ function mountPreview(el, { rules, mapData, world }, start, onRealm) {
  * Show the screen until a new game is chosen or a saved one goes on.
  * @param {{el: HTMLElement, behind: HTMLElement[], maps: any[], loaded: {rules: any, world: any, mapData: any}, wishes: any[],
  *   load: (mapId: string, scenarioId: string) => Promise<{rules: any, world: any, mapData: any}>,
- *   opening: (loaded: any) => any, saves: {heads: import("../storage/saves.js").SaveHead[], remove: (id: string) => Promise<void>, resume: (head: any) => Promise<any>}, note?: string}} o
+ *   opening: (loaded: any) => any, saves: {heads: import("../storage/saves.js").SaveHead[], remove: (id: string) => Promise<void>, toFile: (id: string) => Promise<string>, fromFile: (file: File) => Promise<any>, resume: (head: any) => Promise<any>}, note?: string}} o
  *   opening: the state a scenario starts from, for the map; behind: what it covers; resume: starts a saved game, or throws the reason why not
  * @returns {Promise<{setup: import("./setup.js").Setup, loaded: {rules: any, world: any, mapData: any}} | {resumed: any}>}
  */
@@ -145,10 +148,12 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
   let setup = completeSetup(loaded.rules, loaded.world, wishes);
   let realms, preview;
   let { heads } = saves;
+  let news = hasNews(heads.length > 0);
+  let good = false; // the note tells of something that worked
   /** @type {{all: boolean, sure: string|null, busy: boolean}} */
   const list = { all: false, sure: null, busy: false };
   const draw = () => {
-    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
+    patchHtml(body, newGameHtml({ ...loaded, maps, setup, realms, note, good, news, saves: savesHtml({ heads, levels: loaded.rules.data.difficulty.levels, paces: loaded.rules.data.time.paces, maps, ...list }) }));
     preview?.show(setup.realmId);
   };
   const open = () => { knowArms(loaded.world.scenario.realms); realms = realmChoices(loaded.rules, loaded.world); preview?.destroy(); preview = null; mapEl.innerHTML = ""; draw(); drawMap(); };
@@ -174,7 +179,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
       note = "";
       setup = completeSetup(loaded.rules, loaded.world, [setup]);
       open();
-    } catch (err) { note = `This scenario can't be loaded: ${err.message}`; draw(); }
+    } catch (err) { good = false; note = `This scenario can't be loaded: ${err.message}`; draw(); }
   };
   for (const b of behind) b.inert = true;
   el.hidden = false;
@@ -191,8 +196,28 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
   const remove = async (id) => {
     if (list.sure !== id) { list.sure = id; draw(); return; }
     list.sure = null;
-    try { await saves.remove(id); heads = heads.filter((h) => h.id !== id); note = ""; } catch (err) { note = `This save can't be deleted: ${err.message}.`; }
+    try { await saves.remove(id); heads = heads.filter((h) => h.id !== id); note = ""; } catch (err) { good = false; note = `This save can't be deleted: ${err.message}.`; }
     draw();
+  };
+  const toFile = async (id) => {
+    try { note = `Your browser saves it as ${await saves.toFile(id)}.`; good = true; } catch (err) { good = false; note = `This save can't be put in a file: ${err.message}.`; }
+    draw();
+  };
+  const fromFile = async (file) => {
+    try {
+      const head = await saves.fromFile(file);
+      heads = [head, ...heads];
+      list.sure = null;
+      note = `Loaded from the file: ${head.realmName}. It is the first of your saved games now.`;
+      good = true;
+    } catch (err) { good = false; note = `This file can't be loaded: ${err.message}.`; }
+    draw();
+  };
+  /** Ask for a file, with the browser's own window. */
+  const askFile = () => {
+    const input = Object.assign(document.createElement("input"), { type: "file" });
+    input.addEventListener("change", () => { if (input.files[0]) fromFile(input.files[0]); });
+    input.click();
   };
   return new Promise((resolve) => {
     const resume = async (id) => {
@@ -204,7 +229,7 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
         const resumed = await saves.resume(heads.find((h) => h.id === id));
         close();
         resolve({ resumed });
-      } catch (err) { note = `This save can't be loaded: ${err.message}.`; list.busy = false; draw(); }
+      } catch (err) { good = false; note = `This save can't be loaded: ${err.message}.`; list.busy = false; draw(); }
     };
     body.addEventListener("click", (e) => {
       const b = /** @type {HTMLElement} */ (e.target).closest("button");
@@ -219,6 +244,9 @@ export function askNewGame({ el, behind, maps, loaded, wishes, load, opening, sa
         close();
         resolve({ setup, loaded });
       } else if (b.dataset.load) resume(b.dataset.load);
+      else if (b.dataset.file) toFile(b.dataset.file);
+      else if (b.hasAttribute("data-from-file")) askFile();
+      else if (b.hasAttribute("data-news")) { news = false; draw(); openWhatsNew(); }
       else if (b.dataset.remove) remove(b.dataset.remove);
       else if (b.hasAttribute("data-all-saves")) { list.all = true; draw(); }
     });

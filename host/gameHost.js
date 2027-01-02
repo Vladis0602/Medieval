@@ -149,6 +149,8 @@ async function createClient({ line, ask, asked }, { playerId, debug = false, ...
     isPaused,
     /** Write the game down. Resolves to the save's head; rejects, in plain words, where it can't. @param {"auto"|"manual"} kind @returns {Promise<import("../storage/saves.js").SaveHead>} */
     save: (kind) => ask("save", { kind }),
+    /** The game as it is now, to be kept as a file. @returns {Promise<{head: any, game: import("../storage/saves.js").SavedGame}>} */
+    record: () => ask("record"),
     /** The match's seed, with the debug tools only. */
     seed: seed ?? null,
     /** Which match this is: all its saves carry it. */

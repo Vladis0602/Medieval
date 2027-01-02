@@ -1,6 +1,8 @@
 // When something breaks while a game runs: say so instead of standing still without a word.
 // eachOf and troubleText are pure; mountTrouble puts the message on the page.
 
+import { VERSION } from "./releases.js";
+
 /** Do all of them, even if one fails; then throw the first error. */
 export function eachOf(steps) {
   let first = null;
@@ -18,8 +20,8 @@ export const SILENCE_MS = 30_000;
 export function troubleText(err, stopped) {
   if (err instanceof Silence) return "The game hasn't answered for half a minute. If the clock stays still, reload the page and continue from the last autosave.";
   return stopped
-    ? `The game has stopped because of an error. Reload the page and continue from your last save. (${err.message})`
-    : `Part of the screen can't be drawn because of an error. The game goes on and is still saved. Reloading the page may help. (${err.message})`;
+    ? `The game has stopped because of an error. Reload the page and continue from your last save. (${err.message}; version ${VERSION})`
+    : `Part of the screen can't be drawn because of an error. The game goes on and is still saved. Reloading the page may help. (${err.message}; version ${VERSION})`;
 }
 
 /** @returns {(err: Error|null, stopped?: boolean) => void}  shows each kind of trouble once; null: the game answers again */
