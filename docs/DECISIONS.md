@@ -2914,3 +2914,8 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **The reason:** a refusal, the Trade page and a suspended contract name what is in the way for now: towns under siege, and Ports closed by ships (`routeHindrance`, `engine/trade.js`). Where there would be no way even without them, the rule is told as before.
 - **No change** to the state, saves or balance numbers.
 - **Checked** with 12 Swift matches on All Europe: no crash, and no trade refused for want of a route (2 in the same seeds of the last full run, 18 in an earlier check). One order was refused: a partner no longer had the goods. Trades agreed: 91 a match (85). Everything else differs no more than 12 matches do by chance.
+
+### D-347 (2027-01-02): What the game is for
+- **Decided by the user:** a hobby that may earn something back over time. A reasonable monthly income isn't expected. If a few hundred euros a month come in, the game may grow (scenarios, perhaps paid packs, multiplayer).
+- **No cash grab from the beginning.** This goes beyond "no pay-to-win" (GDD §23.6).
+- **Still a proposal, not decided:** the price, the free web demo, when packs may be sold and the income marks for expanding (`docs/RELEASE_PLAN.md` §3).

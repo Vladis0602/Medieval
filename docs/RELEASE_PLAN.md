@@ -1,6 +1,6 @@
 # From here to a published game
 
-2027-01-02. A proposal: nothing in it is decided or built. It covers what we have never touched, what each store asks for, and an order of work.
+2027-01-02. A proposal: apart from the purpose (D-347), nothing in it is decided or built. It covers what we have never touched, what each store asks for, and an order of work.
 
 **Basis:** the repository as it is today, the reviews of 2026-12-31, and web searches on the same day for store rules. Most store rules were read as search summaries, not on the stores' own pages, so check each one again before paying or signing. **(M)** marks something from general knowledge that I didn't look up. Sizes and dates are my estimates.
 
@@ -60,7 +60,7 @@ Importance: **A** = needed before strangers play · **B** = needed before a comm
 ### Legal and business
 | | Gap | State today | |
 |---|---|---|---|
-| 26 | **What is this for?** | Hobby, portfolio or income is undecided. Nearly everything below depends on it | A |
+| 26 | **What is this for?** | **Decided (D-347):** a hobby that may earn something back; no cash grab | A |
 | 27 | **The source code is public** | The repository is open to everyone and has no licence. Others may read it but have no clear right to use it. Anyone can already play the whole game for free | A |
 | 28 | **Who owns AI-made work** | 361 of 415 commits are written by Claude. In the EU and US, work without enough human creativity may have no copyright. Your design decisions count for you, but copying may be hard to stop | B |
 | 29 | **Saying that AI was used** | Steam exempts AI as a coding tool but wants AI-made content that players see or hear declared on the store page. Our drawings, sounds and texts were made by AI, so I would declare them. Some players avoid such games | B |
@@ -96,6 +96,20 @@ Importance: **A** = needed before strangers play · **B** = needed before a comm
 
 **The model I'd choose:** a free web demo (the smaller map, one year) and a one-time price for the full game on Steam. No ads, no purchases inside the game.
 
+**So that it never feels like a cash grab** (proposed after D-347):
+- The demo is a whole game with an ending and no time limit. During testing everything is free, and the page says from the first day that this is a test version.
+- Nothing once sold or promised as free is taken away later. No paid pack at release, and none that was cut out of the game.
+- Fixes, balance, better bots and comfort are always free, and so is the first new scenario.
+- Paid packs come later and only when they hold real work: a scenario with its own map, realms and rules.
+- Multiplayer is for everyone who owns the game, and a pack needs to be owned by the host only.
+
+**When to expand:** at €10 about €5.70 is left, so €300 a month means some 50 to 55 copies a month, every month. Sales usually fall after the first weeks (M), so judge by the average of months 4 to 6, not by the release month.
+| Average in months 4 to 6 | What follows |
+|---|---|
+| Under €100 | Fixes, and whatever is fun to build |
+| €100 to €300 | A free scenario, then perhaps a first paid pack |
+| Over €300 | Regular packs; a small multiplayer test, if enough people play and the income covers the server |
+
 ## 4. What to expect from sales
 
 Published figures put the first week's sales at about 0.15 to 0.2 per wishlist. They come mostly from larger games, so take this as a rough scale only. At a price of €10, after 23% VAT and Steam's 30% (M), about €5.70 is left per copy, before refunds and your own taxes:
@@ -112,7 +126,7 @@ Published figures put the first week's sales at about 0.15 to 0.2 per wishlist. 
 Each stage ends with a question. If the answer is no, we stop and fix that first.
 
 ### Stage 0 · Decide (January, about a week)
-- **You:** decide hobby or commercial; check the name in the stores and at TMview; reserve a domain.
+- **Decided:** a hobby that may earn something back (D-347). **You:** check the name in the stores and at TMview; reserve a domain.
 - **You:** decide on the public source code. If the game is to be sold, make the repository private soon. What was copied already stays copied, and the free website may then need other hosting or a paid GitHub plan (M).
 - **You:** play the three full matches of milestone M12.
 - **Ends when:** you would show the game to a stranger without apologising for anything.
@@ -182,7 +196,7 @@ Without translations and a trademark, a careful Steam release fits into roughly 
 5. **One person, one assistant.** The code is well documented, but you depend on AI to change it. Backups, tests and plain documents are the insurance.
 
 ## 8. What I recommend
-1. Treat it as a hobby with a serious Steam release, until strangers prove it deserves more.
+1. Treat it as a hobby with a serious Steam release (D-347), and expand it only when players and income ask for it.
 2. Stop adding features now. Stages 0 and 1 come first.
 3. Put the first five people in front of it in January or February, even if it feels too early.
 4. Web first, Steam second, Android third. No iPhone version and no multiplayer before the release.
