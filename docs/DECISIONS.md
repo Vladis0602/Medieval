@@ -2913,3 +2913,4 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Rule:** every realm knows which independent harbours take no goods now, near or far (`harboursShut` in `visibleState`). It counts for trade routes alone: the map shows no siege there, and nobody learns who besieges the town.
 - **The reason:** a refusal, the Trade page and a suspended contract name what is in the way for now: towns under siege, and Ports closed by ships (`routeHindrance`, `engine/trade.js`). Where there would be no way even without them, the rule is told as before.
 - **No change** to the state, saves or balance numbers.
+- **Checked** with 12 Swift matches on All Europe: no crash, and no trade refused for want of a route (2 in the same seeds of the last full run, 18 in an earlier check). One order was refused: a partner no longer had the goods. Trades agreed: 91 a match (85). Everything else differs no more than 12 matches do by chance.
