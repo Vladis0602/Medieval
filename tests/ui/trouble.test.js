@@ -18,9 +18,9 @@ test("the message says whether the game goes on", () => {
 
 test("a game that doesn't answer is told, and the message goes when it answers again (D-319)", (t) => {
   t.mock.method(console, "error", () => {});
-  const made = [];
-  const el = () => { const e = { hidden: false, kids: [], setAttribute() {}, append() {}, addEventListener() {}, replaceChildren(...k) { e.kids = k; } }; made.push(e); return e; };
-  const tell = mountTrouble(/** @type {any} */ ({ createElement: el, body: { append() {} }, defaultView: null }));
+  const made = [], done = [];
+  const el = () => { const e = { hidden: false, kids: [], setAttribute() {}, append() {}, addEventListener(_, press) { e.press = press; }, replaceChildren(...k) { e.kids = k; } }; made.push(e); return e; };
+  const tell = mountTrouble({ page: { createElement: el, body: { append() {} }, defaultView: null }, onReport: (text) => done.push(text) });
   tell(null);
   assert.equal(made.length, 0);
   tell(new Silence());
@@ -30,4 +30,6 @@ test("a game that doesn't answer is told, and the message goes when it answers a
   tell(new Error("x"), true);
   tell(null);
   assert.equal(made[0].hidden, false, "another trouble stays");
+  made[0].kids.find((k) => k.textContent === "Send feedback").press();
+  assert.match(done[0], /has stopped[\s\S]*\(x; /, "the report names the error");
 });

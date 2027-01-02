@@ -19,7 +19,7 @@
 .unit-card, .tile, .mini-tile { border-color: var(--ink-soft); }
 
 /* Windows: an ink border with a gold line inside it. An outline takes no room and lies over the content. */
-.side-panel, .menu, .realm-overview, .victory-window, .whats-new, .notice-log, .home-panel, .outliner, .hint, .army-bar, .sheet, .minimap, .modes {
+.side-panel, .menu, .realm-overview, .victory-window, .dialog, .notice-log, .home-panel, .outliner, .hint, .army-bar, .sheet, .minimap, .modes {
   border-color: var(--ink);
   outline: 1px solid var(--bronze);
   outline-offset: -4px;

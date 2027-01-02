@@ -1,8 +1,9 @@
 // "What's new" (D-348): the versions of the game and what came with each. A window of its own over the start screen and
-// the match alike, so the browser's own dialog.
+// the match alike (parts/dialog.js).
 
 import { safeStorage } from "../browserStorage.js";
 import { esc } from "../html.js";
+import { openDialog } from "../parts/dialog.js";
 import { windowHead } from "../parts/window.js";
 import { RELEASES, VERSION } from "../releases.js";
 
@@ -21,15 +22,7 @@ export function hasNews(playedBefore, store = safeStorage()) {
 }
 
 /** Open the window. @param {() => void} [onClose] */
-export function openWhatsNew(onClose = () => {}, page = document) {
+export function openWhatsNew(onClose = () => {}) {
   try { safeStorage()?.setItem(SEEN_KEY, VERSION); } catch { /* not kept: fine */ }
-  const el = page.createElement("dialog");
-  el.className = "whats-new";
-  el.setAttribute("aria-labelledby", "whats-new-title");
-  el.innerHTML = whatsNewHtml();
-  page.body.append(el);
-  el.addEventListener("keydown", (e) => e.stopPropagation()); // the game's own keys rest meanwhile
-  el.addEventListener("click", (e) => { if (e.target === el || /** @type {HTMLElement} */ (e.target).closest("[data-close]")) el.close(); });
-  el.addEventListener("close", () => { el.remove(); onClose(); });
-  el.showModal();
+  openDialog({ titleId: "whats-new-title", cls: "whats-new", html: whatsNewHtml(), lightClose: true, onClose });
 }

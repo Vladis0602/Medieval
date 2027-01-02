@@ -2927,3 +2927,10 @@ Reported by the user: a Raider built in the Home Counties jumped from the port o
 - **Save files** (`storage/saveFile.js`): JSON packed with gzip (48 battles: 2.2 MB of text, a file of 0.3 MB), ending in `.crowns`. The menu writes the running match, also where the browser can't keep saves; the start screen writes any save and loads files. A loaded file becomes a match of its own and never writes over a save.
 - **A file is never trusted:** its size is limited, also unpacked; text that could be HTML is refused; what the list shows is worked out from the state. Old files go through the same migrations as saves.
 - **Known and accepted:** someone who unpacks a file can read what the fog hides, and change a match. That harms nobody in single-player. Multiplayer must never accept such a file.
+
+### D-349 (2027-01-02): "Send feedback" copies, it sends nothing
+- **Decided by the user:** the button starts with "Copy" only. A way to open the text as an email follows once there is an address for the game (not the developer's private one).
+- **What the text holds:** the player's words, the version, scenario, realm, day, provinces, victory points, settings, size of the screen, the browser, and the error if the window was opened from an error message. Nothing about the person. The window shows all of it before it is copied. `ui/feedback.js` makes it, `ui/panels/feedback.js` is the window.
+- The match waits while the window is open and goes on afterwards, unless it was paused before. What was written stays until the page is left.
+- The seed isn't in it: with the seed a match could be read ahead, so outside the debug tools the page doesn't know it. Whoever wants to show a match sends a save file.
+- **No service, no stored data:** so no privacy page is needed for this. That changes with a form or automatic error reports.
